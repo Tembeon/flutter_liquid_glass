@@ -43,14 +43,15 @@ class LiquidGlassLoupeSource extends SingleChildRenderObjectWidget {
 /// A liquid glass magnifier, like the iOS 27 text-selection loupe.
 ///
 /// The loupe re-renders the source content under the lens at
-/// [magnification] times the device resolution instead of enlarging the
-/// backdrop the glass captured, so text and vector content stay sharp. The
+/// [magnification] times the size it has on the screen instead of enlarging
+/// the backdrop the glass captured, so text and vector content stay sharp,
+/// also where the source is scaled or turned. The
 /// glass then refracts and lights that magnified content like any other
 /// backdrop.
 ///
 /// This is example code, not part of `liquid_glass_renderer`: it composes the
 /// renderer's public [LiquidGlass], on a [LiquidGlassLayer] of its own, with
-/// Flutter's layer API ([OffsetLayer.toImageSync]). Copy it into an app to
+/// Flutter's layer API ([ContainerLayer.buildScene]). Copy it into an app to
 /// use it.
 ///
 /// Only the region under the lens is re-rendered, once per composited frame
@@ -104,8 +105,8 @@ class LiquidGlassLoupe extends StatelessWidget {
   /// The lens shape. Defaults to a capsule, as on iOS 27.
   final LiquidShape? shape;
 
-  /// How much the source content is enlarged. The iOS 27 loupe measures
-  /// `1.25`.
+  /// How much the source content is enlarged beyond its size on the screen.
+  /// The iOS 27 loupe measures `1.25`.
   final double magnification;
 
   /// Offset from the lens center to the source point shown at the center,
@@ -292,26 +293,29 @@ class _RenderLoupeContent extends RenderBox {
       'A LiquidGlassLoupe cannot magnify a LiquidGlassLoupeSource that '
       'contains it.',
     );
-    // The loupe and its source can move independently, so the mapping is
-    // taken at paint time; the layer re-renders the region on compositing.
-    final toSource = getTransformTo(source);
-    final focalPoint = MatrixUtils.transformPoint(
-      toSource,
-      size.center(Offset.zero) + _focalPointOffset,
-    );
-    final sourceRect = Rect.fromCenter(
-      center: focalPoint,
-      width: size.width / _magnification,
-      height: size.height / _magnification,
-    );
     final lens = offset & size;
-    final layer = (_layerHandle.layer ??= _LoupeContentLayer())
-      ..source = source
-      ..sourceRect = sourceRect
-      ..lens = lens
-      ..clip = _shape.getOuterPath(lens)
-      ..pixelRatio = _devicePixelRatio * _magnification;
-    context.addLayer(layer);
+    context.addLayer(
+      (_layerHandle.layer ??= _LoupeContentLayer(this))
+        ..source = source
+        ..lens = lens
+        ..clip = _shape.getOuterPath(lens)
+        ..pixelRatio = _devicePixelRatio,
+    );
+  }
+
+  /// Maps [source] to where the lens shows it, or null where the loupe is
+  /// squeezed flat.
+  Matrix4? _toLens(RenderBox source) {
+    // Not source.getTransformTo(this): that is right only for an ancestor.
+    final toLoupe = Matrix4.tryInvert(getTransformTo(null));
+    if (toLoupe == null) return null;
+    final center = size.center(Offset.zero);
+    final focalPoint = center + _focalPointOffset;
+    return Matrix4.translationValues(center.dx, center.dy, 0)
+      ..scaleByDouble(_magnification, _magnification, 1, 1)
+      ..translateByDouble(-focalPoint.dx, -focalPoint.dy, 0, 1)
+      ..multiply(toLoupe)
+      ..multiply(source.getTransformTo(null));
   }
 
   bool _isDescendantOf(RenderObject ancestor) {
@@ -329,10 +333,13 @@ class _RenderLoupeContent extends RenderBox {
 }
 
 /// Re-renders the source region under the lens when the scene is built, so
-/// the content is complete and current for this frame.
+/// the content is complete and current for this frame, and lies where the
+/// frame shows it: the source can move without the loupe painting.
 class _LoupeContentLayer extends Layer {
+  _LoupeContentLayer(this._loupe);
+
+  final _RenderLoupeContent _loupe;
   _RenderLiquidGlassLoupeSource? source;
-  Rect sourceRect = Rect.zero;
   Rect lens = Rect.zero;
   Path clip = Path();
   double pixelRatio = 1;
@@ -345,18 +352,37 @@ class _LoupeContentLayer extends Layer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
+    final source = this.source;
     final sourceLayer = source?.sourceLayer;
-    if (sourceLayer == null || !sourceLayer.attached || sourceRect.isEmpty) {
+    if (source == null ||
+        !source.attached ||
+        !_loupe.attached ||
+        sourceLayer == null ||
+        !sourceLayer.attached ||
+        lens.isEmpty) {
       return;
     }
-    final image = sourceLayer.toImageSync(sourceRect, pixelRatio: pixelRatio);
+    final toLens = _loupe._toLens(source);
+    if (toLens == null) return;
+    final toImage = Matrix4.diagonal3Values(pixelRatio, pixelRatio, 1)
+      ..multiply(toLens)
+      ..translateByDouble(-sourceLayer.offset.dx, -sourceLayer.offset.dy, 0, 1);
+    final scene = sourceLayer.buildScene(
+      ui.SceneBuilder()..pushTransform(toImage.storage),
+    );
+    final image = scene.toImageSync(
+      (lens.width * pixelRatio).ceil(),
+      (lens.height * pixelRatio).ceil(),
+    );
+    scene.dispose();
+    final pixels = Size(image.width.toDouble(), image.height.toDouble());
     final recorder = ui.PictureRecorder();
     Canvas(recorder)
       ..clipPath(clip)
       ..drawImageRect(
         image,
-        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-        lens,
+        Offset.zero & pixels,
+        lens.topLeft & pixels / pixelRatio,
         Paint()..filterQuality = FilterQuality.low,
       );
     final picture = recorder.endRecording();

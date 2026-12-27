@@ -49,8 +49,8 @@ final class const SheetLayout({
   final GlassSheetDetent? largestUndimmed,
 
   /// How the sheet stands in its window: hung from the bottom edge (the
-  /// default), floating clear of the window's edges, a form sheet's card or
-  /// full screen.
+  /// default), hung from it short of the window's sides, floating clear of the
+  /// window's edges, a form sheet's card or full screen.
   final SheetStance stance = const EdgeAttachedSheetStance(),
 
   /// UIKit's top offset, in points: how far below a docked sheet's top a
@@ -76,16 +76,18 @@ final class const SheetLayout({
   bool get fullScreen => stance is FullScreenSheetStance;
 
   /// Whether the sheet hangs from the container's bottom edge across it, as
-  /// every sheet on a phone does (UIKit's edge-attached sheet); false for a
-  /// sheet that stands clear of the window's edges ([detachedFrame]), whose
-  /// container is the sheet's frame across and the window from its top to its
-  /// bottom.
+  /// every sheet on a phone does (UIKit's edge-attached sheet), iPhone Duo's
+  /// too, whose container is its frame across ([insetFrame]); false for a sheet
+  /// that stands clear of the window's edges ([detachedFrame]), whose container
+  /// is the sheet's frame across and the window from its top to its bottom.
   ///
   /// Such a sheet stands on the container's bottom safe area, rests at its
   /// detents with no bottom safe area under it, never docks and keeps glass and
   /// [detachedRadius] at every corner. A full-screen sheet is edge-attached.
   bool get edgeAttached => switch (stance) {
-    EdgeAttachedSheetStance() || FullScreenSheetStance() => true,
+    EdgeAttachedSheetStance() ||
+    InsetSheetStance() ||
+    FullScreenSheetStance() => true,
     FloatingSheetStance() || FormSheetStance() => false,
   };
 
@@ -187,6 +189,54 @@ final class const SheetLayout({
       math.max(top, size.height - padding.bottom),
     );
   }
+
+  /// The width, in points, past which a sheet on iPhone Duo does not grow with
+  /// its window.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Presentations and the
+  /// crease").
+  static const double _insetMaxWidth = 653;
+
+  /// The frame, in iPhone Duo's window of [size] with the safe area [padding],
+  /// of a sheet at its large detent: [sheetFloatingInset] in from the window's
+  /// sides, 653 points wide at most and in the middle, from the safe area's
+  /// top, [sheetFloatingInset] down at least, to the window's bottom.
+  ///
+  /// So it is 450 points wide on the cover display and 653 on the inner one in
+  /// both orientations. Half open as a book the window is the part at the left
+  /// of the crease, and the sheet 459.5 wide.
+  ///
+  /// Measured on the iOS 27.2 simulator, the page and the form sheet alike
+  /// (fold passport, "Presentations and the crease"; sheets passport, "Wide
+  /// windows and the Duo").
+  static Rect insetFrame(Size size, EdgeInsets padding) {
+    final width = math.min(
+      math.max<double>(0, size.width - 2 * sheetFloatingInset),
+      _insetMaxWidth,
+    );
+    final top = math.max(padding.top, sheetFloatingInset);
+    return Rect.fromLTRB(
+      (size.width - width) / 2,
+      top,
+      (size.width + width) / 2,
+      math.max(top, size.height),
+    );
+  }
+
+  /// The radius of the corners of a sheet on iPhone Duo, but of the bottom
+  /// ones where they stand in the display's ([insetCornerRadius]).
+  ///
+  /// NEAR: one reading on each display of the iOS 27.2 simulator (sheets
+  /// passport, "Wide windows and the Duo").
+  static const double insetRadius = 40;
+
+  /// The radius of the bottom corners of a sheet on iPhone Duo that floats
+  /// [sheetFloatingInset] from the window's sides, in the display's corners.
+  ///
+  /// NEAR: one reading, on the cover display of the iOS 27.2 simulator, whose
+  /// own corners it gives as 59; in portrait on the inner display, and at the
+  /// crease of one half open, it was not read.
+  static const double insetCornerRadius = 47;
 
   /// The share of the page's dim a stacked sheet lays over the sheet it
   /// stacks on, in step with its own dim: 0.12 under the page's 0.2.
@@ -364,9 +414,10 @@ final class const SheetLayout({
     // narrower by it on each side, its height in proportion: in a window much
     // wider than tall that takes less than the inset off the height, and its
     // top would stand over the safe area's.
-    final floats = size.width > 2 * sheetFloatingInset
+    final side = sideInsetOf(sheetFloatingInset);
+    final floats = size.width > 2 * side
         ? math.max(0, size.height - padding.top - sheetFloatingInset) /
-              (1 - 2 * sheetFloatingInset / size.width)
+              (1 - 2 * side / size.width)
         : double.infinity;
     double hung(int i, double height) => capsule[i]
         ? height
@@ -450,6 +501,20 @@ extension SheetLayoutKeyboard on SheetLayout {
   /// Whether the keyboard raises the sheet to its largest detent: one across
   /// the full screen stands there already.
   bool get raised => keyboardOverSheet > 0 && !fullScreen;
+}
+
+/// How far a sheet floats from the sides of its container.
+@internal
+extension SheetLayoutInsets on SheetLayout {
+  /// How far a sheet that floats [inset] from the window's edges stands in from
+  /// the sides of its container: less by what the container itself does.
+  double sideInsetOf(double inset) => switch (stance) {
+    InsetSheetStance(:final frame) => math.max(0, inset - frame.left),
+    EdgeAttachedSheetStance() ||
+    FloatingSheetStance() ||
+    FormSheetStance() ||
+    FullScreenSheetStance() => inset,
+  };
 }
 
 /// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,
@@ -541,8 +606,9 @@ final class const SheetRecede({
 /// Where a sheet stands in its window, decided in one place from the window
 /// and what the sheet asks for, as UIKit's sheet presentation decides it.
 ///
-/// One of [EdgeAttachedSheetStance], [FloatingSheetStance],
-/// [FormSheetStance] and [FullScreenSheetStance]; [SheetStance.of] picks it.
+/// One of [EdgeAttachedSheetStance], [InsetSheetStance],
+/// [FloatingSheetStance], [FormSheetStance] and [FullScreenSheetStance];
+/// [SheetStance.of] picks it.
 ///
 /// See also:
 ///
@@ -552,17 +618,18 @@ final class const SheetRecede({
 sealed class const SheetStance._() {
   /// The stance of a sheet in a [window] with the safe area [padding] and
   /// the view's padding [viewPadding], its size classes and whether it is on a
-  /// [phone]; [form] asks for the form sizing, which a phone or a window
-  /// compact in either size class turns into the page sizing.
+  /// [phone], and on an iPhone [duo]; [form] asks for the form sizing, which a
+  /// phone or a window compact in either size class turns into the page sizing.
   ///
   /// [screen] is the screen's longer side and [keyboard] the keyboard's height
   /// over the window's bottom, in points, which place a form sheet;
   /// [cardSize] sizes its card in place of UIKit's [formSize].
   ///
   /// A form sheet floats at [formFrame]; else a window compact in height
-  /// shows the sheet full screen; else a tablet window regular in width
+  /// shows the sheet full screen; else on iPhone Duo it hangs from the bottom
+  /// edge at [SheetLayout.insetFrame]; else a tablet window regular in width
   /// floats it where [SheetLayout.detachedFrame] gives it room; else it
-  /// hangs from the bottom edge.
+  /// hangs from the bottom edge across the window.
   factory SheetStance.of({
     required Size window,
     required EdgeInsets padding,
@@ -570,6 +637,7 @@ sealed class const SheetStance._() {
     required bool regularWidth,
     required bool regularHeight,
     required bool phone,
+    bool duo = false,
     bool form = false,
     double screen = 0,
     double keyboard = 0,
@@ -586,6 +654,7 @@ sealed class const SheetStance._() {
       );
     }
     if (!regularHeight) return const FullScreenSheetStance();
+    if (duo) return InsetSheetStance(SheetLayout.insetFrame(window, padding));
     if (regularWidth && !phone) {
       final frame = SheetLayout.detachedFrame(window, viewPadding);
       if (frame != null) return FloatingSheetStance(frame);
@@ -639,8 +708,8 @@ sealed class const SheetStance._() {
   }
 }
 
-/// A sheet that hangs from the window's bottom edge across it, as every
-/// sheet on a phone in portrait does (UIKit's edge-attached sheet).
+/// A sheet that hangs from the window's bottom edge across it, as an iPhone's
+/// does in portrait (UIKit's edge-attached sheet).
 final class const EdgeAttachedSheetStance() extends SheetStance {
   /// Creates the stance.
   this : super._();
@@ -653,6 +722,28 @@ final class const EdgeAttachedSheetStance() extends SheetStance {
 
   @override
   String toString() => 'EdgeAttachedSheetStance()';
+}
+
+/// A sheet that hangs from the window's bottom edge as an
+/// [EdgeAttachedSheetStance]'s does, at its detents and docked at the large
+/// one, short of the window's sides, as every sheet on iPhone Duo does.
+final class const InsetSheetStance(
+  /// Where the sheet stands in the window at its large detent
+  /// ([SheetLayout.insetFrame]).
+  final Rect frame,
+) extends SheetStance {
+  /// Creates the stance.
+  this : super._();
+
+  @override
+  bool operator ==(Object other) =>
+      other is InsetSheetStance && other.frame == frame;
+
+  @override
+  int get hashCode => Object.hash(InsetSheetStance, frame);
+
+  @override
+  String toString() => 'InsetSheetStance($frame)';
 }
 
 /// A sheet with detents that stands clear of the window's edges at [frame],

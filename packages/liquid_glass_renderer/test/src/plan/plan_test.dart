@@ -337,6 +337,61 @@ void main() {
       expect(members([1, glowSlotCount]), [1, 1]);
     });
 
+    group('in one read of a page of', () {
+      List<int> shapesOfReads({
+        required int glass,
+        int tints = 1,
+        int Function(int i)? shapes,
+      }) {
+        final sites = [
+          for (var i = 0; i < glass; i++)
+            _site(
+              i * 2,
+              Rect.fromLTWH(8 + i % 8 * 48.0, 100 + i ~/ 8 * 48.0, 44, 44),
+            ),
+        ];
+        for (final (i, site) in sites.indexed) {
+          final FilterLook(:key, :need) = site.ask.look;
+          site.takeAsk(
+            site._with(
+              look: FilterLook(
+                key: key,
+                need: need,
+                glass: GlassLook(
+                  tint: i % tints,
+                  census: ShapeCensus(shapes: shapes?.call(i) ?? 1),
+                ),
+              ),
+            ),
+          );
+        }
+        return [for (final read in _plan(_Scene(sites)).reads) read.shapes];
+      }
+
+      test('buttons lie more than one draw of their atlas evaluates', () {
+        expect(shapesOfReads(glass: 40), [40]);
+        expect(shapesOfReads(glass: 70), [64, 6]);
+      });
+
+      test('tinted buttons lie as many tints as a draw reads', () {
+        expect(shapesOfReads(glass: 40, tints: 16), [40]);
+        expect(shapesOfReads(glass: 40, tints: 20), [20, 20]);
+        expect(shapesOfReads(glass: 40, tints: 40), [16, 16, 8]);
+      });
+
+      test('glass of several shapes lies no more than one draw evaluates', () {
+        expect(shapesOfReads(glass: 12, shapes: (_) => 2), [16, 8]);
+        expect(shapesOfReads(glass: 20, shapes: (i) => i == 0 ? 3 : 1), [
+          16,
+          6,
+        ]);
+        expect(shapesOfReads(glass: 20, shapes: (i) => i == 17 ? 3 : 1), [
+          17,
+          5,
+        ]);
+      });
+    });
+
     test('glass between the shapes of the glass below lies beside it', () {
       List<GlassRead> readsWith(Rect between) => _plan(
         _Scene([
