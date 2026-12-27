@@ -84,12 +84,7 @@ final class const SheetLayout({
   /// Such a sheet stands on the container's bottom safe area, rests at its
   /// detents with no bottom safe area under it, never docks and keeps glass and
   /// [detachedRadius] at every corner. A full-screen sheet is edge-attached.
-  bool get edgeAttached => switch (stance) {
-    EdgeAttachedSheetStance() ||
-    InsetSheetStance() ||
-    FullScreenSheetStance() => true,
-    FloatingSheetStance() || FormSheetStance() => false,
-  };
+  bool get edgeAttached => stance.edgeAttached;
 
   /// Whether the sheet is a form sheet's card ([FormSheetStance]).
   bool get form => stance is FormSheetStance;
@@ -414,10 +409,9 @@ final class const SheetLayout({
     // narrower by it on each side, its height in proportion: in a window much
     // wider than tall that takes less than the inset off the height, and its
     // top would stand over the safe area's.
-    final side = sideInsetOf(sheetFloatingInset);
-    final floats = size.width > 2 * side
+    final floats = stance.fitsIn(size.width, sheetFloatingInset)
         ? math.max(0, size.height - padding.top - sheetFloatingInset) /
-              (1 - 2 * side / size.width)
+              stance.scaleIn(size.width, sheetFloatingInset)
         : double.infinity;
     double hung(int i, double height) => capsule[i]
         ? height
@@ -501,20 +495,6 @@ extension SheetLayoutKeyboard on SheetLayout {
   /// Whether the keyboard raises the sheet to its largest detent: one across
   /// the full screen stands there already.
   bool get raised => keyboardOverSheet > 0 && !fullScreen;
-}
-
-/// How far a sheet floats from the sides of its container.
-@internal
-extension SheetLayoutInsets on SheetLayout {
-  /// How far a sheet that floats [inset] from the window's edges stands in from
-  /// the sides of its container: less by what the container itself does.
-  double sideInsetOf(double inset) => switch (stance) {
-    InsetSheetStance(:final frame) => math.max(0, inset - frame.left),
-    EdgeAttachedSheetStance() ||
-    FloatingSheetStance() ||
-    FormSheetStance() ||
-    FullScreenSheetStance() => inset,
-  };
 }
 
 /// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,
@@ -706,6 +686,48 @@ sealed class const SheetStance._() {
       height: height,
     );
   }
+}
+
+/// What follows from where a sheet stands in its window.
+@internal
+extension SheetStancePlace on SheetStance {
+  /// The sheet's frame in the window, or null where it takes the window's
+  /// width.
+  Rect? get frame => switch (this) {
+    InsetSheetStance(:final frame) ||
+    FloatingSheetStance(:final frame) ||
+    FormSheetStance(:final frame) => frame,
+    EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
+  };
+
+  /// Whether the sheet hangs from the window's bottom edge
+  /// ([SheetLayout.edgeAttached]).
+  bool get edgeAttached => switch (this) {
+    EdgeAttachedSheetStance() ||
+    InsetSheetStance() ||
+    FullScreenSheetStance() => true,
+    FloatingSheetStance() || FormSheetStance() => false,
+  };
+
+  /// How far a sheet that floats [inset] from the window's edges stands in from
+  /// the sides of its container: less by what the container itself does.
+  double sideInsetOf(double inset) => switch (this) {
+    InsetSheetStance(:final frame) => math.max(0, inset - frame.left),
+    EdgeAttachedSheetStance() ||
+    FloatingSheetStance() ||
+    FormSheetStance() ||
+    FullScreenSheetStance() => inset,
+  };
+
+  /// Whether a container [width] wide has room for a sheet that floats [inset]
+  /// from the window's edges: a window that shrinks to nothing, as a minimized
+  /// one does, has none, and the sheet fills it unscaled.
+  bool fitsIn(double width, double inset) => width > 2 * sideInsetOf(inset);
+
+  /// The scale of a sheet that floats [inset] from the window's edges in a
+  /// container [width] wide.
+  double scaleIn(double width, double inset) =>
+      fitsIn(width, inset) ? 1 - 2 * sideInsetOf(inset) / width : 1;
 }
 
 /// A sheet that hangs from the window's bottom edge across it, as an iPhone's

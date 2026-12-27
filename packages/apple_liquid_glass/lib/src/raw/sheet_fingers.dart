@@ -223,7 +223,7 @@ final class _SheetFingers(final _SheetViewState _sheet) {
         !_sheet._spec.pageDragsMoveSheet ||
         _sheet._dismissing ||
         _sheet._fullScreen ||
-        _sheet._place.detached) {
+        !_sheet._stance.edgeAttached) {
       return false;
     }
     if (_touch != null || motion.isDragging) return false;

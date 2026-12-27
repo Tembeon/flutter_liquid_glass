@@ -268,7 +268,7 @@ final class SheetMotion extends Motion
   // Where the sheet stands: hung from the container's bottom edge until a
   // layout says.
   SheetStance get _stance => _layout?.stance ?? const EdgeAttachedSheetStance();
-  bool get _attached => _layout?.edgeAttached ?? true;
+  bool get _attached => _stance.edgeAttached;
   bool get _fullScreen => _layout?.fullScreen ?? false;
   // How far above the container's bottom a sheet that is not edge-attached
   // rests: the bottom safe area, or below a form sheet's card. It moves by
@@ -1060,14 +1060,7 @@ final class SheetMotion extends Motion
   // stands clear of its sides may keep its own size, and goes across with them.
   static bool _resizes(SheetLayout last, SheetLayout layout) =>
       layout.size != last.size ||
-      _leftOf(layout.stance) != _leftOf(last.stance);
-
-  static double _leftOf(SheetStance stance) => switch (stance) {
-    EdgeAttachedSheetStance() || FullScreenSheetStance() => 0,
-    InsetSheetStance(:final frame) ||
-    FloatingSheetStance(:final frame) ||
-    FormSheetStance(:final frame) => frame.left,
-  };
+      (layout.stance.frame?.left ?? 0) != (last.stance.frame?.left ?? 0);
 
   // A sheet that slides in or out is as far in as it was where the translation
   // that hides it is [share] of what it was.

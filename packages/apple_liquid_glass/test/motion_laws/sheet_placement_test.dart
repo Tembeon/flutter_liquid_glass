@@ -4,6 +4,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
+    show SheetStancePlace;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,12 +58,7 @@ void main() {
       } else if (!regularHeight) {
         expect(stance, isA<FullScreenSheetStance>(), reason: reason);
       }
-      final frame = switch (stance) {
-        FloatingSheetStance(:final frame) ||
-        FormSheetStance(:final frame) ||
-        InsetSheetStance(:final frame) => frame,
-        EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
-      };
+      final frame = stance.frame;
       if (frame == null) continue;
       expect(frame.left, greaterThanOrEqualTo(-1e-6), reason: reason);
       expect(
