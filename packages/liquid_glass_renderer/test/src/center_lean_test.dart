@@ -72,12 +72,14 @@ Future<(double, double)> _alongEdge(WidgetTester tester) async {
 }
 
 void main() {
-  test('one shape that leans is drawn from an atlas', () {
+  test('one shape that leans or is cut is drawn from an atlas', () {
     expect(geometryKindOf(const [ShapeCensus.one]), isA<ComputedShape>());
-    expect(
-      geometryKindOf(const [ShapeCensus(shapes: 1, leans: true)]),
-      isA<OwnAtlas>(),
-    );
+    for (final census in const [
+      ShapeCensus(shapes: 1, leans: true),
+      ShapeCensus(shapes: 1, cut: true),
+    ]) {
+      expect(geometryKindOf([census]), isA<OwnAtlas>());
+    }
   });
 
   testWidgets('regular glass more than 64 across leans to its center', (
