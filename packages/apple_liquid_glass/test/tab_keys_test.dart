@@ -35,6 +35,7 @@ Future<void> _pump(
   Size size, {
   bool list = false,
   bool disabledThird = false,
+  bool withThird = true,
   Map<ShortcutActivator, Intent>? shortcuts,
   VoidCallback? onReselected,
   GlassSearchController? search,
@@ -81,13 +82,14 @@ Future<void> _pump(
                 label: const Text('Two'),
                 builder: (context) => const _Page('Two'),
               ),
-              GlassTab(
-                id: 'three',
-                icon: const SizedBox.square(dimension: 24),
-                label: const Text('Three'),
-                builder: (context) => const _Page('Three'),
-                enabled: !disabledThird,
-              ),
+              if (withThird)
+                GlassTab(
+                  id: 'three',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Three'),
+                  builder: (context) => const _Page('Three'),
+                  enabled: !disabledThird,
+                ),
             ],
           ),
         ),
@@ -497,6 +499,46 @@ void main() {
       expect(page.hasFocus, isTrue);
     });
   }
+
+  for (final opens in const [false, true]) {
+    for (final pops in const [false, true]) {
+      testWidgets('the focus is back on the page of the tab as the app takes '
+          'away a search that ${opens ? 'opens' : 'is open'}'
+          '${pops ? ', and then the page over it' : ''}', (tester) async {
+        final controller = GlassTabController();
+        final search = GlassSearchController();
+        addTearDown(controller.dispose);
+        addTearDown(search.dispose);
+        await _pump(tester, controller, _phone, search: search);
+        if (pops) await tester.tap(find.text('One page'));
+        await tester.settleMotion();
+        search.openView();
+        await tester.pump(glassPumpStep);
+        if (!opens) await tester.settleMotion();
+        await _pump(tester, controller, _phone);
+        if (pops) controller.pop('one');
+        await tester.settleMotion();
+
+        final page = FocusScope.of(tester.element(find.text('One page')));
+        expect(page.hasFocus, isTrue);
+      });
+    }
+  }
+
+  testWidgets('the focus goes to the tab shown as the app takes the selected '
+      'one away', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    controller.selectedTab = 'three';
+    await tester.settleMotion();
+    final gone = FocusScope.of(tester.element(find.text('Three page')));
+    expect(gone.hasFocus, isTrue);
+    await _pump(tester, controller, _phone, withThird: false);
+
+    final page = FocusScope.of(tester.element(find.text('One page')));
+    expect(page.hasFocus, isTrue);
+  });
 
   testWidgets('the focus stays in a tab whose list hides with it, however '
       'often it is let go of', (tester) async {
