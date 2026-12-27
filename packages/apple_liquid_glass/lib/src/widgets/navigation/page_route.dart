@@ -712,6 +712,19 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+// A look of a source that comes in over the last one. One of the two is whole
+// at any time, the lower one until the upper one is: two that fade across each
+// other let through a quarter of what lies under them half the way, also where
+// both show the same, as a card a lazy list builds anew does.
+//
+// NEAR: how iOS changes the look is not captured.
+final class const _LookOverLook() extends ContentTransition {
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (2 * (incoming ? progress : 1 - progress)).clamp(0.0, 1.0),
+  );
+}
+
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: where another control shows the source by then, that one's look
 /// fades in over the one the presentation grew out of.
@@ -726,7 +739,7 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
         listenable: shown,
         builder: (context, _) => switch (shown.picture) {
           final picture? => MotionContentTransition(
-            transition: const ContentTransition.fade(),
+            transition: const _LookOverLook(),
             child: KeyedSubtree(
               key: ValueKey(shown.by),
               child: shown.place?.wrap(picture) ?? picture,
