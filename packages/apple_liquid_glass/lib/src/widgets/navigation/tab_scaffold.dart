@@ -21,6 +21,7 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
