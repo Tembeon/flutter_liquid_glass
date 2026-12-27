@@ -333,8 +333,8 @@ void main() {
     );
   });
 
-  test('a shader of the app compares and prints by program, reach, floats '
-      'and images', () {
+  test('a shader of the app compares and prints by program, reach, '
+      'uniforms and images', () {
     final program = GlassShaderPrograms.load(
       ShaderProgram.backdropFrost.key,
     )!;
@@ -343,14 +343,34 @@ void main() {
       () => LiquidGlassFilterEffect.shader(
         program,
         reach: n(4),
-        floats: [n(1), n(2)],
+        uniforms: {
+          'uAt': [n(1), n(2)],
+        },
       ),
       [
-        LiquidGlassFilterEffect.shader(program, reach: 5, floats: const [1, 2]),
-        LiquidGlassFilterEffect.shader(program, reach: 4, floats: const [1, 3]),
+        LiquidGlassFilterEffect.shader(
+          program,
+          reach: 5,
+          uniforms: const {
+            'uAt': [1, 2],
+          },
+        ),
+        LiquidGlassFilterEffect.shader(
+          program,
+          reach: 4,
+          uniforms: const {
+            'uAt': [1, 3],
+          },
+        ),
       ],
       unprinted: [
-        LiquidGlassFilterEffect.shader(other, reach: 4, floats: const [1, 2]),
+        LiquidGlassFilterEffect.shader(
+          other,
+          reach: 4,
+          uniforms: const {
+            'uAt': [1, 2],
+          },
+        ),
       ],
     );
   }, skip: skipProperGlassTests);

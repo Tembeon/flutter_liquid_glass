@@ -99,6 +99,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.versions != '[]'
     uses: ./.github/workflows/changes.yaml
+    with:
+      together: false
     permissions:
       actions: read
       contents: read

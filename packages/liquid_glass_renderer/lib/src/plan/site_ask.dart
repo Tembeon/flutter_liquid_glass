@@ -528,7 +528,8 @@ enum ReadLimit {
 final class StateChain {
   /// Adds [token] under [parent], an opacity short of whole where [fades],
   /// an image filter where [filters], a clip where [clips], a clip or nothing
-  /// at all where it [keepsOpaque] what is.
+  /// at all where it [keepsOpaque] what is, and where it does but for the rects
+  /// it fades, [keepsOpaqueApart].
   StateChain(
     this.parent,
     this.token, {
@@ -536,12 +537,16 @@ final class StateChain {
     bool filters = false,
     bool clips = false,
     bool keepsOpaque = false,
+    bool keepsOpaqueApart = false,
   }) : fades = fades || (parent?.fades ?? false),
        filters = filters || (parent?.filters ?? false),
        clipsFiltered =
            (clips && (parent?.filters ?? false)) ||
            (parent?.clipsFiltered ?? false),
-       keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true);
+       keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true),
+       keepsOpaqueApart =
+           (keepsOpaque || keepsOpaqueApart) &&
+           (parent?.keepsOpaqueApart ?? true);
 
   /// The state outside every layer.
   static final StateChain root = StateChain(null, null, keepsOpaque: true);
@@ -570,6 +575,10 @@ final class StateChain {
   /// Whether what is opaque stays opaque under these links, inside their
   /// clips: they add nothing else.
   final bool keepsOpaque;
+
+  /// Whether what is opaque stays opaque under these links inside their clips
+  /// and apart from the rects their masks fade.
+  final bool keepsOpaqueApart;
 
   /// Whether both chains hold equal values in the same order.
   bool same(StateChain other) {

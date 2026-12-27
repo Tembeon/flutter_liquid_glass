@@ -467,15 +467,15 @@ final class _View extends TestFlutterView {
   @override
   final int viewId;
 
-  ui.Image? _last;
+  ui.Scene? _last;
 
   @override
   void render(ui.Scene scene, {Size? size}) {
     drop();
-    _last = scene.toImageSync(
-      physicalSize.width.toInt(),
-      physicalSize.height.toInt(),
-    );
+    final root = RendererBinding.instance.renderViews
+        .firstWhere((renderView) => identical(renderView.flutterView, this))
+        .debugLayer!;
+    _last = sceneAgain(root.engineLayer!);
   }
 
   void drop() {
@@ -483,8 +483,19 @@ final class _View extends TestFlutterView {
     _last = null;
   }
 
-  Future<Uint8List> bytes(WidgetTester tester) async =>
-      (await tester.runAsync(_last!.toByteData))!.buffer.asUint8List();
+  Future<Uint8List> bytes(WidgetTester tester) async {
+    final image = (await tester.runAsync(
+      () => afterTasks(
+        () => _last!.toImage(
+          physicalSize.width.toInt(),
+          physicalSize.height.toInt(),
+        ),
+      ),
+    ))!;
+    final pixels = await rgbaImageOf(tester, image);
+    image.dispose();
+    return pixels.bytes;
+  }
 }
 
 // The seeds SEEDS names, by themselves or as ranges.
@@ -537,7 +548,7 @@ void main() {
         () => FlutterMemoryAllocations.instance.removeListener(count),
       );
 
-      Future<void> show(int frame, {required bool compares}) {
+      Future<void> show(int frame, {required bool compares}) async {
         kept.drawAt(scene.devicePixelRatioAt(frame));
         anew.drawAt(scene.devicePixelRatioAt(frame));
         if (frame == scene.resumesAt) {
@@ -553,7 +564,7 @@ void main() {
           }
           tester.binding.handleMemoryPressure();
         }
-        return tester.pumpWidget(
+        await tester.pumpWidget(
           ViewCollection(
             views: [
               View(view: kept, child: scene.at(frame)),
@@ -573,6 +584,8 @@ void main() {
           duration: const Duration(milliseconds: 16),
           wrapWithView: false,
         );
+        await tester.runAsync(() => afterTasks(() {}));
+        if (compares && frameLacksGlass) await tester.pump();
       }
 
       for (var frame = 0; frame < _frames; frame++) {
