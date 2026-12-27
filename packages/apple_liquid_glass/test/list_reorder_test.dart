@@ -379,7 +379,7 @@ void main() {
     await tester.pumpWidget(const _List());
     final node = tester.getSemantics(_grip('Two'));
     final data = node.getSemanticsData();
-    expect(data.label, 'Reorder');
+    expect(data.label, 'Reorder, Two');
     expect(tester.getSemantics(find.text('Two')).label, 'Two\n94');
     final labels = {
       for (final id in data.customSemanticsActionIds ?? const <int>[])

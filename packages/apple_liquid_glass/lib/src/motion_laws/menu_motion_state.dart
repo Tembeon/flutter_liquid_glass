@@ -61,6 +61,9 @@ class _DrivenKick {
     velocity = 0;
   }
 
+  /// The value [seconds] after the last step, less than a step of them.
+  double after(double seconds) => value + velocity * seconds;
+
   /// One step of [h] seconds on [spring] toward [target].
   void integrate(double h, Spring spring, double target) {
     velocity +=
@@ -73,7 +76,9 @@ class _DrivenKick {
 /// [MenuTuning.kickIntegrationStep] whatever the frames sample: the
 /// recorded kicks were fitted with this step, and the grid makes a replay
 /// at any frame rate step the same frames (NEAR, see
-/// [MenuTuning.kickIntegrationStep]).
+/// [MenuTuning.kickIntegrationStep]). A frame falls between two steps: it
+/// draws the kicks where they are by then ([menuAt], [buttonAt]), as at the
+/// step before it one frame would lose up to a step and the next gain it.
 ///
 /// The loop sleeps once both kicks and the springs that drive them rest,
 /// keeping what is left (below [MenuTuning.kickRestValue]), and wakes when
@@ -183,6 +188,14 @@ final class _KickLoop(final MenuTuning tuning) extends MotionLoop {
       (spring.valueAt(t) - spring.target).abs() < MenuTuning.kickRestValue &&
       spring.velocityAt(t).abs() < MenuTuning.kickRestVelocity;
 
+  /// The menu's kick at time [t], which the loop has stepped to.
+  double menuAt(double t) => menu.after(_sinceStep(t));
+
+  /// The button's kick at time [t], which the loop has stepped to.
+  double buttonAt(double t) => button.after(_sinceStep(t));
+
+  double _sinceStep(double t) => isMoving ? math.max(0, t - lastFrame) : 0;
+
   /// The kicks at time [t] as the loop will step them while nothing else
   /// changes, stepped on copies: the loop itself keeps its state.
   ({double menu, double button}) valuesAt(double t) {
@@ -191,9 +204,12 @@ final class _KickLoop(final MenuTuning tuning) extends MotionLoop {
     final buttonKick = _DrivenKick.of(button);
     final end = MotionLoop.wholeFrames(t, frameRate);
     for (var k = (lastFrame * frameRate).round() + 1; k <= end; k++) {
-      if (!_step(k / frameRate, menuKick, buttonKick)) break;
+      if (!_step(k / frameRate, menuKick, buttonKick)) {
+        return (menu: menuKick.value, button: buttonKick.value);
+      }
     }
-    return (menu: menuKick.value, button: buttonKick.value);
+    final double since = math.max(0, t - end / frameRate);
+    return (menu: menuKick.after(since), button: buttonKick.after(since));
   }
 }
 
@@ -227,9 +243,9 @@ final class _MenuFrame(
   /// The kicks at [time], or null to read the loop's.
   final ({double menu, double button})? kicks,
 }) {
-  double get menuKick => kicks?.menu ?? _motion._kicks.menu.value;
+  double get menuKick => kicks?.menu ?? _motion._kicks.menuAt(time);
 
-  double get buttonKick => kicks?.button ?? _motion._kicks.button.value;
+  double get buttonKick => kicks?.button ?? _motion._kicks.buttonAt(time);
 
   late final Rect rect = _motion._frameAt(time);
 

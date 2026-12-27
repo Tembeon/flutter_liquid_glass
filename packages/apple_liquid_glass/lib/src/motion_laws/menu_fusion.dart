@@ -31,9 +31,9 @@ import 'package:flutter/foundation.dart';
 /// moves a distance field by at most `1.26 s`, so farther from the edge
 /// the sign, all the trace needs, is the unblurred one; inside the body
 /// the blur reaches [shadedDepth] deeper, as far as a renderer shades
-/// it. Until a renderer reads the field it fuses the edge alone, which
-/// skips that deeper blur. The last outline is reused while its inputs do
-/// not change.
+/// it. For a renderer that reads no field it fuses the edge alone, which
+/// skips that deeper blur ([shades]). The last outline is reused while its
+/// inputs do not change.
 ///
 /// In profile and release builds that have isolates, a motion fuses its
 /// next frame's silhouette ahead on a background isolate ([prefetch],
@@ -72,6 +72,13 @@ class MenuFusion() {
       debugPrefetch ??
       (FusionWorker.supported && (kReleaseMode || kProfileMode));
 
+  /// Starts the background isolates that fuse ahead, unless they run: as a
+  /// finger touches what a menu or a sheet grows out of, in the light frames
+  /// before the one that builds it.
+  static void warmUp() {
+    if (prefetches) FusionWorker.start();
+  }
+
   /// How many coming frames a motion fuses ahead ([prefetch]) each frame,
   /// so a fusion that comes back late still serves a later one.
   static const int prefetchFrames = 3;
@@ -87,20 +94,23 @@ class MenuFusion() {
   bool _prefetched = false;
   final Float64List _inputs = Float64List(inputCount);
 
-  /// Whether a renderer has read the field of one of this fusion's outlines,
-  /// or of another's before it was made: from then on the fusion computes the
-  /// field with the edge, here and ahead.
+  /// Whether the fusion computes the field with the edge, here and ahead,
+  /// rather than the edge alone, which is all a renderer that only fills the
+  /// body reads.
   ///
-  /// Before, it fuses the edge alone, which is all a renderer that only fills
-  /// the body reads. An app draws its glass with one renderer, so the field of
-  /// a new fusion is read as those before it were.
-  bool shades = _shaded;
+  /// An app draws its glass with one renderer, so what became of the first
+  /// outline of all says it for those after it: a frame that fuses another
+  /// before a field was read has only filled the first. Until then the field
+  /// is fused, which serves either renderer; a fusion whose own field is read
+  /// goes on with it.
+  bool get shades => _shades || (_shaded ?? true);
+  bool _shades = false;
 
-  static bool _shaded = false;
+  static bool? _shaded;
 
-  /// Forgets that a renderer has read a field ([shades]).
+  /// Forgets what renderers have read ([shades]).
   @visibleForTesting
-  static void debugReset() => _shaded = false;
+  static void debugReset() => _shaded = null;
 
   /// The silhouette of [body] and [source] fused by a blur of [radius]:
   /// their fused [outline], or their plain union when [radius] is under
@@ -118,8 +128,8 @@ class MenuFusion() {
   /// null when [radius] is under [minimumRadius] and the silhouette is
   /// their plain union.
   ///
-  /// The outline always has a field; one fused without it ([shades]
-  /// false) computes it when a renderer first reads it.
+  /// The outline always has a field; one fused without it ([shades])
+  /// computes it when a renderer first reads it.
   ///
   /// When the fusion was computed ahead ([prefetch]) for inputs within
   /// [prefetchTolerance] of these, that outline is the one returned.
@@ -128,6 +138,7 @@ class MenuFusion() {
     if (menu == _menu && source == _source && radius == _radius) {
       return _outline;
     }
+    if (_outline != null) _shaded ??= false;
     _menu = menu;
     _source = source;
     _radius = radius;
@@ -136,24 +147,30 @@ class MenuFusion() {
         ? FusionWorker.take(frame, prefetchTolerance)
         : null;
     assert(() {
-      if (ahead != null) {
-        debugServedAhead++;
-      } else {
-        debugFusedHere++;
-      }
+      if (ahead != null) debugServedAhead++;
       return true;
     }(), 'counts in debug builds');
+    final parts = ahead ?? _fuse(menu, source, radius, withField: shades);
     return _outline = outlineFromParts(
-      ahead ?? menuSilhouetteParts(menu, source, radius, withField: shades),
-      shaded: () {
-        shades = _shaded = true;
-        assert(() {
-          debugFusedHere++;
-          return true;
-        }(), 'counts in debug builds');
-        return menuSilhouetteParts(menu, source, radius);
+      parts,
+      grid: () {
+        _shades = _shaded = true;
+        return parts.grid ?? _fuse(menu, source, radius, withField: true).grid!;
       },
     );
+  }
+
+  static OutlineParts _fuse(
+    RRect menu,
+    RRect source,
+    double radius, {
+    required bool withField,
+  }) {
+    assert(() {
+      debugFusedHere++;
+      return true;
+    }(), 'counts in debug builds');
+    return menuSilhouetteParts(menu, source, radius, withField: withField);
   }
 
   /// The outlines [outline] has served from a fusion computed ahead, over
@@ -171,7 +188,7 @@ class MenuFusion() {
   /// background isolate, for the [outline] of the frame at time [at] to pick
   /// up.
   ///
-  /// Until the fusion [shades], the worker fuses the edge alone.
+  /// The worker fuses the field with the edge where the fusion [shades].
   void prefetch(
     RRect menu,
     RRect source,
