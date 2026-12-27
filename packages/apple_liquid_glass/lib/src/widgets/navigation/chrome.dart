@@ -215,9 +215,17 @@ final class GlassTabBarHiding({
   /// How far the bar shows, from 0 hidden to 1.
   final MotionValue<double> shown;
 
+  /// Whether the bar takes touches: it does unless it hides or is on its way
+  /// to.
+  late final ValueListenable<bool> takesTouches = MotionSelection(
+    () => shown.target == 1,
+    clock: shown.clock,
+  );
+
   /// Whether the bar itself is in front, as the `TickerMode` around it says:
   /// where it is, a page below it that a `TickerMode` mutes is in a tab out of
-  /// sight, and where it is not, the page may only be covered with it.
+  /// sight, and where it is not, the page may only be covered with it. The
+  /// [ChromeHost] of the bar writes it as it builds, before the pages in it.
   bool inFront = true;
 
   /// The place of the bar, which the bar and the pages that hide it take in
@@ -475,18 +483,21 @@ class _ChromeHostState() extends State<ChromeHost> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassChrome(
-    edges: widget.edges,
-    active: _followed,
-    taps: _taps!,
-    band: widget.band,
-    outer: _outer,
-    floats: _floats,
-    tabBar: widget.tabBar,
-    tabBarClearance: widget.tabBarClearance,
-    columnTabs: widget.columnTabs,
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    widget.tabBar?.inFront = followsMotion(context);
+    return GlassChrome(
+      edges: widget.edges,
+      active: _followed,
+      taps: _taps!,
+      band: widget.band,
+      outer: _outer,
+      floats: _floats,
+      tabBar: widget.tabBar,
+      tabBarClearance: widget.tabBarClearance,
+      columnTabs: widget.columnTabs,
+      child: widget.child,
+    );
+  }
 }
 
 /// The chrome of a page: its edges, and the scroll view its bars follow,
