@@ -1936,7 +1936,7 @@ extension SheetMotionDrags on SheetMotion {
 }
 
 /// What the package's sheet reaches of a [SheetMotion]: the liquid zoom
-/// out of a glass source.
+/// out of a glass source, and the look of one that is none.
 @internal
 extension SheetMotionLiquid on SheetMotion {
   /// Reads the glass of the source, where it is glass of its own, as a
@@ -1947,6 +1947,15 @@ extension SheetMotionLiquid on SheetMotion {
   /// to its opaque fill as it opens, and back as it closes ([fill]).
   ValueGetter<ZoomGlass?>? get glassSource => followed(_zoom.glassSource);
   set glassSource(ValueGetter<ZoomGlass?>? value) => _zoom.glassSource = value;
+
+  /// Reads what the look of the source is, one for as long as it is the same
+  /// ([ZoomLookSize]).
+  set lookOf(ValueGetter<Object?>? value) => _zoom.lookOf = value;
+
+  /// What the look of the source is as the sheet comes out of a context menu's
+  /// preview: that goes with its menu, and leaves the sheet whole
+  /// ([SheetZoom.opacity]) for as long as the source shows it.
+  set preview(Object? value) => _zoom.preview = value;
 
   /// The sheet that last left the same source: this one goes on from it as it
   /// opens, where that still zooms back then.
