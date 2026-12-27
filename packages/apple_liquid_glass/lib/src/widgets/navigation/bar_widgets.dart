@@ -254,8 +254,11 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
 
 /// Builds [bar] in the layout of the frame a page changes it in, once
 /// ([_RenderBarBuild.buildAfter]).
-class const _BarBuild({required final _Bar bar, required super.child})
-    extends SingleChildRenderObjectWidget {
+class const _BarBuild({
+  required final _Bar bar,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderBarBuild createRenderObject(BuildContext context) =>
       _RenderBarBuild(bar);
@@ -490,8 +493,12 @@ class const GlassBarView({
         ],
       );
     }
-    final GlassBarColumn(:side, :reservedWidth) = GlassEnvironment.of(context)
-        .barColumn;
+    final GlassBarColumn(
+      :side,
+      :reservedWidth,
+    ) = GlassBarColumnScope.maybeOf(context)?.owner == null
+        ? GlassEnvironment.of(context).barColumn
+        : GlassBarColumn.none;
     final column = host._bars[GlassBarKind.column]!;
     return Stack(
       clipBehavior: Clip.none,

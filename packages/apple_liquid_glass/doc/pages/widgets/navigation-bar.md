@@ -117,10 +117,12 @@ on iOS. An iPad's keeps it.
   height and does not fold. Use it where height is short. `largeSubtitle` and `titleMenu` don't show
   with it.
 
-The title is centered in the bar while it fits there. When the items on one side reach into the
-middle, it moves to the room that is left and truncates. With less than 75 points left a long title
-goes away, and only then do [items move into a menu](widgets/bar-items#when-the-room-runs-out). A
-page with many items is better off with a large title.
+The title is centered in the bar while it fits there. On an iPhone Duo it stands at the leading side
+instead where the page is narrow, as folded or in the list of a split view. When the items on one
+side reach into the middle, it moves to the room that is left and truncates. With less than 75
+points left a long title goes away, and only then do [items move into a
+menu](widgets/bar-items#when-the-room-runs-out). A page with many items is better off with a large
+title.
 
 ## Move between pages
 

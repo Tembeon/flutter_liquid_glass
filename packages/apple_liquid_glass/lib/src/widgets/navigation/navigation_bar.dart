@@ -78,15 +78,15 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// window at least 414 points wide; on an iPad, regular across, the same row
 /// with its capsules 10 points in, in each column of a split view; on
 /// iPhone Duo a row 58 points tall of 48 point capsules 20 points in, its
-/// sheets and split columns included. With a
-/// [largeTitle] the bar is 52 points taller, and 65.67 where the text size
-/// setting makes the title 52 points instead of 34: the large title sits
-/// under the row and scrolls away with the content of the
-/// page's scroll view, after which the inline title rises in, 0.45 s in
-/// and 0.7 s out, from 15 points below and blurred; a jump of the content
-/// switches it at once. A finger's release that leaves the large title
-/// partly away springs to the nearer end. A phone held sideways has the
-/// inline title alone, and no large one.
+/// sheets and split columns included, whose title stands at the leading side in
+/// a box compact across. With a [largeTitle] the bar is 52 points taller, and
+/// 65.67 where the text size setting makes the title 52 points instead of 34:
+/// the large title sits under the row and scrolls away with the content of the
+/// page's scroll view, after which the inline title rises in, 0.45 s in and 0.7
+/// s out, from 15 points below and blurred; a jump of the content switches it
+/// at once. A finger's release that leaves the large title partly away springs
+/// to the nearer end. A phone held sideways has the inline title alone, and no
+/// large one.
 ///
 /// Where the window has iPhone Duo's column of bars, which an app asks for with
 /// `GlassScope.barColumnBehavior`, the items with an icon stand down it, the
@@ -736,6 +736,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // it.
   bool _besideColumn = false;
 
+  // Whether the inline title stands at the leading end of the row wherever it
+  // fits: beside the window's column, and on iPhone Duo in a box compact across
+  // such as its cover or the primary column of a split view.
+  //
+  // Measured on the iOS 27.2 simulator (fold passport, "Vertical bar knobs" and
+  // "Split view in a tab"). NEAR: a sheet's title there.
+  bool _titleLeads = false;
+
   // The height of the large title's area at the page's text size, and whether
   // it and [_large] have been read.
   double _largeHeight = 0;
@@ -780,6 +788,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);
+    _titleLeads =
+        _besideColumn ||
+        BarRoom.navigationSizeOf(context) == NavigationBarSize.tall &&
+            !GlassEnvironment.of(context).isRegularWidth;
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
     final searching = PageLift.searchingOf(context);
@@ -1130,7 +1142,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: _besideColumn
+      crossAxisAlignment: _titleLeads
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
@@ -1268,7 +1280,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _bar.withdraw(aside: _aside);
     }
     final standalone = _bar.standalone;
-    final (top: rowTop, :sides) = BarRoom.navigationRowOf(
+    final (top: rowTop, :sides, :titles) = BarRoom.navigationRowOf(
       context,
       besideColumn: _besideColumn,
     );
@@ -1310,6 +1322,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                   link,
                   Directionality.of(context),
                   sides: sides,
+                  titles: titles,
                   inset: inset,
                   capsuleCenter: capsuleCenter,
                   covered: GlassBarInset.of(context),
@@ -1335,11 +1348,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     link,
                     Directionality.of(context),
                     sides: sides,
+                    titles: titles,
                     inset: inset,
                     capsuleCenter: capsuleCenter,
                     covered: GlassBarInset.of(context),
-                    line: _besideColumn ? null : _lineStart,
-                    leads: _besideColumn,
+                    line: _titleLeads ? null : _lineStart,
+                    leads: _titleLeads,
                   ),
                   child: MotionTransition(
                     opacity: link.inlineTitle.shown,

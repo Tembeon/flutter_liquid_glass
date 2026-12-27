@@ -452,4 +452,45 @@ void main() {
       expect(_glassOf(tester, _field), const Rect.fromLTWH(627, 24, 240, 48));
     },
   );
+
+  testWidgets('of two pages one over the other the upper has the field of '
+      'their search', (tester) async {
+    await _pump(
+      tester,
+      duoCover,
+      results: GlassArrangement(
+        layout: const GlassArrangementLayout.split(axes: {Axis.vertical}),
+        primary: _results(title: 'Upper'),
+        secondary: _results(title: 'Lower'),
+      ),
+    );
+    await _tapSearchTab(tester);
+    await tester.settleMotion();
+    expect(_field, findsOneWidget);
+    expect(_glassOf(tester, _field), const Rect.fromLTWH(20, 24, 307, 44));
+  });
+
+  testWidgets(
+    'the search page of a scaffold under another page has its field',
+    (
+      tester,
+    ) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      duoCover.window.apply(tester);
+      await tester.pumpWidget(
+        duoApp(
+          GlassArrangement(
+            layout: const GlassArrangementLayout.split(axes: {Axis.vertical}),
+            primary: _results(title: 'Upper'),
+            secondary: _app(controller, _results(title: 'Lower')),
+          ),
+          duoCover,
+        ),
+      );
+      controller.openView();
+      await tester.settleMotion();
+      expect(_glassOf(tester, _field), const Rect.fromLTWH(20, 349, 307, 44));
+    },
+  );
 }
