@@ -9084,6 +9084,7 @@ final class LayoutMotion extends Motion
   LayoutPlanner planner
   double presence(Object id)
   bool presenceRests(Object id)
+  void refitItem(double t, Object id, Rect rect)
   void releaseItem(double t, Object id, {MotionAnimation? animation})
   void shiftItem(double t, Object id, Offset offset)
   overrides: didAdvance, toString

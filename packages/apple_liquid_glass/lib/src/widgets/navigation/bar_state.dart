@@ -1084,14 +1084,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               .where((change) => identical(change.page, page))
               .lastOrNull;
           final under = motion.isSettled ? null : motion.spec;
+          final glided = glides && change == null;
           final spec = comes || resized && !glides
               ? null
               : identical(page, host._swiped?._below)
               ? BarTransition.standard
               : change?.spec ??
                     under ??
-                    (glides ? BarTransition.standard : null);
-          final follows = glides && change == null && _sameIds(was, layout);
+                    (glided ? BarTransition.standard : null);
+          final follows = glided && _hasIds(was, layout);
           rooms.add((
             page,
             room,
@@ -1117,14 +1118,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _worn = look;
     final waiting = _pending();
     final layout = host._shown?._layouts[kind] ?? const [];
-    // A width moves nothing by itself but what it folds or lets out: a change
-    // under way goes on, as in every frame of a split view's column on its way.
+    // A width or a look moves nothing by itself but what it folds or lets out:
+    // a change under way goes on in every frame of a split view's column on its
+    // way.
     final refits =
         waiting.isEmpty &&
         resized &&
         !turned &&
-        !motion.isSettled &&
-        _hasIdsOf(layout);
+        (glides || !motion.isSettled) &&
+        _hasIds(islandLayout, layout);
     if (wider != 0 || inwards != 0 || refits) {
       _go(
         _Widened(
@@ -1193,23 +1195,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     publish();
   }
 
-  // Whether the bar stands in the capsules of [layout] and the items in them,
-  // or is on its way to them, wherever they are.
-  bool _hasIdsOf(List<GlassBarCapsuleLayout> layout) =>
-      _sameIds(islandLayout, layout);
-
-  static bool _sameIds(
-    List<GlassBarCapsuleLayout>? a,
-    List<GlassBarCapsuleLayout> b,
+  // Whether [layout] is of the capsules and the items of [stood], wherever they
+  // are.
+  static bool _hasIds(
+    List<GlassBarCapsuleLayout>? stood,
+    List<GlassBarCapsuleLayout> layout,
   ) =>
-      a != null &&
-      a.length == b.length &&
-      a.indexed.every((each) {
-        final (i, capsule) = each;
-        return capsule.id == b[i].id &&
+      stood != null &&
+      stood.length == layout.length &&
+      stood.indexed.every((each) {
+        final (i, GlassBarCapsuleLayout(:id, :items)) = each;
+        return id == layout[i].id &&
             listEquals(
-              [for (final item in capsule.items) item.id],
-              [for (final item in b[i].items) item.id],
+              [for (final item in items) item.id],
+              [for (final item in layout[i].items) item.id],
             );
       });
 
@@ -1240,11 +1239,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void _go(_Step step) {
     if (step case _Change(:final page)) {
       _stands = page;
-      _stretchy = {
-        for (final capsule
-            in page?._layouts[kind] ?? const <GlassBarCapsuleLayout>[])
-          if (capsule.items.any((item) => _takesRoom(item.id))) capsule.id,
-      };
       // The glass sets out for where the capsules lean in the new layout.
       _leaned = const {};
     }
@@ -1258,6 +1252,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final before = islandLayout;
     final slicesBefore = islandSlices;
     islandLayout = layout;
+    _stretchy = {
+      for (final capsule in layout)
+        if (capsule.items.any((item) => _takesRoom(item.id))) capsule.id,
+    };
     islandSlices = {
       for (final capsule in layout)
         for (final (item, slice) in slicesOf(capsule)) item: slice,

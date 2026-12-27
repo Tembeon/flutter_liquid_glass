@@ -10,6 +10,9 @@ typedef GlassTitleRoom = ({double start, double end});
 // where it leaves the middle of the bar, comes back to it or drops out.
 typedef _TitleMove = ({BarTransition on, bool follows});
 
+// Where the line of a title starts: [at] from the side its words are read
+// [from], in the middle of the bar ([centered]) or beside its items, as laid
+// out at [frame].
 typedef _TitleStand = ({
   double at,
   TextDirection from,
@@ -60,11 +63,8 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   /// with room to spare; null while none is attached.
   RenderBox? box;
 
-  // Where its line last started, from the side its words are read from, whether
-  // it stood in the middle of the bar, and in which frame.
+  // Where its line was last laid out, and where the frame before that left it.
   _TitleStand? _line;
-
-  // The same as the last frame but this one left it.
   _TitleStand? _stood;
 
   // What it says, and since when.
@@ -106,7 +106,7 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
     if (_says?.at == now) return;
     final stays = stood.at == at || move.follows && stood.centered == centered;
     _away = stays ? null : (by: stood.at - at, on: move.on);
-    _bar._items?.scheduleResolve();
+    if (!stays) _bar._items?.scheduleResolve();
   }
 
   /// Its layout tells whether its room takes the title.
