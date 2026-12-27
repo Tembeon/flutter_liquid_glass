@@ -570,7 +570,7 @@ class _ToastViewState() extends State<_ToastView> {
       onStart: _grabbed,
       onUpdate: _dragged,
       onEnd: _released,
-      onCancel: (_) => _settle(),
+      onCancel: (_) => ToastMotion.settle(_drag),
     ),
     CommandInteraction(onDismiss: (_) => widget.entry.dismiss()),
   ];
@@ -644,14 +644,16 @@ class _ToastViewState() extends State<_ToastView> {
       _drag.target = ToastMotion.drag.apply(_travelOf(details));
 
   void _released(DragInteractionDetails details) {
-    if (ToastMotion.dismisses(_travelOf(details), details.velocity.dy)) {
+    final travel = _travelOf(details);
+    final speed = details.velocity.dy;
+    final velocity = speed * ToastMotion.drag.slopeAt(travel);
+    if (ToastMotion.dismisses(travel, speed)) {
+      ToastMotion.leave(_drag, velocity: velocity);
       widget.entry.dismiss();
       return;
     }
-    _settle();
+    ToastMotion.settle(_drag, velocity: velocity);
   }
-
-  void _settle() => ToastMotion.settle(_drag);
 
   @override
   Widget build(BuildContext context) {
