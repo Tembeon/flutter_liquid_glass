@@ -349,6 +349,24 @@ final style = GlassPopoverStyle(
 );
 ```
 
+The cards of a [list](widgets/list) are solid in a popover, as on a page. Put a
+[`GlassMaterialScope`](glass/content#fill-a-cell-without-covering-the-glass) around the content and they let the glass
+through. The sheet of a phone does that by itself, so add it only for the popover:
+
+```dart
+final opens = const GlassPopoverAdaptation().adaptsTo(GlassEnvironment.of(button));
+showGlassPopover<void>(
+  context: button,
+  anchor: GlassAnchor.context(button),
+  builder: (context) => opens == GlassPopoverAdaptsTo.popover
+      ? const GlassMaterialScope(
+          glass: AlwaysStoppedAnimation(1),
+          child: Bookmarks(),
+        )
+      : const Bookmarks(),
+);
+```
+
 `motion` changes how it comes and goes, with a spring for each way and a
 [transition](widgets/page-route#come-in-your-own-way). The tip of the arrow stays the point it grows from
 and turns about.
