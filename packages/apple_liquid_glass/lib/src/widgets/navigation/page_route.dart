@@ -957,8 +957,8 @@ class const GlassZoomSource({
   ///
   /// A page grows taller than the stretched [child], which the zoom draws at
   /// its top. This color fills the rest of the growing page until the page's
-  /// own content has faded in there, and again as the page goes back; without
-  /// one, what lies below the zoom shows through there meanwhile.
+  /// own content has faded in there; without one, what lies below the zoom shows
+  /// through there meanwhile. A page that goes back fills it itself.
   ///
   /// UIKit: the `backgroundColor` of the source view.
   final Color? backgroundColor,

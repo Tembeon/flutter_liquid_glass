@@ -233,11 +233,9 @@ void main() {
   });
 
   test('a page pushed again over one that a finger pulled out and let go shows '
-      'as much of its content as that did', () {
-    double seen(ZoomPageMotion page) =>
-        page.fade * (page.isLookOnTop ? 1 - page.lookOpacity : 1);
-
-    for (final after in [0.0, 0.03, 0.06, 0.1, 0.15]) {
+      'as much of its content and of the look over it as that did, and goes on '
+      'as fast', () {
+    for (final after in [0.0, 0.03, 0.06, 0.1, 0.15, 0.3]) {
       final t = 1 + after;
       final page = opened(reduceMotion: false);
       page
@@ -249,9 +247,9 @@ void main() {
         ..leave(1)
         ..advance(t);
       expect(page.isLookOnTop, isTrue);
-      final before = seen(page);
+      final (fade, look) = (page.fade, page.lookOpacity);
       page.advance(t + 0.001);
-      final speed = seen(page) - before;
+      final (faded, looked) = (page.fade - fade, page.lookOpacity - look);
       final again =
           ZoomPageMotion(
               page: Offset.zero & const Size(402, 874),
@@ -260,15 +258,74 @@ void main() {
             ..landing = page
             ..sourceMoved(t + 0.001, source)
             ..open(t + 0.001);
-      expect(again.isLookOnTop, isFalse);
-      expect(seen(again), closeTo(before + speed, 1e-6), reason: '$after');
+      expect(again.isLookOnTop, isTrue);
+      expect(again.fade, closeTo(fade + faded, 1e-6), reason: '$after');
+      expect(again.lookOpacity, closeTo(look + looked, 1e-6), reason: '$after');
       again.advance(t + 0.002);
+      expect(again.fade, closeTo(fade + 2 * faded, 0.002), reason: '$after');
       expect(
-        seen(again),
-        closeTo(before + 2 * speed, 0.002),
-        reason: '$after: it goes on as fast',
+        again.lookOpacity,
+        closeTo(look + 2 * looked, 0.002),
+        reason: '$after',
       );
+      again
+        ..start(t + 0.002)
+        ..advance(t + 1);
+      expect(again.fade, closeTo(1, 1e-3));
+      expect(again.lookOpacity, closeTo(0, 1e-3));
     }
+  });
+
+  test('a page goes back whole beneath the look that comes over it, and is '
+      'gone once it has landed', () {
+    final motion = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(2);
+    expect(motion.isLookOnTop, isFalse);
+    motion.leave(2);
+    expect((motion.fade, motion.lookOpacity), (1, 0));
+    var landing = 0;
+    for (var t = 2.0; t < 3; t += 0.008) {
+      motion.advance(t);
+      expect(motion.isLookOnTop, isTrue);
+      if (motion.reach >= ZoomPageTuning.landingReach) {
+        expect(motion.fade, 1, reason: '$t');
+      } else if (motion.fade > 0) {
+        landing++;
+      }
+    }
+    expect(landing, greaterThan(5), reason: 'it does not go in a frame');
+    expect(motion.fade, closeTo(0, 1e-3));
+    expect(motion.lookOpacity, closeTo(1, 1e-3));
+  });
+
+  test('a page that goes back before it has covered the look fades out over '
+      'that as it came', () {
+    final motion = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(0.06);
+    final fade = motion.fade;
+    expect(fade, inExclusiveRange(0.2, 0.8));
+    motion.leave(0.06);
+    expect(motion.isLookOnTop, isFalse);
+    expect((motion.fade, motion.lookOpacity), (fade, 1));
+    motion.advance(1);
+    expect(motion.fade, closeTo(0, 1e-3));
+    expect(motion.lookOpacity, closeTo(1, 1e-3));
+  });
+
+  test('a page whose source has gone fades out with the look over it', () {
+    final motion = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(2)
+      ..leave(2)
+      ..sourceMoved(2, null)
+      ..advance(2.1);
+    expect(motion.fade, inExclusiveRange(0.2, 0.8));
+    expect(motion.lookOpacity, lessThan(motion.fade));
+    motion.advance(3);
+    expect(motion.fade, closeTo(0, 1e-3));
+    expect(motion.lookOpacity, closeTo(0, 1e-3));
   });
 
   test('a page pushed again over one that zooms back turns around from where '
