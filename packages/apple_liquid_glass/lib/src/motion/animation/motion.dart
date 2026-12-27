@@ -506,6 +506,18 @@ extension MotionSelect<M extends Motion> on M {
 extension MotionInternal on Motion {
   void partChanged() => _partChanged();
 
+  /// [MotionSelect.select] of a piece of the motion that comes to rest by
+  /// itself, when [settled] says so and not with all the rest of the motion.
+  MotionSelection<T> selectPiece<T>(
+    T Function() read, {
+    required bool Function() settled,
+  }) => createMotionSelectionOf<T>(
+    _root._stepper,
+    read,
+    clock: clock,
+    settled: settled,
+  );
+
   /// What [Motion.needsFullFrameRate] answers now.
   bool get fullFrameRate => needsFullFrameRate;
 
