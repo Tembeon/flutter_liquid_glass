@@ -306,6 +306,41 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
     skip: skipProperGlassTests,
   );
 
+  group('in a view with no glass to plan for,', () {
+    testWidgets(
+      'a mask with nothing inside that reads the backdrop does not seed',
+      (tester) async {
+        useView(tester, _view);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _scene(controller, SizedBox(height: _rowHeight, child: _stripes())),
+        );
+        await binding.nextFramePixels(tester);
+        expect(_mask(tester).seeded, isFalse);
+        expect(binding.backdropIds, isEmpty);
+      },
+      skip: skipProperGlassTests,
+    );
+
+    testWidgets(
+      "the mask seeds for Flutter's BackdropFilter once the last filter that "
+      'copies served has left',
+      (tester) async {
+        debugLiquidGlassReadsCopies = true;
+        useView(tester, _view);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_scene(controller, _row(_Rows.renderer)));
+        final mask = _mask(tester);
+        await tester.pumpWidget(_scene(controller, _row(_Rows.flutter)));
+        expect(_mask(tester), same(mask));
+        expect(mask.seeded, isTrue);
+      },
+      skip: skipProperGlassTests,
+    );
+  });
+
   group('where the composer plans,', () {
     testWidgets(
       'the mask seeds while its filters read the backdrop',
