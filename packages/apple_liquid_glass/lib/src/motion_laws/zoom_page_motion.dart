@@ -492,6 +492,7 @@ final class ZoomPageMotion({
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     advance(t);
+    if (_given) return;
     final left = _ride.leftBy(t, geometry);
     if (left != Offset.zero) _closeSource = _closeSource?.shift(left);
     if (_hasSource != (geometry != null)) {
@@ -677,10 +678,12 @@ final class ZoomPageMotion({
   void _give(double t) {
     _given = true;
     _set(t, _source);
-    _look.snap(t, 0);
-    _fade.snap(t, 0);
-    _dim.snap(t, 0);
-    _reach.snap(t, 0);
+    for (final part in [_look, _fade, _dim, _reach, _lined, _drawnOut]) {
+      part.snap(t, 0);
+    }
+    _toLineUp?.snap(t, Rect.zero);
+    _remains?.snap(t, 1);
+    _layLook(t);
     changed();
   }
 
