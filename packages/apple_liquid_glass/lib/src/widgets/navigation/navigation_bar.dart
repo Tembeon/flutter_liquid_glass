@@ -783,8 +783,13 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     super.didChangeDependencies();
     _bar.resolve(context, aside: _aside);
     final places = GlassBarSupplement.maybeOf(context)?.places;
-    final rows = [for (final place in places ?? <GlassBarPlace>[]) place.row];
+    final page = GlassPageBarLink.rowOf(context);
+    final rows = [
+      ?page,
+      for (final place in places ?? <GlassBarPlace>[]) place.row,
+    ];
     _leave(except: rows);
+    page?.stands(this, GlassBarRow.page);
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);

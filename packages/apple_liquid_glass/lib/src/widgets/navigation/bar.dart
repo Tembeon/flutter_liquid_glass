@@ -38,6 +38,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
@@ -449,6 +450,12 @@ final class GlassPageBarLink._(
         ? link
         : null;
   }
+
+  /// The row the bar of what [context] belongs to stands in, a page or a part
+  /// with bars of its own ([GlassOwnBars]), beside those of its parts; null
+  /// outside both.
+  static GlassBarRow? rowOf(BuildContext context) =>
+      ofSamePresentation<_LinkScope>(context)?.row;
 
   /// The window's column at [context], where the bars of a page give it their
   /// items; null where the window has none, where the tabs around the page
