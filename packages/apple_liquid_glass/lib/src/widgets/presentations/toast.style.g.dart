@@ -2,6 +2,147 @@
 
 part of 'toast.dart';
 
+mixin _$GlassToastMetrics on Diagnosticable {
+  GlassToastMetrics get _self => this as GlassToastMetrics;
+
+  /// A copy of this with the given fields replaced.
+  GlassToastMetrics copyWith({
+    double? cornerRadius,
+    double? iconSize,
+    double? iconGap,
+    double? actionGap,
+    double? leadingInset,
+    double? leadingInsetWithIcon,
+    double? verticalInset,
+    double? actionInset,
+    double? trailingInset,
+    double? margin,
+    double? gap,
+    double? maxWidth,
+  }) {
+    final self = _self;
+    return GlassToastMetrics(
+      cornerRadius: cornerRadius ?? self.cornerRadius,
+      iconSize: iconSize ?? self.iconSize,
+      iconGap: iconGap ?? self.iconGap,
+      actionGap: actionGap ?? self.actionGap,
+      leadingInset: leadingInset ?? self.leadingInset,
+      leadingInsetWithIcon: leadingInsetWithIcon ?? self.leadingInsetWithIcon,
+      verticalInset: verticalInset ?? self.verticalInset,
+      actionInset: actionInset ?? self.actionInset,
+      trailingInset: trailingInset ?? self.trailingInset,
+      margin: margin ?? self.margin,
+      gap: gap ?? self.gap,
+      maxWidth: maxWidth ?? self.maxWidth,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    final self = _self;
+    return other is GlassToastMetrics &&
+        other.cornerRadius == self.cornerRadius &&
+        other.iconSize == self.iconSize &&
+        other.iconGap == self.iconGap &&
+        other.actionGap == self.actionGap &&
+        other.leadingInset == self.leadingInset &&
+        other.leadingInsetWithIcon == self.leadingInsetWithIcon &&
+        other.verticalInset == self.verticalInset &&
+        other.actionInset == self.actionInset &&
+        other.trailingInset == self.trailingInset &&
+        other.margin == self.margin &&
+        other.gap == self.gap &&
+        other.maxWidth == self.maxWidth;
+  }
+
+  @override
+  int get hashCode {
+    final self = _self;
+    return Object.hash(
+      self.cornerRadius,
+      self.iconSize,
+      self.iconGap,
+      self.actionGap,
+      self.leadingInset,
+      self.leadingInsetWithIcon,
+      self.verticalInset,
+      self.actionInset,
+      self.trailingInset,
+      self.margin,
+      self.gap,
+      self.maxWidth,
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    final self = _self;
+    properties.add(
+      DoubleProperty('cornerRadius', self.cornerRadius, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty('iconSize', self.iconSize, defaultValue: null),
+    );
+    properties.add(DoubleProperty('iconGap', self.iconGap, defaultValue: null));
+    properties.add(
+      DoubleProperty('actionGap', self.actionGap, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty('leadingInset', self.leadingInset, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty(
+        'leadingInsetWithIcon',
+        self.leadingInsetWithIcon,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DoubleProperty('verticalInset', self.verticalInset, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty('actionInset', self.actionInset, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty('trailingInset', self.trailingInset, defaultValue: null),
+    );
+    properties.add(DoubleProperty('margin', self.margin, defaultValue: null));
+    properties.add(DoubleProperty('gap', self.gap, defaultValue: null));
+    properties.add(
+      DoubleProperty('maxWidth', self.maxWidth, defaultValue: null),
+    );
+  }
+}
+
+GlassToastMetrics? _$lerpGlassToastMetrics(
+  GlassToastMetrics? a,
+  GlassToastMetrics? b,
+  double t,
+) {
+  if (a == b) return a;
+  if (a == null || b == null) return t < 0.5 ? a : b;
+  return GlassToastMetrics(
+    cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
+    iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
+    iconGap: lerpDouble(a.iconGap, b.iconGap, t)!,
+    actionGap: lerpDouble(a.actionGap, b.actionGap, t)!,
+    leadingInset: lerpDouble(a.leadingInset, b.leadingInset, t)!,
+    leadingInsetWithIcon: lerpDouble(
+      a.leadingInsetWithIcon,
+      b.leadingInsetWithIcon,
+      t,
+    )!,
+    verticalInset: lerpDouble(a.verticalInset, b.verticalInset, t)!,
+    actionInset: lerpDouble(a.actionInset, b.actionInset, t)!,
+    trailingInset: lerpDouble(a.trailingInset, b.trailingInset, t)!,
+    margin: lerpDouble(a.margin, b.margin, t)!,
+    gap: lerpDouble(a.gap, b.gap, t)!,
+    maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
+  );
+}
+
 base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
   GlassToastStyle get _self => this as GlassToastStyle;
 

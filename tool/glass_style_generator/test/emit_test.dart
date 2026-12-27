@@ -149,6 +149,36 @@ void main() {
     expect(flat, isNot(contains('other.type')));
   });
 
+  test('a value that is no style has no merge, takes any of its fields in a '
+      'copy and lerps the ones never null as such', () {
+    final code = emit([
+      const ValueClass('BarMetrics', [
+        StyleField('height', 'double', DoubleRule()),
+        StyleField('maximum', 'double?', DoubleRule()),
+        StyleField('padding', 'EdgeInsets', StaticLerpRule('EdgeInsets')),
+        StyleField('hugs', 'bool', SnapRule()),
+      ]),
+    ]);
+    parseString(content: code);
+    final flat = _flat(code);
+    expect(flat, contains(r'mixin _$BarMetrics on Diagnosticable {'));
+    expect(flat, isNot(contains('merge')));
+    expect(flat, contains('{double? height,double? maximum,'));
+    expect(flat, contains('EdgeInsets? padding,bool? hugs,}'));
+    for (final field in [
+      'height: lerpDouble(a.height, b.height, t)!,',
+      'maximum: GlassStyle.lerpNullable(lerpDouble)(a.maximum, b.maximum, t),',
+      'padding: EdgeInsets.lerp(a.padding, b.padding, t)!,',
+      'hugs: t < 0.5 ? a.hugs : b.hugs,',
+    ]) {
+      expect(flat, contains(field));
+    }
+    expect(
+      flat,
+      contains("DiagnosticsProperty<EdgeInsets>('padding', self.padding"),
+    );
+  });
+
   test('a field shows in diagnostics by its type, a builder by whether it '
       'is set', () {
     expect(

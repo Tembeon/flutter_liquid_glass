@@ -121,26 +121,9 @@ final class const GlassTooltipMetrics({
   /// The least space between the panel and the edges of the safe area, 8
   /// by default.
   final double margin = 8,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassTooltipMetrics {
   /// Describes a tooltip's geometry; a field left out takes its default.
   this;
-
-  /// These metrics with the given fields replaced.
-  GlassTooltipMetrics copyWith({
-    double? cornerRadius,
-    EdgeInsetsGeometry? padding,
-    double? shortcutGap,
-    double? maxWidth,
-    double? gap,
-    double? margin,
-  }) => GlassTooltipMetrics(
-    cornerRadius: cornerRadius ?? this.cornerRadius,
-    padding: padding ?? this.padding,
-    shortcutGap: shortcutGap ?? this.shortcutGap,
-    maxWidth: maxWidth ?? this.maxWidth,
-    gap: gap ?? this.gap,
-    margin: margin ?? this.margin,
-  );
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
@@ -148,44 +131,7 @@ final class const GlassTooltipMetrics({
     GlassTooltipMetrics? a,
     GlassTooltipMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassTooltipMetrics(
-      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
-      padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t)!,
-      shortcutGap: lerpDouble(a.shortcutGap, b.shortcutGap, t)!,
-      maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
-      gap: lerpDouble(a.gap, b.gap, t)!,
-      margin: lerpDouble(a.margin, b.margin, t)!,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassTooltipMetrics &&
-      other.cornerRadius == cornerRadius &&
-      other.padding == padding &&
-      other.shortcutGap == shortcutGap &&
-      other.maxWidth == maxWidth &&
-      other.gap == gap &&
-      other.margin == margin;
-
-  @override
-  int get hashCode =>
-      Object.hash(cornerRadius, padding, shortcutGap, maxWidth, gap, margin);
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('cornerRadius', cornerRadius))
-      ..add(DiagnosticsProperty<EdgeInsetsGeometry>('padding', padding))
-      ..add(DoubleProperty('shortcutGap', shortcutGap))
-      ..add(DoubleProperty('maxWidth', maxWidth))
-      ..add(DoubleProperty('gap', gap))
-      ..add(DoubleProperty('margin', margin));
-  }
+  ) => _$lerpGlassTooltipMetrics(a, b, t);
 }
 
 /// The look of a [GlassTooltip]; a null field leaves it to the theme's

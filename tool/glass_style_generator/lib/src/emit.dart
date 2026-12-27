@@ -6,6 +6,7 @@ String emit(Iterable<StyleClass> classes) => [
     switch (style) {
       GlassStyleClass() => _glassStyle(style),
       NestedStyleClass() => _nestedStyle(style),
+      ValueClass() => _value(style),
     },
 ].join('\n');
 
@@ -29,20 +30,7 @@ ${_copyWith(name, fields)}
     if (other == null || self == other) return self;
     return $name(${_lerped(fields, 'self', 'other')});
   }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    final self = _self;
-    return other is $name && ${_equal(fields)};
-  }
-
-  @override
-  int get hashCode {
-    final self = _self;
-    return ${_hash(fields)};
-  }
-${_diagnostics(fields)}}
+${_equality(name, fields)}${_diagnostics(fields)}}
 ''';
 }
 
@@ -60,7 +48,34 @@ mixin _\$$name on Diagnosticable {
     if (other == null) return self;
     return $name(${_merged(fields)});
   }
-${_copyWith(name, fields)}
+${_copyWith(name, fields)}${_equality(name, fields)}${_diagnostics(fields)}}
+
+${_staticLerp(name, fields)}''';
+}
+
+String _value(ValueClass value) {
+  final name = value.name;
+  final fields = value.fields;
+  return '''
+mixin _\$$name on Diagnosticable {
+  $name get _self => this as $name;
+${_copyWith(name, fields, of: 'this')}${_equality(name, fields)}${_diagnostics(fields)}}
+
+${_staticLerp(name, fields)}''';
+}
+
+String _staticLerp(String name, List<StyleField> fields) =>
+    '''
+$name? _\$lerp$name($name? a, $name? b, double t) {
+  if (a == b) return a;
+  if (a == null || b == null) return t < 0.5 ? a : b;
+  return $name(${_lerped(fields, 'a', 'b')});
+}
+''';
+
+String _equality(String name, List<StyleField> fields) =>
+    '''
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -73,21 +88,17 @@ ${_copyWith(name, fields)}
     final self = _self;
     return ${_hash(fields)};
   }
-${_diagnostics(fields)}}
-
-$name? _\$lerp$name($name? a, $name? b, double t) {
-  if (a == b) return a;
-  if (a == null || b == null) return t < 0.5 ? a : b;
-  return $name(${_lerped(fields, 'a', 'b')});
-}
 ''';
-}
 
-String _copyWith(String type, List<StyleField> fields) =>
+String _copyWith(
+  String type,
+  List<StyleField> fields, {
+  String of = 'this style',
+}) =>
     '''
 
-  /// A copy of this style with the given fields replaced.
-  $type copyWith({${fields.map((f) => '${f.type} ${f.name},').join()}}) {
+  /// A copy of $of with the given fields replaced.
+  $type copyWith({${fields.map((f) => '${f.nullableType} ${f.name},').join()}}) {
     final self = _self;
     return $type(${fields.map((f) => '${f.name}: ${f.name} ?? self.${f.name},').join()});
   }
@@ -99,9 +110,8 @@ String _merged(List<StyleField> fields) => fields
     )
     .join();
 
-String _lerped(List<StyleField> fields, String a, String b) => fields
-    .map((f) => '${f.name}: ${f.rule.lerp('$a.${f.name}', '$b.${f.name}')},')
-    .join();
+String _lerped(List<StyleField> fields, String a, String b) =>
+    fields.map((f) => '${f.name}: ${f.lerp(a, b)},').join();
 
 String _equal(List<StyleField> fields) =>
     fields.map((f) => 'other.${f.name} == self.${f.name}').join(' && ');

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
@@ -9,6 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/raw/section_index.style.g.dart';
 
 /// Builds one title of a section index from [details]; it runs when the
 /// titles or the builder change, or when what it reads changes, never while
@@ -84,7 +87,7 @@ final class const GlassSectionIndexMetrics({
 
   /// The distance between two titles' touch bands.
   required final double touchPitch,
-}) {
+}) with Diagnosticable, _$GlassSectionIndexMetrics {
   /// Describes a section index's geometry.
   this;
 
@@ -111,19 +114,13 @@ final class const GlassSectionIndexMetrics({
     touchPitch: 13.56,
   );
 
-  @override
-  bool operator ==(Object other) =>
-      other is GlassSectionIndexMetrics &&
-      other.width == width &&
-      other.titlePitch == titlePitch &&
-      other.touchPitch == touchPitch;
-
-  @override
-  int get hashCode => Object.hash(width, titlePitch, touchPitch);
-
-  @override
-  String toString() =>
-      'GlassSectionIndexMetrics($width, $titlePitch, $touchPitch)';
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassSectionIndexMetrics? lerp(
+    GlassSectionIndexMetrics? a,
+    GlassSectionIndexMetrics? b,
+    double t,
+  ) => _$lerpGlassSectionIndexMetrics(a, b, t);
 }
 
 /// A strip of section titles along the trailing edge of [child] that a
