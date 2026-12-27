@@ -36,6 +36,24 @@ class const _GermanDelegate()
   bool shouldReload(_GermanDelegate old) => false;
 }
 
+// An app's own strings, loaded at once or [after] a while.
+final class const _Words(final String day);
+
+class const _WordsDelegate(final String day, {final Duration? after})
+    extends LocalizationsDelegate<_Words> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<_Words> load(Locale locale) => switch (after) {
+    null => SynchronousFuture(_Words(day)),
+    final after => Future.delayed(after, () => _Words(day)),
+  };
+
+  @override
+  bool shouldReload(_WordsDelegate old) => old.day != day;
+}
+
 Widget _app(Widget child, {bool german = true}) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
@@ -146,6 +164,66 @@ void main() {
     part.value = (german: false, direction: TextDirection.ltr);
     await tester.pumpMotionFrames(2);
     expectCalendar('July 2026', const Locale('en'), TextDirection.ltr);
+  });
+
+  testWidgets("the app's builders in the calendar of a compact date picker "
+      'find the strings they find at the picker', (tester) async {
+    await _phone(tester);
+    for (final after in [null, const Duration(seconds: 1)]) {
+      final day = ValueNotifier('Tag');
+      addTearDown(day.dispose);
+      final picker = Center(
+        child: GlassCompactDatePicker(
+          value: DateTime(2026, 7, 8),
+          today: DateTime(2026, 7, 8),
+          onChanged: (_) {},
+          style: GlassDatePickerStyle(
+            dayBuilder: (context, _) => SizedBox(
+              width: 30,
+              child: Text(
+                Localizations.of<_Words>(context, _Words)?.day ?? 'none',
+                maxLines: 1,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          Navigator(
+            key: UniqueKey(),
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (context, _, _) => ValueListenableBuilder(
+                valueListenable: day,
+                builder: (_, day, child) => Localizations(
+                  locale: const Locale('de'),
+                  delegates: [
+                    const _GermanDelegate(),
+                    _WordsDelegate(day, after: after),
+                    DefaultWidgetsLocalizations.delegate,
+                  ],
+                  child: child,
+                ),
+                child: picker,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(after);
+      await tester.pump();
+      await tester.tap(find.byType(GlassCompactDatePicker));
+      await tester.pumpMotionFrames(60);
+      expect(find.text('Tag'), findsNWidgets(31));
+      day.value = 'Day';
+      await tester.pump();
+      expect(find.byType(GlassDatePicker), findsOneWidget);
+      await tester.pump(after);
+      await tester.pumpMotionFrames(2);
+      expect(find.text('Day'), findsNWidgets(31));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    }
   });
 
   testWidgets('the search circle of the tab bar reads the localized label', (

@@ -212,7 +212,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   Widget build(BuildContext context) {
     _shown = _picker;
     _shownTwentyFour = _twentyFour;
-    final (:locale, :strings, :direction) = _shownLanguage = _config.language;
+    final language = _shownLanguage = _config.language;
     final look = GlassDatePickerStyleInternal.resolve(context, _picker.style);
     final text = GlassTextScale.of(
       context,
@@ -274,7 +274,7 @@ class _OverlayViewState() extends State<_OverlayView> {
               frame: _frame,
               padding: padding,
               displayFeatures: displayFeatures,
-              direction: direction,
+              direction: language.direction,
               glass: glass,
               content: shown,
               leaving: from != null && _switching.value ? content(from) : null,
@@ -283,14 +283,7 @@ class _OverlayViewState() extends State<_OverlayView> {
         ),
       ],
     );
-    return Localizations(
-      locale: locale,
-      delegates: [
-        _Loaded<GlassLocalizations>(strings),
-        DefaultWidgetsLocalizations.delegate,
-      ],
-      child: Directionality(textDirection: direction, child: overlay),
-    );
+    return language.around(overlay);
   }
 }
 

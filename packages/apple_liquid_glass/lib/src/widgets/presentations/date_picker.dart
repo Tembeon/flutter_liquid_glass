@@ -285,16 +285,61 @@ typedef _PickerConfig = ({
   _PickerLanguage language,
 });
 
-// How the picker reads where it stands. Its overlay reads the same, whatever
-// the navigator it goes on is in.
-typedef _PickerLanguage = ({
-  Locale locale,
-  GlassLocalizations strings,
-  TextDirection direction,
-});
+// The language and the direction where the picker stands. Its overlay is in
+// them too, whatever the navigator it goes on is in: the app's builders of a
+// style find there every string they find at the picker, loaded already.
+@immutable
+final class const _PickerLanguage({
+  // Null where no Localizations is around the picker.
+  required final Locale? _locale,
+  required final Map<Type, Object> _strings,
+  required final TextDirection direction,
+}) {
+  factory _PickerLanguage.at(BuildContext context) {
+    final around = context.findAncestorWidgetOfExactType<Localizations>();
+    return _PickerLanguage(
+      locale: Localizations.maybeLocaleOf(context),
+      strings: {
+        for (final LocalizationsDelegate(:type)
+            in around?.delegates ?? const <LocalizationsDelegate<Object?>>[])
+          type: ?Localizations.of<Object>(context, type),
+      },
+      direction: Directionality.of(context),
+    );
+  }
 
-// A language that is loaded already.
-class const _Loaded<T>(final T _strings) extends LocalizationsDelegate<T> {
+  Widget around(Widget child) {
+    final directed = Directionality(textDirection: direction, child: child);
+    return switch (_locale) {
+      final locale? => Localizations(
+        locale: locale,
+        delegates: [
+          for (final MapEntry(key: type, value: strings) in _strings.entries)
+            if (strings is WidgetsLocalizations)
+              _Loaded<WidgetsLocalizations>(type, strings)
+            else
+              _Loaded<Object>(type, strings),
+        ],
+        child: directed,
+      ),
+      null => directed,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PickerLanguage &&
+      other._locale == _locale &&
+      other.direction == direction &&
+      mapEquals(other._strings, _strings);
+
+  @override
+  int get hashCode => Object.hash(_locale, direction, _strings.length);
+}
+
+// Strings another Localizations has loaded.
+class const _Loaded<T>(@override final Type type, final T _strings)
+    extends LocalizationsDelegate<T> {
   @override
   bool isSupported(Locale locale) => true;
 
@@ -302,13 +347,15 @@ class const _Loaded<T>(final T _strings) extends LocalizationsDelegate<T> {
   Future<T> load(Locale locale) => SynchronousFuture(_strings);
 
   @override
-  bool shouldReload(_Loaded<T> old) => old._strings != _strings;
+  bool shouldReload(_Loaded<T> old) =>
+      old.type != type || old._strings != _strings;
 }
 
 class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   _Part? _open;
   DatePickerMotion? _overlay;
   final _config = ValueNotifier<_PickerConfig?>(null);
+  late _PickerLanguage _language;
   final Map<_Part, GlobalKey> _labels = {
     _Part.date: GlobalKey(debugLabel: 'date'),
     _Part.time: GlobalKey(debugLabel: 'time'),
@@ -338,11 +385,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   void _configure() => _config.value = (
     picker: widget,
     twentyFour: _twentyFour,
-    language: (
-      locale: Localizations.maybeLocaleOf(context) ?? const Locale('en'),
-      strings: GlassLocalizations.of(context),
-      direction: Directionality.of(context),
-    ),
+    language: _language,
   );
 
   Future<void> _show(_Part part, BuildContext anchor) async {
@@ -397,6 +440,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _language = _PickerLanguage.at(context);
     _configure();
   }
 
