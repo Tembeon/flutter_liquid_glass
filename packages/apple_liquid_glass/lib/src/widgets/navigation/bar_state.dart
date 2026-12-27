@@ -594,8 +594,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Where [item]'s capsule is drawn now, in global coordinates: what a page
   /// or sheet zoomed out of the item grows out of and lands in
-  /// ([GlassBarButton.zoomSource]); null while the bar paints no zone of
-  /// the item.
+  /// ([GlassBarButton.zoomSource]), as faint as the item's page on its way in
+  /// or out; null while the bar paints no zone of the item.
   SourceGeometry? capsuleGeometryOf(Object item) {
     final capsule = _capsuleOf(item);
     final global = _globalOf(item);
@@ -605,6 +605,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       rect: rect,
       borderRadius: BorderRadius.circular(rect.shortestSide / 2),
       laidOutSize: capsule.rect.size,
+      opacity: buttons[item]?.page._presence?.value.clamp(0, 1) ?? 1,
     );
   }
 
