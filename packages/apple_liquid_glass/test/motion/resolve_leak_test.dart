@@ -1,3 +1,6 @@
+@Tags(['alone'])
+library;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -67,6 +70,7 @@ class _RenderNarrows(final ValueNotifier<double> width)
   void resolve() => width.value = 50;
 }
 
+// Leaks are tracked in every test of the process from here on.
 void main() {
   LeakTesting.enable();
   LeakTracking.warnForUnsupportedPlatforms = false;

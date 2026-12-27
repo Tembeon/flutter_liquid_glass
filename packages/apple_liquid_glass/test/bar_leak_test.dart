@@ -1,3 +1,6 @@
+@Tags(['alone'])
+library;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -5,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 // Leaks are tracked in every test of a process that turns them on, and are
-// collected once the last of the file has run: a file of its own.
+// collected once the last has run: a file and a process of its own.
 void main() {
   LeakTesting.enable();
   LeakTracking.warnForUnsupportedPlatforms = false;

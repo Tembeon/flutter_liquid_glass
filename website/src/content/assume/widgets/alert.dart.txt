@@ -20,6 +20,8 @@ const signIn = GlassAlertAction(
   child: Text('Sign in'),
 );
 
+final MotionSource trash = MotionSource();
+
 enum Draft { save, discard }
 
 void save() {}

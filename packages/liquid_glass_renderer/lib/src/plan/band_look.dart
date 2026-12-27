@@ -29,6 +29,10 @@ final class BandLook {
   /// The device pixels of its view per logical pixel.
   final double devicePixelRatio;
 
+  /// Whether nothing under it shows through: a hard band's frost covers what
+  /// lies under it to its last row, once all of the band shows.
+  bool get covers => !dissolve.fadesOut && band.presence == 1;
+
   /// This look moved on the screen by [by], without what the move rounds off
   /// ([rects.steady]).
   BandLook movedBy(Offset by) => BandLook(

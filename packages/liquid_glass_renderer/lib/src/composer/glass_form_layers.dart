@@ -464,6 +464,37 @@ final class SeedMaskNode extends OpenNode {
   @override
   void enterAround(SceneOut out, Rect footprint) {}
 
+  /// The largest rect it tells of inside [rect] on the screen that lies
+  /// [inset] off its fades, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    Rect? held = rect;
+    for (final fade in (layer as LiquidGlassSeededMaskLayer).fades) {
+      if (held == null) return null;
+      held = _beside(world.placing(fade.rect).inflate(inset), held);
+    }
+    return held;
+  }
+
+  // The largest of the four strips of [rect] beside [faded], or null for none.
+  static Rect? _beside(Rect faded, Rect rect) {
+    if (!meets(faded, rect)) return rect;
+    final Rect(:left, :top, :right, :bottom) = rect;
+    Rect? largest;
+    var most = 0.0;
+    for (final strip in [
+      Rect.fromLTRB(left, top, right, faded.top),
+      Rect.fromLTRB(left, faded.bottom, right, bottom),
+      Rect.fromLTRB(left, top, faded.left, bottom),
+      Rect.fromLTRB(faded.right, top, right, bottom),
+    ]) {
+      if (strip.isEmpty) continue;
+      final area = strip.width * strip.height;
+      if (area <= most) continue;
+      (largest, most) = (strip, area);
+    }
+    return largest;
+  }
+
   @override
   bool updateWorld(FormWorld outside) {
     final fades = (layer as LiquidGlassSeededMaskLayer).fades;
@@ -482,8 +513,9 @@ final class SeedMaskNode extends OpenNode {
       var extra = Rect.zero;
       for (final fade in fades) {
         chain = StateChain(
-          StateChain(chain, fade.rect),
+          StateChain(chain, fade.rect, keepsOpaqueApart: true),
           fade.shader is ui.FragmentShader ? Object() : fade.shader,
+          keepsOpaqueApart: true,
         );
         extra = _union(extra, outside.reaching(fade.rect));
       }

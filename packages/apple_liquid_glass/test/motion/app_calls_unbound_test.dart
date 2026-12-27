@@ -1,8 +1,12 @@
+@Tags(['alone'])
+library;
+
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// No testWidgets here: it would make a binding.
+// No testWidgets here, nor in a file beside it in the process: it would make a
+// binding.
 void main() {
   test('without a binding the app hears at once', () {
     expect(BindingBase.debugBindingType(), isNull);
