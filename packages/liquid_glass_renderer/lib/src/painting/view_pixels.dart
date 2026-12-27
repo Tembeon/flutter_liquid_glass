@@ -165,6 +165,10 @@ extension type const ViewPixels(double devicePixelRatio) {
     return inside.isEmpty ? Rect.zero : inside;
   }
 
+  /// The device pixels that lie whole in [rect] (logical pixels), none where
+  /// it holds no whole one.
+  DeviceBox wholeIn(Rect rect) => cover(inward(rect));
+
   /// The device pixels along each side of [size] (logical pixels) grown to
   /// whole pixels: [whole], counted.
   ({int width, int height}) pixelsOf(Size size) => (

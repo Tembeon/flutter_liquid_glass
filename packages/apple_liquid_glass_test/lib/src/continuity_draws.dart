@@ -199,8 +199,20 @@ class _Draws() extends ClipContext implements PaintingContext {
           ..multiply(layer.transform ?? Matrix4.identity());
       case LeaderLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
-      case FollowerLayer():
-        by.multiply(layer.getLastTransform() ?? Matrix4.identity());
+      case FollowerLayer(:final unlinkedOffset):
+        // Without the layer it follows it shows nothing, or all in a place of
+        // its own (`FollowerLayer.addToScene`).
+        if (layer.link.leader == null && !(layer.showWhenUnlinked ?? true)) {
+          alpha = 0;
+        }
+        by.multiply(
+          layer.getLastTransform() ??
+              Matrix4.translationValues(
+                unlinkedOffset?.dx ?? 0,
+                unlinkedOffset?.dy ?? 0,
+                0,
+              ),
+        );
       case OffsetLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
     }
@@ -664,13 +676,21 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     ),
   );
 
+  // What the last draw was cut around with no antialiased edge.
+  Rect? _cutOut;
+
   @override
   void clipRect(
     Rect rect, {
     ui.ClipOp clipOp = ui.ClipOp.intersect,
     bool doAntiAlias = true,
   }) {
-    if (clipOp != ui.ClipOp.intersect) return;
+    if (clipOp != ui.ClipOp.intersect) {
+      if (!doAntiAlias) {
+        _cutOut = MatrixUtils.transformRect(_now.transform, rect);
+      }
+      return;
+    }
     if (doAntiAlias) return _clip(rect);
     _draws._do(() {
       final _State(:transform, :clip, :alpha, :blur) = _now;
@@ -738,10 +758,17 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   static bool _inPieces(Paint paint) =>
       !paint.isAntiAlias && paint.shader is ui.FragmentShader;
 
+  // Whether [paint] fills with one color what the draw before was cut around,
+  // as the middle of a body whose shader draws its edges.
+  bool _fillsCut(Rect rect, Paint paint) =>
+      !paint.isAntiAlias &&
+      _fills(paint) &&
+      _cutOut == MatrixUtils.transformRect(_now.transform, rect);
+
   @override
   void drawRect(Rect rect, Paint paint) {
-    // The piece between two bodies is no body.
-    if (_inPieces(paint)) return;
+    // The piece between two bodies is no body, nor is the middle of one.
+    if (_inPieces(paint) || _fillsCut(rect, paint)) return;
     _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
   }
 
