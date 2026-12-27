@@ -59,8 +59,8 @@ final class TextLoupeStage(
   MotionSelection<bool>? _shown;
   final _portal = OverlayPortalController();
   Offset _origin = Offset.zero;
-  // Where the text's corner is under the loupe.
-  Offset _corner = Offset.zero;
+  // The point of the text the loupe stands over, and where that is.
+  ({Offset inText, Offset at}) _over = (inText: Offset.zero, at: Offset.zero);
   _RaisedLoupe? _raised;
 
   /// Whether a gesture holds a loupe up.
@@ -96,7 +96,7 @@ final class TextLoupeStage(
     )..take(text, place);
     _shown ??= _hearShown();
     _origin = place.origin;
-    _corner = MatrixUtils.transformPoint(place.fromText, Offset.zero);
+    _stand(place.caret.center, place.fromText);
     _motion.open(
       _motion.clock.now,
       caret: place.caret,
@@ -128,6 +128,7 @@ final class TextLoupeStage(
       onMoved();
     }
     raised.move(text, place);
+    _stand(place.caret.center, place.fromText);
     _motion.move(_motion.clock.now, caret: place.caret, point: place.point);
     if (raised.drag case final drag?) {
       drag.align(place.point);
@@ -148,16 +149,25 @@ final class TextLoupeStage(
     final root = _root;
     if (text == null || root == null) return;
     final fromText = transformBetween(text, root);
-    final corner = MatrixUtils.transformPoint(fromText, Offset.zero);
+    final (:inText, at: last) = _over;
+    final at = MatrixUtils.transformPoint(fromText, inText);
     // A list keeps a field under a finger that it scrolls out of view.
-    if (!corner.isFinite) return lower();
+    if (!at.isFinite) return lower();
     final now = _motion.clock.now;
-    final by = corner - _corner;
-    _corner = corner;
+    final by = at - last;
+    _over = (inText: inText, at: at);
     _motion.carry(now, by);
     if (_raised?.follow(text, by, fromText) case (final caret, final point)?) {
+      _stand(caret.center, fromText);
       _motion.move(now, caret: caret, point: point);
     }
+  }
+
+  // Knows that the loupe stands over [at] of a text that [fromText] places.
+  void _stand(Offset at, Matrix4 fromText) {
+    final toText = Matrix4.tryInvert(fromText);
+    if (toText == null) return;
+    _over = (inText: MatrixUtils.transformPoint(toText, at), at: at);
   }
 
   /// Lowers the loupe, whether its gesture has ended or not.

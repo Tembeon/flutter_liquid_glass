@@ -190,6 +190,33 @@ void main() {
     await tester.pumpAndSettle();
   }, variant: _ios);
 
+  testWidgets('the loupe stays over the caret of a field that shrinks into a '
+      'corner under the finger, as one on a sheet between its heights', (
+    tester,
+  ) async {
+    Widget page(double scale) => GlassTestApp(
+      home: Center(
+        child: Transform.scale(
+          scale: scale,
+          alignment: Alignment.bottomRight,
+          child: SizedBox(width: 360, child: GlassTextField(controller: text)),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(1));
+    final finger = await pressed(tester, 8);
+    final was = caretRect(tester).center;
+    final off = _loupe(tester) - was;
+    for (var i = 1; i <= 10; i++) {
+      await tester.pumpWidget(page(1 - i / 50), duration: glassPumpStep);
+      final now = _loupe(tester) - caretRect(tester).center;
+      expect((now - off).distance, lessThan(0.5), reason: 'frame $i');
+    }
+    expect((caretRect(tester).center - was).distance, greaterThan(20));
+    await finger.up();
+    await tester.pumpAndSettle();
+  }, variant: _ios);
+
   testWidgets('the loupe of a handle dragged past the other one closes into '
       'the end that was dragged', (tester) async {
     await tester.pumpWidget(_Page(text: text));
