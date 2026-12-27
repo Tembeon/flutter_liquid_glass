@@ -103,7 +103,9 @@ bool debugHasBelow(BuildContext context, bool Function(Widget widget) test) {
 @internal
 bool debugCheckToasterInApp(BuildContext context) {
   assert(() {
-    if (Directionality.maybeOf(context) != null) return true;
+    if (context.getInheritedWidgetOfExactType<Directionality>() != null) {
+      return true;
+    }
     throw FlutterError.fromParts([
       ErrorSummary('GlassToaster found no Directionality.'),
       ErrorDescription(
