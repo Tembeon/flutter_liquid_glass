@@ -241,6 +241,10 @@ A portal hides nothing below it, modal or not: the page goes on drawing, and a s
 A `PresentationRoute` takes the page away from the screen reader and goes on drawing it. Where yours covers the page
 whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below then stops drawing.
 
+What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
+portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
+back into the source looks wrong while the source slides away: a menu fades where it stands.
+
 The route takes the presentation and what every Flutter route takes:
 
 - `presentation`: `Presentation<T, Presented>`. The presentation the route shows.

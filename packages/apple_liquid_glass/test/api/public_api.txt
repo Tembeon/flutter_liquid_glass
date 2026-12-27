@@ -9959,6 +9959,7 @@ final class PresentationPortalController
   OverlayState get overlay
   void present()
   void releaseBack()
+  bool Function() watchPage()
 class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin PresentationRouteMixin<T> on ModalRoute<T>
   void beginInteraction()
@@ -9979,6 +9980,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)
+  bool leaveWithPage(double t)
   abstract void open(double t)
   abstract PresenceStatus get presence
 abstract base class PresentedProgress extends Motion with Presented, PredictiveBack
@@ -11684,7 +11686,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   GlassTouchGlow? get touchGlow
   void updateLayout(double t, {bool animate = ...})
   double get visibleRootHeight
-  overrides: at, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, restFrom, sourceMoved, wakeTime
+  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, wakeTime
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuPlacedKind
   row,
