@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/src/motion/animation/projection.dart';
 import 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/wheel_scroll_physics.dart';
@@ -30,7 +32,8 @@ export 'package:apple_liquid_glass/src/motion/animation/scroll_physics.dart'
 /// A throw goes as far as it would in a list, a little further or less so that
 /// it ends on an item, on the curve of a list's own glide ([ScrollGlide]). One
 /// that is let go at rest goes to the nearer. So does a mouse wheel, but never
-/// back to the item it leaves: a step of any length takes it to the next
+/// back to the item it leaves: a step of any length takes it to the next, and
+/// steps close after each other to the one nearest to where they add up to
 /// ([WheelScrollPhysics]). The ends of the content are places to rest too.
 ///
 /// An item rests where the scroll offset is a whole number of [extent]s. With
@@ -89,17 +92,23 @@ class const SnapScrollPhysics({
       return super.createBallisticSimulation(position, velocity);
     }
     final ScrollMetrics(:pixels, :minScrollExtent, :maxScrollExtent) = position;
-    final lands = Projection(
-      lookahead: deceleration.projectionTime,
-    ).landing(pixels, velocity).clamp(minScrollExtent, maxScrollExtent);
-    var stop = (lands / extent).roundToDouble() * extent;
-    // The end is as good a place as an item, where it is nearer.
-    if (stop > maxScrollExtent ||
-        maxScrollExtent - lands < (stop - lands).abs()) {
-      stop = maxScrollExtent;
-    }
-    if (stop < minScrollExtent) stop = minScrollExtent;
-    stop = stopFor(position, nearest: stop, extent: extent);
+    final projection = Projection(lookahead: deceleration.projectionTime);
+    final stop = stopFor(
+      position,
+      nearest: (offset) {
+        final lands = projection
+            .landing(offset, velocity)
+            .clamp(minScrollExtent, maxScrollExtent);
+        final item = (lands / extent).roundToDouble() * extent;
+        // The end is as good a place as an item, where it is nearer.
+        if (item > maxScrollExtent ||
+            maxScrollExtent - lands < (item - lands).abs()) {
+          return maxScrollExtent;
+        }
+        return math.max(item, minScrollExtent);
+      },
+      extent: extent,
+    );
     if ((stop - pixels).abs() < toleranceFor(position).distance) return null;
     return _EndsAt(
       stop,
