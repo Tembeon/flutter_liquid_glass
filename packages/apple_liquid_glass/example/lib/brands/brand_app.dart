@@ -305,7 +305,7 @@ class const BrandDetail({required final Brand brand, super.key})
     message: const Text('It leaves every device you use.'),
     actions: const [
       GlassAlertCancel(child: Text('Keep')),
-      GlassAlertAction.destructive(value: true, child: Text('Delete')),
+      GlassAlertAction(value: true, destructive: true, child: Text('Delete')),
     ],
   );
 

@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
@@ -28,11 +29,6 @@ enum GlassFrameState {
   /// The frame drew the glass effect for at least one drawn shape.
   active,
 }
-
-/// How a shape's own axes map into its layer: the images of its unit axes
-/// and their determinant.
-@internal
-typedef ShapeBasis = ({Offset axisX, Offset axisY, double determinant});
 
 /// One shape a layer's committed frame draws.
 @internal
@@ -323,17 +319,13 @@ final class FrameShapes {
 
   static ShapeBasis? _basis(ShapeGeometry shape, Matrix4 geometryToLayer) {
     final shapeToGeometry = shape.shapeToGeometry;
-    Offset toLayer(Offset point) => MatrixUtils.transformPoint(
-      geometryToLayer,
-      shapeToGeometry == null
-          ? point
-          : MatrixUtils.transformPoint(shapeToGeometry, point),
+    return shapeBasisOf(
+      (point) => MatrixUtils.transformPoint(
+        geometryToLayer,
+        shapeToGeometry == null
+            ? point
+            : MatrixUtils.transformPoint(shapeToGeometry, point),
+      ),
     );
-    final origin = toLayer(Offset.zero);
-    final axisX = toLayer(const Offset(1, 0)) - origin;
-    final axisY = toLayer(const Offset(0, 1)) - origin;
-    final determinant = axisX.dx * axisY.dy - axisY.dx * axisX.dy;
-    if (!determinant.isFinite || determinant.abs() < 1e-8) return null;
-    return (axisX: axisX, axisY: axisY, determinant: determinant);
   }
 }

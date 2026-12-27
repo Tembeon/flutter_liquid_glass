@@ -257,7 +257,6 @@ class _RenderZoneAnchor<T extends Object>(
   /// Hears that the control has given its zone anew.
   void zoneGiven() {
     properties = zone.zone.semantics ?? const SemanticsProperties();
-    markNeedsLayout();
     markNeedsSemanticsUpdate();
     cursorChanged();
   }
