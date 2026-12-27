@@ -729,7 +729,7 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
 
   bool _touching = false;
   late final _unclaimingTap = TapInteraction(
-    onTap: (t) => _owner.focusNode.requestFocus(),
+    onTap: (_, _) => _owner.focusNode.requestFocus(),
   );
 
   // What the touch lifts: the host's capsule where it gives one, else the

@@ -22,10 +22,18 @@ final class const SourceGeometry({
   /// How fast [rect] moves, in its coordinates: a matched identity's
   /// flight carries its velocity here, and a place at rest none.
   final RectVelocity velocity = RectVelocity.zero,
+
+  /// The [laidOutSize], given where [rect] shows it at another size.
+  final Size? _laidOutSize,
 }) {
   /// Creates the geometry of [rect] with [borderRadius], moving at
   /// [velocity].
   this;
+
+  /// The size the place is laid out at, which a page that recedes or a control
+  /// pressed under a finger shows it larger or smaller than: its content keeps
+  /// the line breaks of this size where [rect] is another.
+  Size get laidOutSize => _laidOutSize ?? rect.size;
 
   /// This geometry moved by [offset]: its [rect] shifted, its corners and
   /// velocity as they are.
@@ -35,6 +43,7 @@ final class const SourceGeometry({
           rect: rect.shift(offset),
           borderRadius: borderRadius,
           velocity: velocity,
+          laidOutSize: _laidOutSize,
         );
 
   @override
@@ -42,13 +51,16 @@ final class const SourceGeometry({
       other is SourceGeometry &&
       other.rect == rect &&
       other.borderRadius == borderRadius &&
-      other.velocity == velocity;
+      other.velocity == velocity &&
+      other.laidOutSize == laidOutSize;
 
   @override
-  int get hashCode => Object.hash(rect, borderRadius, velocity);
+  int get hashCode => Object.hash(rect, borderRadius, velocity, laidOutSize);
 
   @override
-  String toString() => 'SourceGeometry($rect, $borderRadius, $velocity)';
+  String toString() =>
+      'SourceGeometry($rect, $borderRadius, $velocity, laid out at '
+      '$laidOutSize)';
 }
 
 /// A motion that grows out of a source and back into it: the shell tells

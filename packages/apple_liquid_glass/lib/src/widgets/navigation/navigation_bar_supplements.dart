@@ -3,40 +3,47 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// An item a container adds at an end of the navigation bar of the first
-/// page of its content, the page with no glass page below it, such as a
-/// split view's sidebar button in its primary column; it stands in a
-/// capsule of its own, at the end, beside the page's own items. An item
+/// What a container adds to the navigation bar of the first page of its
+/// content, the page with no glass page below it: an item at the trailing
+/// end, such as a split view's sidebar button in its primary column, in a
+/// capsule of its own beside the page's items, and a back button. An item
 /// [beforeBack] stands on every page's bar.
 @internal
 class const GlassBarSupplement({
   required super.child,
 
-  /// The item at the leading end, or null for none.
-  final GlassBarItem? leading,
-
   /// The item at the trailing end, or null for none.
-  final GlassBarItem? trailing,
+  final GlassBarGift<GlassBarItem>? trailing,
 
-  /// Goes back from the first page of [child], which gets a back button
+  /// The way back of the first page of [child], which gets a back button
   /// for it, such as a tab scaffold pushed as a page gives the first pages
   /// of its tabs; null for none.
-  final VoidCallback? back,
+  final GlassBarGift<GlassWayBack>? back,
+
+  /// Whether the back button of [back] stands beside the page's own leading
+  /// items, where one a page below gives goes for them: a page written for a
+  /// column beside another has no button of its own back to that one.
+  final bool backStays = false,
 
   /// The item at the leading end of every page's bar, before its back
   /// button or its own leading items, as UIKit's split view keeps its
   /// sidebar button there at every depth of the secondary column while the
   /// primary column is hidden (split view passport); null for none.
-  final GlassBarItem? beforeBack,
+  final GlassBarGift<GlassBarItem>? beforeBack,
+
+  /// Where the bars of [child] stand in the rows around them, the outermost
+  /// first.
+  final List<GlassBarPlace> places = const [],
   super.key,
 }) extends InheritedWidget {
-  /// Adds [leading] and [trailing] to the bar of the first page of [child],
-  /// and [beforeBack] to the bar of every page of it.
+  /// Adds [trailing] and the button of [back] to the bar of the first page of
+  /// [child], and [beforeBack] to the bar of every page of it.
   this;
 
   /// The supplement around [context], or null for none.
@@ -45,10 +52,48 @@ class const GlassBarSupplement({
 
   @override
   bool updateShouldNotify(GlassBarSupplement oldWidget) =>
-      leading != oldWidget.leading ||
       trailing != oldWidget.trailing ||
       back != oldWidget.back ||
-      beforeBack != oldWidget.beforeBack;
+      backStays != oldWidget.backStays ||
+      beforeBack != oldWidget.beforeBack ||
+      !listEquals(places, oldWidget.places);
+}
+
+/// A thing a container gives the bars inside it: all of them, or in each row it
+/// came [past] the one that leads there, whatever other rows are around them.
+@internal
+@immutable
+final class const GlassBarGift<T extends Object>(
+  /// The thing.
+  final T value, {
+
+  /// The places it came past on its way to the bars.
+  final List<GlassBarPlace> past = const [],
+}) {
+  /// Gives [value] to the bars it reaches [past] every place.
+  this;
+
+  /// This gift, handed on to the bars at [place].
+  GlassBarGift<T> at(GlassBarPlace place) =>
+      GlassBarGift(value, past: [...past, place]);
+
+  /// What [bar] has of it at its leading end: [value], or null.
+  T? leadingIn(Object bar) =>
+      past.every((place) => place.leads(bar)) ? value : null;
+
+  /// What [bar] has of it at its trailing end: of bars one over the other the
+  /// first has both ends, and of bars side by side the one that was given it.
+  T? trailingIn(Object bar) =>
+      past.every((place) => !place.stacked || place.leads(bar)) ? value : null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarGift<T> &&
+      other.value == value &&
+      listEquals(other.past, past);
+
+  @override
+  int get hashCode => Object.hash(value, Object.hashAll(past));
 }
 
 /// The bars of the parts of one page, in their order from its leading end: of
@@ -58,40 +103,74 @@ class const GlassBarSupplement({
 /// A bar keeps its place while its part is hidden or alone, so the first is
 /// known in the frame they stand side by side again.
 @internal
-final class GlassBarRow(
-  /// Called as another bar comes to be the first, which the bars built before
-  /// it have not heard.
-  final VoidCallback onChanged,
-) {
+final class GlassBarRow({
+  /// Has the next frame call what it is given, unless what it returns is called
+  /// before.
+  required final VoidCallback Function(VoidCallback callback) schedule,
+
+  /// Builds the bars again, for another one leads than was told so.
+  required final VoidCallback onTurned,
+}) {
   /// A row with no bar in it yet.
   this;
 
   final Map<Object, int> _places = {};
 
+  // Whether each bar was told that it leads.
+  final Map<Object, bool> _told = {};
+
+  // Whether every part had a frame to build its bar in. Until then only the
+  // part at the leading end leads: others build before it where it takes a
+  // LayoutBuilder, or draws over them.
+  bool _knowsAll = false;
+  int _turn = 0;
+  VoidCallback? _cancel;
+
+  /// How often another bar has come to lead than was told so.
+  int get turn => _turn;
+
   int? get _first => _places.isEmpty ? null : _places.values.reduce(math.min);
 
   /// [bar] has [place], from the leading end; whether it is the first.
   bool stands(Object bar, int place) {
-    _change(() => _places[bar] = place);
-    return place == _first;
+    _places[bar] = place;
+    final leads = place == _first && (place == 0 || _knowsAll);
+    _told[bar] = leads;
+    _review();
+    return leads;
   }
 
   /// [bar] stands in the row no more.
-  void leaves(Object bar) => _change(() => _places.remove(bar));
+  void leaves(Object bar) {
+    _places.remove(bar);
+    _told.remove(bar);
+    _review();
+  }
 
-  void _change(VoidCallback change) {
+  // A bar that comes, goes or waits as the parts build leaves others with an
+  // answer that no longer holds: they hear in the next frame.
+  void _review() {
     final first = _first;
-    change();
-    final now = _first;
-    if (first != null && now != null && first != now) onChanged();
+    if (_told.entries.every((e) => e.value == (_places[e.key] == first))) {
+      _cancel?.call();
+      _cancel = null;
+      return;
+    }
+    _cancel ??= schedule(() {
+      _cancel = null;
+      _knowsAll = true;
+      _turn++;
+      onTurned();
+    });
   }
 }
 
-/// The place of the bars of [child] in a [GlassBarRow].
+/// A place in a [GlassBarRow], which the bars of one part have.
 @internal
-class const GlassBarPlace({
+@immutable
+final class const GlassBarPlace(
   /// The row the bars are in.
-  required final GlassBarRow row,
+  final GlassBarRow row, {
 
   /// Their place in it, from the leading end.
   required final int at,
@@ -99,36 +178,29 @@ class const GlassBarPlace({
   /// Whether they stand beside no others now, and so lead at any place.
   required final bool alone,
 
-  /// Whether they stand one over the other, each as wide as the row.
-  required final bool stacked,
-
-  /// How often the row has changed: its bars build again as it does.
+  /// The [GlassBarRow.turn] it was given at: its bars build again at another.
   required final int turn,
-  required super.child,
-  super.key,
-}) extends InheritedWidget {
-  /// Places the bars of [child].
-  this;
 
-  /// The place around [context].
-  static GlassBarPlace? maybeOf(BuildContext context) =>
-      ofSamePresentation<GlassBarPlace>(context);
+  /// Whether they stand one over the other, each as wide as the row.
+  final bool stacked = false,
+}) {
+  /// The place [at] in [row].
+  this;
 
   /// [bar] stands here; whether it is the one that leads.
   bool leads(Object bar) => row.stands(bar, at) || alone;
 
-  /// Whether a bar that [leads] or not has what a container gives the trailing
-  /// end: of bars one over the other the first has both ends, and of bars side
-  /// by side the one that was given it.
-  bool trails({required bool leads}) => leads || !stacked;
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarPlace &&
+      identical(other.row, row) &&
+      other.at == at &&
+      other.alone == alone &&
+      other.stacked == stacked &&
+      other.turn == turn;
 
   @override
-  bool updateShouldNotify(GlassBarPlace oldWidget) =>
-      row != oldWidget.row ||
-      at != oldWidget.at ||
-      alone != oldWidget.alone ||
-      stacked != oldWidget.stacked ||
-      turn != oldWidget.turn;
+  int get hashCode => Object.hash(row, at, alone, stacked, turn);
 }
 
 /// A search field a container gives the pages of [child]: a tab scaffold's

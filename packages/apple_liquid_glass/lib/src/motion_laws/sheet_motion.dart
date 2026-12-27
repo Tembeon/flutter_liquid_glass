@@ -264,9 +264,11 @@ final class SheetMotion extends Motion
   final Projection _release;
   final double _flingVelocity;
 
-  // Whether the sheet hangs from the container's bottom edge, and the
-  // bottom safe area a sheet that does not stands on.
-  bool _attached = true;
+  // Where the sheet stands: hung from the container's bottom edge until a
+  // layout says.
+  SheetStance get _stance => _layout?.stance ?? const EdgeAttachedSheetStance();
+  bool get _attached => _layout?.edgeAttached ?? true;
+  bool get _fullScreen => _layout?.fullScreen ?? false;
   // How far above the container's bottom a sheet that is not edge-attached
   // rests: the bottom safe area, or below a form sheet's card. It moves by
   // the height's rules ([layout]): on the keyboard spring where UIKit
@@ -454,7 +456,6 @@ final class SheetMotion extends Motion
   bool _dismissing = false;
 
   bool _toDocked = false;
-  bool _fullScreen = false;
   double _dockStart = 0;
   double _radiusStart = 0;
   bool _squareAtRest = false;
@@ -692,18 +693,26 @@ final class SheetMotion extends Motion
   /// the display's less [floatingInset] (62 - 8 = 54 on an iPhone 16 Pro),
   /// [fallbackDisplayRadius] less it where the platform reports none, and never
   /// under 20 points; [SheetLayout.detachedRadius] for a sheet clear of the
-  /// window's edges; [preferredRadius] instead, where the app gives one.
+  /// window's edges, and iPhone Duo's own ([SheetLayout.insetRadius],
+  /// [SheetLayout.insetCornerRadius]); [preferredRadius] instead, where the app
+  /// gives one.
   ///
   /// Measured (sheets passport, "Corner radii: which corners the minimums apply
   /// to").
   double get floatingRadius => followed(
     preferredRadius ??
-        (_attached
-            ? math.max(
-                _minimumBottomRadius,
-                (displayRadius ?? fallbackDisplayRadius) - floatingInset,
-              )
-            : SheetLayout.detachedRadius),
+        switch (_stance) {
+          EdgeAttachedSheetStance() || FullScreenSheetStance() => math.max(
+            _minimumBottomRadius,
+            (displayRadius ?? fallbackDisplayRadius) - floatingInset,
+          ),
+          InsetSheetStance(:final frame) =>
+            frame.left <= floatingInset
+                ? SheetLayout.insetCornerRadius
+                : SheetLayout.insetRadius,
+          FloatingSheetStance() ||
+          FormSheetStance() => SheetLayout.detachedRadius,
+        },
   );
 
   /// The radius the app prefers for the top corners, and for the bottom ones of
@@ -730,8 +739,12 @@ final class SheetMotion extends Motion
   static const double _minimumBottomRadius = 20;
 
   /// The radius the bottom corners turn to as the sheet docks: the
-  /// display's, 0 where the platform reports none.
-  double get dockedRadius => displayRadius ?? 0;
+  /// display's, 0 where the platform reports none, and on iPhone Duo, whose
+  /// sheet docks beside the display's corners.
+  ///
+  /// The Duo's is measured on its inner display on the iOS 27.2 simulator.
+  double get dockedRadius =>
+      followed(_stance is InsetSheetStance ? 0 : displayRadius ?? 0);
 
   /// The radius of the bottom corners now, in unscaled pixels; the top
   /// corners keep their own ([topRadius]).
@@ -764,18 +777,22 @@ final class SheetMotion extends Motion
   double get capsuleHeight => 2 * _capsuleRadiusAt(now);
 
   /// The radius of the top corners now, in unscaled pixels: [preferredRadius],
-  /// or iOS's own where the app gives none, [SheetLayout.attachedTopRadius] or,
-  /// for a sheet clear of the window's edges, [SheetLayout.detachedRadius]. It
-  /// turns to the capsule's as the sheet becomes one ([capsule]), and is the
-  /// display's in full screen.
+  /// or iOS's own where the app gives none, [SheetLayout.attachedTopRadius], on
+  /// iPhone Duo [SheetLayout.insetRadius] and, for a sheet clear of the
+  /// window's edges, [SheetLayout.detachedRadius]. It turns to the capsule's as
+  /// the sheet becomes one ([capsule]), and is the display's in full screen.
   double get topRadius {
     final t = now;
     if (_fullScreen) return dockedRadius;
     final radius =
         preferredRadius ??
-        (_attached
-            ? SheetLayout.attachedTopRadius
-            : SheetLayout.detachedRadius);
+        switch (_stance) {
+          EdgeAttachedSheetStance() ||
+          FullScreenSheetStance() => SheetLayout.attachedTopRadius,
+          InsetSheetStance() => SheetLayout.insetRadius,
+          FloatingSheetStance() ||
+          FormSheetStance() => SheetLayout.detachedRadius,
+        };
     return radius + (_capsuleRadiusAt(t) - radius) * _capsuleAt(t);
   }
 
@@ -957,18 +974,17 @@ final class SheetMotion extends Motion
       _followContent(t, last, layout, fittedOver);
     }
     _layout = layout;
-    _fullScreen = layout.fullScreen;
-    _attached = layout.edgeAttached;
     final lift = _attached ? 0.0 : layout.padding.bottom;
     final keyboardMoved = last != null && layout.keyboard != last.keyboard;
     final resized = last != null && layout.size != last.size;
+    final onKeyboard = !resized && keyboardSprings && (keyboardMoved || refit);
     if (last == null || resized || (keyboardMoved && !keyboardSprings)) {
       _bottomLift.snap(t, lift);
     } else if (lift != _bottomLift.target) {
       _bottomLift.retarget(
         t,
         lift,
-        spring: keyboardMoved ? keyboardSpring : _spring,
+        spring: onKeyboard ? keyboardSpring : _spring,
       );
     }
     final raised = layout.raised;
@@ -1009,7 +1025,7 @@ final class SheetMotion extends Motion
       // Under a finger the detent only takes its place among the new heights:
       // the release tells a change from it.
       index: raised != last.raised || !raised && isDragging ? index : null,
-      keyboardSprings: !resized && (keyboardMoved || refit) && keyboardSprings,
+      keyboardSprings: onKeyboard,
       atOnce: resized || keyboardMoved && !keyboardSprings,
       least: raised
           ? heights[order.indexOf(

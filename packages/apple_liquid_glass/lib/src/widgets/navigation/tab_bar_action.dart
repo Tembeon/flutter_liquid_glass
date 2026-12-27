@@ -245,8 +245,8 @@ class _CircleTabBarState() extends State<_CircleTabBar> {
                 metrics: widget.metrics,
                 minimized: widget.minimized,
               ),
-              child: IgnorePointer(
-                ignoring: widget.circle == null,
+              child: Leaving(
+                leaving: widget.circle == null,
                 child: MotionTransition(
                   opacity: _shown,
                   translateX: _slide,

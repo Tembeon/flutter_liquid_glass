@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
@@ -62,7 +61,7 @@ void main() {
   setUpAll(() async {
     if (expectFlutterGpuFallback) return;
     renderer = FlutterGpuGeometryRenderer(
-      await GeometryBundle.load(geometryBundleKey),
+      await GeometryBundle.load(),
     );
   });
 

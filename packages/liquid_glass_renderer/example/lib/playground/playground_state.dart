@@ -108,28 +108,22 @@ class GlassMaterial {
 LiquidGlassCustomSettings asCustom(LiquidGlassSettings settings) =>
     switch (settings) {
       final LiquidGlassCustomSettings custom => custom,
-      LiquidGlassIos27Settings(:final clear) => asCustom(
-        LiquidGlassSettings.custom(
-          colorModel: clear
-              ? const LiquidGlassColorModel.ios27Clear()
-              : const LiquidGlassColorModel.ios27Regular(),
-          refractionFitsShape: !clear,
-        ),
+      LiquidGlassIos27Settings(:final clear) => LiquidGlassCustomSettings(
+        colorModel: clear
+            ? const LiquidGlassColorModel.ios27Clear()
+            : const LiquidGlassColorModel.ios27Regular(),
+        refractionFitsShape: !clear,
       ),
-      LiquidGlassIos27LensSettings() => asCustom(
-        const LiquidGlassSettings.custom(
-          colorModel: LiquidGlassColorModel.ios27Lens(),
-        ),
+      LiquidGlassIos27LensSettings() => const LiquidGlassCustomSettings(
+        colorModel: LiquidGlassColorModel.ios27Lens(),
       ),
-      LiquidGlassIos27LoupeSettings() => asCustom(
-        const LiquidGlassSettings.custom(
-          colorModel: LiquidGlassColorModel.ios27Clear(),
-          refractionHeight: 8.075,
-          refractionAmount: 25.5,
-          refractionFitsShape: false,
-          lens: LiquidGlassLens(aberration: 1.02, aberrationDepth: 11.475),
-          blur: 0,
-        ),
+      LiquidGlassIos27LoupeSettings() => const LiquidGlassCustomSettings(
+        colorModel: LiquidGlassColorModel.ios27Clear(),
+        refractionHeight: 8.075,
+        refractionAmount: 25.5,
+        refractionFitsShape: false,
+        lens: LiquidGlassLens(aberration: 1.02, aberrationDepth: 11.475),
+        blur: 0,
       ),
     };
 

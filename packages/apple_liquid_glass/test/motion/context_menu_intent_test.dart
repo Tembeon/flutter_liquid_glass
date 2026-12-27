@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,32 @@ void main() {
     await _shiftF10(tester);
     expect(clicks, [const Offset(40, 20), const Offset(40, 20)]);
     expect(taps, 0);
+  });
+
+  testWidgets('a key and a screen reader tap a region at its centre', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final taps = <Offset>[];
+    await tester.pumpWidget(
+      _app(
+        InputRegion(
+          interactions: [TapInteraction(onTap: (t, at) => taps.add(at))],
+          focusNode: focus,
+          semantics: const SemanticsProperties(label: 'photo', button: true),
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      ),
+    );
+    focus.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    tester.semantics.tap(find.semantics.byLabel('photo'));
+    expect(taps, List.filled(3, const Offset(40, 20)));
+    semantics.dispose();
   });
 
   testWidgets('a region with no secondary click leaves the keys alone', (

@@ -227,7 +227,7 @@ class const _EditMark({
 }
 
 class _EditMarkState() extends State<_EditMark> {
-  late final _tap = TapInteraction(onTap: (_) => widget.onPressed?.call());
+  late final _tap = TapInteraction(onTap: (_, _) => widget.onPressed?.call());
   late final List<Interaction> _interactions = [_tap];
 
   @override
