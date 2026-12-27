@@ -132,6 +132,12 @@ Future<void> _backGesture(
   );
 }
 
+class const _Square(final Color color) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: 100, child: ColoredBox(color: color));
+}
+
 const _contentKey = ValueKey('content');
 
 Presentation<String, _Card> _presentation(
@@ -144,6 +150,8 @@ Presentation<String, _Card> _presentation(
   List<String?>? dismissed,
   VoidCallback? onContentPointer,
   String? barrierLabel,
+  String Function(BuildContext context)? labelOf,
+  String Function(BuildContext context)? barrierLabelOf,
   FocusNode? focus,
   FocusNode? initialFocus,
   bool named = false,
@@ -197,9 +205,11 @@ Presentation<String, _Card> _presentation(
       : (_) => false,
   onDismissAttempt: vetoes?.add,
   onDismissed: dismissed?.add,
-  semanticLabel: label,
+  semanticLabel: labelOf == null ? label : null,
+  semanticLabelOf: labelOf,
   semanticsRole: role,
   barrierLabel: barrierLabel,
+  barrierLabelOf: barrierLabelOf,
   initialFocus: named ? initialFocus : null,
   dismissesOnScroll: onScroll,
   dismissesOnOutsideTap: onOutsideTap,
@@ -929,6 +939,37 @@ void main() {
         semantics.dispose();
       });
 
+      testWidgets('a name and a barrier said from the context follow what '
+          'they are said from', (tester) async {
+        final semantics = tester.ensureSemantics();
+        String sized(BuildContext context, String word) =>
+            '$word ${MediaQuery.textScalerOf(context).scale(1)}';
+        final shell = make();
+        await shell.pump(tester, const SizedBox.expand());
+        await shell.present(
+          tester,
+          _presentation(
+            [],
+            labelOf: (context) => sized(context, 'Panel'),
+            barrierLabelOf: (context) => sized(context, 'Dismiss'),
+          ),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        expect(semanticLabels(tester, traversalOrder: true), [
+          'Panel 1.0',
+          'Dismiss 1.0',
+        ]);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pump();
+        expect(semanticLabels(tester, traversalOrder: true), [
+          'Panel 2.0',
+          'Dismiss 2.0',
+        ]);
+        semantics.dispose();
+      });
+
       testWidgets('the barrier is silent without a label, when an outside '
           'tap may not dismiss and where the platform has no such dismissal', (
         tester,
@@ -1573,6 +1614,160 @@ void main() {
     }
   });
 
+  group('a route that leaves with the place it was shown from', () {
+    final root = GlobalKey<NavigatorState>();
+    final inner = GlobalKey<NavigatorState>();
+    final place = GlobalKey();
+    final there = ValueNotifier(true);
+    final shown = ValueNotifier(true);
+
+    Route<void> page(Widget child) => PageRouteBuilder<void>(
+      transitionDuration: const Duration(seconds: 1),
+      reverseTransitionDuration: const Duration(seconds: 1),
+      pageBuilder: (_, _, _) => child,
+    );
+
+    Future<_Card> pump(
+      WidgetTester tester, {
+      bool leavesWithPlace = true,
+      List<String?>? dismissed,
+    }) async {
+      final made = <_Card>[];
+      there.value = shown.value = true;
+      await tester.pumpWidget(_app(const SizedBox.expand(), key: root));
+      root.currentState!
+          .push(
+            page(
+              Navigator(
+                key: inner,
+                onGenerateInitialRoutes: (_, _) => [
+                  page(const SizedBox.expand()),
+                  page(
+                    ListenableBuilder(
+                      listenable: Listenable.merge([there, shown]),
+                      builder: (_, _) => TickerMode(
+                        enabled: shown.value,
+                        child: there.value
+                            ? SizedBox.expand(key: place)
+                            : const SizedBox(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .ignore();
+      await tester.pumpAndSettle();
+      showPresentation(
+        place.currentContext!,
+        PresentationRoute<String>(
+          leavesWithPlace: leavesWithPlace,
+          presentation: _presentation(
+            made,
+            dismiss: const DismissPolicy({}),
+            dismissed: dismissed,
+          ),
+        ),
+      ).ignore();
+      await tester.pump();
+      await untilRest(tester);
+      return made.single;
+    }
+
+    for (final (name, leave) in [
+      ('page is popped', () => inner.currentState!.pop()),
+      (
+        'page goes under another',
+        () => inner.currentState!.push(page(const SizedBox.expand())),
+      ),
+      (
+        'page is replaced',
+        () => inner.currentState!.pushReplacement(
+          page(const SizedBox.expand()),
+        ),
+      ),
+      ('tab is left', () => shown.value = false),
+      ('widget leaves the tree', () => there.value = false),
+    ]) {
+      testWidgets('starts to as its $name, once', (tester) async {
+        final dismissed = <String?>[];
+        final card = await pump(tester, dismissed: dismissed);
+        leave();
+        await tester.pump();
+        expect((card.leavesWithPage, card.leaves), (1, 1));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byKey(_contentKey), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect((card.leavesWithPage, card.leaves), (1, 1));
+        expect(dismissed, [null]);
+        expect(find.byKey(_contentKey), findsNothing);
+        expect(root.currentState!.canPop(), isTrue);
+      });
+
+      testWidgets('stays as its $name where it does not say so', (
+        tester,
+      ) async {
+        final card = await pump(tester, leavesWithPlace: false);
+        leave();
+        await tester.pumpAndSettle();
+        expect((card.leavesWithPage, card.leaves), (0, 0));
+        expect(find.byKey(_contentKey), findsOneWidget);
+      });
+    }
+
+    testWidgets('goes under what came over both', (tester) async {
+      final card = await pump(tester);
+      root.currentState!.push(page(const SizedBox.expand())).ignore();
+      await tester.pump();
+      expect((card.leavesWithPage, card.leaves), (1, 1));
+      await tester.pumpAndSettle();
+      root.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_contentKey), findsNothing);
+      expect(place.currentContext, isNotNull);
+    });
+
+    testWidgets('goes with a presentation that is dismissed under it', (
+      tester,
+    ) async {
+      final below = <_Card>[];
+      final above = <_Card>[];
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(const SizedBox.expand(), key: navigator));
+      final first = PresentationRoute<String>(
+        presentation: _presentation(below),
+      );
+      showPresentation(navigator.currentContext!, first).ignore();
+      await tester.pump();
+      await untilRest(tester);
+      showPresentation(
+        tester.element(find.byKey(_contentKey)),
+        PresentationRoute<String>(
+          leavesWithPlace: true,
+          presentation: _presentation(above),
+        ),
+      ).ignore();
+      await tester.pump();
+      await untilRest(tester);
+      first.dismiss(DismissTrigger.programmatic);
+      await tester.pump();
+      expect((above.single.leavesWithPage, above.single.leaves), (1, 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_contentKey), findsNothing);
+    });
+
+    testWidgets('leaves as ever when it is dismissed, and asks for no frame '
+        'while it rests', (tester) async {
+      final card = await pump(tester);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      root.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect((card.leavesWithPage, card.leaves), (0, 1));
+    });
+  });
+
   group('portal', () {
     testWidgets('presented again as it ends at once, it shows', (tester) async {
       final controller = PresentationPortalController();
@@ -1730,6 +1925,93 @@ void main() {
         await pump(tester);
         await tester.pumpAndSettle();
         expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+
+      testWidgets('what shows is not drawn from the frame its place is left '
+          'in, and its source is', (tester) async {
+        const screen = ValueKey('screen');
+        final source = MotionSource();
+        final shown = ValueNotifier(true);
+        addTearDown(shown.dispose);
+        final dismissed = <String?>[];
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: screen,
+            child: _app(
+              ValueListenableBuilder(
+                valueListenable: shown,
+                builder: (_, shown, child) =>
+                    TickerMode(enabled: shown, child: child!),
+                child: PresentationPortal(
+                  controller: controller,
+                  presentation: Presentation<String, _Card>(
+                    motion: (_) => _Card(),
+                    source: source,
+                    onDismissed: dismissed.add,
+                    builder: (_, _) => const Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _Square(Color(0xFFFF0000)),
+                    ),
+                  ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: MotionSourceBox(
+                      source: source,
+                      child: const _Square(Color(0xFF00FF00)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        Future<(int, int)> colors() async {
+          final box = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(screen),
+          );
+          final bytes = await tester.runAsync(() async {
+            final image = await box.toImage();
+            final data = await image.toByteData();
+            image.dispose();
+            return data!;
+          });
+          int at(double y) => bytes!.getUint32(
+            ((y * 800).toInt() + 400) * 4,
+          );
+          return (at(50), at(550));
+        }
+
+        const clear = 0;
+        const green = 0x00FF00FF;
+        const red = 0xFF0000FF;
+        expect(await colors(), (green, clear));
+        final watch = controller.watchPage();
+        controller.present();
+        await tester.pump();
+        await untilRest(tester);
+        expect(await colors(), (clear, red));
+        expect(watch(), isFalse);
+        shown.value = false;
+        await tester.pump();
+        expect(await colors(), (green, clear));
+        expect(watch(), isTrue);
+        expect(dismissed, [null]);
+
+        // Nor is one presented while its place is not shown.
+        controller.present();
+        await tester.pump();
+        expect(await colors(), (green, clear));
+        expect(dismissed, [null, null]);
+
+        // The frame that shows the place again shows both.
+        controller.present();
+        shown.value = true;
+        await tester.pump();
+        await untilRest(tester);
+        expect(await colors(), (clear, red));
+        expect(dismissed, [null, null]);
+        controller.dismiss(DismissTrigger.programmatic);
+        await tester.pumpAndSettle();
       });
 
       test('a controller with no portal watches nothing', () {

@@ -55,6 +55,10 @@ Windows and Linux, with fake glass on the web.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
+- `GlassAlertAction` and `GlassAlertCommand` take `destructive: true`, as a menu
+  item, a swipe action and a list row do, in place of their constructors
+  `.destructive`, and `isDestructive` is `destructive`. `dart fix` changes most
+  of it; a `GlassAlertAction.destructive(...)` written in full it leaves to you.
 - `MotionReaction.effect` takes a `DiscreteSymbolEffect`: a bounce, a wiggle or
   a turn. The effects that last, which threw as the widget was built, belong to
   a `MotionSymbol`.
@@ -146,6 +150,9 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
+  than its spacing, as the other renderers do, where it kept them apart. Give
+  islands that should rest as separate pieces more room than the spacing.
 - `WheelScrollPhysics.stopFor` takes `nearest` as a function of the offset: a
   `nearest: stop` you worked out from `position.pixels` is
   `nearest: (offset) => ...`, worked out from what it is given.
@@ -277,7 +284,8 @@ Windows and Linux, with fake glass on the web.
   named routes, and `dart run apple_liquid_glass:doctor` names what is missing.
 - **Scope and renderers:** `GlassScope` gives the app its theme, traits and
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
-  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass.
+  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass. All of
+  them fuse close islands by one law.
   `GlassScope` reads the accessibility settings Flutter does not report
   (Reduce Transparency, Show Borders, Prefer Cross-Fade Transitions, the
   Liquid Glass slider) and plays the system's haptics, through FFI.
@@ -309,8 +317,9 @@ Windows and Linux, with fake glass on the web.
   own.
 - `revealGlassText` scrolls a range of a field into view, clear of the bars:
   the match a search steps to.
-- `revealOffsetOf` is where a scroll view shows a part of its content clear of
-  the bars over it, in a list that grows from the bottom too.
+- `revealOffsetOf` is where a scroll view shows a part of its content, or a
+  `rect` of that part, clear of the bars over it, in a list that grows from the
+  bottom too.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
@@ -335,6 +344,12 @@ Windows and Linux, with fake glass on the web.
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours. A navigation bar's back button has
   its hint from `GlassNavigationBar.backButtonTooltip`.
+- At the accessibility text sizes a finger that rests on a tab, a segment or a
+  button of a bar brings it up large in the middle of the window, as iOS's large
+  content viewer does, and slides on to the next. `GlassLargeContentViewer` does
+  so for a control of yours that does not grow with the text, and
+  `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
+  opens a bar button's menu a second later then.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.

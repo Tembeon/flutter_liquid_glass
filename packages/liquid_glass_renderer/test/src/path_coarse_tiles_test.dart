@@ -7,6 +7,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
@@ -64,7 +65,7 @@ void main() {
         final among = _texels(
           Tiling.shapes(
             ShapeSet.rows(
-              shapes: ShapeSet.row(
+              shapes: ShapeRow.floatsOf(
                 type: RawShapeType.path,
                 width: size.width * _dpr,
                 height: size.height * _dpr,
@@ -78,7 +79,11 @@ void main() {
                 middle.dx + half,
                 middle.dy + half,
               ],
-              superellipses: ShapeSet.pathRow(field, size, unitsPerPixel: _dpr),
+              superellipses: ShapeRow.pathFloatsOf(
+                field,
+                size,
+                unitsPerPixel: _dpr,
+              ),
               fields: [field],
             ),
             width: _extent,

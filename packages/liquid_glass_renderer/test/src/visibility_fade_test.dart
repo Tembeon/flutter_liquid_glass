@@ -22,8 +22,7 @@ void main() {
 /// scenes (see [SubmittedSceneCapture]).
 void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = _width
-    ..captureHeight = _height;
+    ..captureEachAt(_width, _height);
 
   // Saturated enough to trigger every color factor, including the direct
   // model's vivid response.

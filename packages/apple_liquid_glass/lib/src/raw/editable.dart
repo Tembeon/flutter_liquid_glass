@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
 import 'package:apple_liquid_glass/src/raw/caret_press.dart';
 import 'package:apple_liquid_glass/src/raw/caret_room.dart';
 import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_history.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -507,7 +508,8 @@ mixin GlassEditable<T extends StatefulWidget>
         selects &&
         !readOnly &&
         defaultTargetPlatform == TargetPlatform.iOS;
-    if (!editable || readOnly) _caret.drop();
+    // The space bar moves the caret of a text no finger selects too.
+    if (!editable || readOnly || (!selects && _caret.isHeld)) _caret.drop();
     if (pressesCaret && !_pressesCaret) {
       // Flutter's long press leaves the gestures of a read-only text that
       // takes input again, under the finger too, and never tells its end.
@@ -533,7 +535,7 @@ mixin GlassEditable<T extends StatefulWidget>
     _caretFade
       ..color = cursorColor
       ..check();
-    final controls = !editable || !overlay
+    final controls = !editable || !selects || !overlay
         ? null
         : selectionControls ??
               (touch
@@ -649,7 +651,9 @@ mixin GlassEditable<T extends StatefulWidget>
       onLaidOut: _drawCaretFade,
       followed: () => _loupe.isShown,
       onPlaced: _loupe.follow,
-      child: text,
+      // The room asks for a place clear of the bars, and the scroll view of a
+      // text that scrolls by itself not once more.
+      child: RevealInsets(insets: EdgeInsets.zero, child: text),
     );
     // The gestures under a finger go on where the caret press comes or goes.
     final gestures = _gestures.buildGestureDetector(

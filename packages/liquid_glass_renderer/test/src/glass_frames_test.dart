@@ -397,6 +397,9 @@ class _RenderRoom extends RenderProxyBox {
 
 class _Site extends RenderProxyBox with TransformTrackingRenderObjectMixin {
   @override
+  Layer? get backdropReader => null;
+
+  @override
   void onTransformChanged() {}
 }
 
