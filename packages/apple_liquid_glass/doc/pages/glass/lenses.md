@@ -1,7 +1,7 @@
 ---
 title: Lenses and magnifiers
 words: magnifier, loupe, zoom lens, RawMagnifier
-names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
+names: FlatGlassMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
 ---
 
 # Lenses and magnifiers
@@ -238,7 +238,7 @@ A [renderer of your own](glass/custom-renderer) can keep the package's lens or p
 - `LiquidLensContent` goes around whatever you build for a lens. It reports the bend for the
   selected content, and costs one offscreen pass the size of the lens while it is lifted.
 - `GlassLensShadows` goes on top. It draws the shadows of a lifted lens and nothing at rest.
-- `FlatMagnifier` draws a `GlassMagnifierDetails` with a plain `BackdropFilter`. For another one, the
+- `FlatGlassMagnifier` draws a `GlassMagnifierDetails` with a plain `BackdropFilter`. For another one, the
   details have the `filter`, the `clipper` that follows the body, and `reach`, how far outside the
   body the filter reads.
 
@@ -297,7 +297,7 @@ and a weak inner shadow falls in from above:
 - `reach`: `double`. How far past the body as drawn, in logical pixels, `filter` reads what lies under it now: the distance from the body to where `lens` takes its pixels from, both in the view, and the 2 pixels around each of them it samples.
 - `clipper`: `CustomClipper<Path>`. Clips to the body of `frame`, following it.
 
-- FlatMagnifier: The flat renderer's magnifier: a backdrop filter of its own, whose magnification counts from the view's corner wherever it stands, in a row of a list too.
+- FlatGlassMagnifier: The flat renderer's magnifier: a backdrop filter of its own, whose magnification counts from the view's corner wherever it stands, in a row of a list too.
 - GlassLensContentLaw: How a lifted lens shows what it selects, as iOS 27 does.
 - GlassLensShadowLaw: The shadows iOS 27 gives a lifted lens: a ring shadow and a weak inner shadow, and no drop shadow.
 - GlassLensShadows: Draws the shadows of the lifted lens `details` describes over its glass (`GlassLensShadowLaw`), in the brightness of the `GlassTraits` where it builds. It paints nothing at rest.

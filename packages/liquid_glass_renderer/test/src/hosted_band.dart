@@ -1,7 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 
 /// A leaf that hosts its own [LiquidGlassBackdropFilterLayer] of [effect]
 /// over its whole size, as a widget library's filter or band does.
