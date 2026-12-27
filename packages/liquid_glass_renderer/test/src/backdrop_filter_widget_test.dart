@@ -615,8 +615,7 @@ void main() {
 /// same filter reading its backdrop, under a rounded clip.
 void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = _view.width.toInt()
-    ..captureHeight = _view.height.toInt();
+    ..captureEachAt(_view.width, _view.height);
 
   Future<Uint8List> capture(
     WidgetTester tester, {
