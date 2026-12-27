@@ -38,6 +38,9 @@ class FlutterGpuGeometryRenderer {
   /// Nothing is ever drawn on the web.
   static void flush() {}
 
+  /// No pass is submitted on the web.
+  static bool? debugPassesWait = false;
+
   /// No image is taken of an atlas on the web.
   static bool lacksPasses(Image image) => false;
 

@@ -21,9 +21,13 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
-Widget _glass(Rect rect, {double gap = 8}) => RepaintBoundary(
+Widget _glass(
+  Rect rect, {
+  double gap = 8,
+  double blur = 4,
+}) => RepaintBoundary(
   child: RawGlassLayer(
-    settings: const GlassOptics.ios27Regular().copyWith(blur: 4),
+    settings: const GlassOptics.ios27Regular().copyWith(blur: blur),
     child: Stack(
       children: [
         // Two shapes, whose geometry lies in an atlas.
@@ -136,7 +140,7 @@ void main() {
   });
   tearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
 
-  void passesWait(bool waits) {
+  void passesWait(bool? waits) {
     final learned = FlutterGpuGeometryRenderer.debugPassesWait;
     addTearDown(() => FlutterGpuGeometryRenderer.debugPassesWait = learned);
     FlutterGpuGeometryRenderer.debugPassesWait = waits;
@@ -285,6 +289,52 @@ void main() {
       expect(passes.skip(6), everyElement(0), reason: '$passes');
     }, skip: skipProperGlassTests);
   }
+
+  testWidgets('a watched frame costs what it costs a device, whichever way '
+      'this engine draws', (tester) async {
+    debugLiquidGlassReadsCopies = false;
+    debugGlassPolicy = const PlanPolicy();
+    binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
+
+    // Still glass over one of two that share an atlas, the other of which
+    // moves: an image of it holds an atlas of its own frame each time.
+    Future<List<int>> passes({required bool? waits}) async {
+      passesWait(waits);
+      final top = ValueNotifier<double>(120);
+      addTearDown(top.dispose);
+      await tester.pumpWidget(
+        _scene(
+          _glass(const Rect.fromLTWH(60, 20, 60, 40), blur: 6),
+          under: ValueListenableBuilder(
+            valueListenable: top,
+            builder: (_, value, _) => Stack(
+              fit: StackFit.expand,
+              children: [
+                _single(const Rect.fromLTWH(20, 20, 60, 90)),
+                _single(Rect.fromLTWH(20, value, 60, 90)),
+              ],
+            ),
+          ),
+        ),
+      );
+      final reports = await LiquidGlassFrameReports.asOnDevice(() async {
+        for (var i = 0; i < 16; i++) {
+          top.value = 124.0 - i % 2 * 4;
+          await tester.pump();
+        }
+      });
+      expect(debugLiquidGlassReadsCopies, isFalse);
+      expect(FlutterGpuGeometryRenderer.debugPassesWait, waits);
+      await tester.pumpWidget(const SizedBox());
+      return [for (final report in reports) report.passes];
+    }
+
+    final device = await passes(waits: false);
+    expect(device, hasLength(16));
+    expect(device.first, greaterThan(device.last));
+    expect(await passes(waits: true), device);
+    expect(await passes(waits: null), device);
+  }, skip: skipProperGlassTests);
 
   // The engine waits for all the GPU has queued before it says yes.
   testWidgets('the engine is asked once where it draws an image at once', (
