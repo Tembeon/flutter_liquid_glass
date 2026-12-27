@@ -210,13 +210,17 @@ once more. Answer `resolvesEveryFrame` with true while you follow something that
 laying you out, such as a box under a scroll view.
 
 What resolves after you can still move you: a deeper render object, or a second round of layout. If you
-keep where something stands for your next frame, read it in `didResolve`. It runs when the frame's last
-round is over, also on a page that another one covers and that paints nothing.
+keep where something stands for your next frame, or draw by where others stand, read it in
+`didResolve`. It runs when the frame's last round is over, also on a page that another one covers and
+that paints nothing. There you may mark yourself for paint and nothing more.
 
 Some parents take what they hold along by themselves: a child of a `MotionLayout`, an island of a
 `GlassContainer`. A render object that makes up for its own way under one of those would go it twice.
 Such a parent is a `MotionCarrier`, so look for the nearest one among your ancestors and measure your
 place from its `carriedCenter`.
+
+One that draws what it holds see-through, blurred or clipped part of the way is a
+[`MotionVeil`](motion/transitions#drive-more-than-a-layer).
 
 ## Reference
 
