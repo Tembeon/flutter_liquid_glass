@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll_through.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -987,7 +988,15 @@ Set<Axis> _scrollAxesUnder(
   Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
 ) => {
-  for (final scrollable in _scrollablesUnder(context, touched))
+  for (final scrollable in _scrollablesUnder(context, [
+    for (final target in touched)
+      switch (target) {
+        ScrollThroughTarget(:final scrolled)
+            when kind == PointerDeviceKind.trackpad =>
+          scrolled,
+        _ => target,
+      },
+  ]))
     if (_scrollsWith(scrollable, kind)) scrollable.position.axis,
 };
 

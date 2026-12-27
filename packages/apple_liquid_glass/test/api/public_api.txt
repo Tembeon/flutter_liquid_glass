@@ -10170,6 +10170,15 @@ final class ScrollStep
   final bool settled
   final double velocity
   overrides: ==, hashCode, toString
+class ScrollThrough extends StatelessWidget
+  const ScrollThrough({
+    Key? key,
+    required Widget overlay,
+    required Widget child,
+  })
+  final Widget child
+  final Widget overlay
+  overrides: build
 final class ScrollToTopCurve extends Curve
   const ScrollToTopCurve()
   static const Duration duration
@@ -10697,6 +10706,7 @@ class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
+class ScrollThrough (see package:apple_liquid_glass/motion.dart)
 class SliverJumpList (see package:apple_liquid_glass/motion.dart)
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
