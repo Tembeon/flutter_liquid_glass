@@ -537,6 +537,7 @@ class const GlassBarView({
     final GlassBarColumn(
       :side,
       :reservedWidth,
+      :hasRoom,
     ) = GlassBarColumnScope.maybeOf(context)?.owner == null
         ? GlassEnvironment.of(context).barColumn
         : GlassBarColumn.none;
@@ -550,7 +551,7 @@ class const GlassBarView({
           right: 0,
           child: _Band(bar: bar),
         ),
-        if (reservedWidth > 0)
+        if (hasRoom)
           Positioned(
             top: 0,
             bottom: 0,

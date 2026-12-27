@@ -100,6 +100,14 @@ final class GlassBarColumn {
       : 'GlassBarColumn(${side!.name}, $reservedWidth)';
 }
 
+/// Whether a [GlassBarColumn] stands in the window it is of.
+@internal
+extension GlassBarColumnRoom on GlassBarColumn {
+  /// Whether the system reserved the column room, where bars and tabs stand in
+  /// it: a column with a side alone is one it only wants.
+  bool get hasRoom => reservedWidth > 0;
+}
+
 /// The window buttons in the first row of the window: a close, minimize and
 /// zoom group on an iPad in a window or on a desktop whose app draws its own
 /// title bar.
