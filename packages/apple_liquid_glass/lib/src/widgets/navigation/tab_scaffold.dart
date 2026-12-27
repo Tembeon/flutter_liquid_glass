@@ -899,7 +899,8 @@ class _GlassTabScaffoldState()
 
   // Moves the focus left in a tab or the search no longer shown to the tab
   // shown, as CupertinoTabScaffold does, so the keys reach the tab on
-  // screen. The search keeps the focus its field takes.
+  // screen: also the one the field of a search let go of as it closed, which
+  // is on the page around the tabs. The search keeps the focus its field takes.
   void _focusShown() {
     final focus = FocusManager.instance.primaryFocus;
     if (!mounted) return;
@@ -910,9 +911,11 @@ class _GlassTabScaffoldState()
         if (!identical(held.focus, shown)) held.focus,
     ];
     if (focus != null &&
-        hidden.any(
-          (node) => identical(focus, node) || focus.ancestors.contains(node),
-        )) {
+        (shown.ancestors.contains(focus) ||
+            hidden.any(
+              (node) =>
+                  identical(focus, node) || focus.ancestors.contains(node),
+            ))) {
       shown.take();
     }
     for (final node in hidden) {
