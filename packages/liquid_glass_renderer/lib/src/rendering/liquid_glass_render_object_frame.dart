@@ -73,9 +73,9 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
 
   /// Whether the shapes [collectFrameGeometry] would collect now are at
   /// least one and are the last committed frame's, in its order, with the
-  /// same shadows and ancestors: a retained update cannot follow a change of
-  /// these, which needs a paint. It records nothing, so it can be asked
-  /// before paint.
+  /// same shadows, ancestors and clips: a retained update cannot follow a
+  /// change of these, which needs a paint. It records nothing, so it can be
+  /// asked before paint.
   bool retainedStructureHolds() {
     final retained = _retainedStructure;
     var at = 0;
@@ -90,7 +90,9 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
         }
       }
     }
-    return at > 0 && at == retained.length;
+    return at > 0 &&
+        at == retained.length &&
+        _ancestorClips.holds(this, shapeRenderObjects);
   }
 
   /// Whether [geometries] are the encoded inputs
