@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeActionsMotionInternal, SwipeButton, SwipeLook, SwipeStrip;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
@@ -192,6 +193,9 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
   GlassSwipeSide? get openSide => _row?._stand.side;
 
   /// Opens the row on [side]'s actions, as a list row's delete control does.
+  ///
+  /// With the keyboard, the focus goes from the row to the side's first
+  /// action, and back as the row closes, by Escape too.
   ///
   /// Nothing happens while the side has no actions, an action's confirm is
   /// pending or a full swipe has swept the row off, or once the row has left
@@ -765,8 +769,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final from = _stand;
     _stand = next;
     if (next is! _Shown) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_keyed);
       _group?.closed(this);
     } else if (from is! _Shown) {
+      FocusManager.instance.addEarlyKeyEventHandler(_keyed);
       _group?.opened(this);
     }
     if (next.side == from.side) return;
@@ -863,6 +869,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _swiped.removeRenderListener(_tellSwiped);
     _follow(null);
     _hearLift(null);
+    if (_awaited != null) _strip.removeListener(_giveFocus);
+    FocusManager.instance.removeEarlyKeyEventHandler(_keyed);
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();
@@ -960,6 +968,53 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _stands(_Open(side, asks: _stand.asks));
     });
     _buildActions();
+    _awaitFocus(side);
+  }
+
+  // What had the focus as the row opened to a side, and the action that takes
+  // it once it shows: the row carries off what the keyboard stood on, a list's
+  // delete control among them. The focus goes back as the action goes. NEAR:
+  // not measured with a keyboard.
+  ({FocusNode from, _ActionId to})? _awaited;
+
+  void _awaitFocus(GlassSwipeSide side) {
+    final from = FocusManager.instance.primaryFocus;
+    if (!KeyboardUse.inUse || !_holds(from)) return;
+    if (_awaited == null) _strip.addListener(_giveFocus);
+    _awaited = (
+      from: from!,
+      to: (index: 0, leading: side == GlassSwipeSide.leading),
+    );
+  }
+
+  // Escape closes the open row the keyboard is in, ahead of what lies around
+  // it. A row at rest, of which a page has thousands, hears no key. NEAR: not
+  // measured with a keyboard.
+  KeyEventResult _keyed(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        _stand.asks ||
+        !_holds(FocusManager.instance.primaryFocus)) {
+      return KeyEventResult.ignored;
+    }
+    _close();
+    return KeyEventResult.handled;
+  }
+
+  bool _holds(FocusNode? node) => identical(
+    node?.context?.findAncestorStateOfType<_RawGlassSwipeActionsState>(),
+    this,
+  );
+
+  void _giveFocus() {
+    if (_awaited case (:final from, :final to)
+        when _stand is _Open &&
+            from.hasPrimaryFocus &&
+            !_zones.requestFocus(to)) {
+      return;
+    }
+    _awaited = null;
+    _strip.removeListener(_giveFocus);
   }
 
   void _buildActions() {

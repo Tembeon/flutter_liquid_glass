@@ -148,6 +148,123 @@ void main() {
     expect(shown, isEmpty);
   }, variant: _touch);
 
+  testWidgets('handles scroll under the header that their section pins', (
+    tester,
+  ) async {
+    Widget sections(Widget header) => CustomScrollView(
+      controller: scroll,
+      slivers: [
+        const SliverToBoxAdapter(child: SizedBox(height: 600)),
+        header,
+        const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+      ],
+    );
+    final rows = [
+      const SliverToBoxAdapter(child: SizedBox(height: 100)),
+      SliverToBoxAdapter(child: GlassTextField(controller: text)),
+      const SliverToBoxAdapter(child: SizedBox(height: 700)),
+    ];
+    const header = SizedBox(
+      height: 40,
+      width: double.infinity,
+      child: Text('Section'),
+    );
+    for (final home in [
+      sections(GlassPinnedSection(header: header, slivers: rows)),
+      GlassPageScaffold(
+        navigationBar: const GlassNavigationBar(title: Text('Form')),
+        child: sections(GlassPinnedSection(header: header, slivers: rows)),
+      ),
+      sections(
+        SliverMainAxisGroup(
+          slivers: [
+            const PinnedHeaderSliver(child: header),
+            ...rows,
+          ],
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, home);
+      await scrolledTo(tester, 60);
+      final end = tester.getRect(find.byWidget(header)).bottom;
+      for (var by = 40.0; by > -30; by -= 6) {
+        final (shown, from, to) = await scrolledTo(tester, end + by);
+        expect(tester.getRect(find.byWidget(header)).bottom, end);
+        expect(shown.where((row) => row < end - 1), isEmpty, reason: '$by');
+        expect(shown.isNotEmpty, to > end + 1, reason: '$by');
+        if (from > end) expect(shown.first, closeTo(from, 2));
+      }
+    }
+  }, variant: _touch);
+
+  testWidgets('a field in a header pinned under another keeps its handles', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      CustomScrollView(
+        controller: scroll,
+        slivers: [
+          const PinnedHeaderSliver(child: SizedBox(height: 60)),
+          PinnedHeaderSliver(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: GlassTextField(controller: text),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+        ],
+      ),
+    );
+    final line = tester.getRect(_text);
+    expect(line.top, inInclusiveRange(80, 90));
+    final shown = _rowsWithHandles(
+      await boundaryPixels(tester, find.byKey(_screen)),
+    );
+    expect(shown.first, closeTo(line.top - 13.5, 2));
+    expect(shown.last, closeTo(line.bottom + 13.5, 2));
+  }, variant: _touch);
+
+  testWidgets('handles scroll under a header pinned at the foot of the view', (
+    tester,
+  ) async {
+    const header = SizedBox(height: 40, width: double.infinity);
+    await show(
+      tester,
+      CustomScrollView(
+        controller: scroll,
+        reverse: true,
+        slivers: [
+          const SliverToBoxAdapter(child: SizedBox(height: 200)),
+          SliverMainAxisGroup(
+            slivers: [
+              const PinnedHeaderSliver(child: header),
+              const SliverToBoxAdapter(child: SizedBox(height: 600)),
+              SliverToBoxAdapter(child: GlassTextField(controller: text)),
+              const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+            ],
+          ),
+        ],
+      ),
+    );
+    final end = tester.getRect(find.byWidget(header)).top;
+    for (var by = -40.0; by < 30; by += 6) {
+      final line = tester.getRect(_text);
+      scroll.jumpTo(scroll.offset - line.center.dy + end + by);
+      await tester.pump();
+      final (:top, :bottom) = switch (tester.getRect(_text)) {
+        Rect(:final top, :final bottom) => (top: top, bottom: bottom + 13.5),
+      };
+      final shown = _rowsWithHandles(
+        await boundaryPixels(tester, find.byKey(_screen)),
+      );
+      expect(shown.where((row) => row > end + 1), isEmpty, reason: '$by');
+      expect(shown.isNotEmpty, top - 13.5 < end - 1, reason: '$by');
+      if (bottom < end) expect(shown.last, closeTo(bottom, 2));
+    }
+  }, variant: _touch);
+
   testWidgets('a button of the bar takes the tap a handle under it would', (
     tester,
   ) async {

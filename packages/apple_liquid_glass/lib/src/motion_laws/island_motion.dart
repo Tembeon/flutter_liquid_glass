@@ -1816,9 +1816,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 
   void _letGoFrom(double t, GlassPressMotion press) {
     if (!_active || press.isAtRest) return;
-    _press = own(GlassPressMotion(law: press.law))
-      ..size = _from.size
-      ..takeOver(t, press);
+    _press = own(GlassPressMotion(law: press.law))..takeOver(t, press);
     changed();
   }
 
@@ -2957,6 +2955,9 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
+
+  /// Where the bounds come to rest, or null before they are placed.
+  Rect? get restBounds => followed(_placed ? _bounds.target : null);
 
   /// The body in [shape] as other glass goes on from it at [t].
   GlassHandOver handOverAt(double t, LiquidShape shape) => GlassHandOver(
