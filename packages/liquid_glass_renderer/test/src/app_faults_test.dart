@@ -7,9 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 
 const _view = Size(300, 200);
@@ -70,17 +69,27 @@ void _expectSound(WidgetTester tester, {required bool readsCopies}) {
 }
 
 void main() {
-  final program = GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!;
+  setUpAll(loadAppShader);
+
   final broken = <String, LiquidGlassFilterEffect Function()>{
     'an image disposed of': () => LiquidGlassFilterEffect.shader(
-      program,
+      appShader,
       reach: 0,
       images: [_image()..dispose()],
     ),
-    'more floats than it declares': () => LiquidGlassFilterEffect.shader(
-      program,
+    'a uniform it does not declare': () => LiquidGlassFilterEffect.shader(
+      appShader,
       reach: 0,
-      floats: List.filled(400, 1),
+      uniforms: const {
+        'uShfit': [1],
+      },
+    ),
+    'more floats than a uniform takes': () => LiquidGlassFilterEffect.shader(
+      appShader,
+      reach: 0,
+      uniforms: const {
+        'uShift': [1, 2],
+      },
     ),
   };
 

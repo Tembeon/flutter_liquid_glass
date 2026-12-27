@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// UIKit's selection handles: a stem 2 wide and as tall as the line, rounded by
@@ -9,14 +11,23 @@ import 'package:flutter/widgets.dart';
 ///
 /// A caret has none, but its box still takes a drag.
 ///
+/// They stand over the page, and show where the scroll views around the text
+/// show it: none lies on the bars its line scrolled under.
+///
 /// Measured on the iOS 27.2 simulator (text field passport, "Selection"). Not
 /// measured: a field written right to left, whose handles are the same, the
 /// start's at the right of its line.
+///
+/// NEAR: a bar cuts a handle at its edge, sharp, where its text goes on under
+/// it, dissolving; UIKit's handles under a bar are not measured.
 @internal
 @immutable
 class LollipopControls(
   /// The color of the stem and its dot.
   final Color color, {
+
+  /// The text the handles belong to.
+  required final GlobalKey<EditableTextState> text,
 
   /// The field's direction: Flutter calls the start's handle left or right by
   /// it.
@@ -37,11 +48,12 @@ class LollipopControls(
       other is LollipopControls &&
       other.runtimeType == runtimeType &&
       other.color == color &&
+      other.text == text &&
       other.textDirection == textDirection &&
       other.run == run;
 
   @override
-  int get hashCode => Object.hash(color, textDirection, run);
+  int get hashCode => Object.hash(color, text, textDirection, run);
 
   bool _starts(TextSelectionHandleType type) =>
       type ==
@@ -65,9 +77,8 @@ class LollipopControls(
     double textLineHeight, [
     VoidCallback? onTap,
   ]) {
-    final size = getHandleSize(textLineHeight);
     return _Handle(
-      size: size,
+      size: getHandleSize(textLineHeight),
       look: switch (type) {
         TextSelectionHandleType.collapsed => null,
         TextSelectionHandleType.left ||
@@ -77,6 +88,8 @@ class LollipopControls(
           dotFirst: _starts(type),
         ),
       },
+      text: text,
+      anchor: getHandleAnchor(type, textLineHeight),
     );
   }
 
@@ -103,6 +116,10 @@ class LollipopControls(
 class const _Handle({
   required final Size size,
   required final _Lollipop? look,
+  required final GlobalKey<EditableTextState> text,
+
+  // The point of the handle that stands on the end of the selection.
+  required final Offset anchor,
 }) extends StatefulWidget {
   @override
   State<_Handle> createState() => _HandleState();
@@ -129,8 +146,113 @@ class _HandleState() extends State<_Handle> {
   @override
   Widget build(BuildContext context) => MotionTransition(
     opacity: _shown,
-    child: CustomPaint(size: widget.size, painter: widget.look),
+    child: _WhereTextShows(
+      text: widget.text,
+      starts: widget.look?.dotFirst,
+      anchor: widget.anchor,
+      child: CustomPaint(size: widget.size, painter: widget.look),
+    ),
   );
+}
+
+// Cuts a handle that Flutter's overlay holds over all to what the scroll views
+// around its text show of it.
+class const _WhereTextShows({
+  required final GlobalKey<EditableTextState> text,
+
+  // Whether it is the handle of the selection's start; null for a caret's.
+  required final bool? starts,
+  required final Offset anchor,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderWhereTextShows createRenderObject(BuildContext context) =>
+      _RenderWhereTextShows(text, starts, anchor);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderWhereTextShows renderObject,
+  ) => renderObject
+    ..text = text
+    ..starts = starts
+    ..anchor = anchor;
+}
+
+class _RenderWhereTextShows(
+  var GlobalKey<EditableTextState> text,
+  var bool? starts,
+  var Offset anchor,
+) extends RenderProxyBox with MotionResolveHost {
+  // What shows, or null for all of it.
+  Rect? _shown;
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  // The bars and the scroll go over the text, or it goes under them, and none
+  // of that lays the overlay out.
+  @override
+  bool get resolvesEveryFrame => true;
+
+  @override
+  void resolve() {
+    final shown = _shownOf(Offset.zero & size);
+    if (shown == _shown) return;
+    _shown = shown;
+    markNeedsPaint();
+  }
+
+  Rect? _shownOf(Rect handle) {
+    final context = text.currentContext;
+    final render = text.currentState?.renderEditable;
+    final starts = this.starts;
+    if (context == null || render == null || starts == null) return null;
+    final selection = render.selection;
+    if (selection == null || !render.attached || !render.hasSize) return null;
+    final window = shownInScrollViews(context, render);
+    if (window == null) return null;
+    // Reading the ends of a long selection walks its lines: not in each frame
+    // of a scroll that has no edge near them.
+    final around = (Offset.zero & render.size).inflate(handle.longestSide);
+    if (window.intersect(around) == around) return null;
+    final ends = render.getEndpointsForSelection(selection);
+    final end = (starts ? ends.first : ends.last).point;
+    // Flutter links the handle to the end held inside the text's box.
+    final at = Offset(
+      clampDouble(end.dx, 0, render.size.width),
+      clampDouble(end.dy, 0, render.size.height),
+    );
+    final shown = window.shift(anchor - at).intersect(handle);
+    if (shown == handle) return null;
+    return shown.isEmpty ? Rect.zero : shown;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      (_shown?.contains(position) ?? true) &&
+      super.hitTest(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final shown = _shown;
+    if (shown == null) {
+      _clip.layer = null;
+      super.paint(context, offset);
+    } else {
+      _clip.layer = context.pushClipRect(
+        needsCompositing,
+        offset,
+        shown,
+        super.paint,
+        oldLayer: _clip.layer,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
 }
 
 class const _Lollipop({

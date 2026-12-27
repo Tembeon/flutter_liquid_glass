@@ -120,6 +120,9 @@ class _RenderProbe extends RenderProxyBox
   final List<Offset> composed;
 
   @override
+  Layer? get backdropReader => null;
+
+  @override
   void onTransformChanged() {}
 
   @override

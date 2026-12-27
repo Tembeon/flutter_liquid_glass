@@ -578,6 +578,25 @@ Widget _swipe({
   ),
 );
 
+Widget _held({
+  String title = 'Day',
+  Widget? icon,
+}) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(
+      context,
+    ).copyWith(textScaler: const TextScaler.linear(53 / 17)),
+    child: GlassLargeContentViewer(
+      title: title,
+      icon: icon,
+      child: const ColoredBox(
+        color: _red,
+        child: SizedBox(width: 80, height: 40, child: Text('Held')),
+      ),
+    ),
+  ),
+);
+
 Widget _tooltip({
   String message = 'Hint',
   Widget? shortcut,
@@ -1135,6 +1154,18 @@ final Map<String, ChangedControl> changedControls = {
       'child': _swipe(title: 'Another'),
     },
     reach: (tester) => tester.drag(find.byKey(_row), const Offset(-200, 0)),
+  ),
+  'GlassLargeContentViewer, held': ChangedControl(
+    _held(),
+    {'title': _held(title: 'Week'), 'icon': _held(icon: _icon)},
+    reach: (tester) async {
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Held')),
+      );
+      addTearDown(finger.cancel);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    },
   ),
   'GlassTooltip, shown': ChangedControl(
     _tooltip(),

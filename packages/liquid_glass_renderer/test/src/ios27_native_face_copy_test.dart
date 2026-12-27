@@ -16,8 +16,7 @@ void main() {
 /// backdrop filter.
 void runNativeFaceCopyTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = nativeFaceView.width.toInt()
-    ..captureHeight = nativeFaceView.height.toInt();
+    ..captureEachAt(nativeFaceView.width, nativeFaceView.height);
   testWidgets(
     'glass reading a copy over a plain color shows the face native glass '
     'of its size shows',

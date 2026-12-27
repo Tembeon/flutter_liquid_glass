@@ -542,7 +542,9 @@ void main() {
     });
 
     testWidgets('the overlay follows its label in the frame the label moves, '
-        'and stays where it was once the label leaves', (tester) async {
+        'and stays where it was as it fades once the label leaves', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(440, 956));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final shift = ValueNotifier(Offset.zero);
@@ -586,7 +588,7 @@ void main() {
     });
 
     testWidgets('the overlay of a label that goes in the frame it opens '
-        'stands where the label was', (tester) async {
+        'does not show', (tester) async {
       await tester.binding.setSurfaceSize(const Size(440, 956));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       Widget app({required bool shown}) => _App(
@@ -603,17 +605,12 @@ void main() {
       );
       await tester.pumpWidget(app(shown: true));
       await tester.tap(find.text('Oct 3, 2026'));
-      await settlePicker(tester);
-      final stood = _platter(tester);
-      await tester.tapAt(const Offset(220, 940));
-      await settlePicker(tester);
-      await tester.tap(find.text('Oct 3, 2026'));
       await tester.pumpWidget(app(shown: false));
+      await tester.pump(glassPumpStep);
+      expect(find.text('October 2026'), findsNothing);
       await settlePicker(tester);
       expect(find.byType(GlassCompactDatePicker), findsNothing);
-      final (drawn, opacity) = _platter(tester);
-      expect(opacity, 1);
-      expect(drawn, rectMoreOrLessEquals(stood.$1));
+      expect(find.text('October 2026'), findsNothing);
     });
 
     testWidgets('the overlay hangs below and extends to the leading side', (
