@@ -659,7 +659,7 @@ void main() {
             // The button is back under the menu that fades over it.
             final probe = GlassContinuityProbe(tester)
               ..cuts = ((jump) =>
-                  jump.frame == 1 &&
+                  jump.frame == 2 &&
                   jump.value == 'appears' &&
                   jump.widget.startsWith('"Menu'))
               ..sample();

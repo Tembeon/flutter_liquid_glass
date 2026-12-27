@@ -4,6 +4,36 @@ extension on RawGlassDatePicker {
   GlassDateBounds get _bounds => GlassDateBounds(minimumDate, maximumDate);
 }
 
+/// A finger that drags the months, and the wheel, which turns them where it
+/// scrolls sideways; up and down it scrolls the page around the calendar.
+final class _PageDrag(final _RawGlassDatePickerState _calendar)
+    extends DragInteraction {
+  this
+    : super(
+        axis: Axis.horizontal,
+        followsTextDirection: true,
+        onStart: _calendar._dragPage,
+        onUpdate: _calendar._dragPage,
+        onEnd: (details) =>
+            _calendar._releasePage(details.time, -details.velocity.dx),
+        onCancel: (t) => _calendar._releasePage(t, 0),
+      );
+
+  @override
+  late final Set<InputKind> takes = {...super.takes, InputKind.wheel};
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) =>
+      _calendar._takesScroll(scroll);
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is! PointerScrollInput) return super.handle(input);
+    _calendar._scrollPages(input);
+    return InteractionUpdate.none;
+  }
+}
+
 int _daysIn(DateTime month) => DateTime.utc(month.year, month.month + 1, 0).day;
 
 /// The days of [month]'s month, in order. A local date looks up its time

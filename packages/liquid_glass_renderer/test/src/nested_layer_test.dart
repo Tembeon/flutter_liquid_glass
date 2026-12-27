@@ -622,10 +622,13 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-Future<ui.Image> _capture(GlobalKey key) async {
+Future<ui.Image> _capture(GlobalKey key) {
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  return boundary.toImage();
+  return layerImage(
+    boundary.debugLayer! as OffsetLayer,
+    Offset.zero & boundary.size,
+  );
 }
 
 const _laidOutReason =

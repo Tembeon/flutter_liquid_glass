@@ -329,7 +329,8 @@ class RenderCarriedPictures(final CarriedItem item)
     required PaintingContextCallback paint,
   }) {
     final fit = size == null || size == this.size ? null : fitOf(size);
-    final layer = _layers[at].layer ??= MotionTransitionLayer();
+    final layer = _layers[at].layer ??= MotionTransitionLayer()
+      ..leadsOutside = false;
     layer
       ..offset = offset
       ..update(transform: fit, clip: null, opacity: opacity, blur: 0);

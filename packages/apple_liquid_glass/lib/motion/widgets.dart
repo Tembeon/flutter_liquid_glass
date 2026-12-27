@@ -3,14 +3,14 @@
 /// For the app developer, who animates layout and transitions without
 /// rebuilding widgets (`MotionLayout`, `SliverMotionList`,
 /// `MotionTransition`, `MotionDriven`, `MotionMeasure`, `MotionScroll`,
-/// `ScrollHandoffController`),
-/// and for the author of a control, whose input goes through one widget,
-/// `InputRegion` for a box or `InputZones` for the many moving parts one
-/// render object paints, and whose states live in one controller,
-/// `ControlStates` (`InputZonesController` for zones). A touch where no
-/// region lies yet reaches a control through `InputCapture`. `MotionScope`
-/// keeps a motion on the clock while it is in the tree, `InputCommands`
-/// gives a part of the screen its keys and commands,
+/// `ScrollHandoffController`), and for the author of a control, whose input
+/// goes through one widget, `InputRegion` for a box or `InputZones` for the
+/// many moving parts one render object paints, and whose states live in one
+/// controller, `ControlStates` (`InputZonesController` for zones). A touch
+/// where no region lies yet reaches a control through `InputCapture`, and
+/// `ScrollThrough` lays a control over a scroll view that scrolls on under
+/// it. `MotionScope` keeps a motion on the clock while it is in the tree,
+/// `InputCommands` gives a part of the screen its keys and commands,
 /// `MotionTraitsOverride` gives a subtree its motion preferences,
 /// `MotionClockScope` its clock, and `FrameCadenceScope` the app its frame
 /// rate. `MotionSource` names what a presentation grows out of: a box
@@ -185,6 +185,7 @@ export '../src/motion/widgets/scroll_handoff.dart'
     show DragInteraction, ScrollHandoff, ScrollHandoffController;
 export '../src/motion/widgets/scroll_posed.dart'
     show MotionScrollPlace, MotionScrollPosed;
+export '../src/motion/widgets/scroll_through.dart' show ScrollThrough;
 export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_jump_list.dart' show SliverJumpList;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
@@ -197,6 +198,7 @@ export '../src/motion/widgets/snap_scroll_physics.dart'
         SnapScrollPhysics;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;
+export '../src/motion/widgets/text_locale.dart' show textLocaleOf;
 export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;

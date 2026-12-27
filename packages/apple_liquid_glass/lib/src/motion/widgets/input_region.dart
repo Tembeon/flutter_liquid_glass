@@ -73,8 +73,9 @@ export 'package:apple_liquid_glass/motion/input.dart'
 /// intent into a [ContextMenuInput] at its centre: when it is focused
 /// itself, and when the focus is on a part inside it that has no context
 /// menu of its own. The scroll wheel
-/// reaches them as [PointerScrollInput]s when one takes [InputKind.wheel],
-/// and the region then keeps it from the scroll views around it.
+/// reaches them as [PointerScrollInput]s when one takes [InputKind.wheel]
+/// and accepts the scroll ([Interaction.acceptsScroll]), and the region then
+/// keeps it from the scroll views around it.
 ///
 /// With a [port] it also hears the touches another region hands on to it
 /// (`InputPort.forward`), mapped into its own coordinates. It publishes its

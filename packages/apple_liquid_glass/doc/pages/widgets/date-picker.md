@@ -102,8 +102,8 @@ Widget build(BuildContext context) => GlassDatePicker(
 ```
 
 The calendar has the same size for every month, so nothing below it moves. Months turn with the
-arrows or a swipe. The title opens wheels for the month and the year, and `onChanged` runs when one
-rests: the picked day moves to that month, to its last day if the month is shorter.
+arrows, a swipe or a sideways scroll. The title opens wheels for the month and the year, and `onChanged`
+runs when one rests: the picked day moves to that month, to its last day if the month is shorter.
 
 `today` is the day drawn in the accent color, the current one unless you give another. Give it in a
 test or a golden, where the current day would change the picture.
