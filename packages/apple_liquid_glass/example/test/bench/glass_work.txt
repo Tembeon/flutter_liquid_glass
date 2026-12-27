@@ -25,7 +25,7 @@ sheet_scroll_own_rows     frames 228  passes  0  copy 158k  levels 24k/92k  glas
 sheet_hold_section        frames 171  passes  0  copy 211k  levels 31k/123k  glass 1349k  finished 689k/689k
 sheet_hold_own_rows       frames 171  passes  0  copy 198k  levels 31k/123k  glass 1282k  finished 461k/461k
 page_card_swipe           frames 172  passes  0  copy 13k  levels 26k/51k  glass 50k  finished 724k/724k
-glass_page_swipe          frames 172  passes  5  copy 79k  levels 187k/325k  glass 408k  finished 2909k/2909k
+glass_page_swipe          frames 172  passes  5  copy 79k  levels 188k/327k  glass 409k  finished 2909k/2909k
 bar_push_pop              frames 238  passes  6  copy 94k  levels 225k/359k  glass 442k  finished 1k/1k
 bar_hide                  frames 218  passes  3  copy 87k  levels 215k/342k  glass 366k  finished 20k/20k
 toolbar_search_focus      frames 173  passes  0  copy 43k  levels 92k/145k  glass 215k  finished 9k/9k
