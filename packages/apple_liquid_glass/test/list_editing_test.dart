@@ -847,6 +847,48 @@ void main() {
     }
   }
 
+  testWidgets('a row whose content grows with its room out of editing moves '
+      'the rows below at the pace of the change', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final editing = ValueNotifier(true);
+    addTearDown(editing.dispose);
+    await tester.pumpWidget(
+      listHost(
+        ValueListenableBuilder(
+          valueListenable: editing,
+          builder: (_, on, _) => GlassListEditing<int>(
+            editing: on,
+            child: GlassListSection(
+              ids: const [0, 1],
+              children: [
+                GlassListRow(
+                  title: const AspectRatio(aspectRatio: 2, child: SizedBox()),
+                  accessories: [GlassListAccessory.delete(onPressed: () {})],
+                ),
+                const GlassListRow(title: Text('Below')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double top() => tester.getTopLeft(find.text('Below')).dy;
+    final from = top();
+    withSpring(Spring.smooth, () => editing.value = false);
+    var last = from;
+    var most = 0.0;
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      most = math.max(most, (top() - last).abs());
+      last = top();
+    }
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    final way = last - from;
+    expect(way, greaterThan(18));
+    expect(most, lessThan(way / 4));
+  });
+
   testWidgets('a row on its way out of editing is as tall as its text at once '
       'when that gets larger', (tester) async {
     var editing = true;
