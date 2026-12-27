@@ -70,7 +70,7 @@ void _expectSound(WidgetTester tester, {required bool readsCopies}) {
 }
 
 void main() {
-  final program = GlassShaderPrograms.cached(ShaderProgram.backdropFrost.key)!;
+  final program = GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!;
   final broken = <String, LiquidGlassFilterEffect Function()>{
     'an image disposed of': () => LiquidGlassFilterEffect.shader(
       program,

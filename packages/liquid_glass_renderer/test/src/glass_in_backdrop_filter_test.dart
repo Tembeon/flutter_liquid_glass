@@ -176,7 +176,7 @@ void main() {
             height: 40,
             child: LiquidGlassBackdropFilter(
               effect: LiquidGlassFilterEffect.shader(
-                GlassShaderPrograms.cached(ShaderProgram.backdropFrost.key)!,
+                GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!,
                 reach: 6,
               ),
               child: const SizedBox.expand(),

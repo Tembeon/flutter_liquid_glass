@@ -14,7 +14,7 @@ import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
 /// The programs only the composer's copies draw, each of which [warmCopies]
-/// draws: a warm-up with no composer installed draws none of them.
+/// draws: with no composer installed nothing loads them.
 @internal
 const List<ShaderProgram> copyPrograms = [
   ShaderProgram.backdropFrost,

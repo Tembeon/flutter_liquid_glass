@@ -70,6 +70,14 @@ abstract base class _Ios27Look extends GlassLook {
     grey: greyTint,
   );
 
+  // Regular glass stands on the page of its scheme, clear glass on media.
+  @override
+  double get pageLuma => switch ((_variant, _brightness)) {
+    (GlassVariant.clear, _) => 0.5,
+    (GlassVariant.regular, Brightness.light) => 1,
+    (GlassVariant.regular, Brightness.dark) => 0,
+  };
+
   @override
   GlassLook get blursAs => this;
 

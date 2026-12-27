@@ -811,6 +811,79 @@ void main() {
     expect(find.text('A 1'), findsNothing);
   });
 
+  for (final (what, routed, takesOff) in [
+    ('popped', false, (GlassTabController tabs) => tabs.pop('mail')),
+    (
+      'popped with the page below it',
+      false,
+      (GlassTabController tabs) => tabs.popToRoot('mail'),
+    ),
+    (
+      'popped from under a route of a navigator',
+      true,
+      (GlassTabController tabs) => tabs.pop('mail'),
+    ),
+  ]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('a page $what while the one over it goes out follows it '
+          '(${direction.name})', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final controller = GlassTabController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(
+            textDirection: direction,
+            home: GlassTabScaffold(
+              controller: controller,
+              tabs: [
+                GlassTab(
+                  id: 'mail',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Mail'),
+                  builder: (context) => _page('Root'),
+                ),
+              ],
+            ),
+          ),
+        );
+        controller
+          ..push('mail', GlassPage(child: _page('One')))
+          ..push('mail', GlassPage(child: _page('Two')));
+        await tester.settleMotion();
+        if (routed) {
+          await tester.tap(find.text('route Two'));
+        } else {
+          controller.push('mail', GlassPage(child: _page('Two.routed')));
+        }
+        await tester.settleMotion();
+
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(2);
+        Navigator.of(tester.element(find.text('Two.routed 0'))).pop();
+        await probe.pump(12);
+        final two = find.text('Two 0');
+        final middle = tester.getCenter(two).dx;
+        takesOff(controller);
+        final way = <double>[];
+        for (var frame = 0; frame < 90; frame++) {
+          await probe.pump(1);
+          if (two.evaluate().isEmpty) break;
+          way.add(tester.getCenter(two).dx - middle);
+        }
+        expect(two, findsNothing);
+        final width = GlassTestWindows.iPhone.size.width;
+        expect(
+          way.last,
+          moreOrLessEquals(
+            direction == TextDirection.ltr ? width : -width,
+            epsilon: 10,
+          ),
+        );
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
+  }
+
   testWidgets('a page pushed carries its arguments to its route, and its '
       'stack answers with the page', (tester) async {
     final controller = GlassTabController();
