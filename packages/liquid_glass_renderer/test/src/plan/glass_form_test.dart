@@ -234,6 +234,55 @@ void main() {
       expect(fadeAt(200), isTrue, reason: 'the fade started');
     });
 
+    for (final (name, make) in [
+      (
+        'image',
+        (ui.ImageFilter filter) => ImageFilterLayer(imageFilter: filter),
+      ),
+      (
+        'color',
+        (ui.ImageFilter filter) =>
+            ColorFilterLayer(colorFilter: filter as ColorFilter),
+      ),
+    ]) {
+      test('a $name filter that starts or ends to draw logs from its own '
+          'place', () {
+        const idle = ColorFilter.mode(Color(0x00FF0000), BlendMode.srcATop);
+        const drawing = ColorFilter.mode(
+          Color(0x40FF0000),
+          BlendMode.srcATop,
+        );
+        const more = ColorFilter.mode(Color(0x80FF0000), BlendMode.srcATop);
+        final layer = make(idle);
+        final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawPaint(Paint());
+        picture.picture = recorder.endRecording();
+        layer.append(picture);
+        final root = ContainerLayer()..append(layer);
+        final form = GlassForm()
+          ..lower(root, _dpr, _screen)
+          ..lower(root, _dpr, _screen);
+        final drawn = _leaves(form)[picture]!.order;
+        const rect = Rect.fromLTWH(0, 0, 10, 10);
+        bool filterBy(ColorFilter filter) {
+          switch (layer) {
+            case ImageFilterLayer():
+              layer.imageFilter = filter;
+            case ColorFilterLayer():
+              layer.colorFilter = filter;
+          }
+          form.lower(root, _dpr, _screen);
+          return form.dirty.meets(drawn, rect);
+        }
+
+        expect(filterBy(drawing), isTrue, reason: 'it started');
+        expect(filterBy(more), isFalse, reason: 'it drew in the same pass');
+        expect(filterBy(idle), isTrue, reason: 'it ended');
+        expect(filterBy(idle), isFalse);
+      });
+    }
+
     test('a layer a composited update changes shows up in the walk', () {
       final fade = OpacityLayer(alpha: 200);
       final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));

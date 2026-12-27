@@ -230,6 +230,11 @@ final class AlphaNode extends OpenNode {
   }
 }
 
+// [filter] where the engine keeps it ([engineKeeps]), so that its layer draws
+// what it holds in a pass of its own, and null where the layer changes nothing.
+F? _kept<F extends ui.ImageFilter>(F? filter) =>
+    engineKeeps(filter) ? filter : null;
+
 /// An image filter: what lies under it may land anywhere.
 @internal
 final class FilterNode extends OpenNode {
@@ -238,63 +243,63 @@ final class FilterNode extends OpenNode {
 
   StateChain? _chain;
   StateChain? _chainParent;
-  ui.ImageFilter? _chainFilter;
-  ui.ImageFilter? _read;
-  Offset _placed = Offset.zero;
+  ui.ImageFilter? _drawn;
+  bool _passChanged = false;
+  Offset? _placed;
+
+  ui.ImageFilter? get _filter => _kept((layer as ImageFilterLayer).imageFilter);
+
+  @override
+  bool get passChanged => _passChanged;
 
   @override
   bool get paintsInPlace => false;
 
   @override
-  Offset? get moves => (layer as ImageFilterLayer).offset;
+  Offset get moves => (layer as ImageFilterLayer).offset;
 
   // What the filter takes beside its layer is not known: the engine tells
   // nothing of a filter.
   @override
-  int passes({required bool flat}) =>
-      engineKeeps((layer as ImageFilterLayer).imageFilter) ? 1 : 0;
+  int passes({required bool flat}) => _filter == null ? 0 : 1;
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final layer = this.layer as ImageFilterLayer;
-    final filter = layer.imageFilter;
-    if (filter == null) return;
-    out.pushAt(
-      (at) => out.builder.pushImageFilter(filter, offset: at + layer.offset),
-    );
+    final filter = _filter;
+    if (filter == null) {
+      out.at += moves;
+      return;
+    }
+    out.pushAt((at) => out.builder.pushImageFilter(filter, offset: at + moves));
   }
 
   @override
-  void enterAround(SceneOut out, Rect footprint) {
-    final layer = this.layer as ImageFilterLayer;
-    if (layer.imageFilter != null) out.at += layer.offset;
-  }
+  void enterAround(SceneOut out, Rect footprint) => out.at += moves;
 
   @override
   bool updateWorld(FormWorld outside) {
-    final layer = this.layer as ImageFilterLayer;
-    final filter = layer.imageFilter;
-    final offset = layer.offset;
-    if (!identical(_read, filter) || offset != _placed) {
-      edited = true;
-      _read = filter;
-      _placed = offset;
-    }
-    if (filter == null) return world.inherit(outside);
+    final filter = _filter;
+    final offset = moves;
+    final sameFilter = identical(_drawn, filter);
+    _passChanged = _placed != null && (_drawn == null) != (filter == null);
+    if (!sameFilter || offset != _placed) edited = true;
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
-        !identical(_chainFilter, filter)) {
-      _chain = StateChain(outside.state, filter, filters: true);
+        !sameFilter) {
+      _chain = filter == null
+          ? outside.state
+          : StateChain(outside.state, filter, filters: true);
       _chainParent = outside.state;
-      _chainFilter = filter;
     }
+    _drawn = filter;
+    _placed = offset;
     return world.set(
       outside.base,
       outside.dx + offset.dx,
       outside.dy + offset.dy,
-      null,
+      filter == null ? outside.clip : null,
       _chain!,
-      spread: double.infinity,
+      spread: filter == null ? outside.spread : double.infinity,
     );
   }
 }
@@ -307,15 +312,20 @@ final class ColorNode extends OpenNode {
 
   StateChain? _chain;
   StateChain? _chainParent;
-  ui.ColorFilter? _read;
+  ui.ColorFilter? _drawn;
+  bool _passChanged = false;
+
+  ui.ColorFilter? get _filter => _kept((layer as ColorFilterLayer).colorFilter);
 
   @override
-  int passes({required bool flat}) =>
-      engineKeeps((layer as ColorFilterLayer).colorFilter) ? 1 : 0;
+  bool get passChanged => _passChanged;
+
+  @override
+  int passes({required bool flat}) => _filter == null ? 0 : 1;
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final filter = (layer as ColorFilterLayer).colorFilter;
+    final filter = _filter;
     if (filter == null) return;
     out.push((builder) => builder.pushColorFilter(filter));
   }
@@ -325,17 +335,19 @@ final class ColorNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) {
-    final value = (layer as ColorFilterLayer).colorFilter;
-    if (value != _read) {
-      edited = true;
-      _read = value;
-    }
+    final filter = _filter;
+    final sameFilter = filter == _drawn;
+    _passChanged = _chain != null && (_drawn == null) != (filter == null);
+    if (!sameFilter) edited = true;
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
-        _chain!.token != value) {
-      _chain = value == null ? outside.state : StateChain(outside.state, value);
+        !sameFilter) {
+      _chain = filter == null
+          ? outside.state
+          : StateChain(outside.state, filter);
       _chainParent = outside.state;
     }
+    _drawn = filter;
     return world.set(
       outside.base,
       outside.dx,
