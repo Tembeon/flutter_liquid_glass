@@ -363,6 +363,9 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
     final column = GlassPageBarLink.columnOf(context);
+    final over = GlassEnvironment.of(context).barColumn.reservedWidth > 0
+        ? column
+        : null;
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,
@@ -481,10 +484,10 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
             // bar at its top.
             Positioned(
               top: 0,
-              left: column?.side == GlassBarColumnSide.right ? null : 0,
-              right: column?.side == GlassBarColumnSide.left ? null : 0,
-              width: column?.width,
-              height: column?.room.top ?? media.padding.top,
+              left: over?.side == GlassBarColumnSide.right ? null : 0,
+              right: over?.side == GlassBarColumnSide.left ? null : 0,
+              width: over?.width,
+              height: over?.room.top ?? media.padding.top,
               child: MetaData(
                 key: _statusBar,
                 behavior: HitTestBehavior.opaque,

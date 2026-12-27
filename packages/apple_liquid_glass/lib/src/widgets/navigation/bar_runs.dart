@@ -27,6 +27,7 @@ extension _BarRuns on _Bar {
       page._search,
       page._search?.closeLabel ?? closeLabel,
       page._column == null,
+      page._leavesColumn,
     ];
     final made = _madeOf[page];
     if (made != null && _identicalAll(made.from, from)) return made;
@@ -73,7 +74,7 @@ extension _BarRuns on _Bar {
     Map<Object, double> gaps,
   ) {
     final column = page._column;
-    if (column == null) return null;
+    if (column == null || page._leavesColumn) return null;
     final declaration = page._declaration;
     List<List<(Object, _Button)>> groups(List<GlassBarEntry> entries) =>
         _capsules(
