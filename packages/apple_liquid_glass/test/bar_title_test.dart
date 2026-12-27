@@ -46,4 +46,66 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(left(), 151);
   });
+
+  for (final (what, away) in [
+    ('its bar', null),
+    ('it alone', const GlassNavigationBar()),
+  ]) {
+    Future<ValueNotifier<Widget?>> pump(WidgetTester tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final bar = ValueNotifier<Widget?>(null);
+      addTearDown(bar.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: bar,
+            builder: (_, bar, _) => GlassPageScaffold(
+              navigationBar: bar as GlassNavigationBar?,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      return bar;
+    }
+
+    GlassNavigationBar titled(int items) => GlassNavigationBar(
+      title: const Text('Title'),
+      trailing: [
+        for (var i = 0; i < items; i++)
+          GlassBarItem(label: Text('Action $i'), onPressed: () {}),
+      ],
+    );
+
+    List<String> drawn(WidgetTester tester) => [
+      for (final line in (GlassContinuityProbe(tester)..sample()).drawn)
+        if (line.startsWith('"Title"')) line,
+    ];
+
+    for (final (then, before, after) in [
+      ('that had no room is there at once with room', 3, 1),
+      ('that had room is never seen without it', 1, 3),
+      ('that had room stands in another at once', 0, 1),
+    ]) {
+      testWidgets('a title $then, as the page takes $what away and gives it '
+          'back', (tester) async {
+        final bar = await pump(tester);
+        bar.value = titled(after);
+        await tester.settleMotion();
+        final rests = drawn(tester);
+        expect(rests, hasLength(after < 3 ? 1 : 0));
+
+        bar.value = titled(before);
+        await tester.settleMotion();
+        bar.value = away;
+        await tester.settleMotion();
+        expect(drawn(tester), isEmpty);
+        bar.value = titled(after);
+        for (var frame = 0; frame < 30; frame++) {
+          await tester.pump(glassPumpStep);
+          expect(drawn(tester), rests, reason: 'frame $frame');
+        }
+      });
+    }
+  }
 }
