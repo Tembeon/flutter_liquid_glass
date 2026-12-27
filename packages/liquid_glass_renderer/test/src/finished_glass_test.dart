@@ -17,11 +17,11 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_test/test_part.dart';
 
 import 'hosted_band.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
-import 'test_part.dart';
 
 const _view = Size(780, 1040);
 

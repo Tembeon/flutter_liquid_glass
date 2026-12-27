@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/test_part.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -81,7 +82,15 @@ final _watering = find.byWidgetPredicate(
   (widget) => widget is GlassButton && widget.semanticLabel == 'Watering',
 );
 
-void main() {
+void main() => appBenchStepsTests(TestPart(0, of: appBenchStepsParts));
+
+/// How many files the steps are split over (app_bench_steps_1_test.dart).
+const appBenchStepsParts = 2;
+
+/// The steps whose turn it is in [part].
+void appBenchStepsTests(TestPart part) {
+  final testWidgets = part.testWidgets;
+
   testWidgets('bar_push_pop pushes a page whose bars replace the '
       "mailbox's, and pops back to them, every round", (tester) async {
     await _stand(tester);
