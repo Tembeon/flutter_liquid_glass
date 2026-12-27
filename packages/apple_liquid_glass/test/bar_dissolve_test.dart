@@ -195,6 +195,61 @@ void main() {
     expect((red, green), (0, 255));
   });
 
+  testWidgets('and still brings the one and takes the other along where the '
+      'bar changes on the way', (tester) async {
+    Widget page(List<GlassBarEntry> trailing) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(trailing: trailing),
+      child: const ColoredBox(color: Color(0xFFFFFFFF)),
+    );
+
+    GlassBarItem other(String name) => GlassBarItem(
+      key: ValueKey(name),
+      icon: _box(const Color(0xFF0000FF)),
+      semanticLabel: name,
+      onPressed: () {},
+    );
+
+    for (final frames in [8, 11]) {
+      final screen = _Screen(tester);
+      final more = ValueNotifier(false);
+      addTearDown(more.dispose);
+      await screen.pump(
+        page([_custom(_red)]),
+        traits: const GlassTraitsOverrideData(reduceMotion: true),
+      );
+      screen.push(
+        ValueListenableBuilder(
+          valueListenable: more,
+          builder: (context, more, _) => page([
+            _button(_green),
+            other('One'),
+            if (more) other('Two'),
+          ]),
+        ),
+      );
+      await tester.pump();
+      // How much of the bar's row each fills, of its whole width.
+      var (red, green) = (1.0, 0.0);
+      for (var i = 0; i < 60; i++) {
+        if (i == frames) more.value = true;
+        await tester.pump(glassPumpStep);
+        final line = await screen.line();
+        double shareOf(double sign) =>
+            line.fold<double>(0, (sum, at) => sum + math.max(0, sign * at)) /
+            60;
+        final now = (shareOf(1), shareOf(-1));
+        final reason = 'frame $i, changed at $frames';
+        expect(now.$1, closeTo(red, 0.18), reason: reason);
+        expect(now.$2, closeTo(green, 0.18), reason: reason);
+        expect(math.min(now.$1, now.$2), lessThan(0.01), reason: reason);
+        (red, green) = now;
+      }
+      expect(red, 0);
+      expect(green, closeTo(1, 0.01));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('it dissolves under Reduce Motion where it stands', (
     tester,
   ) async {
