@@ -10382,6 +10382,7 @@ Future<T?> showPresentation<T>(
   PresentationRouteMixin<T> route, {
   PresentationLevel level = ...,
 })
+Locale? textLocaleOf(BuildContext context)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
 void withTransaction<T>(
@@ -10730,6 +10731,7 @@ function readerTextStyleOf (see package:apple_liquid_glass/motion.dart)
 function revealOffsetOf (see package:apple_liquid_glass/motion.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/motion.dart)
 function showMotionFlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function textLocaleOf (see package:apple_liquid_glass/motion.dart)
 
 # package:apple_liquid_glass/motion_laws.dart
 final class ActivityMotion extends Motion

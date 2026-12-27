@@ -927,6 +927,7 @@ showGlassToast
 showMotionFlight
 showPresentation
 tabBarGroupGeometry
+textLocaleOf
 withAnimation
 withGlassContainerAnimation
 withSpring
