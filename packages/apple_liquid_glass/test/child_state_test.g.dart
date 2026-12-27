@@ -5588,6 +5588,12 @@ final Map<String, Map<String, _Change>> _written = {
       trailing: heldActions,
       revealColor: on ? heldColor : null,
     ),
+    'focusDecoration': ({required on}) => RawGlassSwipeActions(
+      actionBuilder: (_, _) => heldOther,
+      child: _child,
+      trailing: heldActions,
+      focusDecoration: on ? heldDecoration : null,
+    ),
     'spring': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,
       child: _child,

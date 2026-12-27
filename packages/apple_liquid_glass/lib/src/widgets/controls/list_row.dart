@@ -870,6 +870,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     // and one that has just gone out of the list still fades.
     final highlights =
         acts ||
+        states.contains(WidgetState.focused) ||
         widget.onPressed != null ||
         widget.isSelected ||
         details.highlight.value > 0;

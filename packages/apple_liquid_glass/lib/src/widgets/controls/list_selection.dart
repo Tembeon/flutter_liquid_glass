@@ -35,7 +35,8 @@ part of 'list.dart';
 /// row acts on the whole selection, and one opened on another row on that row,
 /// which a secondary click selects first outside of Apple's platforms. The
 /// context menu key and Shift+F10 open the menu of the row the ring stands on,
-/// and the keys of its items (`GlassMenuItem.shortcut`) run them for the
+/// or its swipe actions (`GlassSwipeActions`) where it has no menu, and the
+/// keys of the menu's items (`GlassMenuItem.shortcut`) run them for the
 /// selection while the list has the focus, before those of the list: an item
 /// that shows Return or Space has it.
 ///
@@ -627,7 +628,11 @@ class _GlassListSelectionState<T extends Object>()
         MotionPickUpIntent: _PickUpLead(this),
         ContextMenuIntent: CallbackAction<ContextMenuIntent>(
           onInvoke: (_) {
-            _leadRow?._pickMenu?.open();
+            final row = _leadRow;
+            final menu = row?._pickMenu?..open();
+            if (row != null && !(menu?.isOpen ?? false)) {
+              openSwipedRow(row.context);
+            }
             return null;
           },
         ),
