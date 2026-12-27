@@ -17,6 +17,8 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart'
+    show glassBarButtonWidth;
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
@@ -289,6 +291,9 @@ final class const GlassBarDeclaration({
 
   /// The capsule that stands in the title's place, or null for none.
   final GlassBarItem? titleItem,
+
+  /// How wide [titleItem]'s capsule stands.
+  final GlassTitleItemWidth titleItemWidth = const GlassTitleItemWidth.fill(),
 
   /// The menu the page's inline title opens, or null for none; it heads
   /// the overflow menu once the title has no room left.

@@ -32,6 +32,7 @@ _Edit _editOf(
   }
   if (previous.title != declaration.title ||
       previous.titled != declaration.titled ||
+      previous.titleItemWidth != declaration.titleItemWidth ||
       (previous.titleMenu == null) != (declaration.titleMenu == null) ||
       declaration.column == null && _backDiffers(previous, declaration)) {
     return _Edit.items;
