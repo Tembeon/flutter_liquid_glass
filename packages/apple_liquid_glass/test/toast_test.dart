@@ -590,6 +590,53 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('a toast goes on from a release as fast as the finger moved it', (
+    tester,
+  ) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    for (final reduced in [false, true]) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: reduced);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(_app());
+      for (final step in [-12.0, 12.0]) {
+        final toast = _toast(_context(tester), 'Copied');
+        await _pumpRest(tester);
+        double top() => _rect(tester, 'Copied').top;
+        final finger = await tester.startGesture(
+          _rect(tester, 'Copied').center,
+        );
+        var time = Duration.zero;
+        var held = 0.0;
+        for (var i = 0; i < 5; i++) {
+          final before = top();
+          await finger.moveBy(
+            Offset(0, step),
+            timeStamp: time += glassPumpStep,
+          );
+          await tester.pump(glassPumpStep);
+          held = top() - before;
+        }
+        await finger.up(timeStamp: time);
+        expect(toast.isShown, step > 0);
+        await tester.pump(glassPumpStep);
+        final released = top();
+        await tester.pump(glassPumpStep);
+        expect(
+          (top() - released) / held,
+          inInclusiveRange(0.4, 1),
+          reason: '$step points a frame, reduced $reduced',
+        );
+        await _pumpRest(tester);
+        toast.dismiss();
+        await _pumpRest(tester);
+      }
+    }
+  });
+
   testWidgets('a finger catches a toast on its way back where it stands', (
     tester,
   ) async {

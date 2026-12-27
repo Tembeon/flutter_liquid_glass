@@ -12792,8 +12792,9 @@ abstract final class ToastMotion
   ToastMotion()
   static bool dismisses(double travel, double velocity)
   static const RubberBand drag
+  static void leave(MotionValue<double> drag, {double velocity = ...})
   static const LayoutPlanner planner
-  static void settle(MotionValue<double> drag)
+  static void settle(MotionValue<double> drag, {double velocity = ...})
 final class TouchGlowMotion extends Motion
   factory TouchGlowMotion.tabBar()
   static const double buttonDiameter
