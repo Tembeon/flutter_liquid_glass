@@ -36,8 +36,9 @@ Color fakeGlassSurfaceTint(WornAppearance appearance) {
   );
 }
 
-// Fake glass before its surface program loads: the tint it lays over its
-// backdrop, inside [outline], so its first frame already shows its color.
+// Fake glass without its surface program, as on the web until it has loaded:
+// the tint it lays over its backdrop, inside [outline], so its first frame
+// already shows its color.
 void _paintTint(
   Canvas canvas,
   Path outline,
