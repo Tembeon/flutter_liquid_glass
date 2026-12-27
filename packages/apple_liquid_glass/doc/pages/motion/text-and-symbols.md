@@ -1,7 +1,7 @@
 ---
 title: Text, numbers and symbols
 words: icon morph, swap icon, AnimatedIcon, AnimatedSwitcher, contentTransition, counter, number animation, animated number
-names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleDirection, WiggleSymbolEffect, readerTextStyleOf
+names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleDirection, WiggleSymbolEffect, readerTextStyleOf, textLocaleOf
 ---
 
 # Text, numbers and symbols
@@ -182,7 +182,8 @@ percent, scale it with a `MotionTransition`.
 A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
 Text, a line height, a letter or word spacing. If you lay text out yourself, with a
 [TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
-`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+`readerTextStyleOf(context)` over its style and give it `textLocaleOf(context)` as its locale, or it
+will not fit where theirs does.
 
 ## Bring an icon to life
 
@@ -338,3 +339,4 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - WiggleDirection: Which way a `WiggleSymbolEffect` shakes the symbol.
 - WiggleSymbolEffect: Shakes the symbol once, sideways or up and down, until it dies down after 0.97 s (`WiggleSymbolEffect`).
 - readerTextStyleOf: What the reader's settings ask of every text, whatever its own style: the weight of Bold Text, and the line height, letter spacing and word spacing they set; null when they ask nothing.
+- textLocaleOf: The locale [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) and [`RichText`](https://api.flutter.dev/flutter/widgets/RichText-class.html) pick their fonts by under `context`, or null where the platform's own applies.

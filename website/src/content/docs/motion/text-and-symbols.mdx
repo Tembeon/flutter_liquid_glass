@@ -134,7 +134,8 @@ percent, scale it with a `MotionTransition`.
 A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
 Text, a line height, a letter or word spacing. If you lay text out yourself, with a
 [TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
-`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+`readerTextStyleOf(context)` over its style and give it `textLocaleOf(context)` as its locale, or it
+will not fit where theirs does.
 
 ## Bring an icon to life
 
