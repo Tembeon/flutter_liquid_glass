@@ -221,6 +221,60 @@ void main() {
     });
   }
 
+  for (final sheets in [true, false]) {
+    testWidgets('a list with ${sheets ? "the sheet's controller" : 'one of its '
+                  'own'} goes with the finger in every move, over the largest '
+        'detent and back, and shows no gap at its top', (tester) async {
+      GlassTestWindows.iPadFull.apply(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await presentSheet(
+        tester,
+        traits: const GlassTraitsOverrideData(reduceMotion: true),
+        (context) => showGlassSheet<void>(
+          context: context,
+          detents: _detents,
+          builder: (context) => SizedBox.expand(
+            key: sheetContentKey,
+            child: ListView(
+              controller: sheets
+                  ? GlassSheet.scrollControllerOf(context)
+                  : scroll,
+              physics: const BouncingScrollPhysics(),
+              children: rows,
+            ),
+          ),
+        ),
+      );
+      double row() => sheetRect(tester).top - scrolled(tester).pixels;
+      final rest = sheetRect(tester);
+      final finger = await tester.startGesture(
+        rest.topCenter + Offset(0, rest.height * 3 / 4),
+      );
+      var at = Duration.zero;
+      Future<void> move(double by) async {
+        await finger.moveBy(Offset(0, by), timeStamp: at += glassPumpStep);
+        await tester.pump(glassPumpStep);
+      }
+
+      await move(-20);
+      await move(-20);
+      var was = row();
+      for (final step in [
+        ...List<double>.filled(16, -37),
+        ...List<double>.filled(18, 41),
+      ]) {
+        await move(step);
+        expect(row() - was, moreOrLessEquals(step, epsilon: 0.01));
+        expect(scrolled(tester).pixels, greaterThanOrEqualTo(0));
+        was = row();
+      }
+      expect(sheetRect(tester).top, greaterThan(rest.top));
+      await finger.up(timeStamp: at += glassPumpStep);
+      await tester.settleMotion();
+    });
+  }
+
   testWidgets('a pull down past the last detent dismisses the sheet', (
     tester,
   ) async {
