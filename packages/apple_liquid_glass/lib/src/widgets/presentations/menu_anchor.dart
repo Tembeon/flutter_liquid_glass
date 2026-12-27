@@ -90,6 +90,19 @@ base class GlassMenuController() {
   void close() => _host?._close();
 }
 
+/// What a bar asks of the menu of an item.
+@internal
+extension GlassMenuControllerInternal on GlassMenuController {
+  /// Whether the menu shows with nothing about to close it, or a touch may yet
+  /// open it. One whose row was chosen closes a moment after the row's action
+  /// runs.
+  bool get staysOpen {
+    final motion = _host?._motion;
+    return motion != null &&
+        (motion.isOpen && !motion.isAboutToClose || motion.isArming);
+  }
+}
+
 /// The state of a widget whose menu shows on the overlay: the motion, the
 /// commands and events, the touches of the open menu.
 abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
