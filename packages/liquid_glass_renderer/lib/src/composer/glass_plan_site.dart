@@ -220,6 +220,9 @@ final class GlassPlanSite extends TrackedPlanSite {
     final appearance = appearances.face;
     final answer = SiteAsk(
       drawn: drawn,
+      casts: glass.glassShadowPicture == null
+          ? null
+          : MatrixUtils.transformRect(screen, glass.paintBounds),
       reads: shifted.inflate(
         levelled == null ? backdropBlurReach(sigma) : need.reachAt(dpr),
       ),
