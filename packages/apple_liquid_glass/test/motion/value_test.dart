@@ -176,6 +176,86 @@ void main() {
       expect(value.valueAt(0.4), undelayed.valueAt(0.4));
     });
 
+    test('a time past a delayed change can be asked about first: the times '
+        'before it and the next change still go by the course until then', () {
+      MotionValue<double> turned() => MotionValue<double>(0)
+        ..retarget(0, 100, spring: spring)
+        ..retarget(0.1, 0, spring: knob, delay: 0.05);
+      final value = turned();
+      expect(value.valueAt(0.2), turned().valueAt(0.2));
+      expect(value.valueAt(0.11), turned().valueAt(0.11));
+      expect(value.velocityAt(0.11), turned().velocityAt(0.11));
+      expect(value.dueAfter(0.11), turned().dueAfter(0.11));
+
+      value
+        ..valueAt(0.2)
+        ..retarget(0.12, 50, spring: spring);
+      final unasked = turned()..retarget(0.12, 50, spring: spring);
+      expect(value.valueAt(0.12), unasked.valueAt(0.12));
+      expect(value.valueAt(0.3), unasked.valueAt(0.3));
+    });
+
+    test('answers alike in whatever order its times are asked about', () {
+      final random = Random(7);
+      double upTo(double end) => random.nextDouble() * end;
+      final animations = [
+        spring,
+        knob,
+        const TimingCurve.linear(duration: 0.2),
+        const TimingCurve.linear(duration: 0.3, additive: true),
+        const _Glide(),
+      ];
+      List<Object?> answers(MotionValue<double> value, double t) => [
+        value.valueAt(t),
+        value.velocityAt(t),
+        value.reach(t),
+        value.restsAt(t),
+        value.dueAfter(t),
+      ];
+      for (var run = 0; run < 2000; run++) {
+        final asked = MotionValue<double>(0);
+        final commands = <void Function(MotionValue<double>)>[];
+        var now = 0.0;
+        for (var step = 0; step < 5; step++) {
+          now += upTo(0.12);
+          final t = now;
+          final to = (upTo(200) - 100).roundToDouble();
+          final command = switch (random.nextInt(8)) {
+            0 => (MotionValue<double> value) => value.setVelocity(t, to),
+            1 => (MotionValue<double> value) => value.setPresentation(t, to),
+            2 => (MotionValue<double> value) => value.shift(0, to),
+            3 => (MotionValue<double> value) => value.snap(t, to),
+            _ => () {
+              final animation = animations[random.nextInt(animations.length)];
+              final delay = random.nextBool() ? upTo(0.15) : 0.0;
+              return (MotionValue<double> value) =>
+                  value.animate(t, to, animation: animation, delay: delay);
+            }(),
+          };
+          commands.add(command);
+          command(asked);
+          for (var ask = 0; ask < 6; ask++) {
+            final at = now + upTo(0.4);
+            final unasked = MotionValue<double>(0);
+            for (final command in commands) {
+              command(unasked);
+            }
+            expect(
+              answers(asked, at),
+              [
+                for (final answer in answers(unasked, at))
+                  if (answer is double && answer.isFinite)
+                    moreOrLessEquals(answer, epsilon: 1e-9)
+                  else
+                    answer,
+              ],
+              reason: 'run $run, step $step, asked about $at at $now',
+            );
+          }
+        }
+      }
+    });
+
     test('reach bounds the remaining swing and restsAt ends it', () {
       final value = MotionValue<double>(0);
       value.retarget(0, 100, spring: spring);
@@ -591,6 +671,12 @@ void main() {
     expect(value.target, 11);
     expect(value.valueAt(5), moreOrLessEquals(11, epsilon: 1e-3));
   });
+}
+
+final class const _Glide() extends MotionSimulation {
+  @override
+  Simulation simulate(double from, double to, double velocity) =>
+      FrictionSimulation.through(from, to, (to - from) * 4, (to - from) / 10);
 }
 
 final class _Recording() extends MotionConverter<double> {

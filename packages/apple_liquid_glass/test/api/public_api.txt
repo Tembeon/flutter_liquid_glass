@@ -121,6 +121,8 @@ abstract base class GlassRenderer
     GlassSurfaceDetails details,
   )
   bool darkensClearGlass(BuildContext context)
+  GlassRenderer? pickAt(BuildContext context)
+  Listenable? get picks
 final class GlassThemeData with Diagnosticable
   factory GlassThemeData.fromSeed({
     required Color seedColor,
@@ -265,7 +267,7 @@ final class AdaptiveGlassRenderer extends GlassRenderer
   })
   final GlassRenderer capable
   final GlassRenderer fallback
-  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, toString
+  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, pickAt, picks, toString
 final class AdjustRange
   const AdjustRange({bool canIncrease = ..., bool canDecrease = ...})
   const AdjustRange.of(double value, {required double min, required double max})
@@ -678,6 +680,9 @@ sealed class GlassArrangementLayout
     GlassSplitProperties primary,
     GlassSplitProperties secondary,
   })
+enum GlassArrangementPlacement
+  primary,
+  secondary,
 final class GlassArrangementState with Diagnosticable
   const GlassArrangementState({
     required GlassArrangementPlacement placement,
@@ -1635,6 +1640,16 @@ class GlassCountDownPicker extends StatefulWidget
   final GlassDatePickerStyle? style
   final Duration value
   overrides: createState, debugFillProperties
+final class GlassDateBounds
+  factory GlassDateBounds(DateTime? minimum, DateTime? maximum)
+  DateTime clamp(DateTime value)
+  DateTime clampDay(DateTime value)
+  DateTime clampMonth(DateTime month)
+  final DateTime? maximum
+  final DateTime? minimum
+  bool offersDay(DateTime day)
+  bool offersMonth(DateTime month)
+  overrides: ==, hashCode, toString
 class GlassDatePicker extends StatelessWidget
   const GlassDatePicker({
     required DateTime value,
@@ -1881,6 +1896,22 @@ class GlassDefaultTextStyle extends StatelessWidget
   final TextStyle? style
   final TextAlign? textAlign
   overrides: build, debugFillProperties
+sealed class GlassDimension
+  const factory GlassDimension.absolute(double points)
+  const factory GlassDimension.fractional(double fraction)
+  const GlassDimension()
+  static const GlassDimension automatic
+  static const GlassDimension intrinsic
+final class GlassDimensionRange
+  const GlassDimensionRange({
+    GlassDimension min = ...,
+    GlassDimension preferred = ...,
+    GlassDimension max = ...,
+  })
+  final GlassDimension max
+  final GlassDimension min
+  final GlassDimension preferred
+  overrides: ==, hashCode, toString
 final class GlassDynamicColor implements Color
   const GlassDynamicColor({
     required Color color,
@@ -2152,6 +2183,7 @@ class GlassIsland extends StatefulWidget
     Glass glass = ...,
     ValueListenable<Set<WidgetState>>? statesListenable,
     bool carriesChild = ...,
+    GlassIslandController? controller,
     GlassIslandTransition transition = ...,
     Key? key,
   })
@@ -2228,6 +2260,12 @@ enum GlassKeyboardDismissBehavior
   manual,
   onDrag,
   interactive,
+enum GlassKeyboardPhase
+  hidden,
+  showing,
+  shown,
+  hiding,
+  interactive,
 final class GlassLens with Diagnosticable
   const GlassLens.loupe()
   const GlassLens.selection({BoxShadow? restingShadow})
@@ -2236,6 +2274,13 @@ final class GlassLens with Diagnosticable
   final GlassLensKind kind
   final BoxShadow? restingShadow
   overrides: ==, debugFillProperties, hashCode
+enum GlassLensKind
+  selection,
+  switchThumb,
+  sliderThumb,
+  loupe,
+  bool get pulls
+  bool get small
 final class GlassListAccessory
   const GlassListAccessory.checkmark({
     GlassListAccessoryDisplay displayed = ...,
@@ -3167,6 +3212,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     bool leadingSupplementsBackButton = ...,
     String? previousPageTitle,
     GlassBackButtonDisplayMode backButtonDisplayMode = ...,
+    String? backButtonTooltip,
     Widget? searchField,
     GlassNavigationBarStyle? style,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
@@ -3174,6 +3220,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
+  final String? backButtonTooltip
   static double heightOf(BuildContext context)
   final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
@@ -3346,6 +3393,22 @@ class GlassPageControlIndicators extends StatelessWidget
   final Color platterColor
   final Color platterIndicatorColor
   overrides: build
+final class GlassPageControlPose
+  const GlassPageControlPose({
+    required List<Rect> indicators,
+    required List<double> fills,
+    required double platter,
+    required int page,
+    AxisDirection direction = ...,
+    double? progress,
+  })
+  final AxisDirection direction
+  final List<double> fills
+  final List<Rect> indicators
+  final int page
+  final double platter
+  final double? progress
+  overrides: ==, hashCode, toString
 final class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   const GlassPageControlStyle({
     WidgetStateProperty<Color?>? pageIndicatorColor,
@@ -3825,6 +3888,16 @@ final class GlassRefreshDetails
   final bool refreshing
   final MotionSelection<double> reveal
   final MotionSelection<GlassRefreshSpin> spin
+final class GlassRefreshSpin
+  const GlassRefreshSpin({
+    required double turns,
+    required List<double> ticks,
+    required bool spinning,
+  })
+  final bool spinning
+  final List<double> ticks
+  final double turns
+  overrides: ==, hashCode, toString
 class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope extends InheritedTheme
   const GlassRendererScope({
@@ -3834,8 +3907,9 @@ class GlassRendererScope extends InheritedTheme
   })
   static GlassRenderer? maybeOf(BuildContext context)
   static GlassRenderer of(BuildContext context)
+  static GlassRenderer pickOf(BuildContext context)
   final GlassRenderer renderer
-  overrides: debugFillProperties, updateShouldNotify, wrap
+  overrides: createElement, debugFillProperties, updateShouldNotify, wrap
 final class GlassResolvedColorScheme with Diagnosticable
   const GlassResolvedColorScheme({
     required Color label,
@@ -4755,6 +4829,16 @@ final class GlassSplitArrangement extends GlassArrangementLayout
   final GlassSplitProperties primary
   final GlassSplitProperties secondary
   overrides: ==, hashCode, toString
+final class GlassSplitProperties
+  const GlassSplitProperties({
+    GlassDimensionRange width = ...,
+    GlassDimensionRange height = ...,
+    double layoutPriority = ...,
+  })
+  final GlassDimensionRange height
+  final double layoutPriority
+  final GlassDimensionRange width
+  overrides: ==, hashCode, toString
 class GlassSplitView extends StatefulWidget
   const GlassSplitView({
     required Widget primary,
@@ -5497,12 +5581,23 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
+  const GlassTabBarAction.prominent({
+    required Widget icon,
+    required String semanticLabel,
+    required void Function()? onPressed,
+    Color? tint,
+    bool atSidebarStart = ...,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+  })
   final bool atSidebarStart
   final FocusNode? focusNode
   final Widget icon
   final void Function()? onPressed
+  final bool prominent
   final String semanticLabel
   final WidgetStatesController? statesController
+  final Color? tint
 final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
   const GlassTabBarCustomTrailing(
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
@@ -5930,7 +6025,9 @@ final class GlassTabSidebarRowDetails
     required double open,
     required double openWidth,
     GlassTabSidebarStyle style = ...,
+    GlassTabBarAction? action,
   })
+  final GlassTabBarAction? action
   final GlassTabDestination destination
   final int? index
   final bool isSelected
@@ -6227,6 +6324,11 @@ final class GlassTextLoupeDetails
   final MotionSelection<GlassFrame> frame
   final MotionSelection<Matrix4> lens
   final Offset origin
+final class GlassTextMeasure with Diagnosticable
+  const GlassTextMeasure({required Size size, required int lines})
+  final int lines
+  final Size size
+  overrides: ==, debugFillProperties, hashCode
 enum GlassTextRole
   extraLargeTitle,
   extraLargeTitle2,
@@ -6926,6 +7028,10 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class InsetSheetStance extends SheetStance
+  const InsetSheetStance(Rect frame)
+  final Rect frame
+  overrides: ==, hashCode, toString
 final class KeyShortcut implements ShortcutActivator
   const KeyShortcut(
     LogicalKeyboardKey key, {
@@ -6967,6 +7073,36 @@ abstract base class LayoutPlanner
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()
   overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, toString
+final class MatchPolicy
+  const MatchPolicy({RectAnimation animation = ...})
+  final RectAnimation animation
+  overrides: ==, hashCode, toString
+enum MatchRole
+  automatic,
+  source,
+  follower,
+class Matched extends SingleChildRenderObjectWidget
+  const Matched({
+    required Object id,
+    MotionNamespace? namespace,
+    MatchRole role = ...,
+    MatchPolicy policy = ...,
+    BorderRadiusGeometry borderRadius = ...,
+    MatchedParticipant? participant,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
+    Widget? child,
+    Key? key,
+  })
+  final BorderRadiusGeometry borderRadius
+  final MotionHitPolicy hitPolicy
+  final Object id
+  final MotionNamespace? namespace
+  final MatchedParticipant? participant
+  final MatchPolicy policy
+  final MatchRole role
+  final MotionSemanticsPolicy semanticsPolicy
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MenuPlaced
   const MenuPlaced({
     required MenuPlacedKind kind,
@@ -7033,6 +7169,26 @@ class MotionClockScope extends InheritedTheme
   final MotionClock clock
   static MotionClock of(BuildContext context)
   overrides: debugFillProperties, updateShouldNotify, wrap
+class MotionContentTransition extends StatefulWidget
+  const MotionContentTransition({
+    required Widget child,
+    ContentTransition transition = ...,
+    MotionAnimation animation = ...,
+    AlignmentGeometry alignment = ...,
+    Clip clipBehavior = ...,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final MotionAnimation animation
+  final Widget child
+  final Clip clipBehavior
+  static const MotionAnimation defaultAnimation
+  final MotionHitPolicy hitPolicy
+  final MotionSemanticsPolicy semanticsPolicy
+  final ContentTransition transition
+  overrides: createState, debugFillProperties
 class MotionDragLayout<T extends Object> extends StatefulWidget
   const MotionDragLayout({
     required List<T> items,
@@ -7092,6 +7248,15 @@ class MotionDragSource<T extends Object> extends StatefulWidget
   final Set<MotionDragOperation> operations
   final Widget Function(BuildContext)? previewBuilder
   overrides: createState, debugFillProperties
+class MotionDriven extends StatelessWidget
+  const MotionDriven({
+    required SingleChildRenderObjectWidget Function() template,
+    Widget? child,
+    Key? key,
+  })
+  final Widget? child
+  final SingleChildRenderObjectWidget Function() template
+  overrides: build, debugFillProperties
 final class MotionDrop<T extends Object>
   const MotionDrop({
     required List<T> items,
@@ -7140,6 +7305,11 @@ enum MotionHaptic
   warning,
   error,
   static const double selectionMinimumInterval
+abstract interface class MotionHapticPlayer
+  MotionHapticPlayer()
+  abstract void play(MotionHaptic haptic, {double intensity = ...})
+  abstract void prepare(MotionHaptic haptic)
+  abstract void touchBegan()
 class MotionHapticScope extends StatelessWidget
   const MotionHapticScope({
     required Widget child,
@@ -7154,6 +7324,10 @@ class MotionHapticScope extends StatelessWidget
   static bool enabledOf(BuildContext context)
   final MotionHapticPlayer? player
   overrides: build, debugFillProperties
+enum MotionHitPolicy
+  drawn,
+  model,
+  none,
 class MotionIdle extends StatelessWidget
   const MotionIdle({
     required MotionKeyframes<MotionPose> keyframes,
@@ -7223,6 +7397,30 @@ final class MotionNamespace
   final String? debugLabel
   static final MotionNamespace global
   overrides: toString
+class MotionNumericText extends LeafRenderObjectWidget
+  const MotionNumericText(
+    String text, {
+    TextStyle? style,
+    NumericRollDirection? roll,
+    MotionAnimation animation = ...,
+    NumericTextTransition transition = ...,
+    TextDirection? textDirection,
+    TextScaler? textScaler,
+    Locale? locale,
+    String? semanticLabel,
+    Key? key,
+  })
+  final MotionAnimation animation
+  static const MotionAnimation defaultAnimation
+  final Locale? locale
+  final NumericRollDirection? roll
+  final String? semanticLabel
+  final TextStyle? style
+  final String text
+  final TextDirection? textDirection
+  final TextScaler? textScaler
+  final NumericTextTransition transition
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MotionPose
   const MotionPose({
     Offset offset = ...,
@@ -7262,6 +7460,7 @@ class MotionPosed extends StatefulWidget
     AlignmentGeometry alignment = ...,
     MotionHitPolicy hitPolicy = ...,
     MotionSemanticsPolicy semanticsPolicy = ...,
+    void Function()? onEnd,
     Widget? child,
     Key? key,
   })
@@ -7271,6 +7470,7 @@ class MotionPosed extends StatefulWidget
   final double delay
   final MotionPose? from
   final MotionHitPolicy hitPolicy
+  final void Function()? onEnd
   final MotionPose pose
   final MotionSemanticsPolicy semanticsPolicy
   overrides: createState, debugFillProperties
@@ -7312,6 +7512,12 @@ final class MotionScroll extends Motion
   MotionScrollPhase get phase
   ScrollPosition? get position
   final bool Function(ScrollNotification) predicate
+enum MotionScrollPhase
+  idle,
+  dragging,
+  decelerating,
+  programmatic,
+  bool get byUser
 final class MotionScrollPlace
   const MotionScrollPlace({
     required double phase,
@@ -7336,6 +7542,11 @@ class MotionScrollPosed extends SingleChildRenderObjectWidget
   final Axis? axis
   final MotionPose Function(MotionScrollPlace) poseAt
   overrides: createRenderObject, debugFillProperties, updateRenderObject
+extension MotionSelect<M extends Motion> on M
+  MotionSelection<T> select<T>(
+    T Function(M) read, {
+    bool Function(T, T)? equals,
+  })
 final class MotionSelection<T> implements ValueListenable<T>, RenderListenable
   MotionSelection(
     T Function() compute, {
@@ -7344,6 +7555,9 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable
   })
   bool get isSettled
   overrides: addListener, addRenderListener, clock, removeListener, removeRenderListener, toString, value
+enum MotionSemanticsPolicy
+  atRest,
+  everyFrame,
 class MotionSize extends StatefulWidget
   const MotionSize({
     MotionAnimation animation = ...,
@@ -7387,6 +7601,31 @@ class MotionSpringLoading<T extends Object> extends StatelessWidget
   final Widget child
   final bool enabled
   overrides: build, debugFillProperties
+class MotionText extends LeafRenderObjectWidget
+  const MotionText(
+    String data, {
+    required ValueListenable<TextStyle> style,
+    TextAlign? textAlign,
+    TextDirection? textDirection,
+    bool? softWrap,
+    TextOverflow? overflow,
+    int? maxLines,
+    Locale? locale,
+    TextScaler? textScaler,
+    String? semanticLabel,
+    Key? key,
+  })
+  final String data
+  final Locale? locale
+  final int? maxLines
+  final TextOverflow? overflow
+  final String? semanticLabel
+  final bool? softWrap
+  final ValueListenable<TextStyle> style
+  final TextAlign? textAlign
+  final TextDirection? textDirection
+  final TextScaler? textScaler
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 class MotionTraitsOverride extends StatefulWidget
   const MotionTraitsOverride({
     required Widget child,
@@ -7496,6 +7735,52 @@ class MotionValueBuilder<T> extends StatefulWidget
   final T value
   overrides: createState, debugFillProperties
 typedef MotionValueWidgetBuilder<T> = Widget Function(BuildContext, MotionValue<T>, Widget?)
+class MotionVisibility extends SingleChildRenderObjectWidget
+  const MotionVisibility({
+    required ValueListenable<bool> visible,
+    bool maintainPaint = ...,
+    bool maintainInteractivity = ...,
+    bool maintainSemantics = ...,
+    Widget? child,
+    Key? key,
+  })
+  final bool maintainInteractivity
+  final bool maintainPaint
+  final bool maintainSemantics
+  final ValueListenable<bool> visible
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
+enum NumericRollDirection
+  up,
+  down,
+abstract base class NumericTextTransition
+  const factory NumericTextTransition.fade()
+  const NumericTextTransition()
+  const factory NumericTextTransition.roll({
+    double travel,
+    double blur,
+    double scale,
+  })
+  abstract MotionPose poseAt(
+    double progress, {
+    required bool incoming,
+    required NumericRollDirection direction,
+  })
+final class PopoverShape
+  const PopoverShape({
+    required Rect content,
+    required GlassPopoverArrowDirection arrowDirection,
+    required double arrowCenter,
+    required double cornerRadius,
+  })
+  final double arrowCenter
+  final GlassPopoverArrowDirection arrowDirection
+  Rect get bounds
+  final Rect content
+  final double cornerRadius
+  static const double fieldStep
+  GlassOutline get outline
+  Path get path
+  overrides: ==, hashCode, toString
 enum PresenceStatus
   hidden,
   opening,
@@ -7570,6 +7855,23 @@ base class RawGlassSheetDragHandleDetails
   final GlassSheetDetent detent
   final List<GlassSheetDetent> detents
   final bool shown
+final class RectAnimation
+  const RectAnimation.all(MotionAnimation animation)
+  const RectAnimation({
+    required MotionAnimation center,
+    MotionAnimation? width,
+    MotionAnimation? height,
+    double centerDelay = ...,
+    double widthDelay = ...,
+    double heightDelay = ...,
+  })
+  final MotionAnimation center
+  final double centerDelay
+  MotionAnimation get height
+  final double heightDelay
+  MotionAnimation get width
+  final double widthDelay
+  overrides: ==, hashCode, toString
 extension RenderListening on Listenable
   void addRenderListener(void Function() listener)
   Listenable get inFrame
@@ -7587,6 +7889,7 @@ sealed class SheetStance
     required bool regularWidth,
     required bool regularHeight,
     required bool phone,
+    bool duo = ...,
     bool form = ...,
     double screen = ...,
     double keyboard = ...,
@@ -7632,10 +7935,38 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
   final Widget Function(BuildContext, T)? previewBuilder
   final Widget Function(BuildContext, MotionDragRows)? rowsBuilder
   overrides: createState, debugFillProperties
+class SliverMotionList<T extends Object> extends StatefulWidget
+  const SliverMotionList({
+    required List<T> ids,
+    required Widget Function(BuildContext, T) itemBuilder,
+    LayoutPlanner? planner,
+    LayoutMotion? motion,
+    void Function(LayoutChange)? onLayout,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
+    Object? raised,
+    Set<Object> lowered = ...,
+    Set<Object> still = ...,
+    Key? key,
+  })
+  final MotionHitPolicy hitPolicy
+  final List<T> ids
+  final Widget Function(BuildContext, T) itemBuilder
+  final Set<Object> lowered
+  final LayoutMotion? motion
+  final void Function(LayoutChange)? onLayout
+  final LayoutPlanner? planner
+  final Object? raised
+  final MotionSemanticsPolicy semanticsPolicy
+  final Set<Object> still
+  overrides: createState, debugFillProperties
 class Spring (see package:apple_liquid_glass/app.dart)
 sealed class SymbolEffect
   const SymbolEffect()
   abstract double get cycleDuration
+enum SymbolEffectDirection
+  up,
+  down,
 final class TimingCurve extends MotionAnimation
   const TimingCurve.ease({
     double duration = ...,
@@ -7979,12 +8310,7 @@ class GlassKeyboardInsets extends StatelessWidget
   final double height
   final double restHeight
   overrides: build, debugFillProperties
-enum GlassKeyboardPhase
-  hidden,
-  showing,
-  shown,
-  hiding,
-  interactive,
+enum GlassKeyboardPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract interface class GlassKeyboardReader implements Listenable
   GlassKeyboardReader()
   abstract GlassKeyboard? read()
@@ -8015,13 +8341,7 @@ abstract interface class GlassLensContent
     required Size size,
     required void Function(PaintingContext, Offset) content,
   })
-enum GlassLensKind
-  selection,
-  switchThumb,
-  sliderThumb,
-  loupe,
-  bool get pulls
-  bool get small
+enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8061,11 +8381,7 @@ abstract interface class GlassStackedPresence implements Listenable
 class GlassStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassTextMeasure with Diagnosticable
-  const GlassTextMeasure({required Size size, required int lines})
-  final int lines
-  final Size size
-  overrides: ==, debugFillProperties, hashCode
+class GlassTextMeasure (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8135,7 +8451,7 @@ abstract final class GlassLensContentLaw
     required bool small,
     double lift = ...,
   })
-enum GlassLensKind (see package:apple_liquid_glass/foundation.dart)
+enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract final class GlassLensShadowLaw
   GlassLensShadowLaw()
   static const double inner
@@ -8218,7 +8534,12 @@ re-exported from package:liquid_glass_renderer:
 
 # package:apple_liquid_glass/motion.dart
 final class ActivateInput extends InteractionInput
-  const ActivateInput({required double time, InputSource source = ...})
+  const ActivateInput({
+    required double time,
+    required Offset position,
+    InputSource source = ...,
+  })
+  final Offset position
   overrides: source
 final class ActivationEvent extends InteractionEvent
   const ActivationEvent({required double time, required InputSource source})
@@ -8668,6 +8989,14 @@ final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, R
   void seek(double t, double elapsed)
   T valueAt(double t)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, value
+final class LayoutCarry
+  const LayoutCarry({double at = ..., double speed = ...})
+  double along(double step, double t)
+  final double at
+  LayoutCarry past(double t)
+  final double speed
+  LayoutCarry went(double distance, double t)
+  overrides: ==, hashCode, toString
 final class LayoutChange
   const LayoutChange({
     required double time,
@@ -8826,36 +9155,9 @@ abstract base class MatchParticipant
   bool get shows
   void taken()
   MotionTraits get traits
-final class MatchPolicy
-  const MatchPolicy({RectAnimation animation = ...})
-  final RectAnimation animation
-  overrides: ==, hashCode, toString
-enum MatchRole
-  automatic,
-  source,
-  follower,
-class Matched extends SingleChildRenderObjectWidget
-  const Matched({
-    required Object id,
-    MotionNamespace? namespace,
-    MatchRole role = ...,
-    MatchPolicy policy = ...,
-    BorderRadiusGeometry borderRadius = ...,
-    MatchedParticipant? participant,
-    MotionHitPolicy hitPolicy = ...,
-    MotionSemanticsPolicy semanticsPolicy = ...,
-    Widget? child,
-    Key? key,
-  })
-  final BorderRadiusGeometry borderRadius
-  final MotionHitPolicy hitPolicy
-  final Object id
-  final MotionNamespace? namespace
-  final MatchedParticipant? participant
-  final MatchPolicy policy
-  final MatchRole role
-  final MotionSemanticsPolicy semanticsPolicy
-  overrides: createRenderObject, debugFillProperties, updateRenderObject
+class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MatchRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Matched (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MatchedParticipant extends MatchParticipant
   MatchedParticipant()
   bool get away
@@ -8974,26 +9276,7 @@ abstract interface class MotionCarrier
   abstract Offset? get carriedCenter
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionContentTransition extends StatefulWidget
-  const MotionContentTransition({
-    required Widget child,
-    ContentTransition transition = ...,
-    MotionAnimation animation = ...,
-    AlignmentGeometry alignment = ...,
-    Clip clipBehavior = ...,
-    MotionHitPolicy hitPolicy = ...,
-    MotionSemanticsPolicy semanticsPolicy = ...,
-    Key? key,
-  })
-  final AlignmentGeometry alignment
-  final MotionAnimation animation
-  final Widget child
-  final Clip clipBehavior
-  static const MotionAnimation defaultAnimation
-  final MotionHitPolicy hitPolicy
-  final MotionSemanticsPolicy semanticsPolicy
-  final ContentTransition transition
-  overrides: createState, debugFillProperties
+class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract base class MotionConverter<T>
   const MotionConverter()
   static const MotionConverter<Alignment> alignment
@@ -9088,15 +9371,7 @@ class MotionDragScope extends InheritedTheme
   })
   overrides: debugFillProperties, updateShouldNotify, wrap
 class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionDriven extends StatelessWidget
-  const MotionDriven({
-    required SingleChildRenderObjectWidget Function() template,
-    Widget? child,
-    Key? key,
-  })
-  final Widget? child
-  final SingleChildRenderObjectWidget Function() template
-  overrides: build, debugFillProperties
+class MotionDriven (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9129,16 +9404,9 @@ enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay on MotionHaptic
   void play(BuildContext context, {double intensity = ...})
   void prepare(BuildContext context)
-abstract interface class MotionHapticPlayer
-  MotionHapticPlayer()
-  abstract void play(MotionHaptic haptic, {double intensity = ...})
-  abstract void prepare(MotionHaptic haptic)
-  abstract void touchBegan()
+class MotionHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionHapticScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionHitPolicy
-  drawn,
-  model,
-  none,
+enum MotionHitPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionItemSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9173,30 +9441,7 @@ class MotionNamespaceScope extends InheritedTheme
   final MotionNamespace namespace
   static MotionNamespace of(BuildContext context)
   overrides: debugFillProperties, updateShouldNotify, wrap
-class MotionNumericText extends LeafRenderObjectWidget
-  const MotionNumericText(
-    String text, {
-    TextStyle? style,
-    NumericRollDirection? roll,
-    MotionAnimation animation = ...,
-    NumericTextTransition transition = ...,
-    TextDirection? textDirection,
-    TextScaler? textScaler,
-    Locale? locale,
-    String? semanticLabel,
-    Key? key,
-  })
-  final MotionAnimation animation
-  static const MotionAnimation defaultAnimation
-  final Locale? locale
-  final NumericRollDirection? roll
-  final String? semanticLabel
-  final TextStyle? style
-  final String text
-  final TextDirection? textDirection
-  final TextScaler? textScaler
-  final NumericTextTransition transition
-  overrides: createRenderObject, debugFillProperties, updateRenderObject
+class MotionNumericText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract base class MotionPart
   MotionPart()
   @protected void changed()
@@ -9252,6 +9497,7 @@ final class MotionRect extends MotionPart
   RectVelocity velocityAt(double t)
   overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
+  void didResolve()
   abstract void resolve()
   bool get resolvesEveryFrame
   void scheduleResolve()
@@ -9268,23 +9514,12 @@ class MotionScope extends StatefulWidget
   final Motion motion
   overrides: createState, debugFillProperties
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionScrollPhase
-  idle,
-  dragging,
-  decelerating,
-  programmatic,
-  bool get byUser
+enum MotionScrollPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScrollPlace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScrollPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
-extension MotionSelect<M extends Motion> on M
-  MotionSelection<T> select<T>(
-    T Function(M) read, {
-    bool Function(T, T)? equals,
-  })
+extension MotionSelect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionSemanticsPolicy
-  atRest,
-  everyFrame,
+enum MotionSemanticsPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionSignal<T> extends MotionPart implements ValueListenable<T>, RenderListenable
   MotionSignal(T value, {MotionClock? clock})
   set clock(MotionClock value)
@@ -9318,31 +9553,7 @@ class MotionSymbol extends StatelessWidget
   final Widget child
   final SymbolEffectMotion motion
   overrides: build, debugFillProperties
-class MotionText extends LeafRenderObjectWidget
-  const MotionText(
-    String data, {
-    required ValueListenable<TextStyle> style,
-    TextAlign? textAlign,
-    TextDirection? textDirection,
-    bool? softWrap,
-    TextOverflow? overflow,
-    int? maxLines,
-    Locale? locale,
-    TextScaler? textScaler,
-    String? semanticLabel,
-    Key? key,
-  })
-  final String data
-  final Locale? locale
-  final int? maxLines
-  final TextOverflow? overflow
-  final String? semanticLabel
-  final bool? softWrap
-  final ValueListenable<TextStyle> style
-  final TextAlign? textAlign
-  final TextDirection? textDirection
-  final TextScaler? textScaler
-  overrides: createRenderObject, debugFillProperties, updateRenderObject
+class MotionText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionTraits
   const MotionTraits({bool reduceMotion = ..., bool? prefersCrossFade})
   factory MotionTraits.platform({
@@ -9383,36 +9594,9 @@ class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionVisibility extends SingleChildRenderObjectWidget
-  const MotionVisibility({
-    required ValueListenable<bool> visible,
-    bool maintainPaint = ...,
-    bool maintainInteractivity = ...,
-    bool maintainSemantics = ...,
-    Widget? child,
-    Key? key,
-  })
-  final bool maintainInteractivity
-  final bool maintainPaint
-  final bool maintainSemantics
-  final ValueListenable<bool> visible
-  overrides: createRenderObject, debugFillProperties, updateRenderObject
-enum NumericRollDirection
-  up,
-  down,
-abstract base class NumericTextTransition
-  const factory NumericTextTransition.fade()
-  const NumericTextTransition()
-  const factory NumericTextTransition.roll({
-    double travel,
-    double blur,
-    double scale,
-  })
-  abstract MotionPose poseAt(
-    double progress, {
-    required bool incoming,
-    required NumericRollDirection direction,
-  })
+class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class PagingPhysics
   const PagingPhysics({double velocityThreshold = ..., Spring spring = ...})
   static const Spring defaultSpring
@@ -9850,23 +10034,7 @@ final class ReadingMirror
   T map<T extends TouchInput>(T input)
   static const ReadingMirror none
   overrides: ==, hashCode, toString
-final class RectAnimation
-  const RectAnimation.all(MotionAnimation animation)
-  const RectAnimation({
-    required MotionAnimation center,
-    MotionAnimation? width,
-    MotionAnimation? height,
-    double centerDelay = ...,
-    double widthDelay = ...,
-    double heightDelay = ...,
-  })
-  final MotionAnimation center
-  final double centerDelay
-  MotionAnimation get height
-  final double heightDelay
-  MotionAnimation get width
-  final double widthDelay
-  overrides: ==, hashCode, toString
+class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class RectVelocity
   const RectVelocity({Offset center = ..., Size size = ...})
   final Offset center
@@ -10021,31 +10189,7 @@ class SliverJumpList extends SliverList
   const SliverJumpList({required SliverChildDelegate delegate, Key? key})
   overrides: createRenderObject, updateRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SliverMotionList<T extends Object> extends StatefulWidget
-  const SliverMotionList({
-    required List<T> ids,
-    required Widget Function(BuildContext, T) itemBuilder,
-    LayoutPlanner? planner,
-    LayoutMotion? motion,
-    void Function(LayoutChange)? onLayout,
-    MotionHitPolicy hitPolicy = ...,
-    MotionSemanticsPolicy semanticsPolicy = ...,
-    Object? raised,
-    Set<Object> lowered = ...,
-    Set<Object> still = ...,
-    Key? key,
-  })
-  final MotionHitPolicy hitPolicy
-  final List<T> ids
-  final Widget Function(BuildContext, T) itemBuilder
-  final Set<Object> lowered
-  final LayoutMotion? motion
-  final void Function(LayoutChange)? onLayout
-  final LayoutPlanner? planner
-  final Object? raised
-  final MotionSemanticsPolicy semanticsPolicy
-  final Set<Object> still
-  overrides: createState, debugFillProperties
+class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SnapScrollPhysics extends ScrollPhysics with WheelScrollPhysics
   const SnapScrollPhysics({
     required double extent,
@@ -10060,8 +10204,10 @@ final class SourceGeometry
     required Rect rect,
     BorderRadius borderRadius = ...,
     RectVelocity velocity = ...,
+    Size? laidOutSize,
   })
   final BorderRadius borderRadius
+  Size get laidOutSize
   final Rect rect
   SourceGeometry shift(Offset offset)
   final RectVelocity velocity
@@ -10072,9 +10218,7 @@ base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
 class Spring (see package:apple_liquid_glass/app.dart)
 class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum SymbolEffectDirection
-  up,
-  down,
+enum SymbolEffectDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class SymbolEffectMotion extends Motion
   SymbolEffectMotion({MotionClock? clock})
   void add(
@@ -10112,11 +10256,11 @@ base class TapInteraction extends Interaction
     int count = ...,
     TravelLimit slop = ...,
     double? interval,
-    void Function(double)? onTap,
+    void Function(double, Offset)? onTap,
   })
   final int count
   final double interval
-  final void Function(double)? onTap
+  final void Function(double, Offset)? onTap
   final TravelLimit slop
   overrides: advance, handle, nextDue, takes
 final class TextStyleMotionConverter extends MotionConverter<TextStyle>
@@ -10230,6 +10374,7 @@ class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/motion.dart)
+class LayoutCarry (see package:apple_liquid_glass/motion.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutEntering (see package:apple_liquid_glass/motion.dart)
 class LayoutEntry (see package:apple_liquid_glass/motion.dart)
@@ -10240,7 +10385,7 @@ class LayoutMotion (see package:apple_liquid_glass/motion.dart)
 class LayoutPlan (see package:apple_liquid_glass/motion.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutStaying (see package:apple_liquid_glass/motion.dart)
-class MatchPolicy (see package:apple_liquid_glass/motion.dart)
+class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Motion (see package:apple_liquid_glass/motion.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionAnimator (see package:apple_liquid_glass/motion.dart)
@@ -10254,7 +10399,7 @@ class MotionPart (see package:apple_liquid_glass/motion.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionRect (see package:apple_liquid_glass/motion.dart)
 class MotionRest (see package:apple_liquid_glass/motion.dart)
-extension MotionSelect (see package:apple_liquid_glass/motion.dart)
+extension MotionSelect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSignal (see package:apple_liquid_glass/motion.dart)
 class MotionSimulation (see package:apple_liquid_glass/motion.dart)
@@ -10263,7 +10408,7 @@ class MotionTransaction (see package:apple_liquid_glass/motion.dart)
 class MotionTransactionKey (see package:apple_liquid_glass/motion.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum NumericRollDirection (see package:apple_liquid_glass/motion.dart)
+enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PagingPhysics (see package:apple_liquid_glass/motion.dart)
 mixin PredictiveBack (see package:apple_liquid_glass/motion.dart)
 class Presence (see package:apple_liquid_glass/motion.dart)
@@ -10276,7 +10421,7 @@ class ProjectionExit (see package:apple_liquid_glass/motion.dart)
 mixin PulledOpen (see package:apple_liquid_glass/motion.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class Ramp (see package:apple_liquid_glass/motion.dart)
-class RectAnimation (see package:apple_liquid_glass/motion.dart)
+class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 class RenderListenable (see package:apple_liquid_glass/motion.dart)
 extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10291,7 +10436,7 @@ class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 mixin Sourced (see package:apple_liquid_glass/motion.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
 class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum SymbolEffectDirection (see package:apple_liquid_glass/motion.dart)
+enum SymbolEffectDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectOptions (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectRepeat (see package:apple_liquid_glass/motion.dart)
@@ -10400,7 +10545,7 @@ final class MotionHapticEvent
   final double intensity
   final double? time
   overrides: ==, hashCode, toString
-class MotionHapticPlayer (see package:apple_liquid_glass/motion.dart)
+class MotionHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionHapticRecorder implements MotionHapticPlayer
   MotionHapticRecorder({MotionClock? clock})
   void clear()
@@ -10448,9 +10593,9 @@ class LayoutMotion (see package:apple_liquid_glass/motion.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchMembership (see package:apple_liquid_glass/motion.dart)
 class MatchParticipant (see package:apple_liquid_glass/motion.dart)
-class MatchPolicy (see package:apple_liquid_glass/motion.dart)
-enum MatchRole (see package:apple_liquid_glass/motion.dart)
-class Matched (see package:apple_liquid_glass/motion.dart)
+class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MatchRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class Matched (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchedParticipant (see package:apple_liquid_glass/motion.dart)
 class MatchedZoom (see package:apple_liquid_glass/motion.dart)
 enum MatchedZoomPart (see package:apple_liquid_glass/motion.dart)
@@ -10461,7 +10606,7 @@ class MotionCarried (see package:apple_liquid_glass/motion.dart)
 class MotionCarrier (see package:apple_liquid_glass/motion.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionContentTransition (see package:apple_liquid_glass/motion.dart)
+class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragLook (see package:apple_liquid_glass/motion.dart)
@@ -10470,7 +10615,7 @@ enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart
 class MotionDragRows (see package:apple_liquid_glass/motion.dart)
 class MotionDragScope (see package:apple_liquid_glass/motion.dart)
 class MotionDragSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionDriven (see package:apple_liquid_glass/motion.dart)
+class MotionDriven (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10478,9 +10623,9 @@ class MotionEdgeScroll (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
 enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/motion.dart)
-class MotionHapticPlayer (see package:apple_liquid_glass/motion.dart)
+class MotionHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionHapticScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionHitPolicy (see package:apple_liquid_glass/motion.dart)
+enum MotionHitPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionItemSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10489,7 +10634,7 @@ typedef MotionLayoutBuilder (see package:apple_liquid_glass/motion.dart)
 class MotionMeasure (see package:apple_liquid_glass/motion.dart)
 class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespaceScope (see package:apple_liquid_glass/motion.dart)
-class MotionNumericText (see package:apple_liquid_glass/motion.dart)
+class MotionNumericText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPickUpIntent (see package:apple_liquid_glass/motion.dart)
 class MotionPlatformTraits (see package:apple_liquid_glass/motion.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10498,10 +10643,10 @@ class MotionReaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin MotionResolveHost (see package:apple_liquid_glass/motion.dart)
 class MotionScope (see package:apple_liquid_glass/motion.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionScrollPhase (see package:apple_liquid_glass/motion.dart)
+enum MotionScrollPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScrollPlace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScrollPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionSemanticsPolicy (see package:apple_liquid_glass/motion.dart)
+enum MotionSemanticsPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSimulation (see package:apple_liquid_glass/motion.dart)
 class MotionSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10509,7 +10654,7 @@ class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceView (see package:apple_liquid_glass/motion.dart)
 class MotionSpringLoading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSymbol (see package:apple_liquid_glass/motion.dart)
-class MotionText (see package:apple_liquid_glass/motion.dart)
+class MotionText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)
 class MotionTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10517,13 +10662,13 @@ class MotionTransitionLayer (see package:apple_liquid_glass/motion.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionVisibility (see package:apple_liquid_glass/motion.dart)
-enum NumericRollDirection (see package:apple_liquid_glass/motion.dart)
-class NumericTextTransition (see package:apple_liquid_glass/motion.dart)
+class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PressReach (see package:apple_liquid_glass/foundation.dart)
 mixin PulledOpen (see package:apple_liquid_glass/motion.dart)
 class PulseSymbolEffect (see package:apple_liquid_glass/motion.dart)
-class RectAnimation (see package:apple_liquid_glass/motion.dart)
+class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/motion.dart)
 mixin RenderLastPresented (see package:apple_liquid_glass/motion.dart)
@@ -10538,7 +10683,7 @@ class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class SliverJumpList (see package:apple_liquid_glass/motion.dart)
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SliverMotionList (see package:apple_liquid_glass/motion.dart)
+class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SnapScrollPhysics (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
@@ -10709,9 +10854,7 @@ final class GlassArrangementFrames
   final Rect? secondary
   overrides: ==, hashCode, toString
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassArrangementPlacement
-  primary,
-  secondary,
+enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarButtonKind
   icon,
@@ -10773,22 +10916,8 @@ enum GlassBarTitleKind
   menu,
   item,
 class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
-sealed class GlassDimension
-  const factory GlassDimension.absolute(double points)
-  const factory GlassDimension.fractional(double fraction)
-  const GlassDimension()
-  static const GlassDimension automatic
-  static const GlassDimension intrinsic
-final class GlassDimensionRange
-  const GlassDimensionRange({
-    GlassDimension min = ...,
-    GlassDimension preferred = ...,
-    GlassDimension max = ...,
-  })
-  final GlassDimension max
-  final GlassDimension min
-  final GlassDimension preferred
-  overrides: ==, hashCode, toString
+class GlassDimension (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDimensionRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassIslandAppearance
@@ -11111,7 +11240,7 @@ final class GlassPressMotion extends Motion with PointerFollower
   static const double touchDelay
   GlassTouchGlow? get touchGlow
   FlexValues get values
-  overrides: cancel, down, hover, move, up
+  overrides: cancel, down, hover, move, unscheduleAll, up
 extension GlassPressing on GlassPressMotion
   GlassFrame pressing(GlassFrame base)
   GlassPressContent selectContent()
@@ -11121,16 +11250,7 @@ class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassSplitProperties
-  const GlassSplitProperties({
-    GlassDimensionRange width = ...,
-    GlassDimensionRange height = ...,
-    double layoutPriority = ...,
-  })
-  final GlassDimensionRange height
-  final double layoutPriority
-  final GlassDimensionRange width
-  overrides: ==, hashCode, toString
+class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11158,6 +11278,7 @@ final class HoldRepeat
   bool get repeated
   void reset()
   void start(double t)
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract final class LargeTitleSnap
   LargeTitleSnap()
   static double restOf(Simulation simulation)
@@ -11271,7 +11392,7 @@ final class ListRowPlanner extends LayoutPlanner
   final int? Function(Object)? levelOf
   final GlassListRowAnimation rowAnimation
   overrides: ==, appears, hashCode, plan, toString
-class MatchPolicy (see package:apple_liquid_glass/motion.dart)
+class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MenuActivated extends MenuEvent
   const MenuActivated(
     double time,
@@ -11399,6 +11520,8 @@ final class MenuLayout
     bool reversed = ...,
     TextDirection textDirection = ...,
     MenuRowSpec? header,
+    int? headerLines,
+    ({double height, int lines}) Function(String, double, int)? headerText,
     double? Function(Object)? widgetHeight,
     int Function(String, double, int, {required bool subtitle})? titleLines,
     double Function(MenuRowSpec, double, int)? textHeight,
@@ -11619,11 +11742,13 @@ final class MenuTarget
     bool keepsOpen = ...,
     Object? entry,
     int element = ...,
+    int? maxLines,
   })
   final int element
   final Object? entry
   final bool keepsOpen
   final MenuTargetKind kind
+  final int? maxLines
   final Rect rect
   overrides: ==, hashCode, toString
 enum MenuTargetKind
@@ -11695,7 +11820,7 @@ final class PageControlMotion extends Motion
   bool get platterless
   set platterless(bool value)
   void pointerCancel(double t)
-  void pointerDown(double t, double x, {bool precise = ...})
+  void pointerDown(double t, double x, {double? contact, bool precise = ...})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void resumeTimer(double t)
@@ -11787,22 +11912,7 @@ final class PopoverPlacement
   Rect get bounds
   final Rect content
   overrides: ==, hashCode, toString
-final class PopoverShape
-  const PopoverShape({
-    required Rect content,
-    required GlassPopoverArrowDirection arrowDirection,
-    required double arrowCenter,
-    required double cornerRadius,
-  })
-  final double arrowCenter
-  final GlassPopoverArrowDirection arrowDirection
-  Rect get bounds
-  final Rect content
-  final double cornerRadius
-  static const double fieldStep
-  GlassOutline get outline
-  Path get path
-  overrides: ==, hashCode, toString
+class PopoverShape (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin PredictiveBack (see package:apple_liquid_glass/motion.dart)
 class Presence (see package:apple_liquid_glass/motion.dart)
 mixin Presented (see package:apple_liquid_glass/motion.dart)
@@ -11818,7 +11928,7 @@ final class ProgressMotion extends Motion
   set travel(double value)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin PulledOpen (see package:apple_liquid_glass/motion.dart)
-class RectAnimation (see package:apple_liquid_glass/motion.dart)
+class RectAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 final class RefreshMotion extends Motion
   RefreshMotion({MotionClock? clock})
@@ -12039,6 +12149,7 @@ final class SheetLayout
     GlassSizeClass horizontalSizeClass = ...,
     GlassSizeClass verticalSizeClass = ...,
   })
+  static const double attachedTopRadius
   static const double capsuleHeight
   SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
   static const double deepStackCover
@@ -12056,6 +12167,9 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
+  static const double insetCornerRadius
+  static Rect insetFrame(Size size, EdgeInsets padding)
+  static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
@@ -12159,6 +12273,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     SheetLayout layout, {
     bool resolve = ...,
     bool keyboardSprings = ...,
+    double? fittedOver,
   })
   double get offset
   final void Function(SheetEvent)? onEvent
@@ -12183,7 +12298,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   bool scalesOnTouch
   double get stretch
   void tapDragHandle(double t)
-  double topRadiusFor(double base)
+  double get topRadius
   int? get undimmedIndex
   void unpress(double t)
   Rect visibleRect(double containerHeight)
@@ -12405,7 +12520,7 @@ final class SwitchMotion extends Motion
   set metrics(GlassSwitchMetrics value)
   final void Function(SwitchEvent)? onEvent
   void pointerCancel(double t)
-  void pointerDown(double t, double x)
+  void pointerDown(double t, double x, {double? contact})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void setValue(double t, {required bool value})
@@ -12620,6 +12735,7 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   bool get isDragging
   double get lookOpacity
   ZoomPlacement get lookPlacement
+  Size get lookSize
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)
@@ -12731,16 +12847,7 @@ class GlassAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassButtonBuilder = Widget Function(BuildContext, GlassButtonDetails)
 class GlassButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassButtonRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassDateBounds
-  factory GlassDateBounds(DateTime? minimum, DateTime? maximum)
-  DateTime clamp(DateTime value)
-  DateTime clampDay(DateTime value)
-  DateTime clampMonth(DateTime month)
-  final DateTime? maximum
-  final DateTime? minimum
-  bool offersDay(DateTime day)
-  bool offersMonth(DateTime month)
-  overrides: ==, hashCode, toString
+class GlassDateBounds (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassDatePickerArrowBuilder = Widget Function(BuildContext, GlassDatePickerArrowDetails)
 class GlassDatePickerArrowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassDatePickerDayBuilder = Widget Function(BuildContext, GlassDatePickerDayDetails)
@@ -12775,22 +12882,7 @@ final class GlassListRowDetails
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPageControlBuilder = Widget Function(BuildContext, GlassPageControlDetails)
 class GlassPageControlDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassPageControlPose
-  const GlassPageControlPose({
-    required List<Rect> indicators,
-    required List<double> fills,
-    required double platter,
-    required int page,
-    AxisDirection direction = ...,
-    double? progress,
-  })
-  final AxisDirection direction
-  final List<double> fills
-  final List<Rect> indicators
-  final int page
-  final double platter
-  final double? progress
-  overrides: ==, hashCode, toString
+class GlassPageControlPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlTimer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/motion_laws.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12800,16 +12892,7 @@ typedef GlassRefreshBuilder (see package:apple_liquid_glass/apple_liquid_glass.d
 typedef GlassRefreshCallback = Future<void> Function()
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassRefreshSpin
-  const GlassRefreshSpin({
-    required double turns,
-    required List<double> ticks,
-    required bool spinning,
-  })
-  final bool spinning
-  final List<double> ticks
-  final double turns
-  overrides: ==, hashCode, toString
+class GlassRefreshSpin (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSearchController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSearchFieldBuilder = Widget Function(BuildContext, GlassSearchFieldDetails)
 class GlassSearchFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12945,6 +13028,7 @@ final class GlassWheelSelectionDetails
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final ValueListenable<Set<WidgetState>> statesListenable
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12953,7 +13037,7 @@ class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
 class PopoverMotion (see package:apple_liquid_glass/motion_laws.dart)
-class PopoverShape (see package:apple_liquid_glass/motion_laws.dart)
+class PopoverShape (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassButton extends StatefulWidget
   const RawGlassButton({
     required void Function()? onPressed,
@@ -13798,7 +13882,7 @@ class GlassIslandController (see package:apple_liquid_glass/apple_liquid_glass.d
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/foundation.dart)
-enum GlassLensKind (see package:apple_liquid_glass/foundation.dart)
+enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifier (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassMagnifierDetails
   const GlassMagnifierDetails({
@@ -13882,6 +13966,7 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   double get devicePixelRatio
   set devicePixelRatio(double value)
   @protected void dropBand()
+  @protected double fadeAt(double presence)
   @protected void paintBand(
     PaintingContext context,
     Offset offset,
@@ -13895,7 +13980,15 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
 class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderScrollEdgeMasked({required GlassScrollEdgeMask? mask})
+  RenderScrollEdgeMasked({
+    required GlassScrollEdgeMask? mask,
+    ValueListenable<double>? above,
+    ValueListenable<double>? below,
+  })
+  ValueListenable<double>? get above
+  set above(ValueListenable<double>? value)
+  ValueListenable<double>? get below
+  set below(ValueListenable<double>? value)
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint
@@ -13912,9 +14005,13 @@ class ScrollEdgeBand extends StatelessWidget
 class ScrollEdgeMasked extends SingleChildRenderObjectWidget
   const ScrollEdgeMasked({
     required GlassScrollEdgeMask? mask,
+    ValueListenable<double>? above,
+    ValueListenable<double>? below,
     Widget? child,
     Key? key,
   })
+  final ValueListenable<double>? above
+  final ValueListenable<double>? below
   final GlassScrollEdgeMask? mask
   overrides: createRenderObject, updateRenderObject
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13958,6 +14055,7 @@ class GlassAlertTextField (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBackButtonDisplayMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBackChevron (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13994,6 +14092,7 @@ class GlassContentScroll (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassControlSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCountDownPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDateBounds (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerArrowChevron (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerArrowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14007,6 +14106,8 @@ class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassDatePickerTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerWeekdayDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDimension (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDimensionRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDynamicColor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14071,6 +14172,7 @@ class GlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlIndicators (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPageControlPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlTimer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageIndexDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14108,6 +14210,7 @@ typedef GlassRefreshBuilder (see package:apple_liquid_glass/apple_liquid_glass.d
 class GlassRefreshControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRefreshDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassRefreshSpin (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSafeAreaBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScaffoldBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14161,6 +14264,7 @@ class GlassSliderTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliverListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSplitViewColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitViewController (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14253,6 +14357,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14263,6 +14368,7 @@ class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class PopoverShape (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum PresentationLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -78,7 +78,7 @@ void main() {
       Directionality(
         textDirection: TextDirection.ltr,
         child: InputRegion(
-          interactions: [TapInteraction(onTap: (_) => shown.value = true)],
+          interactions: [TapInteraction(onTap: (_, _) => shown.value = true)],
           child: ValueListenableBuilder(
             valueListenable: shown,
             builder: (context, shown, _) => shown

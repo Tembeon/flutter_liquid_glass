@@ -70,7 +70,8 @@ A stack that forms opens on the secondary column. Set `topColumnWhenCollapsed` t
 ## Navigate inside a column
 
 Give the secondary column a `Navigator` and pages pushed there share a bar over that column, with a
-back button. This is the way when each page opens the next:
+back button. Collapsed, its first page has one too, back to the primary column, beside the page's own
+`leading`. This is the way when each page opens the next:
 
 ```dart
 GlassSplitView(

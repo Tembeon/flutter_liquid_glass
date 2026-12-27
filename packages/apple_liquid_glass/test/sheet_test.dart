@@ -4,7 +4,6 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -551,6 +550,38 @@ void main() {
     expect(motion.bottomRadius, 20);
     motion.preferredRadius = null;
     expect(motion.floatingRadius, 62 - 8);
+  });
+
+  testWidgets('a sheet draws the top corners its motion tells of: 38 on the '
+      "window's bottom edge, 32 where a tablet's window has room for it clear "
+      'of its edges, or the radius it is given', (tester) async {
+    for (final (window, given, drawn) in [
+      (GlassTestWindows.iPhone, null, 38.0),
+      (GlassTestWindows.iPhone, 24.0, 24.0),
+      (GlassTestWindows.iPadPro11, null, 38.0),
+      (GlassTestWindows.iPadFull, null, 32.0),
+      (GlassTestWindows.iPadFull, 24.0, 24.0),
+    ]) {
+      window.apply(tester);
+      await tester.pumpWidget(const SizedBox());
+      late GlassSheetBackgroundDetails background;
+      await _present(
+        tester,
+        sheetContent,
+        detents: const [GlassSheetDetent.medium],
+        style: GlassSheetStyle(
+          cornerRadius: given,
+          backgroundBuilder: (context, details) {
+            background = details;
+            return const SizedBox.expand();
+          },
+        ),
+      );
+      final reason = '$window, given $given';
+      final shape = background.frame.value.shape as LiquidRoundedSuperellipse;
+      expect(shape.topRadius, drawn, reason: reason);
+      expect(sheetMotion(tester).topRadius, drawn, reason: reason);
+    }
   });
 
   testWidgets('a sheet presents with a corner radius of its own', (
@@ -2585,7 +2616,7 @@ void main() {
     final settled = builds;
     expect(sheetRect(tester).top, closeTo(415.0, 0.5));
     expect(padding.bottom, 34);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
+    tester.setGlassKeyboardInset(328);
     await tester.settleMotion();
     // UIKit: value 435.68 + 328, still floating: top 100.1.
     expect(sheetRect(tester).top, closeTo(100.1, 0.5));
@@ -2599,7 +2630,7 @@ void main() {
     expect(keyboard, viewInsets.bottom);
     expect(padding.bottom, 0);
     expect(padding.top, 0);
-    tester.view.resetViewInsets();
+    tester.setGlassKeyboardInset(0);
     await tester.settleMotion();
     expect(sheetRect(tester).top, closeTo(415.0, 0.5));
     expect(keyboard, 0);

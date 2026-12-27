@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 
@@ -95,7 +96,8 @@ class OpacityPassSeed {
     // Enclosing glass lies in a seed of its own, a backdrop filter as well.
     for (
       var above = layer.parent;
-      above != null && above is! BackdropFilterLayer;
+      above != null &&
+          (above is! BackdropFilterLayer || isIdleBackdropFilter(above));
       above = above.parent
     ) {
       final LayerDraws(:alpha) = layerDraws(above);
@@ -125,6 +127,10 @@ class OpacityPassSeed {
       ..pinPass(devicePixelRatio);
   }
 
+  /// Whether the pass the glass reads its backdrop in was painted again since
+  /// [syncOpacityPass] had it begin where it says, and may begin elsewhere.
+  bool get lostPass => _layer.layer?.lostPin ?? false;
+
   /// Releases the retained seed layer.
   void dispose() => _layer.layer = null;
 }
@@ -132,7 +138,8 @@ class OpacityPassSeed {
 /// The layer around a glass's layers that seeds a fractional opacity pass
 /// ([OpacityPassSeed]) and, while the glass reads its backdrop, adds the
 /// shaped clips above it again around all the glass draws ([HeldClip]): its
-/// read, and what it draws after the read restarts the pass.
+/// read, and what it draws after the read restarts the pass. A
+/// [HeldClipsLayer] does around what others draw after it.
 @internal
 class OpacitySeedLayer extends BackdropFilterLayer {
   /// Creates a seed that reads the backdrop [rig] reads.
@@ -177,9 +184,12 @@ class OpacitySeedLayer extends BackdropFilterLayer {
   void pinPass(double devicePixelRatio) =>
       _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
 
+  /// Whether the pass was painted again since [pinPass] had it begin there.
+  bool get lostPin => _pin.isLost;
+
   @override
   void detach() {
-    _pin.release();
+    _pin.leave();
     super.detach();
   }
 
@@ -194,6 +204,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
       _held = held;
       markNeedsAddToScene();
     }
+    HeldClipsLayer.standAfter(this, held);
     super.updateSubtreeNeedsAddToScene();
   }
 
@@ -256,7 +267,7 @@ final class SeededOpacityLayer extends ContainerLayer {
       if (parent == null || parent is SeededOpacityLayer || !_isPart(fade)) {
         continue;
       }
-      _standIn(parent, fade);
+      putAround(fade, SeededOpacityLayer._());
     }
   }
 
@@ -264,25 +275,6 @@ final class SeededOpacityLayer extends ContainerLayer {
     null || 0 || 255 => false,
     _ => true,
   };
-
-  static void _standIn(ContainerLayer parent, OpacityLayer fade) {
-    // A parent only appends, and a layer no handle holds goes as it is
-    // removed.
-    final moved = [
-      for (Layer? at = fade; at != null; at = at.nextSibling)
-        LayerHandle<Layer>(at),
-    ];
-    for (final handle in moved) {
-      handle.layer!.remove();
-    }
-    parent.append(SeededOpacityLayer._()..append(fade));
-    for (final handle in moved.skip(1)) {
-      parent.append(handle.layer!);
-    }
-    for (final handle in moved) {
-      handle.layer = null;
-    }
-  }
 
   // Whether something under [layer] reads its backdrop, and nothing is a
   // platform view, which only the engine's own opacity fades.

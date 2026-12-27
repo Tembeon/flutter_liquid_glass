@@ -52,6 +52,13 @@ final class _Button {
   // field, laid out as wide as it is drawn in each frame.
   final bool fills;
 
+  // What the app says of it in its hint, or null for nothing.
+  String? get tooltip => switch (item) {
+    GlassBarButton(:final tooltip) => tooltip,
+    null => back?.tooltip,
+    _ => null,
+  };
+
   // Whether it is a toolbar's search field.
   bool get field => kind == GlassBarButtonKind.field;
 }
@@ -62,6 +69,7 @@ final class _Back({
   // The page below's name.
   required final String? below,
   required final GlassBackButtonDisplayMode mode,
+  required final String? tooltip,
   required final VoidCallback onPressed,
 }) {
   // What the button shows beside its chevron: only a previous page title
@@ -505,6 +513,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return SourceGeometry(
       rect: rect,
       borderRadius: BorderRadius.circular(rect.shortestSide / 2),
+      laidOutSize: capsule.rect.size,
     );
   }
 
