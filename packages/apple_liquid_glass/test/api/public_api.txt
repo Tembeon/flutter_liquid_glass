@@ -8534,7 +8534,12 @@ re-exported from package:liquid_glass_renderer:
 
 # package:apple_liquid_glass/motion.dart
 final class ActivateInput extends InteractionInput
-  const ActivateInput({required double time, InputSource source = ...})
+  const ActivateInput({
+    required double time,
+    required Offset position,
+    InputSource source = ...,
+  })
+  final Offset position
   overrides: source
 final class ActivationEvent extends InteractionEvent
   const ActivationEvent({required double time, required InputSource source})
@@ -10241,11 +10246,11 @@ base class TapInteraction extends Interaction
     int count = ...,
     TravelLimit slop = ...,
     double? interval,
-    void Function(double)? onTap,
+    void Function(double, Offset)? onTap,
   })
   final int count
   final double interval
-  final void Function(double)? onTap
+  final void Function(double, Offset)? onTap
   final TravelLimit slop
   overrides: advance, handle, nextDue, takes
 final class TextStyleMotionConverter extends MotionConverter<TextStyle>
