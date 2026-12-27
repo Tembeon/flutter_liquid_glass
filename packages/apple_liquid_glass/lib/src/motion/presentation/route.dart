@@ -297,12 +297,15 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     });
   }
 
-  // Out of sight nothing shows of the way back, and nothing is left to show
-  // below: the navigator's gesture would only keep the touches from the page
-  // that came over.
+  // Out of sight nothing shows of the way in or back, and nothing is left to
+  // show below: the push would only keep the pages that were taken from under
+  // this one, as its motion stands still until it shows, and the navigator's
+  // gesture the touches from the page that came over.
   void _sightChanged() {
+    if (isInSight) return;
+    _completeSettle();
     final gesture = _gesture;
-    if (gesture == null || isInSight) return;
+    if (gesture == null) return;
     final held = gesture.phase == _GesturePhase.held;
     if (held && gesture is _BackGesture) gesture.end(commits: false);
     if (!held || gesture is _BackGesture) _endGesture();
@@ -742,13 +745,13 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// SwiftUI: `.sheet`, `.alert`, `.popover`. Flutter: a [PopupRoute].
 ///
 /// The route owns the lifecycle and the content owns the motion. The push
-/// completes when the motion's open comes to rest and the route goes when
-/// its close first reaches its end; the route starts the close through
-/// [leave] once it is popped. Only the status of [animation]
-/// follows the motion, its value stays 1, so nothing the route builds
-/// rebuilds as the motion runs. The push's transition completes at the
-/// open's rest, so a `pushReplacement` keeps the replaced route until the
-/// new one is in place. The future of `Navigator.push` completes at the
+/// completes when the motion's open comes to rest, or as the route goes out of
+/// sight before that, and the route goes when its close first reaches its end;
+/// the route starts the close through [leave] once it is popped. Only the
+/// status of [animation] follows the motion, its value stays 1, so nothing the
+/// route builds rebuilds as the motion runs. The push's transition completes
+/// at the open's rest, so a `pushReplacement` keeps the replaced route until
+/// the new one is in place. The future of `Navigator.push` completes at the
 /// pop, as the close starts; for a route dismissed under another, when it
 /// leaves the navigator.
 ///

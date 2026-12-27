@@ -833,6 +833,76 @@ void main() {
     expect(find.text('A 1'), findsNothing);
   });
 
+  for (final left in ['before', 'in the middle of the change']) {
+    testWidgets('pages replaced in a tab left $left do not live on in it', (
+      tester,
+    ) async {
+      Finder kept(String name) => find.text('$name 0', skipOffstage: false);
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, _phone);
+      controller
+        ..push('mail', GlassPage(child: _page('One')))
+        ..push('mail', GlassPage(child: _page('Two')));
+      await tester.settleMotion();
+      void replace() => controller.setPages('mail', [
+        GlassPage(child: _page('Three')),
+        GlassPage(child: _page('Four')),
+      ]);
+      Future<void> leave() async {
+        await tester.tap(find.text('Plain').hitTestable());
+        await tester.settleMotion();
+      }
+
+      if (left == 'before') {
+        await leave();
+        replace();
+        await tester.pump();
+      } else {
+        replace();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await leave();
+      }
+      await tester.pump();
+      expect(kept('One'), findsNothing);
+      expect(kept('Two'), findsNothing);
+      expect(kept('Three'), findsOneWidget);
+      expect(kept('Four'), findsOneWidget);
+
+      await tester.tap(find.text('Mail').hitTestable());
+      await tester.settleMotion();
+      expect(tester.getCenter(find.text('Four 0')).dx, _phone.width / 2);
+      controller.pop('mail');
+      await tester.settleMotion();
+      expect(find.text('Three 0'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a tab left and shown again while a page comes in shows the page '
+      'below it', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    controller.push('mail', GlassPage(child: _page('One')));
+    await tester.settleMotion();
+    controller.setPages('mail', [GlassPage(child: _page('Two'))]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Plain').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tap(find.text('Mail').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final comes = tester.getCenter(find.text('Two 0')).dx;
+    expect(comes, greaterThan(_phone.width / 2 + 10));
+    expect(find.text('List 0'), findsOneWidget);
+    await tester.settleMotion();
+    expect(tester.getCenter(find.text('Two 0')).dx, _phone.width / 2);
+    expect(find.text('List 0'), findsNothing);
+  });
+
   for (final (what, routed, takesOff) in [
     ('popped', false, (GlassTabController tabs) => tabs.pop('mail')),
     (
