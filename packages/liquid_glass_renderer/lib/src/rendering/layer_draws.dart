@@ -5,7 +5,6 @@ import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
-import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
@@ -55,11 +54,13 @@ bool engineKeeps(ui.ImageFilter? filter) {
 /// its own ([engineKeeps]): a blur on its way to nothing does not, before
 /// it gets there.
 @internal
-bool blurOpensPass(double sigma) =>
-    sigma > 0 &&
-    engineKeeps(
-      _blurs.of(sigma, () => ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma)),
-    );
+bool blurOpensPass(double sigma) {
+  if (sigma <= 0) return false;
+  if (sigma >= _leastKept || !FullGlass.shaderFilters) return true;
+  final keeps = engineKeeps(ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma));
+  if (keeps) _leastKept = sigma;
+  return keeps;
+}
 
 /// Whether [layer] is Flutter's own backdrop filter with one the engine drops
 /// ([engineKeeps]), as an app's blur is before it begins.
@@ -71,11 +72,15 @@ bool blurOpensPass(double sigma) =>
 /// blend mode needs its pass and is none.
 @internal
 bool isIdleBackdropFilter(Layer layer) =>
+    layer is BackdropFilterLayer &&
     layer.runtimeType == BackdropFilterLayer &&
-    (layer as BackdropFilterLayer).blendMode == BlendMode.srcOver &&
+    layer.blendMode == BlendMode.srcOver &&
     !engineKeeps(layer.filter);
 
-final _blurs = HeldFilters<double>(4);
+// The smallest blur the engine was found to keep, which keeps each larger one:
+// a blur that changes in every frame is not drawn in every frame to find out.
+double _leastKept = double.infinity;
+
 final _kept = Expando<bool>('filters the engine keeps');
 final int _bytesUnfiltered = _bytesPaintedBy(null);
 
