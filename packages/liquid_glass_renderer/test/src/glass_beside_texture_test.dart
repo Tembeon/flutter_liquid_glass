@@ -7,6 +7,8 @@
 @Tags(['composer'])
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -42,6 +44,24 @@ Widget _glass(
     ),
   ),
 );
+
+// A second view as large as the tester's own.
+class _Beside extends TestFlutterView {
+  _Beside(WidgetTester tester)
+    : super(
+        view: tester.view,
+        platformDispatcher: tester.platformDispatcher,
+        display: tester.view.display,
+      ) {
+    physicalSize = tester.view.physicalSize;
+  }
+
+  @override
+  int get viewId => 1;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {}
+}
 
 class _Clock(final ValueNotifier<int> at) extends CustomPainter {
   this : super(repaint: at);
@@ -224,6 +244,39 @@ void main() {
     }
     expect(asked, greaterThan(PlanPolicy.settleFrames));
     expect(asked, lessThanOrEqualTo(PlanPolicy.settleFrames * windows));
+  }, skip: skipProperGlassTests);
+
+  // The frame one view asks for draws every view. Taken for the app's own, it
+  // had the next view count anew, and ask for as many once the first was done.
+  testWidgets('two views with a video settle in the same frames', (
+    tester,
+  ) async {
+    useView(tester, _view * 3, pixelRatio: 3);
+    final clock = ValueNotifier(0);
+    addTearDown(clock.dispose);
+    await tester.pumpWidget(
+      ViewCollection(
+        views: [
+          for (final view in [tester.view, _Beside(tester)])
+            View(
+              view: view,
+              child: _page([_glass(380), _glass(100)], clock: clock),
+            ),
+        ],
+      ),
+      wrapWithView: false,
+    );
+    var asked = 0;
+    for (var tick = 0; tick < 80; tick++) {
+      clock.value++;
+      await tester.pump(const Duration(milliseconds: 16));
+      for (var i = 0; i < 5 && tester.binding.hasScheduledFrame; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        asked++;
+      }
+    }
+    expect(asked, lessThanOrEqualTo(PlanPolicy.settleFrames));
+    expect(tester.binding.hasScheduledFrame, isFalse);
   }, skip: skipProperGlassTests);
 
   testWidgets('no image holds a frame of the video', (tester) async {

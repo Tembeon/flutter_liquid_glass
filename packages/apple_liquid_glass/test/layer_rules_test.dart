@@ -76,7 +76,9 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// library file, as what an app builds its own controls on (the interactions,
 /// `ControlledValue`, a presentation) goes through it already. Beside it is
 /// `motion/list_order`, where each row of a list stands, which the lists of
-/// every library keep the same way.
+/// every library keep the same way. Above the clock is `motion/reader_focus`,
+/// where a screen reader goes back to from what comes over the page and leaves,
+/// a presentation or a toast.
 ///
 /// `docs` is the commands `dart run apple_liquid_glass:docs` and `:doctor`, no
 /// part of an app: it imports no library here and none imports it.
@@ -97,8 +99,10 @@ final _rules = LayerRules(
       'motion/animation',
       'motion/input',
     },
+    'motion/reader_focus': {'motion/animation'},
     'motion/presentation': {
       'motion/app_calls',
+      'motion/reader_focus',
       'motion/animation',
       'motion/input',
       'motion/widgets',
@@ -141,6 +145,7 @@ final _rules = LayerRules(
       'raw',
       'motion/app_calls',
       'motion/list_order',
+      'motion/reader_focus',
       ..._motion,
     },
     'app': {'foundation', 'surfaces', 'liquid', 'widgets'},
@@ -157,7 +162,12 @@ final _rules = LayerRules(
   },
   otherUmbrellas: const {'motion': _motion},
   unchecked: const {'motion/testing'},
-  sourceOnly: const {'docs', 'motion/app_calls', 'motion/list_order'},
+  sourceOnly: const {
+    'docs',
+    'motion/app_calls',
+    'motion/list_order',
+    'motion/reader_focus',
+  },
   sourceSharedWithin: const {'motion'},
   otherLibrariesThroughSource: true,
   closedNamespaces: const {'motion'},
@@ -195,6 +205,7 @@ final _rules = LayerRules(
     ],
     'motion/input': [_widgets, _rendering, _services, ..._beyondFlutter],
     'motion/widgets': _beyondFlutter,
+    'motion/reader_focus': _beyondFlutter,
     'motion/presentation': _beyondFlutter,
     'foundation': _glassDrawing,
     'motion_laws': [_widgets, _rendering, ..._glassDrawing],
@@ -677,6 +688,19 @@ const _glassBans = [
       'lib/src/raw/control_group.dart',
       'lib/src/raw/zone_states_mirror.dart',
       'lib/src/widgets/navigation/bar_inputs.dart',
+    },
+  ),
+  Ban(
+    "an app's focus node held by hand",
+    r'[fF]ocusNode\s*\?\?',
+    reason:
+        'A control built twice, as in the preview of a menu, leaves the node '
+        'an app gave it to the first build: ControlFocus says which of the two '
+        "it has. A row's handle hands the node on to its region, which does "
+        'so for it, and a presentation is never built twice.',
+    allowedIn: {
+      'lib/src/motion/presentation/shell.dart',
+      'lib/src/raw/list.dart',
     },
   ),
   Ban(

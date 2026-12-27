@@ -386,6 +386,8 @@ Windows and Linux, with fake glass on the web.
 - **The column of an iPhone Duo:** with `GlassBarColumnBehavior.automatic` the
   buttons of a page's bars stand down the side of the screen, under the clock,
   and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
+  Buttons with no room there wait in a menu behind an ellipsis, and the field
+  of a search tab stands in the row of the title.
   `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
   one under another.
 - **Presentations:** menus and context menus, alerts, action sheets,
@@ -538,7 +540,7 @@ Windows and Linux, with fake glass on the web.
   in view.
 - **A tile that changes its size in a layout that moves:** `MotionItemSize` lays
   it out at each size its frame has on the way, where it had the new one at
-  once and hung out of its place.
+  once and hung out of its place. A row of a list takes them along one `axis`.
 - **A box that grows with its content:** `MotionSize` lets its size travel to
   its child's, so what stands below a card that opens moves along.
 - **A look that follows the build:** `MotionPosed` moves its child to the

@@ -44,10 +44,10 @@ final class _Capsule(
 }
 
 // An item both layouts of a cross-fade have, in two places: it fades out where
-// it [was] drawn, then in where it goes, as its new capsule comes on [from] how
-// present that was. It is one, so it cannot fade out with the old capsule and
-// in with the new one at once.
-typedef _Dip = ({BarItemFrame was, double from});
+// it was drawn, [at] and as present as that, then in where it goes, as its new
+// capsule comes on [from] how present that was. It is one, so it cannot fade
+// out with the old capsule and in with the new one at once.
+typedef _Dip = ({Offset at, double presence, double from});
 
 // What an item was drawn with over what its new course gave it as the last
 // change came: it wears it as [left] runs out, so that no change moves anything
@@ -204,6 +204,10 @@ final class BarItemMotion({
   // before ([turn]).
   final Map<Object, MotionValue<double>> _turned = {};
 
+  // Those of them that keep what they showed while they fade out where they
+  // were, and have turned once nothing of them shows.
+  final Set<Object> _unseen = {};
+
   // The items on their way out that a menu drew which is gone ([takeBack]).
   final Set<Object> _keptBack = {};
 
@@ -248,10 +252,11 @@ final class BarItemMotion({
   void didAdvance(double t) {
     // Before a dip that is over is forgotten: what it hid has turned by then.
     _turned.removeWhere((id, shown) {
-      final dip = _stands(id) ? _dipOf(_known[id]!) : null;
-      if (dip == null ? _stands(id) && !shown.settledAt(t) : dip < 0.5) {
+      if (_stands(id) &&
+          (_unseen.contains(id) ? _fadesOut(id) : !shown.settledAt(t))) {
         return false;
       }
+      _unseen.remove(id);
       disown(shown);
       return true;
     });
@@ -640,21 +645,48 @@ final class BarItemMotion({
     changed();
   }
 
-  /// Moves every capsule and the items in it, those leaving too, by what
-  /// [offsetOf] gives its segment at [t], each on its course: a bar of another
-  /// width, whose capsules go with the end they stand at.
-  void shiftSegments(double t, Offset Function(Object? segment) offsetOf) {
+  /// The bar stands in [layout] from [t] on, of the capsules and items it had:
+  /// a bar of another width, which moves nothing by itself. What is on its way
+  /// goes on, its place and its size with it, as far from the new ones as it
+  /// was from the old. A capsule that leaves goes with its end of the bar, by
+  /// what [offsetOf] gives its segment.
+  void refit(
+    double t,
+    List<GlassBarCapsuleLayout> layout,
+    Offset Function(Object? segment) offsetOf,
+  ) {
     advance(t);
-    for (final c in _all) {
-      _capsules.shiftItem(t, c, offsetOf(c.segment));
+    final placeOf = {for (final capsule in layout) capsule.id: capsule};
+    final itemsAt = <Object, Rect>{};
+    for (final c in _all.toList()) {
+      if (_capsules.isLeaving(c)) {
+        _capsules.shiftItem(t, c, offsetOf(c.segment));
+      } else if (placeOf[c.id] case GlassBarCapsuleLayout(
+        :final rect,
+        :final items,
+      )) {
+        _capsules.refitItem(t, c, rect);
+        for (final item in items) {
+          if (!_items.isLeaving(item.id)) itemsAt[item.id] = item.rect;
+        }
+      }
     }
-    for (final id in _items.ids) {
-      if (_known[id]?.capsule case final c?) {
+    for (final id in _items.ids.toList()) {
+      if (itemsAt[id] case final rect?) {
+        _items.refitItem(t, id, rect);
+      } else if (_known[id]?.capsule case final c?) {
         _items.shiftItem(t, id, offsetOf(c.segment));
       }
     }
+    for (final c in {for (final item in _known.values) item.capsule}) {
+      c.left = c.left?.shift(offsetOf(c.segment));
+    }
     for (final item in _known.values) {
-      item.left = item.left?.shift(offsetOf(item.capsule.segment));
+      final by = offsetOf(item.capsule.segment);
+      item.left = item.left?.shift(by);
+      if (item.dip case (:final at, :final presence, :final from)?) {
+        item.dip = (at: at + by, presence: presence, from: from);
+      }
     }
     changed();
   }
@@ -836,6 +868,13 @@ final class BarItemMotion({
 
   // Has every item go on from how it was [drawn].
   void _goOn(double t, Map<Object, BarItemFrame> drawn) {
+    _itemsGoOn(t, drawn);
+    for (final id in _turned.keys) {
+      if (_unseen.contains(id) != _fadesOut(id)) _turnOn(t, id);
+    }
+  }
+
+  void _itemsGoOn(double t, Map<Object, BarItemFrame> drawn) {
     for (final MapEntry(key: id, value: was) in drawn.entries) {
       if (_stood.contains(id)) continue;
       final item = _known[id];
@@ -865,7 +904,8 @@ final class BarItemMotion({
       final dips = _spec.inPlace && by != Offset.zero && !leaving && along;
       if (dips) {
         item.dip = (
-          was: was,
+          at: was.center,
+          presence: was.presence,
           from: _capsules.presence(capsule).clamp(0.0, 1.0),
         );
         by = Offset.zero;
@@ -952,15 +992,29 @@ final class BarItemMotion({
   /// takes the one along and brings the other.
   void turn(double t, Object item) {
     if (_turned.remove(item) case final shown?) disown(shown);
-    _turned[item] =
-        own(
-          MotionValue<double>(0, converter: MotionConverter.opacity),
-        )..animate(
-          t,
-          1,
-          animation: _spec.contentAnimation,
-          delay: _spec.contentDelay,
-        );
+    _turned[item] = own(
+      MotionValue<double>(0, converter: MotionConverter.opacity),
+    );
+    _turnOn(t, item);
+  }
+
+  // Has [item] go over from as far as it is ([turn]) with the change at [t].
+  // One that fades out where it was keeps that until nothing of it shows, and
+  // goes on from there with a change that has it stay.
+  void _turnOn(double t, Object item) {
+    final shown = _turned[item]!;
+    if (_fadesOut(item)) {
+      _unseen.add(item);
+      shown.snap(t, shown.valueAt(t));
+      return;
+    }
+    _unseen.remove(item);
+    shown.animate(
+      t,
+      1,
+      animation: _spec.contentAnimation,
+      delay: _spec.contentDelay,
+    );
   }
 
   /// How much of what [item] shows now has come in ([turn]), or null once all
@@ -969,9 +1023,9 @@ final class BarItemMotion({
     final t = now;
     final shown = _turned[item];
     if (shown == null) return null;
-    final dip = _dipOf(_known[item]!);
-    if (dip != null) return dip < 0.5 ? 0 : 1;
-    return shown.valueAt(t).clamp(0.0, 1.0);
+    return _unseen.contains(item) && !_fadesOut(item)
+        ? 1
+        : shown.valueAt(t).clamp(0.0, 1.0);
   }
 
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
@@ -1389,10 +1443,10 @@ final class BarItemMotion({
         if (!leaving || !riding) presence *= q.clamp(0.0, 1.0);
         blur = math.max(blur, capsule.look.appearBlur * (1 - q));
       }
-      if (item.dip case (:final was, from: _)?) {
+      if (item.dip case (:final at, presence: final before, from: _)?) {
         final way = _dipOf(item)!;
-        if (way < 0.5) center = was.center;
-        presence = way < 0.5 ? was.presence * (1 - 2 * way) : 2 * way - 1;
+        if (way < 0.5) center = at;
+        presence = way < 0.5 ? before * (1 - 2 * way) : 2 * way - 1;
       }
     }
     final frame = BarItemFrame(
@@ -1418,6 +1472,12 @@ final class BarItemMotion({
     final presence = _capsules.presence(capsule).clamp(0.0, 1.0);
     return ((presence - dip.from) / (1 - dip.from)).clamp(0.0, 1.0);
   }
+
+  // Whether [id] still fades out where it was.
+  bool _fadesOut(Object id) => switch (_known[id]) {
+    final item? => (_dipOf(item) ?? 1) < 0.5,
+    null => false,
+  };
 
   BarItemFrame _wearing(BarItemFrame frame, _Rest rest) {
     final left = rest.left.valueAt(now);

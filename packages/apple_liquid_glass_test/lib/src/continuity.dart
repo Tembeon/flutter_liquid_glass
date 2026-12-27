@@ -559,6 +559,12 @@ class _Frame(
       if (had.length == made.length) {
         for (var i = 0; i < made.length; i++) {
           if (made[i].startsUnder(had[i])) continue;
+          // An image that waits unseen for its content goes on from that.
+          if (made[i].kind == 'image' &&
+              had[i].alpha == 0 &&
+              made[i].alpha > 0) {
+            continue;
+          }
           // Other words are no motion of the ones that stood there.
           if (made[i].text != had[i].text) {
             made[i].reworded = had[i].reworded = true;
@@ -667,6 +673,22 @@ class _Frame(
       ],
       8,
     );
+    // However far it went at that, where what lies on it went along.
+    for (final item in items) {
+      if (item.was != null || item.taken || item.text != null) continue;
+      final from = last.items.where(
+        (old) =>
+            old.next == null &&
+            !old.given &&
+            old.kind == item.kind &&
+            old.text == null &&
+            item.sameSize(old) &&
+            item.likeIn(old) &&
+            !item.startsUnder(old) &&
+            _carries(item, item.bounds.center - old.bounds.center),
+      );
+      if (from.firstOrNull case final old?) item.follow(old);
+    }
     // Content that leaves goes on as an image of itself, and comes back so.
     for (final (images, content) in [
       (items, last.items),
@@ -715,6 +737,18 @@ class _Frame(
       if (had.length == 1) item.follow(had.single);
     }
   }
+
+  // Whether something else that lies on [item] went [by] in this frame.
+  bool _carries(_Item item, Offset by) => items.any((on) {
+    final start = on.was;
+    return start != null &&
+        on.owner != item.owner &&
+        on.shows &&
+        on.sameSize(start) &&
+        item.bounds.contains(on.bounds.topLeft) &&
+        item.bounds.contains(on.bounds.bottomRight) &&
+        (on.bounds.center - start.bounds.center - by).distance < 0.5;
+  });
 
   // Whether another object goes on from where [old] was, and not from where it
   // was itself.
@@ -1280,8 +1314,8 @@ class _Item({
         final name = '${widget.runtimeType}'.replaceFirst(RegExp('<.*'), '');
         if (widget is InheritedTheme || _carriers.contains(name)) return;
         final key = widget.key is ValueKey ? '${widget.key}' : '';
-        // It joins bodies and is not what they are of.
-        if (name == '_FlatGroup') return;
+        // They join bodies and are not what these are of.
+        if (name.startsWith('_FlatGroup')) return;
         if (key.isNotEmpty ||
             name.contains('Glass') ||
             name.startsWith('_') ||

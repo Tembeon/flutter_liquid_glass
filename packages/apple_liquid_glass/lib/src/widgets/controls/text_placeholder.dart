@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -46,7 +47,7 @@ class const TextPlaceholder({
         visible: empty,
         child: Text(
           text,
-          style: style,
+          style: style.alone,
           // The line the typed text stands on, whatever the script.
           strutStyle: maxLines == 1
               ? StrutStyle.fromTextStyle(style, forceStrutHeight: true)

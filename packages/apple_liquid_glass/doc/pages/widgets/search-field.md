@@ -204,11 +204,6 @@ Widget build(BuildContext context) => GlassPageScaffold(
 
 The item and its field take the same `GlassSearchController`. Leave `field` out and the bar makes one.
 
-**An open search leaves a gap below the page** While the search of a navigation bar is open, the page stands higher by the height of the bar and
-  its title, and nothing fills the space it left: the content ends early, above the keyboard or at the
-  bottom of the window. A toolbar's search does the same on a page with a navigation bar. The gap shows
-  `GlassPageScaffold.backgroundColor`, so give the page the color of its content.
-
 ## Search the whole app
 
 In a tab bar the search is a round tab of its own at the trailing end. A tap turns it into the

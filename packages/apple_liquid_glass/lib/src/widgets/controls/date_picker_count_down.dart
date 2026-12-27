@@ -9,7 +9,8 @@ part of 'date_picker.dart';
 /// The hour wheel runs from 0 to 23 and stops at its ends; the minute
 /// wheel loops through the multiples of [minuteInterval]. Each number
 /// stands right-aligned before its unit, "hour" or "hours" and "min" in 17
-/// point semibold, which stay where they are while the wheels turn. A
+/// point semibold, which stay where they are while the wheels turn. Where a
+/// language has a longer word for the hours, the minutes stand further on. A
 /// wheel coming to rest on a new row calls [onChanged] once with the
 /// duration; a count-down never rests at zero: wheels that stop on 0:00
 /// report one [minuteInterval] and the minute wheel turns on to it. A
@@ -134,6 +135,8 @@ class const GlassCountDownPicker({
 class _CountDownState()
     extends State<GlassCountDownPicker>
     with _AnsweredWheels<GlassCountDownPicker> {
+  static const _hourRows = 24;
+
   late int _hours;
   late int _minutes;
 
@@ -193,6 +196,28 @@ class _CountDownState()
         GlassTextRole.headline,
       ).merge(TextStyle(color: look.labelColor)),
     );
+    // By the longest word, so that the minutes stay as the hours turn.
+    final widest =
+        {
+              for (var hours = 0; hours < _hourRows; hours++)
+                loc.countDownHoursUnit(hours),
+            }
+            .map(
+              (word) => fixed
+                  .measure(
+                    word,
+                    unit,
+                    textDirection: Directionality.of(context),
+                    maxLines: 1,
+                  )
+                  .size
+                  .width,
+            )
+            .reduce(math.max);
+    const room = _CountDownMetrics.hoursUnitRoom;
+    final shift = widest <= room
+        ? 0.0
+        : widest + _CountDownMetrics.longUnitGap - room;
     Widget column({
       required double start,
       required double end,
@@ -272,9 +297,9 @@ class _CountDownState()
                       children: [
                         column(
                           start: 0,
-                          end: _CountDownMetrics.minutesStart,
+                          end: _CountDownMetrics.minutesStart + shift,
                           digitsEnd: _CountDownMetrics.hoursEnd,
-                          count: 24,
+                          count: _hourRows,
                           looping: false,
                           value: _hours,
                           text: loc.formatDigits,
@@ -285,9 +310,9 @@ class _CountDownState()
                           part: parts[0],
                         ),
                         column(
-                          start: _CountDownMetrics.minutesStart,
-                          end: _CountDownMetrics.minutesColumnEnd,
-                          digitsEnd: _CountDownMetrics.minutesEnd,
+                          start: _CountDownMetrics.minutesStart + shift,
+                          end: _CountDownMetrics.minutesColumnEnd + shift,
+                          digitsEnd: _CountDownMetrics.minutesEnd + shift,
                           count: 60 ~/ _step,
                           looping: true,
                           value: _minutes ~/ _step,
@@ -306,7 +331,10 @@ class _CountDownState()
                   _CountDownMetrics.hoursUnit,
                   loc.countDownHoursUnit(_hours),
                 ),
-                units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
+                units(
+                  _CountDownMetrics.minutesUnit + shift,
+                  loc.countDownMinutesUnit,
+                ),
               ],
             ),
           ),
@@ -325,10 +353,16 @@ class _CountDownState()
 /// its band about its box's middle, where UIKit grows the number from its
 /// leading edge: the band's hours stand within a point of UIKit's, its minutes
 /// about 5 points before them (NEAR).
+///
+/// A word for the hours that is wider than the room "hours" has moves the
+/// minutes and their unit on, to stand clear of it (NEAR: iOS was not seen
+/// with one).
 abstract final class _CountDownMetrics() {
   static const double hoursEnd = 103.33;
   static const double minutesEnd = 188.33;
   static const double hoursUnit = 112.67;
+  static const double hoursUnitRoom = 47;
+  static const double longUnitGap = 5;
   static const double minutesUnit = 197.67;
   static const double unitTop = 98.33;
   static const double minutesStart = 158;

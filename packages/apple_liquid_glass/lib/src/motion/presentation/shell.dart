@@ -85,6 +85,10 @@ class const PresentationRoot({
 
   /// The tap region group of the content and what counts as inside it.
   final Object? tapRegion,
+
+  /// Called for each touch that lands on the page while the presentation is
+  /// not modal, before a dismissal by it; null hears none.
+  final void Function(PointerDownEvent event)? pageTouched,
   super.key,
 }) extends StatelessWidget {
   /// The root around [child].
@@ -126,23 +130,24 @@ class const PresentationRoot({
         : TextFieldTapRegion(child: _told(root));
   }
 
-  // Hears a tap outside where the presentation asks for one, and the clicks
-  // that move the keys where the page beside it is live.
+  // Hears a tap outside where the presentation asks for one, and where the
+  // page beside it is live the touches there and the clicks that move the keys.
   Widget _told(Widget root) {
     final presentation = session.presentation;
     final dismisses = presentation.dismissesOnOutsideTap;
-    final shares =
-        presentation.takesFocus &&
-        (presentation.changesModality || !session.modal.value);
-    if (!dismisses && !shares) return root;
+    final live = presentation.changesModality || !session.modal.value;
+    final shares = presentation.takesFocus && live;
+    final pageTouched = live ? this.pageTouched : null;
+    if (!dismisses && !shares && pageTouched == null) return root;
     return Builder(
       builder: (context) => TapRegion(
         groupId: tapRegion,
         onTapInside: shares ? (event) => _clickedInside(context, event) : null,
         onTapOutside: (event) {
           if (session.modal.value) return;
+          pageTouched?.call(event);
           if (dismisses) return dismiss(DismissTrigger.outsideTap);
-          _clickedOutside(context, event);
+          if (shares) _clickedOutside(context, event);
         },
         child: root,
       ),

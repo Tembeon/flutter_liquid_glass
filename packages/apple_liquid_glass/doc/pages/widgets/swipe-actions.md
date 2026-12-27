@@ -568,7 +568,7 @@ class const AlbumCard(
 - `destructiveBackgroundColor`: `Color?`. The fill of a destructive action: the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `foregroundColor`: `Color?`. The color of an action's label on the style's fills: white by default. On an action's own `GlassSwipeAction.backgroundColor`, and on a `GlassColorScheme.destructive` of the app's, the label takes white or black, whichever reads on it.
 - `textStyle`: `TextStyle?`. The title's style, before the text size setting scales it: the footnote role by default.
-- `focusColor`: `Color?`. The ring around an action focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
+- `focusColor`: `Color?`. The ring around an action focused from the keyboard, and inside the edge of a row that holds no control to focus; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over an action adds to it; null for a pressed glass's wash, and a transparent color shows none.
 - `builder`: `GlassSwipeActionBuilder?`. Builds each action in place of `GlassSwipeActionButton`; the row then draws its actions with no other field but `swipedColor` and `revealColor`, and by `motion`.
 - `motion`: `GlassSwipeActionsMotionStyle?`. The springs the row and its actions move on in place of the measured ones.
@@ -640,9 +640,13 @@ until you set them, so it can stand over a photo, as the albums do.
 
 - **Screen reader.** The actions are custom actions of the row, by their titles, without a swipe.
   That is also how Full Keyboard Access on iOS reaches them.
-- **Keys.** The buttons of an open row are Tab stops before the row itself, and Space or Enter presses
-  them. Those of a closed row are not. A row that opens under the keyboard, as from its minus, gives the
-  focus to its first button, and Escape closes the row and gives the focus back.
+- **Keys.** The context menu key or Shift+F10 opens the focused row on its trailing actions, and pressed
+  again on its leading ones. A row with [a context menu](widgets/context-menu) opens that instead, so
+  list the actions there too. A row that takes no press and holds no control is a Tab stop as well, for
+  these keys. iOS has no key for this: the choice is the package's own.
+- **Focus.** A row that opens under the keyboard, by these keys or from its minus, gives the focus to its
+  first button. The buttons of an open row are Tab stops before the row itself, and Space or Enter presses
+  them. Escape closes the row and gives the focus back.
 - **Text size.** Titles grow with the text, up to 17 points. At the accessibility sizes a row is tall
   enough for an icon with its title below it.
 - **Haptics.** The full swipe plays a light impact as it takes hold and a selection tick as it lets
@@ -698,6 +702,7 @@ testWidgets('a letter is deleted', (tester) async {
 - `leadingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first leading action.
 - `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home, or null for nothing.
 - `revealColor`: `Color?`. What shows behind the open strip, or null for what lies under the row.
+- `focusDecoration`: `Decoration?`. What is drawn over the row, and moves with it, while the row is a Tab stop of its own and has the focus; null for nothing.
 - `spring`: `Spring?`. The spring the row opens, closes and settles on in place of the measured one, unless Reduce Motion is on; null for that.
 - `actionSpring`: `Spring?`. The spring the actions scale on, under a finger and as the row opens and closes, in place of the measured ones, unless Reduce Motion is on; null for those.
 - `stagger`: `Duration`, by default `Duration.zero`. The time between two actions that scale in as the row opens, the outermost first, unless Reduce Motion is on; none by default, as on iOS.

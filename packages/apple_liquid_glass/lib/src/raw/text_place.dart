@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/raw/caret_room.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_glide.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 

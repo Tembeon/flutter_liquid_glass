@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart'
     show scrollOffsetOf;
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
@@ -21,7 +24,8 @@ export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 /// nothing, from the frame the presentation commits, and stays
 /// hit-testable, as UIKit hides a zoom transition's source view; a control
 /// that paints its zones itself paints a zone whose source [isHidden] the
-/// same way.
+/// same way. A presentation that fades out elsewhere while it still holds the
+/// source brings it back by degrees ([Presented.sourceShown]).
 ///
 /// See also:
 ///
@@ -36,15 +40,22 @@ final class MotionSource({
   this;
 
   final List<MotionSourceView> _views = [];
-  int _leases = 0;
+  final List<MotionSourceLease> _leases = [];
   int _presentations = 0;
   // While [pullOpen] presents: the way of the pull, and the motion a shell
   // gave the finger to.
   AxisDirection? _pull;
   PulledOpen? _pulled;
 
-  /// Whether a presentation leases the source.
-  bool get isHidden => _leases > 0;
+  /// Whether a presentation leases the source and nothing of it shows in its
+  /// place.
+  bool get isHidden => shown == 0;
+
+  /// How much of the source shows in its place, from 0 to 1: all of it while
+  /// no presentation leases it, and as much as the one that does lets show
+  /// ([Presented.sourceShown]).
+  double get shown =>
+      _leases.fold(1, (least, lease) => math.min(least, lease.shown));
 
   /// Where the source is now, or null when nothing laid out shows it.
   SourceGeometry? get geometry {
@@ -89,18 +100,12 @@ final class MotionSource({
 /// What a presentation does with a [MotionSource].
 @internal
 extension MotionSourceInternal on MotionSource {
-  /// Hides the source until the returned callback releases it; later
-  /// calls of the callback do nothing.
-  VoidCallback lease() {
-    _leases++;
+  /// Hides the source until the lease is released.
+  MotionSourceLease lease() {
+    final lease = MotionSourceLease._(this);
+    _leases.add(lease);
     _leaseChanged();
-    var leased = true;
-    return () {
-      if (!leased) return;
-      leased = false;
-      _leases--;
-      _leaseChanged();
-    };
+    return lease;
   }
 
   /// A presentation grows out of the source from here on, until
@@ -151,14 +156,34 @@ extension MotionSourceInternal on MotionSource {
   static final _debugTold = Expando<bool>('sources told of their holders');
 }
 
+/// What hides a [MotionSource] while a presentation stands in for it.
+@internal
+final class MotionSourceLease._(final MotionSource _source) {
+  double _shown = 0;
+
+  /// How much of the source shows in its place meanwhile, from 0 to 1.
+  double get shown => _shown;
+  set shown(double value) {
+    final shown = value.clamp(0.0, 1.0);
+    if (shown == _shown) return;
+    _shown = shown;
+    _source._leaseChanged();
+  }
+
+  /// Shows the source again; later calls do nothing.
+  void release() {
+    if (_source._leases.remove(this)) _source._leaseChanged();
+  }
+}
+
 /// A view of a [MotionSource]: it shows where the source is and hides
 /// while a presentation leases it.
 ///
 /// A [MotionSourceBox] is one around a box, and a zone of an `InputZones`
 /// host one at the zone. A control that paints its parts itself makes its
 /// own for a part: it answers [geometry] from where it paints the part,
-/// paints the part hidden while [MotionSource.isHidden] is true and repaints
-/// on [leaseChanged], and joins while the part is shown.
+/// paints as much of the part as [MotionSource.shown] says and repaints on
+/// [leaseChanged], and joins while the part is shown.
 abstract base class MotionSourceView({required var MotionSource _source}) {
   /// A view of [source].
   this;
@@ -179,7 +204,8 @@ abstract base class MotionSourceView({required var MotionSource _source}) {
   /// laid out where it paints, and in a [MotionCopy].
   SourceGeometry? get geometry;
 
-  /// A presentation leased the source or released a lease.
+  /// A presentation leased the source or released a lease, or lets more or
+  /// less of the source show ([MotionSource.shown]).
   void leaseChanged();
 
   /// Shows the source, after the views that already show it.
@@ -288,13 +314,29 @@ class RenderMotionSourceBox({
   set source(MotionSource value) {
     if (identical(value, _view.source)) return;
     _view.source = value;
+    _shownChanged();
+  }
+
+  // How much of the child is drawn.
+  double _shown = 1;
+
+  void _shownChanged() {
+    final shown = source.shown;
+    if (shown == _shown) return;
+    final composited = alwaysNeedsCompositing;
+    _shown = shown;
+    if (alwaysNeedsCompositing != composited) markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
+
+  @override
+  bool get alwaysNeedsCompositing => _shown > 0 && _shown < 1;
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _view.join();
+    _shownChanged();
   }
 
   @override
@@ -304,9 +346,21 @@ class RenderMotionSourceBox({
   }
 
   @override
+  bool paintsChild(RenderBox child) => !_view.source.isHidden;
+
+  @override
   void paint(PaintingContext context, Offset offset) {
-    if (_view.source.isHidden) return;
-    super.paint(context, offset);
+    if (!alwaysNeedsCompositing) {
+      layer = null;
+      if (_shown > 0) super.paint(context, offset);
+      return;
+    }
+    final fade = switch (layer) {
+      final MotionTransitionLayer held => held,
+      _ => MotionTransitionLayer(),
+    }..update(transform: null, clip: null, opacity: _shown, blur: 0);
+    layer = fade;
+    context.pushLayer(fade, super.paint, offset);
   }
 
   @override
@@ -321,7 +375,14 @@ class RenderMotionSourceBox({
           defaultValue: BorderRadius.zero,
         ),
       )
-      ..add(FlagProperty('hidden', value: source.isHidden, ifTrue: 'leased'));
+      ..add(FlagProperty('hidden', value: source.isHidden, ifTrue: 'leased'))
+      ..add(
+        DoubleProperty(
+          'shown',
+          source.shown,
+          defaultValue: source.isHidden ? 0.0 : 1.0,
+        ),
+      );
   }
 }
 
@@ -347,7 +408,7 @@ final class _BoxView(final RenderMotionSourceBox box, {required super.source})
   }
 
   @override
-  void leaseChanged() => box.markNeedsPaint();
+  void leaseChanged() => box._shownChanged();
 }
 
 /// The source drawn at [rect] in [box]'s coordinates with [borderRadius], in

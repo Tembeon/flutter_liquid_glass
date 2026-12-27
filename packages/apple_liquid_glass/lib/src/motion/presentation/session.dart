@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
+import 'package:apple_liquid_glass/src/motion/reader_focus/reader_focus.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -24,12 +25,14 @@ final class PresentationSession({
 
   Presented? _motion;
   MotionSource? _source;
-  VoidCallback? _lease;
+  MotionSourceLease? _lease;
+  MotionSelection<double>? _sourceShown;
   bool _isDismissing = false;
   bool _disposed = false;
   ScrollPosition? _scrollable;
   ScrollPosition? _followed;
   MotionSelection<bool>? _modality;
+  final ReaderFocus _reader = ReaderFocus();
   final ValueNotifier<bool> _dismissing = ValueNotifier<bool>(false);
   final ValueNotifier<bool> _modal = ValueNotifier<bool>(true);
 
@@ -74,13 +77,16 @@ final class PresentationSession({
     final source = presentation.source;
     source?.presentationStarted();
     source?.givePull(environment.time, motion);
-    if (motion.hidesSource) _lease = source?.lease();
+    _source = source;
+    _sourceShown = motion.select((motion) => motion.sourceShown)
+      ..addListener(_sourceShownChanged);
+    if (motion.hidesSource) _leaseSource();
     if (source != null && motion is Sourced) {
       (motion as Sourced).sourceMoved(environment.time, source.geometry);
     }
     motion.open(environment.time);
+    _reader.start();
     _motion = motion;
-    _source = source;
     result = null;
     _setDismissing(false);
     final modality = _modality = presentation.changesModality
@@ -135,16 +141,21 @@ final class PresentationSession({
 
   /// Shows the source from here on, whether or not the presentation has ended.
   void releaseSource() {
-    _lease?.call();
+    _lease?.release();
     _lease = null;
   }
 
   /// Hides the source if the motion does ([Presented.hidesSource]).
   void hideSource() {
-    if (_motion?.hidesSource ?? false) {
-      _lease ??= _source?.lease();
-    }
+    if (_motion?.hidesSource ?? false) _leaseSource();
   }
+
+  void _leaseSource() {
+    _lease ??= _source?.lease();
+    _sourceShownChanged();
+  }
+
+  void _sourceShownChanged() => _lease?.shown = _sourceShown!.value;
 
   /// [markDismissing] with [result], then [startLeave].
   bool leave(Object? result, {bool withPage = false}) {
@@ -178,11 +189,14 @@ final class PresentationSession({
   bool end() {
     if (_motion == null) return false;
     _source?.presentationEnded();
-    _source = null;
     releaseSource();
+    _source = null;
+    _sourceShown?.removeListener(_sourceShownChanged);
+    _sourceShown = null;
     _modality?.removeListener(_modalityChanged);
     _modality = null;
     _motion = null;
+    _reader.end();
     _follow();
     return true;
   }
@@ -223,6 +237,9 @@ final class PresentationSession({
   // next build: the touch gate already holds.
   void _setDismissing(bool dismissing) {
     _isDismissing = dismissing;
+    if (_motion?.clock case final clock?) {
+      dismissing ? _reader.giveBack(clock) : _reader.keep();
+    }
     if (_dismissing.value == dismissing) return;
     void apply() {
       if (!_disposed) _dismissing.value = _isDismissing;

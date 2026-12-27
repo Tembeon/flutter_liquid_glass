@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -715,11 +716,19 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     setState(() => _follows = true);
   }
 
+  // Whether the scroll view heard first is only being laid out, which is no
+  // time to build: one that opens past its content starts back in there. It is
+  // followed once its layout is over.
+  bool get _isLaidOutNow =>
+      !_follows &&
+      SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks;
+
   bool _heard(Notification notification) {
     if (_ofPage) {
       if (_taken[notification] ?? !_passesUnderBars(notification)) return false;
       _taken[notification] = true;
-      if (!_standsBack(notification)) _follow(notification);
+      if (!_isLaidOutNow && !_standsBack(notification)) _follow(notification);
       return false;
     }
     if (notification is ScrollNotification ||
@@ -1023,8 +1032,24 @@ final class const _IndicatorBehavior(
       super.shouldNotify(oldDelegate);
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) =>
-      WholePixelScrollPhysics(parent: super.getScrollPhysics(context));
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final physics = WholePixelScrollPhysics(
+      parent: super.getScrollPhysics(context),
+    );
+    return switch (context.widget) {
+      Scrollable(:final axis) => LiftedRoomScrollPhysics.over(
+        physics,
+        scrollable: context,
+        lift:
+            axis == Axis.vertical &&
+                context.getInheritedWidgetOfExactType<_InVerticalScroll>() ==
+                    null
+            ? LiftedRoom.liftOf(context)
+            : null,
+      ),
+      _ => physics,
+    };
+  }
 
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(

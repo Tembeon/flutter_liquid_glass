@@ -53,6 +53,10 @@ class _RenderBarItems(
         RenderBoxContainerDefaultsMixin<RenderBox, _ItemData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
+  // The frame in which the bar was laid out first since it came into sight, or
+  // null out of sight.
+  double? _seenFrom;
+
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -156,6 +160,16 @@ class _RenderBarItems(
 
   Object _idOf(RenderBox child) => (child as _RenderItemBox).id;
 
+  /// What draws the content of the item [id], or null where the bar has none.
+  _RenderContentBox? contentOf(Object id) {
+    var child = firstChild;
+    while (child != null) {
+      if (child case final _RenderContentBox box when box.id == id) return box;
+      child = childAfter(child);
+    }
+    return null;
+  }
+
   // Whether the items are being laid out, when none of them may be marked
   // for layout: a field box that moved then lays out in the resolve phase.
   bool _laying = false;
@@ -207,6 +221,12 @@ class _RenderBarItems(
     }
     // Once a frame: two pages may show one item, in rooms of their own.
     final fitted = <Object, double>{};
+    final now = bar.host._now;
+    if (!following) {
+      _seenFrom = null;
+    } else {
+      _seenFrom ??= now;
+    }
     bar.measured(
       widths,
       size.width,
@@ -214,6 +234,7 @@ class _RenderBarItems(
       rtl: _rtl,
       sideInset: _sideInset,
       bottomInset: _bottomInset,
+      shows: (_seenFrom ?? now) < now,
     );
     child = firstChild;
     while (child != null) {
@@ -679,8 +700,7 @@ class _RenderContentBox(
   Size? _painted;
   bool _changed = false;
 
-  final _both = LayerHandle<ClipRectLayer>();
-  final _now = LayerHandle<OpacityLayer>();
+  final _layers = _DissolveLayers();
 
   /// How far around its box an item draws: a badge, the ground of a selected
   /// button.
@@ -775,8 +795,7 @@ class _RenderContentBox(
   @override
   void dispose() {
     _was?.dispose();
-    _both.layer = null;
-    _now.layer = null;
+    _layers.drop();
     super.dispose();
   }
 
@@ -784,11 +803,22 @@ class _RenderContentBox(
   void paint(PaintingContext context, Offset offset) {
     _painted = size;
     _changed = false;
+    dissolve(context, offset, size, _layers, super.paint);
+  }
+
+  /// Draws [content], a box of [size] with what the item shows, over what the
+  /// item goes from while it dissolves into that.
+  void dissolve(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    _DissolveLayers layers,
+    PaintingContextCallback content,
+  ) {
     final was = _was;
     if (was == null) {
-      _both.layer = null;
-      _now.layer = null;
-      super.paint(context, offset);
+      layers.drop();
+      content(context, offset);
       return;
     }
     final alpha = Color.getAlphaFromOpacity(_bar.motion.turnOf(id) ?? 1);
@@ -798,16 +828,16 @@ class _RenderContentBox(
       height: _wasSize.height,
     ).inflate(_overhang);
     // The two add up on a layer that holds nothing else.
-    _both.layer = context.pushClipRect(
+    layers.both.layer = context.pushClipRect(
       true,
       offset,
       (Offset.zero & size).inflate(_overhang).expandToInclude(from),
       (context, offset) {
-        _now.layer = context.pushOpacity(
+        layers.now.layer = context.pushOpacity(
           offset,
           alpha,
-          super.paint,
-          oldLayer: _now.layer,
+          content,
+          oldLayer: layers.now.layer,
         );
         context.canvas.drawImageRect(
           was,
@@ -820,8 +850,60 @@ class _RenderContentBox(
         );
       },
       clipBehavior: Clip.antiAliasWithSaveLayer,
-      oldLayer: _both.layer,
+      oldLayer: layers.both.layer,
     );
+  }
+}
+
+/// The layers an item dissolves in ([_RenderContentBox.dissolve]).
+final class _DissolveLayers() {
+  final both = LayerHandle<ClipRectLayer>();
+  final now = LayerHandle<OpacityLayer>();
+
+  void drop() {
+    both.layer = null;
+    now.layer = null;
+  }
+}
+
+/// A menu's copy of what the bar's item [id] shows, which dissolves as the item
+/// does: the menu may end, and the item take its place, on the way.
+class const _ItemCopy({
+  required final _Bar bar,
+  required final Object id,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderItemCopy createRenderObject(BuildContext context) =>
+      _RenderItemCopy(id, bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderItemCopy renderObject) {
+    renderObject.id = id;
+  }
+}
+
+class _RenderItemCopy(super.id, final _Bar _bar) extends _RenderItemBox {
+  final _layers = _DissolveLayers();
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void dispose() {
+    _layers.drop();
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final item = _bar.items?.contentOf(id);
+    if (item == null) {
+      _layers.drop();
+      super.paint(context, offset);
+    } else {
+      item.dissolve(context, offset, size, _layers, super.paint);
+    }
   }
 }
 

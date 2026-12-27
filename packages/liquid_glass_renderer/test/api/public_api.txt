@@ -845,6 +845,7 @@ class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBac
   overrides: alwaysNeedsCompositing, backdropFilterLayer, dispose, paint
 bool debugPaintLiquidGlassGeometry
 bool debugPlansImagesAsFrames
+void debugResetLiquidGlass()
 
 # package:liquid_glass_renderer/widgets.dart
 class LiquidGlass (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

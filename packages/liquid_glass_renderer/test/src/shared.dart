@@ -45,7 +45,7 @@ bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
 /// before it puts Flutter's debug variables back fails alone: left on, they
 /// fail every test after it.
 void startTestsFresh() {
-  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  setUp(debugResetLiquidGlass);
   setUp(() {
     final print = debugPrint;
     final platform = debugDefaultTargetPlatformOverride;
