@@ -247,9 +247,7 @@ class const GlassMenuRow({
         title = entry.title;
         subtitle = entry.subtitle;
         state = entry.state;
-        icon = entry.iconVisibility == GlassMenuIconVisibility.hidden
-            ? null
-            : state != GlassMenuItemState.off && entry.selectedIcon != null
+        icon = state != GlassMenuItemState.off && entry.selectedIcon != null
             ? entry.selectedIcon
             : entry.icon;
         destructive = entry.destructive;
@@ -364,16 +362,12 @@ class const GlassMenuRow({
     final Widget? icon;
     final bool destructive;
     var selected = false;
-    var glyphless = false;
     Color? iconColor;
     switch (entry) {
       case GlassMenuItem():
         title = entry.title;
         selected = entry.state != GlassMenuItemState.off;
-        glyphless = entry.iconVisibility == GlassMenuIconVisibility.hidden;
-        icon = glyphless
-            ? null
-            : selected && entry.selectedIcon != null
+        icon = selected && entry.selectedIcon != null
             ? entry.selectedIcon
             : entry.icon;
         destructive = entry.destructive;
@@ -387,7 +381,7 @@ class const GlassMenuRow({
     }
     final color = _colorOf(look, destructive: destructive);
     final kind = details.element.kind;
-    if (glyphless && kind == MenuPlacedKind.medium) {
+    if (icon == null && kind == MenuPlacedKind.medium) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -402,7 +396,7 @@ class const GlassMenuRow({
         ),
       );
     }
-    if (glyphless && kind == MenuPlacedKind.small) {
+    if (icon == null && kind == MenuPlacedKind.small) {
       return Center(
         child: SizedBox(
           width: MenuLook.smallTitleWidth,
@@ -426,15 +420,13 @@ class const GlassMenuRow({
             top: 0,
             height: metrics.mediumLabelTop,
             child: Center(
-              child: icon == null
-                  ? null
-                  : IconTheme.merge(
-                      data: IconThemeData(
-                        size: MenuLook.rowIconSize,
-                        color: iconColor ?? color,
-                      ),
-                      child: _unscaled(context, icon),
-                    ),
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  size: MenuLook.rowIconSize,
+                  color: iconColor ?? color,
+                ),
+                child: _unscaled(context, icon!),
+              ),
             ),
           ),
           Positioned(

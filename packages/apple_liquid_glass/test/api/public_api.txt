@@ -2810,7 +2810,7 @@ class GlassMenuAnchor extends StatefulWidget
     Widget? sourceLook,
     MotionSource? heldSource,
     bool scalesOnTouch = ...,
-    GlassMenuSelection? selection,
+    GlassMenuSelection<Object?>? selection,
     Key? key,
   })
   final Widget Function(BuildContext, GlassMenuController, Widget?)? builder
@@ -2823,7 +2823,7 @@ class GlassMenuAnchor extends StatefulWidget
   final void Function()? onClose
   final void Function()? onOpen
   final bool scalesOnTouch
-  final GlassMenuSelection? selection
+  final GlassMenuSelection<Object?>? selection
   final String? semanticLabel
   final Widget? sourceLook
   final MenuSource? Function(RenderBox)? sourceOf
@@ -2862,7 +2862,6 @@ enum GlassMenuElementSize
   small,
   medium,
   large,
-  automatic,
 sealed class GlassMenuEntry
   const GlassMenuEntry()
 typedef GlassMenuHeaderBuilder = Widget Function(BuildContext, GlassMenuHeaderDetails)
@@ -2896,10 +2895,6 @@ final class GlassMenuHighlightDetails
   })
   final ValueListenable<RRect?> rrect
   final GlassMenuStyle style
-enum GlassMenuIconVisibility
-  automatic,
-  visible,
-  hidden,
 base class GlassMenuItem extends GlassMenuEntry
   const GlassMenuItem({
     required String title,
@@ -2907,7 +2902,6 @@ base class GlassMenuItem extends GlassMenuEntry
     Widget? icon,
     Widget? selectedIcon,
     Color? iconColor,
-    GlassMenuIconVisibility iconVisibility = ...,
     bool enabled = ...,
     bool destructive = ...,
     bool hidden = ...,
@@ -2925,7 +2919,6 @@ base class GlassMenuItem extends GlassMenuEntry
   final bool hidden
   final Widget? icon
   final Color? iconColor
-  final GlassMenuIconVisibility iconVisibility
   final bool keepsMenuOpen
   final void Function(bool)? onHighlightChanged
   final void Function()? onPressed
@@ -3168,10 +3161,10 @@ class GlassMenuSectionHeader extends StatelessWidget
   final GlassMenuHeaderDetails details
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
-final class GlassMenuSelection
-  const GlassMenuSelection({Object? value, void Function(Object?)? onChanged})
-  final void Function(Object?)? onChanged
-  final Object? value
+final class GlassMenuSelection<T>
+  const GlassMenuSelection({T? value, void Function(T)? onChanged})
+  final void Function(T)? onChanged
+  final T? value
   overrides: ==, hashCode, toString
 final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
@@ -14363,7 +14356,6 @@ class GlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassMenuHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuHighlightBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassMenuIconVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassMenuItemState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
