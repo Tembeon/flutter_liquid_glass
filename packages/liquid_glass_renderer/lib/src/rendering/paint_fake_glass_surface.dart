@@ -27,10 +27,10 @@ double _bandReach(FakeGlassLook look, WornAppearance appearance) =>
 
 final _noSuperellipse = List<double>.filled(SquircleLane.values.length, 0);
 
-/// The tint fake glass in [appearance] lays over its backdrop, faded by
-/// its visibility.
-Color fakeGlassSurfaceTint(WornAppearance appearance) {
-  final tint = appearance.colorModel.approximateSurfaceTint(appearance.tint);
+/// The tint fake glass in [look] and [appearance] lays over its backdrop,
+/// faded by its visibility.
+Color fakeGlassSurfaceTint(FakeGlassLook look, WornAppearance appearance) {
+  final tint = fakeGlassTint(look, appearance.colorModel, appearance.tint);
   return tint.withValues(
     alpha: tint.a * appearance.visibility,
   );
@@ -41,10 +41,11 @@ Color fakeGlassSurfaceTint(WornAppearance appearance) {
 void _paintTint(
   Canvas canvas,
   Path outline,
+  FakeGlassLook look,
   WornAppearance appearance, {
   LeftOut leftOut = const [],
 }) {
-  final tint = fakeGlassSurfaceTint(appearance);
+  final tint = fakeGlassSurfaceTint(look, appearance);
   if (tint.a == 0) return;
   canvas
     ..save()
@@ -84,6 +85,7 @@ void paintFakeGlassSurfaceWithLight(
     _paintTint(
       canvas,
       shape.getOuterPath(Offset.zero & size),
+      look,
       appearance,
       leftOut: leftOut,
     );
@@ -230,7 +232,7 @@ void paintFakeGlassFieldBody(
 }) {
   final edge = field.edge;
   if (!shaders.ready()) {
-    _paintTint(canvas, edge, appearance, leftOut: leftOut);
+    _paintTint(canvas, edge, look, appearance, leftOut: leftOut);
     return;
   }
   final bounds = edge.getBounds();
@@ -302,7 +304,7 @@ void paintFakeGlassJoin(
     canvas
       ..save()
       ..clipRect(quad, doAntiAlias: false);
-    _paintTint(canvas, field.edge, looks.first.appearance);
+    _paintTint(canvas, field.edge, look, looks.first.appearance);
     canvas.restore();
     return;
   }
@@ -445,7 +447,7 @@ Map<FakeSurfaceLane, List<double>> _litLanes(
   }
 
   return {
-    FakeSurfaceLane.tint: _color8(fakeGlassSurfaceTint(appearance)),
+    FakeSurfaceLane.tint: _color8(fakeGlassSurfaceTint(look, appearance)),
     FakeSurfaceLane.glintStrength: [rim.glintStrength * directVisibility],
     FakeSurfaceLane.contourStrength: [rim.contourStrength * directVisibility],
     FakeSurfaceLane.contourWidth: [rim.contourWidth],
