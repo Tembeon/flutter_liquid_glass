@@ -123,6 +123,60 @@ void main() {
       expect(controller.text, 'typed');
     }, variant: const TargetPlatformVariant({.iOS, .android}));
 
+    testWidgets('a ${kind.name} that stops selecting takes its handles and its '
+        'edit menu away, also under the finger that drags one', (tester) async {
+      final text = TextEditingController(text: 'Hello wide world');
+      addTearDown(text.dispose);
+      final handles = find.byWidgetPredicate(
+        (widget) => '${widget.runtimeType}' == '_SelectionHandleOverlay',
+      );
+      Offset end() {
+        final render = _text(tester).renderEditable;
+        final ends = render.getEndpointsForSelection(text.selection);
+        return render.localToGlobal(ends.last.point) + const Offset(0, 4);
+      }
+
+      for (final held in [false, true]) {
+        text.selection = const TextSelection.collapsed(offset: 0);
+        await _show(tester, kind.of(controller: text));
+        final render = _text(tester).renderEditable;
+        final word = render.localToGlobal(
+          render.getLocalRectForCaret(const TextPosition(offset: 8)).center,
+        );
+        await tester.tapAt(word);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tapAt(word);
+        await tester.pumpAndSettle();
+        const wide = TextSelection(baseOffset: 6, extentOffset: 10);
+        expect(text.selection, wide);
+        expect(handles, findsNWidgets(2));
+        expect(_text(tester).selectionOverlay!.toolbarIsVisible, isTrue);
+
+        TestGesture? finger;
+        if (held) {
+          finger = await tester.startGesture(end());
+          await finger.moveBy(const Offset(4, 0));
+          await tester.pump();
+        }
+        await _show(tester, kind.of(controller: text, selects: false));
+        await tester.pump();
+        expect(handles, findsNothing);
+        expect(_text(tester).selectionOverlay!.toolbarIsVisible, isFalse);
+
+        finger ??= await tester.startGesture(end());
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(8, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await finger.up();
+        await tester.pumpAndSettle();
+        expect(text.selection, wide);
+        expect(handles, findsNothing);
+        expect(find.byType(GlassLoupe), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    }, variant: const TargetPlatformVariant({.iOS, .android}));
+
     testWidgets('the caret of a read-only ${kind.name} shows where the app '
         'says, and an edited one hides it', (tester) async {
       Future<bool> shows({required bool readOnly, bool? cursor}) async {
