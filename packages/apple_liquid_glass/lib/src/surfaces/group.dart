@@ -47,6 +47,11 @@ final class GlassMerge {
 /// and fuses each kind as [merge] says. The subtree keeps its state when
 /// the renderer changes.
 ///
+/// A group draws its glass below everything it holds, so glass that shows
+/// elsewhere is no part of it: on a page of a [Navigator] inside the group,
+/// which has a ground and comes and goes on its own, or in the overlay child
+/// of an [OverlayPortal], such as a menu's. That glass draws where it stands.
+///
 /// See also:
 ///
 ///  * `GlassSurface`, the bodies it groups.

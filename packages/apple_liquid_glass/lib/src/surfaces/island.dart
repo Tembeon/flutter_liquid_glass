@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
@@ -142,6 +143,10 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 ///
 /// Islands closer than the spacing fuse into one body on liquid and fake
 /// glass; the flat renderer draws each island on its own.
+///
+/// An island on a page of a [Navigator] inside the container, or in the overlay
+/// child of an [OverlayPortal], such as a menu's, is outside of it, as one with
+/// no container around: it shows where the container draws no glass.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
@@ -5368,9 +5373,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final container = context
-        .dependOnInheritedWidgetOfExactType<_ContainerScope>()
-        ?.state;
+    final container = dependOnInPlace<_ContainerScope>(context)?.state;
     if (!identical(container, _container)) {
       _leaveContainer();
       _container = container;

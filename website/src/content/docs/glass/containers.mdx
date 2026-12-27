@@ -28,7 +28,9 @@ reshape, grow out of a neighbor or run back into one. There is no animation code
 
 An id belongs to its container, so two containers may use the same ones. All the islands read what
 lies behind them once, which makes one container cheaper than as many surfaces. An island outside
-every container fuses with nothing, and comes and goes without a transition.
+every container fuses with nothing, and comes and goes without a transition. So does one on a page
+of a `Navigator` inside the container, or in a menu or another `OverlayPortal` opened from it: it
+shows over the container, not in it.
 
 ## Let them fuse
 
