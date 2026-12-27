@@ -160,6 +160,12 @@ class _RegularChromeState() extends State<_RegularChrome> {
   late MotionSelection<double> _inset;
   late MotionSelection<double> _accessoryShift;
   (bool, bool, double)? _insetFor;
+  // The side's width, as its box and its edge are laid out.
+  late MotionSelection<double> _width;
+  // Whether a build put the side or the glass at once where they go. The
+  // values drawn from them tell of it in the next frame, so the build that
+  // did it takes them anew and lays out where they are.
+  bool _put = true;
   // The hand on the side's edge, through the side's forms.
   ColumnFold? _fold;
   bool? _rail;
@@ -277,6 +283,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final now = _clock.now;
     if (jump) {
       _motion.jump(now, toSidebar: toSidebar);
+      _put = true;
       _morphed = true;
     } else if (turned) {
       _motion.morph(now, toSidebar: toSidebar);
@@ -297,6 +304,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
       _sized = sized;
     });
   }
+
+  MotionSelection<double> _widthNow() =>
+      MotionSelection(() => _side.value, clock: _clock);
 
   // The content's leading inset: the side's width beside the content, and
   // no more than the rail's where the sidebar would cover the content.
@@ -341,6 +351,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
       _sized = false;
     } else {
       _motion.jumpSide(_clock.now, to: to);
+      _put = true;
     }
     _aiming = false;
   }
@@ -480,7 +491,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
       key: const ValueKey('edge'),
       child: CustomSingleChildLayout(
         delegate: _SideLayout(
-          _side,
+          _width,
           rtl: rtl,
           margin: widget.margin,
           edge: true,
@@ -576,16 +587,18 @@ class _RegularChromeState() extends State<_RegularChrome> {
           ? null
           : GlassDynamicColor.resolve(sideLook.backgroundColor!, context),
     );
-    if (place != _place) {
+    if (_put) _width = _widthNow();
+    if (_put || place != _place) {
       _place = place;
       _frame = _frameAt(place);
     }
     final margin = widget.margin;
-    if ((placed, beside, margin) != _insetFor) {
+    if (_put || (placed, beside, margin) != _insetFor) {
       _insetFor = (placed, beside, margin);
       _inset = _insetAt(placed: placed, beside: beside, margin: margin);
       _accessoryShift = _accessoryShiftAt(beside: beside, margin: margin);
     }
+    _put = false;
     final withButton = !shown || !_morphed;
     final withSidebar = shown || !_morphed;
     final over = !beside && withSidebar && (!rail || !_sized);
@@ -660,11 +673,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                 child: ClearOfToasts(
                   edge: AxisDirection.down,
                   child: CustomSingleChildLayout(
-                    delegate: _InsetShift(
-                      _accessoryShift,
-                      settled: 0,
-                      rtl: rtl,
-                    ),
+                    delegate: _Shifted(_accessoryShift, rtl: rtl),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: _Regular.accessoryMargin,
@@ -729,7 +738,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                           key: const ValueKey('sidebar'),
                           child: CustomSingleChildLayout(
                             delegate: _SideLayout(
-                              _side,
+                              _width,
                               rtl: rtl,
                               margin: widget.margin,
                             ),

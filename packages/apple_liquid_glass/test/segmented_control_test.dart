@@ -19,7 +19,9 @@ Widget _app(
   GlassThemeData theme = const GlassThemeData(),
   TextDirection direction = TextDirection.ltr,
   double? width = 300,
+  Key? key,
 }) => MediaQuery(
+  key: key,
   data: const MediaQueryData(),
   child: Directionality(
     textDirection: direction,
@@ -861,6 +863,101 @@ void main() {
     );
     expect(surfaces.first.glass.tint, isSameColorAs(const Color(0xFF123456)));
     expect(surfaces.last.glass.tint, isSameColorAs(const Color(0xFF654321)));
+  });
+
+  testWidgets('a label is built twice, for the row and for the copy the lens '
+      'shows, and a selection builds none again', (tester) async {
+    var builds = 0;
+    final label = Builder(
+      builder: (context) {
+        builds++;
+        return const Text('A');
+      },
+    );
+    final segments = [
+      GlassSegment(value: 0, label: label),
+      GlassSegment(value: 1, label: label),
+      GlassSegment(value: 2, label: label),
+    ];
+    Widget control(int value) => _app(
+      GlassSegmentedControl<int>(
+        segments: segments,
+        value: value,
+        onChanged: (_) {},
+      ),
+    );
+    await tester.pumpWidget(control(0));
+    expect(builds, 6);
+    builds = 0;
+    await tester.pumpWidget(control(1));
+    await tester.settleMotion();
+    expect(builds, 0);
+  });
+
+  testWidgets('segments that share the width they are given measure no label', (
+    tester,
+  ) async {
+    // A LayoutBuilder answers no question about its natural size.
+    final label = LayoutBuilder(builder: (context, _) => const Text('A'));
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<int>(
+          segments: [
+            GlassSegment(value: 0, label: label),
+            GlassSegment(value: 1, label: label),
+          ],
+          value: 0,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(RawGlassSelector)).width, 300);
+  });
+
+  testWidgets('a segment is as wide as the wider of its two looks and keeps '
+      'its width as it is selected', (tester) async {
+    Future<List<double>> widths(
+      TextStyle regular,
+      TextStyle selected,
+      int value,
+    ) async {
+      final probe = _Probe();
+      final widths = <double>[];
+      await tester.pumpWidget(
+        _app(
+          key: UniqueKey(),
+          width: null,
+          GlassSegmentedControl<int>(
+            segments: const [
+              GlassSegment(value: 0, label: Text('Day')),
+              GlassSegment(value: 1, label: Text('Month')),
+            ],
+            value: value,
+            onChanged: (_) {},
+            proportionalWidth: true,
+            style: GlassSegmentedControl.styleFrom(
+              textStyle: regular,
+              selectedTextStyle: selected,
+              builder: probe.build,
+            ),
+          ),
+        ),
+      );
+      widths
+        ..add(tester.getSize(find.byType(RawGlassSelector)).width)
+        ..add(probe.lens.rect!.width);
+      return widths;
+    }
+
+    const small = TextStyle(fontSize: 13);
+    const large = TextStyle(fontSize: 20);
+    for (final value in [0, 1]) {
+      final wide = await widths(large, large, value);
+      expect(await widths(small, large, value), wide);
+      expect(await widths(large, small, value), wide);
+      expect(await widths(small, small, value), isNot(wide));
+    }
   });
 
   testWidgets('sized by content, a longer label gets a wider segment; '

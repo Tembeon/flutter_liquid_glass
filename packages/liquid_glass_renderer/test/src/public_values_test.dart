@@ -334,10 +334,10 @@ void main() {
 
   test('a shader of the app compares and prints by program, reach, floats '
       'and images', () {
-    final program = GlassShaderPrograms.cached(
+    final program = GlassShaderPrograms.load(
       ShaderProgram.backdropFrost.key,
     )!;
-    final other = GlassShaderPrograms.cached(ShaderProgram.copyLevels.key)!;
+    final other = GlassShaderPrograms.load(ShaderProgram.copyLevels.key)!;
     expectValue(
       () => LiquidGlassFilterEffect.shader(
         program,

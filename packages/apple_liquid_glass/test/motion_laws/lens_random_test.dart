@@ -1,5 +1,6 @@
 // A lens under random fingers, selections and layouts, each in the middle of
-// what went before: it never jumps but where its control does.
+// what went before: it never jumps but where its control does, and stays up
+// while a finger holds it.
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -41,6 +42,8 @@ List<String> _jumps(int seed) {
   var t = 0.0;
   var finger = false;
   var x = 0.0;
+  // Since when a finger has held the lens.
+  double? held;
   (double, double, double) seen() => (lens.center, lens.size.width, lens.lift);
   var before = seen();
   // [low] to [high]: how far the slots themselves have just moved.
@@ -60,6 +63,9 @@ List<String> _jumps(int seed) {
     if ((now.$3 - before.$3).abs() > 0.2) {
       jump('lift ${before.$3} to ${now.$3}');
     }
+    if (held case final since? when !reduced && t - since > 0.4) {
+      if (now.$3 < 0.9) jump('lift ${now.$3} under a finger');
+    }
     before = now;
   }
 
@@ -72,16 +78,21 @@ List<String> _jumps(int seed) {
       case 0 when !finger:
         x = at + random.nextDouble() * pitch * count;
         say('down ${x.toStringAsFixed(0)}');
+        if (tuning.selectsOnPointerDown || lens.slotAt(x) == lens.selected) {
+          held = t;
+        }
         lens.pointerDown(t, x);
         finger = true;
       case 1 when finger:
         say('up');
         lens.pointerUp(t, x);
         finger = false;
+        held = null;
       case 2 when finger:
         say('cancel');
         lens.pointerCancel(t);
         finger = false;
+        held = null;
       case 3 when !finger:
         final index = random.nextInt(count);
         say('select $index');
@@ -130,7 +141,8 @@ List<String> _jumps(int seed) {
 }
 
 void main() {
-  test('a lens never jumps but where its control does', () {
+  test('a lens never jumps but where its control does, and stays up under a '
+      'finger', () {
     final jumps = [
       for (var seed = _from; seed < _from + _seeds; seed++) ..._jumps(seed),
     ];
