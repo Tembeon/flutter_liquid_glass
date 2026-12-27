@@ -211,6 +211,59 @@ void main() {
     expect(heard, [for (var i = 1; i <= 10; i++) 30000.0 - _header + 4 * i]);
   });
 
+  for (final reverse in [false, true]) {
+    testWidgets('sections before the view tell where they stand, '
+        '${reverse ? 'in a list from the bottom up' : 'as it scrolls on'}', (
+      tester,
+    ) async {
+      await phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      const foot = 20.0;
+      const length = _header + _rows * _row + foot;
+      await tester.pumpWidget(
+        _app(
+          CustomScrollView(
+            controller: controller,
+            reverse: reverse,
+            slivers: [
+              for (var section = 0; section < 60; section++)
+                GlassPinnedSection(
+                  header: const SizedBox(height: _header),
+                  slivers: [
+                    SliverMotionList<int>(
+                      ids: [for (var row = 0; row < _rows; row++) row],
+                      itemBuilder: (context, row) =>
+                          const SizedBox(height: _row),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(key: ValueKey(section), height: foot),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+      final view = tester.getRect(find.byType(CustomScrollView));
+      for (final offset in [12000.0, 12400.0, 25000.0, 3000.0]) {
+        controller.jumpTo(offset);
+        await tester.pump();
+        await tester.pump();
+        for (var section = 0; (section + 1) * length < offset; section++) {
+          final at = tester.getRect(
+            find.byKey(ValueKey(section), skipOffstage: false),
+          );
+          expect(
+            reverse ? view.bottom - at.top : at.bottom - view.top,
+            moreOrLessEquals((section + 1) * length - offset, epsilon: 1e-6),
+            reason: 'section $section at $offset',
+          );
+        }
+      }
+    });
+  }
+
   testWidgets('a bar taller than what is left of the page, as over a keyboard '
       'in a phone held sideways, lays the headers under it out', (
     tester,

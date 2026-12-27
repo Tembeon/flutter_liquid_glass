@@ -248,4 +248,60 @@ void main() {
       expect(scroll.offset, scroll.position.maxScrollExtent);
     }
   });
+
+  for (final (name, key, shift) in [
+    ('Shift+Tab', LogicalKeyboardKey.tab, true),
+    ('the up arrow', LogicalKeyboardKey.arrowUp, false),
+  ]) {
+    testWidgets('$name goes from day to day over those out of view', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final buttons = [
+        for (var day = 0; day < 40; day++) FocusNode(debugLabel: '$day'),
+      ];
+      addTearDown(() {
+        for (final button in buttons) {
+          button.dispose();
+        }
+      });
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              for (final (day, button) in buttons.indexed)
+                GlassSliverListSection(
+                  header: GlassButton(
+                    focusNode: button,
+                    onPressed: () {},
+                    child: Text('Day $day'),
+                  ),
+                  itemCount: day == 38 ? 30 : 1,
+                  itemBuilder: (context, i) =>
+                      GlassListRow(title: Text('Letter $day.$i')),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      while (scroll.offset < scroll.position.maxScrollExtent) {
+        scroll.jumpTo(
+          (scroll.offset + 100).clamp(0, scroll.position.maxScrollExtent),
+        );
+        await tester.pump();
+      }
+      buttons.last.requestFocus();
+      await tester.settleMotion();
+      for (var day = 38; day > 30; day--) {
+        if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(key);
+        if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.settleMotion();
+        expect(FocusManager.instance.primaryFocus?.debugLabel, '$day');
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
 }

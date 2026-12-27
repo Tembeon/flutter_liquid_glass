@@ -422,6 +422,35 @@ class _RenderPinnedSection({
         : null;
   }
 
+  // How much further back [child] stands than at the last layout. A section
+  // left as it is before the view scrolls on, all but the header that pins, and
+  // what it holds is still asked where it stands, as by the focus on its way
+  // through the page.
+  double _scrolledOn(RenderSliver child) =>
+      _left == null || child is _RenderPinnedHeader
+      ? 0
+      : _leftAt!.scrollOffset - constraints.scrollOffset;
+
+  @override
+  double childMainAxisPosition(RenderSliver child) =>
+      super.childMainAxisPosition(child) + _scrolledOn(child);
+
+  @override
+  void applyPaintTransform(RenderSliver child, Matrix4 transform) {
+    final by = _scrolledOn(child);
+    final Offset(:dx, :dy) = switch (applyGrowthDirectionToAxisDirection(
+      constraints.axisDirection,
+      constraints.growthDirection,
+    )) {
+      AxisDirection.down => Offset(0, by),
+      AxisDirection.up => Offset(0, -by),
+      AxisDirection.right => Offset(by, 0),
+      AxisDirection.left => Offset(-by, 0),
+    };
+    transform.translateByDouble(dx, dy, 0, 1);
+    super.applyPaintTransform(child, transform);
+  }
+
   // Whether [sliver] has a list for which [test] holds.
   static bool _hasList(
     RenderObject sliver,
