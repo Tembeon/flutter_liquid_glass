@@ -117,7 +117,7 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
       _held = held;
       markNeedsAddToScene();
     }
-    HeldClipsLayer.standAfter(this, held);
+    if (held.isNotEmpty) HeldClipsLayer.standAfter(this);
   }
 
   @override

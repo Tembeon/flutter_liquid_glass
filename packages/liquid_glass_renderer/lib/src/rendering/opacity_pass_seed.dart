@@ -242,7 +242,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
       _held = held;
       markNeedsAddToScene();
     }
-    HeldClipsLayer.standAfter(this, held);
+    if (held.isNotEmpty) HeldClipsLayer.standAfter(this);
     super.updateSubtreeNeedsAddToScene();
   }
 
