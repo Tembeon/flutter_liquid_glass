@@ -716,11 +716,19 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     setState(() => _follows = true);
   }
 
+  // Whether the scroll view heard first is only being laid out, which is no
+  // time to build: one that opens past its content starts back in there. It is
+  // followed once its layout is over.
+  bool get _isLaidOutNow =>
+      !_follows &&
+      SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks;
+
   bool _heard(Notification notification) {
     if (_ofPage) {
       if (_taken[notification] ?? !_passesUnderBars(notification)) return false;
       _taken[notification] = true;
-      if (!_standsBack(notification)) _follow(notification);
+      if (!_isLaidOutNow && !_standsBack(notification)) _follow(notification);
       return false;
     }
     if (notification is ScrollNotification ||

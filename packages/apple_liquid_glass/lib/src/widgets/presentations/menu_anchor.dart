@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/held_stop.dart';
 import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
@@ -237,6 +238,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         _ => 1,
       };
 
+  /// How present the glass of the source is, as [_sourceFade].
+  double get _sourceGlass =>
+      _motion!.sourceOpacity *
+      switch (_sourceLook) {
+        MenuFadingLook(:final glassPresence) => glassPresence.clamp(0.0, 1.0),
+        _ => 1,
+      };
+
   /// Whether the menu draws the whole source, which has no glass of its
   /// own: the menu's glass then appears as the source fades.
   bool get _drawsSourceWhole => false;
@@ -397,7 +406,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null) return;
     _deliver(motion);
     if (!motion.isOpenPending) _capture?.disarm();
-    if (motion.isClosing && !motion.hidesSource) _returnMirrored();
+    if (motion.isClosing && !motion.drawsSource) _returnMirrored();
   }
 
   void _command(

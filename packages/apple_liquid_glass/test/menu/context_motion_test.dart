@@ -563,13 +563,21 @@ void main() {
     },
   );
 
-  test('the view that a preview was moved away from stays hidden as the menu '
-      'goes with its page', () {
+  test('the view that a preview was moved away from comes back in its place as '
+      'the preview fades with its page', () {
     final motion = _motion(const Size(120, 80), at: const Offset(201, 820))
       ..open(0)
       ..advance(1)
       ..leaveWithPage(1);
     expect(motion.fadesInPlace, isTrue);
-    expect(motion.hidesSource, isTrue);
+    for (var t = 1.0; motion.isPresented; t += 1 / 60) {
+      motion.advance(t);
+      expect(motion.hidesSource, isTrue);
+      expect(
+        motion.sourceShown,
+        moreOrLessEquals(1 - motion.previewOpacity, epsilon: 1e-6),
+      );
+    }
+    expect(motion.sourceShown, moreOrLessEquals(1, epsilon: 0.01));
   });
 }

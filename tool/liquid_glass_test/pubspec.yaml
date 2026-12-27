@@ -1,7 +1,7 @@
 name: liquid_glass_test
 description: >-
   Widget-test helpers for liquid_glass_renderer: hold a screen to the glass
-  work it was reviewed at.
+  work it was reviewed at, and split a test file that takes minutes.
 version: 0.1.0-dev.1
 publish_to: none
 

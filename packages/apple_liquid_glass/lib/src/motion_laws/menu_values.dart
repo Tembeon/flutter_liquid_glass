@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -545,6 +546,36 @@ extension MenuSourceCarried on MenuSource {
           final radius? => radius * math.min(sx, sy),
           null => null,
         },
+        laidOutSize: laidOut,
+      ),
+    };
+  }
+
+  /// This source on its way to what it is by now, [to]: 0 is this one, 1 that
+  /// one.
+  MenuSource toward(MenuSource to, double share) {
+    if (share >= 1) return to;
+    final shape = Rect.lerp(this.shape, to.shape, share)!;
+    final height = lerpDouble(this.height, to.height, share)!;
+    final laidOut = Size.lerp(laidOutSize, to.laidOutSize, share);
+    return switch (to) {
+      final MenuCapsuleSource capsule => MenuCapsuleSource(
+        capsule: shape,
+        item: Rect.lerp(body, to.body, share)!,
+        height: height,
+        alone: capsule.alone,
+        laidOutSize: laidOut,
+      ),
+      _ => MenuSource(
+        shape,
+        height: height,
+        radius: radius == null && to.radius == null
+            ? null
+            : lerpDouble(
+                radius ?? this.shape.shortestSide / 2,
+                to.radius ?? to.shape.shortestSide / 2,
+                share,
+              ),
         laidOutSize: laidOut,
       ),
     };

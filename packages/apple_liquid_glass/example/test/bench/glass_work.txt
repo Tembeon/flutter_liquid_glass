@@ -9,7 +9,7 @@ controls_switch_under_bar frames  96  passes 10  copy 104k  levels 373k/1134k  b
 controls_switch           frames  96  passes  2  copy 23k  levels 27k/117k  glass 65k  finished 403k/403k
 tabbar_drag               frames 405  passes  1  copy 145k  levels 32k/61k  glass 608k  finished 65k/65k
 present_still             no glass
-present_menu              frames 210  passes  3  copy 70k  levels 205k/753k  glass 937k  finished 241k/241k
+present_menu              frames 210  passes  3  copy 69k  levels 202k/748k  glass 941k  finished 239k/239k
 present_sheet             frames 148  passes  3  copy 56k  levels 156k/597k  glass 722k  finished 409k/409k
 music_scroll              frames 301  passes  7  copy 140k  levels 450k/1067k  glass 611k
 liquid_drift              frames  30  passes  0  glass 907k  finished 199k/199k

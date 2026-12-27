@@ -1,6 +1,6 @@
 ---
 title: Frame reports
-names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports
+names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports, debugResetLiquidGlass
 ---
 
 # Frame reports
@@ -299,7 +299,9 @@ testWidgets('the list scrolls under one read', (tester) async {
 
 To look at the pixels too, take a `toImage` of the whole view at its own pixel ratio, and set
 `debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
-`GlassTester.expectGlassGolden` does so by itself.
+`GlassTester.expectGlassGolden` does so by itself. Call `debugResetLiquidGlass`, from the same library,
+in a `setUp`: the textures that hold the shapes of glass keep the size earlier tests grew them to, and
+with it a color here and there comes out a level apart.
 
 Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/overview#test-it).
 
@@ -349,3 +351,4 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - LiquidGlassReportOverlay: Shows the last `LiquidGlassFrameReport` over `child`, in debug and profile builds.
 - debugPlansImagesAsFrames: Has an image of the whole view, at its own pixel ratio, draw glass as the frame does, from the copies in it, and says nothing of glass that reads its own backdrop there: for a test that looks at a frame through `toImage`. Any other image draws such glass elsewhere.
 - debugPrintLiquidGlassFrameReports: Whether every frame with glass prints its `LiquidGlassFrameReport`, in debug and profile builds.
+- debugResetLiquidGlass: Has the glass a test draws from here on be the same to the bit whatever the tests before it drew.

@@ -112,19 +112,20 @@ class _OwnerState() extends State<_Owner> {
 }
 
 void main() {
-  testWidgets("an open row's actions are Tab stops however it opened, and "
-      'none once it closes', (tester) async {
+  testWidgets("an open row's actions are Tab stops in place of the row "
+      'however it opened, and the row is one once it closes', (tester) async {
     final controller = _controller();
     await tester.pumpWidget(swipeHost(_row('row', [], controller: controller)));
     int stops() => FocusManager.instance.rootScope.traversalDescendants.length;
     final closed = stops();
+    final around = closed - 1;
     for (final open in [
       () async => controller.open(),
       () => swipeRow(tester, 'row', -swipeOpen),
     ]) {
       await open();
       await tester.settleMotion();
-      expect(stops(), closed + 2);
+      expect(stops(), around + 2);
       controller.close();
       await tester.settleMotion();
       expect(stops(), closed);

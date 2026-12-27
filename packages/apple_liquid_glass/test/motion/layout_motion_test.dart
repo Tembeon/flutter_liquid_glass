@@ -488,6 +488,34 @@ void main() {
     expect(motion.isLeaving('a'), isTrue);
   });
 
+  test('an item given another box goes on to it, as far from it as it was', () {
+    LayoutMotion moving(Rect to) =>
+        _laidOut({'a': _a})..layout(0, {'a': to}, animation: _spring);
+
+    final motion = moving(_far);
+    final twin = moving(_far);
+    final wider = Rect.fromLTRB(
+      _far.left - 10,
+      _far.top,
+      _far.right + 30,
+      _far.bottom,
+    );
+    Rect along(Rect rect) =>
+        Rect.fromLTRB(rect.left - 10, rect.top, rect.right + 30, rect.bottom);
+    final drawn = _at(motion, 0.1, 'a');
+    motion.refitItem(0.1, 'a', wider);
+    expect(motion.laidOut('a'), wider);
+    expect(motion.item('a').rect, rectMoreOrLessEquals(along(drawn)));
+    for (final t in [0.2, 0.3, 5.0]) {
+      expect(
+        _at(motion, t, 'a'),
+        rectMoreOrLessEquals(along(_at(twin, t, 'a'))),
+      );
+    }
+    motion.refitItem(5, 'a', _a);
+    expect(motion.item('a').rect, rectMoreOrLessEquals(_a));
+  });
+
   test('without a spring an item carried along rests within its plan', () {
     final probe = MotionRect(_a, animation: const RectAnimation.all(_spring))
       ..retarget(0, _far);

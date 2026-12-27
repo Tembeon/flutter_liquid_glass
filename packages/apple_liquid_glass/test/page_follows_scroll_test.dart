@@ -136,6 +136,37 @@ void main() {
     }
   });
 
+  testWidgets('a page opens with a scroll view that starts past its content, '
+      'and follows it back', (tester) async {
+    for (final past in [true, false]) {
+      for (final bare in [false, true]) {
+        final scroll = ScrollController(
+          initialScrollOffset: past ? 5000 : -170,
+        );
+        final list = ListView.builder(
+          controller: scroll,
+          padding: EdgeInsets.zero,
+          itemCount: 40,
+          itemBuilder: (_, i) => SizedBox(height: 50, child: Text('Row $i')),
+        );
+        final reason = 'past its end $past, bare $bare';
+        await tester.pumpWidget(_page(bare ? _Bare(child: list) : list));
+        expect(tester.takeException(), isNull, reason: reason);
+        await tester.settleMotion();
+        final ScrollPosition(:minScrollExtent, :maxScrollExtent) =
+            scroll.position;
+        expect(
+          scroll.offset,
+          past ? maxScrollExtent : minScrollExtent,
+          reason: reason,
+        );
+        expect(_followed()?.metrics?.pixels, scroll.offset, reason: reason);
+        await tester.pumpWidget(const SizedBox());
+        scroll.dispose();
+      }
+    }
+  });
+
   testWidgets('a page leaves alone what does not pass under its bars', (
     tester,
   ) async {

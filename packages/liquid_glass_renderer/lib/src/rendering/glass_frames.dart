@@ -120,6 +120,16 @@ bool debugPlansImagesAsFrames = false;
 @internal
 bool get plansImagesAsFrames => !kReleaseMode && debugPlansImagesAsFrames;
 
+/// Has the glass a test draws from here on be the same to the bit whatever the
+/// tests before it drew.
+///
+/// Glass keeps the shapes it draws in textures that grow with what is on screen
+/// and stay so for a while, and where a shape lies in them moves a color by a
+/// level here and there. A test that compares pixels calls this before it pumps
+/// its glass, in a `setUp`: else its picture may differ between the test alone
+/// and the test after others.
+void debugResetLiquidGlass() => FlutterGpuGeometryRenderer.resetPages();
+
 /// The glass of one view, seen once a frame between paint and compositing.
 ///
 /// A child [PipelineOwner] of the view's owner. Flutter flushes a child owner

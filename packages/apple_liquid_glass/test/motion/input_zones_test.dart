@@ -1274,7 +1274,7 @@ void main() {
     );
     await tester.pumpWidget(host(['a', 'b', 'c']));
     final [a, b, c] = [for (final id in 'abc'.split('')) zones.sourceOf(id)];
-    final release = b.lease();
+    final release = b.lease().release;
     await tester.pumpWidget(host(['a']));
     expect(zones.sourceOf('a'), same(a));
     expect(b.debugViewCount, 1, reason: 'the presentation lands in it');

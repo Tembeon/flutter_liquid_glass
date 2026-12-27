@@ -17,11 +17,11 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_test/test_part.dart';
 
 import 'hosted_band.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
-import 'test_part.dart';
 
 const _view = Size(780, 1040);
 
@@ -215,10 +215,14 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
     WidgetTester tester,
     List<_Look> looks, {
     double finishedShare = 1,
+    Duration? finishAfter,
     void Function(int frame)? after,
     bool capture = true,
   }) async {
-    debugGlassPolicy = PlanPolicy(finishedShare: finishedShare);
+    debugGlassPolicy = const PlanPolicy().copyWith(
+      finishedShare: finishedShare,
+      finishAfter: finishAfter,
+    );
     binding.captureView(tester, _view, devicePixelRatio: 2.625);
     final frame = ValueNotifier(0);
     addTearDown(frame.dispose);
@@ -244,6 +248,11 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
       List.filled(frames, look);
 
   const rest = 40;
+
+  // Glass is finished by the time it has been still, and a device draws a frame
+  // for as long as it takes: three may last longer than glass waits. By this
+  // much, it is not finished in the few frames a test begins with on any.
+  const longAfter = Duration(milliseconds: 400);
   const edge = _Look(shown: false, filter: _band);
   const fake = _Look(fake: true);
 
@@ -427,7 +436,7 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
 
   testWidgets('a plan that stands wakes for the frame its glass is finished '
       'in', (tester) async {
-    await drawn(tester, still(2), capture: false);
+    await drawn(tester, still(2), finishAfter: longAfter, capture: false);
     final shown = <int>[];
     final planned = <bool>[];
     for (var i = 0; i < rest; i++) {
@@ -450,10 +459,11 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
         for (var i = 0; i < 6; i++) _Look(shift: i * 3.0),
         ...still(3, const _Look(shift: 15)),
       ],
+      finishAfter: longAfter,
       capture: false,
     );
     expect(pixelsOf(LiquidGlassPassKind.glass), greaterThan(0));
-    await tester.binding.delayed(const Duration(seconds: 1));
+    await tester.binding.delayed(longAfter * 2);
     final shown = <int>[];
     for (var i = 0; i < 3; i++) {
       tester.binding.scheduleFrame();

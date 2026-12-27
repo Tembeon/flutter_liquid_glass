@@ -95,7 +95,7 @@ void main() {
     );
     final copy = tester.renderObject(find.byType(MotionSourceBox).last);
     expect(copy, paints..rect());
-    final release = source.lease();
+    final release = source.lease().release;
     expect(copy, paintsNothing);
     release();
     expect(copy, paints..rect());

@@ -233,8 +233,10 @@ Widget continuityApp(
       child: TickerMode(
         enabled: !stage.muted,
         child: switch (stage.pose) {
-          (:final column, window: _, left: _, tops: _) =>
-            GlassEnvironmentOverride(barColumn: column, child: child!),
+          final pose? => GlassEnvironmentOverride(
+            barColumn: pose.column,
+            child: child!,
+          ),
           null => child!,
         },
       ),

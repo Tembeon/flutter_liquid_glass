@@ -283,6 +283,7 @@ export 'src/widgets/navigation/page_route.dart'
         GlassPage,
         GlassPageRoute,
         GlassZoomSource,
+        GlassZoomTarget,
         MotionSource,
         PresentationPageRoute;
 export 'src/widgets/navigation/page_scroll_physics.dart'
