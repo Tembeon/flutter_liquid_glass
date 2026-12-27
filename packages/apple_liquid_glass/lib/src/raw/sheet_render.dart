@@ -355,10 +355,13 @@ class const _UnderLook({
 class _RenderUnderLook(
   // The view's own selection, which lives as long as the view.
   final ValueListenable<_LookPose?> _look,
-) extends RenderProxyBox implements MotionFadeHost {
+) extends RenderProxyBox implements MotionVeil {
   @override
   double fadeOf(RenderObject child) =>
       1 - (_look.value?.opacity ?? 0).clamp(0.0, 1.0);
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
 }
 
 // Shows as much of [child] as [shown] says: of the sheet's content as the sheet
@@ -376,12 +379,15 @@ class const _Shown({
 class _RenderShown(
   // The view's own selection, which lives as long as the view.
   final ValueListenable<double> _shown,
-) extends RenderProxyBox implements MotionFadeHost {
+) extends RenderProxyBox implements MotionVeil {
   final _fade = LayerHandle<OpacityLayer>();
   bool _fading = false;
 
   @override
   double fadeOf(RenderObject child) => _shown.value.clamp(0.0, 1.0);
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
 
   void _changed() {
     final fading = _shown.value < 1;

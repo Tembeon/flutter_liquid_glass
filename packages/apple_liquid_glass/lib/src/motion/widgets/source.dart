@@ -1,9 +1,9 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
-import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart'
     show scrollOffsetOf;
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/veil.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -368,13 +368,7 @@ double _shownIn(RenderObject box) {
   var shown = 1.0;
   var child = box;
   for (var at = box.parent; at != null; at = at.parent) {
-    shown *= switch (at) {
-      final MotionFadeHost host => host.fadeOf(child),
-      RenderOpacity(:final opacity) => opacity,
-      RenderAnimatedOpacityMixin(:final opacity) => opacity.value,
-      RenderSliverOpacity(:final opacity) => opacity,
-      _ => 1,
-    };
+    shown *= MotionVeil.fadeBy(at, child);
     child = at;
   }
   return shown;
