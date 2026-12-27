@@ -1195,4 +1195,77 @@ void main() {
     await tester.settleMotion();
     await failsWith('share', '; none shows');
   });
+  group('a bar item that its bar does not draw', () {
+    final tapped = <String>[];
+    setUp(tapped.clear);
+
+    Future<void> pump(WidgetTester tester, List<String> items) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Notes'),
+              trailing: [
+                for (final name in items)
+                  GlassBarItem(
+                    key: ValueKey(name),
+                    icon: const SizedBox.square(dimension: 22),
+                    semanticLabel: name,
+                    onPressed: () => tapped.add(name),
+                  ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    testWidgets('is not found: an item of the app named More is the only one '
+        'where all have room', (tester) async {
+      await pump(tester, ['Share', 'More']);
+      expect(find.glassBarItem('More'), findsOneWidget);
+      await tester.tapGlassBarItem('More');
+      expect(tapped, ['More']);
+    });
+
+    testWidgets('is not found where it has no room, until it has some again', (
+      tester,
+    ) async {
+      final many = [for (var i = 0; i < 8; i++) 'Item $i'];
+      await pump(tester, many);
+      expect(find.glassBarItem('Item 0'), findsOneWidget);
+      expect(find.glassBarItem('Item 7'), findsNothing);
+      expect(find.glassBarItem(const ValueKey('Item 7')), findsNothing);
+
+      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Item 7');
+      expect(tapped, ['Item 7']);
+
+      await pump(tester, many.sublist(4));
+      expect(find.glassBarItem('Item 7'), findsOneWidget);
+      expect(find.glassBarItem('More'), findsNothing);
+    });
+
+    testWidgets('fails a tap with the items that show, the overflow button '
+        'among them', (tester) async {
+      await pump(tester, [for (var i = 0; i < 8; i++) 'Item $i']);
+      await expectLater(
+        () => tester.tapGlassBarItem('Item 7'),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              startsWith('No bar item of Item 7 shows on screen.'),
+              contains('("Item 5")'),
+              isNot(contains('("Item 6")')),
+              endsWith(', "More".'),
+            ),
+          ),
+        ),
+      );
+    });
+  });
 }
