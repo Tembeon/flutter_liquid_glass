@@ -1366,7 +1366,7 @@ class const _SliverRow({
       top: at == 0 ? radius : Radius.zero,
       bottom: last ? radius : Radius.zero,
     );
-    return _LiftShadow(
+    final piece = _LiftShadow(
       lift: lift,
       radius: layout == GlassListLayout.insetGrouped
           ? corners
@@ -1402,11 +1402,15 @@ class const _SliverRow({
             around: listRowLiftOf(context) == null
                 ? MotionDragSource.liftOf(context)
                 : null,
-            child: SwipePlace(index: at, child: row),
+            child: SwipePlace(
+              index: at,
+              child: fills ? _RowRoom(child: row) : row,
+            ),
           ),
         ),
       ),
     );
+    return fills ? MotionItemSize(axis: Axis.vertical, child: piece) : piece;
   }
 }
 

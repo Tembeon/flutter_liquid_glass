@@ -1000,6 +1000,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final rtl = context.isRightToLeft;
     final slide = _Metrics.editingInset - start;
     final marked = Stack(
+      fit: StackFit.passthrough,
       children: [
         surface,
         if (shownEdit != null)
@@ -1066,7 +1067,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         highlights: highlights,
         onCard: place != null,
         style: builder == null ? look : _tinted(context, look),
-        content: marked,
+        content: _RowSpan(child: marked),
       ),
     );
   }
