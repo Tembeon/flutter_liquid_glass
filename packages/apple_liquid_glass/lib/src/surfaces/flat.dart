@@ -49,7 +49,8 @@ part 'package:apple_liquid_glass/src/surfaces/flat_group.dart';
 /// one piece. Bodies of one color, tinted or not, take no offscreen pass for
 /// it; where they differ, the fill mixes across the neck, in a pass for each
 /// of the three that differs. A lens and a track fuse with none, nor does a
-/// body with an outline of its own, or one that blurs.
+/// body with an outline of its own, or one that blurs. Under an opacity, a
+/// [MotionVeil] or a clip they fuse with those in the same one.
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed

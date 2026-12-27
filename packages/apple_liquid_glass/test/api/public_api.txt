@@ -9309,6 +9309,10 @@ abstract base class MotionConverter<T>
   static const MotionConverter<double> single
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
+class MotionCopy extends InheritedWidget
+  const MotionCopy({required Widget child, Key? key})
+  static bool of(BuildContext context)
+  overrides: updateShouldNotify
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
   const MotionDragLook()
@@ -9608,8 +9612,10 @@ extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glas
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract interface class MotionVeil
-  MotionVeil()
-  abstract bool get veiled
+  const MotionVeil()
+  abstract bool blursOrClips(RenderObject child)
+  static double fadeBy(RenderObject host, RenderObject child)
+  abstract double fadeOf(RenderObject child)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10222,9 +10228,11 @@ final class SourceGeometry
     BorderRadius borderRadius = ...,
     RectVelocity velocity = ...,
     Size? laidOutSize,
+    double opacity = ...,
   })
   final BorderRadius borderRadius
   Size get laidOutSize
+  final double opacity
   final Rect rect
   SourceGeometry shift(Offset offset)
   final RectVelocity velocity
@@ -10625,6 +10633,7 @@ class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
+class MotionCopy (see package:apple_liquid_glass/motion.dart)
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragLook (see package:apple_liquid_glass/motion.dart)
 enum MotionDragNews (see package:apple_liquid_glass/motion.dart)
@@ -12755,6 +12764,7 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   double get lookOpacity
   ZoomPlacement get lookPlacement
   Size get lookSize
+  double get opacity
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)

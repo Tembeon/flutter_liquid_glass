@@ -36,6 +36,7 @@ class _ZoomState() extends State<_Zoom> {
       content: at.content,
       lookAt: at.look,
       dimming: m.dimming,
+      opacity: rests ? 1.0 : m.opacity,
       covers: m.coversBackdrop,
       rests: rests,
     );
@@ -177,6 +178,7 @@ typedef _ZoomPose = ({
   ZoomPlacement content,
   ZoomPlacement lookAt,
   double dimming,
+  double opacity,
   bool covers,
   bool rests,
 });
@@ -227,11 +229,13 @@ class _RenderZoom({
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ZoomParentData>,
-        RenderMotionFollowMixin {
+        RenderMotionFollowMixin
+    implements MotionVeil {
   this {
     _hear();
   }
 
+  final _zoomFade = LayerHandle<OpacityLayer>();
   final _clip = LayerHandle<ClipRRectLayer>();
   final _contentFade = LayerHandle<OpacityLayer>();
   final _contentPlace = LayerHandle<TransformLayer>();
@@ -335,6 +339,17 @@ class _RenderZoom({
     );
   }
 
+  @override
+  double fadeOf(RenderObject child) {
+    final pose = _pose.value;
+    if (pose.rests) return 1;
+    return pose.opacity *
+        (identical(child, firstChild) ? pose.fade : pose.look);
+  }
+
+  @override
+  bool blursOrClips(RenderObject child) => !_pose.value.rests;
+
   // The look is a copy of the source, which screen readers find where it
   // is.
   @override
@@ -357,6 +372,7 @@ class _RenderZoom({
   }
 
   void _drop() {
+    _zoomFade.layer = null;
     _clip.layer = null;
     _contentFade.layer = null;
     _contentPlace.layer = null;
@@ -380,6 +396,26 @@ class _RenderZoom({
       context.paintChild(page, offset);
       return;
     }
+    final alpha = Color.getAlphaFromOpacity(pose.opacity.clamp(0.0, 1.0));
+    if (alpha == 0) return _drop();
+    if (alpha == 255) {
+      _zoomFade.layer = null;
+      return _paintZoom(context, offset, page, pose);
+    }
+    _zoomFade.layer = context.pushOpacity(
+      offset,
+      alpha,
+      (context, offset) => _paintZoom(context, offset, page, pose),
+      oldLayer: _zoomFade.layer,
+    );
+  }
+
+  void _paintZoom(
+    PaintingContext context,
+    Offset offset,
+    RenderBox page,
+    _ZoomPose pose,
+  ) {
     final dimming = pose.dimming;
     if (dimming > 0) {
       final canvas = context.canvas;

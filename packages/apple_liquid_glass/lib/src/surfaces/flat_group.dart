@@ -46,9 +46,9 @@ class const _FlatGroup({
 /// glass draws them.
 ///
 /// It draws the shared bodies itself, under all it holds, as a layer of liquid
-/// glass does. Those in a clip or a scroll view below it the first of their
-/// members draws, under its content: only there does the clip cut them, and a
-/// scroll moves them with no paint.
+/// glass does. Those in a clip, a scroll view or a fade below it the first of
+/// their members draws, under its content: only there does the clip cut them
+/// and the fade fade them, and a scroll moves them with no paint.
 class _RenderFlatGroup(var double? _spacing)
     extends RenderProxyBox
     with MotionResolveHost {
@@ -122,7 +122,7 @@ class _RenderFlatGroup(var double? _spacing)
     return true;
   }
 
-  // Those of one clip and one kind of glass together, in the order they are
+  // Those of one stage and one kind of glass together, in the order they are
   // painted.
   List<List<_Standing>> _standings() {
     final spacing = _spacing;
@@ -132,7 +132,7 @@ class _RenderFlatGroup(var double? _spacing)
       final standing = _Standing.of(member, this);
       if (standing == null) continue;
       if (!standing.shows(within: spacing + _SharedBody._shadowReach)) continue;
-      (near[(standing.clip, member._joins)] ??= []).add(standing);
+      (near[(standing.stage, member._joins)] ??= []).add(standing);
     }
     return [
       for (final standings in near.values)
@@ -180,7 +180,12 @@ class _Standing._(
   // The member's box in the group.
   required final Matrix4 toGroup,
 
-  // The nearest render object between the two that clips the member, or null.
+  // What the member can only be drawn in, or null where the group can draw it:
+  // the nearest render object between the two that clips it, or the child that
+  // one draws through a fade or a blur.
+  required final RenderObject? stage,
+
+  // The [stage] that clips the member, or null.
   required final RenderObject? clip,
 
   // From the member up to the group.
@@ -194,23 +199,27 @@ class _Standing._(
   /// Whether nothing of it changed since [last].
   bool isStill(_Standing last) =>
       identical(last.member, member) &&
-      identical(last.clip, clip) &&
+      identical(last.stage, stage) &&
       last.placed == placed &&
       last.toGroup == toGroup &&
       last.isShown == isShown;
 
   /// Where [member] stands in [group], or null where it draws a body of its
-  /// own: one that is not drawn, comes or goes on its own, or is faded or
-  /// blurred by what is around it.
+  /// own: one that is not drawn, or comes or goes on its own.
   static _Standing? of(RenderFlatGlass member, _RenderFlatGroup group) {
     if (!member._canShare) return null;
+    RenderObject? stage;
     RenderObject? clip;
     final path = <RenderObject>[member];
     for (RenderObject child = member; !identical(child, group);) {
       final parent = child.parent!;
-      if (!parent.paintsChild(child) || _veils(parent)) return null;
-      if (clip == null && parent.describeApproximatePaintClip(child) != null) {
-        clip = parent;
+      if (!parent.paintsChild(child)) return null;
+      if (stage == null) {
+        if (_veils(parent, child)) {
+          stage = child;
+        } else if (parent.describeApproximatePaintClip(child) != null) {
+          stage = clip = parent;
+        }
       }
       path.add(parent);
       child = parent;
@@ -229,19 +238,19 @@ class _Standing._(
       member,
       placed: placed,
       toGroup: toGroup,
+      stage: stage,
       clip: clip,
       path: path,
     );
   }
 
-  static bool _veils(RenderObject box) => switch (box) {
-    RenderOpacity(:final opacity) ||
-    RenderSliverOpacity(:final opacity) => opacity < 1,
-    RenderAnimatedOpacityMixin(:final opacity) => opacity.value < 1,
-    MotionVeil(:final veiled) => veiled,
-    RenderShaderMask() || RenderBackdropFilter() => true,
-    _ => false,
-  };
+  static bool _veils(RenderObject box, RenderObject child) =>
+      Color.getAlphaFromOpacity(MotionVeil.fadeBy(box, child)) != 255 ||
+      switch (box) {
+        final MotionVeil veil => veil.blursOrClips(child),
+        RenderShaderMask() || RenderBackdropFilter() => true,
+        _ => false,
+      };
 
   // From the first of [path] to the last.
   static Matrix4 _along(List<RenderObject> path) {
@@ -331,7 +340,7 @@ class _SharedBody._(
         moved = move;
       }
     }
-    final first = standings.first.clip == null
+    final first = standings.first.stage == null
         ? null
         : standings.firstWhere(
             (standing) => standing.isShown,

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -318,6 +319,139 @@ void main() {
       expect(drawn.at(const Offset(260, 100)).r, closeTo(128, 2), reason: name);
     }
   });
+
+  for (final (name, zooms, reduceMotion) in [
+    ('slides', false, false),
+    ('fades', false, true),
+    ('zooms', true, false),
+  ]) {
+    testWidgets('a page that $name takes the body of its surfaces with it', (
+      tester,
+    ) async {
+      final navigator = GlobalKey<NavigatorState>();
+      final source = MotionSource();
+      Widget pages() => Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reduceMotion),
+          child: Stack(
+            children: [
+              _at(
+                0,
+                top: 0,
+                MotionSourceBox(
+                  source: source,
+                  child: const SizedBox(width: 9, height: 9),
+                ),
+              ),
+              Positioned.fill(
+                child: Navigator(
+                  key: navigator,
+                  onGenerateRoute: (_) => GlassPageRoute<void>(
+                    builder: (_) => const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await _pump(tester, pages());
+      navigator.currentState!
+          .push(
+            GlassPageRoute<void>(
+              source: zooms ? source : null,
+              builder: (_) => Stack(
+                children: [
+                  _at(100, top: 20, _surface(key: const Key('left'))),
+                  _at(208, top: 20, _surface(key: const Key('right'))),
+                  _at(
+                    154,
+                    top: 140,
+                    _surface(
+                      key: const Key('alone'),
+                      size: const Size(100, 40),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .ignore();
+      await tester.settleMotion();
+
+      // The neck is drawn as the one that stands alone in the page is, and
+      // where the page has it.
+      Future<bool> together(String reason) async {
+        Rect rectOf(String key) => tester.getRect(find.byKey(Key(key)));
+        final between = Offset.lerp(
+          rectOf('left').centerRight,
+          rectOf('right').centerLeft,
+          0.5,
+        )!;
+        final alone = rectOf('alone').center;
+        // The app's debug banner lies in the corner.
+        if (between.dx > _size.width - 60) return false;
+        final drawn = await _pixels(tester);
+        expect(
+          _apart(drawn.at(between), drawn.at(alone)),
+          lessThanOrEqualTo(2),
+          reason: reason,
+        );
+        return true;
+      }
+
+      expect(await together('at rest'), isTrue);
+      navigator.currentState!.pop();
+      await tester.pump();
+      var seen = 0;
+      for (var frame = 0; frame < 8; frame++) {
+        await tester.pump(const Duration(milliseconds: 8));
+        if (await together('frame $frame')) seen++;
+      }
+      expect(seen, greaterThan(2));
+      await tester.settleMotion();
+    });
+  }
+
+  for (final reduceMotion in [false, true]) {
+    testWidgets('surfaces of two pages stay apart as one page '
+        '${reduceMotion ? 'fades' : 'slides'} over the other', (tester) async {
+      GlassPageRoute<void> page(Widget surface) =>
+          GlassPageRoute<void>(builder: (_) => Stack(children: [surface]));
+      Future<List<int>> pictureOf(double spacing, int frame) async {
+        final navigator = GlobalKey<NavigatorState>();
+        await _pump(
+          tester,
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(disableAnimations: reduceMotion),
+              child: Navigator(
+                key: navigator,
+                onGenerateRoute: (_) => page(_at(100, _surface())),
+              ),
+            ),
+          ),
+          spacing: spacing,
+        );
+        navigator.currentState!.push(page(_at(20, _surface()))).ignore();
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: 40 * frame));
+        final drawn = await _pixels(tester);
+        await tester.settleMotion();
+        return drawn.bytes;
+      }
+
+      for (var frame = 1; frame < 8; frame++) {
+        final near = await pictureOf(_spacing, frame);
+        final apart = await pictureOf(1, frame);
+        expect(listEquals(near, apart), isTrue, reason: 'frame $frame');
+      }
+    });
+  }
 
   testWidgets('a surface in the content of another has no part in the body', (
     tester,
