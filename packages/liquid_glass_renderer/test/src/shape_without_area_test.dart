@@ -59,9 +59,7 @@ Widget _scene(Widget? second, {required bool fake, required bool grouped}) {
 }
 
 void main() {
-  final binding = SubmittedSceneBinding()
-    ..captureWidth = 200
-    ..captureHeight = 160;
+  final binding = SubmittedSceneBinding()..captureEachAt(200, 160);
 
   for (final (kind, glass) in [('', _laidOut), ('live ', _live)]) {
     for (final fake in [false, true]) {
