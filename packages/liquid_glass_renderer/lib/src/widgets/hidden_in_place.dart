@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:meta/meta.dart';
 
@@ -25,6 +26,26 @@ bool hiddenInPlace(BuildContext context) {
       hidden |= !visible && maintainSize;
     }
     return true;
+  });
+  return hidden;
+}
+
+/// Whether a [SliverVisibility] between [context] and its glass layer hides it
+/// and keeps its place ([SliverVisibility.maintainSize]).
+///
+/// Unlike a [Visibility] it tells nothing below it, so the layer asks each
+/// time it gathers its shapes ([RenderLiquidGlassGeometry.hiddenInSliver]).
+@internal
+bool hiddenInSliver(BuildContext context) {
+  final layer = context.findAncestorWidgetOfExactType<RawGlassLayer>();
+  var hidden = false;
+  context.visitAncestorElements((above) {
+    if (identical(above.widget, layer)) return false;
+    hidden = switch (above.widget) {
+      SliverVisibility(visible: false, maintainSize: true) => true,
+      _ => false,
+    };
+    return !hidden;
   });
   return hidden;
 }
