@@ -14147,6 +14147,7 @@ class RenderGlassScrollEdgeMasked extends RenderProxyBox with RenderMotionFollow
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint
+mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
 bool debugPaintFlatGlassApart
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
