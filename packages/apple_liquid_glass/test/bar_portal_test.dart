@@ -6,12 +6,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bar_items.dart';
+import 'support/duo_column.dart';
 
 const _field = Key('field');
 const _hints = Key('hints');
 
 // A search field of the app's own with its suggestions right under it.
-class const _Search() extends StatefulWidget {
+class const _Search({final double width = 120, final double height = 36})
+    extends StatefulWidget {
   @override
   State<_Search> createState() => _SearchState();
 }
@@ -23,19 +25,19 @@ class _SearchState() extends State<_Search> {
   Widget build(BuildContext context) => OverlayPortal.overlayChildLayoutBuilder(
     controller: _portal,
     overlayChildBuilder: (context, info) {
-      final at = MatrixUtils.transformPoint(
+      final field = MatrixUtils.transformRect(
         info.childPaintTransform,
-        Offset(0, info.childSize.height),
+        Offset.zero & info.childSize,
       );
       return Positioned(
-        left: at.dx,
-        top: at.dy + 8,
-        width: info.childSize.width,
+        left: field.left,
+        top: field.bottom + 8,
+        width: field.width,
         height: 120,
         child: const ColoredBox(key: _hints, color: Color(0xFFEEEEEE)),
       );
     },
-    child: const SizedBox(key: _field, width: 120, height: 36),
+    child: SizedBox(key: _field, width: widget.width, height: widget.height),
   );
 }
 
@@ -61,6 +63,24 @@ Widget _inToolbar(List<GlassBarEntry> buttons) => GlassPageScaffold(
       const GlassBarSpacer.flexible(),
       ...buttons,
     ],
+  ),
+  child: const SizedBox.expand(),
+);
+
+Widget _inColumn(List<GlassBarEntry> buttons) => GlassPageScaffold(
+  navigationBar: GlassNavigationBar(
+    title: const Text('Library'),
+    trailing: [
+      ...buttons,
+      const GlassBarItem(
+        key: ValueKey('search'),
+        icon: _Search(width: 22, height: 22),
+        semanticLabel: 'Search',
+      ),
+    ],
+  ),
+  toolbar: GlassToolbar(
+    items: [for (var i = 0; i < buttons.length; i++) barIcon('tool $i')],
   ),
   child: const SizedBox.expand(),
 );
@@ -106,6 +126,7 @@ Widget _app({
   GlobalKey<NavigatorState>? navigator,
   TextDirection direction = TextDirection.ltr,
   bool inLayoutBuilder = false,
+  DuoPose? duo,
 }) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
@@ -114,7 +135,15 @@ Widget _app({
   builder: (context, child) {
     final app = Directionality(
       textDirection: direction,
-      child: GlassTestScope(child: child!),
+      child: GlassTestScope(
+        child: duo == null
+            ? child!
+            : GlassEnvironmentOverride(
+                barColumn: duo.column,
+                occlusions: [duo.cluster],
+                child: child!,
+              ),
+      ),
     );
     return inLayoutBuilder ? LayoutBuilder(builder: (_, _) => app) : app;
   },
@@ -150,15 +179,18 @@ void main() {
     }
   }
 
-  for (final (name, page) in [
-    ('a title item', _inTitle),
-    ('a toolbar item', _inToolbar),
-  ]) {
+  const pages = [
+    ('a title item', _inTitle, null),
+    ('a toolbar item', _inToolbar, null),
+    ("an item of iPhone Duo's column", _inColumn, duoCover),
+  ];
+  for (final (name, page, duo) in pages) {
+    final window = duo?.window ?? GlassTestWindows.iPhone;
     for (final direction in TextDirection.values) {
       testWidgets('what OverlayPortal.overlayChildLayoutBuilder shows under '
           '$name stays under it in every frame as the buttons beside it come '
           'and go (${direction.name})', (tester) async {
-        GlassTestWindows.iPhone.apply(tester);
+        window.apply(tester);
         final navigator = GlobalKey<NavigatorState>();
         final names = ValueNotifier(['a']);
         addTearDown(names.dispose);
@@ -168,7 +200,12 @@ void main() {
               page([for (final name in names) barIcon(name)]),
         );
         await tester.pumpWidget(
-          _app(navigator: navigator, direction: direction, home: shown()),
+          _app(
+            navigator: navigator,
+            direction: direction,
+            duo: duo,
+            home: shown(),
+          ),
         );
         await tester.settleMotion();
         expectUnder(tester);
@@ -198,12 +235,13 @@ void main() {
     ]) {
       testWidgets('what it shows under $name stays under it where the page '
           'stands in $where', (tester) async {
-        GlassTestWindows.iPhone.apply(tester);
+        window.apply(tester);
         final names = ValueNotifier(['a']);
         addTearDown(names.dispose);
         await tester.pumpWidget(
           _app(
             inLayoutBuilder: inLayoutBuilder,
+            duo: duo,
             home: ValueListenableBuilder(
               valueListenable: names,
               builder: (context, names, _) => around.put(
@@ -219,12 +257,18 @@ void main() {
     }
   }
 
-  for (final around in _Around.values) {
+  for (final (around, duo) in [
+    for (final around in _Around.values) ...[
+      (around, null),
+      (around, duoCover),
+    ],
+  ]) {
     testWidgets('a page in ${around.label} has its bars from the frame that '
-        'builds it on, and changes them in the frame that changes it', (
+        'builds it on, and changes them in the frame that changes it'
+        "${duo == null ? '' : " in iPhone Duo's column"}", (
       tester,
     ) async {
-      GlassTestWindows.iPhone.apply(tester);
+      (duo?.window ?? GlassTestWindows.iPhone).apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       final names = ValueNotifier(['a']);
       addTearDown(names.dispose);
@@ -267,6 +311,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           navigator: navigator,
+          duo: duo,
           home: shown('home', controller: controller),
         ),
       );
@@ -291,6 +336,90 @@ void main() {
       await expectShown('home ${around == _Around.pages ? 'a1' : 'a0'}');
     });
   }
+
+  for (final (name, page, duo) in pages) {
+    testWidgets('what it shows under $name stays under it as the buttons and '
+        'the brightness change in one frame', (tester) async {
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      (duo?.window ?? GlassTestWindows.iPhone).apply(tester);
+      final names = ValueNotifier(['a']);
+      addTearDown(names.dispose);
+      await tester.pumpWidget(
+        _app(
+          duo: duo,
+          home: ValueListenableBuilder(
+            valueListenable: names,
+            builder: (context, names, _) =>
+                page([for (final name in names) barIcon(name)]),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final brightness in [Brightness.dark, Brightness.light]) {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        await change(tester, names);
+      }
+    });
+  }
+
+  // An item in both bars stands for one thing, so its glass shows in one.
+  testWidgets('an item both bars come to have in one frame shows where a page '
+      'that is built with it has it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget page(ValueNotifier<String> name) => ValueListenableBuilder(
+      valueListenable: name,
+      builder: (context, name, _) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Library'),
+          trailing: [barIcon('$name top', key: ValueKey(name))],
+        ),
+        toolbar: GlassToolbar(
+          items: [barIcon('$name foot', key: ValueKey(name))],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    ValueNotifier<String> named(String name) {
+      final notifier = ValueNotifier(name);
+      addTearDown(notifier.dispose);
+      return notifier;
+    }
+
+    Rect glass() => [
+      for (final container in tester.probeGlassContainers())
+        for (final body in container.bodies)
+          if (body.isShown) body.scaledRect,
+    ].single;
+
+    await tester.pumpWidget(_app(home: page(named('flag'))));
+    await tester.settleMotion();
+    final built = glass();
+
+    final navigator = GlobalKey<NavigatorState>();
+    final name = named('add');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(navigator: navigator, home: page(name)));
+    await tester.settleMotion();
+    Future<void> expectBuilt(String next) async {
+      name.value = next;
+      await tester.pump();
+      await tester.settleMotion();
+      expect(glass(), rectMoreOrLessEquals(built, epsilon: 0.01));
+    }
+
+    await expectBuilt('flag');
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page(named('trash'))),
+      ),
+    );
+    await tester.pump();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.settleMotion();
+    await expectBuilt('share');
+  });
 
   for (final around in _Around.values) {
     testWidgets('a page outside a glass page route changes its own bars in the '
