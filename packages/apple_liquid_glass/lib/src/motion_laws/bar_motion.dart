@@ -208,7 +208,11 @@ final class BarItemMotion({
   // were, and have turned once nothing of them shows.
   final Set<Object> _unseen = {};
 
-  // The items on their way out that a menu drew which is gone ([takeBack]).
+  // How much shows by now of an item that a menu drew which is gone
+  // ([takeBack]).
+  final Map<Object, MotionValue<double>> _back = {};
+
+  // Those of them that were on their way out, and show no more.
   final Set<Object> _keptBack = {};
 
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
@@ -273,7 +277,10 @@ final class BarItemMotion({
         _dropRest(item);
       }
     }
-    _dropHanded((id, share) => !_stands(id) || share.settledAt(t));
+    bool over(Object id, MotionValue<double> share) =>
+        !_stands(id) || share.settledAt(t);
+    _dropShares(_handed, over);
+    _dropShares(_back, over);
     _keptBack.removeWhere((id) => !_stands(id));
     final gone = [
       for (final c in _pulses.keys)
@@ -856,7 +863,7 @@ final class BarItemMotion({
     ];
     _keptBack.removeAll(back);
     for (final id in back) {
-      handOver(t, id, toBar: true);
+      _comeBack(t, id);
     }
     return turns;
   }
@@ -953,21 +960,40 @@ final class BarItemMotion({
   }
 
   /// The menu that drew [item] went at [t] with no way back into the bar: the
-  /// item comes to the bar as one that changes hands ([handOver]), and one on
-  /// its way out does not show again unless it turns back.
+  /// item comes in as one that changes hands does ([handOver]), and one on its
+  /// way out does not show again unless it turns back.
   void takeBack(double t, Object item) {
     if (_goes(item)) {
       _keptBack.add(item);
     } else {
-      handOver(t, item, toBar: true);
+      _comeBack(t, item);
     }
+  }
+
+  void _comeBack(double t, Object item) {
+    final share = _back[item] ??= own(
+      MotionValue<double>(0, converter: MotionConverter.opacity),
+    );
+    share.animate(
+      t,
+      1,
+      animation: _spec.frameAnimation,
+      delay: _spec.segmentDelay,
+    );
+  }
+
+  /// How much of [item] shows, whoever draws it, while it comes back from a
+  /// menu that went ([takeBack]).
+  double backOf(Object item) {
+    final t = now;
+    if (_keptBack.contains(item)) return 0;
+    return _back[item]?.valueAt(t).clamp(0.0, 1.0) ?? 1;
   }
 
   /// How much of [item] the bar draws while it changes hands ([handOver]), a
   /// menu's look the rest, or null where one of the two draws all of it.
   double? handedOf(Object item) {
     final t = now;
-    if (_keptBack.contains(item)) return 0;
     return _handed[item]?.valueAt(t).clamp(0.0, 1.0);
   }
 
@@ -976,11 +1002,12 @@ final class BarItemMotion({
 
   /// The menu let go of what it held, or took hold of it: nothing changes hands
   /// any longer.
-  void endHandOver() => _dropHanded((_, _) => true);
+  void endHandOver() => _dropShares(_handed, (_, _) => true);
 
-  void _dropHanded(
+  void _dropShares(
+    Map<Object, MotionValue<double>> shares,
     bool Function(Object item, MotionValue<double> share) drops,
-  ) => _handed.removeWhere((item, share) {
+  ) => shares.removeWhere((item, share) {
     if (!drops(item, share)) return false;
     disown(share);
     return true;

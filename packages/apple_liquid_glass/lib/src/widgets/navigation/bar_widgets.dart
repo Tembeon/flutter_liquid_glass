@@ -1855,7 +1855,9 @@ class _CapsuleItems(
       final half = context.getChildSize(child)!.center(Offset.zero);
       // The next page's, which its own bar draws.
       if (zooms && leaves && !frame.leaving && !capsule.leaving) continue;
-      final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
+      final share =
+          (zooms ? 1.0 : bar.motion.backOf(id)) *
+          (1 - (bar.motion.handedOf(id) ?? 0.0));
       if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
         final corner = at - half;
         context.paintChild(

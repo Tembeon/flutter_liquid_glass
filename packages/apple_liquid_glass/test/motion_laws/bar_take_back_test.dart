@@ -24,7 +24,7 @@ List<double> _shares(BarItemMotion motion, String item, double t, int frames) =>
         () {
           motion.advance(t + frame / 60);
           final drawn = {for (final f in motion.items) f.id: f}[item];
-          return (drawn?.presence ?? 0) * (motion.handedOf(item) ?? 1);
+          return (drawn?.presence ?? 0) * motion.backOf(item);
         }(),
     ];
 
