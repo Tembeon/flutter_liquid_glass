@@ -433,8 +433,7 @@ final class MaskNode extends OpenNode {
 }
 
 /// A seeded mask ([LiquidGlassSeededMaskLayer]): a shader mask for each of
-/// its fades. A copy replays the masks, never the seed, which the frame's
-/// plan decides ([GlassForm.seedMasks]).
+/// its fades. A copy replays the masks, never the seed.
 @internal
 final class SeedMaskNode extends OpenNode {
   /// Creates the node.
@@ -447,12 +446,6 @@ final class SeedMaskNode extends OpenNode {
 
   @override
   Rect get extra => _extra;
-
-  @override
-  bool refreshIn(GlassForm form, FormWorld outside) {
-    form._seedMasks.add(this);
-    return super.refreshIn(form, outside);
-  }
 
   @override
   int passes({required bool flat}) =>
