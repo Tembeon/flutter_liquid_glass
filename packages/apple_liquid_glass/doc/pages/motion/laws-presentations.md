@@ -398,7 +398,7 @@ the button and how much of the button still shows.
 ### Where a sheet stands
 
 A window decides the form of a sheet, and `SheetStance.of` says which. It gives a card only when you ask for one with
-`form: true`:
+`card`, the size it has:
 
 | Stance | How the sheet stands |
 | --- | --- |
