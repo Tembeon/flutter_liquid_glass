@@ -95,6 +95,10 @@ class const BarCapsuleFrame(
   /// The capsule's box, swell included.
   final Rect rect, {
 
+  /// The size the capsule is laid out at, or was before it left: [rect]'s once
+  /// it rests.
+  required final Size laidOutSize,
+
   /// Whether the capsule is on its way out.
   required final bool leaving,
 

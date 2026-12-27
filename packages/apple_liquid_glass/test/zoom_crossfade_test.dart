@@ -19,7 +19,12 @@ const _page = Key('page');
 const _card = Size(300, 120);
 const _step = Duration(milliseconds: 8);
 
-typedef _Feed = ({GlobalKey<NavigatorState> navigator, Finder source});
+typedef _Feed = ({
+  GlobalKey<NavigatorState> navigator,
+  Finder source,
+  // Builds the card anew, as a lazy list does whose row went and came back.
+  VoidCallback renew,
+});
 
 Future<_Feed> _show(
   WidgetTester tester, {
@@ -31,6 +36,8 @@ Future<_Feed> _show(
   tester.view.physicalSize = const Size(402, 874);
   final navigator = GlobalKey<NavigatorState>();
   final source = MotionSource();
+  final turn = ValueNotifier(0);
+  addTearDown(turn.dispose);
   await tester.pumpWidget(
     RepaintBoundary(
       key: _boundary,
@@ -41,17 +48,21 @@ Future<_Feed> _show(
           color: const Color(0xFFD02020),
           child: Align(
             alignment: const Alignment(0, 0.6),
-            child: GlassZoomSource(
-              source: source,
-              backgroundColor: background,
-              pullToOpen: AxisDirection.up,
-              openRoute: () => GlassPageRoute<void>(
+            child: ValueListenableBuilder(
+              valueListenable: turn,
+              builder: (context, turn, _) => GlassZoomSource(
+                key: ValueKey(turn),
                 source: source,
-                builder: (_) => const ColoredBox(key: _page, color: _white),
-              ),
-              child: SizedBox.fromSize(
-                size: _card,
-                child: const ColoredBox(color: _white),
+                backgroundColor: background,
+                pullToOpen: AxisDirection.up,
+                openRoute: () => GlassPageRoute<void>(
+                  source: source,
+                  builder: (_) => const ColoredBox(key: _page, color: _white),
+                ),
+                child: SizedBox.fromSize(
+                  size: _card,
+                  child: const ColoredBox(color: _white),
+                ),
               ),
             ),
           ),
@@ -59,7 +70,11 @@ Future<_Feed> _show(
       ),
     ),
   );
-  return (navigator: navigator, source: find.byType(GlassZoomSource));
+  return (
+    navigator: navigator,
+    source: find.byType(GlassZoomSource),
+    renew: () => turn.value++,
+  );
 }
 
 // The least green down the middle of the zoom's container, or null while the
@@ -196,6 +211,35 @@ void main() {
     await gesture.up(timeStamp: now());
     expect(await _watch(tester, whole: true), greaterThan(250));
     expect(find.byKey(_page), findsNothing);
+  });
+
+  for (final frames in [1, 6, 12, 20]) {
+    testWidgets('nor does one whose card is built anew $frames frames into the '
+        'way back', (tester) async {
+      final feed = await _show(tester, background: null);
+      await tester.tap(feed.source);
+      await tester.settleMotion();
+      feed.navigator.currentState!.pop();
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(_step);
+      }
+      feed.renew();
+      expect(await _watch(tester), greaterThan(250));
+    });
+  }
+
+  testWidgets('nor does one whose card is built anew again and again on the '
+      'way back', (tester) async {
+    final feed = await _show(tester, background: null);
+    await tester.tap(feed.source);
+    await tester.settleMotion();
+    feed.navigator.currentState!.pop();
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(_step);
+      if (i % 4 == 0) feed.renew();
+      expect(await _leastGreen(tester) ?? 255, greaterThan(250));
+    }
+    expect(await _watch(tester), greaterThan(250));
   });
 
   testWidgets('nor does one a finger pulled open, as it opens and as it is '

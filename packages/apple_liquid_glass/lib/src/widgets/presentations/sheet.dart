@@ -709,9 +709,6 @@ PresentationRoute<T> _sheetRoute<T>(
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
-  final barrierLabel = isDismissible
-      ? GlassLocalizations.of(context).sheetDismissLabel
-      : null;
   final given = GlassTheme.givenStyle(context, spec.styleOf(context))?.motion;
   return PresentationRoute(
     settings: routeSettings,
@@ -768,7 +765,9 @@ PresentationRoute<T> _sheetRoute<T>(
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
-      barrierLabel: barrierLabel,
+      barrierLabelOf: isDismissible
+          ? (context) => GlassLocalizations.of(context).sheetDismissLabel
+          : null,
     ),
   );
 }
