@@ -9311,6 +9311,10 @@ abstract base class MotionConverter<T>
   static const MotionConverter<double> single
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
+class MotionCopy extends InheritedWidget
+  const MotionCopy({required Widget child, Key? key})
+  static bool of(BuildContext context)
+  overrides: updateShouldNotify
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
   const MotionDragLook()
@@ -10624,6 +10628,7 @@ class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
+class MotionCopy (see package:apple_liquid_glass/motion.dart)
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragLook (see package:apple_liquid_glass/motion.dart)
 enum MotionDragNews (see package:apple_liquid_glass/motion.dart)

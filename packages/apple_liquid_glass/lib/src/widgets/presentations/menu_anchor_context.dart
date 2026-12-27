@@ -25,6 +25,11 @@ part of 'menu_anchor.dart';
 /// the app's own above it, such as a row of reactions: the menu then always
 /// stands below, and the whole column moves up to fit.
 ///
+/// A page that an item opens from a [GlassZoomSource] in [child] grows out of
+/// the lifted copy, and with a [previewBuilder] out of [child] in its place as
+/// the preview closes, unless the preview holds a [GlassZoomSource] of the same
+/// source too (NEAR: not measured on iOS).
+///
 /// Around or inside a thing that can be picked up (`MotionDragSource`, an item
 /// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
 /// too: from 0.42 s on, a finger that goes 10 points on takes the thing along,
@@ -892,7 +897,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   // The app's own preview, fading in over a copy of the child as both fill
-  // the shape that grows from the one's size to the other's.
+  // the shape that grows from the one's size to the other's. What the child
+  // holds that a page zooms out of stays where the child is: the copy covers
+  // the preview's shape, past its sides where the two are of other proportions,
+  // and shows only as they fade.
   Widget _builtPreview(
     MotionSelection<MenuMotion> frames,
     WidgetBuilder builder,
@@ -917,7 +925,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         children: [
           filling(
             () => 1 - shown(),
-            SizedBox.fromSize(size: _heldSize, child: widget.child),
+            MotionCopy(
+              child: SizedBox.fromSize(size: _heldSize, child: widget.child),
+            ),
           ),
           filling(
             shown,
