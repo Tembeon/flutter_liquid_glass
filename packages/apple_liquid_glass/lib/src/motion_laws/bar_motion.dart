@@ -869,6 +869,9 @@ final class BarItemMotion({
       if (item == null) continue;
       final still = item.rest?.still ?? false;
       final dipped = item.dip != null || still;
+      // One that has yet to fade out where it was shows nothing of what it
+      // brings, which comes in with this change then.
+      if (item.dip != null && _turned.containsKey(id)) turn(t, id);
       item.dip = null;
       // One that goes in a place of its own takes it along when it turns back.
       if (_frameOf(id) case final now?
