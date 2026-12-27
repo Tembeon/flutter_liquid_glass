@@ -90,6 +90,8 @@ final class GlassForm implements PlanScenery {
   /// and each site's floor.
   void askSites(ViewPixels view) {
     _noteSitesGone();
+    // No frame may follow, and these hold the glass that left.
+    _lastSites.clear();
     for (final node in _siteNodes) {
       node.frameSite.prepare(view, walk: node);
       noteAsk(node.facts, node.site.ask(view, walk: node));
