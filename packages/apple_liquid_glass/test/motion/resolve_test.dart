@@ -353,6 +353,43 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isTrue);
   });
 
+  testWidgets('every host hears that the rounds are over once, before paint, '
+      'where a deeper host and a later round moved it, and not in a frame '
+      'nothing resolves in', (tester) async {
+    final places = <double>[];
+    Widget screen({required double shift, required int rebuilt}) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 100,
+                child: _PaintMover(shift, child: _Settled(places)),
+              ),
+              _Probe('beside', key: ValueKey(rebuilt)),
+            ],
+          ),
+        );
+    await tester.pumpWidget(screen(shift: 30, rebuilt: 0));
+    expect(places, [30]);
+    await tester.pumpWidget(screen(shift: 60, rebuilt: 0));
+    expect(places, [30, 60]);
+    await tester.pumpWidget(screen(shift: 60, rebuilt: 1));
+    expect(places, [30, 60, 60]);
+    await tester.pump();
+    expect(places, [30, 60, 60]);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    places.clear();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: _Mover(child: _Settled(places)),
+      ),
+    );
+    expect(places, [60]);
+  });
+
   testWidgets('the resolve phase leaves the view with its last host', (
     tester,
   ) async {
@@ -624,6 +661,26 @@ class _RenderPaintMover(var double target)
   @override
   void paint(PaintingContext context, Offset offset) =>
       context.paintChild(child!, offset + Offset(_shift, 0));
+}
+
+class const _Settled(final List<double> places) extends LeafRenderObjectWidget {
+  @override
+  _RenderSettled createRenderObject(BuildContext context) =>
+      _RenderSettled(places);
+}
+
+// Notes where it stands on the screen as the resolve phase ends.
+class _RenderSettled(final List<double> places)
+    extends RenderBox
+    with MotionResolveHost {
+  @override
+  void performLayout() => size = constraints.biggest;
+
+  @override
+  void resolve() {}
+
+  @override
+  void didResolve() => places.add(localToGlobal(Offset.zero).dx);
 }
 
 class const _ScreenPlaced({final bool polls = false})

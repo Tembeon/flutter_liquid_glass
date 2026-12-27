@@ -63,7 +63,7 @@ void onPointerUp(PointerUpEvent event) => clock.input(
 
 `MotionClock.frameRate` is the refresh rate the display reports, or
 `MotionClock.assumedFrameRate`, 120, where it reports none. `MotionClock.framePeriod` is the time
-between frames as the clock sees them come. It is null until they come steadily.
+between frames as the clock sees them come, and that of `frameRate` until three have come steadily.
 
 To do something later, ask the clock and keep what it returns; calling that cancels:
 
@@ -173,6 +173,10 @@ For a render object of your own that moves what it lays out, mix in `MotionResol
 paint. There you may read where anything is, set targets and mark yourself for paint, or for layout
 once more. Answer `resolvesEveryFrame` with true while you follow something that moves without
 laying you out, such as a box under a scroll view.
+
+What resolves after you can still move you: a deeper render object, or a second round of layout. If you
+keep where something stands for your next frame, read it in `didResolve`. It runs when the frame's last
+round is over, also on a page that another one covers and that paints nothing.
 
 Some parents take what they hold along by themselves: a child of a `MotionLayout`, an island of a
 `GlassContainer`. A render object that makes up for its own way under one of those would go it twice.

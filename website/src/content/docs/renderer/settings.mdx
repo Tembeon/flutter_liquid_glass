@@ -155,8 +155,21 @@ follows the size and the slider and adds the milky fill of regular glass. A numb
 To compare: where regular glass is drawn with one Gaussian blur, as fake glass is, a shape 94 points
 across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 1.
 
-`LiquidGlassCustomSettings.copyWith` changes some of the values and keeps the rest. It cannot set
-`blur` back to null.
+### Read and copy it
+
+`LiquidGlassSettings.custom` hands you a `LiquidGlassSettings`, which has no fields to read. Its own
+type is `LiquidGlassCustomSettings`: written so, the same glass has its fields and a `copyWith`:
+
+```dart
+const panel = LiquidGlassCustomSettings(
+  colorModel: LiquidGlassColorModel.ios27Regular(),
+  refractionHeight: 12,
+);
+
+final sharp = panel.copyWith(blur: 0);
+```
+
+`LiquidGlassCustomSettings.copyWith` keeps what you leave out. It cannot set `blur` back to null.
 
 ## Reference
 

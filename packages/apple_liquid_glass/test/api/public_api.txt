@@ -1587,6 +1587,8 @@ class GlassContextMenu extends StatefulWidget
     required List<GlassMenuEntry> menuChildren,
     required Widget child,
     Widget Function(BuildContext)? previewBuilder,
+    Widget Function(BuildContext)? accessoryBuilder,
+    GlassMenuAccessoryAlignment accessoryAlignment = ...,
     GlassMenuController? controller,
     void Function()? onOpen,
     void Function()? onClose,
@@ -1599,6 +1601,8 @@ class GlassContextMenu extends StatefulWidget
     FocusNode? focusNode,
     Key? key,
   })
+  final GlassMenuAccessoryAlignment accessoryAlignment
+  final Widget Function(BuildContext)? accessoryBuilder
   final Widget child
   final GlassMenuController? controller
   final bool enabled
@@ -2722,6 +2726,7 @@ abstract base class GlassLocalizations
   abstract String get previousMonthLabel
   abstract String get putBackLabel
   abstract String get reorderLabel
+  String rowControlLabel(String control, String? row)
   abstract String get searchLabel
   abstract String get sectionIndexLabel
   abstract String sheetDetentValue(int position, int count)
@@ -2787,6 +2792,10 @@ class GlassMaterialScope extends StatefulWidget
   final Color? color
   final ValueListenable<double> glass
   overrides: createState, debugFillProperties
+enum GlassMenuAccessoryAlignment
+  start,
+  center,
+  end,
 class GlassMenuAnchor extends StatefulWidget
   const GlassMenuAnchor({
     required List<GlassMenuEntry> menuChildren,
@@ -7016,11 +7025,13 @@ class GlassZoomSource extends StatefulWidget
     required MotionSource source,
     required Widget child,
     BorderRadiusGeometry borderRadius = ...,
+    Color? backgroundColor,
     bool isPreview = ...,
     Route<Object?> Function()? openRoute,
     AxisDirection? pullToOpen,
     Key? key,
   })
+  final Color? backgroundColor
   final BorderRadiusGeometry borderRadius
   final Widget child
   final bool isPreview
@@ -7028,6 +7039,10 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class InsetSheetStance extends SheetStance
+  const InsetSheetStance(Rect frame)
+  final Rect frame
+  overrides: ==, hashCode, toString
 final class KeyShortcut implements ShortcutActivator
   const KeyShortcut(
     LogicalKeyboardKey key, {
@@ -7144,7 +7159,7 @@ sealed class MotionClock
   static Duration Function()? debugEngineNow
   static Duration Function()? debugPointerClockOffset
   static void debugReset()
-  abstract double? get framePeriod
+  abstract double get framePeriod
   abstract double get frameRate
   abstract double get frameTime
   void input(double time, void Function() body)
@@ -7885,6 +7900,7 @@ sealed class SheetStance
     required bool regularWidth,
     required bool regularHeight,
     required bool phone,
+    bool duo = ...,
     bool form = ...,
     double screen = ...,
     double keyboard = ...,
@@ -8529,7 +8545,12 @@ re-exported from package:liquid_glass_renderer:
 
 # package:apple_liquid_glass/motion.dart
 final class ActivateInput extends InteractionInput
-  const ActivateInput({required double time, InputSource source = ...})
+  const ActivateInput({
+    required double time,
+    required Offset position,
+    InputSource source = ...,
+  })
+  final Offset position
   overrides: source
 final class ActivationEvent extends InteractionEvent
   const ActivationEvent({required double time, required InputSource source})
@@ -8898,7 +8919,9 @@ abstract base class Interaction
   Interaction({InteractionRole role = ...})
   bool accepts(PointerDownInput down)
   InteractionUpdate advance(double time)
+  bool contendsAt(PointerMoveInput move)
   bool get contendsWithControls
+  Set<Axis> get contestedAxes
   Set<Axis> get dragAxes
   bool get dragged
   Interaction exclusively(Interaction other)
@@ -8979,6 +9002,14 @@ final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, R
   void seek(double t, double elapsed)
   T valueAt(double t)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, value
+final class LayoutCarry
+  const LayoutCarry({double at = ..., double speed = ...})
+  double along(double step, double t)
+  final double at
+  LayoutCarry past(double t)
+  final double speed
+  LayoutCarry went(double distance, double t)
+  overrides: ==, hashCode, toString
 final class LayoutChange
   const LayoutChange({
     required double time,
@@ -9096,7 +9127,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsWithControls, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, contestedAxes, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9479,6 +9510,7 @@ final class MotionRect extends MotionPart
   RectVelocity velocityAt(double t)
   overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
+  void didResolve()
   abstract void resolve()
   bool get resolvesEveryFrame
   void scheduleResolve()
@@ -9624,7 +9656,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   final bool wheelZooms
-  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
+  overrides: advance, contendsWithControls, contestedAxes, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
     required double time,
@@ -9706,7 +9738,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
-    bool contested = ...,
+    Set<Axis>? Function()? contestedAxes,
     bool Function()? waitsForGestureAround,
     DeviceGestureSettings? gestureSettings,
     TextDirection textDirection = ...,
@@ -9714,7 +9746,8 @@ final class PointerDownInput extends TouchInput
   double get arenaSlop
   final int buttons
   final double contactTime
-  final bool contested
+  bool get contested
+  Set<Axis>? get contestedAxes
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   Set<Axis> get innerScrollAxes
@@ -10185,8 +10218,10 @@ final class SourceGeometry
     required Rect rect,
     BorderRadius borderRadius = ...,
     RectVelocity velocity = ...,
+    Size? laidOutSize,
   })
   final BorderRadius borderRadius
+  Size get laidOutSize
   final Rect rect
   SourceGeometry shift(Offset offset)
   final RectVelocity velocity
@@ -10235,11 +10270,11 @@ base class TapInteraction extends Interaction
     int count = ...,
     TravelLimit slop = ...,
     double? interval,
-    void Function(double)? onTap,
+    void Function(double, Offset)? onTap,
   })
   final int count
   final double interval
-  final void Function(double)? onTap
+  final void Function(double, Offset)? onTap
   final TravelLimit slop
   overrides: advance, handle, nextDue, takes
 final class TextStyleMotionConverter extends MotionConverter<TextStyle>
@@ -10353,6 +10388,7 @@ class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/motion.dart)
+class LayoutCarry (see package:apple_liquid_glass/motion.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutEntering (see package:apple_liquid_glass/motion.dart)
 class LayoutEntry (see package:apple_liquid_glass/motion.dart)
@@ -11256,6 +11292,7 @@ final class HoldRepeat
   bool get repeated
   void reset()
   void start(double t)
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract final class LargeTitleSnap
   LargeTitleSnap()
   static double restOf(Simulation simulation)
@@ -11797,7 +11834,7 @@ final class PageControlMotion extends Motion
   bool get platterless
   set platterless(bool value)
   void pointerCancel(double t)
-  void pointerDown(double t, double x, {bool precise = ...})
+  void pointerDown(double t, double x, {double? contact, bool precise = ...})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void resumeTimer(double t)
@@ -11836,7 +11873,7 @@ abstract base class PageMotion extends Motion with Presented
   static double transitionOrigin({
     required double call,
     required double firstFrame,
-    required double? framePeriod,
+    required double framePeriod,
   })
   overrides: needsFullFrameRate
 final class PageSlideMotion extends PageMotion with PredictiveBack
@@ -12144,6 +12181,9 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
+  static const double insetCornerRadius
+  static Rect insetFrame(Size size, EdgeInsets padding)
+  static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
@@ -12494,7 +12534,7 @@ final class SwitchMotion extends Motion
   set metrics(GlassSwitchMetrics value)
   final void Function(SwitchEvent)? onEvent
   void pointerCancel(double t)
-  void pointerDown(double t, double x)
+  void pointerDown(double t, double x, {double? contact})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void setValue(double t, {required bool value})
@@ -12707,8 +12747,10 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   })
   double get fade
   bool get isDragging
+  bool get isLookOnTop
   double get lookOpacity
   ZoomPlacement get lookPlacement
+  Size get lookSize
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)
@@ -13001,6 +13043,7 @@ final class GlassWheelSelectionDetails
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final ValueListenable<Set<WidgetState>> statesListenable
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13245,6 +13288,7 @@ class RawGlassSearchField extends StatefulWidget
     Radius? cursorRadius,
     MouseCursor? mouseCursor,
     String? semanticLabel,
+    String? semanticHint,
     String? restorationId,
     WidgetStatesController? statesController,
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder,
@@ -13280,6 +13324,7 @@ class RawGlassSearchField extends StatefulWidget
   final ScrollController? scrollController
   final EdgeInsets scrollPadding
   final TextSelectionControls? selectionControls
+  final String? semanticHint
   final String? semanticLabel
   final bool? showCursor
   final SmartDashesType? smartDashesType
@@ -14108,6 +14153,7 @@ class GlassListSelection (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassListSelectionController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassMenuAccessoryAlignment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuAnchorChildBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuCheckmark (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14329,6 +14375,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)

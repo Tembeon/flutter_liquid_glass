@@ -480,7 +480,10 @@ void main() {
   });
 
   group('the fusion computed ahead', () {
-    setUp(() => MenuFusion.debugPrefetch = true);
+    setUp(() {
+      MenuFusion.debugPrefetch = true;
+      MenuFusion.debugReset();
+    });
     tearDown(() {
       MenuFusion.debugPrefetch = null;
       MenuFusion.debugReset();
@@ -503,9 +506,17 @@ void main() {
       const Radius.circular(24),
     );
 
+    // A renderer that only fills the body draws the first two frames of all.
+    void fillTwoFrames() {
+      final flat = MenuFusion();
+      flat
+        ..outline(menu, button, 6)
+        ..outline(menu, button, 7);
+      expect(flat.shades, isFalse);
+    }
+
     test('is the fusion of its inputs, bit for bit', () async {
       final fusion = MenuFusion();
-      fusion.shades = true;
       fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final ahead = FusionWorker.take(
@@ -579,7 +590,6 @@ void main() {
         const Radius.circular(22),
       );
       final fusion = MenuFusion();
-      fusion.shades = true;
       fusion.prefetch(sheet, drop, 9, at: 0);
       await ready();
       final ahead = FusionWorker.take(
@@ -631,6 +641,7 @@ void main() {
 
     test('fuses the edge alone for a flat body, and serves only a flat '
         'frame with it', () async {
+      fillTwoFrames();
       MenuFusion().prefetch(menu, button, 6.5, at: 0);
       await ready();
       Float64List inputs({required bool withField}) => MenuFusion.encode(
@@ -655,18 +666,44 @@ void main() {
 
     test('a field fusion serves a flat frame too', () async {
       final shading = MenuFusion();
-      shading.shades = true;
       shading.prefetch(menu, button, 6.5, at: 0);
       await ready();
+      fillTwoFrames();
+      final here = MenuFusion.debugFusedHere;
       final fusion = MenuFusion();
       final outline = fusion.outline(menu, button, 6.5)!;
       expect(FusionWorker.debugHasReady, isFalse);
       expect(outline.field, isNotNull);
-      expect(fusion.shades, isFalse, reason: 'the field came with the edge');
+      expect(
+        MenuFusion.debugFusedHere,
+        here,
+        reason: 'the field came with the edge',
+      );
       expect(fusion.outline(menu, button, 6.5), same(outline));
     });
 
+    test('the first outline of all carries its field, which costs a renderer '
+        'that only fills the body that one frame', () {
+      final fusion = MenuFusion();
+      final here = MenuFusion.debugFusedHere;
+      expect(fusion.shades, isTrue);
+      final read = fusion.outline(menu, button, 6)!;
+      expect(read.field, isNotNull);
+      expect(MenuFusion.debugFusedHere, here + 1);
+      fusion.outline(menu, button, 6.5);
+      expect(fusion.shades, isTrue);
+
+      MenuFusion.debugReset();
+      final flat = MenuFusion();
+      flat.outline(menu, button, 6);
+      expect(MenuFusion().shades, isTrue);
+      flat.outline(menu, button, 6.5);
+      expect(flat.shades, isFalse);
+      expect(MenuFusion().shades, isFalse);
+    });
+
     test('reading the field of an edge makes the fusion shade', () {
+      fillTwoFrames();
       final fusion = MenuFusion();
       final outline = fusion.outline(menu, button, 6.5)!;
       expect(fusion.shades, isFalse);
@@ -703,6 +740,7 @@ void main() {
     });
 
     test('a motion that comes to rest leaves no fusion behind', () async {
+      final clock = ManualMotionClock(frameRate: 60);
       final motion = MenuMotion(
         source: MenuSource(
           Rect.fromCenter(
@@ -714,14 +752,17 @@ void main() {
         itemCount: 10,
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
+        clock: clock,
       );
       motion.open(0, sourceScale: 1);
       for (var frame = 1; frame < 20; frame++) {
+        clock.advanceTo(frame / 60);
         motion.advance(frame / 60);
         expect(motion.silhouette, isNotNull);
       }
       motion.close(20 / 60);
       for (var frame = 21; motion.isPresented && frame < 600; frame++) {
+        clock.advanceTo(frame / 60);
         motion.advance(frame / 60);
         if (motion.isPresented) motion.silhouette;
       }
@@ -732,7 +773,6 @@ void main() {
 
     test('serves a frame within the tolerance and no other', () async {
       final fusion = MenuFusion();
-      fusion.shades = true;
       fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final far = menu.shift(const Offset(0, 0.05));

@@ -355,7 +355,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     }
     return InputZoneFrame(
       MatrixUtils.transformRect(
-        row.getTransformTo(host),
+        transformBetween(row, host),
         Offset.zero & row.size,
       ),
       borderRadius: BorderRadius.circular(row.size.height / 2),

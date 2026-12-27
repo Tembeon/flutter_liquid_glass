@@ -566,13 +566,15 @@ final class const GlassSplitViewState({
 /// edge swipe pop it, and the [controller] hears it; showing the secondary
 /// column from code pushes it again. Collapsed, the columns share one bar, the
 /// sidebar has no tint and there is no sidebar button. Each column keeps its
-/// state across a collapse and an expansion. A `Navigator` the secondary column
-/// holds gets a back button to the primary column on its first page. Side by
-/// side, a back button the view's own page would get, as a tab scaffold pushed
-/// as a page gives, goes to the column at the leading side. Side by side, each
-/// column reads the size class of its own width: regular from
-/// [GlassEnvironment.regularWidthFrom], so a view nested in a column collapses
-/// alike on every platform.
+/// state across a collapse and an expansion. The first page of a `Navigator`
+/// the secondary column holds has a back button to the primary column, which
+/// stands beside the page's own leading items: a page written for two columns
+/// has no way of its own back to the other. Side by side, a back button the
+/// view's own page would get, as a tab scaffold pushed as a page gives, goes to
+/// the column at the leading side, or to the secondary one where that has no
+/// navigation bar. Each column then reads the size class of its own width:
+/// regular from [GlassEnvironment.regularWidthFrom], so a view nested in a
+/// column collapses alike on every platform.
 ///
 /// Given [secondaryPages], the secondary column is a stack of the app's own
 /// pages, as a list's details are: side by side they stack in the secondary
@@ -901,6 +903,23 @@ class const _SplitColumn({
       column != oldWidget.column || beside != oldWidget.beside;
 }
 
+/// Gives the first page of a navigator in [child], the secondary column of a
+/// collapsed view, the way back of the page the column is.
+class const _BackToPrimary({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final around = GlassBarSupplement.maybeOf(context);
+    return GlassBarSupplement(
+      beforeBack: around?.beforeBack,
+      back: GlassBarGift(GlassWayBack.of(GlassPageBarLink.maybeOf(context)!)),
+      backStays: true,
+      places: around?.places ?? const [],
+      child: child,
+    );
+  }
+}
+
 class _GlassSplitViewState() extends State<GlassSplitView> {
   GlassSplitViewController? _own;
   late final SplitViewMotion _motion;
@@ -928,6 +947,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // it up.
   final _secondaryPlace = ValueNotifier<int>(0);
   bool _secondaryLeft = false;
+  late final _row = GlassBarRow(
+    schedule: (callback) => _motion.clock.schedulePublish(callback),
+    onTurned: () {
+      if (mounted) setState(() {});
+    },
+  );
   final _stack = GlobalKey<NavigatorState>(debugLabel: 'GlassSplitView');
   final _primaryStack = GlobalKey<NavigatorState>(
     debugLabel: 'GlassSplitView primary',
@@ -1264,7 +1289,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     return mode;
   }
 
-  Widget _collapsedStack(GlassLocalizations strings) {
+  Widget _collapsedStack() {
     final controller = _controller;
     final secondaryOnTop = controller._secondaryOnTop;
     if (secondaryOnTop && _secondaryLeft) _secondaryPlace.value++;
@@ -1289,13 +1314,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
         if (secondaryOnTop)
           GlassPage<void>(
             key: const GlassTurningPageKey(GlassSplitViewColumn.secondary),
-            child: GlassBarSupplement(
-              leading: GlassBarButton(
-                icon: const GlassBackChevron(),
-                semanticLabel: strings.backButtonLabel,
-                onPressed: () =>
-                    controller.hide(GlassSplitViewColumn.secondary),
-              ),
+            child: _BackToPrimary(
               child: _SplitColumn(
                 column: GlassSplitViewColumn.secondary,
                 beside: false,
@@ -1416,7 +1435,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     ModalRoute.canPopOf(context);
     final page = GlassPageBarLink.maybeOf(context);
     final pops = page != null && page.hasPageBelow;
-    final back = pops ? page.goBack : around?.back;
+    final back = pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back;
+    final backStays = !pops && (around?.backStays ?? false);
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
@@ -1454,12 +1474,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final rest = width - inset;
           if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
             final stack = GlassBarSupplement(
-              leading: pops ? null : around?.leading,
               trailing: pops ? null : around?.trailing,
               beforeBack: around?.beforeBack,
               back: back,
+              backStays: backStays,
+              places: around?.places ?? const [],
               child: pages == null
-                  ? _collapsedStack(strings)
+                  ? _collapsedStack()
                   : _wrapPages(outer, _pagedStack(pages), beside: false),
             );
             return InputCommands(
@@ -1484,6 +1505,18 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final button = widget.showsSidebarButton
               ? _sidebarButton(strings, look)
               : null;
+          final leads = GlassBarPlace(
+            _row,
+            at: 0,
+            alone: false,
+            turn: _row.turn,
+          );
+          final trails = GlassBarPlace(
+            _row,
+            at: 1,
+            alone: !_shows,
+            turn: _row.turn,
+          );
           final ltr = direction == TextDirection.ltr;
           final band = _bandIn(media, width, inset, ltr: ltr);
           _bandWidth = band == null
@@ -1549,8 +1582,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                             )
                           : null,
                       child: GlassBarSupplement(
-                        trailing: _shows ? button : null,
-                        back: _shows ? back : null,
+                        trailing: _shows && button != null
+                            ? GlassBarGift(button)
+                            : null,
+                        beforeBack: around?.beforeBack?.at(leads),
+                        back: _shows ? back?.at(leads) : null,
+                        backStays: backStays,
+                        places: [...?around?.places, leads],
                         child: GlassOwnBars(
                           child: _SplitColumn(
                             column: GlassSplitViewColumn.primary,
@@ -1618,8 +1656,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               child: _sizeClassOf(
                 _shows ? rest - columnWidth : rest,
                 GlassBarSupplement(
-                  beforeBack: _shows ? null : button,
-                  back: _shows ? null : back,
+                  trailing: pops ? null : around?.trailing?.at(trails),
+                  beforeBack: _shows || button == null
+                      ? around?.beforeBack?.at(trails)
+                      : GlassBarGift(button),
+                  back: back?.at(trails),
+                  backStays: backStays,
+                  places: [...?around?.places, trails],
                   child: GlassOwnBars(
                     child: _SplitColumn(
                       column: GlassSplitViewColumn.secondary,
