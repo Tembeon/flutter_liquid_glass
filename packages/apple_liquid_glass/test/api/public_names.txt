@@ -806,6 +806,7 @@ ScrollHandoff
 ScrollHandoffController
 ScrollIndicatorMotion
 ScrollStep
+ScrollThrough
 ScrollToTopCurve
 ScrubChangeEvent
 SearchMotion
