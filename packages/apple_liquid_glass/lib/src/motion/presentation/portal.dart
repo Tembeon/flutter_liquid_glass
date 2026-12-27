@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
@@ -316,12 +318,15 @@ class _PresentationPortalState()
     // focus until the build that ends its leave; a scope node asked before
     // that drops the request, and the clock's publish phase may come first.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!identical(_session.motion, motion) || _session.isDismissing) return;
-      // A page presented over the portal's in this frame asked for the focus
-      // before: it gets it back.
-      FocusManager.instance.applyFocusChangesIfNeeded();
-      if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
-      _scope.requestFocus();
+      // Once the frame is over: a page presented over the portal's in it, or a
+      // field there, asked for the focus before, and gets it back.
+      scheduleMicrotask(() {
+        if (!mounted || !identical(_session.motion, motion)) return;
+        if (_session.isDismissing) return;
+        FocusManager.instance.applyFocusChangesIfNeeded();
+        if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
+        _scope.requestFocus();
+      });
     });
   }
 
@@ -387,26 +392,33 @@ class _PresentationPortalState()
   // it covers, and a covered page must not get the keys.
   void _restoreFocus() {
     if (!_scope.hasFocus) return;
-    if (_restores) return _restore!.requestFocus();
-    _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
-    if (_route?.navigator case final navigator?) focusTop(navigator);
+    final restore = _restore;
+    // Once what runs now is over: what asks for the focus before or after this
+    // in it keeps it, such as a page that came over in this frame or a field
+    // that a row of a menu gives it to.
+    scheduleMicrotask(() {
+      if (!mounted || _session.motion != null && !_session.isDismissing) return;
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (!_scope.hasFocus) return;
+      if (_takes(restore)) return restore!.requestFocus();
+      _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+      if (_route?.navigator case final navigator?) focusTop(navigator);
+    });
   }
 
   // Once the portal, and its scope with it, is gone.
   void _returnFocus() {
-    if (_restores) return _restore!.requestFocus();
+    if (_takes(_restore)) return _restore!.requestFocus();
     if (_route?.navigator case final navigator? when navigator.mounted) {
       focusTop(navigator);
     }
   }
 
-  bool get _restores {
-    final restore = _restore;
-    return restore != null &&
-        (restore.context?.mounted ?? false) &&
-        _isInFocusTree(restore) &&
-        restore.canRequestFocus;
-  }
+  static bool _takes(FocusNode? restore) =>
+      restore != null &&
+      (restore.context?.mounted ?? false) &&
+      _isInFocusTree(restore) &&
+      restore.canRequestFocus;
 
   // A node of what a portal that went leaves to fade out is mounted and stands
   // under a scope that is gone from the tree: this portal's, or that of one
