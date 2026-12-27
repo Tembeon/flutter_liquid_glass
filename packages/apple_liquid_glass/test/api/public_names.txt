@@ -897,6 +897,7 @@ debugDrawnClocks
 debugIsGlassBarItem
 debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
+debugSetGlassOcclusions
 debugWarnWastedFrames
 followsMotion
 glassActionSheetRoute

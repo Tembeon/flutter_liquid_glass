@@ -203,27 +203,94 @@ final class const GlassBarPlace(
   int get hashCode => Object.hash(row, at, alone, stacked, turn);
 }
 
+/// Why a container's search was asked for ([GlassSearchAsks]).
+@internal
+enum GlassSearchAsk() {
+  /// It opened.
+  open,
+
+  /// It was asked for with its page in sight, as a tap on the search tab does
+  /// there.
+  again,
+}
+
+/// How a container tells the field it gives its pages ([GlassSearchSupplement])
+/// that its search was asked for, which is when the field may take the focus.
+@internal
+final class GlassSearchAsks() extends ChangeNotifier {
+  GlassSearchAsk? _fresh;
+
+  /// What was asked for in this frame, for a field that comes in it, or null.
+  GlassSearchAsk? get fresh => _fresh;
+
+  /// Tells the field that the search was asked for: [ask], or null as the
+  /// search closes.
+  void tell(GlassSearchAsk? ask) {
+    _fresh = ask;
+    if (ask != null) {
+      // After the frame: a field that comes in a later one was not there to be
+      // asked.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fresh = null);
+    }
+    notifyListeners();
+  }
+}
+
 /// A search field a container gives the pages of [child]: a tab scaffold's
-/// search page beside its tab sidebar, where UIKit's search tab leaves the
-/// field to the page's navigation bar (search tab bar passport, iPad).
-/// A page's [GlassNavigationBar] with no field of its own stacks it. The
-/// container keeps the supplement in place with a null [field] where its
-/// own bar holds the field, so its pages keep their state.
+/// search page beside its tab sidebar or iPhone Duo's column of bars, where
+/// UIKit's search tab leaves the field to the page's navigation bar (search tab
+/// bar passport, iPad; fold passport, "Search tab"). A page's
+/// [GlassNavigationBar] with no field of its own stacks it, and beside the
+/// column has it in its row. The container keeps the supplement in place with a
+/// null [field] where its own bar holds the field, so its pages keep their
+/// state.
 @internal
 class const GlassSearchSupplement({
   /// The field, usually a [GlassSearchField], or null for none.
   required final Widget? field,
   required super.child,
+
+  /// Tells the field that the container's search was asked for, or null.
+  final GlassSearchAsks? asks,
   super.key,
 }) extends InheritedWidget {
   /// Gives [field] to the pages of [child].
   this;
 
-  /// The field around [context], or null for none.
-  static Widget? fieldOf(BuildContext context) =>
-      ofSamePresentation<GlassSearchSupplement>(context)?.field;
+  /// The supplement around [context], or null for none.
+  static GlassSearchSupplement? maybeOf(BuildContext context) =>
+      ofSamePresentation<GlassSearchSupplement>(context);
+
+  /// Whether the page of [context] is on a navigator of its own under the
+  /// supplement around it, so that a page below it is the container's too.
+  static bool holdsNavigatorOf(BuildContext context) {
+    final supplement = context
+        .getElementForInheritedWidgetOfExactType<GlassSearchSupplement>();
+    return supplement != null &&
+        !identical(Navigator.maybeOf(context), Navigator.maybeOf(supplement));
+  }
+
+  /// Whether [bar], which stands at [places] around [context], may have the
+  /// field in its row: of bars one over the other on a page of the container
+  /// the first has it.
+  static bool reaches(
+    Object bar,
+    BuildContext context,
+    List<GlassBarPlace> places,
+  ) {
+    final container = context
+        .getElementForInheritedWidgetOfExactType<GlassSearchSupplement>()
+        ?.getElementForInheritedWidgetOfExactType<GlassBarSupplement>()
+        ?.widget;
+    final outside = container is GlassBarSupplement
+        ? container.places.length
+        : 0;
+    return places
+        .skip(outside)
+        .every((place) => !place.stacked || place.leads(bar));
+  }
 
   @override
   bool updateShouldNotify(GlassSearchSupplement oldWidget) =>
-      field != oldWidget.field;
+      field != oldWidget.field || !identical(asks, oldWidget.asks);
 }

@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -50,8 +51,12 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
     return;
   }
   final bar = element.findAncestorWidgetOfExactType<GlassTabBar>();
-  if (bar == null) return;
-  for (final destination in bar.destinations) {
+  final column = bar == null ? _tabColumnAround(element) : null;
+  final destinations =
+      bar?.destinations ??
+      column?.findAncestorWidgetOfExactType<GlassTabScaffold>()?.tabs;
+  if (destinations == null) return;
+  for (final (i, destination) in destinations.indexed) {
     if (identical(destination.label, widget)) {
       yield destination;
       continue;
@@ -70,7 +75,47 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
         element.renderObject.debugSemantics?.label == _readingOf(destination)) {
       yield destination;
     }
+    // iPhone Duo's cover draws a tab's glyph alone.
+    if (column != null &&
+        (identical(destination.icon, widget) ||
+            identical(destination.selectedIcon, widget)) &&
+        !GlassEnvironment.of(column).isRegularWidth &&
+        _tabColumnIndexOf(element, column) == i) {
+      yield destination;
+    }
   }
+}
+
+/// Whether [widget] is the tabs of a `GlassTabScaffold` in iPhone Duo's column
+/// of bars, which are no `GlassTabBar`.
+bool isGlassTabColumn(Widget widget) =>
+    widget is RawGlassSelector && widget.layout is TabColumnSelectorLayout;
+
+Element? _tabColumnAround(Element element) {
+  Element? found;
+  element.visitAncestorElements((ancestor) {
+    if (isGlassTabColumn(ancestor.widget)) found = ancestor;
+    return found == null;
+  });
+  return found;
+}
+
+// Which tab of [column] stands where [element] does: tabs may share one glyph.
+int _tabColumnIndexOf(Element element, Element column) {
+  final selector = column.widget as RawGlassSelector;
+  final box = column.renderObject! as RenderBox;
+  final glyph = element.renderObject! as RenderBox;
+  final at = box.globalToLocal(
+    glyph.localToGlobal(glyph.size.center(Offset.zero)),
+  );
+  return selector.layout
+      .geometry(
+        box.size.width,
+        (_) => box.size,
+        List.filled(selector.itemCount, 0),
+      )
+      .slots
+      .indexWhere((slot) => slot.contains(at));
 }
 
 /// The tabs [GlassFinders.glassTab] finds now, each as it takes it, by its id
@@ -161,8 +206,9 @@ extension GlassFinders on CommonFinders {
       );
 
   /// Finds the tab of [tab] where it shows: the title a tab bar draws for
-  /// it, the circle of a prominent tab, or its row in a tab sidebar, a
-  /// `GlassTabSidebarRow`.
+  /// it, the circle of a prominent tab, its row in a tab sidebar, a
+  /// `GlassTabSidebarRow`, or its glyph on the cover display of an iPhone Duo,
+  /// whose column of bars shows no titles there.
   ///
   /// [tab] is a `GlassTabDestination.id` (`GlassTab.id`), or what the tab
   /// reads: its `semanticLabel`, or the text of its label. Unlike

@@ -281,6 +281,7 @@ testWidgets('the garden fits its smallest window', (tester) async {
 - `padding`: `EdgeInsets`. The window's safe area, in points, which `apply` sets as both the view's padding and its view padding.
 - `devicePixelRatio`: `double`. The device pixels of a point.
 - `displayFeatures`: `List<DisplayFeature>`. The view's display features, in points, such as a fold.
+- `occlusions`: `List<Rect>`. What covers the window, in points, such as an iPhone Duo's camera and the time over its bar column (`GlassEnvironment.occlusions`).
 - `display`: `Size`. The size of the display the window lies on, in points.
 
 ## The keyboard

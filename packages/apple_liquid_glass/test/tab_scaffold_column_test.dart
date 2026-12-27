@@ -568,7 +568,6 @@ void main() {
     const classic = (
       window: GlassTestWindows.duoCoverClassic,
       column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      cluster: Rect.fromLTWH(266, 0, 200, 82),
       left: 0.0,
       tops: <double>[],
     );

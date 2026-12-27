@@ -37,7 +37,9 @@
   `GlassContainerProbe` of `GlassContainerBody` values of each `GlassContainerBodyKind`.
 - `GlassTestScope`: a `GlassScope` on the flat renderer for goldens; `GlassTestApp`, the shell a
   test pumps a screen in.
-- `GlassTestWindow` and `GlassTestWindows`: the windows of an iPhone, an iPhone Duo and an iPad.
+- `GlassTestWindow` and `GlassTestWindows`: the windows of an iPhone, an iPhone Duo and an iPad,
+  with the time and the camera that cover a Duo's; `GlassTestApp.barColumnBehavior` puts the bars in
+  its column, where `selectGlassTab` and `openGlassSearch` find the tabs too.
 - `GlassTestKeyboard` and `GlassKeyboardTester`: `raiseGlassKeyboard`, `dragGlassKeyboard`,
   `lowerGlassKeyboard`, `setGlassKeyboardInset`.
 - `GlassAccessibilitySetting` and `GlassAccessibilitySettings`: Dynamic Type sizes and traits.

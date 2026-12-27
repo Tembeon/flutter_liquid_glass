@@ -42,6 +42,11 @@ class const GlassTestApp({
   /// ([GlassScope.traits]).
   final GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
 
+  /// Whether the bars stand in iPhone Duo's column, in a [GlassTestWindow] that
+  /// has one, as the app asks for it ([GlassScope.barColumnBehavior]).
+  final GlassBarColumnBehavior barColumnBehavior =
+      GlassBarColumnBehavior.disabled,
+
   /// What reads the software keyboard in place of the platform, such as a
   /// `GlassTestKeyboard` the test moves, or null for the default
   /// ([GlassScope.keyboardReader]).
@@ -73,6 +78,7 @@ class const GlassTestApp({
     builder: (context, page) => GlassTestScope(
       theme: theme,
       traits: traits,
+      barColumnBehavior: barColumnBehavior,
       keyboardReader: keyboardReader,
       child: Directionality(
         textDirection: textDirection,
