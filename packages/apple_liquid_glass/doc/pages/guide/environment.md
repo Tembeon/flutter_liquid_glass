@@ -225,9 +225,10 @@ from the top, under the clock, and those of the toolbar from the bottom. A `Glas
 [tabs](widgets/tab-scaffold#in-the-column-of-an-iphone-duo) at the foot. The row at the top is left with
 the title. The width of the column is in the side padding of `MediaQuery`, where a list looks for it.
 
-Buttons the column has no room for go [into a menu](widgets/bar-items#when-the-room-runs-out) there. One
-thing is not done yet: a [split view](widgets/split-view) keeps the bars of any iPhone in the pane at its
-leading side.
+Buttons the column has no room for go [into a menu](widgets/bar-items#when-the-room-runs-out) there. Of
+a [split view](widgets/split-view#on-the-iphone-duo) side by side, the content has the column and the
+list keeps a row of its own. Two parts of an [arrangement](widgets/arrangement#give-a-child-a-bar) one
+over the other share it.
 
 `GlassEnvironment.occlusions` lists what the hardware covers inside the window, such as the Duo's
 camera and status cluster. Bars step around each. Read it before you draw into a corner of the
