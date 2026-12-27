@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/in_place.dart';
+import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
@@ -1302,7 +1303,7 @@ class _GlassContainerState()
       _route = route;
       route?.animation?.addStatusListener(_routeMoved);
     }
-    _onStage = slot == null || Visibility.of(context) && followsMotion(context);
+    _onStage = slot == null || isShownAt(context);
     _stir();
   }
 

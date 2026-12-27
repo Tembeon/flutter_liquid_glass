@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -106,13 +107,13 @@ class _ClearOfToastsState() extends State<ClearOfToasts> {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     if (!(widget.shown?.value ?? true)) return null;
-    if (!followsMotion(context) || !Visibility.of(context)) return null;
+    if (!isShownAt(context)) return null;
     final height = math.min(widget.extent ?? box.size.height, box.size.height);
     if (height <= 0) return null;
-    final toToaster = Matrix4.tryInvert(toaster.getTransformTo(null));
-    if (toToaster == null) return null;
+    final toToaster = transformBetween(box, toaster);
+    if (toToaster.isZero()) return null;
     return MatrixUtils.transformRect(
-      toToaster..multiply(box.getTransformTo(null)),
+      toToaster,
       Rect.fromLTWH(
         0,
         widget.edge == AxisDirection.up ? 0 : box.size.height - height,
