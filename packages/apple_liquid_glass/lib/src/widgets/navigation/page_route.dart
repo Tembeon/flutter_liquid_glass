@@ -21,7 +21,6 @@ import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
     show ZoomPageMotionInternal, ZoomPageTuning, ZoomTarget;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
-import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
@@ -112,16 +111,14 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// past 200 points measured from where it began. Two fingers that pinch in
 /// shrink the page about the point between them, rubber banded under a quarter
 /// of its size and over its full size, and pop it when released under half its
-/// size or 200 points lower. Over a scroll view the scroll view takes a swipe
-/// along its axis; a swipe down that begins with a vertical one at its top
-/// shrinks the page instead, from where the scroll view took the touch (18
-/// points in, where UIKit's swipe counts from 10), as UIKit refuses the zoom's
-/// swipe only while its tracked scroll view can scroll toward its top. That
-/// scroll view is the page's primary one: one with a controller of its own
-/// keeps its swipes, as does one on a desktop platform, where a scroll view
-/// takes the primary controller only when `primary` is true. The source hides
-/// while the page shows over it; a page beside it, as a detail beside its list,
-/// leaves it alone. Without an attached source the page slides.
+/// size or 200 points lower. Over a scroll view, whichever controller it has,
+/// the scroll view takes a swipe that scrolls it; a swipe down that begins with
+/// a vertical one at its top, or one back with a horizontal one at its leading
+/// edge, shrinks the page instead, as UIKit refuses the zoom's swipe only while
+/// a scroll view it tracks can scroll toward that edge. A scroll view that
+/// moves its container ([ScrollHandoffController]) keeps its swipes. The source
+/// hides while the page shows over it; a page beside it, as a detail beside its
+/// list, leaves it alone. Without an attached source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers

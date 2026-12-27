@@ -68,6 +68,11 @@ Windows and Linux, with fake glass on the web.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffController` hands the finger back.
+- A page that zoomed out of its source goes back under a swipe down from the top
+  of any scroll view in it, and under a swipe back from the start of one that
+  scrolls sideways: a list with a `controller` of its own, a `GlassTextView` and
+  a `PageView` kept that swipe before. Answer `zoomDismissShouldBegin` with
+  false where such a swipe has a use of its own.
 - `TapInteraction.onTap` hears where the tap was beside its time, as
   `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
   `ActivateInput` has a `position` too, which a test that makes one has to give.
@@ -447,6 +452,8 @@ Windows and Linux, with fake glass on the web.
   An interaction of an app's own hears every finger with `InputKind.pinch`.
   A map or a canvas that fills a page leaves the page's edge to the swipe back
   (`Interaction.goesBeforeDrags`, `PointerDownInput.waitsForGestureAround`).
+  A gesture around a list takes the swipes the list has no use for
+  (`PointerDownInput.innerScrollDirections`, `Interaction.goesBeforeScrolls`).
 - **A finger that reads a chart:** `PointInteraction` says where a finger that
   rests is and goes, and a second one makes it a span. A mouse points by
   resting and spans by dragging. A pinch, a drag and a scroll keep the fingers
