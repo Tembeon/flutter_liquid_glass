@@ -44,7 +44,7 @@ Widget _folder(Stage s, String folder) => CustomScrollView(
         itemCount: s.mail.letters[folder]!.length,
         itemBuilder: (_, i) => _letterRow(s.mail.letters[folder]![i]),
         drag: GlassListDrag<String>(
-          label: folder,
+          semanticLabel: folder,
           onDrop: (drop) => s.mail.drop(folder, drop),
         ),
       ),
@@ -125,7 +125,7 @@ final List<Scene> _appScenes = [
           children: [
             for (final folder in _Mail.folders)
               MotionDropTarget<String>(
-                label: folder,
+                semanticLabel: folder,
                 onDrop: (drop) => s.mail.move(drop.items, folder),
                 child: GlassListRow(
                   title: Text(folder),

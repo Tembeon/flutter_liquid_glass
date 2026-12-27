@@ -152,7 +152,8 @@ Widget _shoppingBag() => MotionReaction.keyframes(
 ```
 
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
-  `RotateSymbolEffect`, on any widget, not only an icon.
+  `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
+  `PulseSymbolEffect`, are for a [`MotionSymbol`](motion/text-and-symbols).
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
@@ -468,7 +469,7 @@ known without it.
 ### MotionReaction
 
 - `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+- `effect`: `DiscreteSymbolEffect`. The ready movement played, or null for `keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.

@@ -280,7 +280,7 @@ class _RawGlassSelectorState()
         ControlStates<RawGlassSelector>,
         ControlledValue<RawGlassSelector>,
         RowActionsClaim<RawGlassSelector>,
-        RawTooltipClaim<RawGlassSelector> {
+        RawGlassTooltipClaim<RawGlassSelector> {
   late SelectorMotion _motion = _create(widget.selectedIndex ?? 0);
   late _SelectorFrames _frames = _SelectorFrames(
     _motion,

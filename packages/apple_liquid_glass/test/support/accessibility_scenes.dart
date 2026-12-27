@@ -48,7 +48,7 @@ Widget _lists() => CustomScrollView(
     ])
       _section(
         ids,
-        drag: GlassListDrag<String>(label: name, onDrop: (_) {}),
+        drag: GlassListDrag<String>(semanticLabel: name, onDrop: (_) {}),
       ),
   ],
 );
@@ -58,14 +58,14 @@ Widget _grid() => SingleChildScrollView(
     children: [
       MotionDragLayout<String>(
         items: _plants,
-        label: 'Tray',
+        semanticLabel: 'Tray',
         itemBuilder: (context, name) => _tile(name),
         layoutBuilder: (context, children) =>
             Wrap(spacing: 8, runSpacing: 8, children: children),
         onDrop: (_) {},
       ),
       MotionDropTarget<String>(
-        label: 'Compost',
+        semanticLabel: 'Compost',
         onDrop: (_) {},
         child: _tile('Compost'),
       ),

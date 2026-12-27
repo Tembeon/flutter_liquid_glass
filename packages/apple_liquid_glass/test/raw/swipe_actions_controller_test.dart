@@ -140,7 +140,7 @@ void main() {
       swipeHost(
         ListView(
           children: [
-            SwipeGroup(
+            RawGlassSwipeGroup(
               child: Column(
                 children: [
                   _row('first', log, controller: controller),
@@ -219,7 +219,7 @@ void main() {
         Column(
           children: [
             for (final names in groups)
-              SwipeGroup(
+              RawGlassSwipeGroup(
                 child: Column(
                   children: [
                     for (final name in names)
@@ -785,7 +785,7 @@ void main() {
     late List<String> log;
 
     Widget host({bool withTrailing = true}) => swipeHost(
-      SwipeGroup(
+      RawGlassSwipeGroup(
         child: ListView(
           controller: scroll,
           children: [

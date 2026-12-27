@@ -47,6 +47,17 @@ Windows and Linux, with fake glass on the web.
   what a renderer of your own takes (`surfaces.dart`, `liquid.dart`) and the
   values under a body of glass (`foundation.dart`). `dart fix` adds the import
   a name moved to.
+- Four names have their family's first word: `RawGlassSwipeGroup`,
+  `RawGlassTooltipScope`, `RawGlassTooltipClaim` and `FlatGlassMagnifier`.
+  `dart fix` renames them.
+- `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
+  does, and `GlassSurface.written` is gone. `dart fix` makes the change.
+- A `GlassTextView` takes the color of its text from its style's
+  `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
+  in its `textStyle` does nothing: move it.
+- `MotionReaction.effect` takes a `DiscreteSymbolEffect`: a bounce, a wiggle or
+  a turn. The effects that last, which threw as the widget was built, belong to
+  a `MotionSymbol`.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
@@ -116,7 +127,10 @@ Windows and Linux, with fake glass on the web.
   sidebar's row, `isPreview` of a `GlassZoomSource`, `previewBuilder` of a
   `MotionDragSource`, the `semanticLabel` of a `Presentation`, a `MotionText` and
   a `MotionNumericText`, `Presentation.onDismissAttempt`, which was `onVeto`, and
-  `min` and `max` of a `GlassDimensionRange`.
+  `min` and `max` of a `GlassDimensionRange`. The name a screen reader has for
+  a place to drop is a `semanticLabel` too: `GlassListDrag`, `GlassTabDrop`,
+  `SliverMotionDragList`, `MotionDragLayout` and `MotionDropTarget` called it
+  `label`.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
@@ -282,7 +296,7 @@ Windows and Linux, with fake glass on the web.
   `contentInsertionConfiguration`, `enableIMEPersonalizedLearning`,
   `hintLocales`, `maxLengthEnforcement`, `enableInteractiveSelection`,
   `showCursor` and `scrollPadding`, and a `GlassTextField` an
-  `obscuringCharacter`.
+  `obscuringCharacter` and the `clearSemanticLabel` a search field has.
 - Undo and redo bring back what a field had, whatever its `inputFormatters`
   make of it, and the edit menu goes while the page under it scrolls.
 - `GlassKeyboardBar.panel` takes the place of the keyboard, for styles or
@@ -372,7 +386,8 @@ Windows and Linux, with fake glass on the web.
   chosen, such as a case of an enum, and with null when cancelled
   (`GlassAlertCancel`). A `GlassAlertCommand` only runs its `onPressed`.
 - `showGlassConfirmation` asks a yes or no and answers with a `bool`. Its other
-  button says `GlassLocalizations.cancelButtonLabel` unless given a label.
+  button says `GlassLocalizations.cancelButtonLabel` unless given a label, and
+  its `routeSettings` name the route it pushes.
 - **Glass of your own:** `GlassSurface`, in any shape Flutter or a path draws
   (`outline`, or `LiquidPathShape` wherever a `shape` goes: a button, an
   island, a surface a touch lifts), `GlassContainer` and `GlassIsland` (glass of every
@@ -442,6 +457,8 @@ Windows and Linux, with fake glass on the web.
   `MotionContentTransition`, `MotionText`, `SliverMotionList`, `Matched`,
   `MotionDriven`, `MotionVisibility`) and `TimingCurve`. `motion.dart` is for
   gestures, overlays and motions of your own.
+- `GlassPage` takes `canPop` and `onPopInvoked`, as Flutter's pages do: the
+  owner of a page list says whether a page may go, under a finger too.
 - **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
   button that opens a page, on a tap, a key or for a screen reader, and
   `pullToOpen` lets a finger pull the page out of it, turn back and let go, as

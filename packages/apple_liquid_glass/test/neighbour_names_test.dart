@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:api_listing/api_listing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/api_listing.dart';
-
 const _umbrella = 'package:apple_liquid_glass/apple_liquid_glass.dart';
 
 const _libraries = [
