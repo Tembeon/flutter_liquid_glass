@@ -1241,11 +1241,18 @@ class _AnchorStates(
 /// here where no layer took it; a key opens it beside the preview.
 final class _SecondaryClick(final _ContextMenuState _host)
     extends SecondaryClickInteraction {
+  PointerDownInput? _press;
+
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput() when accepts(input):
-        _host._click(input);
+        _press = input;
+      case PointerAcceptedInput(:final pointer):
+        if (_press case final press? when press.pointer == pointer) {
+          _press = null;
+          _host._click(press);
+        }
       case PointerMoveInput(:final pointer, :final time, :final globalPosition):
         _host._sourceMove(pointer, time, globalPosition);
       case PointerUpInput(:final pointer, :final time, :final globalPosition):

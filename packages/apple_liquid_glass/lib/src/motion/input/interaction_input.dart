@@ -339,7 +339,8 @@ final class const PointerUpInput({
 ///
 /// Flutter: `GestureArenaMember.acceptGesture`. An input host sends it when
 /// the region is alone in the arena at the touch, when every other gesture
-/// gave the touch up, or when the region's own claim took it.
+/// gave the touch up, or when the region's own claim took it, and with the
+/// touch where no arena holds it, as an `InputCapture` hears it.
 ///
 /// See also:
 ///
