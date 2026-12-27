@@ -13,8 +13,9 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_test/liquid_glass_test.dart';
+
+import '../support/as_on_device.dart';
 
 const _frame = Duration(milliseconds: 16);
 const _update = bool.fromEnvironment('UPDATE_GLASS_BUDGETS');
@@ -47,8 +48,7 @@ Future<String> _measure(
       ? const FakeViewPadding(top: 32 * 2, bottom: 20 * 2)
       : const FakeViewPadding(top: 62 * 2.625, bottom: 34 * 2.625);
   addTearDown(tester.view.reset);
-  debugLiquidGlassReadsCopies = true;
-  addTearDown(() => debugLiquidGlassReadsCopies = false);
+  countGlassAsOnDevice();
   await tester.pumpWidget(
     const GalleryApp(home: StandHome()),
   );

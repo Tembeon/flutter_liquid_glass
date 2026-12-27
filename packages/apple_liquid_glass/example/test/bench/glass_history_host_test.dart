@@ -18,9 +18,8 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/composer.dart'
-    show debugLiquidGlassReadsCopies;
 
+import '../support/as_on_device.dart';
 import '../support/steady_glass.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -120,8 +119,7 @@ void main() {
         bottom: 34 * _dpr,
       );
       addTearDown(tester.view.reset);
-      debugLiquidGlassReadsCopies = true;
-      addTearDown(() => debugLiquidGlassReadsCopies = false);
+      countGlassAsOnDevice();
       await tester.pumpWidget(const GalleryApp(home: StandHome()));
       await _rest(tester, 40);
       await tester.tap(find.text('Controls').last);
