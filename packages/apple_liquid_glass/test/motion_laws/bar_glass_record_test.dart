@@ -473,9 +473,12 @@ Finder _bar(GlassBarKind kind) => find.byWidgetPredicate(
   (widget) => widget is GlassBarView && widget.kind == kind,
 );
 
+/// The bars an iPhone has.
+const _bars = [GlassBarKind.navigation, GlassBarKind.toolbar];
+
 /// One frame of the record: each bar's bodies and items.
 Map<String, Object> _read() => {
-  for (final kind in GlassBarKind.values) ...{
+  for (final kind in _bars) ...{
     '${kind.name} bodies': [
       for (final body in _drawnGlass(_bar(kind))) _bodyRow(body),
     ],
@@ -645,7 +648,7 @@ Map<String, double> _rms(Object was, Object now) {
   for (var f = 0; f < math.min(a.length, b.length); f++) {
     final x = a[f]! as Map<String, Object?>;
     final y = b[f]! as Map<String, Object?>;
-    for (final kind in GlassBarKind.values) {
+    for (final kind in _bars) {
       final bar = kind.name;
       _addBodies(
         sums,

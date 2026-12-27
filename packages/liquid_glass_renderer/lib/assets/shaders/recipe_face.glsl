@@ -59,9 +59,6 @@ vec3 recipeBleedOf(vec3 face, vec3 backdrop, float backdropLuminance) {
     return applyBleed(face, backdrop, backdropLuminance, bleed, onBright);
 }
 
-// The brightest a recipe lets a channel of its tint or rim highlight get.
-const float kRecipeHeadroom = 1.2;
-
 // [c] scaled so its brightest channel is at most [kRecipeHeadroom].
 vec3 withinRecipeHeadroom(vec3 c) {
     float most = max(max(c.r, c.g), c.b);
