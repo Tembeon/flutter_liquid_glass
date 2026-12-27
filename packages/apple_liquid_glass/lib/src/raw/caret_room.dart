@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/motion/widgets.dart' show KeyboardUse;
+import 'package:apple_liquid_glass/motion/widgets.dart'
+    show KeyboardUse, MotionResolveHost;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -36,7 +37,8 @@ extension on TextAlign {
 ///
 /// What the text scrolls into view, as its caret on focus, typing and the arrow
 /// keys, stands clear of the bars over that scroll view ([RevealInsets]). It
-/// tells [onLaidOut] once the text is laid out, before it paints.
+/// tells [onLaidOut] once the text is laid out, before it paints, and calls
+/// [onPlaced] in each frame in which it is [followed], once all is laid out.
 @internal
 class const CaretRoom({
   /// How the text aligns.
@@ -47,6 +49,12 @@ class const CaretRoom({
 
   /// Called at the end of every layout of the text.
   required final VoidCallback onLaidOut,
+
+  /// Whether something stands over the text that goes where it does.
+  required final ValueGetter<bool> followed,
+
+  /// Called where the text stands for this frame, before it paints.
+  required final VoidCallback onPlaced,
   required Widget super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -63,14 +71,21 @@ class const CaretRoom({
       () => RevealInsets.of(context);
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderCaretRoom(_room(context), _covered(context), onLaidOut);
+  RenderObject createRenderObject(BuildContext context) => RenderCaretRoom(
+    _room(context),
+    _covered(context),
+    onLaidOut,
+    followed,
+    onPlaced,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderCaretRoom renderObject) {
     renderObject
       ..room = _room(context)
-      ..onLaidOut = onLaidOut;
+      ..onLaidOut = onLaidOut
+      ..followed = followed
+      ..onPlaced = onPlaced;
   }
 }
 
@@ -80,13 +95,21 @@ class RenderCaretRoom(
   var double _room,
   final ValueGetter<EdgeInsets> _covered,
   var VoidCallback onLaidOut,
-) extends RenderProxyBox {
+  var ValueGetter<bool> followed,
+  var VoidCallback onPlaced,
+) extends RenderProxyBox with MotionResolveHost {
   double get room => _room;
   set room(double value) {
     if (value == _room) return;
     _room = value;
     markNeedsLayout();
   }
+
+  @override
+  bool get resolvesEveryFrame => followed();
+
+  @override
+  void resolve() => onPlaced();
 
   @override
   void showOnScreen({
