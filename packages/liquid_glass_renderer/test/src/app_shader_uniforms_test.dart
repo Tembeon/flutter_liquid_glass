@@ -71,6 +71,22 @@ void main() {
     );
   }, skip: skipProperGlassTests);
 
+  test('are 0 where no effect ever named them', () async {
+    // What a shader that is gone wrote stays in the memory the next one takes.
+    for (var i = 0; i < 64; i++) {
+      final gone = program.fragmentShader();
+      for (var at = 0; at < 11; at++) {
+        gone.setFloat(at, 1);
+      }
+      gone.dispose();
+    }
+    final fresh = program.fragmentShader();
+    addTearDown(fresh.dispose);
+    shader = fresh;
+    AppShaderUniforms(fresh).put(rect, const {}, const []);
+    expect((await held()).sublist(4), [0, 0, 0, 0, 0]);
+  }, skip: skipProperGlassTests);
+
   test('are 0 once an effect leaves them out', () async {
     uniforms
       ..put(rect, {
