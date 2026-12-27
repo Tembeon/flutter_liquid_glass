@@ -571,16 +571,16 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
             // own: the page around it stays as it was painted.
             child: MotionSourceBox(
               source: _source,
-              child: RepaintBoundary(
-                child: MotionDriven(
-                  template: () => Transform(
+              child: MotionDriven(
+                template: () => RepaintBoundary(
+                  child: Transform(
                     transform: _pressTransform(),
                     alignment: Alignment.center,
                   ),
-                  child: RepaintBoundary(
-                    key: _control,
-                    child: GlassSourceScope(source: _body, child: control),
-                  ),
+                ),
+                child: RepaintBoundary(
+                  key: _control,
+                  child: GlassSourceScope(source: _body, child: control),
                 ),
               ),
             ),
