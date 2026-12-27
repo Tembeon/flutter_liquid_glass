@@ -633,4 +633,55 @@ void main() {
       controller.dispose();
     }
   });
+
+  testWidgets('what scrolls under a header that pins shows clear of the header '
+      'and whole at the end of the view', (tester) async {
+    for (final direction in AxisDirection.values) {
+      final controller = ScrollController();
+      final vertical = axisDirectionToAxis(direction) == Axis.vertical;
+      Widget room(double length, {Key? key}) => SizedBox(
+        key: key,
+        width: vertical ? null : length,
+        height: vertical ? length : null,
+      );
+      Widget section(List<Widget> slivers) =>
+          SliverMainAxisGroup(slivers: slivers);
+      Widget header(double length) => PinnedHeaderSliver(child: room(length));
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CustomScrollView(
+            key: UniqueKey(),
+            controller: controller,
+            scrollDirection: axisDirectionToAxis(direction),
+            reverse: axisDirectionIsReversed(direction),
+            slivers: [
+              section([header(30), SliverToBoxAdapter(child: room(470))]),
+              section([
+                header(50),
+                SliverToBoxAdapter(child: room(450)),
+                section([
+                  header(10),
+                  SliverToBoxAdapter(
+                    child: room(40, key: const Key('content')),
+                  ),
+                ]),
+                SliverToBoxAdapter(child: room(2000)),
+              ]),
+            ],
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byKey(const Key('content'), skipOffstage: false),
+      );
+      double to(double from) =>
+          revealOffsetOf(controller.position, box, from: from);
+      final extent = controller.position.viewportDimension;
+      expect(to(0), 1050 - extent, reason: '$direction');
+      expect(to(2000), 1010 - 60, reason: '$direction');
+      expect(to(900), 900, reason: '$direction');
+      controller.dispose();
+    }
+  });
 }
