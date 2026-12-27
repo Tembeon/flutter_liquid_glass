@@ -19,8 +19,9 @@ class const CloseDrawing({super.key}) extends StatelessWidget {
         onPressed: _save,
         child: const Text('Save'),
       ),
-      GlassAlertCommand.destructive(
+      GlassAlertCommand(
         onPressed: _discard,
+        destructive: true,
         child: const Text('Discard changes'),
       ),
       const GlassAlertCancel(child: Text('Keep drawing')),

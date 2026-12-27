@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart'
     show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
@@ -628,6 +629,14 @@ class _ShownSource() implements Listenable {
   // ([giveZoomLook]), and once none is left.
   _GlassZoomSourceState? state;
 
+  // Where it stands, looked for only as long as someone draws it; null for a
+  // look a control gave, which brings its own.
+  InheritedPlace? get place => _place ??= switch (state) {
+    final state? => InheritedPlace.of(state.context),
+    null => null,
+  };
+  InheritedPlace? _place;
+
   // What a presentation draws of it a second time, so without the key by which
   // the control keeps the state of what it shows, as a context menu does.
   Widget? get picture => switch (look?.child) {
@@ -659,14 +668,21 @@ class _ShownSource() implements Listenable {
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
-    final before = picture;
+    final (before, stood) = (picture, _place);
     this
       ..look = look
       ..background = state?.background
-      ..state = state;
-    if (this.by == by || identical(picture, before)) return;
-    this.by = by;
-    if (_listeners.isEmpty) return;
+      ..state = state
+      .._place = null;
+    if (_listeners.isEmpty) {
+      if (!identical(picture, before)) this.by = by;
+      return;
+    }
+    if (this.by == by || identical(picture, before)) {
+      if (place == stood) return;
+    } else {
+      this.by = by;
+    }
     tellApp(() {
       for (final listener in _listeners.toList()) {
         if (_listeners.contains(listener)) listener();
@@ -697,9 +713,25 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+// A look of a source that comes in over the last one. One of the two is whole
+// at any time, the lower one until the upper one is: two that fade across each
+// other let through a quarter of what lies under them half the way, also where
+// both show the same, as a card a lazy list builds anew does.
+//
+// NEAR: how iOS changes the look is not captured.
+final class const _LookOverLook() extends ContentTransition {
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (2 * (incoming ? progress : 1 - progress)).clamp(0.0, 1.0),
+  );
+}
+
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: where another control shows the source by then, that one's look
 /// fades in over the one the presentation grew out of.
+///
+/// It is a picture of the control, which may be a button: the focus is for the
+/// control itself.
 @internal
 class const ZoomSourceLook(final MotionSource source, {super.key})
     extends StatelessWidget {
@@ -707,15 +739,20 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
     return MotionCopy(
-      child: ListenableBuilder(
-        listenable: shown,
-        builder: (context, _) => switch (shown.picture) {
-          final picture? => MotionContentTransition(
-            transition: const ContentTransition.fade(),
-            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-          ),
-          null => const SizedBox.shrink(),
-        },
+      child: ExcludeFocus(
+        child: ListenableBuilder(
+          listenable: shown,
+          builder: (context, _) => switch (shown.picture) {
+            final picture? => MotionContentTransition(
+              transition: const _LookOverLook(),
+              child: KeyedSubtree(
+                key: ValueKey(shown.by),
+                child: shown.place?.wrap(picture) ?? picture,
+              ),
+            ),
+            null => const SizedBox.shrink(),
+          },
+        ),
       ),
     );
   }
