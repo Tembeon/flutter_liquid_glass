@@ -181,49 +181,42 @@ class _PaneBarsState() extends State<_PaneBars> {
 
   @override
   Widget build(BuildContext context) {
-    // A page put under this one gives it a back button.
-    ModalRoute.canPopOf(context);
-    final around = GlassBarSupplement.maybeOf(context);
+    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
+      context,
+    );
     final (:left, :top, :right, :bottom) = widget.sides;
-    if (left && top && right && bottom) {
-      return GlassOwnBars(
-        own: false,
-        child: GlassBarSupplement(
-          trailing: around?.trailing,
-          beforeBack: around?.beforeBack,
-          back: around?.back,
-          backStays: around?.backStays ?? false,
-          places: around?.places ?? const [],
-          child: widget.child,
-        ),
-      );
-    }
+    final fills = left && top && right && bottom;
+    final place = fills ? null : _place();
+    GlassBarGift<T>? given<T extends Object>(GlassBarGift<T>? gift) =>
+        place == null ? gift : gift?.at(place);
+    return GlassOwnBars(
+      own: !fills,
+      child: GlassBarSupplement(
+        trailing: given(trailing),
+        beforeBack: given(beforeBack),
+        back: given(back),
+        places: [...places, ?place],
+        child: widget.child,
+      ),
+    );
+  }
+
+  GlassBarPlace? _place() {
     final row = GlassPageBarLink.rowOf(context);
     if (!identical(row, _row)) _row?.forget(this);
     _row = row;
-    final ltr = Directionality.of(context) == TextDirection.ltr;
-    final place = row == null
-        ? null
-        : GlassBarPlace(
-            row,
-            at: row.placeOf(this, atLeadingTop: top && (ltr ? left : right)),
-            alone: false,
-            turn: row.turn,
-            stacked: true,
-          );
-    GlassBarGift<T>? given<T extends Object>(GlassBarGift<T>? gift) =>
-        place == null ? gift : gift?.at(place);
-    final page = GlassPageBarLink.maybeOf(context);
-    final pops = page != null && page.hasPageBelow;
-    return GlassOwnBars(
-      child: GlassBarSupplement(
-        trailing: pops ? null : given(around?.trailing),
-        beforeBack: given(around?.beforeBack),
-        back: given(pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back),
-        backStays: !pops && (around?.backStays ?? false),
-        places: [...?around?.places, ?place],
-        child: widget.child,
-      ),
+    if (row == null) return null;
+    final (:left, :top, :right, bottom: _) = widget.sides;
+    final leads = switch (Directionality.of(context)) {
+      TextDirection.ltr => left,
+      TextDirection.rtl => right,
+    };
+    return GlassBarPlace(
+      row,
+      at: row.placeOf(this, atLeadingTop: top && leads),
+      alone: false,
+      turn: row.turn,
+      stacked: true,
     );
   }
 }
