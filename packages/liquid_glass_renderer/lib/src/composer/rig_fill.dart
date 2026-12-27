@@ -4,13 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
-import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
@@ -216,29 +216,62 @@ final class FakeRigFill extends RigFill {
     return ask;
   }
 
-  /// Fills the slot with the filter of [read] drawn over [copy].
-  void showImage(GlassRead read, ImageCopy copy) {
+  /// Fills the slot with the filter of [read] drawn over [pixels]. A frost
+  /// that draws the same frame after frame is finished: weighing the copy's
+  /// pixels costs many times what showing an image does.
+  void showImage(GlassRead read, ImagePixels pixels) {
+    final ImagePixels(:copy, :finisher, :stillSince) = pixels;
     final painted = _fake.painted!;
     final outline = _fake.clipPathLayer!.clipPath!;
     final at = SitePlacement(copy.screenOf(read).transform(_at.toScreen));
     final frost = _frosts ? painted.filter.frost!.scaledBy(at.scale!) : null;
     final shown = at.shown(painted.clip).intersect(copy.rect);
-    show(
-      imagePicture(
-        (copy.image, copy.placement, shown, at, outline, frost),
-        painted.clip,
-        () => _images.record(
-          copy,
-          shown,
-          at.toLocal(),
-          frost: frost,
-          outline: outline,
-        ),
-        work: {
-          LiquidGlassPassKind.glass: passOver(shown.size * _devicePixelRatio),
-        },
+    final dpr = _devicePixelRatio;
+    final key = (copy.image, copy.placement, shown, at, outline, frost);
+    final drawn = imagePicture(
+      key,
+      painted.clip,
+      () => _images.record(
+        copy,
+        shown,
+        at.toLocal(),
+        frost: frost,
+        outline: outline,
       ),
+      work: {LiquidGlassPassKind.glass: passOver(shown.size * dpr)},
     );
+    if (frost == null) {
+      show(drawn);
+      return;
+    }
+    final device = copy.place.coveredBy(shown);
+    final still = finished.of(
+      finisher,
+      key,
+      stillSince: stillSince,
+      device: device,
+      bounds: painted.clip,
+      shown: shown.scaled(dpr),
+      draw: (canvas) {
+        final picture = _images.record(
+          copy,
+          copy.place.logical(device),
+          Matrix4.diagonal3Values(dpr, dpr, 1),
+          frost: frost,
+        );
+        canvas.drawPicture(picture);
+        picture.dispose();
+      },
+      show: (image) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder)
+          ..clipPath(outline)
+          ..transform(at.deviceToLocal(dpr).storage);
+        image(canvas);
+        return recorder.endRecording();
+      },
+    );
+    show(still ?? drawn);
   }
 
   @override
