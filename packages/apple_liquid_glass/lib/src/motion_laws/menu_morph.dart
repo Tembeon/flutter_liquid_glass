@@ -80,14 +80,24 @@ extension _MenuMorph on MenuMotion {
         : _tuning.capsuleSharedLanding;
   }
 
+  // What a menu lands on: the capsule, or the tapped item's part of one that
+  // stands. NEAR: iOS's menus of the column are not captured.
+  Rect _landingOf(MenuCapsuleSource capsule) {
+    final Rect(:left, :top, :right, :bottom) = capsule.shape;
+    final stands = capsule.shape.height > capsule.shape.width;
+    final past = _capsuleLanding(capsule);
+    return Rect.fromLTRB(
+      left - past,
+      stands ? capsule.body.top : top,
+      right + past,
+      stands ? capsule.body.bottom : bottom,
+    );
+  }
+
   void _place(double sourceScale) {
     _sourceScale = sourceScale;
     final pressed = switch (_source) {
-      final MenuCapsuleSource capsule => Rect.fromCenter(
-        center: _source.shape.center,
-        width: _source.shape.width + 2 * _capsuleLanding(capsule),
-        height: _source.shape.height,
-      ),
+      final MenuCapsuleSource capsule => _landingOf(capsule),
       _ => Rect.fromCenter(
         center: _source.shape.center,
         width: _source.shape.width * sourceScale,
