@@ -597,21 +597,14 @@ class _SliverMotionListState<T extends Object>()
           ? outEnd - sliver.along(rects[run.first]!).$1
           : outStart - sliver.along(rects[run.last]!).$2;
       if (beside != null) {
-        final followed = switch ((
-          _placeBefore(beside),
-          _placeBefore(fromEnd ? run.first : run.last),
-        )) {
-          (final at?, final row?) => row - at == (fromEnd ? 1 : -1),
-          _ => false,
-        };
         final to = edgeOf(rects[beside]!);
         final drawn = edgeOf(motion.hostItem(beside).rect) - to;
         final isOut = fromEnd ? drawn >= way : drawn <= way;
-        if (!changes || followed || isOut) {
+        if (!changes || isOut) {
           // Beside a row that is far from its place by now, one that shows only
           // now would come into the midst of the view: it comes in over the
           // edge, and is there as that row is.
-          final share = changes || isOut ? 1.0 : clampDouble(way / drawn, 0, 1);
+          final share = isOut ? 1.0 : clampDouble(way / drawn, 0, 1);
           final by = sliver.offsetOf(
             edgeOf(motion.hostLaidOut(beside)!) - to,
           );
