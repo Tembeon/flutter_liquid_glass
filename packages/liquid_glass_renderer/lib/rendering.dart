@@ -27,7 +27,6 @@
 /// glass shows is never a frame late.
 library;
 
-export 'painting.dart' show LiquidGlassFusion, LiquidGlassPlacedShape;
 export 'src/rendering/backdrop_filter_layer.dart'
     show
         LiquidGlassBackdropEffect,
@@ -45,6 +44,8 @@ export 'src/rendering/bent_content.dart'
         LiquidGlassOutlineRings;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
 export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
+export 'src/rendering/glass_joins.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
 export 'src/rendering/ground_layer.dart' show LiquidGlassGroundLayer;
 export 'src/rendering/render_backdrop_filter.dart'
     show RenderLiquidGlassBackdropFilter;
