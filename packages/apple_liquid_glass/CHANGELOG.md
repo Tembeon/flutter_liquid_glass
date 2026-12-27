@@ -125,6 +125,9 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `WheelScrollPhysics.stopFor` takes `nearest` as a function of the offset: a
+  `nearest: stop` you worked out from `position.pixels` is
+  `nearest: (offset) => ...`, worked out from what it is given.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
 - An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
@@ -384,8 +387,9 @@ Windows and Linux, with fake glass on the web.
   and on its own curve.
 - **A list that rests on an item:** `SnapScrollPhysics` lets a throw run past as
   many items as it would in any list, and ends it on one. A mouse wheel goes to
-  the next item with a step of any length, as it turns the pages of a
-  `GlassPageView`; physics of your own do so with `WheelScrollPhysics`.
+  the next item with a step of any length, and a trackpad's swipe on the web as
+  far as it covers, as they turn the pages of a `GlassPageView`; physics of
+  your own do so with `WheelScrollPhysics`.
 - **A thing that flies across:** `showMotionFlight` sends a cheer to a count or a
   coin into a purse, along with places that scroll, any number at once.
 - **On a sheet's edge:** `GlassSheetController.rect` is where the sheet is
