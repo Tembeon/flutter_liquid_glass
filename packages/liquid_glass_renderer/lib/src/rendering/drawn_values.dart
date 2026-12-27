@@ -219,10 +219,28 @@ double outsideReachOf(WornColorModel model, GlassSystem system) =>
       WornDirect(:final rim) => rim.contourWidth,
     };
 
-/// How far the edges the recipes of [looks] draw reach, in logical pixels:
-/// into the glass, its rim highlight, its ring shadow's band two sigmas
-/// past the moved outline and a lifted lens's dark specular, and out of it,
-/// its dark specular band.
+/// How far the edges of [recipe] reach, in logical pixels: into the glass,
+/// `light` for its rim highlight and `shade` for its ring shadow's band two
+/// sigmas past the moved outline and a lifted lens's dark specular, and
+/// `outward` for the band of that specular outside.
+({double light, double shade, double outward}) recipeReach(GlassRecipe recipe) {
+  final highlight = recipe.rimHighlight;
+  final ring = recipe.ringShadow;
+  final specular = recipe.darkSpecular;
+  return (
+    light: highlight.draws
+        ? math.max(highlight.width, highlight.diffuseWidth)
+        : 0,
+    shade: math.max(
+      ring.draws ? ring.offset + ring.strokeWidth + 2 * ring.blurRadius : 0,
+      specular.inset,
+    ),
+    outward: specular.reach,
+  );
+}
+
+/// How far the edges the recipes of [looks] draw reach into the glass and out
+/// of it ([recipeReach]), in logical pixels.
 ({double inward, double outward}) recipeEdges(
   List<WornLook> looks,
   GlassSystem system,
@@ -230,24 +248,9 @@ double outsideReachOf(WornColorModel model, GlassSystem system) =>
   var inward = 0.0;
   var outward = 0.0;
   for (final look in looks) {
-    final recipe = recipeOf(look, system);
-    final ring = recipe.ringShadow;
-    if (ring.draws) {
-      inward = math.max(
-        inward,
-        ring.offset + ring.strokeWidth + 2 * ring.blurRadius,
-      );
-    }
-    final highlight = recipe.rimHighlight;
-    if (highlight.draws) {
-      inward = math.max(
-        inward,
-        math.max(highlight.width, highlight.diffuseWidth),
-      );
-    }
-    final specular = recipe.darkSpecular;
-    inward = math.max(inward, specular.inset);
-    outward = math.max(outward, specular.reach);
+    final reach = recipeReach(recipeOf(look, system));
+    inward = math.max(inward, math.max(reach.light, reach.shade));
+    outward = math.max(outward, reach.outward);
   }
   return (inward: inward, outward: outward);
 }
