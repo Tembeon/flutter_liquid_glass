@@ -5,6 +5,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -675,8 +676,7 @@ class _ToastViewState() extends State<_ToastView> {
     final clock = _clock;
     if (duration == null || clock == null) return;
     if (widget.entry._held || !widget.entry.isShown) return;
-    final seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
-    _cancelTimer = clock.schedule(clock.now + seconds, (_) {
+    _cancelTimer = clock.schedule(clock.now + duration.inClockSeconds, (_) {
       _cancelTimer = null;
       if (!mounted) return;
       final entry = widget.entry;

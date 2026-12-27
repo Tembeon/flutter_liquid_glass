@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
@@ -823,7 +824,7 @@ final class _WheelInput({
 
   // A finger that rests longer than a tap, as one that reads the wheel or holds
   // it, picks no row as it lifts. Flutter's bound of a tap; not measured.
-  static final double _tapTime = kLongPressTimeout.inMicroseconds / 1e6;
+  static final double _tapTime = kLongPressTimeout.inClockSeconds;
 
   int? _pointer;
   Offset _from = Offset.zero;

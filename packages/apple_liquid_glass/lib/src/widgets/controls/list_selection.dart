@@ -299,8 +299,7 @@ class _GlassListSelectionState<T extends Object>()
     if (id is! T) return;
     focusNode.requestFocus();
     final again =
-        id == _clicked &&
-        t - _clickedAt <= kDoubleTapTimeout.inMicroseconds / 1e6;
+        id == _clicked && t - _clickedAt <= kDoubleTapTimeout.inClockSeconds;
     final shift = KeyboardUse.extendsSelection;
     final command = KeyboardUse.togglesSelection;
     if (again && !shift && !command) {
