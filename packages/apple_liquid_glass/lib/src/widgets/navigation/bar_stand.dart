@@ -61,8 +61,9 @@ final class _BarStand(final GlassBarHost _host) {
 
   // The change that brings the bars to their page in this frame, or none that
   // puts them there at once, until it is laid out: the page may tell how it has
-  // its bar only as it builds.
-  ({BarTransition? on})? _change;
+  // its bar only as it builds. A bar that slides there with the page that goes
+  // may come from aside, however far that page is by then.
+  ({BarTransition? on, bool fromAside})? _change;
 
   // How far aside of where its page has it the bar still is.
   late final _late = MotionValue<double>(
@@ -119,9 +120,11 @@ final class _BarStand(final GlassBarHost _host) {
   void _draws({required bool bar}) =>
       _drawn = (bar: bar, opacity: _opacity.value, shift: _shift.value);
 
-  /// The bars went to another page, on the change [on], or at once with none.
-  void went({BarTransition? on}) {
-    _change = (on: on);
+  /// The bars went to another page, on the change [on], or at once with none;
+  /// [fromAside] where a bar that slides in with the page over it does so from
+  /// out of the window.
+  void went({BarTransition? on, bool fromAside = false}) {
+    _change = (on: on, fromAside: fromAside);
     if (on == null) _way.snap(_host._now, 1);
     follow();
   }
@@ -137,7 +140,7 @@ final class _BarStand(final GlassBarHost _host) {
       _presence = presence?..addListener(_moved);
     }
     switch (_change) {
-      case (on: final change?):
+      case (on: final change?, fromAside: _):
         _turn(change);
       // The page put another bar in the place of its own.
       case null when another && _aside != null:
@@ -174,7 +177,13 @@ final class _BarStand(final GlassBarHost _host) {
 
   // A bar in the window slides on from there, whichever page rules it now.
   void _slideOn() {
-    final away = seen ? _drawn.shift.slide - (rule?.slide ?? 0) : 0.0;
+    final rule = this.rule;
+    final away = switch (_change) {
+      (fromAside: true, on: _)
+          when rule != null && identical(rule.shows, _host._shown) =>
+        -1 - rule.slide,
+      _ => seen ? _drawn.shift.slide - (rule?.slide ?? 0) : 0.0,
+    };
     if (away == _late.value) return;
     if (away == 0) {
       _late.snap(_host._now, 0);
