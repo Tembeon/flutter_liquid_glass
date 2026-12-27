@@ -211,7 +211,7 @@ count into a dot, and a screen reader still reads the number.
 
 ## Reference
 
-- `count`: `int`. The number shown, or null.
+- `count`: `int`. The number a `GlassBadge.count` shows; null in the other badges.
 - `style`: `GlassBadgeStyle?`. The look, over the theme's and the badge's defaults.
 
 - GlassBadge: A badge on a tab: a count, a short text or a dot.

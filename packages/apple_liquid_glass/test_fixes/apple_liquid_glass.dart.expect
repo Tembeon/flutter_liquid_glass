@@ -177,6 +177,9 @@ GlassMenuMetrics menuMetrics() => GlassMenuMetrics.ios;
 Widget surface(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
     GlassSurface.live(frame: frame, statesListenable: states, child: const SizedBox());
 
+Widget written(ValueListenable<GlassFrame> frame) =>
+    GlassSurface.live(frame: frame, child: const SizedBox());
+
 Object? surfaceStates(GlassSurface surface) => surface.statesListenable;
 
 Widget island(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
