@@ -554,6 +554,7 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   // How far the finger goes before the page takes it: over a scroll view that
   // starts sooner than UIKit's pan does, as on Android, no farther than that.
   double _slop = ZoomPageTuning.panSlop;
+  double _edgeSlop = NavigationPopMotion.edgeHysteresis;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
@@ -574,7 +575,10 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
 
   @override
   bool goesBeforeScrolls(Axis axis) =>
-      _touching && !_dragging && !_scrolls.contains(_way(axis));
+      _touching &&
+      !_dragging &&
+      (axis == Axis.horizontal && goesBeforeDrags ||
+          !_scrolls.contains(_way(axis)));
 
   // The way a swipe along [axis] takes the page.
   AxisDirection _way(Axis axis) => switch (axis) {
@@ -611,6 +615,7 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         _slop = input.innerScrollAxes.isEmpty
             ? ZoomPageTuning.panSlop
             : math.min(ZoomPageTuning.panSlop, input.arenaSlop);
+        _edgeSlop = _edgeSlopOf(input);
         final x = input.readingMirror.map(input).position.dx;
         _fromEdge =
             !input.isTrackpadPan &&
@@ -652,7 +657,8 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
                     ) !=
                     true) {
               // The edge pan still waits; a swipe down may take the touch.
-              break;
+              if (travel <= _edgeSlop) break;
+              return const InteractionUpdate(verdict: .recognized);
             }
           }
           final allowed = motion.allowsDrag(
