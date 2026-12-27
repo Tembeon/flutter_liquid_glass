@@ -4,12 +4,12 @@ import 'package:flutter/widgets.dart';
 
 /// The edit menu of a text input, drawn by the platform: UIKit's own, which
 /// Flutter shows on iOS (`SystemContextMenu`), so Paste asks nothing and the
-/// system's actions come with it, and which the package shows over a
-/// read-only input from a responder of its own; on Android the floating text
-/// toolbar a `TextView` shows, which names Cut, Copy, Paste and Select All in
-/// the system's words; on macOS, Windows and Linux the context menu a
-/// secondary click opens where it clicked, GTK's naming its entry's actions in
-/// its own words.
+/// system's actions come with it, and which the package shows over an input
+/// that is read-only or without the focus from a responder of its own; on
+/// Android the floating text toolbar a `TextView` shows, which names Cut, Copy,
+/// Paste and Select All in the system's words; on macOS, Windows and Linux the
+/// context menu a secondary click opens where it clicked, GTK's naming its
+/// entry's actions in its own words.
 ///
 /// UIKit: `UIEditMenuInteraction`, the menu a text input shows. Android:
 /// `ActionMode.TYPE_FLOATING`. AppKit: `NSMenu`. Win32: `TrackPopupMenuEx`.

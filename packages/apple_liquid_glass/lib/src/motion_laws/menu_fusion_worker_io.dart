@@ -22,9 +22,9 @@ import 'package:meta/meta.dart';
 /// fusion whose inputs are within a tolerance of the
 /// inputs the frame fuses; [reset] drops what no frame will read.
 ///
-/// The workers spawn on demand and live for the isolate's lifetime; they
-/// fail closed - any error stops them, and every fusion is then computed
-/// where it is needed.
+/// The workers spawn on demand, or before it ([start]), and live for the
+/// isolate's lifetime; they fail closed - any error stops them, and every
+/// fusion is then computed where it is needed.
 @internal
 abstract final class FusionWorker() {
   /// Whether this device runs the worker: only with at least six CPU
@@ -46,6 +46,19 @@ abstract final class FusionWorker() {
   static bool _failed = false;
   static final List<_Request> _waiting = [];
   static final List<(_Request, OutlineParts)> _ready = [];
+
+  /// Starts the workers the requests of one frame take, unless some run.
+  ///
+  /// The first request starts the first worker otherwise, in the frame that
+  /// builds what it is for, and a worker that comes up beside the frame slows
+  /// it down.
+  static void start() {
+    if (_failed || _workers.isNotEmpty) return;
+    final port = _port ??= _listen();
+    for (var frame = 0; frame < MenuFusion.prefetchFrames; frame++) {
+      _spawn(port);
+    }
+  }
 
   /// Asks a worker for the fusion of [inputs], which the frame at time [at] is
   /// expected to draw, on behalf of [owner], the requester a later [reset] can
@@ -144,6 +157,19 @@ abstract final class FusionWorker() {
   @visibleForTesting
   static bool get debugIsIdle =>
       _waiting.isEmpty && _workers.every((worker) => !worker.busy);
+
+  /// How many workers have been started.
+  @visibleForTesting
+  static int get debugStarted => _workers.length;
+
+  /// Stops the workers, as before the first one started.
+  @visibleForTesting
+  static void debugStop() {
+    _fail();
+    _workers.clear();
+    _port = null;
+    _failed = false;
+  }
 
   /// Drops the fusions and the requests not yet handed out, those of
   /// [owner] alone when it is given; the fusions the workers are computing

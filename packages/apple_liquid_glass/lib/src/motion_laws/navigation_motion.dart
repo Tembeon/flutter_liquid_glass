@@ -367,15 +367,13 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   /// period before that frame, so a slow first frame delays the motion and
   /// skips none of it.
   ///
-  /// Without a frame period yet, the call.
-  ///
   /// Measured on an iPhone 16 Pro (navigation-pages passport, "Spec - a
   /// push whose first frame is slow").
   static double transitionOrigin({
     required double call,
     required double firstFrame,
-    required double? framePeriod,
-  }) => framePeriod == null ? call : math.max(call, firstFrame - framePeriod);
+    required double framePeriod,
+  }) => math.max(call, firstFrame - framePeriod);
 
   /// Starts at [t] the open that [open] committed: the first frame after
   /// the push picks [t] ([transitionOrigin]).

@@ -977,13 +977,14 @@ final class SheetMotion extends Motion
     final lift = _attached ? 0.0 : layout.padding.bottom;
     final keyboardMoved = last != null && layout.keyboard != last.keyboard;
     final resized = last != null && layout.size != last.size;
+    final onKeyboard = !resized && keyboardSprings && (keyboardMoved || refit);
     if (last == null || resized || (keyboardMoved && !keyboardSprings)) {
       _bottomLift.snap(t, lift);
     } else if (lift != _bottomLift.target) {
       _bottomLift.retarget(
         t,
         lift,
-        spring: keyboardMoved ? keyboardSpring : _spring,
+        spring: onKeyboard ? keyboardSpring : _spring,
       );
     }
     final raised = layout.raised;
@@ -1024,7 +1025,7 @@ final class SheetMotion extends Motion
       // Under a finger the detent only takes its place among the new heights:
       // the release tells a change from it.
       index: raised != last.raised || !raised && isDragging ? index : null,
-      keyboardSprings: !resized && (keyboardMoved || refit) && keyboardSprings,
+      keyboardSprings: onKeyboard,
       atOnce: resized || keyboardMoved && !keyboardSprings,
       least: raised
           ? heights[order.indexOf(
