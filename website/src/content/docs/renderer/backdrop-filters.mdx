@@ -55,7 +55,7 @@ filter takes the whole frame offscreen, and glass that lies over it or inside it
 | --- | --- | --- |
 | `LiquidGlassFilterEffect.frost` | a blur, with a color matrix after it if you want one | in the frame, by the renderer's own shader |
 | `LiquidGlassFilterEffect.shader` | your own fragment shader | in the frame while the page moves, as a held image while it rests |
-| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens |
+| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens or darkens |
 | `LiquidGlassFilterEffect.image` with another `ColorFilter` | recoloring with a blend mode | the same as a shader |
 | `LiquidGlassFilterEffect.image` with any other `ImageFilter` | what the others can't do | into an image, made again in every frame in which the page moves |
 

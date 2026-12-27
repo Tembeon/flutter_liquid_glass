@@ -18,7 +18,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart'
-    show RenderAbstractViewport, RenderListWheelViewport;
+    show RenderAbstractViewport, RenderListWheelViewport, RenderProxyBox;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -268,8 +268,10 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // The scroll view whose place in the page [_passesUnderBars] looked up last.
   BuildContext? _lookedUp;
   bool _passes = false;
-  // The outermost vertical scroll views of a page's own, the latest last.
+  // The outermost vertical scroll views, the latest last.
   final _scrollViews = <_FollowableState>[];
+  // Those of them that came to show in this frame.
+  final _arrived = <_FollowableState>{};
   bool _shown = true;
 
   late final MotionClock _clock;
@@ -600,12 +602,42 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     return found;
   }
 
-  // A scroll view of the page has left the tree. Where the bars followed it,
-  // they go on to the latest one that shows under them, or back to how they
-  // stand without one.
+  void _came(_FollowableState scrollView) {
+    _scrollViews.add(scrollView);
+    _arrived.add(scrollView);
+  }
+
+  // A scroll view has left the tree. Where the bars of a page followed it, they
+  // go on to the latest one that shows under them, or back to how they stand
+  // without one.
   void _left(_FollowableState scrollView) {
     _scrollViews.remove(scrollView);
-    _gone(scrollView.position);
+    _arrived.remove(scrollView);
+    if (_ofPage) _gone(scrollView.position);
+  }
+
+  // A scroll view tells of its layout once the frame is over: what stands at
+  // the edges of its content reads that layout in the frame.
+  bool get _awaitsLayout => _arrived.isNotEmpty || _scroll.isBehindLayout;
+
+  void _readLayout() {
+    if (_arrived.isNotEmpty) {
+      var root = context as Element;
+      context.visitAncestorElements((element) {
+        root = element;
+        return true;
+      });
+      // The frame has built, so what builds for the scroll view the bars start
+      // to follow builds here, as a layout builder does: an app's own bar may
+      // listen for it anywhere.
+      root.owner!.buildScope(root, () {
+        for (final scrollView in _arrived) {
+          if (scrollView.isShown) _leads(scrollView);
+        }
+      });
+      _arrived.clear();
+    }
+    _scroll.catchUpWithLayout();
   }
 
   void _gone(ScrollPosition position) {
@@ -620,7 +652,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _bottom.turn(_clock.now, shown: false, animated: false);
   }
 
-  // Follows [scrollView] if it is laid out under the bars.
+  // Follows [scrollView] if it is laid out under the bars, or, where the app
+  // marks it, if none is followed yet.
   bool _leads(_FollowableState scrollView) {
     final ScrollableState(:position, :notificationContext) =
         scrollView.widget.scrollable;
@@ -630,7 +663,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       metrics: position.copyWith(),
       context: notificationContext,
     );
-    if (!_passesUnderBars(metrics)) return false;
+    if (_ofPage ? !_passesUnderBars(metrics) : _scroll.metrics != null) {
+      return false;
+    }
     scrollView.heard = true;
     _follow(metrics);
     return true;
@@ -725,7 +760,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // What a page's own put around this one, which takes its place, left out.
   static ScrollBehavior _withoutPages(ScrollBehavior behavior) =>
       switch (behavior) {
-        _IndicatorBehavior(page: _?, :final parent) => _withoutPages(parent),
+        _IndicatorBehavior(:final page, :final parent) when page._ofPage =>
+          _withoutPages(parent),
         _ => behavior,
       };
 
@@ -786,7 +822,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         shows: widget.showsIndicators,
         collapse: after,
         flashTrigger: _flashes,
-        page: _ofPage ? this : null,
+        page: this,
         keyboardDismissBehavior: _dismissesOnDrag
             ? ScrollViewKeyboardDismissBehavior.onDrag
             : null,
@@ -821,7 +857,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                   top: topExtent,
                   collapse: after,
                   headers: _pinned,
-                  child: content,
+                  child: _LaidOut(page: this, child: content),
                 ),
               ),
               if (_follows && top != null && topExtent > 0)
@@ -865,6 +901,27 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   }
 }
 
+/// Has [page] read the layout of its scroll views in the frame that lays them
+/// out.
+class const _LaidOut({
+  required final _GlassContentScrollState page,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderLaidOut createRenderObject(BuildContext context) =>
+      _RenderLaidOut(page);
+}
+
+class _RenderLaidOut(final _GlassContentScrollState _page)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  @override
+  bool get resolvesEveryFrame => _page._awaitsLayout;
+
+  @override
+  void resolve() => _page._readLayout();
+}
+
 /// The rows that dissolve toward a rim at the top of a scroll view: as many
 /// points as have scrolled past it, up to the header of a section.
 final class _RowsAbove(
@@ -894,10 +951,10 @@ final class const _IndicatorBehavior(
   required final bool shows,
   required final double collapse,
   required final ValueListenable<Object?> flashTrigger,
-  final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
 
-  /// What follows the outermost scroll views; null but for a page's own.
-  final _GlassContentScrollState? page,
+  /// What follows the outermost scroll views.
+  required final _GlassContentScrollState page,
+  final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
 }) extends ParentScrollBehavior {
   this;
 
@@ -945,12 +1002,12 @@ final class const _IndicatorBehavior(
       return built;
     }
     return _InVerticalScroll(
-      child: switch ((page, context)) {
-        (
-          final page?,
-          StatefulElement(state: final ScrollableState scrollable),
-        ) =>
-          _Followable(scrollable: scrollable, page: page, child: built),
+      child: switch (context) {
+        StatefulElement(state: final ScrollableState scrollable) => _Followable(
+          scrollable: scrollable,
+          page: page,
+          child: built,
+        ),
         _ => built,
       },
     );
@@ -1002,9 +1059,9 @@ class const _PageIndicator({
   }
 }
 
-/// Tells the page around it of an outermost scroll view: whether it shows, that
-/// it shows again among others that stay in the tree, as the tabs of an
-/// [IndexedStack] do, and that it leaves the tree.
+/// Tells [page] of an outermost scroll view: whether it shows, that it shows
+/// again among others that stay in the tree, as the tabs of an [IndexedStack]
+/// do, and that it leaves the tree.
 class const _Followable({
   required final ScrollableState scrollable,
   required final _GlassContentScrollState page,
@@ -1029,7 +1086,7 @@ class _FollowableState() extends State<_Followable> {
   @override
   void initState() {
     super.initState();
-    widget.page._scrollViews.add(this);
+    widget.page._came(this);
   }
 
   @override
@@ -1037,7 +1094,7 @@ class _FollowableState() extends State<_Followable> {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.page, widget.page)) return;
     oldWidget.page._left(this);
-    widget.page._scrollViews.add(this);
+    widget.page._came(this);
   }
 
   @override
@@ -1047,11 +1104,7 @@ class _FollowableState() extends State<_Followable> {
     final returns = shown && !_isShown;
     _isShown = shown;
     if (!shown) heard = false;
-    if (!returns) return;
-    // After the frame: the scroll view is laid out where it shows.
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _isShown && widget.page.mounted) widget.page._leads(this);
-    }, debugLabel: 'GlassPageScaffold.scrollViewShown');
+    if (returns) widget.page._arrived.add(this);
   }
 
   @override
