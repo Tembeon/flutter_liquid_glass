@@ -41,7 +41,11 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// page goes back; the page settles on the paging spring ([PagingPhysics]), and
 /// the title names the month of the nearer page throughout, changing as the
 /// page passes half way, as UIKit's does. A month outside the bounds does not
-/// move in. A tap on a day picks it; the time of [value] is kept.
+/// move in. Two fingers on a trackpad drag the grid as a finger does; on the
+/// web, which reports them as a wheel, they turn to the month nearest to where
+/// they scrolled, the next one at least, and so does a wheel that turns
+/// sideways ([DatePickerCalendarMotion.scrollPages], not measured). A tap on a
+/// day picks it; the time of [value] is kept.
 ///
 /// At the accessibility text sizes ([GlassTextScale.isAccessibilitySize])
 /// it keeps that frame and its columns, as UIKit keeps the inline calendar's
@@ -296,15 +300,7 @@ class _RawGlassDatePickerState()
       onTap: (t) => _motion.turnPage(t, 1),
     ),
   ];
-  late final DragInteraction _pageDrag = DragInteraction(
-    axis: Axis.horizontal,
-    followsTextDirection: true,
-    onStart: _dragPage,
-    onUpdate: _dragPage,
-    onEnd: (details) => _releasePage(details.time, -details.velocity.dx),
-    onCancel: (t) => _releasePage(t, 0),
-  );
-  late final List<Interaction> _gridDrag = [_pageDrag];
+  late final List<Interaction> _gridDrag = [_PageDrag(this)];
   // Whether a finger's page drag or its settle runs: the title then shows the
   // month of the nearer page, as UIKit's calendar does.
   bool _swiping = false;
@@ -501,6 +497,24 @@ class _RawGlassDatePickerState()
 
   void _releasePage(double t, double velocity) =>
       _motion.releasePage(t, velocity, width: _Metrics.grid);
+
+  // How far [scroll] turns the wheel toward the next month.
+  double _towardNext(PointerScrollInput scroll) =>
+      _rtl ? -scroll.scrollDelta.dx : scroll.scrollDelta.dx;
+
+  bool _takesScroll(PointerScrollInput scroll) {
+    final Offset(:dx, :dy) = scroll.scrollDelta;
+    if (dx.abs() <= dy.abs()) return false;
+    final distance = _towardNext(scroll);
+    return _canTurn(distance.sign.toInt()) ||
+        _motion.scrollGoesOn(scroll.time, distance);
+  }
+
+  void _scrollPages(PointerScrollInput scroll) => _motion.scrollPages(
+    scroll.time,
+    _towardNext(scroll),
+    width: _Metrics.grid,
+  );
 
   void _swipeMoved() {
     if (!_swiping || !mounted) return;

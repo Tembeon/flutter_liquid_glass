@@ -87,6 +87,15 @@ abstract base class Interaction({
       ? takes.contains(InputKind.trackpadPan)
       : takes.contains(InputKind.pointer) && down.buttons == kPrimaryButton;
 
+  /// Whether the interaction takes [scroll]: by default any when it takes
+  /// [InputKind.wheel].
+  ///
+  /// One it declines goes to the scroll views around the region, as a turn up
+  /// or down over what the wheel moves sideways. An interaction that does not
+  /// take the wheel is not asked.
+  bool acceptsScroll(PointerScrollInput scroll) =>
+      takes.contains(InputKind.wheel);
+
   /// The kinds of input that reach this interaction, the same for its
   /// life, as `ScrollBehavior.dragDevices` names the devices that drag.
   ///
@@ -103,7 +112,7 @@ abstract base class Interaction({
   /// [InputKind.pointer] too, and names the axes it follows in [dragAxes].
   ///
   /// While an interaction of a region takes [InputKind.wheel], the region
-  /// keeps the scroll wheel from the scroll views around it.
+  /// keeps the scrolls it [acceptsScroll] from the scroll views around it.
   Set<InputKind> get takes => const {InputKind.pointer};
 
   /// Whether a touch presses the region through this interaction; the

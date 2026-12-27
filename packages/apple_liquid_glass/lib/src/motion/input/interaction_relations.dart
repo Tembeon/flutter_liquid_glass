@@ -7,6 +7,11 @@ extension InteractionInternal on Interaction {
   /// takes that kind of touch and [Interaction.accepts] this one.
   bool hears(PointerDownInput down) => takesKind(down) && accepts(down);
 
+  /// Whether the interaction hears [scroll]: it takes the wheel and
+  /// [Interaction.acceptsScroll] this turn of it.
+  bool hearsScroll(PointerScrollInput scroll) =>
+      takes.contains(InputKind.wheel) && acceptsScroll(scroll);
+
   /// Whether the interaction hears every finger on the region.
   bool get takesSeveral => takes.contains(InputKind.pinch);
 
@@ -55,6 +60,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
 
   @override
   bool accepts(PointerDownInput down) => a.hears(down) || b.hears(down);
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) =>
+      a.hearsScroll(scroll) || b.hearsScroll(scroll);
 
   final List<InteractionInput> _waiting = [];
   bool _recognized = false;
@@ -150,6 +159,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
       _passed = false;
       _waiting.clear();
     }
+    // No turn of the wheel fails [a], so [b] would wait for it for ever.
+    if (input is PointerScrollInput) {
+      return (a.hearsScroll(input) ? a : b).handle(input);
+    }
     if (_passed && input is! TouchInput) return a.handle(input);
     if (_aFailed) return _toB(input);
     if (!_recognized && input is TouchInput) {
@@ -219,6 +232,9 @@ final class _Sequenced(final Interaction a, final Interaction b)
 
   @override
   bool accepts(PointerDownInput down) => a.hears(down);
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) => a.hearsScroll(scroll);
 
   InteractionUpdate _fromA(InteractionUpdate update, double time) {
     final down = _down;
