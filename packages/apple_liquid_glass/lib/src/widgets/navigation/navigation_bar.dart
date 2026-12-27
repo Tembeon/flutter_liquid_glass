@@ -212,10 +212,11 @@ class const GlassNavigationBar({
   /// menu, whose press lifts the capsule.
   ///
   /// The capsule fills the room between the leading and the trailing
-  /// capsules, [GlassBarMetrics.groupGap] from each, and fuses with them on
-  /// liquid glass; its content is laid out as wide as the capsule stands once
-  /// a change settles. As the bar narrows, the trailing buttons and then the
-  /// leading ones go into the overflow menu before the capsule narrows below
+  /// capsules, [GlassBarMetrics.groupGap] from each, or as much of it as
+  /// [titleItemWidth] says, and fuses with them on liquid glass; its content
+  /// is laid out as wide as the capsule stands once a change settles. As the
+  /// bar narrows, the trailing buttons and then the leading ones go into the
+  /// overflow menu before the capsule narrows below
   /// [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's: under
   /// one key it morphs into the next page's title item, what it shows
   /// dissolving into what that shows, and into an island of that key in
@@ -226,6 +227,11 @@ class const GlassNavigationBar({
   /// glass. The room it fills and the order it gives room up in are not
   /// captured.
   final GlassBarItem? titleItem,
+
+  /// How wide the capsule of the [titleItem] stands: the room between the
+  /// bar's other capsules by default, or what its content needs, each up to a
+  /// width of the app's.
+  final GlassTitleItemWidth titleItemWidth = const GlassTitleItemWidth.fill(),
 
   /// The large title under the row, or null for an inline title only.
   ///
@@ -558,6 +564,13 @@ class const GlassNavigationBar({
           'titleItem',
           titleItem,
           defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassTitleItemWidth>(
+          'titleItemWidth',
+          titleItemWidth,
+          defaultValue: const GlassTitleItemWidth.fill(),
         ),
       )
       ..add(
@@ -1146,6 +1159,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           },
           titled: title != null,
           titleItem: widget.titleItem,
+          titleItemWidth: widget.titleItemWidth,
           titleMenu: inBar == null ? widget.titleMenu : null,
           regularWidth:
               GlassEnvironment.of(context).horizontalSizeClass ==

@@ -1,7 +1,7 @@
 ---
 title: Bar items
 words: actions, overflow menu
-names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer
+names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer, GlassTitleItemWidth
 ---
 
 # Bar items
@@ -664,3 +664,4 @@ for the menu to close. `find.glassBarItem` finds an item by either.
 - GlassBarItemStyle: The look of a bar's items; a null field leaves it to the default.
 - GlassBarSearchItem: A toolbar's search field: iOS 27's bottom search bar, the field filling the room between the items before and after it.
 - GlassBarSpacer: A break between capsules.
+- GlassTitleItemWidth: How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other capsules leave it.
