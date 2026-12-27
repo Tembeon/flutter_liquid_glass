@@ -23,7 +23,10 @@ final class _PageSearch() {
   // (PageLift.searchingOf), or null.
   ValueNotifier<double>? searching;
 
-  // How far the search has the navigation bar out of its way, 0 to 1.
+  // How far the search has the navigation bar out of its way, 0 to 1. The page
+  // is laid out by it, before its bars: what one of them learns as it builds or
+  // lays out waits for its resolve phase ([_Bar.runInResolve]), which lays the
+  // page out again in the same frame.
   double get lift => searching?.value ?? 0;
   set lift(double value) => searching?.value = value;
 
@@ -140,7 +143,16 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
 
   // The page's search holds its lift only while the page lives
   // ([GlassBarClient.dispose]): the field may leave after it.
-  void _rose() => _page?._search?.lift = _rise.value;
+  void _rose() {
+    void lift() => _page?._search?.lift = _rise.value;
+    if (SchedulerBinding.instance.schedulerPhase !=
+        SchedulerPhase.persistentCallbacks) {
+      return lift();
+    }
+    widget.bar.runInResolve(() {
+      if (mounted) lift();
+    });
+  }
 
   void _turn() {
     final page = _page;
