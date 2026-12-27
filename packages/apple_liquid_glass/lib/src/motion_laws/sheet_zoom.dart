@@ -215,6 +215,9 @@ final class _SheetZoom(
   /// ([SheetMotionLiquid.glassSource]).
   ValueGetter<ZoomGlass?>? glassSource;
 
+  /// Reads what the look of the source is ([SheetMotionLiquid.lookOf]).
+  ValueGetter<Object?>? lookOf;
+
   // The glass the zoom that draws the sheet grows out of, where it is the
   // liquid one.
   ZoomGlass? _glass;
@@ -392,6 +395,7 @@ final class _SheetZoom(
   void _layLook(double t) => _lookSize.follow(
     t,
     _source!.laidOutSize,
+    look: lookOf?.call(),
     drawn: phase != _ZoomPhase.none && !_liquid && _look.valueAt(t) > 0,
     back: phase == _ZoomPhase.closing ? _animation.width : null,
   );

@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         GlassZoomSource,
         ZoomSourceLook,
         zoomGlassOf,
+        zoomLookOf,
         zoomSourceOf,
         zoomsFromGlass;
 import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
@@ -694,14 +695,18 @@ PresentationRoute<T> _sheetRoute<T>(
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
         return SheetMotion.presented(
-          dismissible: isDismissible,
-          scalesOnTouch: scalesOnTouch,
-          spring: own?.spring,
-          flingSpring: own?.flingSpring,
-          release: own?.release,
-          flingVelocity: own?.flingVelocity,
-          clock: environment.clock,
-        );
+            dismissible: isDismissible,
+            scalesOnTouch: scalesOnTouch,
+            spring: own?.spring,
+            flingSpring: own?.flingSpring,
+            release: own?.release,
+            flingVelocity: own?.flingVelocity,
+            clock: environment.clock,
+          )
+          ..lookOf = switch (spec.source) {
+            final source? => zoomLookOf(source),
+            null => null,
+          };
       },
       // The band first, so what the route reads around the sheet is read in
       // the part of the window the sheet stands in.
@@ -952,7 +957,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         final source? when zoomSourceOf(source) != null => _part(
           MatchedZoomPart.look,
           source,
-          ZoomSourceLook(source),
+          // Stretched to all of the container, however large that is.
+          ZoomSourceLook(
+            source,
+            placed: (size) =>
+                Matrix4.diagonal3Values(1 / size.width, 1 / size.height, 1),
+          ),
         ),
         _ => null,
       },

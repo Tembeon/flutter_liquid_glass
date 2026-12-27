@@ -298,11 +298,23 @@ abstract final class ZoomFrame() {
 
   /// Where content of [size] is drawn in [frame], as a uniform scale and the
   /// shift of its top left: laid out at its own size and scaled by the
-  /// frame's width over its own, from the frame's top.
-  static ZoomPlacement placement(Rect frame, Size size) =>
-      size.width <= 0 || size.height <= 0
-      ? const ZoomPlacement(scale: 1, shift: Offset.zero)
-      : ZoomPlacement(scale: frame.width / size.width, shift: Offset.zero);
+  /// frame's width over its own, from the frame's top; or centered, where it
+  /// [fills] all of the frame.
+  static ZoomPlacement placement(Rect frame, Size size, {bool fills = false}) {
+    if (size.width <= 0 || size.height <= 0) {
+      return const ZoomPlacement(scale: 1, shift: Offset.zero);
+    }
+    final across = frame.width / size.width;
+    if (!fills) return ZoomPlacement(scale: across, shift: Offset.zero);
+    final scale = math.max(across, frame.height / size.height);
+    return ZoomPlacement(
+      scale: scale,
+      shift: Offset(
+        (frame.width - size.width * scale) / 2,
+        (frame.height - size.height * scale) / 2,
+      ),
+    );
+  }
 }
 
 /// The size a zoom lays its source's look out at: the source's own
@@ -311,7 +323,10 @@ abstract final class ZoomFrame() {
 ///
 /// The look stays as it is under what comes over it, and goes to the source's
 /// size beside the container that goes back into the source, so that what it
-/// shows keeps the size it is drawn at.
+/// shows keeps the size it is drawn at. Another look that comes in its place,
+/// as the card's own where the preview of its context menu goes, has the
+/// source's size from the first: what draws the two keeps the one that goes at
+/// its own.
 ///
 /// NEAR: not captured on iOS.
 @internal
@@ -319,6 +334,7 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
   final MotionValue<Size> _size = own(
     MotionValue<Size>(Size.zero, converter: MotionConverter.size),
   );
+  Object? _look;
 
   /// The size at time [t].
   Size valueAt(double t) {
@@ -326,15 +342,19 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
     return Size(math.max(0, width), math.max(0, height));
   }
 
-  /// The source is laid out at [source] at time [t], as its look is [drawn] or
-  /// not; what goes back into the source has its size on [back].
+  /// The source is laid out at [source] at time [t], as its [look], one for as
+  /// long as it is the same, is [drawn] or not; what goes back into the source
+  /// has its size on [back].
   void follow(
     double t,
     Size source, {
+    required Object? look,
     required bool drawn,
     MotionAnimation? back,
   }) {
-    if (!drawn) {
+    final another = look != _look;
+    _look = look;
+    if (!drawn || another) {
       _size.snap(t, source);
     } else if (back != null && _size.target != source) {
       _size.animate(t, source, animation: back);

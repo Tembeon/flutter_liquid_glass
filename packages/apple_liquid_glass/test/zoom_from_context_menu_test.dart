@@ -39,6 +39,14 @@ Route<void> _fullScreen(BuildContext _, MotionSource source) =>
 Route<void> _sheet(BuildContext context, MotionSource source) =>
     glassSheetRoute<void>(context: context, source: source, builder: _opened);
 
+Route<void> _mediumSheet(BuildContext context, MotionSource source) =>
+    glassSheetRoute<void>(
+      context: context,
+      source: source,
+      detents: const [GlassSheetDetent.medium],
+      builder: _opened,
+    );
+
 typedef _Shown = ({GlobalKey<NavigatorState> navigator, MotionSource source});
 
 Future<_Shown> _show(
@@ -83,6 +91,33 @@ Future<_Shown> _show(
   return (navigator: navigator, source: source);
 }
 
+// A card whose preview opens what [open] makes as it is tapped.
+Future<NavigatorState> _showPreview(WidgetTester tester, _Open open) async {
+  GlassTestWindows.iPhone.apply(tester);
+  final navigator = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(
+    GlassTestApp(
+      navigatorKey: navigator,
+      home: ColoredBox(
+        color: const Color(0xFFF2F2F7),
+        child: Align(
+          alignment: const Alignment(0.6, -0.5),
+          child: GlassContextMenu(
+            previewBuilder: _wide,
+            onPreviewPressed: (preview) => navigator.currentState!.push(
+              open(navigator.currentContext!, preview),
+            ),
+            menuChildren: const [GlassMenuItem(title: 'Copy')],
+            child: _look(),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.settleMotion();
+  return navigator.currentState!;
+}
+
 String _told(Size size) =>
     '${size.width.toStringAsFixed(1)} x ${size.height.toStringAsFixed(1)}';
 
@@ -105,6 +140,18 @@ Widget _preview(BuildContext _) => const SizedBox(
   width: 260,
   height: 200,
   child: ColoredBox(color: Color(0xFFFF3B30)),
+);
+
+// Two lines at its own width too, and more at the card's.
+const _lookedAt = 'Ranunculus asiaticus as its context menu shows it, in a pot';
+
+Widget _wide(BuildContext _) => const SizedBox(
+  width: 300,
+  height: 200,
+  child: ColoredBox(
+    color: Color(0xFF34C759),
+    child: Center(child: Text(_lookedAt)),
+  ),
 );
 
 Widget _square(BuildContext _) => const SizedBox.square(
@@ -234,6 +281,59 @@ void main() {
         expect(shown.top, moreOrLessEquals(rest.top, epsilon: 1));
         expect(shown.width, moreOrLessEquals(rest.width, epsilon: 1));
         expect(source.geometry?.rect, rest);
+      });
+    }
+  }
+
+  // The menu goes as what was opened out of its preview comes or goes back, and
+  // the card shows the source from then on.
+  for (final (what, open) in const [
+    ('page', _zoomPage),
+    ('full screen page', _fullScreen),
+    ('sheet', _sheet),
+    ('sheet at the medium detent', _mediumSheet),
+  ]) {
+    for (final frames in const [8, 16, 25, 40]) {
+      testWidgets("a $what out of the app's preview that goes back after "
+          '$frames frames draws the preview and the card as each is laid out', (
+        tester,
+      ) async {
+        final navigator = await _showPreview(tester, open);
+        final rest = tester.getRect(find.byKey(_card));
+        final card = _told(tester.getSize(find.text(_words)));
+        await tester.openGlassContextMenu(find.byKey(_card));
+        final preview = _told(tester.getSize(find.text(_lookedAt)));
+
+        await tester.tap(find.text(_lookedAt), warnIfMissed: false);
+        final probe = GlassContinuityProbe(tester);
+        final cards = <String>{};
+        final previews = <String>{};
+        Future<void> pump(int frames) async {
+          for (var frame = 0; frame < frames; frame++) {
+            await probe.pump(1);
+            for (final (text, sizes) in [
+              (_words, cards),
+              (_lookedAt, previews),
+            ]) {
+              for (final drawn in find.text(text).evaluate()) {
+                if (!drawn.size!.isEmpty) sizes.add(_told(drawn.size!));
+              }
+            }
+          }
+        }
+
+        await pump(frames);
+        expect(find.byKey(_page), findsOneWidget);
+        probe.takeJumps();
+        navigator.pop();
+        await pump(90);
+        expect(probe.takeJumps(), isEmpty);
+        expect(cards, {card});
+        expect(previews, {preview});
+        await tester.settleMotion();
+        expect(find.byKey(_page), findsNothing);
+        expect(find.text(_lookedAt), findsNothing);
+        expect(tester.getRect(find.byKey(_card)), rest);
       });
     }
   }

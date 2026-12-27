@@ -557,11 +557,14 @@ ZoomPageMotion zoomOutOf(
   MotionSource source, {
   required Rect page,
   required MotionClock clock,
-}) => _zoomOf[source] = ZoomPageMotion(
-  page: page,
-  commits: zoomSourceOf(source)?.isPreview ?? false,
-  clock: clock,
-)..landing = _zoomOf[source];
+}) => _zoomOf[source] =
+    ZoomPageMotion(
+        page: page,
+        commits: zoomSourceOf(source)?.isPreview ?? false,
+        clock: clock,
+      )
+      ..landing = _zoomOf[source]
+      ..lookOf = zoomLookOf(source);
 
 /// What a page that zooms out of its source asks of the route that shows
 /// it: a [GlassPageRoute]'s, or a full-screen presentation's.
@@ -618,6 +621,14 @@ class _ShownSource() implements Listenable {
   // The first control that showed it so.
   Object? by;
 
+  // What the look is of: the same for a control that came where the one before
+  // it had gone, as a row its list builds anew once it is back, and another for
+  // one that took over from a control that stood until then.
+  Object? of;
+
+  // Whether nothing has shown it since a frame ended.
+  bool _away = false;
+
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
   // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
@@ -649,7 +660,9 @@ class _ShownSource() implements Listenable {
     _sources.remove(source);
     if (!identical(source, state)) return;
     state = null;
-    if (_sources.lastOrNull case final left?) showIn(left);
+    if (_sources.lastOrNull case final left?) return showIn(left);
+    // One that comes in this frame yet takes over from it.
+    tellApp(() => _away = _sources.isEmpty);
   }
 
   // A control gave [look] ([giveZoomLook]).
@@ -659,12 +672,15 @@ class _ShownSource() implements Listenable {
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
     final before = picture;
+    final away = _away;
     this
+      .._away = false
       ..look = look
       ..background = state?.background
       ..state = state;
     if (this.by == by || identical(picture, before)) return;
     this.by = by;
+    if (!away) of = by;
     if (_listeners.isEmpty) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
@@ -696,12 +712,30 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+/// Reads what the look of [source] is of, for the zoom that lays it out
+/// ([ZoomPageMotionInternal.lookOf]).
+@internal
+ValueGetter<Object?> zoomLookOf(MotionSource source) {
+  final shown = _shownAs(source);
+  return () => shown.of;
+}
+
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: where another control shows the source by then, that one's look
-/// fades in over the one the presentation grew out of.
+/// fades in over the one the presentation grew out of, which goes as it was
+/// laid out.
 @internal
-class const ZoomSourceLook(final MotionSource source, {super.key})
-    extends StatelessWidget {
+class const ZoomSourceLook(
+  final MotionSource source, {
+
+  /// How the presentation draws a look laid out at [Size] in its container now.
+  required final Matrix4 Function(Size size) placed,
+
+  /// Tells that looks of two sizes are [placed] otherwise by one another; null
+  /// where they never are.
+  final Listenable? moves,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
@@ -711,7 +745,14 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
         builder: (context, _) => switch (shown.picture) {
           final picture? => MotionContentTransition(
             transition: const ContentTransition.fade(),
-            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
+            child: _LookPicture(
+              shown: shown,
+              of: shown.of,
+              placed: placed,
+              moves: moves,
+              key: ValueKey(shown.by),
+              child: picture,
+            ),
           ),
           null => const SizedBox.shrink(),
         },
