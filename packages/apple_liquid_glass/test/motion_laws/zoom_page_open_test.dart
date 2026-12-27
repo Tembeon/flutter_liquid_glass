@@ -242,6 +242,36 @@ void main() {
     }
   });
 
+  test('a page pushed again over one that zooms back turns around from where '
+      'it was last drawn, though its opening counts from the push', () {
+    for (final after in [0.0, 0.03, 0.1, 0.2]) {
+      final pushed = 2 + after;
+      final page = opened(reduceMotion: false)
+        ..start(0)
+        ..advance(2)
+        ..leave(2)
+        ..advance(pushed);
+      final again =
+          ZoomPageMotion(
+              page: Offset.zero & const Size(402, 874),
+              clock: page.clock,
+            )
+            ..landing = page
+            ..sourceMoved(pushed, source)
+            ..open(pushed)
+            ..advance(pushed + 0.016);
+      final before = (again.rect, again.fade, again.reach, again.dimming);
+      again.start(pushed);
+      expect(
+        (again.rect, again.fade, again.reach, again.dimming),
+        before,
+        reason: '$after',
+      );
+      again.advance(3);
+      expect(again.rect.height, closeTo(874, 1));
+    }
+  });
+
   test('a sheet that leaves on its way out of its source goes back into it '
       'though Reduce Motion was turned on meanwhile', () {
     final sheet = presented()..advance(0.2);
