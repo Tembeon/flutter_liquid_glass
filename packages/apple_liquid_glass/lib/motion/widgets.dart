@@ -6,7 +6,8 @@
 /// `ScrollHandoffController`), and for the author of a control, whose input
 /// goes through one widget, `InputRegion` for a box or `InputZones` for the
 /// many moving parts one render object paints, and whose states live in one
-/// controller, `ControlStates` (`InputZonesController` for zones). A touch
+/// controller, `ControlStates` (`InputZonesController` for zones), and whose
+/// focus in one node, `ControlFocus`. A touch
 /// where no region lies yet reaches a control through `InputCapture`, and
 /// `ScrollThrough` lays a control over a scroll view that scrolls on under
 /// it. `MotionScope` keeps a motion on the clock while it is in the tree,
@@ -68,6 +69,7 @@ export '../src/motion/widgets/content_transition.dart'
         MotionAnimation,
         MotionContentTransition,
         MotionPose;
+export '../src/motion/widgets/control_focus.dart' show ControlFocus;
 export '../src/motion/widgets/control_states.dart' show ControlStates;
 export '../src/motion/widgets/controlled_value.dart' show ControlledValue;
 export '../src/motion/widgets/copy.dart' show MotionCopy;

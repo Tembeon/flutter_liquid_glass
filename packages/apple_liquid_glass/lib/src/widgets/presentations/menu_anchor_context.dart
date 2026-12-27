@@ -324,7 +324,9 @@ extension GlassContextMenuInternal on GlassContextMenu {
       Size(window.width, math.min(window.height, window.width * 574 / 402));
 }
 
-class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
+class _ContextMenuState()
+    extends _MenuHost<GlassContextMenu>
+    with ControlFocus<GlassContextMenu> {
   // The child keeps its state as its preview comes to be pressed, or no longer
   // is, which adds a zoom source around it.
   final _child = GlobalKey(debugLabel: 'GlassContextMenu.child');
@@ -353,17 +355,19 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     onCommit: _lifted,
     onFail: _drop,
   ).sequenced(_port.forward);
-  _AnchorFocusNode? _ownFocus;
   WidgetStatesController? _ownStates;
 
-  FocusNode get _focus =>
-      widget.focusNode ?? (_ownFocus ??= _AnchorFocusNode());
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
+
+  @override
+  FocusNode createFocusNode() => _AnchorFocusNode();
 
   // What the region reports of the keyboard focus and the mouse.
   WidgetStatesController get _states =>
       widget.statesController ?? (_ownStates ??= WidgetStatesController());
 
-  late _AnchorStates _shownStates = _AnchorStates(_states, _focus);
+  late _AnchorStates _shownStates = _AnchorStates(_states, focusNode);
 
   // The click opens the menu as the hold does: the button held on slides over
   // the rows and chooses where it lifts, as on the Mac, and lifted where it
@@ -430,7 +434,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   @override
   void dispose() {
     _shownStates.dispose();
-    _ownFocus?.dispose();
     _ownStates?.dispose();
     _layerVisible.dispose();
     _previewStays.dispose();
@@ -540,11 +543,15 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   void didUpdateWidget(GlassContextMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     _controlled(oldWidget.controller);
-    if (oldWidget.statesController != widget.statesController ||
-        oldWidget.focusNode != widget.focusNode) {
-      _shownStates.dispose();
-      _shownStates = _AnchorStates(_states, _focus);
-    }
+    if (oldWidget.statesController != widget.statesController) _showStates();
+  }
+
+  @override
+  void focusNodeChanged(FocusNode last) => _showStates();
+
+  void _showStates() {
+    _shownStates.dispose();
+    _shownStates = _AnchorStates(_states, focusNode);
   }
 
   void _click(PointerDownInput press) {
@@ -904,7 +911,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           ),
         ),
       );
-    }, child: _committable(_copy));
+    }, child: MotionCopy(standsIn: true, child: _committable(_copy)));
   }
 
   // The app's own preview, fading in over a copy of the child as both fill
@@ -947,7 +954,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
               child: _PreviewBox(
                 window: _overlayBox!.size,
                 lifted: _liftedSize(_heldSize),
-                child: _committable(Builder(builder: builder)),
+                child: MotionCopy(
+                  standsIn: true,
+                  child: _committable(Builder(builder: builder)),
+                ),
               ),
             ),
           ),
@@ -991,7 +1001,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         statesController: _states,
         mouseCursor: WidgetStateMouseCursor.adaptiveClickable,
         enabled: enabled,
-        focusNode: _focus,
+        focusNode: focusNode,
         child: MotionSourceBox(
           source: _source,
           child: MotionScope(
@@ -1007,7 +1017,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
                 child: _HeldStops(
-                  node: _focus,
+                  node: focusNode,
                   anchor: () => context.findRenderObject(),
                   child: RowActions(
                     actions: actions,
