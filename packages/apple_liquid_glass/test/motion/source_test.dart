@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart'
     show MotionSourceInternal;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,6 +58,16 @@ class _OtherView(WidgetTester tester) extends TestFlutterView {
 
   @override
   void updateSemantics(ui.SemanticsUpdate update) {}
+}
+
+class const _Faint({super.child}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFaint();
+}
+
+class _RenderFaint() extends RenderProxyBox implements MotionFadeHost {
+  @override
+  double fadeOf(RenderObject child) => 0.6;
 }
 
 void main() {
@@ -152,6 +163,77 @@ void main() {
     expect(moved.laidOutSize, _first.size);
     final back = smaller.transformed(Matrix4.diagonal3Values(2, 2, 1));
     expect(back, const SourceGeometry(rect: _first));
+  });
+
+  testWidgets('a source shows as much as what it stands in is drawn at', (
+    tester,
+  ) async {
+    final source = MotionSource();
+    Future<double> shownIn(Widget Function(Widget box) around) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: around(
+            MotionSourceBox(
+              source: source,
+              child: const SizedBox(width: 80, height: 40),
+            ),
+          ),
+        ),
+      );
+      return source.geometry!.opacity;
+    }
+
+    expect(await shownIn((box) => Center(child: box)), 1);
+    expect(
+      await shownIn(
+        (box) => Opacity(
+          opacity: 0.8,
+          child: FadeTransition(
+            opacity: const AlwaysStoppedAnimation(0.5),
+            child: box,
+          ),
+        ),
+      ),
+      closeTo(0.4, 1e-9),
+    );
+    expect(
+      await shownIn(
+        (box) => CustomScrollView(
+          slivers: [
+            SliverOpacity(
+              opacity: 0.3,
+              sliver: SliverToBoxAdapter(child: box),
+            ),
+          ],
+        ),
+      ),
+      0.3,
+    );
+    expect(
+      await shownIn(
+        (box) => MotionPosed(
+          pose: const MotionPose(opacity: 0.25),
+          child: _Faint(child: box),
+        ),
+      ),
+      closeTo(0.25 * 0.6, 1e-9),
+    );
+    expect(
+      await shownIn(
+        (box) => Column(
+          children: [
+            box,
+            Opacity(
+              opacity: 0.5,
+              child: MotionCopy(child: MotionSourceBox(source: source)),
+            ),
+          ],
+        ),
+      ),
+      1,
+      reason: 'a copy says nothing of the source',
+    );
   });
 
   testWidgets('a box a global key moves in a build joins after the others: '

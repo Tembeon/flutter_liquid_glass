@@ -529,6 +529,30 @@ void main() {
     expect(dropped.map((jump) => (jump.frame, jump.value)).toSet(), {
       (3, 'reveal'),
     });
+
+    // Taken in two parts, the frames before the second still tell the speed.
+    Future<Set<(int, String)>> taken(
+      List<double> first,
+      List<double> then,
+    ) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final part in [first, then]) {
+        for (final at in part) {
+          await tester.pumpWidget(cut(at), duration: glassPumpStep);
+          probe.sample();
+        }
+        if (part == first) expect(probe.takeJumps(), isEmpty);
+      }
+      return {
+        for (final jump in probe.takeJumps()) (jump.frame, jump.value),
+      };
+    }
+
+    expect(
+      await taken([500, 500, 480, 435, 375], [305, 245, 200, 180, 175]),
+      isEmpty,
+    );
+    expect(await taken([500, 498, 496], [220, 218, 216, 216]), {(3, 'reveal')});
   });
 
   testWidgets('leaves alone what a clip lets go of under something solid', (
@@ -2605,6 +2629,45 @@ void main() {
     expect(
       probe.takeJumps().map((jump) => jump.value).toSet(),
       {'left', 'right'},
+    );
+  });
+
+  testWidgets('leaves alone fake glass that grows until its middle is drawn '
+      'apart, and names one that grows at once', (tester) async {
+    Widget glass(double side) => GlassTestApp(
+      home: LiquidGlassTheme(
+        data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: Center(
+          child: LiquidGlassLayer(
+            child: LiquidGlass(
+              tint: const Color(0xFF0A84FF),
+              shape: const LiquidRoundedSuperellipse(radius: 24),
+              child: SizedBox.square(dimension: side),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(glass(60));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    for (final side in [
+      for (var side = 62.0; side <= 200; side += 2) side,
+      for (var side = 198.0; side >= 60; side -= 2) side,
+    ]) {
+      await tester.pumpWidget(glass(side), duration: glassPumpStep);
+      probe.sample();
+    }
+    await probe.pump(4);
+    expect(probe.takeJumps(), isEmpty);
+
+    await probe.pump(4);
+    await tester.pumpWidget(glass(200), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value).toSet(),
+      {'left', 'top', 'right', 'bottom'},
     );
   });
 
