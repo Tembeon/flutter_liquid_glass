@@ -816,15 +816,10 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
   GlassPageBarLink get link => _link;
   set link(GlassPageBarLink value) {
     if (identical(value, _link)) return;
-    if (attached) _leave();
+    if (attached) _link.inlineTitle._leave(this);
     _link = value;
     if (attached) value.inlineTitle._node = this;
     markNeedsSemanticsUpdate();
-  }
-
-  void _leave() {
-    final title = _link.inlineTitle;
-    if (identical(title._node, this)) title._node = null;
   }
 
   @override
@@ -838,7 +833,7 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
 
   @override
   void detach() {
-    _leave();
+    _link.inlineTitle._leave(this);
     super.detach();
   }
 
