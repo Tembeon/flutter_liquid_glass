@@ -363,7 +363,7 @@ class DragHomeState()
       ...?widget.moves?.call(),
       if (operation != null)
         for (final site in places.sites)
-          if (site.label case final label?
+          if (site.semanticLabel case final label?
               when site.receives &&
                   !identical(site, source.site) &&
                   site.isReachable &&

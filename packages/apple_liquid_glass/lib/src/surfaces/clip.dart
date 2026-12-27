@@ -22,8 +22,7 @@ class GlassClip extends StatelessWidget {
   ///
   /// The clip follows the frames without a rebuild. They come from any
   /// source: a [MotionSelection] of the motion that moves the body, or the
-  /// frames an owner writes, such as those of a `GlassSurface.written` body
-  /// or a bar's capsule.
+  /// frames an owner writes, such as those of a bar's capsule.
   const GlassClip.live({
     required ValueListenable<GlassFrame> this.frame,
     super.key,
