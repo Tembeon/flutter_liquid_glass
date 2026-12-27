@@ -399,6 +399,11 @@ class const ChromeHost({
   /// this one's.
   final double? tabBarClearance,
 
+  /// How tall the tabs are that stand at the foot of the window's column of
+  /// bars, or 0 where a page has them out of the way; null to keep the chrome
+  /// around this one's, or, with a [tabBar], for tabs that stand elsewhere.
+  final double? columnTabs,
+
   /// The box a touch on the status bar hits while the chrome's page is in
   /// front, or null for a chrome that is no page.
   final GlobalKey? band,
@@ -479,6 +484,7 @@ class _ChromeHostState() extends State<ChromeHost> {
     floats: _floats,
     tabBar: widget.tabBar,
     tabBarClearance: widget.tabBarClearance,
+    columnTabs: widget.columnTabs,
     child: widget.child,
   );
 }
@@ -514,6 +520,10 @@ class const GlassChrome({
   /// The room a floating tab bar takes at the bottom of the padding below
   /// the chrome, or null to keep the chrome around this one's.
   final double? tabBarClearance,
+
+  /// How tall the tabs at the foot of the window's column of bars are
+  /// ([ChromeHost.columnTabs]).
+  final double? columnTabs,
   super.key,
 }) extends InheritedWidget {
   /// Creates the chrome scope.
@@ -547,6 +557,17 @@ class const GlassChrome({
     return 0;
   }
 
+  /// How tall the tabs at the foot of the window's column of bars are at
+  /// [context], 0 for none there; null where the tabs around [context] stand
+  /// elsewhere, and its bars in their rows with them.
+  static double? columnTabsOf(BuildContext context) {
+    for (var at = maybeOf(context); at != null; at = at.outer) {
+      if (at.columnTabs case final tabs?) return tabs;
+      if (at.tabBar != null) return null;
+    }
+    return 0;
+  }
+
   /// This chrome with [edges] in place of its own, over [child].
   GlassChrome withEdges(ChromeEdges edges, {required Widget child}) =>
       GlassChrome(
@@ -558,6 +579,7 @@ class const GlassChrome({
         floats: floats,
         tabBar: tabBar,
         tabBarClearance: tabBarClearance,
+        columnTabs: columnTabs,
         child: child,
       );
 
@@ -597,5 +619,6 @@ class const GlassChrome({
       outer != oldWidget.outer ||
       floats != oldWidget.floats ||
       tabBar != oldWidget.tabBar ||
-      tabBarClearance != oldWidget.tabBarClearance;
+      tabBarClearance != oldWidget.tabBarClearance ||
+      columnTabs != oldWidget.columnTabs;
 }
