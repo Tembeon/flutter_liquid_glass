@@ -101,7 +101,7 @@ class _SurfacePageState() extends State<SurfacePage> {
   Widget _still() => FittedBox(
     fit: BoxFit.scaleDown,
     child: GlassGroup(
-      merge: _fuses ? const GlassMerge.spacing(30) : const GlassMerge.none(),
+      spacing: _fuses ? 30 : null,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

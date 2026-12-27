@@ -203,7 +203,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
       themedLiquidGlass(
         context,
-        _LiquidGroup(blend: details.merge.spacing, child: details.child),
+        _LiquidGroup(blend: details.spacing, child: details.child),
         fallback: _fallback,
       );
 
