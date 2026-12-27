@@ -74,6 +74,24 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
       .._end = null;
   }
 
+  /// How much of [by] the scroll goes along with the rows of [list] as it gets
+  /// that much longer before the view, so that all that shows stays.
+  ///
+  /// What fills the view after the list gives way to it, and grows as it gets
+  /// shorter: what follows that stands where it is. Going along would move it
+  /// in one frame, by what the filling takes up, and may leave the scroll past
+  /// its end: the rows make room there as they do in the view.
+  static double takesAlong(ScrollBackList list, double by) {
+    if (by.abs() < precisionErrorTolerance) return 0;
+    final around = _Around.of(list);
+    if (around == null || around.filling == null) return by;
+    final reach = around.reachOf(list.length + list.lag);
+    final past =
+        math.max(reach, _backs[around.view]?._at ?? reach) - around.filledEnd;
+    if (by > 0) return past < -precisionErrorTolerance ? 0 : by;
+    return past < precisionErrorTolerance ? 0 : math.max(by, -past);
+  }
+
   void _finish() {
     _lists.clear();
     _backs[_view] = null;
