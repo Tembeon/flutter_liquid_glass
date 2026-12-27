@@ -35,7 +35,51 @@ final _hiders = <String, Widget Function(bool hidden, Widget child)>{
   ),
   'a visibility that keeps everything': (hidden, child) =>
       Visibility.maintain(visible: !hidden, child: child),
+  'a sliver offstage': (hidden, child) => _scrolled(
+    SliverOffstage(
+      offstage: hidden,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver of no opacity': (hidden, child) => _scrolled(
+    SliverOpacity(
+      opacity: hidden ? 0 : 1,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility that keeps its state': (hidden, child) => _scrolled(
+    SliverVisibility(
+      visible: !hidden,
+      maintainState: true,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility that keeps its size': (hidden, child) => _scrolled(
+    SliverVisibility(
+      visible: !hidden,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility that keeps everything': (hidden, child) => _scrolled(
+    SliverVisibility.maintain(
+      visible: !hidden,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility around a group of its own': (hidden, child) => _scrolled(
+    SliverVisibility.maintain(
+      visible: !hidden,
+      sliver: SliverToBoxAdapter(
+        child: LiquidGlassBlendGroup(child: child),
+      ),
+    ),
+  ),
 };
+
+Widget _scrolled(Widget sliver) => CustomScrollView(slivers: [sliver]);
 
 class _Covered extends StatefulWidget {
   const _Covered({required this.covered, required this.child});
