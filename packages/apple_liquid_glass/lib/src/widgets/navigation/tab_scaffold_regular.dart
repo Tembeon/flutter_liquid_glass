@@ -63,6 +63,10 @@ abstract final class _Regular() {
   static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
 }
 
+// Whether the side shows, as the rail or as the sidebar, and the width of
+// the sidebar as drawn.
+typedef _Side = ({bool shown, bool rail, double width});
+
 // The chrome of a regular width: the tab sidebar over the content or beside
 // it, its rail beside it, or its button alone, with the content's safe area
 // grown for them, and the bottom accessory over the content's bottom. The
@@ -89,6 +93,9 @@ class const _RegularChrome({
   required final double minSidebarWidth,
   required final double maxSidebarWidth,
   required final double railWidth,
+  // The side as the scaffold has it now: what a hand changes is there at
+  // once, and in the values above from the next build on.
+  required final _Side Function() sideNow,
   required final bool hides,
   required final bool folds,
   required final ValueChanged<double> onSidebarWidth,
@@ -318,15 +325,18 @@ class _RegularChromeState() extends State<_RegularChrome> {
         );
 
   // Sends the side to the rail's width or the sidebar's: on the fold's
-  // spring when the form turns, at once otherwise. A hand on the edge
-  // moves it alone.
-  void _aimSide({required bool rail, required double width}) {
+  // spring when the form turns, or when the side comes back before the glass
+  // reached its button, at once otherwise. A hand on the edge moves it alone,
+  // and a side that hides takes the width it has along to the button.
+  void _aimSide(_Side side) {
+    final (:shown, :rail, :width) = side;
+    if (!shown) return;
     final to = rail ? widget.railWidth : width;
-    final turned = _rail != null && _rail != rail;
+    final springs = (_toSidebar ?? false) ? _rail != rail : !_morphed;
     _rail = rail;
     if (_fold != null || _side.target == to) return;
     _aiming = true;
-    if (turned) {
+    if (springs) {
       _motion.fold(_clock.now, to: to);
       _sized = false;
     } else {
@@ -425,7 +435,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
   }
 
   // Writes the sidebar's width where the hand let it go, unless it came
-  // back to the width it had.
+  // back to the width it had, and sends the side to what the scaffold then
+  // has: where the hand left it, or back where the app does not take that.
   void _released() {
     final fold = _fold;
     if (fold == null || !mounted) return;
@@ -433,13 +444,11 @@ class _RegularChromeState() extends State<_RegularChrome> {
       _fold = null;
       _sized = _side.settledAt(_clock.now);
     });
-    // The side jumps back to the width the scaffold has, which a width the
-    // app takes replaces before the next frame draws.
-    _aimSide(rail: widget.rail, width: widget.sidebarWidth);
     if (fold.form == fold.forms.length - 1 &&
         fold.width != fold.forms.last.width) {
       widget.onSidebarWidth(fold.width);
     }
+    _aimSide(widget.sideNow());
   }
 
   ColumnFoldStep _stepped(double by) =>
@@ -499,7 +508,11 @@ class _RegularChromeState() extends State<_RegularChrome> {
   }
 
   void _aimAll() {
-    _aimSide(rail: widget.rail, width: widget.sidebarWidth);
+    _aimSide((
+      shown: widget.sidebarShown,
+      rail: widget.rail,
+      width: widget.sidebarWidth,
+    ));
     _aim(toSidebar: widget.sidebarShown, beside: widget.beside);
   }
 
