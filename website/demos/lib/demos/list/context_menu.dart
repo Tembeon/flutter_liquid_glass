@@ -20,23 +20,6 @@ class _PlacesPageState() extends State<PlacesPage> {
 
   final _starred = <String>{};
 
-  // #docregion look
-  static final _style = GlassListSection.styleFrom(
-    builder: (context, details) => DecoratedBox(
-      decoration: ShapeDecoration(
-        color: GlassDynamicColor.resolve(
-          GlassColors.secondarySystemGroupedBackground,
-          context,
-        ),
-        shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.all(Radius.circular(26)),
-        ),
-      ),
-      child: GlassListRowBody(details: details),
-    ),
-  );
-
-  // #enddocregion look
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
@@ -60,7 +43,6 @@ class _PlacesPageState() extends State<PlacesPage> {
       child: ListView(
         children: [
           GlassListSection(
-            style: _style,
             ids: _places.keys.toList(),
             children: [
               for (final MapEntry(key: name, value: (photo, note))

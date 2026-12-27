@@ -318,11 +318,13 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     );
     final backgroundBuilder = look.backgroundBuilder;
     final scale = GlassTextScale.fixed(context).inRow;
-    final style = scale.resolve(
-      look.textStyle!.copyWith(
-        color: GlassDynamicColor.resolve(look.foregroundColor!, context),
-      ),
-    );
+    final style = scale
+        .resolve(
+          look.textStyle!.copyWith(
+            color: GlassDynamicColor.resolve(look.foregroundColor!, context),
+          ),
+        )
+        .alone;
     if (_titleLook != (style, scale)) {
       _titleLook = (style, scale);
       _title = (context, details) => Text(

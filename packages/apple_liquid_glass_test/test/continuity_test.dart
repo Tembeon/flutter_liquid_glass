@@ -41,6 +41,22 @@ class const _Bodies({required final Widget child}) extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+class const _ItemPainter(
+  final Image image, {
+  required final double shown,
+  required final double left,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImage(
+    image,
+    size.center(Offset(left - 10, -10)),
+    Paint()..color = Color.fromRGBO(0, 0, 0, shown),
+  );
+
+  @override
+  bool shouldRepaint(_ItemPainter oldDelegate) => shown != oldDelegate.shown;
+}
+
 // Named as what draws a page on its way out of a photo or back.
 class const _ZoomBox({required final Widget child}) extends StatelessWidget {
   @override
@@ -1119,6 +1135,83 @@ void main() {
     ];
     expect(await way(9), isNot(contains('appears')));
     expect(await way(80), contains('appears'));
+  });
+
+  testWidgets('follows content into the image of it that was drawn unseen, and '
+      'names one that shows elsewhere', (tester) async {
+    final recorder = PictureRecorder();
+    Canvas(recorder).drawRect(
+      const Rect.fromLTWH(0, 0, 20, 20),
+      Paint()..color = const Color(0xFF305070),
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(20, 20);
+    addTearDown(() {
+      image.dispose();
+      picture.dispose();
+    });
+    Widget frame({required double shown, double left = 0}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: CustomPaint(
+        key: const ValueKey('item'),
+        painter: _ItemPainter(image, shown: shown, left: left),
+        child: Center(
+          child: shown == 0
+              ? const ColoredBox(
+                  color: Color(0xFF305070),
+                  child: SizedBox.square(dimension: 20),
+                )
+              : null,
+        ),
+      ),
+    );
+    Future<Iterable<String>> way(double left) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) frame(shown: 0, left: left),
+        for (var i = 0; i < 3; i++) frame(shown: 1, left: left),
+      ]))
+        jump.value,
+    ];
+    expect(await way(0), isEmpty);
+    expect(await way(200), isNotEmpty);
+  });
+
+  testWidgets('follows a body that another object draws on as what lies on it '
+      'sets off with it', (tester) async {
+    Widget frame(Object owner, double body, double mark) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(owner),
+            left: body,
+            child: const ColoredBox(
+              color: Color(0x80204060),
+              child: SizedBox(width: 96, height: 44),
+            ),
+          ),
+          Positioned(
+            key: const ValueKey('mark'),
+            left: 12 + mark,
+            top: 12,
+            child: const ColoredBox(
+              color: Color(0xffffffff),
+              child: SizedBox(width: 20, height: 20),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way({required bool along}) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) frame('a', 200, 200),
+        for (final by in [11.0, 25.0, 38.0, 50.0])
+          frame('b', 200 - by, along ? 200 - by : 200),
+      ]))
+        jump.value,
+    ];
+    expect(await way(along: true), isNot(contains('appears')));
+    expect(await way(along: false), contains('appears'));
   });
 
   testWidgets('follows a body that another object draws on as its tint mixes, '

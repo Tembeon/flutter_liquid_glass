@@ -38,13 +38,15 @@ typedef GlassEditableTextOf = Widget Function({
 /// the loupe its long press and handle drags raise, and the region around it
 /// ([fieldRegion]).
 mixin GlassEditable<T extends StatefulWidget>
-    on State<T>, RestorationMixin<T>, ControlStates<T>, RowActionsClaim<T>
+    on
+        State<T>,
+        RestorationMixin<T>,
+        ControlStates<T>,
+        ControlFocus<T>,
+        RowActionsClaim<T>
     implements TextSelectionGestureDetectorBuilderDelegate {
   /// The text the widget gives, or null for the state's own.
   TextEditingController? get givenController;
-
-  /// The focus node the widget gives, or null for the state's own.
-  FocusNode? get givenFocusNode;
 
   /// Whether the field takes input.
   bool get editable;
@@ -71,8 +73,6 @@ mixin GlassEditable<T extends StatefulWidget>
   );
   RestorableTextEditingController? _ownController;
   TextEditingController? _lastGiven;
-  FocusNode? _ownFocus;
-  FocusNode? _listened;
   bool _handles = false;
   bool _mouseDown = false;
 
@@ -269,10 +269,6 @@ mixin GlassEditable<T extends StatefulWidget>
     }
   }
 
-  /// The field's focus node.
-  FocusNode get focusNode =>
-      givenFocusNode ?? (_ownFocus ??= FocusNode(debugLabel: '$T'));
-
   @override
   GlobalKey<EditableTextState> get editableTextKey => _editableKey;
 
@@ -293,7 +289,6 @@ mixin GlassEditable<T extends StatefulWidget>
   void didUpdateWidget(T oldWidget) {
     super.didUpdateWidget(oldWidget);
     _followController();
-    _listen();
     if (!editable && focusNode.hasFocus) focusNode.unfocus();
   }
 
@@ -316,19 +311,23 @@ mixin GlassEditable<T extends StatefulWidget>
   }
 
   void _listen() {
-    final focus = focusNode;
-    final last = _listened;
-    if (identical(focus, last)) return;
-    last
-      ?..removeListener(_focusChanged)
-      ..removeListener(focusChanged)
-      ..removeListener(_caretFade.check);
-    _listened = focus
+    final focus = focusNode
       ..addListener(_focusChanged)
       ..addListener(focusChanged)
       ..addListener(_caretFade.check);
     if (focus.hasFocus) _history.hearSystem(focus);
-    if (last != null && last.hasFocus) _handFocus(last);
+  }
+
+  void _stopListening(FocusNode focus) => focus
+    ..removeListener(_focusChanged)
+    ..removeListener(focusChanged)
+    ..removeListener(_caretFade.check);
+
+  @override
+  void focusNodeChanged(FocusNode last) {
+    _stopListening(last);
+    _listen();
+    if (last.hasFocus) _handFocus(last);
   }
 
   void _focusChanged() {
@@ -369,13 +368,9 @@ mixin GlassEditable<T extends StatefulWidget>
     _heardText?.removeListener(_textChanged);
     _loupe.dispose();
     _history.dispose();
-    _listened
-      ?..removeListener(_focusChanged)
-      ..removeListener(focusChanged)
-      ..removeListener(_caretFade.check);
+    _stopListening(focusNode);
     _caretFade.dispose();
     _ownController?.dispose();
-    _ownFocus?.dispose();
     _regionFocus.dispose();
     super.dispose();
   }

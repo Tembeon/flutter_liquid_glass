@@ -8636,6 +8636,12 @@ final class ContextMenuInput extends InteractionInput
 final class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
+mixin ControlFocus<T extends StatefulWidget> on State<T>
+  @protected FocusNode createFocusNode()
+  FocusNode get focusNode
+  @protected void focusNodeChanged(FocusNode last)
+  abstract FocusNode? get givenFocusNode
+  overrides: didChangeDependencies, didUpdateWidget, dispose
 mixin ControlStates<T extends StatefulWidget> on State<T>
   static void release(
     WidgetStatesController controller, {
@@ -9342,10 +9348,16 @@ abstract base class MotionConverter<T>
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
 class MotionCopy extends StatelessWidget
-  const MotionCopy({required Widget child, bool enabled = ..., Key? key})
+  const MotionCopy({
+    required Widget child,
+    bool enabled = ...,
+    bool standsIn = ...,
+    Key? key,
+  })
   final Widget child
   final bool enabled
   static bool of(BuildContext context)
+  final bool standsIn
   overrides: build, debugFillProperties
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
@@ -10646,6 +10658,7 @@ class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart
 class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
+mixin ControlFocus (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)

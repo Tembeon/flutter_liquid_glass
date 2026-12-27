@@ -37,6 +37,38 @@ Widget _twice({
   ),
 );
 
+/// Zones of one, which holds [zone], in a host that holds [host].
+class const _Zones({final FocusNode? zone, final FocusNode? host})
+    extends StatefulWidget {
+  @override
+  State<_Zones> createState() => _ZonesState();
+}
+
+class _ZonesState() extends State<_Zones> {
+  final _frames = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _frames.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => InputZones<int>(
+    zones: [
+      InputZone(
+        id: 1,
+        interactions: [PressInteraction()],
+        focusNode: widget.zone,
+      ),
+    ],
+    frames: _frames,
+    frameOf: (_) => InputZoneFrame(Offset.zero & _own.size),
+    focusNode: widget.host,
+    child: _green,
+  );
+}
+
 void main() {
   testWidgets('a source stands where its own box is, though a copy came later, '
       'and nowhere once that is left alone', (tester) async {
@@ -159,5 +191,102 @@ void main() {
     await show(enabled: false, within: true);
     expect(source.geometry, isNull);
     expect(built, hasLength(1));
+  });
+
+  testWidgets('one that stands in for what it copies says where it is, but not '
+      'in a copy around it', (tester) async {
+    final source = MotionSource();
+    final child = MotionSourceBox(source: source, child: _green);
+    Widget copy({required bool within}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned.fromRect(rect: _own, child: child),
+          Positioned.fromRect(
+            rect: _drawn,
+            child: MotionCopy(
+              enabled: within,
+              child: MotionCopy(standsIn: true, child: child),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(copy(within: false));
+    expect(source.geometry?.rect, _drawn);
+    await tester.pumpWidget(copy(within: true));
+    expect(source.geometry?.rect, _own);
+  });
+
+  group('a focus node given to what is built twice', () {
+    late FocusNode node;
+    setUp(() => node = FocusNode(debugLabel: 'given'));
+    tearDown(() => node.dispose());
+
+    final controls = <String, Widget Function()>{
+      'a region': () => InputRegion(
+        interactions: [PressInteraction()],
+        focusNode: node,
+        child: _green,
+      ),
+      'a zone': () => _Zones(zone: node),
+      'a host of zones': () => _Zones(host: node),
+    };
+    Key? holder() => node.parent == null
+        ? null
+        : node.context!.findAncestorWidgetOfExactType<Positioned>()!.key;
+
+    for (final MapEntry(key: name, value: control) in controls.entries) {
+      for (final standsIn in [false, true]) {
+        final copied = standsIn ? 'a copy that stands in' : 'a copy';
+        Widget twice({bool own = true, bool copy = true}) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: FocusScope(
+            child: Stack(
+              children: [
+                if (own)
+                  Positioned.fromRect(
+                    key: const ValueKey('own'),
+                    rect: _own,
+                    child: control(),
+                  ),
+                if (copy)
+                  Positioned.fromRect(
+                    key: const ValueKey('copy'),
+                    rect: _drawn,
+                    child: MotionCopy(standsIn: standsIn, child: control()),
+                  ),
+              ],
+            ),
+          ),
+        );
+
+        testWidgets('$name keeps it as $copied of it comes and goes', (
+          tester,
+        ) async {
+          await tester.pumpWidget(twice(copy: false));
+          node.requestFocus();
+          await tester.pump();
+          expect(node.hasFocus, isTrue);
+          for (final copy in [true, false, true]) {
+            await tester.pumpWidget(twice(copy: copy));
+            await tester.pump();
+            expect(node.hasFocus, isTrue);
+            expect(holder(), const ValueKey('own'));
+          }
+        });
+
+        testWidgets('$name has it back from $copied that was there alone', (
+          tester,
+        ) async {
+          await tester.pumpWidget(twice(own: false));
+          expect(holder(), const ValueKey('copy'));
+          await tester.pumpWidget(twice());
+          expect(holder(), const ValueKey('own'));
+          await tester.pumpWidget(twice(copy: false));
+          expect(holder(), const ValueKey('own'));
+        });
+      }
+    }
   });
 }
