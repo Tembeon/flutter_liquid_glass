@@ -156,4 +156,82 @@ void main() {
       });
     }
   }
+
+  for (final (what, glass) in [('a card', false), ('a glass button', true)]) {
+    for (final detent in [GlassSheetDetent.medium, GlassSheetDetent.large]) {
+      for (final gap in [1, 5, 13]) {
+        testWidgets('a sheet at the ${detent.isLarge ? 'large' : 'medium'} '
+            'detent out of $what on a page, that zoom back $gap frames apart: '
+            'the sheet goes with the page it lands on', (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final app = GlobalKey<NavigatorState>();
+          final [outer, inner] = [MotionSource(), MotionSource()];
+          await tester.pumpWidget(
+            GlassTestApp(
+              navigatorKey: app,
+              home: Center(
+                child: GlassZoomSource(source: outer, child: _card('Open')),
+              ),
+            ),
+          );
+          final navigator = app.currentState!;
+          navigator.push<void>(
+            GlassPageRoute<void>(
+              source: outer,
+              builder: (_) => ColoredBox(
+                color: const Color(0xFFFFFFFF),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 460),
+                    const Text('page 1'),
+                    GlassZoomSource(
+                      source: inner,
+                      child: glass
+                          ? GlassButton(
+                              onPressed: () {},
+                              child: const Text('into 1'),
+                            )
+                          : _card('into 1'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          navigator.push<void>(
+            glassSheetRoute<void>(
+              context: navigator.context,
+              source: inner,
+              detents: [detent],
+              builder: (_) => const Center(child: Text('sheet')),
+            ),
+          );
+          await tester.settleMotion();
+
+          final probe = GlassContinuityProbe(tester);
+          navigator.pop();
+          await probe.pump(gap);
+          navigator.pop();
+          var most = 0.0;
+          var last = 1.0;
+          for (var frame = 0; frame < 90; frame++) {
+            await probe.pump(1);
+            final into = _shown(probe, 'into 1');
+            most = math.max(most, into);
+            if (_shown(probe, 'page 1') < 0.02) {
+              expect(into, lessThanOrEqualTo(last), reason: 'frame $frame');
+              if (frame > 16) {
+                expect(into, lessThan(0.05), reason: 'frame $frame');
+              }
+              last = into;
+            }
+          }
+          expect(most, greaterThan(0));
+          expect(probe.takeJumps(), isEmpty);
+          expect(_shown(probe, 'Open'), 1);
+        });
+      }
+    }
+  }
 }

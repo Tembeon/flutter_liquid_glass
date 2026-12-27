@@ -115,7 +115,8 @@ class const NavigationBarWindow({
   required super.child,
 
   /// The least top of the navigation row in the box, or null for the top
-  /// padding: a sheet's bar stands [sheetRowTop] below the sheet's top.
+  /// padding: a sheet's bar stands [sheetRowTop] below the sheet's top, and a
+  /// pane's as far down as the bar of the window around it.
   final double? rowTop,
 
   /// Whether the box is a sheet's, where a tab bar takes the sheet's

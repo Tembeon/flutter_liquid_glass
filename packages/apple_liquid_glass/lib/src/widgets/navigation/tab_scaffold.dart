@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
@@ -35,6 +36,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
@@ -597,6 +599,7 @@ class _GlassTabScaffoldState()
   // What each tab holds, by its id.
   final _held = <String, _HeldTab>{};
   late final _heldSearch = _HeldTab('search', _focusTakenHidden);
+  final _results = _ResultsFocus();
   // How deep the page of each route stands.
   final _placed = RoutePlaces<int>();
   // The keyed pages a navigator shows for a keyless page the controller
@@ -690,6 +693,7 @@ class _GlassTabScaffoldState()
     for (final held in _allHeld) {
       held.focus.dispose();
     }
+    _results.dispose();
     super.dispose();
   }
 
@@ -1186,10 +1190,8 @@ class _GlassTabScaffoldState()
                               GlassSearchField(controller: search.controller),
                         _ => null,
                       },
-                      // What Tab from the field reaches in results that take no
-                      // focus, as a tab's page does.
-                      child: Focus(
-                        debugLabel: 'GlassTabScaffold search page',
+                      child: Focus.withExternalFocusNode(
+                        focusNode: _results,
                         includeSemantics: false,
                         child: _heldSearch.page ??= Builder(
                           builder: searchBuilder,
