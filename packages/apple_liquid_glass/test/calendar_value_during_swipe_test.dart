@@ -10,6 +10,7 @@ void main() {
     WidgetTester tester,
     DateTime value, {
     ValueChanged<DateTime>? months,
+    ValueChanged<DateTime>? picks,
     bool covered = false,
   }) => tester.pumpWidget(
     GlassTestApp(
@@ -18,7 +19,7 @@ void main() {
         child: Center(
           child: GlassDatePicker(
             value: value,
-            onChanged: (_) {},
+            onChanged: picks ?? (_) {},
             onDisplayedMonthChanged: months,
           ),
         ),
@@ -113,6 +114,30 @@ void main() {
     await tester.settleMotion();
     expect(find.text('November 2026'), findsOneWidget);
   });
+
+  for (final held in [true, false]) {
+    testWidgets('a day picked in the month a swipe has out, as it '
+        '${held ? 'is held' : 'goes back'}, keeps the month and tells it', (
+      tester,
+    ) async {
+      final months = <DateTime>[];
+      var value = DateTime(2026, 10, 14);
+      Future<void> follow() =>
+          show(tester, value, months: months.add, picks: (day) => value = day);
+      await follow();
+      final finger = await swipe(tester, -150);
+      await rest(tester, finger);
+      if (!held) await finger.up(timeStamp: now());
+      await tester.pumpMotionFrames(1);
+      await tester.tap(find.bySemanticsLabel(RegExp('November 8')));
+      await follow();
+      expect(value, DateTime(2026, 11, 8));
+      if (held) await finger.up(timeStamp: now());
+      await tester.settleMotion();
+      expect(find.text('November 2026'), findsOneWidget);
+      expect(months, [DateTime(2026, 11)]);
+    });
+  }
 
   for (final held in [true, false]) {
     testWidgets('another day of the month a swipe goes back to leaves the page '

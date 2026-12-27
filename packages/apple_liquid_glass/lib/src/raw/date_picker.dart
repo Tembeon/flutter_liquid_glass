@@ -539,6 +539,11 @@ class _RawGlassDatePickerState()
   void _pick(DateTime day) {
     final onChanged = widget.onChanged;
     if (onChanged == null || !_selectable(day)) return;
+    final month = DateTime(day.year, day.month);
+    if (month != _settledMonth) {
+      setState(() => _showMonth(month));
+      _report();
+    }
     final v = widget.value;
     final next = _bounded(
       DateTime(day.year, day.month, day.day, v.hour, v.minute),
