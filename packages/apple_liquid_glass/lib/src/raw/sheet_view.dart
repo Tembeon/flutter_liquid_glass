@@ -115,11 +115,16 @@ class _SheetViewState()
   late final GlassSheetController? _controller = _spec.controller;
   late final GlassStackHost? _stackedOn = _spec.stackedOn;
   // Whether the sheet below is docked, which leaves a band of it showing
-  // above this one: heard as it changes. A host of the app's own is read as
-  // the sheet's place is.
+  // above this one, until it goes: heard as it changes. A host of the app's own
+  // is read as the sheet's place is.
   late final MotionSelection<bool>? _belowDocked = switch (_stackedOn) {
     GlassSheetStackHost(:final _sheet?) => _sheet.widget.sheet.motion.select(
-      (m) => m.dock >= 1,
+      (m) =>
+          m.dock >= 1 &&
+          switch (m.presence) {
+            PresenceStatus.opening || PresenceStatus.shown => true,
+            PresenceStatus.leaving || PresenceStatus.hidden => false,
+          },
     ),
     _ => null,
   };

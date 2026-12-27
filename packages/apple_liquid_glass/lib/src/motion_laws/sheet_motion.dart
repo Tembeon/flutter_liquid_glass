@@ -964,6 +964,24 @@ final class SheetMotion extends Motion
         layout.copyWith(selected: last.selected) == last) {
       return;
     }
+    final resized = last != null && _resizes(last, layout);
+    // Room that the sheet leaves above it or gets back in the frame that the
+    // keyboard moves in, as the one below docks or leaves, is none that the
+    // keyboard takes: that comes first, at once, and the room on the spring.
+    if (last != null &&
+        !resized &&
+        !keyboardSprings &&
+        layout.keyboard != last.keyboard &&
+        layout.padding != last.padding &&
+        layout.stance == last.stance) {
+      this.layout(
+        t,
+        layout.copyWith(padding: last.padding),
+        resolve: resolve,
+        fittedOver: fittedOver,
+      );
+      return this.layout(t, layout);
+    }
     advance(t);
     // Read against the detents and the width the sheet was drawn with.
     final look = isLaidOut ? _lookAt(t) : null;
@@ -978,7 +996,6 @@ final class SheetMotion extends Motion
       _followContent(t, last, layout, fittedOver);
     }
     final keyboardMoved = last != null && layout.keyboard != last.keyboard;
-    final resized = last != null && _resizes(last, layout);
     final hidden = resized ? hiddenOffset : 0.0;
     _layout = layout;
     final lift = _attached ? 0.0 : layout.padding.bottom;

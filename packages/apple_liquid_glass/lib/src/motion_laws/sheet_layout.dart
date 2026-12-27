@@ -345,20 +345,23 @@ final class const SheetLayout({
   double get fullHeight => maximum + (edgeAttached ? padding.bottom : 0);
 
   /// A copy with the given fields replaced.
-  SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected}) =>
-      SheetLayout(
-        size: size,
-        padding: padding,
-        keyboard: keyboard ?? this.keyboard,
-        fittedHeight: fittedHeight,
-        detents: detents,
-        selected: selected ?? this.selected,
-        largestUndimmed: largestUndimmed,
-        stance: stance,
-        topOffset: topOffset,
-        horizontalSizeClass: horizontalSizeClass,
-        verticalSizeClass: verticalSizeClass,
-      );
+  SheetLayout copyWith({
+    EdgeInsets? padding,
+    double? keyboard,
+    GlassSheetDetent? selected,
+  }) => SheetLayout(
+    size: size,
+    padding: padding ?? this.padding,
+    keyboard: keyboard ?? this.keyboard,
+    fittedHeight: fittedHeight,
+    detents: detents,
+    selected: selected ?? this.selected,
+    largestUndimmed: largestUndimmed,
+    stance: stance,
+    topOffset: topOffset,
+    horizontalSizeClass: horizontalSizeClass,
+    verticalSizeClass: verticalSizeClass,
+  );
 
   /// The tallest detent, in points, that draws as a capsule: no bottom
   /// safe area under it, floating 28 points from the sides and the bottom,

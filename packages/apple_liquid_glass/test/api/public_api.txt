@@ -12251,7 +12251,11 @@ final class SheetLayout
   })
   static const double attachedTopRadius
   static const double capsuleHeight
-  SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
+  SheetLayout copyWith({
+    EdgeInsets? padding,
+    double? keyboard,
+    GlassSheetDetent? selected,
+  })
   static const double deepStackCover
   static Rect? detachedFrame(Size size, EdgeInsets padding)
   static const double detachedRadius
