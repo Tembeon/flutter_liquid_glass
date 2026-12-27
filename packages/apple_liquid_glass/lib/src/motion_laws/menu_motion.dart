@@ -467,9 +467,9 @@ final class MenuMotion._({
   double get sourceShown =>
       followed(_leftWithPage ? 1 - progress.clamp(0.0, 1.0) : 0);
 
-  // Whether the source shows by itself again, and whether the menu left with its
-  // page: until the next open, and the one that brings the menu back as it goes
-  // with its page.
+  // Whether the source shows by itself again, and whether the menu left with
+  // its page: until the next open, and the one that brings the menu back as it
+  // goes with its page.
   bool _sourceShows = false;
   bool _leftWithPage = false;
 

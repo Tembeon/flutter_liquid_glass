@@ -644,8 +644,6 @@ mixin GlassEditable<T extends StatefulWidget>
       textAlign: textAlign,
       cursorWidth: cursorWidth,
       onLaidOut: _drawCaretFade,
-      followed: () => _loupe.isShown,
-      onPlaced: _loupe.follow,
       // The room asks for a place clear of the bars, and the scroll view of a
       // text that scrolls by itself not once more.
       child: RevealInsets(insets: EdgeInsets.zero, child: text),
