@@ -1063,7 +1063,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   void onReadingAlone() {
     if (!_rig.hasSlot) return;
-    planned = SiteReads.backdrop;
+    readBackdropAlone();
     _placeShadows(under: false);
     if (_bindsBackdropFilter) _bindFilter();
     _rig.fillSlot(_rig.clip);

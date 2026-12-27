@@ -314,6 +314,14 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
+  /// Has the glass read its backdrop in a scene no plan covers, in the pass and
+  /// under the clips such a read needs around it.
+  @protected
+  void readBackdropAlone() {
+    planned = SiteReads.backdrop;
+    syncOpacityPass();
+  }
+
   /// Whether this glass fades, and so reads its backdrop in a pass no other
   /// glass reads it in ([OpacityPassSeed.insideOpacityPass]).
   @protected
