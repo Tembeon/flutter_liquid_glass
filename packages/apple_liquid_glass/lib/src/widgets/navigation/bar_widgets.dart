@@ -1611,7 +1611,13 @@ class const _CapsuleLook({
             child: Flow.unwrapped(
               delegate: _CapsuleItems(bar, item, items, zooms: glass != null),
               clipBehavior: Clip.none,
-              children: [for (final id in items) glyphs[id]!],
+              children: [
+                for (final id in items)
+                  if (glass == null)
+                    _ItemCopy(bar: bar, id: id, child: glyphs[id])
+                  else
+                    glyphs[id]!,
+              ],
             ),
           ),
         ],

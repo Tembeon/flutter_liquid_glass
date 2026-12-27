@@ -604,6 +604,11 @@ void main() {
         onPressed: page == 'two' ? null : () {},
         menuChildren: page == 'two' ? rows(page) : null,
       ),
+      'the same item, which says another word there': (page) => GlassBarItem(
+        key: const ValueKey('menu'),
+        label: Text('Menu $page'),
+        menuChildren: rows(page),
+      ),
       'an item with no menu': (page) => GlassBarItem(
         label: Text('Menu $page'),
         onPressed: page == 'two' ? null : () {},
@@ -728,6 +733,19 @@ void main() {
             final probe = GlassContinuityProbe(tester)..sample();
             await tester.tap(find.text('Rename two'));
             await goesEvenly(tester, probe);
+          });
+
+          testWidgets('$other, as the page is $how while the menu closes'
+              '$variant', (tester) async {
+            for (final frames in [4, 10, 16, 22, 28]) {
+              final go = await stage(tester);
+              await tester.settleMotion();
+              final probe = GlassContinuityProbe(tester)..sample();
+              await tester.tap(find.text('Rename two'));
+              await probe.pump(frames);
+              go();
+              await goesEvenly(tester, probe);
+            }
           });
 
           testWidgets('$other, as the page is $how before the menu opens'
