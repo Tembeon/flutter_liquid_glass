@@ -181,27 +181,39 @@ class _RenderUnclaimed(var _Offered _offered, final ValueNotifier<int> claims)
     }
   }
 
-  void _offer(SemanticsConfiguration config) {
+  void _offer(
+    SemanticsConfiguration config, {
+    Set<SemanticsAction> without = const {},
+  }) {
     final (:actions, :onLongPress) = _offered;
-    if (actions.isNotEmpty) config.customSemanticsActions = actions;
-    if (onLongPress != null) config.onLongPress = onLongPress;
+    if (actions.isNotEmpty && !without.contains(SemanticsAction.customAction)) {
+      config.customSemanticsActions = actions;
+    }
+    if (onLongPress != null && !without.contains(SemanticsAction.longPress)) {
+      config.onLongPress = onLongPress;
+    }
   }
 
   // The rows below are nodes of their own and not among [children], which
-  // join the node this stands in. What a [RowActions] below has put there
-  // holds these actions too.
+  // join the node this stands in: it has one long press and one list of
+  // actions, and those of what is nearer win. What a [RowActions] below has put
+  // there holds these too.
   ChildSemanticsConfigurationsResult _beside(
     List<SemanticsConfiguration> children,
   ) {
     final result = ChildSemanticsConfigurationsResultBuilder();
     children.forEach(result.markAsMergeUp);
-    final offered = children.any(
-      (child) =>
-          child.customSemanticsActions.isNotEmpty || child.onLongPress != null,
-    );
-    if (!offered && children.any((child) => child.label.isNotEmpty)) {
+    if (children.any((child) => child.label.isNotEmpty)) {
+      final has = {
+        for (final action in const [
+          SemanticsAction.customAction,
+          SemanticsAction.longPress,
+        ])
+          if (children.any((child) => child.getActionHandler(action) != null))
+            action,
+      };
       final offer = SemanticsConfiguration();
-      _offer(offer);
+      _offer(offer, without: has);
       result.markAsMergeUp(offer);
     }
     return result.build();
