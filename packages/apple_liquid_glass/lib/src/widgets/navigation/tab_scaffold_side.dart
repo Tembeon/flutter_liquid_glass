@@ -218,7 +218,7 @@ class const _SidebarButton({
     semanticLabel: GlassLocalizations.of(context).showSidebarLabel,
     builder: (context, details) => GlassHighlightPaint(
       statesListenable: details.statesListenable,
-      hoverColor: const Color(0x00000000),
+      hoverColor: GlassHighlightsInternal.noHover,
       child: Center(child: details.label),
     ),
     child: IconTheme.merge(
