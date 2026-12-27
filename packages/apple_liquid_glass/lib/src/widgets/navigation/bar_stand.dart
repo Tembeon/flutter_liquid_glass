@@ -62,9 +62,10 @@ final class _BarStand(final GlassBarHost _host) {
 
   // The change that brings the bars to their page in this frame, or none that
   // puts them there at once, until it is laid out: the page may tell how it has
-  // its bar only as it builds. A bar that slides there with the page that goes
-  // may come from aside, however far that page is by then.
-  ({BarTransition? on, bool fromAside})? _change;
+  // its bar only as it builds. A bar that comes afresh goes on from none: from
+  // aside where it slides with the page that goes, however far that page is by
+  // then, else it fades in.
+  ({BarTransition? on, bool afresh})? _change;
 
   // How far aside of where its page has it the bar still is.
   late final _late = MotionValue<double>(
@@ -124,10 +125,9 @@ final class _BarStand(final GlassBarHost _host) {
       _drawn = (bar: bar, opacity: _opacity.value, shift: _shift.value);
 
   /// The bars went to another page, on the change [on], or at once with none;
-  /// [fromAside] where a bar that slides in with the page over it does so from
-  /// out of the window.
-  void went({BarTransition? on, bool fromAside = false}) {
-    _change = (on: on, fromAside: fromAside);
+  /// [afresh] where the last bar is out of sight by now, wherever it stands.
+  void went({BarTransition? on, bool afresh = false}) {
+    _change = (on: on, afresh: afresh);
     if (on == null) _way.snap(_host._now, 1);
     follow();
   }
@@ -143,8 +143,8 @@ final class _BarStand(final GlassBarHost _host) {
       _presence = presence?..addListener(_moved);
     }
     switch (_change) {
-      case (on: final change?, fromAside: _):
-        _turn(change);
+      case (on: final change?, :final afresh):
+        _turn(change, fades: afresh && rule == null);
       // The page put another bar in the place of its own.
       case null when another && _aside != null:
         _turn(BarTransition.standard);
@@ -156,14 +156,16 @@ final class _BarStand(final GlassBarHost _host) {
   }
 
   // On the change that brings the bars to their page, the bar goes from where
-  // it was drawn to where that page has it.
-  void _turn(BarTransition change) {
+  // it was drawn to where that page has it, or [fades] in there.
+  void _turn(BarTransition change, {bool fades = false}) {
     final to = (
       opacity: _aside?.opacity.value ?? 1,
       rise: _aside?.rise.value ?? 0,
     );
-    final from = (opacity: _drawn.opacity, rise: _drawn.shift.rise);
-    if (!_drawn.bar || from == to) {
+    final from = fades
+        ? (opacity: 0.0, rise: to.rise)
+        : (opacity: _drawn.opacity, rise: _drawn.shift.rise);
+    if (!fades && !_drawn.bar || from == to) {
       if (_way.value < 1) _way.snap(_host._now, 1);
       return;
     }
@@ -182,7 +184,7 @@ final class _BarStand(final GlassBarHost _host) {
   void _slideOn() {
     final rule = this.rule;
     final away = switch (_change) {
-      (fromAside: true, on: _)
+      (afresh: true, on: _)
           when rule != null && identical(rule.shows, _host._shown) =>
         -1 - rule.slide,
       _ => seen ? _drawn.shift.slide - (rule?.slide ?? 0) : 0.0,

@@ -862,13 +862,17 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Whether any of its capsules, leaving ones included, is drawn in its box
   /// and is not all but gone.
-  bool get inSight {
+  bool get inSight => shows(0.1);
+
+  /// Whether any of its capsules, leaving ones included, is drawn in its box
+  /// with more than [least] of its opacity.
+  bool shows(double least) {
     final stand = _navigation ? host._stand : null;
     if (stand?.opacity.value == 0) return false;
     final aside = (stand?.shift.value.slide ?? 0) * (rtl ? -width : width);
     return motion.capsules.any(
       (capsule) =>
-          capsule.opacity > 0.1 &&
+          capsule.opacity > least &&
           capsule.rect.right + aside > 0 &&
           capsule.rect.left + aside < width,
     );

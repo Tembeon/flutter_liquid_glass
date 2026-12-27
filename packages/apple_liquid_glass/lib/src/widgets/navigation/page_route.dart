@@ -453,6 +453,7 @@ class GlassPageRoute<T>({
 
   @override
   void didFinish(T? result) {
+    _motion.staysFor = null;
     _stack.lift(this);
     _bar.host.finished(_bar);
     super.didFinish(result);
@@ -490,17 +491,17 @@ class GlassPageRoute<T>({
     final left = super.leave(trigger);
     if (!left) return false;
     final crossFades = lifted == null && _crossFades;
+    void leaves(double t) {
+      _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.staysFor = _bar.staysForBars;
+    }
+
     if (_motion.awaitsStart) {
       // A pop before the push's first frame waits for the push to run in
       // full, and the bar's change with it.
-      _motion.onDeferredLeave = (t) =>
-          _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.onDeferredLeave = leaves;
     } else {
-      _bar.host.leaving(
-        _bar,
-        time: lifted ?? _motion.clock.now,
-        crossFades: crossFades,
-      );
+      leaves(lifted ?? _motion.clock.now);
     }
     return true;
   }

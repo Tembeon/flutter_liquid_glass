@@ -432,7 +432,7 @@ final class ZoomPageMotion({
 
   @override
   PresenceStatus get presence =>
-      followed(PresenceStatus.of(shown: _shown, settled: isSettled));
+      followed(presenceOf(shown: _shown, settled: isSettled));
 
   /// The zoom's [reach], and while a finger drags the page what that leaves of
   /// it, by which the shared bar goes.

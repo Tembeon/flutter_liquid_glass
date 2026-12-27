@@ -542,6 +542,8 @@ MotionPose _poseOf(GlassPageRoute<Object?> route, TextDirection direction) =>
       PageSlideMotion(crossFades: true, awaitsStart: true) => const MotionPose(
         opacity: 0,
       ),
+      // It stays for its bars alone, whatever a transition leaves of it.
+      PageSlideMotion(isOut: true) => const MotionPose(opacity: 0),
       // The ends stand still, whatever a transition answers there.
       PageMotion(progress: 1) => MotionPose.identity,
       PageMotion(:final progress) => route._transition!.wornAt(
