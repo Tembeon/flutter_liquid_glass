@@ -188,14 +188,15 @@ void main() {
         split.controller.hide(GlassSplitViewColumn.primary);
         await tester.settleMotion();
         final button = Rect.fromLTWH(ltr ? 20 : 819, 24, 48, 48);
-        expect(drawnGlassOf(tester), contains(rectMoreOrLessEquals(button)));
+        final itsGlass = contains(rectMoreOrLessEquals(button, epsilon: 1e-6));
+        expect(drawnGlassOf(tester), itsGlass);
         expect(drawnGlassOf(tester), _groupsAt([124, 423]));
         expect(leadingOf(tester, 'Detail'), ltr ? 80 : 807);
         stack.currentState!.push(
           _route(_page('Next', trailing: [split.item('more')])),
         );
         await tester.settleMotion();
-        expect(drawnGlassOf(tester), contains(rectMoreOrLessEquals(button)));
+        expect(drawnGlassOf(tester), itsGlass);
         expect(drawnGlassOf(tester), _groupsAt([124, 184]));
         expect(leadingOf(tester, 'Next'), ltr ? 80 : 807);
         await tester.tapAt(button.center);

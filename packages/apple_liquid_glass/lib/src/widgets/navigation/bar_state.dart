@@ -1033,7 +1033,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// take their title rooms, and the view builds again if a change asked
   /// for it during the frame.
   void resolve() {
-    host._drainWithdrawals();
+    host._drainWithdrawals(by: this);
     final resolved = _inResolve;
     _inResolve = const [];
     for (final callback in resolved) {
@@ -1888,9 +1888,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       ..lift = open ? 1 : 0;
   }
 
+  // 0 while no view stands in the tree, one on its way from a page's slot to
+  // another's among them, which is still mounted: as it builds there the
+  // searches stand anew ([_BarRuns.roster]).
   double get _keyboardHeight {
     final view = this.view;
-    if (view == null || !view.mounted) return 0;
+    if (view == null || !(view.renderObject?.attached ?? false)) return 0;
     final media = view.getInheritedWidgetOfExactType<MediaQuery>();
     return media?.data.viewInsets.bottom ?? 0;
   }

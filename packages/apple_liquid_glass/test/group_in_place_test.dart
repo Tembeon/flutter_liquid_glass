@@ -27,10 +27,7 @@ enum _Around() {
   container;
 
   Widget over(Widget child) => switch (this) {
-    group => GlassGroup(
-      merge: const GlassMerge.spacing(40),
-      child: child,
-    ),
+    group => GlassGroup(spacing: 40, child: child),
     container => GlassContainer(spacing: 40, child: child),
   };
 

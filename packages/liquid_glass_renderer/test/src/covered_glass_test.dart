@@ -345,7 +345,7 @@ void main() {
       ),
     );
     expect(
-      tester.layers.whereType<LiquidGlassSeededMaskLayer>().single.seeded,
+      tester.layers.whereType<LiquidGlassSeededMaskLayer>().single.debugSeeded,
       isTrue,
     );
     expect(hidden, greaterThan(0));

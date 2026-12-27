@@ -395,7 +395,7 @@ class _FusesState() extends State<_Fuses> {
       children: [
         _photo(Wallpaper.aurora),
         GlassGroup(
-          merge: const GlassMerge.spacing(34),
+          spacing: 34,
           child: Stack(
             fit: StackFit.expand,
             children: [

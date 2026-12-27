@@ -819,11 +819,11 @@ class LiquidGlassOutlineRings (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassPlacedShape (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassSeededMaskLayer extends ContainerLayer
   LiquidGlassSeededMaskLayer()
+  @visibleForTesting bool get debugSeeded
   List<LiquidGlassMaskFade> get fades
   set fades(List<LiquidGlassMaskFade> value)
   Rect get seedClip
   set seedClip(Rect value)
-  bool get seeded
   overrides: addToScene, debugFillProperties, dispose, updateSubtreeNeedsAddToScene
 class LiquidGlassSoftFrostBand (see package:liquid_glass_renderer/painting.dart)
 class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBackdropFilterHost

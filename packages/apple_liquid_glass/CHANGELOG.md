@@ -222,6 +222,12 @@ Windows and Linux, with fake glass on the web.
   `GlassSegmentedStyle` and `GlassSegmentedMetrics`. `dart fix` renames them,
   but for one after a written `const`, as `const GlassSegmentedStyle(...)`: take
   the `const` away first.
+- A `GlassGroup` fuses its members within its `spacing`, as a `GlassContainer`
+  does, and `GlassMerge` is gone: `merge: GlassMerge.spacing(16)` is
+  `spacing: 16`, which `dart fix` writes, and `GlassMerge.none()` is no
+  `spacing`. A `merge` that is anything but one of those two, such as a choice
+  between them, `dart fix` takes away: write its `spacing` first. A renderer
+  reads `GlassGroupDetails.spacing`.
 - A `RawGlassWheel` ends at its last row unless `looping` says otherwise, as a
   `GlassPickerColumn` does: pass `looping: true` to a wheel that went round
   without saying so. Its `count` is `itemCount`, which `dart fix` renames.

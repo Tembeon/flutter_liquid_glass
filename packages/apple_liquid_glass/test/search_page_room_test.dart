@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -279,5 +281,120 @@ void main() {
     await probe.pump(90);
     expect(probe.takeJumps(), isEmpty);
     expect(tester.getCenter(find.text('No notes')).dy, rest);
+  });
+
+  group('an open search of a toolbar', () {
+    late GlassSearchController search;
+    late ValueNotifier<bool> changed;
+
+    setUp(() {
+      search = GlassSearchController();
+      changed = ValueNotifier(false);
+      addTearDown(search.dispose);
+      addTearDown(changed.dispose);
+    });
+
+    GlassToolbar bar({GlassSearchController? of, Key? key}) => GlassToolbar(
+      key: key,
+      items: [GlassBarItem.search(controller: of ?? search)],
+    );
+
+    // Shows [page], opens the search, changes the page and looks at its list
+    // in each frame from there on, the first one on.
+    Future<void> change(
+      WidgetTester tester, {
+      required Widget Function(ScrollController scroll) page,
+      required void Function(Rect list) look,
+      bool atEnd = false,
+    }) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ListenableBuilder(
+            listenable: changed,
+            builder: (_, _) => page(scroll),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      if (atEnd) scroll.jumpTo(scroll.position.maxScrollExtent);
+      final rest = scroll.offset;
+      search.openView();
+      await tester.settleMotion();
+      expect(tester.getRect(find.byType(ListView)).top, lessThan(-40));
+      await eachFrame(tester, () async => changed.value = true, () {
+        expect(tester.takeException(), isNull);
+        look(tester.getRect(find.byType(ListView)));
+        expect(
+          scroll.offset,
+          moreOrLessEquals(math.min(rest, scroll.position.maxScrollExtent)),
+        );
+      });
+    }
+
+    for (final atEnd in [false, true]) {
+      final where = atEnd ? 'a list at its end' : 'a list';
+      for (final (what, next) in <(String, PreferredSizeWidget? Function())>[
+        ('the app takes the toolbar away', () => null),
+        (
+          "another bar takes the toolbar's place",
+          () => const PreferredSize(
+            preferredSize: Size.fromHeight(50),
+            child: SizedBox(height: 50),
+          ),
+        ),
+        (
+          'the toolbar has another search',
+          () {
+            final other = GlassSearchController();
+            addTearDown(other.dispose);
+            return bar(of: other);
+          },
+        ),
+      ]) {
+        testWidgets('lets the page down with $where in the frame $what', (
+          tester,
+        ) async {
+          final other = next();
+          await change(
+            tester,
+            atEnd: atEnd,
+            page: (scroll) => GlassPageScaffold(
+              navigationBar: const GlassNavigationBar(largeTitle: Text('Mail')),
+              toolbar: changed.value ? other : bar(),
+              child: rows(controller: scroll),
+            ),
+            look: (list) => expect(
+              list,
+              Offset.zero &
+                  tester.view.physicalSize / tester.view.devicePixelRatio,
+            ),
+          );
+        });
+      }
+    }
+
+    testWidgets('has the page up that takes its toolbar over from another one, '
+        'from its first frame on', (tester) async {
+      final toolbar = GlobalKey();
+      await change(
+        tester,
+        page: (scroll) => GlassPageScaffold(
+          key: ValueKey(changed.value),
+          navigationBar: const GlassNavigationBar(largeTitle: Text('Mail')),
+          toolbar: bar(key: toolbar),
+          child: rows(controller: scroll),
+        ),
+        look: (list) {
+          expect(list.top, lessThan(-40));
+          expect(
+            list.bottom,
+            (tester.view.physicalSize / tester.view.devicePixelRatio).height,
+          );
+        },
+      );
+    });
   });
 }

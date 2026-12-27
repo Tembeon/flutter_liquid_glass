@@ -188,7 +188,7 @@ class _RenderBarItems(
   }
 
   void _layOut() {
-    bar.host._drainWithdrawals();
+    bar.host._drainWithdrawals(by: bar);
     size = constraints.biggest;
     // A toolbar's box reaches above and below its row while its search
     // stands away; its items stand in the row.

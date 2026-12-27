@@ -201,9 +201,7 @@ class _LiquidPageState() extends State<LiquidPage> {
                         fit: StackFit.expand,
                         children: [
                           GlassGroup(
-                            merge: _fusion < 1
-                                ? const GlassMerge.none()
-                                : GlassMerge.spacing(_fusion),
+                            spacing: _fusion < 1 ? null : _fusion,
                             child: Stack(
                               fit: StackFit.expand,
                               children: [

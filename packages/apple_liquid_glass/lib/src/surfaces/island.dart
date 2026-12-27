@@ -6,7 +6,9 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/in_place.dart';
+import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
@@ -72,10 +74,11 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// nothing swells, an island slides from its neighbour at full size and
 /// materializes by its opacity alone.
 ///
-/// A window that takes another size is no change of the app's: whatever its new
-/// layout moves, brings in or takes out is there in the same frame, unless the
-/// app changes it in a transaction of its own. An island on its way goes on
-/// from as far from its new place.
+/// A window that takes another size is no change of the app's, nor is text that
+/// turns to read the other way or takes another size: whatever the new layout
+/// moves, brings in or takes out is there in the same frame, unless the app
+/// changes it in a transaction of its own. An island on its way goes on from as
+/// far from its new place.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
 /// implicit animation does, carries it along after the first frame rather than
@@ -350,8 +353,7 @@ final class const GlassContainerChange({
   this;
 
   // [delay] in the clock's seconds; one before the call starts at once.
-  double get _wait =>
-      math.max(0, delay.inMicroseconds / Duration.microsecondsPerSecond);
+  double get _wait => math.max(0, delay.inClockSeconds);
 
   @override
   bool operator ==(Object other) =>
@@ -1315,7 +1317,7 @@ class _GlassContainerState()
       _route = route;
       route?.animation?.addStatusListener(_routeMoved);
     }
-    _onStage = slot == null || Visibility.of(context) && followsMotion(context);
+    _onStage = slot == null || isShownAt(context);
     _stir();
   }
 
@@ -4485,15 +4487,12 @@ class _GlassContainerState()
   @override
   Widget build(BuildContext context) {
     _outerItem = MotionLayout.maybeItemOf(context);
-    final spacing = widget.spacing;
     final slot = _slot;
     final body = MotionScope(
       key: _bodyKey,
       motion: _motions,
       child: GlassGroup(
-        merge: spacing == null
-            ? const GlassMerge.none()
-            : GlassMerge.spacing(spacing),
+        spacing: widget.spacing,
         child: MotionNamespaceScope(
           namespace: _namespace,
           child: _ContainerScope(

@@ -89,6 +89,10 @@ extension GlassHighlightsInternal on GlassHighlights {
   /// The ring color that draws no ring: a control whose focus shows by
   /// other means passes it as its focus color.
   static const Color noRing = Color(0x00000000);
+
+  /// The hover color that shows no hover, for a part that shows its focus
+  /// alone: null is the default color.
+  static const Color noHover = Color(0x00000000);
 }
 
 /// The colors a part shows the keyboard focus and the pointer over it in,

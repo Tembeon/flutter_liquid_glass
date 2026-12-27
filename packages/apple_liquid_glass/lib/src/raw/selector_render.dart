@@ -9,6 +9,15 @@ class _RowParentData() extends ContainerBoxParentData<RenderBox> {}
 /// its label in place (0.996).
 const double _tabBarMagnification = 0.16;
 
+/// The share of the way from the next tab at which the lens has a tab's copy,
+/// on its way to the circle or out of it, show in full, so that of two tabs
+/// the lens slides between the one comes before the other has gone.
+///
+/// NEAR: about the share at which UIKit's two copies of one tab show in full as
+/// they take over from each other ([TabBarMinimizeMotion.contentBlur]); how it
+/// takes a tab selected on the way is not measured.
+const double _copyShowsAt = 0.7;
+
 class _RenderSelectorRow({
   required var SelectorMotion _motion,
   required var _SelectorFrames _frames,
@@ -16,7 +25,6 @@ class _RenderSelectorRow({
   required var List<Object> _keys,
   required var List<Object> _ghosts,
   required var GlassSelectorCollapse? _collapse,
-  required var bool _hasSelection,
   required var bool _hasLensChild,
   required var ValueListenable<GlassLensContent?> _lensContent,
   required var TextDirection _direction,
@@ -85,13 +93,6 @@ class _RenderSelectorRow({
     markNeedsPaint();
   }
 
-  bool get hasSelection => _hasSelection;
-  set hasSelection(bool value) {
-    if (value == _hasSelection) return;
-    _hasSelection = value;
-    markNeedsPaint();
-  }
-
   bool get hasLensChild => _hasLensChild;
   set hasLensChild(bool value) {
     if (value == _hasLensChild) return;
@@ -140,7 +141,7 @@ class _RenderSelectorRow({
   // The layers the lens and the morph push, kept between paints: each
   // slot's cut around the lens and its dim; the copies' mask and fade, and
   // each copy's fade and zoom; the dissolving items' clip, fade, blur and
-  // move; the travelling glyph's move and fade.
+  // move; each travelling glyph's move and cut.
   final _cutPaths = _KeptLayers<ClipPathLayer>();
   final _dims = _KeptLayers<OpacityLayer>();
   final _copiesMask = _KeptLayers<ClipRSuperellipseLayer>();
@@ -151,8 +152,8 @@ class _RenderSelectorRow({
   final _dissolveFade = _KeptLayers<OpacityLayer>();
   final _dissolveBlur = _KeptLayers<ImageFilterLayer>();
   final _dissolveMove = _KeptLayers<TransformLayer>();
-  final _glyphMove = _KeptLayers<TransformLayer>();
-  final _glyphFade = _KeptLayers<OpacityLayer>();
+  final _glyphMoves = _KeptLayers<TransformLayer>();
+  final _glyphCuts = _KeptLayers<ClipRSuperellipseLayer>();
 
   late final List<_KeptLayers<Layer>> _kept = [
     _cutPaths,
@@ -165,8 +166,8 @@ class _RenderSelectorRow({
     _dissolveFade,
     _dissolveBlur,
     _dissolveMove,
-    _glyphMove,
-    _glyphFade,
+    _glyphMoves,
+    _glyphCuts,
   ];
 
   @override
@@ -387,8 +388,9 @@ class _RenderSelectorRow({
     return transform;
   }
 
-  // The selected item is in the circle as the bar folds into it: its copy, and
-  // the regular look, which says where the item is ([MotionCopy]).
+  // The copies fly to the circle as the bar folds into it, and with the
+  // selected one goes the regular look, which says where the item is
+  // ([MotionCopy]).
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     final morph = _collapse?.morph.value ?? 0;
@@ -396,7 +398,7 @@ class _RenderSelectorRow({
       final selected = _motion.selected;
       var i = 0;
       for (final (regular, copy) in _live) {
-        if (i == selected && (child == regular || child == copy)) {
+        if (child == copy || i == selected && child == regular) {
           transform.multiply(
             _glyphTransform(
               regular,
@@ -422,12 +424,10 @@ class _RenderSelectorRow({
     final frame = _frames.lens.value;
     final body = GlassBody.of(frame, size);
     final rect = body.drawnRect;
-    final mask = _hasSelection || frame.opacity > 0
-        ? RSuperellipse.fromRectAndRadius(
-            rect,
-            Radius.circular(body.drawnRadius),
-          )
-        : null;
+    final mask = RSuperellipse.fromRectAndRadius(
+      rect,
+      Radius.circular(body.drawnRadius),
+    );
     final landed = (1 - morph / TabBarMinimizeMotion.lensGoneAt).clamp(
       0.0,
       1.0,
@@ -520,14 +520,23 @@ class _RenderSelectorRow({
     } else {
       _paintDissolving(context, offset, paintRegulars, morph);
     }
-    final copies = frame.opacity;
     final zoom = _selectorLayout is SegmentedSelectorLayout
         ? 1.0
         : 1 + _tabBarMagnification * frame.drawnLift;
-    final flying = morph != 0 ? _motion.selected : -1;
     final lens = _lens;
     if (lens != null) context.paintChild(lens, offset);
-    if (mask != null && copies > 0) {
+    if (morph != 0) {
+      _paintFlying(
+        context,
+        offset,
+        mask,
+        slots,
+        shares,
+        morph,
+        landed: landed,
+        zoom: 1 + (zoom - 1) * landed,
+      );
+    } else if (frame.opacity > 0) {
       _paintCopies(
         context,
         offset,
@@ -536,19 +545,6 @@ class _RenderSelectorRow({
         shares,
         frame: frame,
         zoom: zoom,
-        flying: flying,
-      );
-    }
-    if (flying >= 0 && flying < slots.length) {
-      _paintGlyph(
-        context,
-        offset,
-        flying,
-        slots[flying],
-        morph,
-        lens: rect,
-        landed: landed,
-        zoom: 1 + (zoom - 1) * landed,
       );
     }
     for (final kept in _kept) {
@@ -635,47 +631,70 @@ class _RenderSelectorRow({
     );
   }
 
-  // The [selected] glyph travels from its [slot] to the circle and stands in
-  // it, lifted with it under a finger. As far as it has [landed] in the slot it
-  // is the copy in the [lens]: as large as the lens shows its items, by [zoom],
-  // and there as far as the lens lies over the slot.
-  void _paintGlyph(
+  // The selected copies on their way between their [slots] and the circle,
+  // lifted with it under a finger: each shows as near as the [lens] is to its
+  // slot, so a tab selected on the way takes over as the lens slides to it. As
+  // far as they have [landed] they are the copies in the lens: cut by it, as
+  // large as it shows its items, by [zoom], and there by their [shares].
+  void _paintFlying(
     PaintingContext context,
     Offset offset,
-    int selected,
-    Rect slot,
+    RSuperellipse lens,
+    List<Rect> slots,
+    List<double> shares,
     double morph, {
-    required Rect lens,
     required double landed,
     required double zoom,
   }) {
-    final (regular, above) = _live.elementAt(selected);
-    final transform = _glyphTransform(regular, slot, morph)
-      ..multiply(_copyTransform(slot.center, zoom));
-    void glyph(PaintingContext context, Offset offset) => _glyphMove.keep(
-      0,
-      context.pushTransform(
-        needsCompositing,
-        offset,
-        transform,
-        (context, offset) => context.paintChild(above, offset + slot.topLeft),
-        oldLayer: _glyphMove.at(0),
-      ),
-    );
-    final covered = slot.isEmpty
-        ? 1.0
-        : math.max(0, lens.intersect(slot).width) / slot.width;
-    final shows = 1 - landed * (1 - covered);
-    if (shows >= 1) return glyph(context, offset);
-    _glyphFade.keep(
-      0,
-      context.pushOpacity(
-        offset,
-        Color.getAlphaFromOpacity(shows),
-        glyph,
-        oldLayer: _glyphFade.at(0),
-      ),
-    );
+    for (final (i, (regular, copy)) in _live.indexed) {
+      final slot = slots[i];
+      final covered = (_nearness(slots, i, lens.center.dx) / _copyShowsAt)
+          .clamp(0.0, 1.0);
+      final shows =
+          covered + (_motion.lensShown * shares[i] - covered) * landed;
+      if (covered <= 0 || shows <= 0) continue;
+      final cut = lens.inflate((1 - landed) * covered * slot.width);
+      void glyph(PaintingContext context, Offset offset) =>
+          _paintCopy(context, offset, i, copy, slot, share: shows, zoom: zoom);
+      _glyphMoves.keep(
+        i,
+        context.pushTransform(
+          needsCompositing,
+          offset,
+          _glyphTransform(regular, slot, morph),
+          landed <= 0
+              ? glyph
+              : (context, offset) => _glyphCuts.keep(
+                  i,
+                  context.pushClipRSuperellipse(
+                    needsCompositing,
+                    offset,
+                    cut.outerRect,
+                    cut,
+                    glyph,
+                    oldLayer: _glyphCuts.at(i),
+                  ),
+                ),
+          oldLayer: _glyphMoves.at(i),
+        ),
+      );
+    }
+  }
+
+  // How near a lens with its middle at [x] is to the slot at [i], from 0 on the
+  // next slot that way to 1 on this one. By their middles, for a slot reaches
+  // into the next one, and so does the lens at rest on it.
+  static double _nearness(List<Rect> slots, int i, double x) {
+    final at = slots[i].center.dx;
+    final away = (x - at).abs();
+    if (away == 0) return 1;
+    final others = [
+      for (final slot in slots)
+        if ((slot.center.dx - at) * (x - at).sign case final way when way > 0)
+          way,
+    ];
+    return 1 -
+        away / (others.isEmpty ? slots[i].width : others.reduce(math.min));
   }
 
   // The selected copy of every item the lens reaches, masked by the lens
@@ -691,7 +710,6 @@ class _RenderSelectorRow({
     List<double> shares, {
     required GlassFrame frame,
     required double zoom,
-    required int flying,
   }) {
     final bounds = mask.outerRect;
     void paintMasked(PaintingContext context, Offset offset) =>
@@ -704,39 +722,21 @@ class _RenderSelectorRow({
             mask,
             (context, offset) {
               for (final (i, (_, copy)) in _live.indexed) {
-                if (i == flying) continue;
                 final slot = slots[i];
-                final transform = _copyTransform(slot.center, zoom);
                 if (!MatrixUtils.transformRect(
-                  transform,
+                  _copyTransform(slot.center, zoom),
                   slot,
                 ).overlaps(bounds)) {
                   continue;
                 }
-                void zoomed(PaintingContext context, Offset offset) =>
-                    _copyZooms.keep(
-                      i,
-                      context.pushTransform(
-                        needsCompositing,
-                        offset,
-                        transform,
-                        (context, offset) =>
-                            context.paintChild(copy, offset + slot.topLeft),
-                        oldLayer: _copyZooms.at(i),
-                      ),
-                    );
-                if (shares[i] >= 1) {
-                  zoomed(context, offset);
-                  continue;
-                }
-                _copyFades.keep(
+                _paintCopy(
+                  context,
+                  offset,
                   i,
-                  context.pushOpacity(
-                    offset,
-                    Color.getAlphaFromOpacity(shares[i].clamp(0.0, 1.0)),
-                    zoomed,
-                    oldLayer: _copyFades.at(i),
-                  ),
+                  copy,
+                  slot,
+                  share: shares[i],
+                  zoom: zoom,
                 );
               }
             },
@@ -767,6 +767,39 @@ class _RenderSelectorRow({
         ),
       );
     }
+  }
+
+  // The selected [copy] of the item [i] in its [slot], magnified about it by
+  // [zoom] and as opaque as its [share].
+  void _paintCopy(
+    PaintingContext context,
+    Offset offset,
+    int i,
+    RenderBox copy,
+    Rect slot, {
+    required double share,
+    required double zoom,
+  }) {
+    void zoomed(PaintingContext context, Offset offset) => _copyZooms.keep(
+      i,
+      context.pushTransform(
+        needsCompositing,
+        offset,
+        _copyTransform(slot.center, zoom),
+        (context, offset) => context.paintChild(copy, offset + slot.topLeft),
+        oldLayer: _copyZooms.at(i),
+      ),
+    );
+    if (share >= 1) return zoomed(context, offset);
+    _copyFades.keep(
+      i,
+      context.pushOpacity(
+        offset,
+        Color.getAlphaFromOpacity(share.clamp(0.0, 1.0)),
+        zoomed,
+        oldLayer: _copyFades.at(i),
+      ),
+    );
   }
 
   // An item grows about its own slot by [zoom].
