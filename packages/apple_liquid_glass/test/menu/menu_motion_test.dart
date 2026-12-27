@@ -111,8 +111,9 @@ void main() {
     }
   });
 
-  test('a menu closes into its capsule as that is by then, and one closed on '
-      'its way in goes there on the way back', () {
+  test('a menu closes into its capsule as that is by then, one closed on its '
+      'way in goes there on the way back, and one that fades in place is there '
+      'at once', () {
     MenuCapsuleSource capsule(double left) => MenuCapsuleSource(
       capsule: Rect.fromLTRB(left, 62, 386, 106),
       item: const Rect.fromLTWH(342, 62, 44, 44),
@@ -150,7 +151,7 @@ void main() {
         left = now;
       }
       expect(left, moreOrLessEquals(290, epsilon: 0.5), reason: reason);
-      expect(most, open ? 52 : lessThan(6), reason: reason);
+      expect(most, open || reduced ? 52 : lessThan(6), reason: reason);
     }
   });
 
