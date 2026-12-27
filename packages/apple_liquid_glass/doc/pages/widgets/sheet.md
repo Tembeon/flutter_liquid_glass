@@ -711,6 +711,11 @@ Call `showGlassSheet` with a context inside a sheet and the new one stacks on it
 steps back behind the new one, a shorter one hides once the new one stands. A context of the page
 below would put the new sheet over both without that.
 
+In a tablet's window a sheet of another width or at another side, such as a `GlassSheetSizing.form`
+sheet with detents over a page sheet, does not take the first one's place: the first stays as it is
+under it, dimmed with the page. A sheet shown at `PresentationLevel.page` from a page of a navigator
+inside a sheet stays within that sheet and dims it as a page.
+
 ## Open it by route
 
 `glassSheetRoute` gives the same sheet as a route, for `Navigator.push`. With a

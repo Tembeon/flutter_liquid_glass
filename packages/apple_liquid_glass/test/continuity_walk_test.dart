@@ -62,7 +62,7 @@ const _walked = {
     160047,
   ],
   'tabs': [6],
-  'bars': [9],
+  'bars': [9, 5024],
   'a menu': [3, 8],
   'a sheet': [13],
   'a popover': [0],

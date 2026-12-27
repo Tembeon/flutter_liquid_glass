@@ -385,6 +385,15 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// nothing on it: a presentation shown from a card leaves it drawn, with no
 /// dim under the presentation (not measured on UIKit).
 ///
+/// Only a sheet that stands in the lower one's place stacks on it. In a
+/// tablet's window a column ([GlassSheetSizing.form] with detents) over a page
+/// sheet, or at another [GlassSheetPlacement], leaves the lower sheet as it is
+/// and dims the whole page, as the first one does.
+/// NEAR: UIKit's rule as we know it; the two sheets have not been measured on
+/// an iPad.
+/// So does, in any window, a sheet pushed on a navigator inside the lower one
+/// ([PresentationLevel.page]): it stands in that sheet's content and dims it.
+///
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
 /// middle and 653 points wide on the inner one, 8 points under the window's
@@ -681,6 +690,21 @@ PresentationRoute<T> _sheetRoute<T>(
   bool scalesOnTouch = true,
 }) {
   final below = GlassPresentationBoundary.maybeStackHostOf(context);
+  // A sheet of a navigator inside what it is shown from stands in that one's
+  // content, not on it. The navigator tells: the route carries the stack of
+  // where it was shown to its own content.
+  bool standsInside(BuildContext context) =>
+      switch (Navigator.maybeOf(context)) {
+        final navigator? => identical(
+          GlassPresentationBoundary.maybeStackHostOf(navigator.context),
+          below,
+        ),
+        null => false,
+      };
+  final alwaysStacks =
+      below != null &&
+      glassSheetAlwaysStacks(below, spec.sizing) &&
+      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -716,14 +740,14 @@ PresentationRoute<T> _sheetRoute<T>(
               motion: motion,
               spec: spec,
               stack: stack,
-              stackedOn: below,
+              stackedOn: standsInside(context) ? null : below,
             ),
           ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: below != null && glassSheetAlwaysStacks(below, spec.sizing)
+      dim: alwaysStacks
           ? null
           : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
                 ? motion.dimOpacity * motion.dimming
