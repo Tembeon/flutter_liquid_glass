@@ -968,6 +968,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   final _placed = RoutePlaces<GlobalKey>();
   final _primaryFocus = FocusNode(debugLabel: 'GlassSplitView primary');
   final _secondaryFocus = FocusNode(debugLabel: 'GlassSplitView secondary');
+  // The sidebar button in the primary column's bar, and in the secondary's.
+  final _hideFocus = FocusNode(debugLabel: 'GlassSplitView hide sidebar');
+  final _showFocus = FocusNode(debugLabel: 'GlassSplitView show sidebar');
 
   GlassSplitViewController get _controller =>
       widget.controller ?? (_own ??= GlassSplitViewController());
@@ -1010,8 +1013,11 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     _own?.dispose();
     _drag.dispose();
     _secondaryPlace.dispose();
+    _awaitButton(null);
     _primaryFocus.dispose();
     _secondaryFocus.dispose();
+    _hideFocus.dispose();
+    _showFocus.dispose();
     super.dispose();
   }
 
@@ -1019,16 +1025,35 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   // Moves the focus out of the primary column that hides to the secondary,
   // where the view's keys still reach it, as UIKit moves it to the
-  // content.
+  // content. The sidebar button takes it along to the other column's bar.
   void _keepFocus() {
-    if (_shows || !_primaryFocus.hasFocus) return;
+    final shows = _shows;
+    final button = (shows ? _showFocus : _hideFocus).hasFocus;
+    if (!button && (shows || !_primaryFocus.hasFocus)) return;
     // After the frame: the frame that hides the column takes the focus out
     // of it, and where the focus lies draws nothing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_shows && !_secondaryFocus.hasFocus) {
-        _secondaryFocus.requestFocus();
-      }
+      if (!mounted || _shows != shows) return;
+      if (button || !_secondaryFocus.hasFocus) _secondaryFocus.requestFocus();
+      if (button) _awaitButton(shows ? _hideFocus : _showFocus);
     });
+  }
+
+  // The sidebar button that takes the focus from the secondary column once its
+  // bar shows it, unless something else has taken it by then.
+  FocusNode? _awaited;
+
+  void _awaitButton(FocusNode? button) {
+    _awaited?.removeListener(_giveFocus);
+    _awaited = button?..addListener(_giveFocus);
+    _giveFocus();
+  }
+
+  void _giveFocus() {
+    final button = _awaited;
+    if (button == null || !button.canRequestFocus) return;
+    _awaitButton(null);
+    if (_secondaryFocus.hasPrimaryFocus) button.requestFocus();
   }
 
   // The last page beside the primary column gives the focus back to the column,
@@ -1242,6 +1267,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       icon: const GlassSidebarGlyph(),
       semanticLabel: label,
       tint: look.sidebarButtonStyle?.foregroundColor?.resolve(const {}),
+      focusNode: _shows ? _hideFocus : _showFocus,
       onPressed: _toggle,
     );
   }

@@ -1026,12 +1026,19 @@ class _RenderSourceContent(
   // in this layer tree, where the source's own paint does not find it.
   RenderBox? _lent;
 
+  // The layer it last drew in here, and how it lay in this box: what still
+  // shows of a source that is gone while the sheet goes back.
+  final _drawn = LayerHandle<OffsetLayer>();
+  Matrix4 _drawnAt = Matrix4.identity();
+  bool get _isGone => _lent?.attached == false;
+
   // Hands the source's content back: its parent paints again and takes the
   // content's layer back into the source's layer tree. Outside paint, as a
   // paint marks no other box to paint.
   void _giveBack() {
     final lent = _lent;
     _lent = null;
+    _drawn.layer = null;
     if (lent != null && lent.attached) lent.parent?.markNeedsPaint();
   }
 
@@ -1041,7 +1048,9 @@ class _RenderSourceContent(
       _drawing = drawing;
       markNeedsCompositingBitsUpdate();
     }
-    if (_lent != null && (!drawing || content() == null)) _giveBack();
+    if (_lent != null && (!drawing || !_isGone && content() == null)) {
+      _giveBack();
+    }
     markNeedsPaint();
   }
 
@@ -1081,6 +1090,7 @@ class _RenderSourceContent(
   void dispose() {
     _fade.layer = null;
     _place.layer = null;
+    _drawn.layer = null;
     super.dispose();
   }
 
@@ -1097,10 +1107,14 @@ class _RenderSourceContent(
   void paint(PaintingContext context, Offset offset) {
     final liquid = _motion.liquid;
     final box = content();
-    if (liquid == null || box == null || liquid.look <= 0) {
+    if (liquid == null || box == null && !_isGone || liquid.look <= 0) {
       _fade.layer = null;
       _place.layer = null;
       return;
+    }
+    if (box != null) {
+      _lent = box;
+      _drawnAt = transformBetween(box, this);
     }
     final from = liquid.source;
     final to = liquid.drop.outerRect;
@@ -1110,8 +1124,7 @@ class _RenderSourceContent(
     final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
-      ..multiply(transformBetween(box, this));
-    _lent = box;
+      ..multiply(_drawnAt);
     _fade.layer = context.pushOpacity(
       offset,
       (liquid.look * 255).round(),
@@ -1120,12 +1133,18 @@ class _RenderSourceContent(
           true,
           offset,
           place,
-          (context, offset) => context.paintChild(box, offset),
+          (context, offset) {
+            if (box != null) return context.paintChild(box, offset);
+            if (_drawn.layer case final last?) context.addLayer(last);
+          },
           oldLayer: _place.layer,
         );
       },
       oldLayer: _fade.layer,
     );
+    if (box != null) {
+      _drawn.layer = _place.layer?.firstChild as OffsetLayer?;
+    }
   }
 }
 
