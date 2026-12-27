@@ -37,6 +37,24 @@ extension DrawnShape on LiquidShape {
     ),
   };
 
+  /// The box with round corners that this outline fills in [bounds], or that
+  /// holds it: a superellipse lies in the circles of its radii, and a path
+  /// counts as its box.
+  RRect roundBoxIn(Rect bounds) => switch (this) {
+    LiquidOval() => RRect.fromRectXY(
+      bounds,
+      bounds.width / 2,
+      bounds.height / 2,
+    ),
+    _ => RRect.fromRectAndCorners(
+      bounds,
+      topLeft: Radius.circular(cornerRadius),
+      topRight: Radius.circular(cornerRadius),
+      bottomLeft: Radius.circular(bottomCornerRadius),
+      bottomRight: Radius.circular(bottomCornerRadius),
+    ),
+  };
+
   /// Whether the bottom corners differ from the top ones: the one rule that
   /// tells a [LiquidRoundedSuperellipse] drawn as two halves from one drawn
   /// whole.

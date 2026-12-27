@@ -19,6 +19,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_shape_helpers.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object_frame.dart';
 
@@ -230,6 +231,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   final _frame = FrameShapes();
 
   List<CommittedGeometry> _encodedGeometryInputs = const [];
+  List<RRect?> _encodedCuts = const [];
 
   /// Layer-local bounds the retained frame was encoded for. Only effects
   /// that encode geometry read them.
@@ -472,12 +474,14 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _encodedGeometryInputs = [
       for (final committed in _frame.geometries) committed.snapshot(),
     ];
+    _encodedCuts = [for (final drawn in _frame.drawn) drawn.cut];
   }
 
   /// Drops the encoded input snapshot together with its bounds.
   @protected
   void clearFrameInputs() {
     _encodedGeometryInputs = const [];
+    _encodedCuts = const [];
     encodedGeometryBounds = null;
   }
 
@@ -543,7 +547,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       }
       shared ??= delta;
     }
-    if (!canTranslate || !_activeClips.holds(this, shapeRenderObjects)) {
+    final by = shared ?? Offset.zero;
+    if (!canTranslate ||
+        !_activeClips.holds(this, shapeRenderObjects) ||
+        !_activeClips.cutsMoved(by)) {
       return null;
     }
     if (record) {
@@ -552,7 +559,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
         geometry.acceptCompositorTranslation();
       }
     }
-    return shared ?? Offset.zero;
+    return by;
   }
 
   bool _isSnapshotCurrent(
@@ -606,7 +613,9 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       shared ??= delta;
     }
     final delta = shared ?? Offset.zero;
-    return _nearRect(bounds, oldBounds.shift(delta)) ? delta : null;
+    return _nearRect(bounds, oldBounds.shift(delta)) && _cutsMoved(delta)
+        ? delta
+        : null;
   }
 
   // MARK: Compositing

@@ -5,6 +5,7 @@ import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 import 'package:meta/meta.dart';
 
 /// Retains clip ancestry common to every contributor in one glass pass.
@@ -18,6 +19,7 @@ class RetainedGlassClip {
   final List<_ClipEntry> _entries = [];
   List<List<RenderObject>> _clipsOfShapes = const [];
   bool _hasIndividualClips = false;
+  Map<RenderBox, RRect?> _cuts = const {};
 
   bool get hasIndividualClips => _hasIndividualClips;
 
@@ -36,6 +38,11 @@ class RetainedGlassClip {
           if (_clipsOfShapes.every((nodes) => nodes.contains(clip.node))) clip,
     ];
     _hasIndividualClips = all.length != common.length;
+    final around = {for (final clip in common) clip.node};
+    _cuts = {
+      if (_hasIndividualClips)
+        for (final shape in shapes) shape: _cutOf(shape, owner, around),
+    };
     if (common.length == _entries.length &&
         common.indexed.every((at) => _entries[at.$1].source == at.$2)) {
       return;
@@ -59,6 +66,39 @@ class RetainedGlassClip {
       if (at != nodes.length) return false;
     }
     return true;
+  }
+
+  /// What the clips around [shape] and not around every shape of the last
+  /// [update] left of it then, in the owner's coordinates; null where there are
+  /// none.
+  RRect? cutOf(RenderBox shape) => _cuts[shape];
+
+  /// Whether the clips [cutOf] tells of now cut each shape where they did, all
+  /// moved [by] as the shapes are.
+  bool cutsMoved(Offset by) {
+    final owner = _owner;
+    if (!_hasIndividualClips || owner == null) return true;
+    final around = {for (final entry in _entries) entry.source.node};
+    return _cuts.entries.every(
+      (cut) => isShapeCutMoved(_cutOf(cut.key, owner, around), cut.value, by),
+    );
+  }
+
+  static RRect? _cutOf(
+    RenderBox shape,
+    RenderBox owner,
+    Set<RenderObject> around,
+  ) {
+    RRect? cut;
+    for (final (:node, :child) in _clipsAbove(shape, owner)) {
+      if (around.contains(node)) continue;
+      final clip = shapeCutOf(
+        clipOf(node, child)!.shape(),
+        transformToNow(node, owner),
+      );
+      cut = cut == null ? clip : shapeCutIn(cut, clip);
+    }
+    return cut;
   }
 
   void sync() {
