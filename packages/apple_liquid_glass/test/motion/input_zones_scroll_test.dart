@@ -1,0 +1,168 @@
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const double _height = 50;
+
+/// Hears the touches on the host whole.
+final class _Host() extends Interaction {
+  int downs = 0;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is PointerDownInput) downs++;
+    return InteractionUpdate.none;
+  }
+}
+
+/// A hundred rows of [_height] as zones above the list that shows them.
+class const _Rows({
+  required final ScrollController scroll,
+  required final List<int> taps,
+  required final Interaction host,
+  final bool slides = false,
+}) extends StatefulWidget {
+  @override
+  State<_Rows> createState() => _RowsState();
+}
+
+class _RowsState() extends State<_Rows> {
+  late final _presses = [
+    for (var i = 0; i < 100; i++)
+      PressInteraction(
+        role: InteractionRole.content,
+        onTap: (t) => widget.taps.add(i),
+      ),
+  ];
+
+  InputZoneFrame _frameOf(int row) => InputZoneFrame(
+    Rect.fromLTWH(0, row * _height - widget.scroll.offset, 800, _height),
+    clip: const Rect.fromLTWH(0, 0, 800, 600),
+  );
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: InputZones<int>(
+      zones: [
+        for (var i = 0; i < 100; i++)
+          InputZone(id: i, interactions: [_presses[i]]),
+      ],
+      frameOf: _frameOf,
+      frames: widget.scroll,
+      slides: widget.slides,
+      slidesFrom: (position) => true,
+      interactions: [widget.host],
+      child: ListView.builder(
+        controller: widget.scroll,
+        itemCount: 100,
+        itemExtent: _height,
+        itemBuilder: (context, i) => const SizedBox.expand(),
+      ),
+    ),
+  );
+}
+
+void main() {
+  late ScrollController scroll;
+  late List<int> taps;
+  late _Host host;
+
+  setUp(() {
+    scroll = ScrollController();
+    taps = [];
+    host = _Host();
+  });
+  tearDown(() => scroll.dispose());
+
+  Future<void> show(WidgetTester tester, {bool slides = false}) =>
+      tester.pumpWidget(
+        _Rows(scroll: scroll, taps: taps, host: host, slides: slides),
+      );
+
+  Future<void> glide(WidgetTester tester) async {
+    await tester.fling(find.byType(ListView), const Offset(0, -200), 1500);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final before = scroll.offset;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(scroll.offset, greaterThan(before));
+  }
+
+  for (final slides in [false, true]) {
+    final kind = slides ? 'zones a finger slides over' : 'zones';
+    testWidgets('a touch that stops a gliding list reaches none of the $kind '
+        'in it; the next one does', (tester) async {
+      await show(tester, slides: slides);
+      await glide(tester);
+      final heard = host.downs;
+      final finger = await tester.startGesture(const Offset(400, 310));
+      final stopped = scroll.offset;
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.moveBy(const Offset(0, 5));
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(scroll.offset, stopped);
+      expect(host.downs, heard + 1);
+      expect(taps, isEmpty);
+
+      await tester.tapAt(const Offset(400, 310));
+      expect(taps, [(stopped + 310) ~/ _height]);
+    });
+  }
+
+  testWidgets('a second finger on a list that a first one drags reaches no '
+      'zone', (tester) async {
+    await show(tester);
+    final first = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 5; i++) {
+      await first.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(scroll.offset, greaterThan(0));
+    await tester.tapAt(const Offset(600, 300));
+    expect(taps, isEmpty);
+    await first.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a zone on a bar above the gliding list takes the touch', (
+    tester,
+  ) async {
+    var tapped = 0;
+    final frames = ValueNotifier(0);
+    addTearDown(frames.dispose);
+    final press = [PressInteraction(onTap: (t) => tapped++)];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputZones<int>(
+          zones: [InputZone(id: 0, interactions: press)],
+          frameOf: (id) =>
+              const InputZoneFrame(Rect.fromLTWH(0, 0, 800, _height)),
+          frames: frames,
+          child: Stack(
+            children: [
+              ListView.builder(
+                controller: scroll,
+                itemCount: 100,
+                itemExtent: _height,
+                itemBuilder: (context, i) => const SizedBox.expand(),
+              ),
+              const SizedBox(
+                width: 800,
+                height: _height,
+                child: ColoredBox(color: Color(0xFF888888)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await glide(tester);
+    await tester.tapAt(const Offset(400, 20));
+    expect(tapped, 1);
+    await tester.pumpAndSettle();
+  });
+}
