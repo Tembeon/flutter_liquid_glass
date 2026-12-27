@@ -203,8 +203,11 @@ void main() {
       );
       expect(output.disposition, GestureDisposition.accepted);
       expect(press.pressed, isFalse);
-      session.handle(pointerUp(1.1, const Offset(10, 5)));
+      expect(clicks, isEmpty);
+      session.handle(const PointerAcceptedInput(time: 1.05, pointer: 1));
       expect(clicks, [(1.0, const Offset(10, 5))]);
+      session.handle(pointerUp(1.1, const Offset(10, 5)));
+      expect(clicks, hasLength(1));
       session.handle(pointerDown(2, regionCenter));
       session.handle(pointerUp(2.1, regionCenter));
       expect(clicks, hasLength(1));
@@ -227,6 +230,27 @@ void main() {
         ),
       );
       expect(output.disposition, GestureDisposition.rejected);
+    });
+
+    test('leaves the click to a gesture that takes the press', () {
+      final clicks = <double>[];
+      final session = InteractionSession([
+        SecondaryClickInteraction(onClick: (t, position) => clicks.add(t)),
+      ]);
+      PointerDownInput press(double time) => PointerDownInput(
+        time: time,
+        pointer: 1,
+        position: regionCenter,
+        regionSize: regionSize,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      session.handle(press(1));
+      session.lost(1, 1);
+      expect(clicks, isEmpty);
+      session.handle(press(2));
+      session.handle(const PointerAcceptedInput(time: 2, pointer: 1));
+      expect(clicks, [2]);
     });
 
     test('a relation takes the wheel when a part does', () {

@@ -87,24 +87,55 @@ class const GlassNestedNavigator({
   /// Whether the back goes to the stack while its tab shows.
   final bool active = true,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Shows [pages] in a navigator of their own.
   this;
+
+  @override
+  State<GlassNestedNavigator> createState() => _GlassNestedNavigatorState();
+}
+
+class _GlassNestedNavigatorState() extends State<GlassNestedNavigator> {
+  @override
+  void initState() {
+    super.initState();
+    if (FocusManager.instance.primaryFocus case final held?) {
+      // After the frame: what this stack shows has moved into it by then, and
+      // the focus manager has not yet given the focus to the page it is built
+      // with, empty until that move.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepFocus(held));
+    }
+  }
+
+  // What [held] the focus and moved into the page on top of this stack as the
+  // window changed its layout goes on holding it, unless something else was
+  // asked to take it: a field keeps its keyboard.
+  void _keepFocus(FocusNode held) {
+    final stack = widget.navigator.currentState?.focusNode;
+    if (stack == null || !held.ancestors.contains(stack)) return;
+    var node = held;
+    while (node.enclosingScope != null) {
+      final scope = node.enclosingScope!;
+      if (!identical(scope.focusedChild, node)) return;
+      node = scope;
+    }
+    held.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
     final around = Navigator.maybeOf(context)?.widget;
     return GlassNestedPop(
-      navigator: navigator,
-      active: active,
+      navigator: widget.navigator,
+      active: widget.active,
       child: Navigator(
-        key: navigator,
-        restorationScopeId: restorationScopeId,
+        key: widget.navigator,
+        restorationScopeId: widget.restorationScopeId,
         onGenerateRoute: around?.onGenerateRoute,
         onUnknownRoute: around?.onUnknownRoute,
-        pages: pages,
-        transitionDelegate: transitionDelegate,
-        onDidRemovePage: onDidRemovePage,
+        pages: widget.pages,
+        transitionDelegate: widget.transitionDelegate,
+        onDidRemovePage: widget.onDidRemovePage,
       ),
     );
   }

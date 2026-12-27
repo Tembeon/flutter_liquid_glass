@@ -321,6 +321,15 @@ extension _BarRuns on _Bar {
     return out;
   }
 
+  /// The contents of the custom items [page] has, those its focused search
+  /// puts away too.
+  Iterable<(Object, Widget)> customContents(GlassPageBarLink page) => [
+    for (final run in _made(page).runs)
+      for (final capsule in run)
+        for (final (id, button) in capsule)
+          if (button.item case GlassBarCustomItem(:final child)) (id, child),
+  ];
+
   void rememberButtons(GlassPageBarLink page) {
     for (final run in runs(page)) {
       for (final capsule in run) {

@@ -364,6 +364,10 @@ abstract class CardMotion {
 # lib/src/motion/widgets/scroll_posed.dart
 late List<Widget> cards;
 
+# lib/src/motion/widgets/scroll_through.dart
+late Widget jumpToLatest;
+late Widget messages;
+
 # lib/src/motion/widgets/size.dart
 late bool open;
 late Widget title;

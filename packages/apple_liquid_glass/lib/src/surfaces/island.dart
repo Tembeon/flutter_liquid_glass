@@ -3832,7 +3832,7 @@ class _GlassContainerState()
       fit: StackFit.expand,
       children: [
         for (final slot in _builtUnions)
-          GlassSurface.written(
+          GlassSurface.live(
             key: ObjectKey(slot),
             frame: slot.frame,
             glass: slot.glass,

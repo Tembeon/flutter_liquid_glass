@@ -54,6 +54,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_contents.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_edits.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
@@ -845,7 +846,11 @@ final class GlassBarHost {
   void finished(GlassPageBarLink link) => _drop(link);
 
   void _drop(GlassPageBarLink link) {
-    if (_pages.remove(link)) _settle();
+    if (!_pages.remove(link)) return;
+    _settle();
+    for (final bar in _bars.values) {
+      if (bar.coveredPages.contains(link)) bar.rebuild();
+    }
   }
 
   // What follows from the live pages and their order, where no push or pop

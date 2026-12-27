@@ -5,8 +5,11 @@ import 'package:flutter/widgets.dart';
 Widget bareSwitch(GlassSwitchBuilder builder) =>
     RawGlassSwitch(value: true, onChanged: null, builder: builder);
 
-// surfaces.dart: a class in a signature.
+// surfaces.dart: a class in a signature, and one renamed since.
 Widget childOf(GlassSurfaceDetails details) => details.child;
+
+Widget magnified(GlassMagnifierDetails details) =>
+    FlatMagnifier(details: details);
 
 // liquid.dart: a variable.
 void printFrames() {

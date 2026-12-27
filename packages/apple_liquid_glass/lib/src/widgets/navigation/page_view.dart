@@ -100,7 +100,7 @@ class GlassPageView extends StatefulWidget {
        ),
        children = null;
 
-  /// The pages, or null for pages [GlassPageView.builder] builds.
+  /// The pages; null in a [GlassPageView.builder].
   final List<Widget>? children;
 
   final int? _itemCount;

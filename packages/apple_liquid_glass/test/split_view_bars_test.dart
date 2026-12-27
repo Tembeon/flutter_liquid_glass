@@ -38,9 +38,7 @@ class _Split(
   final TextDirection direction = TextDirection.ltr,
   final bool reduceMotion = false,
 }) {
-  this
-    : primary = ValueNotifier(primary),
-      secondary = ValueNotifier(secondary);
+  this : primary = ValueNotifier(primary), secondary = ValueNotifier(secondary);
 
   final controller = GlassSplitViewController();
 
