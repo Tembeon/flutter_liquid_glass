@@ -267,7 +267,6 @@ class _PlacesSheetState() extends State<PlacesSheet> {
       ),
       Expanded(
         child: ListView(
-          controller: GlassSheet.scrollControllerOf(context),
           padding: const EdgeInsets.only(top: 8, bottom: 20),
           children: [
             GlassListSection(

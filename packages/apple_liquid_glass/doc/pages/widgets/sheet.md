@@ -278,11 +278,13 @@ Widget build(BuildContext context) => Align(
 To scroll at half height without growing, as a map app's list does, pass `scrollingExpandsSheet:
 false`. The band at the top still drags the sheet.
 
-**Three lists that need the sheet's controller** A `ListView` takes the sheet's scroll controller by itself where it would take the
-`PrimaryScrollController`: on iOS and Android, with no `controller` of its own. Pass
-`GlassSheet.scrollControllerOf(context)` as its `controller` when the app also runs on desktop or the web,
-when the list lies under a `Navigator` inside the sheet, or when you want to scroll it from code.
-Without it the list scrolls but never moves the sheet.
+Every scroll view that scrolls up and down does this, on every platform and whatever its `controller`: a list
+with one of its own, one under a `Navigator` inside the sheet, a text of many lines. To scroll the sheet's main
+list from code, take its controller from `GlassSheet.scrollControllerOf(context)`.
+
+**A list that a pull refreshes** A list with a [`GlassSliverRefreshControl`](widgets/refresh) keeps its drags, as on iOS: the band at the top
+drags the sheet. Put a refresh indicator from another package in a `ScrollHandoffRegion` with
+`handoff: ScrollHandoff.none`, from `motion.dart`, or a pull moves the sheet and refreshes nothing.
 
 ## Keep the page in use
 
@@ -428,12 +430,10 @@ void _addStop(BuildContext context) => showGlassSheet<void>(
 );
 ```
 
-The inner navigator changes three things:
+The inner navigator changes two things:
 
 - `Navigator.of(context).pop()` in one of its pages pops that page. To close the whole sheet, pop with
   the context the sheet's `builder` got, as `sheet` above.
-- Its lists are cut off from the sheet's scroll controller. Hand them
-  `GlassSheet.scrollControllerOf(context)`, as in the whole demo.
 - Android's back closes the whole sheet from any of its pages. Wrap the navigator in Flutter's
   `NavigatorPopHandler` to have back return a page first. A drag down and a tap on the dimmed page then
   do the same, until the first page shows.

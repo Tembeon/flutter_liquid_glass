@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: snap to item, mouse wheel, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollHandoffRegion, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -199,8 +199,8 @@ A card with a list in it, a player with its lyrics, a page that a pull past its 
 finger scrolls the content, and at the content's start it goes on to move what lies around. A scroll view takes
 every drag along its axis that lands on it, so a `DragInteraction` around it hears nothing.
 
-`ScrollHandoffController.drag` hands those drags on. Give it the drag that already moves the card by its header,
-and the controller to the list:
+A `ScrollHandoffRegion` around the card hands those drags on. Give it the drag that already moves the card by its
+header:
 
 ```dart
 class const PulledCard({
@@ -226,29 +226,24 @@ class _PulledCardState() extends State<PulledCard> {
       withSpring(Spring.snappy, () => _down.target = 0);
     },
   );
-  late final _scroll = ScrollHandoffController.drag(
+  late final _handoff = ScrollHandoff.drag(
     _pull,
     isAway: () => _down.value > 0,
   );
 
   @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => MotionTransition(
     translateY: _down,
-    child: InputRegion(
-      interactions: [_pull],
-      child: Column(
-        children: [
-          widget.header,
-          Expanded(
-            child: ListView(controller: _scroll, children: widget.rows),
-          ),
-        ],
+    child: ScrollHandoffRegion(
+      handoff: _handoff,
+      child: InputRegion(
+        interactions: [_pull],
+        child: Column(
+          children: [
+            widget.header,
+            Expanded(child: ListView(children: widget.rows)),
+          ],
+        ),
       ),
     ),
   );
@@ -264,9 +259,13 @@ class _PulledCardState() extends State<PulledCard> {
 - The drag's callbacks get the travel and the velocity along the scroll's axis, in the finger's own directions, and
   no positions.
 
-A sheet and a zoomed page of the package move by the same controller. For rules of your own, such as a card that
-grows before its content scrolls up, extend `ScrollHandoff`, which is asked at every move, and pass it to the
-plain constructor.
+It makes no difference which `controller` a scroll view has, or how deep in the card it lies. The nearest region
+along its axis has its drags, so a region with `ScrollHandoff.none` around one list leaves that list its own, as a
+refresh indicator in it needs. Where one list alone pulls, a `ScrollHandoffController.drag` as its `controller`
+does the same with no region.
+
+A sheet of the package moves by the same region. For rules of your own, such as a card that grows before its
+content scrolls up, extend `ScrollHandoff`, which is asked at every move.
 
 ## Paint from a motion
 
@@ -486,6 +485,7 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - ScrollGlide: A throw that comes to rest on the stop it is sent to: it leaves at the speed the value has and slows down as a scroll view does, at the rate that ends it there.
 - ScrollHandoff: What a drag of a scroll view asks of the container around it, which it moves in place of the content: a sheet that comes down once its list is at the top, a player that a flick of its lyrics puts away.
 - ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
+- ScrollHandoffRegion: Hands the drags of the scroll views in `child` to the container around them, whatever controller each has: one of its own, that of a route in a nested navigator, or a coordinator's, as in a `NestedScrollView`.
 - ScrollStep: Result of a single `ScrollDeceleration.step`.
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
 - SliverJumpList: A [`SliverList`](https://api.flutter.dev/flutter/widgets/SliverList-class.html) that a jump across thousands of rows does not lay out all of.
