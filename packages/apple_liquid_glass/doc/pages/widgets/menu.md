@@ -790,13 +790,14 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
 `titleEnd` and `chevronCenter` too.
 
-- `titleEnd`: `double`. The end of a row's title. One beside a chevron, a submenu's or a card header's, ends before it.
+- `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
 - `topInset`: `double`. The space above the first row.
 - `bottomInset`: `double`. The space below the last row.
 - `rowHeight`: `double`. The height of a row.
 - `subtitleRowHeight`: `double`. The height of a row with a subtitle (title 17 pt, subtitle 13 pt 23 pt below the title's top).
 - `extraLineHeight`: `double`. The height a row gains per extra title line: 42, 62 and 82 for one to three lines.
 - `extraSubtitleLineHeight`: `double`. The height a row gains per extra subtitle line: with a subtitle 60, 98 and 136 for one to three lines of each.
+- `subtitleGap`: `double`. The space between a row's title and its subtitle.
 - `imageCenter`: `double`. The center of a row's glyph.
 - `titleStart`: `double`. The start of a row's title.
 - `selectionCheckCenter`: `double`. The center of the checkmark in a menu with a selection column.
@@ -804,8 +805,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `selectionTitleStart`: `double`. The start of a row's title in a menu with a selection column.
 - `selectionOnlyTitleStart`: `double`. The start of a row's title in a menu with a selection column and no glyphs, checked or not.
 - `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
-- `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
 - `width`: `double`. The width of the menu.
+- `titleEnd`: `double`. The end of a row's title. One beside a chevron, a submenu's or a card header's, ends before it.
 - `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
 - `headerHeight`: `double`. The height of a section header.
 - `headerLabelTop`: `double`. The top of a section header's 13 pt label.
@@ -818,8 +819,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `separatorInset`: `double`. The inset of the group hairline from both sides of the menu.
 - `paletteCellWidth`: `double`. The width of each of five palette cells; the row keeps five cells' width, so fewer cells widen and more narrow.
 - `paletteMaxCellWidth`: `double`. The widest palette cell (three cells, SwiftUI's palette picker).
-- `paletteCellHeight`: `double`. The height of a palette cell.
 - `cornerRadius`: `double`. The radius of the corners of an open menu and of its submenus' cards, 0 for square ones; a menu lower than twice the radius ends round.
+- `paletteImageSize`: `double`. The size of a palette cell's glyph.
 - `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
 - `palettePlatterRadius`: `double`. The corner radius of the palette platter; not measured.
 - `cellInset`: `double`. The inset of small and medium cells from the menu's sides.
@@ -831,7 +832,7 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `cardHeaderHeight`: `double`. The height of a submenu card's header whose title takes one line.
 - `widgetInset`: `double`. The inset of a free-form row from the menu's sides; this package's own (no native element).
 - `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
-- `paletteImageSize`: `double`. The size of a palette cell's glyph.
+- `paletteCellHeight`: `double`. The height of a palette cell.
 
 ### Another motion
 
