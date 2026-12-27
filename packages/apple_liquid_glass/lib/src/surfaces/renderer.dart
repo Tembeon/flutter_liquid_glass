@@ -268,8 +268,8 @@ final class const GlassGroupDetails({
 /// See also:
 ///
 ///  * [GlassRenderer.buildScrollEdge], which draws what they describe.
-///  * [ScrollEdgeBand], the band they lie in.
-///  * [RenderScrollEdge], the fade and hairline a renderer extends.
+///  * [GlassScrollEdgeBand], the band they lie in.
+///  * [RenderGlassScrollEdge], the fade and hairline a renderer extends.
 @immutable
 final class const GlassScrollEdgeDetails({
   /// The edge: [AxisDirection.up] under a navigation bar,
@@ -281,8 +281,8 @@ final class const GlassScrollEdgeDetails({
   /// uniform fade toward [background] and a hairline at the bar's edge.
   ///
   /// Otherwise it is the soft one: a light blur over a band that reaches
-  /// [ScrollEdgeBand.softReach] past the bar, with a fade that dissolves along
-  /// it.
+  /// [GlassScrollEdgeBand.softReach] past the bar, with a fade that dissolves
+  /// along it.
   required final bool hard,
 
   /// The distance from the scroll view's edge to the band's far edge: the
@@ -312,7 +312,7 @@ final class const GlassScrollEdgeDetails({
 
   /// The content the band lies over, when it fades that content toward what
   /// lies under it rather than toward [background]: a scroll view's content
-  /// on glass. A band a [RenderScrollEdge] draws fades it by its own fade.
+  /// on glass. A band a [RenderGlassScrollEdge] draws fades it by its own fade.
   final GlassScrollEdgeMask? mask,
 }) {
   /// Describes an edge effect.

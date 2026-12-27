@@ -78,7 +78,7 @@ void main() {
     const end = _header + _rows * _row;
     double header() => tester.getTopLeft(find.text('Header')).dy;
     double reach() => tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((band) => band.details)
         .firstWhere((edge) => edge.edge == AxisDirection.up)
         .reach!
@@ -216,7 +216,7 @@ void main() {
     controller.jumpTo(300);
     await tester.pump();
     expect(tester.getTopLeft(find.text('Header')).dy, 0);
-    expect(find.byType(ScrollEdgeBand), findsNothing);
+    expect(find.byType(GlassScrollEdgeBand), findsNothing);
 
     controller.jumpTo(100 + _rows * _row + 10);
     await tester.pump();

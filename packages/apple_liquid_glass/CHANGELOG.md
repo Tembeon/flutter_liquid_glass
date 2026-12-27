@@ -47,9 +47,11 @@ Windows and Linux, with fake glass on the web.
   what a renderer of your own takes (`surfaces.dart`, `liquid.dart`) and the
   values under a body of glass (`foundation.dart`). `dart fix` adds the import
   a name moved to.
-- Four names have their family's first word: `RawGlassSwipeGroup`,
-  `RawGlassTooltipScope`, `RawGlassTooltipClaim` and `FlatGlassMagnifier`.
-  `dart fix` renames them.
+- Nine names have their family's first word: `RawGlassSwipeGroup`,
+  `RawGlassTooltipScope`, `RawGlassTooltipClaim`, `FlatGlassMagnifier`,
+  `GlassScrollEdgeBand`, `GlassScrollEdgeMasked`, `RenderGlassScrollEdge`,
+  `RenderGlassScrollEdgeMasked` and `LiquidGlassLensContent`. `dart fix` renames
+  them.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
 - A `GlassTextView` takes the color of its text from its style's
@@ -397,7 +399,7 @@ Windows and Linux, with fake glass on the web.
   its scroll view by themselves. A `GlassContentScroll` around it sets the edge
   effects, the keyboard's dismissal and which of nested scroll views to follow.
   Around a list in floating glass of your own it dissolves the rows toward the
-  rim, as `ScrollEdgeMasked.above` and `below` do for parts of your own.
+  rim, as `GlassScrollEdgeMasked.above` and `below` do for parts of your own.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a
@@ -645,8 +647,8 @@ Windows and Linux, with fake glass on the web.
   band of every picker (`GlassPickerStyle.bandBuilder`), a section index's titles
   and ground, and the divider of a split view or a sidebar
   (`GlassColumnDividerStyle.builder`).
-- `RenderScrollEdge.fadeAt` is how much of the content a scroll edge band of your
-  own takes, on glass as well.
+- `RenderGlassScrollEdge.fadeAt` is how much of the content a scroll edge band
+  of your own takes, on glass as well.
 - `GlassScrollIndicatorStyle` colors the scroll indicators of an app and sets how
   thick they are, at rest and under a finger.
 - A `styleFrom` takes the whole of its style, so a `builder` goes beside plain

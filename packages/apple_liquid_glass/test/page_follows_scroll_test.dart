@@ -108,7 +108,7 @@ void main() {
         _followed()?.metrics?.pixels,
         tester.getTopLeft(find.text('Trips').first),
         find.byType(GlassScrollIndicator).evaluate().length,
-        find.byType(ScrollEdgeBand).evaluate().length,
+        find.byType(GlassScrollEdgeBand).evaluate().length,
       ];
       await tester.pumpWidget(const SizedBox());
       return seen;
@@ -381,7 +381,7 @@ void main() {
         await tester.settleMotion();
         final seen = (
           _followed()?.metrics?.pixels,
-          find.byType(ScrollEdgeBand).evaluate().length,
+          find.byType(GlassScrollEdgeBand).evaluate().length,
         );
         await tester.pumpWidget(const SizedBox());
         return seen;
