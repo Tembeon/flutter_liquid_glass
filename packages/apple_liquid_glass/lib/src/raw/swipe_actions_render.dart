@@ -8,6 +8,10 @@ part of 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 class const _Swipe({
   required final _ActionStrip strip,
   required final _SwipedRow row,
+
+  /// The row's focus, and the box of the region that has it.
+  required final HeldStopNode stop,
+  required final RenderObject? Function() region,
   super.key,
 }) extends SlottedMultiChildRenderObjectWidget<_SwipeSlot, RenderBox> {
   @override
@@ -20,7 +24,8 @@ class const _Swipe({
   };
 
   @override
-  _RenderSwipe createRenderObject(BuildContext context) => _RenderSwipe();
+  _RenderSwipe createRenderObject(BuildContext context) =>
+      _RenderSwipe(stop, region);
 }
 
 enum _SwipeSlot() {
@@ -28,9 +33,17 @@ enum _SwipeSlot() {
   row,
 }
 
-class _RenderSwipe()
-    extends RenderBox
-    with SlottedContainerRenderObjectMixin<_SwipeSlot, RenderBox> {
+class _RenderSwipe(
+  @override final HeldStopNode stop,
+  final RenderObject? Function() _region,
+) extends RenderBox
+    with
+        SlottedContainerRenderObjectMixin<_SwipeSlot, RenderBox>,
+        MotionResolveHost,
+        HeldStopsHost {
+  @override
+  RenderObject? get anchor => _region();
+
   _RenderActionStrip get _strip =>
       childForSlot(_SwipeSlot.strip)! as _RenderActionStrip;
 
@@ -113,6 +126,9 @@ class const _SwipedRow({
   required final MotionSelection<bool> swiped,
   required final bool rtl,
   required final Color? color,
+
+  /// Drawn over the row while it has the focus itself, or null.
+  required final Decoration? focus,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
@@ -121,6 +137,7 @@ class const _SwipedRow({
     swiped: swiped,
     rtl: rtl,
     color: color,
+    focus: focus,
   )..following = followsMotion(context);
 
   @override
@@ -130,6 +147,7 @@ class const _SwipedRow({
       ..swiped = swiped
       ..rtl = rtl
       ..color = color
+      ..focus = focus
       ..following = followsMotion(context);
   }
 }
@@ -139,9 +157,31 @@ class _RenderSwipedRow({
   required var MotionSelection<bool> _swiped,
   required var bool _rtl,
   required var Color? _color,
+  required var Decoration? _focus,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
     _hear();
+  }
+
+  Decoration? get focus => _focus;
+  set focus(Decoration? value) {
+    if (value == _focus) return;
+    _focus = value;
+    _dropPainter();
+    markNeedsPaint();
+  }
+
+  BoxPainter? _painter;
+
+  void _dropPainter() {
+    _painter?.dispose();
+    _painter = null;
+  }
+
+  @override
+  void detach() {
+    _dropPainter();
+    super.detach();
   }
 
   MotionSelection<double> get offset => _offset;
@@ -243,6 +283,16 @@ class _RenderSwipedRow({
       );
     }
     super.paint(context, offset);
+    if (_focus case final focus?) {
+      (_painter ??= focus.createBoxPainter(markNeedsPaint)).paint(
+        context.canvas,
+        offset,
+        ImageConfiguration(
+          size: size,
+          textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
+        ),
+      );
+    }
   }
 
   @override

@@ -29,7 +29,7 @@ import 'package:apple_liquid_glass/src/raw/list.dart'
     show ListRowEnds, listRowEndsOf, listRowLiftOf, listRowPlaceOf;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
-    show SwipeLine, SwipePlace;
+    show SwipeLine, SwipePlace, openSwipedRow;
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;

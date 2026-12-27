@@ -194,15 +194,15 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a closed row is no Tab stop; an open row stops on each '
+  testWidgets('a closed row is one Tab stop; an open row stops on each '
       'action, which shows its focus, and Space presses the focused one', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(log));
-    expect(await _tab(tester), isNull);
-    expect(await _tab(tester), isNull);
+    expect(await _tab(tester), 'Message');
+    expect(await _tab(tester), 'Message');
 
     await _open(tester);
     final stops = {await _tab(tester), await _tab(tester)};
@@ -218,7 +218,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.settleMotion();
     expect(log, [focused]);
-    expect(await _tab(tester), isNull);
+    expect(await _tab(tester), 'Message');
     semantics.dispose();
   });
 
