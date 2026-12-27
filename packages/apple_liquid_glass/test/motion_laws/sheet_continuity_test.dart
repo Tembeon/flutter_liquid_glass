@@ -276,6 +276,104 @@ void main() {
     }
   });
 
+  group('a window that changes its size', () {
+    const turned = Size(874, 402);
+
+    void turn(SheetMotion motion, double t) => motion.layout(
+      t,
+      SheetLayout(
+        size: turned,
+        detents: motion.lastLayout!.detents,
+        selected: motion.lastLayout!.selected,
+        padding: const EdgeInsets.only(bottom: 21),
+        stance: const FullScreenSheetStance(),
+      ),
+    );
+
+    void resize(SheetMotion motion, double t, double height) => motion.layout(
+      t,
+      SheetLayout(
+        size: Size(_screen.width, height),
+        detents: motion.lastLayout!.detents,
+        selected: motion.lastLayout!.selected,
+        padding: motion.lastLayout!.padding,
+      ),
+    );
+
+    /// How far up its window [motion] draws the sheet, 1 at its top.
+    double share(SheetMotion motion) {
+      final height = motion.lastLayout!.size.height;
+      return 1 - motion.visibleRect(height).top / height;
+    }
+
+    for (final (way, start) in <(String, void Function(SheetMotion))>[
+      ('goes down to a lower detent', (motion) => motion.animateTo(2, 0)),
+      ('goes up to a higher detent', (motion) => motion.animateTo(2, 2)),
+      ('leaves', (motion) => motion.dismiss(2)),
+    ]) {
+      test('has no sheet that $way stand above it once it turned', () {
+        for (var wait = 0; wait < 40; wait++) {
+          final motion = _opening([_low, _medium, _large], selected: _medium)
+            ..advance(2);
+          start(motion);
+          var t = 2 + wait * _frame;
+          motion.advance(t);
+          turn(motion, t);
+          for (var i = 0; i < 60; i++) {
+            expect(
+              motion.visibleRect(turned.height).top,
+              greaterThan(-0.5),
+              reason: 'turned after $wait frames, $i later',
+            );
+            motion.advance(t += _frame);
+          }
+        }
+      });
+    }
+
+    for (final leaves in [false, true]) {
+      test('has a sheet that ${leaves ? 'leaves' : 'comes in'} as far in as it '
+          'was', () {
+        for (var wait = 1; wait < 40; wait++) {
+          final motion = _opening([_medium, _large]);
+          var t = 0.0;
+          if (leaves) {
+            motion
+              ..advance(t = 2)
+              ..dismiss(t);
+          }
+          motion.advance(t += wait * _frame);
+          final was = share(motion);
+          resize(motion, t, _screen.height / 2);
+          expect(share(motion), closeTo(was, 0.05), reason: '$wait');
+          motion.advance(t + _frame);
+          expect(share(motion), closeTo(was, 0.1), reason: '$wait');
+          motion.advance(t + 2);
+          expect(share(motion), closeTo(leaves ? 0 : 0.55, 0.05));
+        }
+      });
+    }
+
+    test('keeps a sheet under the finger that holds it', () {
+      final motion = _opening([_medium, _large])
+        ..advance(2)
+        ..dragStart(2, 500)
+        ..dragUpdate(2, 350);
+      var t = 2.0;
+      for (var i = 1; i <= 24; i++) {
+        final was = share(motion);
+        resize(motion, t += _frame, _screen.height - 12 * i);
+        expect(share(motion), closeTo(was, 0.012), reason: '$i');
+        final top = _shown(motion).top;
+        motion.dragUpdate(t, 350);
+        expect(_shown(motion).top, closeTo(top, 0.01), reason: '$i');
+        motion.dragUpdate(t, 349);
+        expect(_shown(motion).top, closeTo(top - 1, 0.3), reason: '$i');
+        motion.dragUpdate(t, 350);
+      }
+    });
+  });
+
   test('whatever takes a sheet that slides, it goes on from where it is', () {
     for (var seed = 0; seed < 400; seed++) {
       final random = math.Random(seed);

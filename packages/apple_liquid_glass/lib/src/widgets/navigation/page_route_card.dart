@@ -47,7 +47,9 @@ class _RenderCard({
   required var double _pixels,
   required var bool _rtl,
   required final bool top,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+}) extends RenderProxyBox
+    with RenderMotionFollowMixin
+    implements MotionFadeHost {
   this {
     _hear();
   }
@@ -128,6 +130,15 @@ class _RenderCard({
   double get _receding => _recede?.value ?? 0;
 
   bool get _fading => _faded != null;
+
+  @override
+  double fadeOf(RenderObject child) => switch (_faded) {
+    final fade? when _progress != null => _shownBy(fade),
+    _ => 1,
+  };
+
+  double _shownBy(PageFadeOpacity fade) =>
+      (top ? fade.page : fade.below).clamp(0.0, 1.0);
 
   BorderRadius get radius => _radius;
   set radius(BorderRadius value) {
@@ -258,10 +269,9 @@ class _RenderCard({
     if (_faded case final fade?) {
       _clip.layer = null;
       _offset.layer = null;
-      final shown = top ? fade.page : fade.below;
       _opacity.layer = context.pushOpacity(
         offset,
-        Color.getAlphaFromOpacity(shown.clamp(0.0, 1.0)),
+        Color.getAlphaFromOpacity(_shownBy(fade)),
         super.paint,
         oldLayer: _opacity.layer,
       );

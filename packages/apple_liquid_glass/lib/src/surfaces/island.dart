@@ -763,18 +763,23 @@ final class _UnionSlot(
   // in that frame takes the body with it.
   ({double at, Set<(MotionNamespace, Object)> identities})? left;
 
-  // From the screen into the body's box as its bounds stand now, and the
-  // box's size.
+  // From the screen into the body's box, of the size it comes to rest at about
+  // where its middle is now, and that size: a body that still grows into place
+  // is lifted as the one it becomes.
   (Matrix4, Size)? _place() {
     final host = _container._host;
     final bounds = motion.boundsAt(_container._clock.now);
-    if (host == null || !host.attached || bounds == null) return null;
+    final rest = motion.restBounds;
+    if (host == null || !host.attached || bounds == null || rest == null) {
+      return null;
+    }
     final toHost = _fromScreen(host);
     if (toHost == null) return null;
-    final body = GlassIslandLaw.unionRect(shape, bounds);
+    final size = GlassIslandLaw.unionRect(shape, rest).size;
+    final corner = bounds.center - size.center(Offset.zero);
     return (
-      Matrix4.translationValues(-body.left, -body.top, 0)..multiply(toHost),
-      body.size,
+      Matrix4.translationValues(-corner.dx, -corner.dy, 0)..multiply(toHost),
+      size,
     );
   }
 
