@@ -12,6 +12,28 @@ abstract interface class MenuFadingLook() {
   double get presence;
 }
 
+/// Tells a picture of a menu's source what the menu that draws it has of that
+/// source: the picture lies in the middle of its shape, whatever has become of
+/// the source since.
+@internal
+class const MenuLookScope({
+  /// What the menu grows out of, or closes into.
+  required final ValueListenable<MenuSource> source,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the pictures below of [source].
+  this;
+
+  /// The source of the menu that draws [context], or null where none does.
+  static ValueListenable<MenuSource>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MenuLookScope>()?.source;
+
+  @override
+  bool updateShouldNotify(MenuLookScope oldWidget) =>
+      source != oldWidget.source;
+}
+
 /// The menu's glass in [motion]'s frame.
 ///
 /// A tinted source's color, [sourceTint], stays on the glass, fused body
