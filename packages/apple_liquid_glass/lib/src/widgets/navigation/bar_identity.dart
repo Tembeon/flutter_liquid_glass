@@ -89,20 +89,24 @@ final class const _Place() extends _ItemIdentity {
   int get hashCode => (_Place).hashCode;
 }
 
-// An identity that does not cross pages, held to its page.
+// An identity that does not cross pages, held to its page and to the bar of the
+// page that declares it: a column has the items of both, and as one bar's come
+// and go the other's stay what they are.
 @immutable
 final class const _PageId(
   final GlassPageBarLink page,
+  final GlassBarKind declaredBy,
   final _ItemIdentity identity,
 ) {
   @override
   bool operator ==(Object other) =>
       other is _PageId &&
       identical(other.page, page) &&
+      other.declaredBy == declaredBy &&
       other.identity == identity;
 
   @override
-  int get hashCode => Object.hash(identityHashCode(page), identity);
+  int get hashCode => Object.hash(identityHashCode(page), declaredBy, identity);
 }
 
 /// Whether [widget] is what a bar draws [item] with, the key of an item

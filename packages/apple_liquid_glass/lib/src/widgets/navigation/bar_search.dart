@@ -84,6 +84,8 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
 
   GlassPageBarLink? get _page => _pageOf(widget.id);
 
+  double _growth() => widget.bar.growthOf(widget.id);
+
   @override
   void initState() {
     super.initState();
@@ -209,7 +211,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
           }
           _end = parts.end;
           _attach();
-          return parts.field;
+          return SearchFieldGrowth(growth: _growth, child: parts.field);
         },
       ),
     );
