@@ -365,7 +365,7 @@ class _SliverMotionListState<T extends Object>()
         index: semanticIndex,
         child: LayoutProbe(
           key: entry.key,
-          create: _RenderProbe.new,
+          create: _newProbe,
           motion: motion,
           entry: entry,
           ghost: ghost,
@@ -377,6 +377,20 @@ class _SliverMotionListState<T extends Object>()
     );
     _made[entry] = (made, row);
     return row;
+  }
+
+  _RenderProbe _newProbe(
+    LayoutMotion motion,
+    LayoutItemEntry entry, {
+    required bool ghost,
+  }) => _RenderProbe(motion, entry, ghost: ghost, gone: _probeGone);
+
+  // The scroll has let go of a row, and with it goes all its item holds: the
+  // widgets it last built among it. A row that comes back is a new one.
+  void _probeGone(LayoutItemEntry entry) {
+    if (entry.probe == null && identical(entries[entry.id], entry)) {
+      entries.remove(entry.id);
+    }
   }
 
   // Each item's row as it was last made, and from what: one made from the same
@@ -1688,9 +1702,21 @@ class _RenderSliverHost(
   }
 }
 
-class _RenderProbe(super.motion, super.entry, {required super.ghost})
-    extends LayoutProbeBox {
+class _RenderProbe(
+  super.motion,
+  super.entry, {
+  required super.ghost,
+
+  /// Told the item once nothing can show the probe again.
+  required final ValueChanged<LayoutItemEntry> gone,
+}) extends LayoutProbeBox {
   BoxConstraints? _lastConstraints;
+
+  @override
+  void dispose() {
+    gone(entry);
+    super.dispose();
+  }
 
   // A sliver ghost takes no room and is not read, so its flip lays it out
   // and reads its semantics again.
