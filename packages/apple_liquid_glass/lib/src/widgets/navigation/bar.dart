@@ -43,7 +43,7 @@ import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart'
     show LargeContentCard;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart'
-    show MenuFadingLook;
+    show MenuFadingLook, MenuLookScope;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart'
     show MenuControlRead;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
