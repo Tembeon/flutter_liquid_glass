@@ -10,13 +10,29 @@
 /// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
 /// and `debugPlansImagesAsFrames` is for a test's image of the whole view.
 ///
+/// It shows the values that only these take, which the main import leaves out:
+/// the bands of a scroll edge (`LiquidGlassFrostBand`) and the bends of content
+/// at a rim (`LiquidGlassContentBend`).
+///
 /// Every glass and every backdrop filter layer reads its own backdrop, as a
 /// `BackdropFilter` does. The backdrop glass shows is never a frame late.
 library;
 
 export 'src/rendering/backdrop_filter_layer.dart'
-    show LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer;
-export 'src/rendering/bent_content.dart' show LiquidGlassBentContent;
+    show
+        LiquidGlassBackdropEffect,
+        LiquidGlassBackdropFilterHost,
+        LiquidGlassBackdropFilterLayer,
+        LiquidGlassFrostBand,
+        LiquidGlassFrostFill,
+        LiquidGlassFrostTaper,
+        LiquidGlassHardFrostBand,
+        LiquidGlassSoftFrostBand;
+export 'src/rendering/bent_content.dart'
+    show
+        LiquidGlassBentContent,
+        LiquidGlassContentBend,
+        LiquidGlassOutlineRings;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
 export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
 export 'src/rendering/render_backdrop_filter.dart'

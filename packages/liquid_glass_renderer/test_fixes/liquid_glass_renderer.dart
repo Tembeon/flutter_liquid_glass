@@ -99,3 +99,12 @@ List<LiquidGlassSettings> lenses(double lift) => [
 ];
 
 const pill = LiquidRoundedSuperellipse.capsule;
+
+List<Object> ofOtherLibraries(LiquidGlassBackdropEffect effect) => [
+  effect is LiquidGlassFrostBand,
+  const LiquidGlassContentBend(amount: 4, depth: 8),
+  LiquidGlassContentBend.shownDepthThrough,
+  LiquidGlassOutlineRings(const Size(40, 40), 8),
+  LiquidGlassFrostFill.none,
+  LiquidGlassFrostTaper.followsMask,
+];
