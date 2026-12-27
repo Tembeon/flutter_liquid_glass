@@ -42,9 +42,9 @@ import 'package:liquid_glass_renderer/rendering.dart'
 /// test's end.
 ///
 /// A picture is the same in every run where the screen is, the test alone or
-/// after others: a date it reads
-/// from `DateTime.now` is the app's to give it. How the glass draws is the
-/// scope's: flat in a `GlassTestApp` unless its `renderer` says otherwise.
+/// after others: a date it reads from `DateTime.now` is the app's to give it.
+/// How the glass draws is the scope's: flat in a `GlassTestApp` unless its
+/// `renderer` says otherwise.
 ///
 /// See also:
 ///
