@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
@@ -176,18 +175,3 @@ bool shapeCutHolds(RRect cut, RRect silhouette) {
 }
 
 const _unseen = 0.05;
-
-/// The box with round corners that [shape] fills in [bounds], or that holds
-/// it: a superellipse lies in the circles of its radii, and a path counts as
-/// its box.
-@internal
-RRect roundBoxOf(LiquidShape shape, Rect bounds) => switch (shape) {
-  LiquidRoundedSuperellipse(:final borderRadius) ||
-  LiquidRoundedRectangle(:final borderRadius) => borderRadius.toRRect(bounds),
-  LiquidOval() => RRect.fromRectXY(
-    bounds,
-    bounds.width / 2,
-    bounds.height / 2,
-  ),
-  LiquidPathShape() => RRect.fromRectAndRadius(bounds, Radius.zero),
-};

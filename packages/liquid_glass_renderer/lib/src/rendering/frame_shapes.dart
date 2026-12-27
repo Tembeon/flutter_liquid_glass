@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_body.dart';
@@ -61,7 +62,7 @@ final class FrameShape {
           within,
           mapShapeCut(
             toLayer,
-            roundBoxOf(shape.shape, shape.renderObject.drawnBounds),
+            shape.shape.roundBoxIn(shape.renderObject.drawnBounds),
           ),
         ) =>
       within,

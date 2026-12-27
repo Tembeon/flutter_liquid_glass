@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
@@ -130,7 +131,7 @@ void main() {
       expect(
         shapeCutHolds(
           shapeCutOf(clip, toLayer),
-          mapShapeCut(toLayer, roundBoxOf(shape, box)),
+          mapShapeCut(toLayer, shape.roundBoxIn(box)),
         ),
         isTrue,
         reason: '$shape in $clip',
