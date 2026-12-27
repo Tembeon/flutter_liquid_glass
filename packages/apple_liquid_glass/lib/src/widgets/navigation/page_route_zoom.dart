@@ -913,6 +913,9 @@ class _RenderLookPicture({
 
   Size _laidOut = Size.zero;
 
+  // The size it was last given that shows anything: a sheet at rest gives none.
+  Size _own = Size.zero;
+
   Listenable? get moves => _moves;
   set moves(Listenable? value) {
     if (identical(value, _moves)) return;
@@ -935,10 +938,10 @@ class _RenderLookPicture({
   void performLayout() {
     size = constraints.biggest;
     // The zoom knows of another look, and gives that one's size, a frame before
-    // this one is told to go. A sheet at rest gives none.
-    if (!size.isEmpty && identical(shown.of, of) || _laidOut.isEmpty) {
-      _laidOut = size;
-    }
+    // this one is told to go.
+    final stays = identical(shown.of, of);
+    if (stays && !size.isEmpty) _own = size;
+    _laidOut = stays ? size : _own;
     child?.layout(BoxConstraints.tight(_laidOut));
   }
 

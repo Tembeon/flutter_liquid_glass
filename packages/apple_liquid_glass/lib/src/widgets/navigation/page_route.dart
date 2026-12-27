@@ -728,7 +728,7 @@ ValueGetter<Object?> zoomLookOf(MotionSource source) {
 class const ZoomSourceLook(
   final MotionSource source, {
 
-  /// How the presentation draws a look laid out at [Size] in its container now.
+  /// Where the presentation draws a look of a size in its container now.
   required final Matrix4 Function(Size size) placed,
 
   /// Tells that looks of two sizes are [placed] otherwise by one another; null
