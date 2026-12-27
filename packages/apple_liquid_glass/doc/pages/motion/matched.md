@@ -100,7 +100,7 @@ same. [A player to pull up](gallery/pull-up-player) shows it.
 
 Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
 `MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
-`MatchedZoomPart`.
+`MatchedZoomPart`. The look is a [`MotionCopy`](#draw-something-a-second-time) by that.
 
 ## One thing that moves between many
 
@@ -384,7 +384,7 @@ the copy, and the first one is left without it. Give those none in a child that 
 - MatchedParticipant: What a `Matched` takes part in its identity as: its box says where it is laid out, presented and shown, and a subclass answers what `MatchParticipant` leaves open, how the identity comes in and goes.
 - MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
 - MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
-- MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
+- MatchedZoomScope: Puts `child` in a zoom out of `source`, as the `part` it is.
 - MotionCopy: Marks `child` as a copy: a second build of what stands elsewhere, as a presentation draws its source once more while that fades into something else.
 - MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
 - MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.
