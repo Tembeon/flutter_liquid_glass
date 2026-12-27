@@ -14,8 +14,8 @@ import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
+import 'package:liquid_glass_renderer/src/rendering/completed_now.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/in_place.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_pages.dart';
