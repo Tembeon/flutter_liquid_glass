@@ -140,6 +140,12 @@ void main() {
       final draws = layerDraws(layer);
       expect(node.passes(flat: false) > 0, draws.opensPass);
       expect(node.world.state.fades, draws.alpha < 255);
+      if (layer is ImageFilterLayer || layer is ColorFilterLayer) {
+        expect(node.world.state.keepsOpaque, !draws.isolates);
+      }
+      if (layer is ImageFilterLayer) {
+        expect(node.world.spread, draws.isolates ? double.infinity : 0);
+      }
       if (node.world.spread == 0) expect(node.world.clip, draws.cutsTo);
       expect(draws.readsBackdrop, isFalse);
     });
