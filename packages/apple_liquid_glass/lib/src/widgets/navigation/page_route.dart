@@ -288,13 +288,14 @@ class GlassPageRoute<T>({
       .over(this);
 
   // Which page of the navigator lies over which: its pages share the record.
-  late final PageCovers<GlassPageRoute<Object?>> _stack =
+  late final PageCovers<GlassPageRoute<Object?>, Route<Object?>> _stack =
       _stacks[navigator!] ??= PageCovers(
         isActive: (page) => page.isActive,
         isShown: (page) => page._motion.isShown,
         isInSight: (page) => page.isInSight,
       );
-  static final _stacks = Expando<PageCovers<GlassPageRoute<Object?>>>();
+  static final _stacks =
+      Expando<PageCovers<GlassPageRoute<Object?>, Route<Object?>>>();
 
   // Null until the navigator installs the route: one that it adds below a
   // page still on its way in may go before that, and is only disposed of.
@@ -324,12 +325,13 @@ class GlassPageRoute<T>({
           title: title,
           // A bar one of the pages lacks fades with a page that does not slide.
           slides: !_zooms && _transition == null,
+          crossFades: () => _crossFades,
         );
     super.install();
     animation!.addStatusListener((status) {
       if (!_apart || !status.isCompleted) return;
       _apart = false;
-      _stack.put(this, _previous! as GlassPageRoute<Object?>);
+      _stack.put(this, _previous);
     });
   }
 
@@ -348,47 +350,45 @@ class GlassPageRoute<T>({
     _presenting = true;
   }
 
-  // Another glass page below follows this page's progress itself, from the
-  // push on; any other page below gets it from the navigator, which hands
-  // it over once this page rests.
+  // A glass page below hears of the pages over it by itself; any other one asks
+  // the page over it, through the framework, for as long as that one is on its
+  // way.
   @override
-  DelegatedTransitionBuilder? get delegatedTransition => _zooms
-      ? null
-      : (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            switch ((ModalRoute.of(context), _transition)) {
-              (GlassPageRoute(), _) => null,
-              (final route, null) => _Card(
-                presence: _progress,
-                fade: _fade,
-                top: false,
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (context, animation, secondaryAnimation, allowSnapshotting, child) =>
+          switch (ModalRoute.of(context)) {
+            null || GlassPageRoute() => null,
+            final route => _PosedUnder(
+              covers: _stack.over(route),
+              clock: _motion.clock,
+              child: _Covered(
+                covers: _stack.over(route),
                 around: route,
                 child: child,
               ),
-              (_, final transition?) => _Posed(
-                route: this,
-                transition: transition,
-                incoming: false,
-                child: child ?? const SizedBox.shrink(),
-              ),
-            };
+            ),
+          };
 
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
-    final parted = !_presenting && (_apart || _previous is! GlassPageRoute);
+    final under = previousRoute is PageRoute ? previousRoute : null;
+    final parted = !_presenting && (_apart || _previous is! PageRoute);
     _previous = previousRoute;
-    _apart = false;
-    if (previousRoute is GlassPageRoute) {
-      if (_presenting) _comesBackOver(previousRoute);
-      _apart = parted && _progress.value < 1;
-      _stack.put(this, _apart ? null : previousRoute);
-    } else {
-      _stack.put(this, null);
+    if (_presenting && previousRoute is GlassPageRoute) {
+      _comesBackOver(previousRoute);
     }
+    _apart = parted && under != null && _progress.value < 1;
+    _stack.put(this, _apart ? null : under);
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
       if (_motion case ZoomPageMotion(isPulled: true)) return;
       _presenting = false;
+      if (_motion case final PageSlideMotion slide) {
+        slide.comesOverOneComing =
+            previousRoute is ModalRoute &&
+            previousRoute.animation?.isCompleted == false;
+      }
       _bar.host.presented(
         _bar,
         below: below,
@@ -466,6 +466,7 @@ class GlassPageRoute<T>({
 
   @override
   void didFinish(T? result) {
+    _motion.staysFor = null;
     _stack.lift(this);
     _bar.host.finished(_bar);
     super.didFinish(result);
@@ -503,17 +504,17 @@ class GlassPageRoute<T>({
     final left = super.leave(trigger);
     if (!left) return false;
     final crossFades = lifted == null && _crossFades;
+    void leaves(double t) {
+      _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.staysFor = _bar.staysForBars;
+    }
+
     if (_motion.awaitsStart) {
       // A pop before the push's first frame waits for the push to run in
       // full, and the bar's change with it.
-      _motion.onDeferredLeave = (t) =>
-          _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.onDeferredLeave = leaves;
     } else {
-      _bar.host.leaving(
-        _bar,
-        time: lifted ?? _motion.clock.now,
-        crossFades: crossFades,
-      );
+      leaves(lifted ?? _motion.clock.now);
     }
     return true;
   }

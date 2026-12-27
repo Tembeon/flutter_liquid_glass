@@ -600,6 +600,19 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return opened;
   }
 
+  // The route below asks it as it is told of this one, right before it goes
+  // over from the animation of the last one above it to this one's, and so to
+  // [delegatedTransition]. It does so at once only where the two animations
+  // meet: at 1 they would once this route is all the way in.
+  @override
+  bool canTransitionFrom(TransitionRoute<Object?> previousRoute) {
+    if (!super.canTransitionFrom(previousRoute)) return false;
+    if (delegatedTransition != null) {
+      _projection.meeting = previousRoute.secondaryAnimation?.value;
+    }
+    return true;
+  }
+
   @override
   void didPopNext(Route<Object?> nextRoute) {
     // A gesture that ended since the last frame left the scope unfocusable
@@ -609,8 +622,49 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
         FocusScope.of(context, createDependency: false).canRequestFocus = true;
       }
     }
-    super.didPopNext(nextRoute);
+    _tellOf(nextRoute, () => super.didPopNext(nextRoute));
   }
+
+  @override
+  void didChangeNext(Route<Object?>? nextRoute) =>
+      _tellOf(nextRoute, () => super.didChangeNext(nextRoute));
+
+  // The presentation over this one whose [delegatedTransition] moves it.
+  WeakReference<PresentationRouteMixin<Object?>>? _mover;
+
+  // The one that moves the route below, while that hears of this one.
+  PresentationRouteMixin<Object?>? _handedOn;
+
+  // Has the framework hear in [tell] that [next] is over this one now. It asks
+  // [next] alone how this one moves: where that says nothing, what moved it
+  // until now does so until it has gone.
+  void _tellOf(Route<Object?>? next, VoidCallback tell) {
+    if (next is! PresentationRouteMixin<Object?>) {
+      _mover = null;
+      return tell();
+    }
+    final moves =
+        next.delegatedTransition != null &&
+        canTransitionTo(next) &&
+        next.canTransitionFrom(this);
+    final mover = moves ? next : _mover?.target;
+    final live = mover?._session.motion == null ? null : mover;
+    _mover = live == null ? null : WeakReference(live);
+    next._handedOn = moves ? null : live;
+    tell();
+    next._handedOn = null;
+  }
+
+  /// How this route moves the one below: by default not at all, but what leaves
+  /// from between the two moves that one until it has gone.
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _handedOn?.delegatedTransition;
+
+  @override
+  bool canTransitionTo(TransitionRoute<Object?> nextRoute) =>
+      super.canTransitionTo(nextRoute) ||
+      nextRoute is PresentationRouteMixin && nextRoute._handedOn != null;
 
   @override
   @nonVirtual
@@ -1003,8 +1057,17 @@ final class _StatusProjection()
     with AnimationLocalListenersMixin, AnimationLocalStatusListenersMixin {
   AnimationStatus _status = AnimationStatus.dismissed;
 
+  /// Where the next read finds it, and only that one: whoever asks later, as a
+  /// `HeroController` does in the same call, finds it at its end.
+  double? meeting;
+
+  /// Always 1, but for the read a [meeting] is for.
   @override
-  double get value => 1;
+  double get value {
+    final value = meeting ?? 1;
+    meeting = null;
+    return value;
+  }
 
   @override
   AnimationStatus get status => _status;
