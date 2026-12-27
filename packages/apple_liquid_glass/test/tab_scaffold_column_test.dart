@@ -631,12 +631,6 @@ void main() {
 
   testWidgets('a window that loses the column has its tabs at the bottom, '
       'whatever the policy asks, and its pages as they were', (tester) async {
-    const classic = (
-      window: GlassTestWindows.duoCoverClassic,
-      column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      left: 0.0,
-      tops: <double>[],
-    );
     var built = 0;
     for (final layout in [
       const GlassTabLayoutPolicy.automatic(),
@@ -660,7 +654,7 @@ void main() {
       built = 0;
       await _pump(tester, duoCover, app);
       expect(_platterOf(tester), const Rect.fromLTWH(394, 492, 48, 162));
-      await _pump(tester, classic, app);
+      await _pump(tester, duoCoverWithoutRoom, app);
       expect(find.byType(GlassTabBar), findsOneWidget);
       expect(_platterOf(tester).bottom, 678 - 21);
       expect(_platterOf(tester).height, 62);

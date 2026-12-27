@@ -55,7 +55,7 @@ class _GlyphState() extends State<_Glyph> {
 
 void main() {
   for (final pose in _poses) {
-    final (:window, column: _, :left, tops: [first, second]) = pose;
+    final DuoPose(:window, :left, tops: [first, second]) = pose;
     final foot = window.size.height - 24;
 
     testWidgets("$window: a page's icons stand down the column, the navigation "
@@ -93,7 +93,7 @@ void main() {
   // The text item's width in the bars passport differs with the test's font:
   // only where its capsule ends is measured.
   for (final pose in [duoCover, duoInner]) {
-    final (:window, column: _, :left, tops: [first, second]) = pose;
+    final DuoPose(:window, :left, tops: [first, second]) = pose;
     final GlassTestWindow(:size) = window;
     // Where the column starts.
     final end = size.width - 84;
@@ -613,13 +613,7 @@ void main() {
       trailing: [barIcon('add')],
       toolbar: [barIcon('trash')],
     );
-    const classic = (
-      window: GlassTestWindows.duoCoverClassic,
-      column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      left: 0.0,
-      tops: <double>[],
-    );
-    await _pump(tester, classic, page);
+    await _pump(tester, duoCoverWithoutRoom, page);
     expect(_at(tester, 'back'), const Offset(44, 48));
     for (final pose in [duoCover, duoInner, duoCover]) {
       pose.window.apply(tester);
@@ -637,8 +631,8 @@ void main() {
         await tester.settleMotion();
       }
     }
-    classic.window.apply(tester);
-    await tester.pumpWidget(duoApp(page, classic));
+    duoCoverWithoutRoom.window.apply(tester);
+    await tester.pumpWidget(duoApp(page, duoCoverWithoutRoom));
     expect(_at(tester, 'back'), const Offset(44, 48));
     expect(_at(tester, 'add'), const Offset(262 - 24, 48));
   });
@@ -750,8 +744,7 @@ void main() {
           side: GlassBarColumnSide.right,
           reservedWidth: 0,
         ),
-        left: 0.0,
-        tops: const <double>[],
+        cluster: null,
       );
       classic.window.apply(tester);
       await tester.pumpWidget(duoApp(page, classic));
