@@ -30,14 +30,23 @@ const _glow = LiquidGlassGlow(
   wash: 0.1,
 );
 
-LiquidGlassShapeFrame _frame(LiquidGlassGlow? glow, {double visibility = 1}) =>
-    LiquidGlassShapeFrame(shape: _shape, glow: glow, visibility: visibility);
+LiquidGlassShapeFrame _frame(
+  LiquidGlassGlow? glow, {
+  double visibility = 1,
+  Color? tint,
+}) => LiquidGlassShapeFrame(
+  shape: _shape,
+  glow: glow,
+  visibility: visibility,
+  tint: tint,
+);
 
 Widget _scene(
   List<(Rect, ValueListenable<LiquidGlassShapeFrame>)> glass, {
   bool fake = false,
   GlassOptics settings = const GlassOptics.ios27Regular(),
   LiquidGlassField? field,
+  double blend = 0,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -54,17 +63,20 @@ Widget _scene(
             // A paint over a solid color: no backdrop filter, so every
             // render of the process draws.
             backdrop: const LiquidGlassBackdrop.solid(_gray),
-            child: Stack(
-              children: [
-                for (final (rect, frame) in glass)
-                  Positioned.fromRect(
-                    rect: rect,
-                    child: RawGlass.live(
-                      frame: frame,
-                      child: const SizedBox.expand(),
+            child: LiquidGlassBlendGroup(
+              blend: blend,
+              child: Stack(
+                children: [
+                  for (final (rect, frame) in glass)
+                    Positioned.fromRect(
+                      rect: rect,
+                      child: RawGlass.live(
+                        frame: frame,
+                        child: const SizedBox.expand(),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -79,10 +91,17 @@ Future<Uint8List> _render(
   bool fake = false,
   GlassOptics settings = const GlassOptics.ios27Regular(),
   LiquidGlassField? field,
+  double blend = 0,
 }) async {
   useView(tester, _view);
   await tester.pumpWidget(
-    _scene(glass, fake: fake, settings: settings, field: field),
+    _scene(
+      glass,
+      fake: fake,
+      settings: settings,
+      field: field,
+      blend: blend,
+    ),
   );
   await tester.pump();
   return boundaryPixels(tester, find.byKey(_key));
@@ -313,6 +332,56 @@ void main() {
       expect(_at(lit, p), _at(plain, p), reason: '$p is outside the glass');
     }
   });
+
+  for (final (name, tint) in const [
+    ('', null),
+    (' with a tint', Color(0xFF1860C0)),
+    (' with a see-through tint', Color(0x801860C0)),
+  ]) {
+    testWidgets('a glow lights fake glass$name as its CPU reference does', (
+      tester,
+    ) async {
+      final field = LiquidGlassField.fromPath(
+        Path()..addRect(_glass.deflate(1)),
+      );
+      const second = Rect.fromLTWH(130, 40, 110, 100);
+      for (final (body, rects, field, blend) in [
+        ('a shape', const [_glass], null, 0.0),
+        ('a field', const [_glass], field, 0.0),
+        ('two shapes that join', const [_glass, second], null, 30.0),
+      ]) {
+        Future<Uint8List> render(LiquidGlassGlow? glow) => _render(
+          tester,
+          [
+            for (final rect in rects)
+              (
+                rect,
+                ValueNotifier(
+                  _frame(rect == _glass ? glow : null, tint: tint),
+                ),
+              ),
+          ],
+          fake: true,
+          field: field,
+          blend: blend,
+        );
+        final plain = await render(null);
+        final lit = await render(_glow);
+        for (final p in [
+          _spot,
+          const Offset(100, 100),
+          const Offset(200, 90),
+          const Offset(60, 120),
+        ]) {
+          _expectClose(
+            _at(lit, p),
+            _shade(_glow, _spot, p + const Offset(0.5, 0.5), _at(plain, p)),
+            '$body, $p',
+          );
+        }
+      }
+    });
+  }
 
   test('a glow without a wash or a spot draws nothing', () {
     expect(
