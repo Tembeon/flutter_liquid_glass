@@ -77,6 +77,7 @@ debugOverrideLiquidGlassSupport
 debugPaintLiquidGlassGeometry
 debugPlansImagesAsFrames
 debugPrintLiquidGlassFrameReports
+debugResetLiquidGlass
 debugWarnLiquidGlassBackdropReads
 installLiquidGlassComposer
 liquidGlassLensOf

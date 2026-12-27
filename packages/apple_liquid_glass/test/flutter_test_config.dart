@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/surfaces/island.dart'
     show debugCheckIslandRecords;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -21,7 +22,8 @@ import 'support/debug_state.dart';
 /// frame as the screen does. Glass containers check, after
 /// every frame, that a frame that marked no change moved no island. Every
 /// test starts on a fresh motion clock, so values still moving and actions
-/// scheduled in one test never carry over to the next.
+/// scheduled in one test never carry over to the next, and on glass that draws
+/// the same to the bit whatever the tests before it drew.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   debugCheckIslandRecords = true;
   installLiquidGlassComposer();
@@ -31,6 +33,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   final copies = debugLiquidGlassReadsCopies;
   final policy = debugGlassPolicy;
   setUp(MotionClock.debugReset);
+  setUp(debugResetLiquidGlass);
   restoreDebugState();
   tearDown(() {
     debugLiquidGlassReadsCopies = copies;
