@@ -944,6 +944,9 @@ them: the painter above passes both to `repaint`. The handle's builder runs agai
 - `detents`: `List<GlassSheetDetent>`. The sheet's detents.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The band's states as they change, focused while the keyboard steps the detents there: what the builder draws shows its focus from them (a `GlassHighlightPaint` does), also where `shown` is false.
 
+The stock handle wears a ring while the keyboard is on it. A handle that replaces it draws its own from
+`statesListenable`, in a `GlassHighlightPaint` for one.
+
 ### Change how it moves
 
 ```dart
