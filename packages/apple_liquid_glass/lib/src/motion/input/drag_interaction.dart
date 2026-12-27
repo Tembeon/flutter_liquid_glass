@@ -55,11 +55,11 @@ final class const DragInteractionDetails({
 /// Travel counts from past the slop. The drag holds the touch once it
 /// starts, unless a scroll view around the region scrolls along its
 /// [axis]. A scroll view inside the region that scrolls along the [axis]
-/// takes the touches that land on it first, and `ScrollHandoffController.drag`
-/// hands them back at the content's start. With [followsTextDirection], a
-/// right-to-left touch is heard mirrored, so the travel follows the reading
-/// direction. Feed the travel to a `RubberBand` and a release to a
-/// `Projection`.
+/// takes the touches that land on it first, and a `ScrollHandoffRegion` with
+/// a `ScrollHandoff.drag` hands them back at the content's start. With
+/// [followsTextDirection], a right-to-left touch is heard mirrored, so the
+/// travel follows the reading direction. Feed the travel to a `RubberBand`
+/// and a release to a `Projection`.
 ///
 /// A drag that scales the box its region lies in, as a sheet does under the
 /// finger, measures in [global] coordinates.

@@ -10115,10 +10115,12 @@ final class ScrollGlide extends MotionSimulation
   final double pointsPerUnit
   overrides: ==, hashCode, simulate, toString
 abstract base class ScrollHandoff
+  factory ScrollHandoff.drag(DragInteraction drag, {bool Function()? isAway})
   ScrollHandoff()
   void cancel()
   abstract bool dragBy(double delta)
   abstract bool keeps(double delta)
+  static final ScrollHandoff none
   abstract void release(double velocity)
   abstract bool takes(
     ScrollPosition position,
@@ -10134,6 +10136,17 @@ base class ScrollHandoffController extends ScrollController
   ScrollHandoffController(ScrollHandoff handoff)
   final ScrollHandoff handoff
   overrides: createScrollPosition
+class ScrollHandoffRegion extends StatefulWidget
+  const ScrollHandoffRegion({
+    required ScrollHandoff handoff,
+    required Widget child,
+    Axis axis = ...,
+    Key? key,
+  })
+  final Axis axis
+  final Widget child
+  final ScrollHandoff handoff
+  overrides: createState, debugFillProperties
 final class ScrollStep
   const ScrollStep({
     required double offset,
@@ -10667,6 +10680,7 @@ class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
 class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
+class ScrollHandoffRegion (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class SliverJumpList (see package:apple_liquid_glass/motion.dart)
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)

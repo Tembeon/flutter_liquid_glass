@@ -3,7 +3,7 @@
 /// For the app developer, who animates layout and transitions without
 /// rebuilding widgets (`MotionLayout`, `SliverMotionList`,
 /// `MotionTransition`, `MotionDriven`, `MotionMeasure`, `MotionScroll`,
-/// `ScrollHandoffController`),
+/// `ScrollHandoffRegion`, `ScrollHandoffController`),
 /// and for the author of a control, whose input goes through one widget,
 /// `InputRegion` for a box or `InputZones` for the many moving parts one
 /// render object paints, and whose states live in one controller,
@@ -178,6 +178,8 @@ export '../src/motion/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, revealOffsetOf, scrollOffsetOf;
 export '../src/motion/widgets/scroll_handoff.dart'
     show DragInteraction, ScrollHandoff, ScrollHandoffController;
+export '../src/motion/widgets/scroll_handoff_region.dart'
+    show ScrollHandoffRegion;
 export '../src/motion/widgets/scroll_posed.dart'
     show MotionScrollPlace, MotionScrollPosed;
 export '../src/motion/widgets/size.dart' show MotionSize;

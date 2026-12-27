@@ -121,9 +121,10 @@ final class const PointerDownInput({
   /// [innerScrollAxes] from where it stands: not down over a list at its top,
   /// which has nothing above to bring on.
   ///
-  /// A scroll view that moves its container, as one with a
-  /// `ScrollHandoffController` does, goes both ways along its axis wherever it
-  /// stands. None when the input did not say.
+  /// A scroll view whose drags something else inside the region has, a
+  /// `ScrollHandoffRegion` around it or its own `ScrollHandoffController`, goes
+  /// both ways along its axis wherever it stands. None when the input did not
+  /// say.
   ///
   /// It says where they stand as it is read.
   Set<AxisDirection> get innerScrollDirections =>

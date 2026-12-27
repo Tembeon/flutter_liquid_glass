@@ -272,14 +272,14 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// it closes the sheet with a result. `detents` lists the heights it rests
 /// at, such as [GlassSheetDetent.medium] and [GlassSheetDetent.large];
 /// `showDragHandle` adds the handle, and `isDismissible` false keeps the
-/// sheet up until the app closes it. A vertical scroll view in the content
-/// with no controller of its own hands its drags to the sheet on Android
-/// and iOS, where Flutter gives such a view the primary scroll controller;
-/// elsewhere, below a nested navigator, or with a controller of its own, it
-/// passes [GlassSheet.scrollControllerOf] as its controller to do so, as
-/// the sample does to hand off on every platform. The [context] needs a
-/// [Navigator] above it, as any `WidgetsApp` gives; with `level` at its
-/// default the sheet covers the whole app, bars and tabs included.
+/// sheet up until the app closes it. A drag of any vertical scroll view in
+/// the content moves the sheet too: up it expands the sheet before the
+/// content scrolls, and down from the content's top it takes the sheet along.
+/// A scroll view with a `GlassSliverRefreshControl` keeps its drags, as on
+/// iOS, and so does one in a `ScrollHandoffRegion` with `ScrollHandoff.none`,
+/// as another refresh indicator needs. The [context] needs a [Navigator] above
+/// it, as any `WidgetsApp` gives; with `level` at its default the sheet covers
+/// the whole app, bars and tabs included.
 ///
 /// ```dart
 /// Future<void> showFilters(BuildContext context) async {
@@ -287,10 +287,7 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 ///     context: context,
 ///     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
 ///     showDragHandle: true,
-///     builder: (context) => ListView(
-///       controller: GlassSheet.scrollControllerOf(context),
-///       children: const [Text('Filters')],
-///     ),
+///     builder: (context) => ListView(children: const [Text('Filters')]),
 ///   );
 /// }
 /// ```

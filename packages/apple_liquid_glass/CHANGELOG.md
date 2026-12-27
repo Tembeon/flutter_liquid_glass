@@ -48,12 +48,18 @@ Windows and Linux, with fake glass on the web.
   `motion_laws.dart`: `dart fix` adds the import.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
-  `ScrollHandoffController` hands the finger back.
+  `ScrollHandoffRegion` hands the finger back.
 - A page that zoomed out of its source goes back under a swipe down from the top
   of any scroll view in it, and under a swipe back from the start of one that
   scrolls sideways: a list with a `controller` of its own, a `GlassTextView` and
   a `PageView` kept that swipe before. Answer `zoomDismissShouldBegin` with
   false where such a swipe has a use of its own.
+- A sheet goes along with the drags of every vertical scroll view in it, as on
+  iOS: a list with a `controller` of its own, one of a `Navigator` in the sheet
+  and any list on a desktop only scrolled before, without
+  `GlassSheet.scrollControllerOf`. A list with a `GlassSliverRefreshControl`
+  keeps its drags, that controller or not, and one with another refresh
+  indicator needs a `ScrollHandoffRegion` with `ScrollHandoff.none` around it.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
 - The actions of a swiped row come in whole, scaled about their middles, as on
@@ -455,9 +461,12 @@ Windows and Linux, with fake glass on the web.
 - **A render object that rides along:** one that animates its own way in a
   layout that moves finds the `MotionCarrier` above it, and makes up only for
   its way in that.
-- **A list that pulls what holds it:** `ScrollHandoffController.drag` hands the
-  drags of a scroll view to a `DragInteraction`, once the content is at its
-  start or while its container is on its way, as in a sheet.
+- **A list that pulls what holds it:** a `ScrollHandoffRegion` with a
+  `ScrollHandoff.drag` hands the drags of the scroll views in it to a
+  `DragInteraction`, once the content is at its start or while its container is
+  on its way, as in a sheet. It asks nothing of their controllers;
+  `ScrollHandoffController.drag` is the controller of one scroll view that does
+  the same.
 - **A movement that answers a change:** `MotionReaction` plays a shake, a
   bounce or keyframes of poses, and a haptic with it, each time its trigger
   changes.

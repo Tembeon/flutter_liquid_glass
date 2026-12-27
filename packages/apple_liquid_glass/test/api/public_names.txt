@@ -799,6 +799,7 @@ ScrollEdgeMasked
 ScrollGlide
 ScrollHandoff
 ScrollHandoffController
+ScrollHandoffRegion
 ScrollIndicatorMotion
 ScrollStep
 ScrollToTopCurve

@@ -41,7 +41,7 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 
 The main import has the values and the widgets that move what a page shows.
 `InputRegion`, the interactions, `Motion`, `Presentation`, `MotionSymbol` and
-`ScrollHandoffController` come from `package:apple_liquid_glass/motion.dart`,
+`ScrollHandoffRegion` come from `package:apple_liquid_glass/motion.dart`,
 the `Raw*` cores from `package:apple_liquid_glass/raw.dart`, the test clock from
 `package:apple_liquid_glass/motion/testing.dart`.
 
@@ -62,7 +62,7 @@ their speed when it changes on the way, and build nothing per frame:
 | children come, go and change places | `MotionLayout`, `SliverMotionList` |
 | a list comes in one row after another | the same, with `LayoutPlanner.flip(appears: true, stagger: 0.05)` |
 | an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |
-| a drag of a list moves the card, player or page around it | `ScrollHandoffController.drag(drag)` as the list's controller |
+| a drag of a list moves the card, player or page around it | `ScrollHandoffRegion(handoff: ScrollHandoff.drag(drag))` around it |
 | one thing goes from one place to another | `Matched` |
 | a cheer or a coin flies from a button to a count, the button stays | `showMotionFlight(context, from: ..., to: ..., child: ...)` |
 | a person carries things between lists | `SliverMotionDragList(items: ..., onDrop: ...)`, `MotionDragLayout` for a grid |

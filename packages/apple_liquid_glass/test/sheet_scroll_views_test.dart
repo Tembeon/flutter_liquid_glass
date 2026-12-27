@@ -1,0 +1,406 @@
+import 'dart:async';
+import 'dart:ui' show GestureSettings;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'presentations/support.dart';
+
+const _detents = [GlassSheetDetent.medium, GlassSheetDetent.large];
+
+typedef _Content = Widget Function(
+  BuildContext context,
+  ScrollController scroll,
+);
+
+/// Whichever scroll view of a sheet a finger drags, the sheet goes along with
+/// it: the drag expands the sheet, or takes it down from the content's top, and
+/// scrolls the content in between.
+void main() {
+  Future<ScrollController> present(
+    WidgetTester tester,
+    _Content content, {
+    List<GlassSheetDetent> detents = _detents,
+    bool scrollingExpandsSheet = true,
+  }) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context: context,
+        detents: detents,
+        scrollingExpandsSheet: scrollingExpandsSheet,
+        builder: (context) => SizedBox.expand(
+          key: sheetContentKey,
+          child: content(context, scroll),
+        ),
+      ),
+    );
+    return scroll;
+  }
+
+  ScrollPosition scrolled(WidgetTester tester) => tester
+      .stateList<ScrollableState>(
+        find.descendant(
+          of: find.byKey(sheetContentKey),
+          matching: find.bySubtype<Scrollable>(),
+        ),
+      )
+      .firstWhere((scroll) => scroll.position.axis == Axis.vertical)
+      .position;
+
+  /// Moves a finger by [steps], a frame each, and says at each where the sheet
+  /// and its content are.
+  Future<List<(double, double)>> drag(
+    WidgetTester tester,
+    List<double> steps, {
+    Duration rests = Duration.zero,
+  }) async {
+    final path = <(double, double)>[];
+    final finger = await tester.startGesture(const Offset(200, 700));
+    var at = Duration.zero;
+    void see() => path.add((sheetRect(tester).top, scrolled(tester).pixels));
+    for (final step in steps) {
+      await finger.moveBy(Offset(0, step), timeStamp: at += glassPumpStep);
+      await tester.pump(glassPumpStep);
+      see();
+    }
+    await tester.pump(rests);
+    await finger.up(timeStamp: at += rests + glassPumpStep);
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(glassPumpStep);
+      if (find.byKey(sheetContentKey).evaluate().isEmpty) break;
+      see();
+    }
+    await tester.settleMotion();
+    return path;
+  }
+
+  final rows = [
+    for (var i = 0; i < 60; i++) SizedBox(height: 44, child: Text('Row $i')),
+  ];
+
+  Widget handing(BuildContext context, ScrollController _) => ListView(
+    controller: GlassSheet.scrollControllerOf(context),
+    physics: const ClampingScrollPhysics(),
+    children: rows,
+  );
+
+  Widget own(BuildContext context, ScrollController scroll) => ListView(
+    controller: scroll,
+    physics: const ClampingScrollPhysics(),
+    children: rows,
+  );
+
+  final contents = <String, _Content>{
+    'a list with a controller of its own': own,
+    'a list with a controller and bouncing physics of its own':
+        (context, scroll) => ListView(
+          controller: scroll,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          children: rows,
+        ),
+    'a SingleChildScrollView with a controller of its own': (context, scroll) =>
+        SingleChildScrollView(
+          controller: scroll,
+          child: Column(children: rows),
+        ),
+    'a list of a navigator in the sheet': (context, scroll) => Navigator(
+      onGenerateInitialRoutes: (_, _) => [
+        GlassPageRoute<void>(builder: (_) => ListView(children: rows)),
+      ],
+    ),
+    'pages one below the other': (context, _) => PageView(
+      scrollDirection: Axis.vertical,
+      children: const [Text('one'), Text('two')],
+    ),
+    'a nested scroll view': (context, _) => NestedScrollView(
+      headerSliverBuilder: (_, _) => const [
+        SliverToBoxAdapter(child: SizedBox(height: 60)),
+      ],
+      body: ListView(children: rows),
+    ),
+    'an editor with more text than it shows': (context, _) => EditableText(
+      controller: TextEditingController(
+        text: [for (var i = 0; i < 80; i++) 'Line $i'].join('\n'),
+      ),
+      focusNode: FocusNode(),
+      style: const TextStyle(fontSize: 16),
+      cursorColor: const Color(0xFF000000),
+      backgroundCursorColor: const Color(0xFF000000),
+      maxLines: null,
+      expands: true,
+    ),
+  };
+  for (final MapEntry(key: name, value: content) in contents.entries) {
+    testWidgets('$name expands the sheet and takes it down from the top', (
+      tester,
+    ) async {
+      await present(tester, content);
+      final medium = sheetRect(tester).top;
+
+      var path = await drag(tester, List.filled(15, -20));
+      expect(path[14].$1, lessThan(medium - 250), reason: 'under the finger');
+      expect(path[14].$2, 0, reason: 'the content waits');
+      expect(sheetOf(tester).detent, GlassSheetDetent.large);
+      expect(scrolled(tester).pixels, 0);
+
+      final large = sheetRect(tester).top;
+      path = await drag(tester, List.filled(15, 20));
+      expect(path[14].$1, greaterThan(large + 250), reason: 'under the finger');
+      expect(path[14].$2, 0);
+      expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+    });
+  }
+
+  for (final (name, slop, steps, from) in const [
+    ('up past the largest detent', null, -20.0, 0.0),
+    ('up past the largest detent, on Android', 8.0, -20.0, 0.0),
+    ('down', null, 12.0, 0.0),
+    ('down, on Android', 8.0, 12.0, 0.0),
+    ('down from further along', null, 20.0, 150.0),
+  ]) {
+    testWidgets('a finger $name moves a sheet and a list with a controller of '
+        "its own frame by frame as with the sheet's", (tester) async {
+      if (slop != null) {
+        tester.view.gestureSettings = GestureSettings(
+          physicalTouchSlop: slop * 3,
+        );
+        addTearDown(tester.view.resetGestureSettings);
+      }
+      Future<List<(double, double)>> path(_Content content) async {
+        await tester.pumpWidget(const SizedBox());
+        await present(tester, content);
+        if (slop != null) {
+          expect(
+            MediaQuery.gestureSettingsOf(
+              tester.element(find.byKey(sheetContentKey)),
+            ),
+            DeviceGestureSettings(touchSlop: slop),
+          );
+        }
+        if (from > 0) {
+          sheetOf(tester).animateTo(GlassSheetDetent.large);
+          await tester.settleMotion();
+          scrolled(tester).jumpTo(from);
+          await tester.pump();
+        }
+        return drag(tester, List.filled(30, steps));
+      }
+
+      final its = await path(own);
+      final sheets = await path(handing);
+      expect(its, hasLength(sheets.length));
+      for (final (i, (top, offset)) in its.indexed) {
+        // The list measures a finger by the scale the sheet had as it touched
+        // it, and its region by the one it has as the drag begins, swollen
+        // under the finger.
+        expect(
+          top,
+          moreOrLessEquals(sheets[i].$1, epsilon: 1),
+          reason: 'the sheet in frame $i',
+        );
+        if (i < 30) {
+          expect(
+            offset,
+            moreOrLessEquals(sheets[i].$2, epsilon: 0.5),
+            reason: 'the content in frame $i',
+          );
+        }
+      }
+      if (steps < 0) expect(its[29].$2, greaterThan(100));
+      if (steps > 0) expect(its[29].$1, greaterThan(its[0].$1 + 100));
+    });
+  }
+
+  testWidgets('a pull down past the last detent dismisses the sheet', (
+    tester,
+  ) async {
+    await present(tester, own);
+    await drag(tester, List.filled(16, 20));
+    expect(find.byKey(sheetContentKey), findsNothing);
+  });
+
+  testWidgets('a list on a Mac hands its drags on with no controller', (
+    tester,
+  ) async {
+    await present(tester, (context, _) => ListView(children: rows));
+    await drag(tester, List.filled(15, -20));
+    expect(sheetOf(tester).detent, GlassSheetDetent.large);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('a sheet that scrolling does not expand leaves the drag up to '
+      'the list, and comes down from its top', (tester) async {
+    final scroll = await present(tester, own, scrollingExpandsSheet: false);
+    final rest = sheetRect(tester).top;
+    await drag(
+      tester,
+      List.filled(10, -20),
+      rests: const Duration(milliseconds: 300),
+    );
+    expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+    expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+    expect(scroll.offset, greaterThan(150));
+
+    scroll.jumpTo(0);
+    await tester.pump();
+    final path = await drag(tester, List.filled(5, 20));
+    expect(path[4].$1, greaterThan(rest + 60));
+  });
+
+  for (final hands in [false, true]) {
+    testWidgets('a list that a pull refreshes refreshes in a sheet, which its '
+        'bar moves${hands ? ', by the controller of the sheet too' : ''}', (
+      tester,
+    ) async {
+      var refreshes = 0;
+      await present(
+        tester,
+        (context, scroll) => CustomScrollView(
+          controller: hands ? GlassSheet.scrollControllerOf(context) : scroll,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            GlassSliverRefreshControl(onRefresh: () async => refreshes++),
+            SliverList.list(children: rows),
+          ],
+        ),
+      );
+      final rest = sheetRect(tester).top;
+      await drag(
+        tester,
+        List.filled(20, 20),
+        rests: const Duration(milliseconds: 300),
+      );
+      expect(refreshes, 1);
+      expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+      await drag(
+        tester,
+        List.filled(10, -20),
+        rests: const Duration(milliseconds: 300),
+      );
+      expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+      expect(scrolled(tester).pixels, greaterThan(100));
+    });
+  }
+
+  testWidgets('a wheel turns under the finger and leaves the sheet', (
+    tester,
+  ) async {
+    var picked = 0;
+    await present(
+      tester,
+      (context, _) => Center(
+        child: GlassPicker(
+          columns: [
+            GlassPickerColumn(
+              titles: [for (var i = 0; i < 20; i++) '$i'],
+              value: 0,
+              onChanged: (value) => picked = value,
+            ),
+          ],
+        ),
+      ),
+    );
+    final rest = sheetRect(tester).top;
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(GlassPicker)),
+    );
+    for (var i = 0; i < 8; i++) {
+      await finger.moveBy(const Offset(0, -20));
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up();
+    await tester.settleMotion();
+    expect(picked, greaterThan(2));
+    expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+    expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+  });
+
+  testWidgets("a zoomed page in a sheet's navigator goes back under a swipe "
+      'down from the top of its list, and the sheet stays', (tester) async {
+    final source = MotionSource();
+    await present(
+      tester,
+      (context, _) => Navigator(
+        onGenerateInitialRoutes: (_, _) => [
+          GlassPageRoute<void>(
+            builder: (_) => Center(
+              child: GlassZoomSource(
+                source: source,
+                child: const SizedBox.square(dimension: 100),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final top = sheetRect(tester).top;
+    unawaited(
+      tester
+          .state<NavigatorState>(
+            find.descendant(
+              of: find.byKey(sheetContentKey),
+              matching: find.byType(Navigator),
+            ),
+          )
+          .push(
+            GlassPageRoute<void>(
+              source: source,
+              builder: (_) => ListView(children: rows),
+            ),
+          ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Row 0'), findsOneWidget);
+
+    final finger = await tester.startGesture(const Offset(200, 600));
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump(glassPumpStep);
+      // It swells under the finger, and goes nowhere.
+      expect(sheetRect(tester).top, moreOrLessEquals(top, epsilon: 4));
+    }
+    await finger.up();
+    await tester.settleMotion();
+    expect(find.text('Row 0'), findsNothing);
+    expect(sheetRect(tester).top, moreOrLessEquals(top, epsilon: 0.1));
+  });
+
+  testWidgets("a list keeps its drags in a form sheet's card", (tester) async {
+    late ScrollController scroll;
+    GlassTestWindows.iPadPro11.apply(tester);
+    scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context: context,
+        sizing: GlassSheetSizing.form,
+        builder: (context) =>
+            SizedBox.expand(key: sheetContentKey, child: own(context, scroll)),
+      ),
+    );
+    final rest = sheetRect(tester);
+    scroll.jumpTo(100);
+    await tester.pump();
+    final finger = await tester.startGesture(rest.center);
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump(glassPumpStep);
+    }
+    expect(scroll.offset, 0);
+    expect(sheetRect(tester), rest);
+    await finger.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester), rest);
+  });
+}

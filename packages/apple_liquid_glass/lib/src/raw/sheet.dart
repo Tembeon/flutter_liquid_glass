@@ -16,6 +16,8 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionDrags, SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
+import 'package:apple_liquid_glass/src/raw/refresh_control.dart'
+    show hasRefreshControl;
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -125,10 +127,10 @@ base class const RawGlassSheetDragHandleDetails({
 ///
 /// It runs [motion]'s law and takes the sheet's input: the drag and the
 /// swell under a finger, a drag on the page above an undimmed sheet that
-/// picks its top up, the drags a scroll view in the content hands it at
-/// its top ([GlassSheet.scrollControllerOf]), the keyboard it rises over,
-/// and the steps through the detents a tap on its top band, a key or a
-/// screen reader takes. It lays the sheet out in its window ([sizing],
+/// picks its top up, the drags the scroll views in the content hand it at
+/// their top ([ScrollHandoffRegion]), the keyboard it rises over, and the
+/// steps through the detents a tap on its top band, a key or a screen
+/// reader takes. It lays the sheet out in its window ([sizing],
 /// [placement], the part of the window left of a fold), moves and clips it
 /// by its frame, and recedes, dims and hides it under what is stacked on
 /// it. It draws nothing of its own: [backgroundBuilder] fills its body,
@@ -521,18 +523,19 @@ abstract interface class GlassSheet() {
   static GlassSheet? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_DetentScope>()?.state;
 
-  /// A scroll controller for the sheet's main scrollable that hands its
-  /// drags to the sheet as UIKit does; [context] does not rebuild when the
-  /// detent changes.
+  /// The scroll controller of the sheet's main scroll view, to scroll it
+  /// from code; [context] does not rebuild when the detent changes.
   ///
-  /// On Android and iOS a vertical scroll view in the sheet with no
-  /// controller of its own takes it by itself, as Flutter's primary scroll
-  /// controller; pass it on other platforms, below a navigator nested in the
-  /// sheet, or to a scroll view that would otherwise make its own. In a
-  /// form sheet's card it hands no drag to the card and keeps the scroll
-  /// view's physics, so content that fits leaves a swipe to the card;
-  /// Flutter makes a vertical scroll view with no controller of its own
-  /// always scrollable, and such a view in a card takes that swipe.
+  /// The sheet goes along with the drags of every vertical scroll view in
+  /// it, this controller or not. On Android and iOS a vertical scroll view in
+  /// the sheet with no controller of its own takes it by itself, as Flutter's
+  /// primary scroll controller; pass it on other platforms and below a
+  /// navigator nested in the sheet.
+  ///
+  /// In a form sheet's card it keeps the scroll view's physics, so content
+  /// that fits leaves a swipe to the card; Flutter makes a vertical scroll
+  /// view with no controller of its own always scrollable, and such a view in
+  /// a card takes that swipe.
   static ScrollController scrollControllerOf(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
     if (scope == null) {
