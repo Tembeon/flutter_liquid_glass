@@ -793,7 +793,12 @@ void main() {
                     children: [
                       GlassListRow(
                         leading: image
-                            ? const SizedBox.square(dimension: 20)
+                            ? GestureDetector(
+                                key: const ValueKey('image'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => pressed++,
+                                child: const SizedBox.square(dimension: 20),
+                              )
                             : null,
                         title: GestureDetector(
                           onTap: () => pressed++,
@@ -836,6 +841,19 @@ void main() {
             pressed = 0;
             await tester.tap(find.text('Stop 0'));
             expect(pressed, 1, reason: reason);
+            if (image) {
+              final shown = find.byKey(const ValueKey('image'));
+              expect(
+                tester.getCenter(shown).dy,
+                moreOrLessEquals(
+                  tester.getCenter(find.byType(GlassListRow).first).dy,
+                  epsilon: 1e-6,
+                ),
+                reason: reason,
+              );
+              await tester.tap(shown);
+              expect(pressed, 2, reason: reason);
+            }
             await tester.pump(glassPumpStep);
           }
           final way = (last - from).abs();

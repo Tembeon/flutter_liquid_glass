@@ -914,18 +914,16 @@ class _GlassListRowState() extends State<GlassListRow> {
             const SizedBox(width: _Metrics.leadingGap),
           ],
           Expanded(
-            child: _RowContent(
-              child: KeptChild(
-                around: (titles) => switch (detail) {
-                  null => titles,
-                  final detail => _ValueRow(
-                    stacked: scale.isAccessibilitySize,
-                    text: titles,
-                    detail: detail,
-                  ),
-                },
-                child: titles,
-              ),
+            child: KeptChild(
+              around: (titles) => switch (detail) {
+                null => titles,
+                final detail => _ValueRow(
+                  stacked: scale.isAccessibilitySize,
+                  text: titles,
+                  detail: detail,
+                ),
+              },
+              child: titles,
             ),
           ),
         ],

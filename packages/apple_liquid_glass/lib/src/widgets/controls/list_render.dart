@@ -243,48 +243,6 @@ abstract interface class const _RowText() {
   double? get free;
 }
 
-/// The content of a row beside its leading symbol, drawn where the row has it
-/// on the way to another height ([_RenderAccessoryRow]).
-class const _RowContent({required super.child})
-    extends SingleChildRenderObjectWidget {
-  @override
-  _RenderRowContent createRenderObject(BuildContext context) =>
-      _RenderRowContent();
-}
-
-class _RenderRowContent() extends RenderProxyBox {
-  /// How far above its place the content is drawn.
-  double get rise => _rise;
-  double _rise = 0;
-  set rise(double value) {
-    if (value == _rise) return;
-    _rise = value;
-    markNeedsPaint();
-    markNeedsSemanticsUpdate();
-  }
-
-  @override
-  void applyPaintTransform(RenderObject child, Matrix4 transform) =>
-      transform.translateByDouble(0, -_rise, 0, 1);
-
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      super.paint(context, offset.translate(0, -_rise));
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
-      hitTestChildren(result, position: position);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      result.addWithPaintOffset(
-        offset: Offset(0, -_rise),
-        position: position,
-        hitTest: (result, position) =>
-            super.hitTestChildren(result, position: position),
-      );
-}
-
 /// The title of a row over its subtitle.
 class const _Titles({required super.children}) extends Column {
   this
@@ -622,14 +580,19 @@ class _RenderAccessoryRow(
 
   double get _inset => _insets.startAt(_laidAt) + _insets.endAt(_laidAt);
 
-  _RenderRowContent get _content {
-    final beside = (_text as RenderPadding).child! as RenderFlex;
-    return beside.lastChild! as _RenderRowContent;
-  }
+  RenderFlex get _beside => (_text as RenderPadding).child! as RenderFlex;
+
+  // The content beside the row's leading symbol.
+  RenderBox get _content => _beside.lastChild!;
 
   // The content, or null for an app's own.
-  _RowText? get _words => switch (_content.child) {
+  _RowText? get _words => switch (_content) {
     final _RowText words => words,
+    _ => null,
+  };
+
+  _RenderLeadingSlot? get _slot => switch (_beside.firstChild) {
+    RenderProxyBox(child: final _RenderLeadingSlot slot) => slot,
     _ => null,
   };
 
@@ -753,14 +716,9 @@ class _RenderAccessoryRow(
 
   // The leading slot and the gap after it as last laid out: an image wider
   // than the slot's least makes it wider than [leading].
-  double get _slotWidth => switch (_text) {
-    RenderPadding(
-      child: RenderFlex(
-        firstChild: RenderProxyBox(child: final _RenderLeadingSlot slot),
-      ),
-    ) =>
-      slot.laidWidth + _Metrics.leadingGap,
-    _ => 0,
+  double get _slotWidth => switch (_slot) {
+    final slot? => slot.laidWidth + _Metrics.leadingGap,
+    null => 0,
   };
 
   // The accessories' widths in [width], laid out again with the text's
@@ -868,12 +826,12 @@ class _RenderAccessoryRow(
     ));
     size = constraints.constrain(Size(laid.width, laid.height + off.height));
     final down = (size.height - laid.height) / 2;
-    _content.rise = down - off.top;
+    _slot?.drop = down - off.top;
     var child = firstChild;
     for (final offset in offsets) {
       (child!.parentData! as _AccessoryRowParentData).rest = offset.translate(
         0,
-        down,
+        child == firstChild ? off.top : down,
       );
       child = childAfter(child);
     }
@@ -883,8 +841,7 @@ class _RenderAccessoryRow(
   // Where the content lies in the row's text.
   double get _contentTop {
     double of(RenderBox box) => (box.parentData! as BoxParentData).offset.dy;
-    final content = _content;
-    return of(content) + of(content.parent! as RenderBox);
+    return of(_content) + of(_beside);
   }
 
   static const _RowHeight _still = (height: 0, top: 0);
@@ -923,8 +880,8 @@ class _RenderAccessoryRow(
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
 
-  // On its way the content shows above the text's box, and the detail past the
-  // end of it, which hits nothing there.
+  // On its way the detail shows past the end of the text's box and the leading
+  // symbol above or below it, which hits nothing there.
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     if (defaultHitTestChildren(result, position: position)) return true;
@@ -933,9 +890,12 @@ class _RenderAccessoryRow(
       position: position,
       hitTest: (result, local) => child.hitTest(result, position: local),
     );
-    if (_content.rise != 0 && hit(_content)) return true;
-    return switch (_words) {
-      final _RenderValueRow row when row.detailTravel != 0 => hit(row._detail),
+    if (_words case final _RenderValueRow row
+        when row.detailTravel != 0 && hit(row._detail)) {
+      return true;
+    }
+    return switch (_slot) {
+      _RenderLeadingSlot(:final child?, :final drop) => drop != 0 && hit(child),
       _ => false,
     };
   }
@@ -980,6 +940,27 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
   /// The width of the last layout, for the row, which is no parent of it.
   double laidWidth = 0;
 
+  /// How far under its place in the row's text the symbol stands, in the middle
+  /// of a row on the way to another height.
+  double get drop => _drop;
+  double _drop = 0;
+  set drop(double value) {
+    if (value == _drop) return;
+    _drop = value;
+    _placeChild();
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  // Where the last layout put the symbol.
+  Offset _rest = Offset.zero;
+
+  void _placeChild() {
+    if (child?.parentData case final BoxParentData data) {
+      data.offset = _rest.translate(0, _drop);
+    }
+  }
+
   @override
   void performLayout() {
     final child = this.child;
@@ -996,10 +977,11 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
       ),
     );
     laidWidth = size.width;
-    (child.parentData! as BoxParentData).offset = Offset(
+    _rest = Offset(
       (size.width - child.size.width) / 2,
       (size.height - child.size.height) / 2,
     );
+    _placeChild();
   }
 }
 
