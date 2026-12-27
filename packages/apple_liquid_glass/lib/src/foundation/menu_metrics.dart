@@ -52,6 +52,11 @@ final class const GlassMenuMetrics({
   /// title lines, image visibility, order, highlight handler").
   final double extraSubtitleLineHeight = 18,
 
+  /// The space between a row's title and its subtitle.
+  ///
+  /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
+  final double subtitleGap = 2.67,
+
   /// The center of a row's glyph.
   final double imageCenter = 40,
 
@@ -266,6 +271,7 @@ final class const GlassMenuMetrics({
       subtitleRowHeight: subtitleRowHeight * growth + titleRoom + subtitleRoom,
       extraLineHeight: title,
       extraSubtitleLineHeight: subtitle,
+      subtitleGap: subtitleGap,
       imageCenter: imageCenter,
       titleStart: titleStart + titleShift,
       selectionCheckCenter: selectionCheckCenter,

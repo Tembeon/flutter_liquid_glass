@@ -14,6 +14,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
     double? subtitleRowHeight,
     double? extraLineHeight,
     double? extraSubtitleLineHeight,
+    double? subtitleGap,
     double? imageCenter,
     double? titleStart,
     double? selectionCheckCenter,
@@ -60,6 +61,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       extraLineHeight: extraLineHeight ?? self.extraLineHeight,
       extraSubtitleLineHeight:
           extraSubtitleLineHeight ?? self.extraSubtitleLineHeight,
+      subtitleGap: subtitleGap ?? self.subtitleGap,
       imageCenter: imageCenter ?? self.imageCenter,
       titleStart: titleStart ?? self.titleStart,
       selectionCheckCenter: selectionCheckCenter ?? self.selectionCheckCenter,
@@ -111,6 +113,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
         other.subtitleRowHeight == self.subtitleRowHeight &&
         other.extraLineHeight == self.extraLineHeight &&
         other.extraSubtitleLineHeight == self.extraSubtitleLineHeight &&
+        other.subtitleGap == self.subtitleGap &&
         other.imageCenter == self.imageCenter &&
         other.titleStart == self.titleStart &&
         other.selectionCheckCenter == self.selectionCheckCenter &&
@@ -159,6 +162,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       self.subtitleRowHeight,
       self.extraLineHeight,
       self.extraSubtitleLineHeight,
+      self.subtitleGap,
       self.imageCenter,
       self.titleStart,
       self.selectionCheckCenter,
@@ -231,6 +235,9 @@ mixin _$GlassMenuMetrics on Diagnosticable {
         self.extraSubtitleLineHeight,
         defaultValue: null,
       ),
+    );
+    properties.add(
+      DoubleProperty('subtitleGap', self.subtitleGap, defaultValue: null),
     );
     properties.add(
       DoubleProperty('imageCenter', self.imageCenter, defaultValue: null),
@@ -439,6 +446,7 @@ GlassMenuMetrics? _$lerpGlassMenuMetrics(
       b.extraSubtitleLineHeight,
       t,
     )!,
+    subtitleGap: lerpDouble(a.subtitleGap, b.subtitleGap, t)!,
     imageCenter: lerpDouble(a.imageCenter, b.imageCenter, t)!,
     titleStart: lerpDouble(a.titleStart, b.titleStart, t)!,
     selectionCheckCenter: lerpDouble(
