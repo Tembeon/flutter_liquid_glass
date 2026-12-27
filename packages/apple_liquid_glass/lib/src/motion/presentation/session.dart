@@ -126,11 +126,14 @@ final class PresentationSession({
     if (motion == null) return false;
     final t = motion.clock.now;
     final leaves = withPage ? motion.leaveWithPage(t) : motion.leave(t);
-    if (!motion.hidesSource) {
-      _lease?.call();
-      _lease = null;
-    }
+    if (!motion.hidesSource) releaseSource();
     return leaves;
+  }
+
+  /// Shows the source from here on, whether or not the presentation has ended.
+  void releaseSource() {
+    _lease?.call();
+    _lease = null;
   }
 
   /// [markDismissing] with [result], then [startLeave].
@@ -166,8 +169,7 @@ final class PresentationSession({
     if (_motion == null) return false;
     _source?.presentationEnded();
     _source = null;
-    _lease?.call();
-    _lease = null;
+    releaseSource();
     _modality?.removeListener(_modalityChanged);
     _modality = null;
     _motion = null;
