@@ -662,6 +662,22 @@ class _Frame(
       ],
       8,
     );
+    // However far it went at that, where what lies on it went along.
+    for (final item in items) {
+      if (item.was != null || item.taken || item.text != null) continue;
+      final from = last.items.where(
+        (old) =>
+            old.next == null &&
+            !old.given &&
+            old.kind == item.kind &&
+            old.text == null &&
+            item.sameSize(old) &&
+            item.likeIn(old) &&
+            !item.startsUnder(old) &&
+            _carries(item, item.bounds.center - old.bounds.center),
+      );
+      if (from.firstOrNull case final old?) item.follow(old);
+    }
     // Content that leaves goes on as an image of itself, and comes back so.
     for (final (images, content) in [
       (items, last.items),
@@ -710,6 +726,18 @@ class _Frame(
       if (had.length == 1) item.follow(had.single);
     }
   }
+
+  // Whether something else that lies on [item] went [by] in this frame.
+  bool _carries(_Item item, Offset by) => items.any((on) {
+    final start = on.was;
+    return start != null &&
+        on.owner != item.owner &&
+        on.shows &&
+        on.sameSize(start) &&
+        item.bounds.contains(on.bounds.topLeft) &&
+        item.bounds.contains(on.bounds.bottomRight) &&
+        (on.bounds.center - start.bounds.center - by).distance < 0.5;
+  });
 
   // Whether another object goes on from where [old] was, and not from where it
   // was itself.

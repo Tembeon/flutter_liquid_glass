@@ -25,7 +25,12 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart' show MotionClock;
 import 'package:apple_liquid_glass/raw.dart' show RawGlassReorderHandle;
 import 'package:apple_liquid_glass/widgets.dart'
-    show GlassColumnDivider, GlassListRow, GlassMenuRow, GlassZoomSource;
+    show
+        GlassColumnDivider,
+        GlassListRow,
+        GlassMenuRow,
+        GlassSplitViewColumn,
+        GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -224,6 +229,15 @@ class _Walk(
         // they do in a new window, and so they come back out of it.
         _overflowed.contains(jump.frame) &&
             jump.widget.contains(RegExp('_Bar|_MoreGlyph|_Bodies')) ||
+        // A title is "truncated down to 75 points and then gone".
+        _divides &&
+            jump.frame < _dividedUntil &&
+            jump.widget.contains('_CrampedTitleDrops') ||
+        // The pill of the sidebar's row is gray while the list beside it shows,
+        // and the accent once it does not.
+        _divides &&
+            jump.frame < _listShown &&
+            jump.widget.contains('GlassTabSidebarRow') ||
         // "It ends at once with its place: where a page covers the portal"
         // (`PresentationPortal`): the menu of a page another comes in over.
         jump.frame < _pagesMoving &&
@@ -374,6 +388,9 @@ class _Walk(
   int uncut = -1;
   int _edited = -1;
   int _chosen = -1;
+  int _listShown = -1;
+  Object? _shows;
+  Object? _beside;
   bool _editing = false;
   double _scrolled = 0;
   int _dividedUntil = -1;
@@ -567,6 +584,15 @@ class _Walk(
       _editing = !_editing;
       _edited = probe.frame + 3;
     }
+    if (_divides) {
+      // "A page pushed from the root takes the place of the one beside it"
+      // (`GlassTabScaffold`).
+      final beside = stage.tabs.splitOf('Mail').mode == null
+          ? null
+          : stage.tabs.pagesOf('Mail').firstOrNull ?? 'none';
+      if (beside != _beside) uncut = probe.frame + 3;
+      _beside = beside;
+    }
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
     final Object? error = tester.takeException();
@@ -586,7 +612,17 @@ class _Walk(
     );
     cut = false;
     if (_divides) {
-      final items = probe.drawn.where((draw) => draw.contains('_BarItem'));
+      final split = stage.tabs.splitOf('Mail');
+      final shows = (
+        stage.tabs.selectedTab,
+        split.mode,
+        split.isShowing(GlassSplitViewColumn.primary),
+      );
+      if (shows != _shows) {
+        _shows = shows;
+        _listShown = probe.frame + 4;
+      }
+      final items = probe.drawn.where(_inBar.hasMatch);
       if (items.length != _inBars && probe.frame < _dividedUntil) {
         _overflowed.add(probe.frame);
       }
@@ -636,6 +672,8 @@ class _Walk(
     });
     return on;
   }
+
+  static final _inBar = RegExp('_BarItem|_ItemSource|_MoreGlyph');
 
   // What gives a bar other buttons.
   static final _changesBar = RegExp(

@@ -1121,6 +1121,44 @@ void main() {
     expect(await way(80), contains('appears'));
   });
 
+  testWidgets('follows a body that another object draws on as what lies on it '
+      'sets off with it', (tester) async {
+    Widget frame(Object owner, double body, double mark) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(owner),
+            left: body,
+            child: const ColoredBox(
+              color: Color(0x80204060),
+              child: SizedBox(width: 96, height: 44),
+            ),
+          ),
+          Positioned(
+            key: const ValueKey('mark'),
+            left: 12 + mark,
+            top: 12,
+            child: const ColoredBox(
+              color: Color(0xffffffff),
+              child: SizedBox(width: 20, height: 20),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way({required bool along}) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) frame('a', 200, 200),
+        for (final by in [11.0, 25.0, 38.0, 50.0])
+          frame('b', 200 - by, along ? 200 - by : 200),
+      ]))
+        jump.value,
+    ];
+    expect(await way(along: true), isNot(contains('appears')));
+    expect(await way(along: false), contains('appears'));
+  });
+
   testWidgets('follows a body that another object draws on as its tint mixes, '
       'and names one of another color', (tester) async {
     Widget body(Object owner, double left, double red) => Directionality(
