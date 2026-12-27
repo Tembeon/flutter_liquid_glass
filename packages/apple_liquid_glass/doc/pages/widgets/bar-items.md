@@ -623,7 +623,9 @@ testWidgets('the filter lights up', (tester) async {
 ```
 
 `pickGlassMenuItem` taps the button a finder gives it, picks a row of its menu by the title and waits
-for the menu to close. `find.glassBarItem` finds an item by either.
+for the menu to close. `find.glassBarItem` finds an item by either, where the bar draws it. An item
+that [had no room](#when-the-room-runs-out) is a row behind the ellipsis, which reads More in English:
+`tester.pickGlassMenuItem(find.glassBarItem('More'), 'Archive')`.
 
 ## Reference
 
