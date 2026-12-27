@@ -36,7 +36,8 @@ import 'package:flutter/painting.dart';
 /// and the finger moves it no more until it opens again.
 ///
 /// The owner tells it where the caret and the model point are ([open],
-/// [move]) and that the gesture ended or dropped it ([close]), and draws the
+/// [move]), how far the text went under it ([carry]) and that the gesture
+/// ended or dropped it ([close]), and draws the
 /// body it gives ([bodyAt] scaled [scaleXAt] and [scaleYAt] about its
 /// center, [radiusAt], [opacityAt]) over the caret's line magnified
 /// [zoomAt] times about [zoomCenter], which shows at [zoomCenterShownAt].
@@ -211,6 +212,25 @@ final class TextLoupeMotion({super.clock}) extends Motion {
     if (!_open) return;
     _caret = caret;
     _model = Offset(point.dx, caret.center.dy);
+    _loop.wake(t);
+    changed();
+  }
+
+  /// Takes the loupe along at [t] with a text that moved [by] on the screen
+  /// under the finger, as a scroll or the keyboard moves a field: it stands
+  /// over the caret's line as it did, its springs and its flex going on.
+  ///
+  /// NEAR: UIKit's loupe over a field that moves is not measured.
+  void carry(double t, Offset by) {
+    if (by == Offset.zero || !isShownAt(t)) return;
+    _caret = _caret.shift(by);
+    _model += by;
+    _goal += by;
+    _center.shift(Offset.zero, by);
+    _origin.shift(Rect.zero, by & Size.zero);
+    if (_previousVisible case final last?) _previousVisible = last + by;
+    _flexX.shift(by.dx);
+    _flexY.shift(by.dy);
     _loop.wake(t);
     changed();
   }

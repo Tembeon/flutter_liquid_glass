@@ -838,6 +838,9 @@ motion by 0.084 seconds, and comes no closer than 8 points to the left side of i
 It follows the finger along the line and takes its height from the caret, so it works over a waveform or a
 timeline as well as over text.
 
+Where a scroll or the keyboard moves the text under a finger at rest, call `carry` with how far it went: the
+loupe goes with it as it is, in the middle of a slide too.
+
 ## Everything on this page
 
 - ActivityMotion: UIKit's activity indicator turning: `images` images a `turn` of 0.8 s, each a step of half a spoke for the brightest one, so it stands on a spoke and between two in turn.

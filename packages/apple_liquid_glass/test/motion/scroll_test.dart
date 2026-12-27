@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,7 +66,59 @@ List<MotionScrollPhase> _hear(MotionScroll scroll, {List<double?>? targets}) {
   return heard;
 }
 
+// Reads the layout of [scroll]'s scroll view in the frame of it.
+class const _Reads({
+  required final MotionScroll scroll,
+  required final void Function({required bool behind}) read,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderReads(scroll, read);
+}
+
+class _RenderReads(
+  final MotionScroll _scroll,
+  final void Function({required bool behind}) _read,
+) extends RenderProxyBox with MotionResolveHost {
+  @override
+  bool get resolvesEveryFrame => true;
+
+  @override
+  void resolve() {
+    final behind = _scroll.isBehindLayout;
+    _scroll.catchUpWithLayout();
+    _read(behind: behind);
+  }
+}
+
 void main() {
+  testWidgets('knows in the frame a list grows, shrinks or gets another room '
+      'what that left past its ends', (tester) async {
+    final scroll = MotionScroll();
+    final read = <(bool, double?)>[];
+    Widget list(int count, {double height = 600}) => Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        height: height,
+        child: _Reads(
+          scroll: scroll,
+          read: ({required behind}) =>
+              read.add((behind, scroll.metrics?.maxScrollExtent)),
+          child: _list(scroll, count: count),
+        ),
+      ),
+    );
+    await tester.pumpWidget(list(5));
+    await tester.pump();
+    read.clear();
+    await tester.pumpWidget(list(50));
+    await tester.pump();
+    await tester.pumpWidget(list(50, height: 200));
+    await tester.pumpWidget(list(5));
+    expect(read, [(true, 1900), (false, 1900), (true, 2300), (true, 0)]);
+  });
+
   // A frame's stamp and a touch's count from other moments: under a test the
   // one from 1970 and the other from zero, on an iPhone they are apart by the
   // time it slept.
