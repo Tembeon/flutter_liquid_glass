@@ -60,14 +60,18 @@ Future<BuildContext> _under(
   WidgetTester tester,
   _Shows shows, {
   TextDirection direction = TextDirection.ltr,
+  bool crossFades = false,
 }) async {
   GlassTestWindows.iPhone.apply(tester);
   late BuildContext home;
   await tester.pumpWidget(
     GlassTestApp(
       key: UniqueKey(),
-      builder: (context, child) =>
-          Directionality(textDirection: direction, child: child!),
+      builder: (context, child) => MotionTraitsOverride(
+        reduceMotion: crossFades,
+        prefersCrossFade: crossFades,
+        child: Directionality(textDirection: direction, child: child!),
+      ),
       home: Builder(
         builder: (context) {
           home = context;
@@ -78,7 +82,13 @@ Future<BuildContext> _under(
   );
   shows(
     home,
-    (_) => const Center(child: SizedBox.square(key: _mark, dimension: 20)),
+    (_) => const Center(
+      child: SizedBox.square(
+        key: _mark,
+        dimension: 20,
+        child: ColoredBox(color: Color(0xff000000)),
+      ),
+    ),
   );
   await tester.settleMotion();
   return home;
@@ -205,6 +215,25 @@ void main() {
         await tester.settleMotion();
       }
       expect(ways.last, ways.first);
+    });
+  }
+
+  for (final (name, shows, frames) in [
+    ('full-screen cover', _below['full-screen cover']!, 22),
+    ('glass page', _glassPage, 10),
+  ]) {
+    testWidgets('a page that cross-fades over a $name on its way in lets the '
+        'sheet under both show less and less, until it is gone', (
+      tester,
+    ) async {
+      final home = await _under(tester, _sheet, crossFades: true);
+      shows(home, _plain);
+      await tester.pumpMotionFrames(frames);
+      _glassPage(home, _plain);
+      final probe = GlassContinuityProbe(tester)..sample();
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty);
+      expect(find.byKey(_mark), findsNothing);
     });
   }
 }
