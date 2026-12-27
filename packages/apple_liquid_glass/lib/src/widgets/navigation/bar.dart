@@ -741,7 +741,10 @@ final class GlassBarHost {
       return;
     }
     final shown = _shown;
-    final empty = shown == null || shown._coveredByForeign;
+    // Over a page of another kind no page has them, though the last ones may
+    // still be on their way out.
+    final empty =
+        shown?._coveredByForeign ?? !_bars.values.any((bar) => bar.inSight);
     if (empty) _stand.covered();
     _paintTop();
     // A page the app added under one that was still coming in is told of as
@@ -756,14 +759,13 @@ final class GlassBarHost {
       }
       return;
     }
+    final navigation = _bars[GlassBarKind.navigation]!;
     _show(
       link,
       on: animated && !empty
-          ? _bars[GlassBarKind.navigation]!.specAs(
-              link,
-              crossFades: crossFades,
-            )
+          ? navigation.specAs(link, crossFades: crossFades)
           : null,
+      afresh: shown == null && !navigation.inSight,
     );
     for (final bar in _bars.values) {
       bar.enqueue(
@@ -900,7 +902,6 @@ final class GlassBarHost {
     if (_swiped case final swiped?) swipeEnded(swiped);
     if (_shown == null) return _comeBackTo(heir!);
     _show(heir, on: _bars[GlassBarKind.navigation]!.pushSpec);
-    if (heir == null) return;
     final time = _now;
     for (final bar in _bars.values) {
       bar.enqueue(_Change(heir, time, bar.pushSpec));
