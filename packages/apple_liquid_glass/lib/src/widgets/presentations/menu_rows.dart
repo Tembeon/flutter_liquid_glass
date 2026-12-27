@@ -99,6 +99,7 @@ class const MenuRows({
 
 class _MenuRowsState() extends State<MenuRows> {
   List<Widget>? _children;
+  List<Key> _keys = const [];
 
   @override
   void didUpdateWidget(MenuRows oldWidget) {
@@ -136,7 +137,7 @@ class _MenuRowsState() extends State<MenuRows> {
     final layout = widget.layout;
     final element = layout.elements[i];
     return _MenuElement(
-      key: ValueKey<int>(i),
+      key: _keys[i],
       element: element,
       style: widget.style,
       width: layout.width,
@@ -149,11 +150,27 @@ class _MenuRowsState() extends State<MenuRows> {
     );
   }
 
-  List<Widget> _build() => [
-    for (var i = 0; i < widget.layout.elements.length; i++)
-      if (widget.layout.elements[i].kind != MenuPlacedKind.cardHeader)
-        _element(i),
-  ];
+  // Rows come above a free-form one, which is known by its own key: what it
+  // holds goes along. Two of one id are told apart by their places.
+  static List<Key> _keysOf(List<MenuPlaced> elements) {
+    final taken = <Object>{};
+    return [
+      for (final (i, MenuPlaced(:key)) in elements.indexed)
+        if (key != null && taken.add(key))
+          ValueKey<Object>(key)
+        else
+          ValueKey<int>(i),
+    ];
+  }
+
+  List<Widget> _build() {
+    final elements = widget.layout.elements;
+    _keys = _keysOf(elements);
+    return [
+      for (var i = 0; i < elements.length; i++)
+        if (elements[i].kind != MenuPlacedKind.cardHeader) _element(i),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
