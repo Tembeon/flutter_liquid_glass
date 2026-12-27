@@ -9944,7 +9944,9 @@ final class Presentation<T, M extends Presented>
     void Function(DismissTrigger)? onDismissAttempt,
     void Function(T?)? onDismissed,
     String? semanticLabel,
+    String Function(BuildContext)? semanticLabelOf,
     String? barrierLabel,
+    String Function(BuildContext)? barrierLabelOf,
     FocusNode? focusNode,
     FocusNode? initialFocus,
     bool takesFocus = ...,
@@ -9954,6 +9956,7 @@ final class Presentation<T, M extends Presented>
     bool dismissesOnOutsideTap = ...,
   })
   final String? barrierLabel
+  final String Function(BuildContext)? barrierLabelOf
   final Widget Function(BuildContext, M) builder
   final bool catchable
   final double Function(M)? dim
@@ -9970,6 +9973,7 @@ final class Presentation<T, M extends Presented>
   final void Function(DismissTrigger)? onDismissAttempt
   final void Function(T?)? onDismissed
   final String? semanticLabel
+  final String Function(BuildContext)? semanticLabelOf
   final SemanticsRole? semanticsRole
   final MotionSource? source
   final bool takesFocus

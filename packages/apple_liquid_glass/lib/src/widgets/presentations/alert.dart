@@ -638,7 +638,6 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
       actions: actions,
       style: style,
       form: GlassAlertForm.alert,
-      strings: GlassLocalizations.of(context),
       anchorPoint: anchorPoint,
       onDismissed: onDismissed,
     ),
@@ -851,7 +850,6 @@ PresentationRoute<T> glassActionSheetRoute<T extends Object>({
       form: anchor == null
           ? GlassAlertForm.actionSheet
           : GlassAlertForm.popover,
-      strings: GlassLocalizations.of(context),
       anchor: opening,
       anchorPoint: anchorPoint,
       permitted: permittedArrowDirections,
@@ -867,7 +865,6 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
   required List<GlassAlertAction<T>> actions,
   required GlassAlertStyle? style,
   required GlassAlertForm form,
-  required GlassLocalizations strings,
   List<GlassAlertTextField> textFields = const [],
   GlassAnchor? anchor,
   Offset? anchorPoint,
@@ -878,6 +875,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
   final direction = Directionality.of(context);
   final cancel = _cancelOf(actions);
   final actionSheet = form != GlassAlertForm.alert;
+  final name = glassLabelTextOf(title) ?? glassLabelTextOf(message);
   // An alert without a cancel action waits for one of its buttons, and one
   // whose cancel action is disabled waits until it is enabled (its view
   // holds the pop back); an action sheet always closes on Escape, Back and
@@ -946,16 +944,18 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       if (action?.onPressed case final onPressed?) tellApp(onPressed);
       tellApp(() => onDismissed?.call());
     },
-    semanticLabel:
-        glassLabelTextOf(title) ??
-        glassLabelTextOf(message) ??
-        strings.alertLabel,
+    semanticLabel: name,
+    semanticLabelOf: name == null
+        ? (context) => GlassLocalizations.of(context).alertLabel
+        : null,
     // As Flutter's CupertinoActionSheet: a sheet of choices is a dialog,
     // only an alert interrupts.
     semanticsRole: actionSheet
         ? SemanticsRole.dialog
         : SemanticsRole.alertDialog,
-    barrierLabel: actionSheet ? strings.actionSheetDismissLabel : null,
+    barrierLabelOf: actionSheet
+        ? (context) => GlassLocalizations.of(context).actionSheetDismissLabel
+        : null,
   );
 }
 
