@@ -24,7 +24,8 @@ final class PresentationSession({
 
   Presented? _motion;
   MotionSource? _source;
-  VoidCallback? _lease;
+  MotionSourceLease? _lease;
+  MotionSelection<double>? _sourceShown;
   bool _isDismissing = false;
   bool _disposed = false;
   ScrollPosition? _scrollable;
@@ -74,13 +75,15 @@ final class PresentationSession({
     final source = presentation.source;
     source?.presentationStarted();
     source?.givePull(environment.time, motion);
-    if (motion.hidesSource) _lease = source?.lease();
+    _source = source;
+    _sourceShown = motion.select((motion) => motion.sourceShown)
+      ..addListener(_sourceShownChanged);
+    if (motion.hidesSource) _leaseSource();
     if (source != null && motion is Sourced) {
       (motion as Sourced).sourceMoved(environment.time, source.geometry);
     }
     motion.open(environment.time);
     _motion = motion;
-    _source = source;
     result = null;
     _setDismissing(false);
     final modality = _modality = presentation.changesModality
@@ -128,17 +131,26 @@ final class PresentationSession({
     if (motion.hidesSource) {
       hideSource();
     } else {
-      _lease?.call();
-      _lease = null;
+      _releaseSource();
     }
     return leaves;
   }
 
   /// Hides the source if the motion does ([Presented.hidesSource]).
   void hideSource() {
-    if (_motion?.hidesSource ?? false) {
-      _lease ??= _source?.lease();
-    }
+    if (_motion?.hidesSource ?? false) _leaseSource();
+  }
+
+  void _leaseSource() {
+    _lease ??= _source?.lease();
+    _sourceShownChanged();
+  }
+
+  void _sourceShownChanged() => _lease?.shown = _sourceShown!.value;
+
+  void _releaseSource() {
+    _lease?.release();
+    _lease = null;
   }
 
   /// [markDismissing] with [result], then [startLeave].
@@ -173,9 +185,10 @@ final class PresentationSession({
   bool end() {
     if (_motion == null) return false;
     _source?.presentationEnded();
+    _releaseSource();
     _source = null;
-    _lease?.call();
-    _lease = null;
+    _sourceShown?.removeListener(_sourceShownChanged);
+    _sourceShown = null;
     _modality?.removeListener(_modalityChanged);
     _modality = null;
     _motion = null;

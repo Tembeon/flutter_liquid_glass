@@ -7625,6 +7625,7 @@ final class MotionSource
   SourceGeometry? get geometry
   bool get isHidden
   PulledOpen? pullOpen(AxisDirection direction, void Function() present)
+  double get shown
   overrides: toString
 class MotionSourceBox extends SingleChildRenderObjectWidget
   const MotionSourceBox({
@@ -10041,6 +10042,7 @@ base mixin Presented on Motion
   bool leaveWithPage(double t)
   abstract void open(double t)
   abstract PresenceStatus get presence
+  double get sourceShown
 abstract base class PresentedProgress extends Motion with Presented, PredictiveBack
   PresentedProgress({
     required MotionAnimation openAnimation,
@@ -11769,7 +11771,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   GlassTouchGlow? get touchGlow
   void updateLayout(double t, {bool animate = ...})
   double get visibleRootHeight
-  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, wakeTime
+  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, sourceShown, wakeTime
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuPlacedKind
   row,

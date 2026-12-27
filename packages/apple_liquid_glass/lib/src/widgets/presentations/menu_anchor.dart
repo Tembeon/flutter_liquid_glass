@@ -395,7 +395,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null) return;
     _deliver(motion);
     if (!motion.isOpenPending) _capture?.disarm();
-    if (motion.isClosing && !motion.hidesSource) _returnMirrored();
+    if (motion.isClosing && !motion.drawsSource) _returnMirrored();
   }
 
   void _command(

@@ -436,7 +436,8 @@ final class MenuMotion._({
   /// Whether the menu draws a source shape it grows out of: the button
   /// shape, which a context menu has none of, nor a menu whose source shows by
   /// itself again.
-  bool get drawsSource => followed(_attachment == null && !_sourceTaken);
+  bool get drawsSource =>
+      followed(_attachment == null && !_sourceTaken && !_leftWithPage);
 
   /// Whether the menu stands at its frame and fades there, as under
   /// Reduce Motion, or as its page goes: [menuBlob] at the menu's frame and
@@ -456,6 +457,12 @@ final class MenuMotion._({
         !_source.shape.isEmpty &&
         !_sourceTaken,
   );
+
+  /// The source of a menu that goes with its page comes back there as the menu
+  /// fades ([leaveWithPage]).
+  @override
+  double get sourceShown =>
+      followed(_leftWithPage ? 1 - progress.clamp(0.0, 1.0) : 0);
 
   // Until the next open, and the one that brings the menu back as it goes with
   // its page.
@@ -1164,10 +1171,10 @@ final class MenuMotion._({
 
   /// Closes the menu at time [t] as the page it opened from goes: what it grew
   /// out of moves away or is covered, so an open menu fades out where it stands
-  /// ([fadesInPlace]) and its source, which lies under it, shows in the page
-  /// at once. One a context menu moved its preview away from stays hidden, as
-  /// it would appear there out of nothing. A menu still on its way closes back
-  /// into its source.
+  /// ([fadesInPlace]) and its source comes back in the page by as much
+  /// ([sourceShown]). The view a context menu holds is there at once where its
+  /// preview still lies over it: both are the same picture. A menu still on its
+  /// way closes back into its source.
   ///
   /// NEAR: what UIKit does with an open menu as its page goes is not measured;
   /// the fade is the measured one under Reduce Motion.
@@ -1176,7 +1183,7 @@ final class MenuMotion._({
     advance(t);
     if (isOpenInFull) {
       _fading = _leftWithPage = true;
-      _sourceTaken = _shift == Offset.zero;
+      _sourceTaken = _attachment != null && _shift == Offset.zero;
     }
     return leave(t);
   }
