@@ -587,7 +587,7 @@ final class MenuMotion._({
     // What shows once the menu is gone stands still: a source on its way goes
     // on under the menu until it is there, a frame of a tenth of a second at
     // the longest after its last step.
-    if (!_fading &&
+    if (!_leftWithPage &&
         (now.topLeft - was.topLeft).distance +
                 (now.bottomRight - was.bottomRight).distance >
             _tuning.sourceReturnTolerance) {
