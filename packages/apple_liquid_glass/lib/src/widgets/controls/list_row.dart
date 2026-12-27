@@ -1049,12 +1049,11 @@ class _GlassListRowState() extends State<GlassListRow> {
             bottom: 0,
             child: MotionTransition(
               opacity: _editProgress,
-              child: RawGlassReorderHandle(
+              child: _Grip(
                 enabled: grip,
                 semanticLabel: _named(strings.reorderLabel),
-                child: _Grip(
-                  color: GlassTheme.colorsOf(context).tertiaryLabel,
-                ),
+                color: GlassTheme.colorsOf(context).tertiaryLabel,
+                focusColor: look.focusColor,
               ),
             ),
           ),

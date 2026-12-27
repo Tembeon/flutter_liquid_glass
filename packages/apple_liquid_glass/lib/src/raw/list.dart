@@ -6,8 +6,10 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
@@ -815,7 +817,10 @@ class const _ReorderItem({
 ///
 /// Outside a list that reorders it is its [child] alone. A screen reader
 /// reads it as [semanticLabel] (the localized "Reorder" when null) with a
-/// move up and a move down action, which move the row one place.
+/// move up and a move down action, which move the row one place. It is a Tab
+/// stop, and the up and down arrows there move the row the same way. NEAR: the
+/// keys are the package's own; iOS moves a row without a finger only through
+/// the two actions, not measured with a keyboard.
 ///
 /// See also:
 ///
@@ -832,6 +837,13 @@ class const RawGlassReorderHandle({
   /// Whether the handle drags its row; turned off while a finger drags,
   /// the drag is cancelled and the rows go back.
   final bool enabled = true,
+
+  /// Carries the handle's states, focused while the keyboard is on it, which
+  /// [child] shows.
+  final WidgetStatesController? statesController,
+
+  /// The handle's focus node, or null for its own.
+  final FocusNode? focusNode,
   super.key,
 }) extends StatefulWidget {
   /// Makes [child] drag its row.
@@ -845,14 +857,78 @@ class const RawGlassReorderHandle({
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
-      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true));
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
+class const _MoveRowIntent(final int by) extends Intent;
+
 class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
+  static const Map<ShortcutActivator, Intent> _shortcuts = {
+    SingleActivator(LogicalKeyboardKey.arrowUp): _MoveRowIntent(-1),
+    SingleActivator(LogicalKeyboardKey.arrowDown): _MoveRowIntent(1),
+  };
+
   late final _input = _HandleInput(this);
   late final List<Interaction> _interactions = [_input];
+  late final Map<Type, Action<Intent>> _keys = {
+    _MoveRowIntent: CallbackAction<_MoveRowIntent>(
+      onInvoke: (intent) {
+        if (_input.holding) return null;
+        _item?.state._step(_item!.id, intent.by);
+        _followRow();
+        return null;
+      },
+    ),
+  };
+  FocusNode? _ownFocus;
   _ReorderItem? _item;
+
+  // The frame that moves the row lays it out where it goes, and draws it where
+  // it was.
+  void _followRow() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final item = _item;
+    if (!mounted || item == null) return;
+    final position = Scrollable.maybeOf(context, axis: .vertical)?.position;
+    final box = context.findRenderObject();
+    if (position == null || box == null) return;
+    final motion = item.state._motion;
+    final laid = motion.laidOut(item.id);
+    if (laid == null) return;
+    final goes = laid.top - motion.item(item.id).rect.top;
+    final to = clampDouble(
+      goes +
+          revealOffsetOf(
+            position,
+            box,
+            covered: RevealInsets.of(context),
+            from: position.pixels - goes,
+          ),
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (to != position.pixels) position.jumpTo(to);
+  });
+
+  @override
+  void dispose() {
+    _ownFocus?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -865,20 +941,28 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
     // its own takes none of these, and would lose its title to them.
     return Semantics(
       container: true,
-      child: InputRegion(
-        interactions: _interactions,
-        semantics: SemanticsProperties(
-          label: widget.semanticLabel ?? strings.reorderLabel,
-          customSemanticsActions: {
-            if (item.position != 0)
-              CustomSemanticsAction(label: strings.moveUpLabel): () =>
-                  item.state._step(item.id, -1),
-            if (!item.last)
-              CustomSemanticsAction(label: strings.moveDownLabel): () =>
-                  item.state._step(item.id, 1),
-          },
+      child: InputCommands(
+        shortcuts: _shortcuts,
+        actions: _keys,
+        child: InputRegion(
+          interactions: _interactions,
+          statesController: widget.statesController,
+          focusNode:
+              widget.focusNode ??
+              (_ownFocus ??= FocusNode(debugLabel: 'RawGlassReorderHandle')),
+          semantics: SemanticsProperties(
+            label: widget.semanticLabel ?? strings.reorderLabel,
+            customSemanticsActions: {
+              if (item.position != 0)
+                CustomSemanticsAction(label: strings.moveUpLabel): () =>
+                    item.state._step(item.id, -1),
+              if (!item.last)
+                CustomSemanticsAction(label: strings.moveDownLabel): () =>
+                    item.state._step(item.id, 1),
+            },
+          ),
+          child: widget.child,
         ),
-        child: widget.child,
       ),
     );
   }
