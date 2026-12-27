@@ -357,7 +357,7 @@ class _RawGlassListRowState()
               interactions: acts ? _interactions : _unpressed,
               enabled: acts ? enabled : widget.enabled,
               statesController: widgetStates,
-              focusNode: widget.focusNode ?? stop,
+              focusNode: stop ?? widget.focusNode,
               autofocus: widget.autofocus,
               isFocused: widget.isFocused,
               semantics: SemanticsProperties(
