@@ -164,16 +164,23 @@ class _RenderZones<T extends Object>(
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final content = firstChild;
-    final from = result.path.length;
     final zone = state._zoneAt(position);
     if (zone == null) {
       if (content == null || !size.contains(position)) return false;
-      final hit = content.hitTest(result, position: position);
-      if (!state._base.takes.contains(InputKind.pointer)) return hit;
+      if (!state._base.takes.contains(InputKind.pointer)) {
+        return content.hitTest(result, position: position);
+      }
+      final sight = _look(result);
+      final from = result.path.length;
+      content.hitTest(result, position: position);
       // The host's own interactions hear a touch between the zones.
-      result.add(LineHitTestEntry(this, position, result, from: from));
+      result.add(
+        LineHitTestEntry(this, position, result, from: from, sight: sight),
+      );
       return true;
     }
+    final sight = _look(result);
+    final from = result.path.length;
     // The content is hit where the zone is nearest, as a region's child is.
     final at = switch (zone.frame) {
       final frame? => zone.zone.reach.hitPoint(frame.rect, position),
@@ -182,9 +189,17 @@ class _RenderZones<T extends Object>(
     content?.hitTest(result, position: at ?? position);
     // In the host's coordinates: the zone's events are read in them.
     if (zone._anchor case final anchor? when anchor.attached) {
-      result.add(LineHitTestEntry(anchor, position, result, from: from));
+      result.add(
+        LineHitTestEntry(anchor, position, result, from: from, sight: sight),
+      );
     }
     return true;
+  }
+
+  ScrollSight _look(BoxHitTestResult result) {
+    final sight = ScrollSight(state.context);
+    result.add(HitTestEntry(sight));
+    return sight;
   }
 
   @override

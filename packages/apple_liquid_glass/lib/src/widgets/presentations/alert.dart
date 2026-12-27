@@ -540,9 +540,10 @@ final class const GlassAlertTextField({
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
 /// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
 /// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert; and an action's label too wide for its
+/// black, not measured on an alert; an action's label too wide for its
 /// button in larger text shrinks to fit it, though not below its size at the
-/// default text size, where UIKit's own least size is not measured.
+/// default text size, where UIKit's own least size is not measured; and a
+/// finger that stops buttons gliding by chooses none of them, as in a list.
 ///
 /// See also:
 ///
