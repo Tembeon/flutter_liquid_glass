@@ -172,6 +172,12 @@ void main() {
       pubspec: 'dependencies:\n  cupertino_icons: ^1.0.8\n',
     );
     expect(run().$1, 0);
+    writeApp(
+      main:
+          'precacheGlass(); runApp(GlassScope(child: MaterialApp( '
+          'builder: (context, child) => GlassScope(child: child!),',
+    );
+    expect(run().$1, 0, reason: 'the pages have the scope of the builder');
   });
 
   test("a UI package beside Flutter's own library is named where gen-l10n "

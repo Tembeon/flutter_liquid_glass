@@ -895,14 +895,12 @@ void main() {
         ),
       ),
     );
+    const line =
+        'builder: (context, child) => '
+        'GlassScope(child: GlassToaster(child: child!))';
     expect(
       tester.takeException(),
-      says([
-        'GlassToaster found no Directionality',
-        'builder: (context, child) => '
-            'GlassScope(child: GlassToaster(child: child!))',
-        'GlassToaster',
-      ]),
+      says(['GlassToaster found no Directionality', line, 'GlassToaster']),
     );
   });
 

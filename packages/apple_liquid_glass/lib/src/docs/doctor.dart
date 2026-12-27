@@ -222,6 +222,9 @@ const _scopeAboveApp =
     r'|\bGlassScope\(\s*child:\s*(?:const\s+)?'
     r'(?:GlassToaster\(\s*child:\s*)?(?:Material|Cupertino|Widgets)App\b';
 
+const _scopeInBuilder =
+    r'\bbuilder:\s*\([^)]*\)\s*=>\s*(?:const\s+)?GlassScope\(';
+
 /// What the Dart code of [app] says: it is read as text, so what it finds
 /// missing may be in a package of the app's own.
 List<Finding> _sourceFindings(Directory app) {
@@ -256,10 +259,10 @@ List<Finding> _sourceFindings(Directory app) {
             'Move it into the builder of the app, above the navigator:\n'
             'builder: (context, child) => GlassScope(child: child!),',
       )
-    else if (has(_scopeAboveApp))
+    else if (has(_scopeAboveApp) && !has(_scopeInBuilder))
       const Finding(
-        'The GlassScope is around the app: what the app sets for its pages '
-        'comes after it,\n    under a MaterialApp red plain text on glass '
+        'The GlassScope looks to be around the app: what the app sets for its '
+        'pages comes\n    after it, under a MaterialApp red plain text on glass '
         'pages.',
         todo:
             'Move it into the builder of the app, above the navigator:\n'
