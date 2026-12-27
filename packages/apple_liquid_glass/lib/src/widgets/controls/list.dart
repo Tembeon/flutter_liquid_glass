@@ -42,6 +42,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/switch.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart'
     show MenuItemIntent, menuShortcuts;
@@ -369,6 +370,9 @@ base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
 /// a [GlassListSelection] selects on a tap
 /// and has a primary action of its own. Each id must be a [T].
 ///
+/// The held row lifts with its piece of the section's card, or of the page's
+/// color in a plain list, and leaves the line under it behind.
+///
 /// Fidelity. Which values a menu acts on follows SwiftUI's documentation;
 /// the hold, the menu and its preview of the held row are
 /// [GlassContextMenu]'s. Not captured: how UIKit previews several selected
@@ -563,6 +567,17 @@ class const _EdgeLines(
   int get hashCode => Object.hash(color, top, bottom);
 }
 
+// How much of a card of the color [fill] is glass, or null for one that never
+// is.
+ValueListenable<double>? _cardGlass(BuildContext context, Color fill) =>
+    fill ==
+        GlassDynamicColor.resolve(
+          GlassColors.secondarySystemGroupedBackground,
+          context,
+        )
+    ? GlassMaterialContextInternal.maybeGlassOf(context)
+    : null;
+
 // The fill of a card in [look], or of a [lifted] piece of it, and whether
 // the card is glass for its rows. A card of its own colour, or one held up,
 // is no glass for its rows.
@@ -572,15 +587,7 @@ class const _EdgeLines(
   bool lifted = false,
 }) {
   final fill = StateColors(context, const {})(look.backgroundColor);
-  final stock =
-      fill ==
-      GlassDynamicColor.resolve(
-        GlassColors.secondarySystemGroupedBackground,
-        context,
-      );
-  if (stock &&
-      !lifted &&
-      GlassMaterialContextInternal.maybeGlassOf(context) != null) {
+  if (!lifted && _cardGlass(context, fill) != null) {
     return (
       GlassVibrantFill(color: fill, vibrancy: _Metrics.cardVibrancy),
       true,
@@ -1358,6 +1365,7 @@ class const _SliverRow({
     final at = RawGlassList.positionOf(context) ?? index;
     final last = at == count - 1;
     final lift = RawGlassList.liftOf(context);
+    final fill = StateColors(context, const {})(look.backgroundColor);
     final corners = BorderRadius.vertical(
       top: at == 0 ? radius : Radius.zero,
       bottom: last ? radius : Radius.zero,
@@ -1385,10 +1393,13 @@ class const _SliverRow({
             : null,
         fills: fills,
         lifted: lift != null,
-        child: _RowCorners(
+        child: HeldGround(
+          color: fill,
+          glass: _cardGlass(context, fill),
           corners: layout == GlassListLayout.insetGrouped
               ? corners
               : BorderRadius.zero,
+          liftedCorners: const BorderRadius.all(radius),
           child: _RowPlace(
             last: last,
             separators: separators && lift == null,
@@ -1404,21 +1415,6 @@ class const _SliverRow({
       ),
     );
   }
-}
-
-// The corners of a row's piece of its section's card: the card's where the
-// row is its first or last, so the row's focus ring and fills follow them.
-class const _RowCorners({
-  required final BorderRadius corners,
-  required super.child,
-}) extends InheritedWidget {
-  static BorderRadius of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_RowCorners>()?.corners ??
-      BorderRadius.zero;
-
-  @override
-  bool updateShouldNotify(_RowCorners oldWidget) =>
-      oldWidget.corners != corners;
 }
 
 GlassListStyle _sectionLook(
