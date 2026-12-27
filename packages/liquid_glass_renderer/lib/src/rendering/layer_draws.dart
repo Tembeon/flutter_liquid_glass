@@ -129,6 +129,11 @@ final class const LayerDraws({
   /// Whether it draws what it holds in a pass of its own to cut that to [clip].
   bool get savesClip => clip != null && behavior == Clip.antiAliasWithSaveLayer;
 
+  /// Whether nothing but its opacity has it draw what it holds in a pass of its
+  /// own: the engine opens none where what it holds can take that opacity
+  /// itself, as a backdrop read can, and nothing in it lies over anything else.
+  bool get fades => alpha != 255 && !isolates && !savesClip;
+
   /// The bounds it cuts what it holds to, in the coordinates it lies in, or
   /// null where it cuts nothing.
   Rect? get cutsTo => switch ((shape?.bounds, moves)) {

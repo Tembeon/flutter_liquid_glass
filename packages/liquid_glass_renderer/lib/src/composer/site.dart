@@ -30,7 +30,10 @@ abstract interface class PlanSite {
 
   /// This frame's [fate], before any read of the frame is drawn. A site that
   /// draws no read of its own takes its place here.
-  void beginFate(SiteFate fate);
+  ///
+  /// Whether it had geometry drawn for what the site shows, which the coming
+  /// flush submits (`FlutterGpuGeometryRenderer.flush`).
+  bool beginFate(SiteFate fate);
 
   /// Draws [read], which this site leads, from [pixels].
   void show(GlassRead read, ReadPixels pixels);
