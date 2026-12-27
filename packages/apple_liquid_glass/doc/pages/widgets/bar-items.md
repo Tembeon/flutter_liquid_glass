@@ -315,7 +315,8 @@ look for it in a menu.
 Each item becomes a row with its icon and its `semanticLabel`, its label or its `Icon`'s own
 `semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
-custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
+custom item has no row until you give it one, so without it the item is gone while the bar is narrow,
+and where no other item left either, no ellipsis comes in its place.
 
 ## Put any widget in a bar
 
