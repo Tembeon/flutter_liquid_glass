@@ -12,10 +12,9 @@ final _flutterTool = {
     if (program.compiler == ShaderCompiler.flutterTool) '${program.stem}.frag',
 };
 
-const _bundle = '$geometryBundleName.shaderbundle';
-
 /// Compiles the shaders the Flutter tool does not build to [shaderBundles]:
-/// the Flutter GPU bundle, and each program of [shaderSources] to
+/// each Flutter GPU bundle of [shaderBundleManifest] to
+/// `<name>.shaderbundle`, and each program of [shaderSources] to
 /// `<name>.iplr`, an Impeller runtime-effect library covering every backend
 /// but SkSL ([ShaderCompiler.hook]).
 ///
@@ -62,13 +61,15 @@ void main(List<String> args) async {
       impellerc,
       stamp.file.uri,
     ]);
-    registerShaderBundleDataAsset(
-      buildInput: input,
-      buildOutput: output,
-      outputBundleFile: folder.uri.resolve(_bundle),
-      legacyAssetKey: '$shaderBundles$_bundle',
-      assetMode: ShaderBundleAssetMode.dataAssetsIfAvailable,
-    );
+    for (final name in _bundlesIn(root).keys) {
+      registerShaderBundleDataAsset(
+        buildInput: input,
+        buildOutput: output,
+        outputBundleFile: folder.uri.resolve('$name.shaderbundle'),
+        legacyAssetKey: '$shaderBundles$name.shaderbundle',
+        assetMode: ShaderBundleAssetMode.dataAssetsIfAvailable,
+      );
+    }
   });
 }
 
@@ -117,28 +118,33 @@ String _digestOf(Uri root, Iterable<File> files) {
 /// arguments to it among them.
 List<File> _sourcesIn(Uri root) => [
   File.fromUri(root.resolve('hook/build.dart')),
-  File.fromUri(root.resolve('$_bundle.json')),
+  File.fromUri(root.resolve(shaderBundleManifest)),
   ...Directory.fromUri(
     root.resolve(shaderSources),
   ).listSync(recursive: true).whereType<File>(),
 ];
 
+/// The manifest `impellerc` takes of each Flutter GPU bundle, by its name.
+Map<String, Object?> _bundlesIn(Uri root) => jsonDecode(
+  File.fromUri(root.resolve(shaderBundleManifest)).readAsStringSync(),
+) as Map<String, Object?>;
+
 /// The names of the files compiled to [outputs].
 Future<Set<String>> _compile(Uri root, Uri outputs, Uri impellerc) async {
   final shaders = root.resolve(shaderSources);
-  final manifest = File.fromUri(root.resolve('$_bundle.json'));
   final includes = [
     '--include=${shaders.toFilePath()}',
     '--include=${impellerc.resolve('./shader_lib').toFilePath()}',
   ];
   final jobs = {
-    // The longest, so it starts first.
-    _bundle: [
-      '--shader-bundle=${jsonEncode(jsonDecode(manifest.readAsStringSync()))}',
-      '--gles-language-version=300',
-      '--include=${shaders.resolve('gpu/').toFilePath()}',
-      ...includes,
-    ],
+    // The longest, so they start first.
+    for (final MapEntry(key: name, value: manifest) in _bundlesIn(root).entries)
+      '$name.shaderbundle': [
+        '--shader-bundle=${jsonEncode(manifest)}',
+        '--gles-language-version=300',
+        '--include=${shaders.resolve('gpu/').toFilePath()}',
+        ...includes,
+      ],
     for (final file in Directory.fromUri(shaders).listSync())
       if (file.uri.pathSegments.last case final name
           when name.endsWith('.frag') && !_flutterTool.contains(name))
@@ -150,6 +156,9 @@ Future<Set<String>> _compile(Uri root, Uri outputs, Uri impellerc) async {
           '--iplr',
           '--input=${file.path}',
           '--input-type=frag',
+          // impellerc refuses to run without one. It is no output of the hook,
+          // so it goes with the files of sources that went.
+          '--spirv=${outputs.resolve('$name.spirv').toFilePath()}',
           ...includes,
         ],
   };
@@ -158,19 +167,15 @@ Future<Set<String>> _compile(Uri root, Uri outputs, Uri impellerc) async {
   Future<void> compileWaiting() async {
     while (waiting.moveNext()) {
       final MapEntry(key: name, value: arguments) = waiting.current;
-      final path = outputs.resolve(name).toFilePath();
-      final spirv = File('$path.spirv');
       final result = await Process.run(impellerc.toFilePath(), [
         ...arguments,
-        '--sl=$path',
-        if (name != _bundle) '--spirv=${spirv.path}',
+        '--sl=${outputs.resolve(name).toFilePath()}',
       ], workingDirectory: root.toFilePath());
       if (result.exitCode != 0) {
         throw Exception(
           'Failed to compile "$name": ${result.stderr}\n${result.stdout}',
         );
       }
-      if (name != _bundle) spirv.deleteSync();
     }
   }
 
