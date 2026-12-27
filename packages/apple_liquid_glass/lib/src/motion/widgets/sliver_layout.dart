@@ -1012,6 +1012,10 @@ class _RenderSliverRows({required super.childManager})
     _layouts++;
     _sift(lets: true);
     if (_holdMoved() case final moved when moved != 0) return goAlong(moved);
+    if (ScrollBack.takesAlong(_host, takeRowsBefore()) case final moved
+        when moved != 0) {
+      return goAlong(moved);
+    }
     super.performLayout();
     _sift(lets: false);
     if (geometry!.scrollOffsetCorrection == null) _layOutPassing();
