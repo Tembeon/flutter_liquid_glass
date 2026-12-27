@@ -163,9 +163,6 @@ class _RenderSheetBox(
 }
 
 abstract final class _SheetLook() {
-  /// The radius of the top corners, in the sheet's unscaled points.
-  static const double topRadius = 38;
-
   /// The drag handle's size in unscaled points.
   static const Size dragHandleSize = glassSheetDragHandleSize;
 
@@ -198,7 +195,7 @@ class const _SheetDragHandlePart({
 typedef _LookPose = ({Size size, Size over, double opacity});
 
 /// Draws the source's look over a sheet that zooms, as the zoom poses it:
-/// laid out at the source's size, stretched over the container from the
+/// laid out at the source's own size, stretched over the container from the
 /// sheet's top leading corner and faded; nothing while the sheet does not
 /// zoom. It takes no touches.
 class const _ZoomLook({

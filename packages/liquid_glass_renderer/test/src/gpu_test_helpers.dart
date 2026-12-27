@@ -8,13 +8,12 @@ import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 /// Creates a renderer and registers cleanup for the end of the test.
 Future<FlutterGpuGeometryRenderer> createGeometryRenderer() async {
   final renderer = FlutterGpuGeometryRenderer(
-    await GeometryBundle.load(geometryBundleKey),
+    await GeometryBundle.load(),
   );
   addTearDown(renderer.dispose);
   return renderer;

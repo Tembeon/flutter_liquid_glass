@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
@@ -21,6 +22,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -35,6 +37,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_layout.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -477,7 +480,8 @@ const _barDefaults = GlassTabBarStyle(
 );
 
 /// Gives the bars of [child] what the bar around the scaffold supplements,
-/// and the back button of the route the scaffold stands on.
+/// and the back button of the route the scaffold stands on, unless a container
+/// on that route gives the way back of it already.
 ///
 /// It alone depends on the route: whatever is pushed over the scaffold
 /// changes the route's status, which builds this again and not the tabs.
@@ -488,12 +492,17 @@ class const _RouteBack({
   @override
   Widget build(BuildContext context) {
     final outer = GlassBarSupplement.maybeOf(context);
-    final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    final route = ModalRoute.of(context);
+    final own =
+        (route?.impliesAppBarDismissal ?? false) &&
+        !identical(outer?.back?.from?.route, route);
     return GlassBarSupplement(
-      leading: outer?.leading,
       trailing: outer?.trailing,
       beforeBack: outer?.beforeBack,
-      back: pushed ? onLeave : outer?.back,
+      back: own
+          ? GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context))
+          : outer?.back,
+      backStays: !own && (outer?.backStays ?? false),
       child: child,
     );
   }

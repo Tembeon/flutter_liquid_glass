@@ -102,7 +102,7 @@ final class _Watcher() extends Interaction {
   @override
   InteractionUpdate handle(InteractionInput input) => switch (input) {
     PointerMoveInput() => InteractionUpdate.activated(
-      ActivateInput(time: input.time),
+      ActivateInput(time: input.time, position: input.position),
     ),
     _ => InteractionUpdate.none,
   };
@@ -447,9 +447,13 @@ void main() {
     test('a tap goes on under a second finger that rests, and a pinch ends '
         'it', () {
       final taps = <double>[];
-      final hand = _Hand([_pinch(heard, log), TapInteraction(onTap: taps.add)])
-        ..down(0, 1, const Offset(100, 100))
-        ..up(0.05, 1);
+      final hand =
+          _Hand([
+              _pinch(heard, log),
+              TapInteraction(onTap: (t, _) => taps.add(t)),
+            ])
+            ..down(0, 1, const Offset(100, 100))
+            ..up(0.05, 1);
       expect(taps, [0.05]);
       hand
         ..down(1, 1, const Offset(100, 100))

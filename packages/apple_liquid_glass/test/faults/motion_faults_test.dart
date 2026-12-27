@@ -102,8 +102,8 @@ void main() {
       'A tap, a double tap and a dwell',
       build: (app) => _Region(
         interactions: () => [
-          TapInteraction(count: 2, onTap: (_) => app.add('double')),
-          TapInteraction(onTap: (_) => app.add('tap')),
+          TapInteraction(count: 2, onTap: (_, _) => app.add('double')),
+          TapInteraction(onTap: (_, _) => app.add('tap')),
           DwellInteraction(duration: 0.03, onDwell: (_) => app.add('dwell')),
         ],
       ),

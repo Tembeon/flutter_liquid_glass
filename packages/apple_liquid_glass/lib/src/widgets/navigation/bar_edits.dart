@@ -42,7 +42,6 @@ _Edit _editOf(
     [
       ([?previous.beforeBack], [?declaration.beforeBack]),
       ([?previous.titleItem], [?declaration.titleItem]),
-      ([?previous.leadingSupplement], [?declaration.leadingSupplement]),
       (previous.leading, declaration.leading),
       (previous.trailing, declaration.trailing),
     ],
@@ -55,8 +54,9 @@ _Edit _editOf(
     // another width does.
     _ when previous.regularWidth != declaration.regularWidth => _Edit.glass,
     _Edit.none || _Edit.callbacks
-        when titleFolds &&
-            !identical(previous.titleMenu, declaration.titleMenu) =>
+        when previous.backButtonTooltip != declaration.backButtonTooltip ||
+            titleFolds &&
+                !identical(previous.titleMenu, declaration.titleMenu) =>
       _Edit.drawing,
     _ => edit,
   };
