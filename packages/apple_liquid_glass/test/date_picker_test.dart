@@ -587,6 +587,112 @@ void main() {
       expect(tester.getRect(find.text('October 2026')), moved);
     });
 
+    group('the overlay stays where it is as a pick makes its label wider', () {
+      late ValueNotifier<double> moved;
+      late ValueNotifier<DateTime> value;
+
+      setUp(() {
+        moved = ValueNotifier(0);
+        value = ValueNotifier(DateTime(2026, 10, 3, 9, 41));
+      });
+      tearDown(() {
+        moved.dispose();
+        value.dispose();
+      });
+
+      Future<void> pumpWide(
+        WidgetTester tester, {
+        required AlignmentGeometry alignment,
+        TextDirection direction = TextDirection.ltr,
+        GlassDatePickerMode mode = GlassDatePickerMode.date,
+      }) {
+        GlassTestWindows.iPadFull.apply(tester);
+        return tester.pumpWidget(
+          _App(
+            builder: (context, child) =>
+                Directionality(textDirection: direction, child: child!),
+            home: ListenableBuilder(
+              listenable: Listenable.merge([moved, value]),
+              builder: (context, _) => Padding(
+                padding: EdgeInsets.fromLTRB(400, 200 + moved.value, 400, 0),
+                child: Align(
+                  alignment: alignment,
+                  child: GlassCompactDatePicker(
+                    value: value.value,
+                    today: DateTime(2026, 10, 3),
+                    mode: mode,
+                    use24HourFormat: false,
+                    onChanged: (next) => value.value = next,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      for (final (name, alignment) in [
+        ('trailing', AlignmentDirectional.topEnd),
+        ('centered', AlignmentDirectional.topCenter),
+        ('leading', AlignmentDirectional.topStart),
+      ]) {
+        for (final direction in TextDirection.values) {
+          testWidgets('$name, ${direction.name}, and goes on after it as it '
+              'moves', (tester) async {
+            await pumpWide(tester, alignment: alignment, direction: direction);
+            await tester.tap(find.text('Oct 3, 2026'));
+            await settlePicker(tester);
+            final (before, _) = _platter(tester);
+            final width = tester.getSize(find.text('Oct 3, 2026')).width;
+            await tester.tap(find.text('23'));
+            await settlePicker(tester);
+            final label = find.text('Oct 23, 2026');
+            expect(tester.getSize(label).width, greaterThan(width + 5));
+            expect(_platter(tester).$1, before);
+
+            moved.value = 20;
+            value.value = DateTime(2026, 10, 3, 9, 41);
+            await tester.pump();
+            expect(_platter(tester).$1, before.shift(const Offset(0, 20)));
+            await tester.tapAt(const Offset(10, 10));
+            await settlePicker(tester);
+            expect(find.text('October 2026'), findsNothing);
+          });
+        }
+      }
+
+      testWidgets('and leaves from there for the wheels of the other label', (
+        tester,
+      ) async {
+        await pumpWide(
+          tester,
+          alignment: AlignmentDirectional.topEnd,
+          mode: GlassDatePickerMode.dateAndTime,
+        );
+        await tester.tap(find.text('Oct 3, 2026'));
+        await settlePicker(tester);
+        final (before, _) = _platter(tester);
+        await tester.tap(find.text('23'));
+        await settlePicker(tester);
+        expect(_platter(tester).$1, before);
+
+        final time = tester.getCenter(find.text('9:41 AM'));
+        final date = tester.getCenter(find.text('Oct 23, 2026'));
+        await tester.tapAt(time);
+        await tester.pump();
+        expect(_platter(tester).$1.right, closeTo(before.right, 0.01));
+        expect(_platter(tester).$1.top, closeTo(before.top, 0.01));
+        await tester.pump(const Duration(milliseconds: 150));
+        final (between, _) = _platter(tester);
+        expect(between.right, greaterThan(before.right + 1));
+        await tester.tapAt(date);
+        await tester.pump();
+        expect(_platter(tester).$1.right, closeTo(between.right, 0.01));
+        await settlePicker(tester);
+        expect(_platter(tester).$1, before);
+      });
+    });
+
     testWidgets('the overlay of a label that goes in the frame it opens '
         'does not show', (tester) async {
       await tester.binding.setSurfaceSize(const Size(440, 956));
