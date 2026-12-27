@@ -323,14 +323,10 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   // with it, may lie in.
   bool _glowsOverOthers(FrameShape lit) {
     if (lit.body == null) return false;
-    Rect boxOf(FrameShape drawn) => MatrixUtils.transformRect(
-      drawn.toLayer,
-      drawn.shape.renderObject.drawnBounds,
-    );
     final CommittedGeometry(:source, :cache) = lit.committed;
-    final box = boxOf(lit).inflate(source.isContainer ? cache.blend : 0);
+    final box = lit.boundsInLayer.inflate(source.isContainer ? cache.blend : 0);
     return frameShapes.drawn.any(
-      (other) => !identical(other, lit) && meets(box, boxOf(other)),
+      (other) => !identical(other, lit) && meets(box, other.boundsInLayer),
     );
   }
 

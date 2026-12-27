@@ -232,13 +232,7 @@ List<GlassJoin> _joinsOf(
   required double blend,
   required double outset,
 }) {
-  final boxes = [
-    for (final shape in shapes)
-      MatrixUtils.transformRect(
-        shape.toLayer,
-        shape.shape.renderObject.drawnBounds,
-      ),
-  ];
+  final boxes = [for (final shape in shapes) shape.boundsInLayer];
   ShapeDistances? distances;
   final meetings = <_Meeting>[];
   for (var a = 0; a < shapes.length; a++) {

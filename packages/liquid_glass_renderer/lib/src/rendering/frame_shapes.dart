@@ -124,6 +124,13 @@ final class FrameShape {
     }.storage.asUnmodifiableView(),
   );
 
+  /// The box in the layer that holds what the shape draws, a path past its own
+  /// box too.
+  late final Rect boundsInLayer = MatrixUtils.transformRect(
+    toLayer,
+    shape.renderObject.drawnBounds,
+  );
+
   /// The shape's glow where it draws.
   DrawnGlow? get glow => shape.renderObject.glow;
 }
