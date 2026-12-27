@@ -946,6 +946,47 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('a form that grows out of a pressed button keeps what the button '
+      'says on its glass', (tester) async {
+    const GlassTestWindow(
+      'wide',
+      size: Size(1194, 834),
+      padding: EdgeInsets.only(top: 24, bottom: 20),
+      devicePixelRatio: 2,
+    ).apply(tester);
+    final source = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) => Align(
+            alignment: const Alignment(0, 0.5),
+            child: GlassZoomSource(
+              source: source,
+              child: GlassButton(
+                onPressed: () => showGlassSheet<void>(
+                  context: context,
+                  sizing: GlassSheetSizing.form,
+                  source: source,
+                  builder: (_) => const Center(child: Text('Form')),
+                ),
+                child: const Text('New event'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('New event')),
+    );
+    await _frames(tester, probe, 5);
+    await finger.up();
+    await _frames(tester, probe, 30);
+    expect(find.text('Form'), findsOneWidget);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the footer of a sheet still zooming out of its source rides up '
       'with a keyboard that raises the sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
