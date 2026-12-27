@@ -89,6 +89,19 @@ class _TabFocus(
 
   void take() => super.requestFocus();
 
+  // What lets go of the focus in a tab leaves it there, as it does in a page,
+  // whose scope hands it on to the page: a second `unfocus` would take it out
+  // to the page around the tabs, where Tab starts over from the sidebar.
+  @override
+  void unfocus({UnfocusDisposition disposition = UnfocusDisposition.scope}) {
+    if (hasPrimaryFocus &&
+        canRequestFocus &&
+        disposition == UnfocusDisposition.scope) {
+      return;
+    }
+    super.unfocus(disposition: disposition);
+  }
+
   // The tab [shows], or is hidden. A hidden one takes no focus and Tab passes
   // over it: its pages put themselves first in the scopes over them as they
   // are built anew, where the window grows and they move beside their list,
