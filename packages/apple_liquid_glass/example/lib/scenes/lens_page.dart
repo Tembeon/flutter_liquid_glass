@@ -90,7 +90,7 @@ class _LensPageState() extends State<LensPage> {
                       // One group draws both lenses, so they read the page
                       // once and fuse where they meet.
                       GlassGroup(
-                        merge: const GlassMerge.spacing(28),
+                        spacing: 28,
                         child: ValueListenableBuilder(
                           valueListenable: _size,
                           builder: (context, size, _) => Stack(

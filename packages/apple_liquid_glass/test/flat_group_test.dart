@@ -78,9 +78,7 @@ Future<void> _pump(
         home: ColoredBox(
           color: ground,
           child: GlassGroup(
-            merge: spacing == null
-                ? const GlassMerge.none()
-                : GlassMerge.spacing(spacing),
+            spacing: spacing,
             child: child,
           ),
         ),

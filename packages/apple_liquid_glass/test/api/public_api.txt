@@ -2095,9 +2095,9 @@ abstract base class GlassFullScreenTransition
   )
   static const GlassFullScreenTransition coverVertical
 class GlassGroup extends StatefulWidget
-  const GlassGroup({required Widget child, GlassMerge merge = ..., Key? key})
+  const GlassGroup({required Widget child, double? spacing, Key? key})
   final Widget child
-  final GlassMerge merge
+  final double? spacing
   overrides: createState, debugFillProperties
 final class GlassHighlightLook
   factory GlassHighlightLook.of(
@@ -3178,11 +3178,6 @@ final class GlassMenuWidget extends GlassMenuEntry
   final Widget Function(BuildContext) builder
   final double? height
   final Object? id
-final class GlassMerge
-  const GlassMerge.none()
-  const GlassMerge.spacing(double spacing)
-  final double? spacing
-  overrides: ==, hashCode, toString
 class GlassMonthYearPicker extends StatelessWidget
   const GlassMonthYearPicker({
     required DateTime value,
@@ -13986,9 +13981,9 @@ base class GlassDragLook extends MotionDragLook
 class GlassFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassGroupDetails
-  const GlassGroupDetails({required GlassMerge merge, required Widget child})
+  const GlassGroupDetails({required double? spacing, required Widget child})
   final Widget child
-  final GlassMerge merge
+  final double? spacing
 final class GlassHighlight implements Listenable
   GlassHighlight({
     required GlassHighlightLook look,
@@ -14045,7 +14040,6 @@ final class GlassMagnifierDetails
   double get reach
 class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMaterialScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassMerge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/foundation.dart)
 class GlassPresentationBoundary extends StatelessWidget
   const GlassPresentationBoundary({

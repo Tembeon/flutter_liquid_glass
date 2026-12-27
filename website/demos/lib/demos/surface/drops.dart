@@ -55,7 +55,7 @@ class _PaintDropsState() extends State<PaintDrops> {
     onPanEnd: (_) => _release(),
     onPanCancel: _release,
     child: GlassGroup(
-      merge: const GlassMerge.spacing(40),
+      spacing: 40,
       child: Stack(
         fit: StackFit.expand,
         children: [

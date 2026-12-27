@@ -4461,15 +4461,12 @@ class _GlassContainerState()
   @override
   Widget build(BuildContext context) {
     _outerItem = MotionLayout.maybeItemOf(context);
-    final spacing = widget.spacing;
     final slot = _slot;
     final body = MotionScope(
       key: _bodyKey,
       motion: _motions,
       child: GlassGroup(
-        merge: spacing == null
-            ? const GlassMerge.none()
-            : GlassMerge.spacing(spacing),
+        spacing: widget.spacing,
         child: MotionNamespaceScope(
           namespace: _namespace,
           child: _ContainerScope(

@@ -250,8 +250,9 @@ final class const GlassSurfaceDetails._({
 ///  * [GlassGroup], the widget that describes it.
 @immutable
 final class const GlassGroupDetails({
-  /// How the members fuse.
-  required final GlassMerge merge,
+  /// How close members come before they fuse into one body, in points; null
+  /// fuses none.
+  required final double? spacing,
 
   /// The subtree holding the members.
   required final Widget child,
