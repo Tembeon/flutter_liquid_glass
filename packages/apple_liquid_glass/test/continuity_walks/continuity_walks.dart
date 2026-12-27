@@ -264,6 +264,12 @@ class _Walk(
             jump.widget.contains(
               RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
             ) ||
+        // Beside a column of bars the row of the title "goes away with the
+        // content, 58 points of it, faded out by then" (`GlassNavigationBar`).
+        scene.poses.isNotEmpty &&
+            jump.frame < _scrolledUntil &&
+            jump.value == 'opacity' &&
+            jump.widget.contains(RegExp('_BarItems|GlassBarTitleNode')) ||
         // "The speed a push or pop without a finger starts at"
         // (`NavigationTuning.pushVelocity`) moves a menu over a bar along.
         jump.frame < _menuDropped &&
@@ -421,6 +427,7 @@ class _Walk(
   Object? _beside;
   bool _editing = false;
   double _scrolled = 0;
+  int _scrolledUntil = 0;
   bool _glided = false;
   int _dividedUntil = -1;
   int _inBars = 0;
@@ -687,6 +694,7 @@ class _Walk(
     // ignore: invalid_use_of_protected_member, a jump ends it
     final glides = position.activity is DrivenScrollActivity;
     final ended = _glided && step >= const Duration(milliseconds: 100);
+    if (by > 5) _scrolledUntil = probe.frame + 3;
     _scrolled = position.pixels;
     _glided = glides;
     return glides || ended ? by : 0;
