@@ -8081,7 +8081,6 @@ final class WiggleSymbolEffect extends DiscreteSymbolEffect
   const WiggleSymbolEffect({WiggleDirection direction = ...})
   final WiggleDirection direction
   overrides: ==, cycleDuration, hashCode, toString
-bool debugIsGlassBarItem(Widget widget, Object item)
 bool debugWarnWastedFrames
 PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   required BuildContext context,
@@ -14518,7 +14517,7 @@ class Spring (see package:apple_liquid_glass/app.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin WheelScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+({LocalKey? key, String? title})? debugGlassBarItemOf(Widget widget)
 function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassFullScreenRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -92,6 +92,10 @@ Windows and Linux, with fake glass on the web.
   on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
   have the English word until they override it; ones that extend
   `GlassLocalizations` itself have to give it.
+- `debugIsGlassBarItem(widget, item)` is `debugGlassBarItemOf(widget)` of
+  `package:apple_liquid_glass/widgets.dart`, which answers the key and the title
+  of the bar item a widget draws. In a test, `find.glassBarItem` of
+  `apple_liquid_glass_test` does it for you.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
 - `PointerDownInput.contested` answers for the touch as it goes on, no longer

@@ -893,7 +893,7 @@ WiggleSymbolEffect
 ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
-debugIsGlassBarItem
+debugGlassBarItemOf
 debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
 debugWarnWastedFrames

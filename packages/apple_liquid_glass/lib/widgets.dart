@@ -236,7 +236,7 @@ export 'src/widgets/navigation/arrangement.dart'
         GlassSplitArrangement,
         GlassSplitProperties;
 export 'src/widgets/navigation/bar.dart'
-    show GlassBackChevron, debugIsGlassBarItem;
+    show GlassBackChevron, debugGlassBarItemOf;
 export 'src/widgets/navigation/bar_entry.dart'
     show
         GlassBackButtonDisplayMode,
