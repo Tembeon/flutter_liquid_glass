@@ -197,16 +197,17 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   final _field = FocusNode(debugLabel: 'GlassTabBar search');
   late final _q = _motion.select((m) => m.morph);
   late final _p = _motion.select((m) => m.focus.progress);
+  late final _rises = _motion.select((m) => m.focus.isTurnedToFocus);
   // The bar fades over the field while the search types: drawn, but no
   // finger or screen reader reaches its tabs until the circle takes taps.
   late final _barTakesInput = _motion.select(
     (m) => !m.isOpen || m.tabTakesTaps,
   );
   late final _placeholder = _motion.select((m) => m.placeholder);
+  final _room = _SearchRoom();
   // The circle's text grows into the field's, which follows larger text sizes.
-  double _fieldText = 1;
   late final _placeholderScale = _motion.select(
-    (m) => 1 + (_fieldText - 1) * m.morph.clamp(0.0, 1.0),
+    (m) => 1 + (_room._fieldText - 1) * m.morph.clamp(0.0, 1.0),
   );
   late final _closeScale = _motion.select(
     (m) => SearchMotion.appearScaleFor(m.focus.progress),
@@ -302,7 +303,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     _collapse
       ..rtl = rtl
       ..metrics = widget.metrics;
-    _fieldText = _fieldTextOver(context);
+    _room._fieldText = _fieldTextOver(context);
     final glyph = GlassTheme.colorsOf(context).label;
     assert(
       widget.search.field is! GlassSearchField ||
@@ -328,6 +329,8 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
         p: _p,
         minimized: minimize.searchCircleMorph,
         keyboard: keyboard,
+        rises: _rises,
+        room: _room,
         rtl: rtl,
         metrics: metrics,
         bottomInset: bottomInset,
@@ -437,6 +440,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                                         q: _q,
                                         placeholder: _placeholder,
                                         placeholderScale: _placeholderScale,
+                                        room: _room,
                                         glyph: glyph,
                                         field: switch (widget.search.field) {
                                           final GlassSearchField field => field,
@@ -467,7 +471,10 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                           child: MotionVisibility(
                             visible: _settled,
                             maintainSemantics: true,
-                            child: parts.field,
+                            child: SearchFieldGrowth(
+                              growth: _room.ofField,
+                              child: parts.field,
+                            ),
                           ),
                         ),
                         LayoutId(
@@ -548,6 +555,9 @@ class _SearchOverlayLayout({
   required final ValueListenable<double> p,
   required final ValueListenable<double> minimized,
   required final ValueListenable<double> keyboard,
+  // Whether the field stands over the keyboard or is on its way there.
+  required final ValueListenable<bool> rises,
+  required final _SearchRoom room,
   required final bool rtl,
   required final GlassTabBarMetrics metrics,
   required final double bottomInset,
@@ -589,6 +599,9 @@ class _SearchOverlayLayout({
     // One shape: the circle morphs into the field where the field rises
     // to, glass and text together, from the morph's first frame.
     final risen = lerpRect(g.field, g.focusedField, focus);
+    room
+      .._rest = (rises.value ? g.focusedField : g.field).width
+      .._field = risen.width;
     place(_SearchSlot.circle, Rect.lerp(search, risen, q.value)!);
     place(_SearchSlot.field, risen);
     final closeFrom = Rect.fromLTWH(
@@ -608,5 +621,7 @@ class _SearchOverlayLayout({
       !identical(minimized, oldDelegate.minimized) ||
       !identical(q, oldDelegate.q) ||
       !identical(p, oldDelegate.p) ||
+      !identical(rises, oldDelegate.rises) ||
+      !identical(room, oldDelegate.room) ||
       !identical(keyboard, oldDelegate.keyboard);
 }

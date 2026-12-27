@@ -1,0 +1,102 @@
+import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart';
+import 'package:flutter/painting.dart';
+import 'package:meta/meta.dart';
+
+/// The room iPhone Duo's column leaves its bars: the [left] side of the
+/// groups, all [glassColumnWidth] wide, the [top] the first of them stands at
+/// and the [bottom] the last one ends at.
+@internal
+@immutable
+final class const GlassColumnRoom({
+  required final double left,
+  required final double top,
+  required final double bottom,
+}) {
+  /// Creates the room.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassColumnRoom &&
+      other.left == left &&
+      other.top == top &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(left, top, bottom);
+
+  @override
+  String toString() => 'GlassColumnRoom($left, $top to $bottom)';
+}
+
+/// The space between iPhone Duo's column of bars and the window's edges, its
+/// side and its bottom alike.
+///
+/// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
+/// column").
+@internal
+const double glassColumnInset = 24;
+
+/// How wide the groups of iPhone Duo's column are.
+///
+/// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
+/// column").
+@internal
+const double glassColumnWidth = 48;
+
+/// Lays out the groups of iPhone Duo's column in [room]: [top], a navigation
+/// bar's, one under another from its top, and [bottom], a toolbar's, up to its
+/// bottom, [GlassBarMetrics.groupGap] apart; the buttons of a group stand one
+/// under another, each as round as a lone icon's.
+///
+/// A row turned on its side, in the middle of [glassColumnWidth]: its lengths
+/// are [layoutGlassBar]'s, but that a button is no longer than a lone icon's
+/// whatever it shows, and that a fixed space parts two groups and moves neither
+/// (NEAR, not measured: a space of a width).
+///
+/// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
+/// column" and "Vertical bar knobs").
+@internal
+List<GlassBarCapsuleLayout> layoutGlassColumn({
+  required List<GlassBarCapsuleSpec> top,
+  required List<GlassBarCapsuleSpec> bottom,
+  required GlassColumnRoom room,
+  required GlassBarMetrics metrics,
+}) {
+  final left = room.left + (glassColumnWidth - metrics.capsuleHeight) / 2;
+  Rect turned(Rect rect) => Rect.fromLTWH(
+    left + rect.top,
+    rect.left,
+    rect.height,
+    rect.width,
+  );
+  List<GlassBarCapsuleSpec> round(List<GlassBarCapsuleSpec> run) => [
+    for (final group in run)
+      GlassBarCapsuleSpec([
+        for (final button in group.buttons)
+          GlassBarButtonSpec(button.id, 0, GlassBarButtonKind.icon),
+      ]),
+  ];
+  return [
+    for (final group in layoutGlassBar(
+      leading: round(top),
+      trailing: round(bottom),
+      width: room.bottom,
+      top: 0,
+      leadingInset: room.top,
+      trailingInset: 0,
+      metrics: metrics,
+    ))
+      GlassBarCapsuleLayout(
+        group.id,
+        turned(group.rect),
+        items: [
+          for (final item in group.items)
+            GlassBarItemLayout(item.id, turned(item.rect)),
+        ],
+        segment: group.segment,
+        anonymous: group.anonymous,
+      ),
+  ];
+}

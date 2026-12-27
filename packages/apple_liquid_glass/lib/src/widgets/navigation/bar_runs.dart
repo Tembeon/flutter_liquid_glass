@@ -6,8 +6,8 @@ extension _BarRuns on _Bar {
   /// The runs of [page]'s bar, each a list of capsules with the identities
   /// of their buttons: a navigation bar's leading and trailing sides, a
   /// toolbar's runs between flexible spaces, or its search field and close
-  /// button while its search is focused; a repeated identity is numbered
-  /// across the whole bar.
+  /// button while its search is focused, and the groups at a column's top and
+  /// at its foot; a repeated identity is numbered across the whole bar.
   List<List<List<(Object, _Button)>>> runs(GlassPageBarLink page) {
     final made = _made(page);
     return (page._search?.focused ?? false)
@@ -26,30 +26,81 @@ extension _BarRuns on _Bar {
       below?._title,
       page._search,
       page._search?.closeLabel ?? closeLabel,
+      page._column == null,
     ];
     final made = _madeOf[page];
     if (made != null && _identicalAll(made.from, from)) return made;
     final gaps = <Object, double>{};
     final sides = _navigation ? _makeSides(page, gaps) : null;
-    final runs = _navigation
-        ? [
-            if (sides != null) ...[
-              [...sides.fixed, ...sides.leading],
-              if (sides.title.isNotEmpty) sides.title,
-              sides.trailing,
-            ],
-          ]
-        : _toolbarRuns(page, gaps);
+    final runs = switch (kind) {
+      GlassBarKind.navigation => [
+        if (sides != null) ...[
+          [...sides.fixed, ...sides.leading],
+          if (sides.title.isNotEmpty) sides.title,
+          sides.trailing,
+        ],
+      ],
+      GlassBarKind.toolbar => _toolbarRuns(page, gaps),
+      GlassBarKind.column => _columnRuns(page, gaps),
+    };
     return _madeOf[page] = _Made(
       from,
       sides,
       runs,
       gaps,
-      focused: _navigation || page._search == null
-          ? null
-          : _focusedRuns(page, runs),
+      focused: _searchOf(page) == null ? null : _focusedRuns(page, runs),
     );
   }
+
+  // A column's groups: from its top the back button or the page's leading
+  // items, then its trailing ones, and at its foot every one of the toolbar's
+  // alone.
+  //
+  // Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+  // controllers").
+  List<List<List<(Object, _Button)>>> _columnRuns(
+    GlassPageBarLink page,
+    Map<Object, double> gaps,
+  ) {
+    final column = page._column;
+    if (column == null) return const [];
+    final seen = <Object, int>{};
+    List<List<(Object, _Button)>> groups(
+      GlassBarKind declaredBy,
+      List<GlassBarEntry> entries, {
+      GlassBarLook? look,
+    }) => _capsules(
+      page,
+      _entriesIn(column, entries, inColumn: true),
+      seen,
+      gaps,
+      declaredBy: declaredBy,
+      look: look,
+    );
+    final declaration = page._declaration;
+    return [
+      [
+        if (declaration != null) ...[
+          if (_hasBack(declaration)) ..._back(page, declaration),
+          ...groups(GlassBarKind.navigation, declaration.leading),
+          ...groups(GlassBarKind.navigation, declaration.trailing),
+        ],
+      ],
+      [
+        for (final entry in page._toolbar ?? const <GlassBarEntry>[])
+          ...groups(
+            GlassBarKind.toolbar,
+            [entry],
+            look: page._toolbarLook,
+          ),
+      ],
+    ];
+  }
+
+  // Whether the back button stands with the page's leading items, or in their
+  // place.
+  static bool _hasBack(GlassBarDeclaration declaration) =>
+      declaration.leading.isEmpty || declaration.leadingSupplementsBack;
 
   // A toolbar's runs while its search is focused: in each run only the
   // field's capsule, and the close button at the end of the last run, as
@@ -100,8 +151,9 @@ extension _BarRuns on _Bar {
     GlassPageBarLink page,
     Map<Object, double> gaps,
   ) {
-    final items = page._toolbar;
-    if (items == null) return const [];
+    final toolbar = page._toolbar;
+    if (toolbar == null) return const [];
+    final items = _entriesIn(page._column, toolbar, inColumn: false);
     final seen = <Object, int>{};
     final runs = <List<GlassBarEntry>>[[]];
     for (final entry in items) {
@@ -120,14 +172,21 @@ extension _BarRuns on _Bar {
     final declaration = page._declaration;
     if (declaration == null) return null;
     final seen = <Object, int>{};
+    final column = declaration.column;
+    // What a column leaves in the row stands together at its trailing end.
+    List<GlassBarEntry> left(List<GlassBarEntry> entries) => column == null
+        ? const []
+        : _entriesIn(column, entries, inColumn: false);
     return (
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
-        if (declaration.leading.isEmpty || declaration.leadingSupplementsBack)
+        if (column == null && _hasBack(declaration))
           ..._back(page, declaration),
       ],
-      leading: _capsules(page, declaration.leading, seen, gaps),
+      leading: column == null
+          ? _capsules(page, declaration.leading, seen, gaps)
+          : const [],
       title: [
         for (final capsule in _capsules(
           page,
@@ -140,7 +199,15 @@ extension _BarRuns on _Bar {
               (id, _Button.item(button.item, button.kind, fills: true)),
           ],
       ],
-      trailing: _capsules(page, declaration.trailing, seen, gaps),
+      trailing: [
+        ..._capsules(page, left(declaration.leading), seen, gaps),
+        ..._capsules(
+          page,
+          _entriesIn(column, declaration.trailing, inColumn: false),
+          seen,
+          gaps,
+        ),
+      ],
     );
   }
 
@@ -160,6 +227,7 @@ extension _BarRuns on _Bar {
               below: page._backTo?._name,
               mode: declaration.backButtonDisplayMode,
               tooltip: declaration.backButtonTooltip,
+              roomForTitle: declaration.column == null,
               onPressed: back,
             ),
           ),
@@ -168,14 +236,18 @@ extension _BarRuns on _Bar {
     ];
   }
 
-  // [entries] as capsules; the room a fixed spacer leaves goes into [gaps]
-  // under the first button after it.
+  // [entries] as capsules, [declaredBy] another bar of the page where a column
+  // has them, and drawn in [look] where they are not in the bar's; the room a
+  // fixed spacer leaves goes into [gaps] under the first button after it.
   List<List<(Object, _Button)>> _capsules(
     GlassPageBarLink page,
     List<GlassBarEntry> entries,
     Map<Object, int> seen,
-    Map<Object, double> gaps,
-  ) {
+    Map<Object, double> gaps, {
+    GlassBarKind? declaredBy,
+    GlassBarLook? look,
+  }) {
+    final bar = declaredBy ?? kind;
     final out = <List<(Object, _Button)>>[];
     var run = <(Object, _Button)>[];
     var space = 0.0;
@@ -197,11 +269,11 @@ extension _BarRuns on _Bar {
           space += width;
         case GlassBarItem():
           final identity = _ItemIdentity.of(entry);
-          final n = seen[identity] = (seen[identity] ?? -1) + 1;
           // A search field is its page's own: its search goes with it.
           final base = identity.crossesPages && entry is! GlassBarSearchItem
               ? identity
-              : _PageId(page, identity);
+              : _PageId(page, bar, identity);
+          final n = seen[base] = (seen[base] ?? -1) + 1;
           final id = n == 0 ? base : GlassBarItemId(base, n);
           if (entry is GlassBarSearchItem) {
             close();
@@ -230,11 +302,11 @@ extension _BarRuns on _Bar {
               !entry.sharesBackground) {
             close();
             leave(id);
-            out.add([(id, _Button.item(entry, kind))]);
+            out.add([(id, _Button.item(entry, kind, look: look))]);
             continue;
           }
           if (run.isEmpty) leave(id);
-          run.add((id, _Button.item(entry, kind)));
+          run.add((id, _Button.item(entry, kind, look: look)));
       }
     }
     close();
@@ -280,6 +352,7 @@ extension _BarRuns on _Bar {
   // leading items do; a toolbar builds its button once its layout folded
   // an item, which rebuilds the bar.
   bool _mayOverflow(GlassPageBarLink page) {
+    if (_column) return false;
     if (!_navigation) return _overflows.containsKey(page);
     final sides = _sides(page);
     if (sides == null) return false;
