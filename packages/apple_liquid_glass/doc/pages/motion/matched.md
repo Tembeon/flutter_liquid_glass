@@ -94,8 +94,9 @@ record for it.
 When a page [zooms out of a widget](widgets/page-route#zoom-out-of-a-card), a `Matched` in the
 `GlassZoomSource` and one with the same `id` on the page are one part. It doesn't fly on a spring of
 its own: it stands as far between its two places as the zoom has come. So a cover grows with the page
-under a finger, turns back with it, and shrinks home with it. Full-screen pages and sheets that zoom do
-the same. [A player to pull up](gallery/pull-up-player) shows it.
+that a finger pulls open, turns back with it, and shrinks home with it. On a page that a finger drags
+away it stays in its place until the finger lets go. Full-screen pages and sheets that zoom do the
+same. [A player to pull up](gallery/pull-up-player) shows it.
 
 Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
 `MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
