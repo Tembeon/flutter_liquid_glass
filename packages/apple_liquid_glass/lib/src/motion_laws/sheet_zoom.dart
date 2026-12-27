@@ -15,8 +15,9 @@ final class const SheetZoom({
   /// course, which a finger that holds the sheet small leaves at 1.
   required final double reach,
 
-  /// The size the source is laid out at, however large it shows
-  /// ([SourceGeometry.laidOutSize]): its look is laid out at it.
+  /// The size the source's look is laid out at: the source's own, however large
+  /// it shows ([SourceGeometry.laidOutSize]). One the source takes while the
+  /// look is drawn it has as the sheet is back in it.
   required final Size source,
 
   /// The source's corner radius.
@@ -207,6 +208,7 @@ final class _SheetZoom(
   late final MotionValue<double> _look = _own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
+  late final _lookSize = ZoomLookSize(_own);
   RectAnimation _animation = const RectAnimation.all(ZoomTuning.zoomIn);
 
   /// Reads the glass of the source as each zoom starts
@@ -299,7 +301,7 @@ final class _SheetZoom(
     return SheetZoom(
       rect: _rect.valueAt(t).shift(_carriedAt(t)),
       reach: _reach.valueAt(t).clamp(0.0, 1.0),
-      source: _source!.laidOutSize,
+      source: _lookSize.valueAt(t),
       sourceRadius: _source!.borderRadius.topLeft.x,
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
     );
@@ -360,6 +362,7 @@ final class _SheetZoom(
   void sourceMoved(double t, SourceGeometry geometry) {
     final size = _source?.rect.size;
     _source = geometry;
+    _layLook(t);
     if (phase != _ZoomPhase.closing) return;
     if (geometry.rect.size == size) return;
     final source = Rect.fromCenter(
@@ -385,6 +388,13 @@ final class _SheetZoom(
       _rect.retarget(t, source, animation: _animation);
     }
   }
+
+  void _layLook(double t) => _lookSize.follow(
+    t,
+    _source!.laidOutSize,
+    drawn: phase != _ZoomPhase.none && !_liquid && _look.valueAt(t) > 0,
+    back: phase == _ZoomPhase.closing ? _animation.width : null,
+  );
 
   // Where the source stood as the close began, in the container's
   // coordinates: what the closing sheet heads to, drawn moved along with
@@ -668,6 +678,7 @@ final class _SheetZoom(
     }
     _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
     _reach.animate(t, 0, animation: _animation.width);
+    _layLook(t);
   }
 
   // The liquid close: the sheet shrinks into the circle at the source's

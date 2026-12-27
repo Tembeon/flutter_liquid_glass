@@ -11,7 +11,7 @@
 //
 // The steps run in one process, which ends with over 5 GB of textures and
 // keeps them while its coverage is read: the coverage run leaves it out.
-@Tags(['no_coverage'])
+@Tags(['alone', 'no_coverage'])
 library;
 
 import 'dart:async';

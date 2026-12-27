@@ -21,6 +21,7 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
@@ -534,13 +535,19 @@ final class GlassForm implements PlanScenery {
   @override
   Rect? coverOf(SiteFacts site) {
     final node = _siteNodes[site.index];
-    if (!site.ask.covers || site.ask.clip != null || !site.state.keepsOpaque) {
+    if (!site.ask.covers ||
+        site.ask.clip != null ||
+        !site.state.keepsOpaqueApart) {
       return null;
     }
     final pixel = 1 / _dpr;
     Rect? cover = site.ask.drawn.deflate(pixel);
     for (var at = node.parent; at != null && cover != null; at = at.parent) {
-      if (at is ClipNode) cover = at.heldIn(cover, pixel);
+      cover = switch (at) {
+        ClipNode() => at.heldIn(cover, pixel),
+        SeedMaskNode() => at.heldIn(cover, pixel),
+        _ => cover,
+      };
     }
     return cover;
   }

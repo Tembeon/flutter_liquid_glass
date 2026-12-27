@@ -325,6 +325,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     await showPresentation<void>(
       context,
       PresentationRoute(
+        leavesWithPlace: true,
         presentation: Presentation<void, DatePickerMotion>(
           motion: (environment) => _overlay = DatePickerMotion(
             reopening: reopening,

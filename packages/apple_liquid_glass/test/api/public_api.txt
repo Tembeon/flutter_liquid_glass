@@ -2272,6 +2272,19 @@ enum GlassKeyboardPhase
   shown,
   hiding,
   interactive,
+class GlassLargeContentViewer extends StatefulWidget
+  const GlassLargeContentViewer({
+    required Widget child,
+    String? title,
+    Widget? icon,
+    bool enabled = ...,
+    Key? key,
+  })
+  final Widget child
+  final bool enabled
+  final Widget? icon
+  final String? title
+  overrides: createState, debugFillProperties
 final class GlassLens with Diagnosticable
   const GlassLens.loupe()
   const GlassLens.selection({BoxShadow? restingShadow})
@@ -7836,12 +7849,13 @@ abstract class PresentationPageRoute<T> extends PageRoute<T> with PresentationRo
 class PresentationRoute<T> extends PopupRoute<T> with PresentationRouteMixin<T>
   PresentationRoute({
     required Presentation<T, Presented> presentation,
+    bool leavesWithPlace = ...,
     RouteSettings? settings,
     bool? requestFocus,
     TraversalEdgeBehavior? traversalEdgeBehavior,
     TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
   })
-  overrides: presentation
+  overrides: leavesWithPlace, presentation
 final class Projection
   const Projection({
     required double lookahead,
@@ -10017,6 +10031,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   bool get isDismissing
   bool get isInSight
   @protected bool leave(DismissTrigger trigger)
+  @protected bool get leavesWithPlace
   abstract Presentation<T, Presented> get presentation
   overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
@@ -10415,6 +10430,7 @@ TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
 double revealOffsetOf(
   ScrollPosition position,
   RenderObject box, {
+  Rect? rect,
   EdgeInsets covered = ...,
   double? from,
 })
@@ -10878,11 +10894,12 @@ final class DatePickerMotion extends Motion with Presented
   double get progress
   final bool reopening
   double get scale
+  bool get standsStill
   double get swap
   void switchPicker(double t, {required bool back})
   bool get switching
   static const Size timeSize
-  overrides: didAdvance, leave, open, presence
+  overrides: didAdvance, leave, leaveWithPage, open, presence
 final class DatePickerPlacement
   const DatePickerPlacement({required Rect rect, required Offset anchor})
   final Offset anchor
@@ -12875,6 +12892,7 @@ GlassNavigationBarOverflow overflowGlassNavigationBar({
   GlassBarTitleKind titleKind = ...,
   bool regularWidth = ...,
   Set<Object> apart = ...,
+  Set<Object> unlisted = ...,
 })
 GlassToolbarOverflow overflowGlassToolbar({
   required List<GlassBarCapsuleSpec> leading,
@@ -12887,6 +12905,7 @@ GlassToolbarOverflow overflowGlassToolbar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   Set<Object> apart = ...,
+  Set<Object> unlisted = ...,
 })
 DatePickerPlacement placeDatePicker({
   required Size size,
@@ -13463,6 +13482,7 @@ class RawGlassSelector extends StatefulWidget
     String? semanticLabel,
     List<String?>? itemLabels,
     List<String?>? itemValues,
+    Widget? Function(BuildContext, int)? largeContentBuilder,
     GlassSelectorCollapse? collapse,
     bool selectionFollowsFocus = ...,
     Key? key,
@@ -13477,6 +13497,7 @@ class RawGlassSelector extends StatefulWidget
   final List<Object>? itemKeys
   final List<String?>? itemLabels
   final List<String?>? itemValues
+  final Widget? Function(BuildContext, int)? largeContentBuilder
   final SelectorLayout layout
   final void Function(int)? onChanged
   final void Function(int)? onReselected
@@ -14219,6 +14240,7 @@ class GlassFullScreenTransition (see package:apple_liquid_glass/apple_liquid_gla
 class GlassHighlightLook (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassKeyboardDismissBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassLargeContentViewer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListAccessoryDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)

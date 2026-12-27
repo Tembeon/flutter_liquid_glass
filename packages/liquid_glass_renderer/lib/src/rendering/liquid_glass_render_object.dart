@@ -361,6 +361,11 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @internal
   bool get readsBackdrop => !readsInSlot || _planned == SiteReads.backdrop;
 
+  /// The layer the glass reads its own backdrop in, or null while it reads
+  /// none ([readsBackdrop]).
+  @internal
+  Layer? get backdropReader => readsBackdrop ? _opacityPassSeed.layer : null;
+
   void _syncSeed() => _opacityPassSeed.suppressed = !readsBackdrop;
 
   /// Whether the last composited frame drew the glass over a copy rather
