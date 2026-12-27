@@ -1252,10 +1252,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final before = islandLayout;
     final slicesBefore = islandSlices;
     islandLayout = layout;
-    _stretchy = {
-      for (final capsule in layout)
-        if (capsule.items.any((item) => _takesRoom(item.id))) capsule.id,
-    };
     islandSlices = {
       for (final capsule in layout)
         for (final (item, slice) in slicesOf(capsule)) item: slice,
@@ -1302,7 +1298,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     double by,
     double inwards,
   ) {
-    if (!_stretchy.contains(capsule.id)) {
+    if (!_takesRoom(capsule, sideInset - inwards, width - by)) {
       return _movedBy(capsule, _withEnd(capsule.segment, by, inwards));
     }
     Rect wider(Rect rect) => Rect.fromLTRB(
@@ -1323,13 +1319,23 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     );
   }
 
-  bool _takesRoom(Object item) => switch (buttons[item]) {
-    _Button(:final fills, :final fitted) => fills && !fitted,
-    null => false,
-  };
-
-  // The capsules of [islandLayout] that take the room the others leave them.
-  Set<Object> _stretchy = const {};
+  // Whether [capsule] is as wide as the room the others leave it in a bar of
+  // [width], whose items stand [inset] in from its sides: it reaches from what
+  // stands on one side of it to what stands on the other.
+  bool _takesRoom(GlassBarCapsuleLayout capsule, double inset, double width) {
+    if (!capsule.items.any((item) => buttons[item.id]?.fills ?? false)) {
+      return false;
+    }
+    final Rect(:left, :right) = capsule.rect;
+    var before = left - inset;
+    var after = width - inset - right;
+    for (final GlassBarCapsuleLayout(:rect) in islandLayout) {
+      if (rect.right <= left) before = math.min(before, left - rect.right);
+      if (rect.left >= right) after = math.min(after, rect.left - right);
+    }
+    final most = metrics.groupGap + precisionErrorTolerance;
+    return before <= most && after <= most;
+  }
 
   // How the bar's widths moved the glass since its islands were last built: how
   // much wider the bar got, how much further in its items stand, and where each
