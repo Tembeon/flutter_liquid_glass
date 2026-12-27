@@ -245,46 +245,75 @@ class _SliverMotionListState<T extends Object>()
   }
 
   void _sort(List<Object> ids) {
-    _keeps = listEquals(ids, _ids);
-    if (!_keeps) {
-      _changed = true;
-      _changedAt = motion.clock.now;
-    }
-    final present = ids.toSet();
-    updateGhosts(_ids, present);
-    _arrived = present.difference(_ids.toSet());
+    final (last, now) = _changedBetween(_ids, ids);
+    _keeps = last.isEmpty && now.isEmpty;
+    updateGhosts(last, now);
+    _arrived = now.difference(last);
+    _order = _merge(ids, last, now);
     _ids = ids;
-    _order = _merge(ids);
     if (_keeps) {
       _indexOf.clear();
     } else {
+      _changed = true;
+      _changedAt = motion.clock.now;
       _indexBefore = _indexOf;
       _indexOf = {};
     }
     final semantics = _semantics = <int?>[];
+    final leaves = ghosts.isNotEmpty;
     var semantic = 0;
     for (final (i, id) in _order.indexed) {
       _indexOf[id] = i;
-      semantics.add(ghosts.contains(id) ? null : semantic++);
+      semantics.add(leaves && ghosts.contains(id) ? null : semantic++);
     }
   }
 
-  // A ghost keeps its place after the row that preceded it in the last
-  // order, or the order's start.
-  List<Object> _merge(List<Object> ids) {
-    final order = List<Object>.of(ids);
-    for (var i = 0; i < _order.length; i++) {
+  // The ids of two orders between what they start alike with and what they end
+  // alike with: each that came, went or moved is among them, and in a list of
+  // thousands with one row changed hardly another.
+  static (Set<Object>, Set<Object>) _changedBetween(
+    List<Object> last,
+    List<Object> now,
+  ) {
+    final most = math.min(last.length, now.length);
+    var start = 0;
+    while (start < most && last[start] == now[start]) {
+      start++;
+    }
+    var end = 0;
+    while (end < most - start &&
+        last[last.length - 1 - end] == now[now.length - 1 - end]) {
+      end++;
+    }
+    return (
+      last.getRange(start, last.length - end).toSet(),
+      now.getRange(start, now.length - end).toSet(),
+    );
+  }
+
+  // [ids] with the ghosts, each after the row that preceded it in the last
+  // order, or at the order's start. [last] and [now] are the ids that
+  // [_changedBetween] tells.
+  List<Object> _merge(List<Object> ids, Set<Object> last, Set<Object> now) {
+    if (ghosts.isEmpty) return ids;
+    bool stays(int i) {
       final id = _order[i];
-      if (!ghosts.contains(id) || order.contains(id)) continue;
-      var at = 0;
-      for (var j = i - 1; j >= 0; j--) {
-        final before = order.indexOf(_order[j]);
-        if (before >= 0) {
-          at = before + 1;
-          break;
-        }
+      return ghosts.contains(id) ||
+          now.contains(id) ||
+          _semantics[i] != null && !last.contains(id);
+    }
+
+    final order = List.of(ids);
+    final leaving = [for (final id in ghosts) _indexOf[id]!]..sort();
+    for (final from in leaving) {
+      var before = from - 1;
+      while (before >= 0 && !stays(before)) {
+        before--;
       }
-      order.insert(at, id);
+      order.insert(
+        before < 0 ? 0 : order.indexOf(_order[before]) + 1,
+        _order[from],
+      );
     }
     return order;
   }
