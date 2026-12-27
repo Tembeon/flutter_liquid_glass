@@ -1974,6 +1974,9 @@ const Map<String, String> nonInteractive = {
       'dims the tint under a presentation while it comes in; its child takes '
       'the input',
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
+  'GlassZoomTarget':
+      'marks where in a page a zoom puts its source; its child takes its own '
+      'input',
   'LensMotion': 'the lens law; a control runs it, it takes no input',
   'MenuRowSpec': 'describes a menu row to the layout law',
   'MenuMotion': 'the menu law; a menu anchor runs it',

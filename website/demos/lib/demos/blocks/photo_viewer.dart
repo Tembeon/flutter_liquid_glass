@@ -74,6 +74,7 @@ class _PhotoGridState() extends State<PhotoGrid> {
             semantics: SemanticsProperties(label: shot.name, button: true),
             child: GlassZoomSource(
               source: _sourceOf(i, current),
+              backgroundColor: const Color(0xFF000000),
               child: Image(
                 image: shot.image,
                 excludeFromSemantics: true,
@@ -318,10 +319,12 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
         offset: _offset,
         scale: _scale,
         child: Center(
-          child: Image(
-            key: _photo,
-            image: widget.shot.image,
-            semanticLabel: widget.shot.name,
+          child: GlassZoomTarget(
+            child: Image(
+              key: _photo,
+              image: widget.shot.image,
+              semanticLabel: widget.shot.name,
+            ),
           ),
         ),
       ),
