@@ -431,7 +431,7 @@ final class const GlassAlertTextField({
 /// Flutter: `showCupertinoDialog` with a `CupertinoAlertDialog`.
 ///
 /// Pass a [title], an optional [message] and the [actions]: a
-/// [GlassAlertAction] with its value for each answer,
+/// [GlassAlertAction] with its value for each answer, one with
 /// [GlassAlertAction.destructive] where it destroys data,
 /// [GlassAlertCancel] for the one that cancels, and [GlassAlertCommand] for a
 /// button that only acts. An action's `onPressed` runs once the alert has gone.
@@ -639,7 +639,7 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
 ///
 /// It is a [showGlassAlert] with a cancel action and one other, and it is
 /// false for every way out but that one: the cancel button, Escape, Back, a
-/// `Navigator.pop` of the app's. With [destructive] the other is a
+/// `Navigator.pop` of the app's. With [destructive] the other is one with
 /// [GlassAlertAction.destructive], for what cannot be undone, and without it
 /// the default action, which Return chooses. With an [anchor], the control
 /// that asks, it is a [showGlassActionSheet] that grows out of it, where a tap

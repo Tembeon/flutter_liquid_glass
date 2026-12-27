@@ -393,10 +393,10 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// Pass one [GlassTabDestination] per tab, the selected index as
 /// [selectedIndex], and set it again in [onDestinationSelected]; a bar
 /// whose [selectedIndex] does not follow returns to it, and a null
-/// [onDestinationSelected] disables the bar. Put it in a
-/// `GlassTabScaffold` as its `tabBar`: the scaffold floats it over the
-/// screen's bottom and shows the selected tab's page; an app that keeps
-/// its tabs' pages itself floats it with a `GlassFloatingTabBar`.
+/// [onDestinationSelected] disables the bar. A `GlassTabScaffold` builds
+/// one of its tabs, floats it over the screen's bottom and shows the
+/// selected tab's page; an app that keeps its tabs' pages itself floats its
+/// bar with a `GlassFloatingTabBar`.
 /// [minimizeBehavior], [bottomAccessory] and [trailing] add the minimized
 /// circle, an accessory such as a mini player, and a search tab or an
 /// action's circle.

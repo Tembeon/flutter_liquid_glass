@@ -3,15 +3,15 @@
 /// For the app developer, who animates layout and transitions without
 /// rebuilding widgets (`MotionLayout`, `SliverMotionList`,
 /// `MotionTransition`, `MotionDriven`, `MotionMeasure`, `MotionScroll`,
-/// `ScrollHandoffController`), and for the author of a control, whose input
-/// goes through one widget, `InputRegion` for a box or `InputZones` for the
-/// many moving parts one render object paints, and whose states live in one
-/// controller, `ControlStates` (`InputZonesController` for zones), and whose
-/// focus in one node, `ControlFocus`. A touch
-/// where no region lies yet reaches a control through `InputCapture`, and
-/// `ScrollThrough` lays a control over a scroll view that scrolls on under
-/// it. `MotionScope` keeps a motion on the clock while it is in the tree,
-/// `InputCommands` gives a part of the screen its keys and commands,
+/// `ScrollHandoffRegion`, `ScrollHandoffController`), and for the author of a
+/// control, whose input goes through one widget, `InputRegion` for a box or
+/// `InputZones` for the many moving parts one render object paints, and whose
+/// states live in one controller, `ControlStates` (`InputZonesController` for
+/// zones), and whose focus in one node, `ControlFocus`. A touch where no region
+/// lies yet reaches a control through `InputCapture`, and `ScrollThrough` lays
+/// a control over a scroll view that scrolls on under it. `MotionScope` keeps a
+/// motion on the clock while it is in the tree, `InputCommands` gives a part of
+/// the screen its keys and commands,
 /// `MotionTraitsOverride` gives a subtree its motion preferences,
 /// `MotionClockScope` its clock, and `FrameCadenceScope` the app its frame
 /// rate. `MotionSource` names what a presentation grows out of: a box
@@ -183,6 +183,8 @@ export '../src/motion/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, revealOffsetOf, scrollOffsetOf;
 export '../src/motion/widgets/scroll_handoff.dart'
     show DragInteraction, ScrollHandoff, ScrollHandoffController;
+export '../src/motion/widgets/scroll_handoff_region.dart'
+    show ScrollHandoffRegion;
 export '../src/motion/widgets/scroll_posed.dart'
     show MotionScrollPlace, MotionScrollPosed;
 export '../src/motion/widgets/scroll_through.dart' show ScrollThrough;

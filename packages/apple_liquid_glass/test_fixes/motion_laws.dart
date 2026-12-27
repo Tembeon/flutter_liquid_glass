@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/motion_laws.dart';
 
 const GlassPartnerTuning partner = GlassPartnerTuning.toolbar;
@@ -21,3 +23,6 @@ List<GlassDimension> ends(GlassDimensionRange range) => [
   range.minimum,
   range.maximum,
 ];
+
+void lift(MenuMotion motion, double t, Offset at) =>
+    motion.releaseBeforeOpen(t, at);

@@ -44,8 +44,8 @@ Widget _rows(ScrollController controller) => ListView(
 );
 
 List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
-  for (final band in tester.widgetList<ScrollEdgeBand>(
-    find.byType(ScrollEdgeBand),
+  for (final band in tester.widgetList<GlassScrollEdgeBand>(
+    find.byType(GlassScrollEdgeBand),
   ))
     band.details,
 ];

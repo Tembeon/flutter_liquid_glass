@@ -78,12 +78,12 @@ class const GlassFloatingTabBar._({
   /// What the bar floats over: the selected tab's page.
   required final Widget child,
 
-  /// How tall an app's own bar is, or null for a [GlassTabBar], whose
-  /// metrics and bottom accessory give its height.
+  /// How tall the bar of a [GlassFloatingTabBar.custom] is; null for a
+  /// [GlassTabBar], whose metrics and bottom accessory give its height.
   final double? height,
 
-  /// Where an app's own bar stands, or null for the metrics a [GlassTabBar]
-  /// would take here ([GlassTabBar.metricsOf]).
+  /// Where the bar of a [GlassFloatingTabBar.custom] stands, or null for the
+  /// metrics a [GlassTabBar] would take here ([GlassTabBar.metricsOf]).
   final GlassTabBarMetrics? metrics,
 
   /// The color of the pages under the bar, which their scroll edges fade into;

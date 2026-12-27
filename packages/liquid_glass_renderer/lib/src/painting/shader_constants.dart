@@ -321,6 +321,12 @@ const double fakeFieldInside = 24;
 @internal
 const double fakeFieldOutside = 8;
 
+/// The least alpha level of a join's nodes, where fake glass draws none of the
+/// join: the share it draws runs from there to 255, and the other channels,
+/// which the alpha multiplies, keep their precision.
+@internal
+const double fakeFieldShareFloor = 128;
+
 /// How strong each light of a recipe's rim highlight is, its key and fill
 /// amounts, the same on every glass: the line lights in proportion to its
 /// mask (a strength of 1 would light all of it), and the diffuse glow,
@@ -1288,6 +1294,7 @@ const float kFrostEightMost = ${_float(frostEightMost)};
 const float kFakeBoxDepth = ${_float(fakeBoxDepth)};
 const float kFakeFieldInside = ${_float(fakeFieldInside)};
 const float kFakeFieldOutside = ${_float(fakeFieldOutside)};
+const float kFakeFieldShareFloor = ${_float(fakeFieldShareFloor)};
 #define LEVEL_MOST_PAIRS $levelMostPairs
 #define LEVEL_MOST_DEEP $levelMostDeep
 const float kBilinearTapVariance = ${_float(bilinearTapVariance)};

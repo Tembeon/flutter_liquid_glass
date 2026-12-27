@@ -40,14 +40,6 @@ class const _Tiles() extends CustomPainter {
   bool shouldRepaint(_Tiles oldDelegate) => false;
 }
 
-class const _Keeps(final Rect rect) extends CustomClipper<Rect> {
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_Keeps oldClipper) => oldClipper.rect != rect;
-}
-
 Widget _page(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
@@ -113,7 +105,7 @@ void main() {
               view: view,
               child: _page(
                 scene(
-                  (child) => ClipRect(clipper: _Keeps(keeps), child: child),
+                  (child) => ClipRect(clipper: KeepsRect(keeps), child: child),
                 ),
               ),
             ),

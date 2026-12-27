@@ -1878,7 +1878,7 @@ const Map<String, String> nonInteractive = {
   'GlassLensShadows':
       "the shadows over a lifted lens's glass, for a renderer's own; the "
       'control that lifts the lens takes the input',
-  'LiquidLensContent':
+  'LiquidGlassLensContent':
       "bends what a lifted lens selects, for a renderer's own; the "
       "control "
       'that lifts the lens takes the input; lens_content_test holds it',
@@ -1987,8 +1987,8 @@ const Map<String, String> nonInteractive = {
       'one; list_reorder_test drives it',
   'RawGlassTooltipScope':
       "gives a tooltip's message to the raw controls under it",
-  'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
-  'ScrollEdgeMasked': 'masks content under the scroll edge bands',
+  'GlassScrollEdgeBand': 'draws the scroll edge band of a renderer',
+  'GlassScrollEdgeMasked': 'masks content under the scroll edge bands',
   'SheetMotion': 'the sheet law; a sheet runs it',
   'SliderMotion': 'the slider law; a control runs it',
   'RawGlassSwipeGroup':

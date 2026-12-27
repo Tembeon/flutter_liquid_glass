@@ -1,7 +1,7 @@
 ---
 title: Lenses and magnifiers
 words: magnifier, loupe, zoom lens, RawMagnifier
-names: FlatGlassMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
+names: FlatGlassMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidGlassLensContent
 ---
 
 # Lenses and magnifiers
@@ -235,7 +235,7 @@ Text fields have theirs built in: `GlassTextLoupe`, on the same two pieces. See
 
 A [renderer of your own](glass/custom-renderer) can keep the package's lens or part of it.
 
-- `LiquidLensContent` goes around whatever you build for a lens. It reports the bend for the
+- `LiquidGlassLensContent` goes around whatever you build for a lens. It reports the bend for the
   selected content, and costs one offscreen pass the size of the lens while it is lifted.
 - `GlassLensShadows` goes on top. It draws the shadows of a lifted lens and nothing at rest.
 - `FlatGlassMagnifier` draws a `GlassMagnifierDetails` with a plain `BackdropFilter`. For another one, the
@@ -304,4 +304,4 @@ and a weak inner shadow falls in from above:
 - GlassLoupe: A loupe over content of an app's own: a chart, a map, a photo, a line of small print. It shows the spot `at` in `child` enlarged, under the loupe's glass and clear of the finger.
 - GlassMagnifier: What lies under `frame`'s body magnified as `lens` maps it, drawn by the renderer above (`GlassRenderer.buildMagnifier`).
 - GlassMagnifierDetails: What a renderer needs to draw a magnifier: what lies under the body of `frame` at the place `lens` maps there, clipped to the body and faded with its `GlassFrame.drawnOpacity`.
-- LiquidLensContent: Bends what a control selects over the lifted lens `details` describes (`GlassLensContentLaw`) wherever liquid glass draws, and builds `child` as it is.
+- LiquidGlassLensContent: Bends what a control selects over the lifted lens `details` describes (`GlassLensContentLaw`) wherever liquid glass draws, and builds `child` as it is.

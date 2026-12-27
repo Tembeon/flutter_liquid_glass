@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -257,4 +259,10 @@ class MenuStage(final WidgetTester tester) {
     if (motion == null) return null;
     return motion.highlightedCard == card ? motion.highlighted : null;
   }
+}
+
+extension MenuCards on MenuMotion {
+  /// Lays out the cards of submenus as [content] has them, as the widgets do.
+  void cardsFrom(MenuContent content) =>
+      submenuLayout = (target) => content.submenu(target, tallest: tallestCard);
 }

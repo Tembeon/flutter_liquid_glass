@@ -173,6 +173,26 @@ from rest there.
 `alignment` is the edge the content is held at while the two sizes differ, the top unless you say so. A
 box that is anchored at the bottom, such as a message field, wants `Alignment.bottomCenter`.
 
+With a `MotionLayout` inside, leave it at the top, also in a box at the bottom of the page. The layout
+moves its children from where they stood itself, and a box that holds the new content by its bottom edge
+moves them once more, all at once. Give both the same `animation`, and what stands at the bottom keeps
+still while the box grows over it:
+
+```dart
+MotionSize(
+  animation: Spring.snappy,
+  child: MotionLayout(
+    planner: const LayoutPlanner.flip(animation: Spring.snappy),
+    layoutBuilder: (context, children) =>
+        Column(mainAxisSize: MainAxisSize.min, children: children),
+    children: [
+      if (open) KeyedSubtree(key: const ValueKey('details'), child: details),
+      KeyedSubtree(key: const ValueKey('title'), child: title),
+    ],
+  ),
+)
+```
+
 What you put in may move its size by itself, on a spring of its own: another `MotionSize`, a
 `MotionTransition` with a `height`, an `AnimatedContainer`. The box then goes along with it and doesn't
 travel after it on a second spring. It takes a few frames to pick the speed up and is some points behind for

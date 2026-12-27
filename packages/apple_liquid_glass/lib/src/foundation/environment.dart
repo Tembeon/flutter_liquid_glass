@@ -76,7 +76,7 @@ final class GlassBarColumn {
   /// the column off ([GlassBarColumnBehavior.disabled]).
   static const GlassBarColumn none = GlassBarColumn._none();
 
-  /// The side the system wants the column on, or null for [none].
+  /// The side the system wants the column on; null in [none] alone.
   final GlassBarColumnSide? side;
 
   /// The room the system reserved for the column in the window's padding,

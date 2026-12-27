@@ -213,7 +213,8 @@ rows to bend.
 - `title` is the main text.
 - `subtitle` stands under it, smaller and in the secondary color.
 - `detail` is a value at the trailing side. When it doesn't fit beside the title it moves under it,
-  and at the accessibility text sizes it always stands there.
+  and at the accessibility text sizes it always stands there. A long subtitle wraps beside it, as long
+  as half of the row is left to it: give the subtitle `maxLines` and an `overflow` to cut it short.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
@@ -591,12 +592,10 @@ void _showTrail(BuildContext context) => showGlassSheet<void>(
   showDragHandle: true,
   builder: (context) => GlassListBackground(
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
 ```
 
 In a sheet that floats, `GlassListBackground` is clear and the cards let the glass through. Both turn
-solid as the sheet reaches the edges of the screen. Give the scroll view
-`GlassSheet.scrollControllerOf`, so that one drag scrolls the list and then moves the sheet.
+solid as the sheet reaches the edges of the screen. One drag moves the sheet and then scrolls the list.
 
 ## Make it yours
 

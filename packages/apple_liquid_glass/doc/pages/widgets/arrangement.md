@@ -190,7 +190,7 @@ list in the left half pads its right side for a notch that is at the far end of 
 
 `GlassPane` tells a part which sides it reaches. In the picture the orange is what each half pads:
 
-*Recording: Two rows of two boxes. In a plain Row each box pads both its sides. In GlassPanes only the outer sides are padded and the boxes meet in the middle.*
+*Recording: Two rows of two boxes. In a plain Row each box pads both its sides. With GlassPane only the outer sides are padded and the boxes meet in the middle.*
 
 ```dart
 child: Row(

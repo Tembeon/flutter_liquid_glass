@@ -3791,7 +3791,10 @@ class _GlassContainerState()
     required bool changed,
   }) {
     final now = _clock.now;
-    final last = _frame.last.moving[island] ?? LayoutCarry(at: now);
+    final last =
+        _frame.moved[island] ??
+        _frame.last.moving[island] ??
+        LayoutCarry(at: now);
     final step = _farthest(from, to);
     final went = changed
         ? 0.0
@@ -4951,9 +4954,9 @@ class const GlassIsland._({
   /// controller only reads such an island.
   final GlassIslandController? controller,
 
-  /// The body as its owner moves it, in the island's box, or null for a body
-  /// that fills the box: a control's, whose press, drag or size is a motion
-  /// of its own.
+  /// The body of a [GlassIsland.live] as its owner moves it, in the island's
+  /// box: a control's, whose press, drag or size is a motion of its own; null
+  /// in the other islands, whose body fills the box.
   ///
   /// The island comes, goes and slides with that body as it stands: it grows
   /// out of a neighbour into it, and shrinks from it.

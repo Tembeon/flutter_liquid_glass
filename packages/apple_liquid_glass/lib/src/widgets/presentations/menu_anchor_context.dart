@@ -490,9 +490,6 @@ class _ContextMenuState()
     clock: MotionClockScope.of(context),
   );
 
-  // The room the preview, its accessory and the menu stand in.
-  Rect _room = Rect.zero;
-
   // The size the lifted copy lies at in [rect], and how much larger it is
   // drawn: as the held view where it lands, as the one that was lifted in the
   // open preview, and in proportion between them.
@@ -604,18 +601,14 @@ class _ContextMenuState()
   static Size _liftedSize(Size held) =>
       held * GlassContextMenuInternal.previewScale(held);
 
-  MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) {
-    _room = padding
-        .deflateRect(Offset.zero & bounds)
-        .deflate(MenuTuning.contextMargin);
-    return MenuMotionInternal.attachmentTo(
-      held,
-      preferred: _preferredPreview(_heldSize),
-      accessory: _preferredAccessory,
-      bounds: bounds,
-      padding: padding,
-    );
-  }
+  MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) =>
+      MenuMotionInternal.attachmentTo(
+        held,
+        preferred: _preferredPreview(_heldSize),
+        accessoryHeight: _preferredAccessory,
+        bounds: bounds,
+        padding: padding,
+      );
 
   // Lifted from the size [held] has in its page, which may still grow to it;
   // at the pointer nothing is.
@@ -646,7 +639,7 @@ class _ContextMenuState()
     motion.attachedAgain(
       t,
       preferred: _preferredPreview(_liftedHeld),
-      accessory: _preferredAccessory,
+      accessoryHeight: _preferredAccessory,
     );
     _previewRect = _previewOf(motion);
   }
@@ -856,9 +849,10 @@ class _ContextMenuState()
     ];
   }
 
-  _AccessoryPlace get _accessoryPlace => _AccessoryPlace(
+  _AccessoryPlace _accessoryPlaceIn(MenuMotion motion) => _AccessoryPlace(
     preview: _previewNow(),
-    room: _room.shift(_motion?.previewCarry ?? Offset.zero),
+    room: motion.attachedRoom!.shift(motion.previewCarry),
+    gap: motion.attachment!.gap,
     toward: switch (widget.accessoryAlignment) {
       GlassMenuAccessoryAlignment.start => _said.rtl ? 1 : -1,
       GlassMenuAccessoryAlignment.center => 0,
@@ -872,7 +866,7 @@ class _ContextMenuState()
   ) => menuDriven(
     frames,
     (motion) {
-      final place = _accessoryPlace;
+      final place = _accessoryPlaceIn(motion);
       final shown = motion.progress;
       final scale = motion.traits.reduceMotion || motion.fadesInPlace
           ? 1.0
@@ -902,9 +896,11 @@ class _ContextMenuState()
   @override
   bool _isBeside(Offset at) {
     final size = _accessory.currentContext?.size;
+    final motion = _motion;
     return size != null &&
-        (_motion?.areaAt(at) == MenuArea.off) &&
-        _accessoryPlace.rectOf(size).contains(at);
+        motion != null &&
+        motion.areaAt(at) == MenuArea.off &&
+        _accessoryPlaceIn(motion).rectOf(size).contains(at);
   }
 
   Widget _liftedChild(MotionSelection<MenuMotion> frames) {
@@ -1108,13 +1104,14 @@ class _ContextMenuState()
 class const _AccessoryPlace({
   required final Rect preview,
   required final Rect room,
+  required final double gap,
   required final double toward,
 }) extends SingleChildLayoutDelegate {
   Rect rectOf(Size size) {
     final left = preview.left + (preview.width - size.width) * (1 + toward) / 2;
     return Offset(
           math.max(room.left, math.min(left, room.right - size.width)),
-          preview.top - MenuTuning.contextGap - size.height,
+          preview.top - gap - size.height,
         ) &
         size;
   }
@@ -1134,6 +1131,7 @@ class const _AccessoryPlace({
   bool shouldRelayout(_AccessoryPlace oldDelegate) =>
       preview != oldDelegate.preview ||
       room != oldDelegate.room ||
+      gap != oldDelegate.gap ||
       toward != oldDelegate.toward;
 }
 

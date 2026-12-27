@@ -308,6 +308,9 @@ testWidgets('the note field rides the keyboard', (tester) async {
 });
 ```
 
+`GlassApp` has no such parameter. For a test of your whole app, put a `GlassScope` with the
+`keyboardReader` around it.
+
 The window is 874 points tall and the keyboard covers 336 of them. Halfway through, a finger drags
 the keyboard down to 200 and holds it there, and the field has to come down with it.
 

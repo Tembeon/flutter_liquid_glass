@@ -1115,11 +1115,11 @@ class _SheetViewState()
     return insets;
   }
 
-  // The scale of the sheet floating on a screen of this width: the target
-  // keeps its 44 points on screen at the smallest scale the sheet rests at.
-  double _floatingScale(BuildContext context) => _place.frame != null
-      ? 1
-      : 1 - 2 * SheetMotion.floatingInset / MediaQuery.sizeOf(context).width;
+  // The scale of the sheet floating in this window: the target keeps its 44
+  // points on screen at the smallest scale the sheet rests at.
+  double get _floatingScale => _stance.edgeAttached
+      ? _stance.scaleIn(_place.room.width, SheetMotion.floatingInset)
+      : 1;
 
   // The band at the top where a tap cycles the detents, as a target the
   // keyboard and screen readers step the detents with: a box from the
@@ -1129,7 +1129,7 @@ class _SheetViewState()
   Widget _dragHandle(BuildContext context, Widget drawn) {
     final top =
         _SheetLook.dragHandleOffset - _SheetLook.dragHandleSize.height / 2;
-    final side = glassMinimumTargetExtent / _floatingScale(context);
+    final side = glassMinimumTargetExtent / _floatingScale;
     return Align(
       alignment: Alignment.topCenter,
       child: InputRegion(
@@ -1168,7 +1168,7 @@ class _SheetViewState()
     _stepKeyboard(keyboard - _keyboardCover);
     _keyboardCover = keyboard;
     _fitCard();
-    final frame = _place.frame;
+    final frame = _stance.frame;
     final inner = _sheetMedia(
       media,
       size: switch (frame) {
@@ -1179,18 +1179,18 @@ class _SheetViewState()
         ),
         final frame => Size(frame.width, media.size.height),
       },
-      padding: _place.detached
-          ? EdgeInsets.zero
-          : _besideFrame(media.padding).copyWith(
+      padding: _stance.edgeAttached
+          ? _besideFrame(media.padding).copyWith(
               top: 0,
               bottom: math.max(
                 0,
                 media.bottomPaddingWithoutKeyboard - keyboard,
               ),
-            ),
-      viewPadding: _place.detached
-          ? EdgeInsets.zero
-          : _besideFrame(media.viewPadding).copyWith(top: 0),
+            )
+          : EdgeInsets.zero,
+      viewPadding: _stance.edgeAttached
+          ? _besideFrame(media.viewPadding).copyWith(top: 0)
+          : EdgeInsets.zero,
       keyboard: keyboard,
       restKeyboard: motion.keyboardOverAtRest(_restKeyboard),
       compactWidth: switch (_stance) {
@@ -1233,42 +1233,45 @@ class _SheetViewState()
                 child: Semantics(
                   container: true,
                   explicitChildNodes: true,
-                  child: InputRegion(
-                    interactions: _fingers.interactions,
-                    child: Stack(
-                      key: _body,
-                      fit: StackFit.expand,
-                      children: [
-                        RepaintBoundary(
-                          child: _hiddenWhileLiquid(_backgroundFor()),
-                        ),
-                        // Fitted content lays out up to the maximum, not
-                        // the sheet's height, so content that grows is
-                        // measured at its new height in the frame it
-                        // grows, while the sheet follows a frame later.
-                        if (detents.any((d) => d.isFitted))
-                          OverflowBox(
-                            alignment: Alignment.topLeft,
-                            minHeight: 0,
-                            maxHeight: math.max(
-                              0,
-                              _place.cardRoom ??
-                                  constraints.maxHeight -
-                                      _place.padding.vertical,
-                            ),
-                            child: _underLook(_mayFade(inner)),
-                          )
-                        else
-                          _underLook(_mayFade(inner)),
-                        if (!_fullScreen &&
-                            _stance is! FormSheetStance &&
-                            (_spec.showDragHandle || detents.length > 1))
-                          _mayFade(_dragHandle(context, _dragHandleFor())),
-                        if (_spec.sourceLook case final look?)
-                          ExcludeSemantics(
-                            child: _ZoomLook(look: _look, child: look),
+                  child: ScrollHandoffRegion(
+                    handoff: _fingers.handoff,
+                    child: InputRegion(
+                      interactions: _fingers.interactions,
+                      child: Stack(
+                        key: _body,
+                        fit: StackFit.expand,
+                        children: [
+                          RepaintBoundary(
+                            child: _hiddenWhileLiquid(_backgroundFor()),
                           ),
-                      ],
+                          // Fitted content lays out up to the maximum, not
+                          // the sheet's height, so content that grows is
+                          // measured at its new height in the frame it
+                          // grows, while the sheet follows a frame later.
+                          if (detents.any((d) => d.isFitted))
+                            OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minHeight: 0,
+                              maxHeight: math.max(
+                                0,
+                                _place.cardRoom ??
+                                    constraints.maxHeight -
+                                        _place.padding.vertical,
+                              ),
+                              child: _underLook(_mayFade(inner)),
+                            )
+                          else
+                            _underLook(_mayFade(inner)),
+                          if (!_fullScreen &&
+                              _stance is! FormSheetStance &&
+                              (_spec.showDragHandle || detents.length > 1))
+                            _mayFade(_dragHandle(context, _dragHandleFor())),
+                          if (_spec.sourceLook case final look?)
+                            ExcludeSemantics(
+                              child: _ZoomLook(look: _look, child: look),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -1,7 +1,9 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The simulator screen of these captures: an iPhone 17 Pro, 402 x 874
@@ -351,11 +353,25 @@ void main() {
     });
 
     test('a keyboard relayout at the docked rest stays square', () {
-      final motion = _motion([_medium, _full], docked: 1);
+      SheetLayout over(double keyboard) => SheetLayout(
+        size: const Size(_w, 874),
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        selected: GlassSheetDetent.medium,
+        padding: const EdgeInsets.only(top: 62, bottom: _bottom),
+        keyboard: keyboard,
+      );
+      final motion =
+          SheetMotion.presented(
+              displayRadius: 62,
+              clock: ManualMotionClock(frameRate: 120),
+            )
+            ..layout(0, over(0))
+            ..open(0)
+            ..advance(3);
       motion.animateTo(3, 1);
       motion.advance(5);
       expect(motion.atTime(5).bottomRadius, 0);
-      motion.relayout(5, [_medium, _full], _w, fullHeight: _full);
+      motion.layout(5, over(336));
       motion.advance(6);
       expect(motion.atTime(6).bottomRadius, 0);
     });

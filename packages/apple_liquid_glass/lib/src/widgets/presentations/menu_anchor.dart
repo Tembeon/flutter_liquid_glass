@@ -15,7 +15,6 @@ import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
-import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/raw/large_content.dart'
     show LargeContentScope;
 import 'package:apple_liquid_glass/src/raw/source.dart'
@@ -493,26 +492,26 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     }
     final overlay = _overlay = _portal.overlay;
     final overlayBox = overlay.context.findRenderObject()! as RenderBox;
-    final source = _sourceNow(overlayBox);
-    final padding = _paddingFor(overlayBox, source);
-    _layIn(_measured(padding.deflateSize(overlayBox.size)));
     _content.beginSession();
     final MenuMotion motion;
     // A style of other springs takes a new motion, but not under a touch the
     // one at hand follows.
     if (current != null &&
         (current.isArming || _kept?.motion == _said.style.motion)) {
-      _relayout(current, source, overlayBox.size, padding);
-      _laidOut(current, overlayBox);
       motion = current;
+      _layAnew(motion, overlayBox);
       // A menu that closed before it drew has built for the rows it had then.
       _tellRole();
     } else {
+      final source = _sourceNow(overlayBox);
+      final padding = _paddingFor(overlayBox, source);
+      _layIn(_measured(_widthFor(overlayBox, source)));
       _raised.clear();
       motion = _createMotion(source, overlayBox.size, padding);
       _laidOut(motion, overlayBox);
       motion
-        ..submenuLayout = _content.submenu
+        ..submenuLayout = ((target) =>
+            _content.submenu(target, tallest: motion.tallestCard))
         ..sameEntry = MenuContent.sameRow
         ..opens = _opens;
       motion.advance(at ?? motion.clock.now);
@@ -548,8 +547,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   void _layAnew(MenuMotion motion, RenderBox overlayBox) {
     final source = _sourceNow(overlayBox);
-    final padding = _paddingFor(overlayBox, source);
-    _layIn(_measured(padding.deflateSize(overlayBox.size)));
+    _layIn(_measured(_widthFor(overlayBox, source)));
     _placeAgain(motion, overlayBox, source);
   }
 
@@ -565,9 +563,11 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   _MenuMeasure _measuredIn(MenuMotion motion, RenderBox overlayBox) =>
-      _measured(
-        _paddingFor(overlayBox, motion.source).deflateSize(overlayBox.size),
-      );
+      _measured(_widthFor(overlayBox, motion.source));
+
+  // The width a menu out of [source] has room for.
+  double _widthFor(RenderBox overlayBox, MenuSource source) =>
+      _paddingFor(overlayBox, source).deflateSize(overlayBox.size).width;
 
   // The rows are laid out in [measured], and in the text size, the reading
   // direction and the language where the source is.
@@ -579,13 +579,12 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         context,
       ).scaler.scale(GlassTextRole.body.size)
       ..texts = measured.texts
-      ..metrics = measured.metrics
-      ..roomHeight = measured.roomHeight;
+      ..metrics = measured.metrics;
   }
 
   /// What the rows are measured in, as the text size and Bold Text stand
-  /// where the source is, in [room].
-  _MenuMeasure _measured(Size room) {
+  /// where the source is, in a room so wide.
+  _MenuMeasure _measured(double availableWidth) {
     final title = (
       style: _said.style.textStyle!,
       scale: GlassTextScale.of(context, role: MenuLook.titleRole),
@@ -605,11 +604,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ),
       metrics: _said.style.metrics!.scaled(
         titleSize: title.scale.scaler.scale(title.style.fontSize!),
-        availableWidth: room.width,
+        availableWidth: availableWidth,
         titleLine: title.scale.readerLineHeight(title.style),
         subtitleLine: subtitle.scale.readerLineHeight(subtitle.style),
       ),
-      roomHeight: room.height,
     );
   }
 
@@ -690,7 +688,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     }
   }
 
-  // Showing is a change of structure: the source says it is expanded.
+  // Showing is a change of structure: the page a context menu's preview opens
+  // grows out of the preview while it shows.
   void _shown(bool showing) {
     if (showing == _showing) return;
     _showing = showing;
@@ -953,7 +952,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final early = _early;
     _command((motion, t) {
       motion.pointerUp(t);
-      if (early) motion.releaseBeforeOpen(t, local);
+      if (early) motion.releaseEarlyTouch(t, local);
     }, at: t);
     if (motion.isOpenPending) _arm();
   }
@@ -1081,11 +1080,7 @@ typedef _MenuKept = ({
 });
 
 /// What a menu's rows are measured in.
-typedef _MenuMeasure = ({
-  MenuTexts texts,
-  GlassMenuMetrics metrics,
-  double roomHeight,
-});
+typedef _MenuMeasure = ({MenuTexts texts, GlassMenuMetrics metrics});
 
 /// The room an open menu is laid out in: the overlay's size and the safe
 /// area of its view.

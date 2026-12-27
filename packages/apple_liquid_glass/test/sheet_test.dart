@@ -4,6 +4,8 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart'
+    show ScrollHandoff, ScrollHandoffRegion;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -1820,8 +1822,8 @@ void main() {
         .position
         .jumpTo(200);
     await tester.settleMotion();
-    final band = tester.widget<ScrollEdgeBand>(
-      find.byType(ScrollEdgeBand).first,
+    final band = tester.widget<GlassScrollEdgeBand>(
+      find.byType(GlassScrollEdgeBand).first,
     );
     expect(band.details.hard, isTrue);
     expect(
@@ -1835,7 +1837,7 @@ void main() {
     expect(pageFill(), 1);
     expect(
       tester
-          .widget<ScrollEdgeBand>(find.byType(ScrollEdgeBand).first)
+          .widget<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand).first)
           .details
           .background,
       page,
@@ -2336,17 +2338,20 @@ void main() {
     expect(find.text('row 0'), findsNothing);
   });
 
-  testWidgets('a finger that moves a little at a time on a plain list scrolls '
-      'it, not the sheet', (tester) async {
+  testWidgets('a finger that moves a little at a time on a list that keeps its '
+      'drags scrolls it, not the sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await _present(
       tester,
-      (context) => ListView.builder(
-        key: sheetContentKey,
-        primary: false,
-        itemCount: 50,
-        itemBuilder: (context, i) =>
-            SizedBox(height: 50, child: Text('row $i')),
+      (context) => ScrollHandoffRegion(
+        handoff: ScrollHandoff.none,
+        child: ListView.builder(
+          key: sheetContentKey,
+          primary: false,
+          itemCount: 50,
+          itemBuilder: (context, i) =>
+              SizedBox(height: 50, child: Text('row $i')),
+        ),
       ),
     );
     final top = sheetRect(tester).top;
