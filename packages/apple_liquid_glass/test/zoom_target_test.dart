@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show ZoomSourceLook;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ import 'support/device_time.dart';
 const _boundary = Key('boundary');
 const _step = Duration(milliseconds: 8);
 const _black = Color(0xFF000000);
+const _square = Size.square(130);
 
 class const _Photo({final Size size = const Size(600, 400), super.key})
     extends StatelessWidget {
@@ -52,6 +54,7 @@ Future<NavigatorState> _show(
   TextDirection textDirection = TextDirection.ltr,
   Color ground = _black,
   WidgetBuilder? page,
+  ValueListenable<Size>? card,
 }) async {
   GlassTestWindows.iPhone.apply(tester);
   tester.view.devicePixelRatio = 1;
@@ -69,17 +72,19 @@ Future<NavigatorState> _show(
           color: ground,
           child: Align(
             alignment: const AlignmentDirectional(-0.8, 0.5),
-            child: GlassZoomSource(
-              source: source,
-              backgroundColor: ground == _black ? _black : null,
-              borderRadius: BorderRadius.circular(20),
-              child: const SizedBox.square(
-                dimension: 130,
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  clipBehavior: Clip.hardEdge,
-                  child: _Photo(),
-                ),
+            child: ValueListenableBuilder(
+              valueListenable: card ?? const AlwaysStoppedAnimation(_square),
+              builder: (_, size, child) => GlassZoomSource(
+                key: ValueKey(size),
+                source: source,
+                backgroundColor: ground == _black ? _black : null,
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox.fromSize(size: size, child: child),
+              ),
+              child: const FittedBox(
+                fit: BoxFit.cover,
+                clipBehavior: Clip.hardEdge,
+                child: _Photo(),
               ),
             ),
           ),
@@ -250,6 +255,23 @@ void main() {
         expect(await _greenPixels(tester), 0, reason: 'frame $i');
       }
       expect(frames, greaterThan(20));
+    });
+  }
+
+  for (final size in const [Size(260, 80), Size(80, 160)]) {
+    testWidgets('it shows once as a card of $size takes the place of the one '
+        'the page came out of', (tester) async {
+      final card = ValueNotifier(_square);
+      addTearDown(card.dispose);
+      final navigator = await _show(tester, card: card);
+      await tester.settleMotion();
+      navigator.pop();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(_step);
+        expect(await _lines(tester), 1, reason: 'frame $i');
+      }
+      card.value = size;
+      expect(await _watch(tester), {1});
     });
   }
 
