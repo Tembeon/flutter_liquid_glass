@@ -519,9 +519,6 @@ final class _MouseLift(final DragHomeState home) extends DragInteraction {
   int _pointer = 0;
 
   @override
-  Set<Axis> get dragAxes => const {};
-
-  @override
   bool accepts(PointerDownInput down) =>
       super.accepts(down) &&
       down.kind == PointerDeviceKind.mouse &&
