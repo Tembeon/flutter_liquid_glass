@@ -512,6 +512,12 @@ class _ContextMenuState()
     return (own ? held : rect.size / scale, scale);
   }
 
+  // The size the copy of the held view lies at under the app's own preview: as
+  // [_liftedIn], which a window that changes makes another where it lands than
+  // the one that was lifted.
+  Size get _copySize =>
+      Size.lerp(_heldSize, _liftedHeld, (_motion?.progress ?? 0).clamp(0, 1))!;
+
   // How much a hold of [growth] points along its longest side grows the held
   // view.
   double _grown(double growth) {
@@ -992,8 +998,9 @@ class _ContextMenuState()
           filling(
             () => 1 - shown(),
             MotionCopy(
-              child: SizedBox.fromSize(
-                size: _heldSize,
+              child: menuDriven(
+                frames,
+                (_) => SizedBox.fromSize(size: _copySize),
                 child: _grounded(frames, _copy),
               ),
             ),
