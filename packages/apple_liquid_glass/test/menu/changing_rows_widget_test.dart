@@ -254,11 +254,46 @@ void main() {
       });
     }
 
+    for (final (name, first, second) in [
+      ('by its place among them', null, null),
+      ('by its id', 'first', 'second'),
+      ('beside another of its id', 'one', 'one'),
+    ]) {
+      testWidgets('$name, as rows come and go above it', (tester) async {
+        List<GlassMenuEntry> entries(int count) => [
+          for (var i = 0; i < count; i++) GlassMenuItem(title: 'Row $i'),
+          GlassMenuWidget(
+            id: first,
+            height: 60,
+            builder: (_) => const _Counter(),
+          ),
+          const GlassMenuItem(title: 'Last'),
+          GlassMenuWidget(
+            id: second,
+            height: 60,
+            builder: (_) => const _Counter(name: 'clicks'),
+          ),
+        ];
+        final rows = await open(tester, GlassMenuController(), entries(0));
+        await tester.tap(find.text('0 taps'));
+        await tester.pump(glassPumpStep);
+        for (final count in [1, 3, 0]) {
+          rows.value = entries(count);
+          for (var i = 0; i < 60; i++) {
+            await tester.pump(glassPumpStep);
+            expect(find.text('1 taps'), findsOneWidget, reason: '$count, $i');
+            expect(find.text('0 clicks'), findsOneWidget);
+          }
+          await tester.settleMotion();
+        }
+      });
+    }
+
     testWidgets('and its slider the finger, as the rows under it load', (
       tester,
     ) async {
       final loaded = Completer<List<GlassMenuEntry>>();
-      final value = ValueNotifier(0.0);
+      final value = ValueNotifier<double>(0);
       addTearDown(value.dispose);
       await open(tester, GlassMenuController(), [
         GlassMenuWidget(
@@ -612,7 +647,7 @@ void main() {
   });
 }
 
-class const _Counter() extends StatefulWidget {
+class const _Counter({final String name = 'taps'}) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
@@ -623,6 +658,6 @@ class _CounterState() extends State<_Counter> {
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: () => setState(() => _taps++),
-    child: Center(child: Text('$_taps taps')),
+    child: Center(child: Text('$_taps ${widget.name}')),
   );
 }
