@@ -943,6 +943,15 @@ final class const _Match(
   final _Meeting meeting,
 );
 
+/// A union that islands joined or left in a change under the container's own
+/// animation, in the container's coordinates: its bounds before the change, the
+/// centers of those islands, and the centers of those that split off it.
+typedef _Regrouped = ({
+  Rect bounds,
+  List<Offset> centers,
+  List<Offset> split,
+});
+
 /// Where a container has an island: its box in the container's coordinates,
 /// null while it is not laid out, and that box as the scroll views inside the
 /// container have it at their start, the last one known.
@@ -1138,6 +1147,9 @@ final class _Asks() {
   // its own.
   final matches = <_Match>[];
 
+  // The unions that islands joined or left, which react with [matches].
+  final regrouped = <_UnionSlot, _Regrouped>{};
+
   // The islands whose tint changed alone.
   final retints = <_GlassIslandState>{};
 
@@ -1155,6 +1167,7 @@ final class _Asks() {
       leaving.isEmpty &&
       returning.isEmpty &&
       matches.isEmpty &&
+      regrouped.isEmpty &&
       retints.isEmpty &&
       reshapes.isEmpty &&
       handed.isEmpty;
@@ -2313,10 +2326,16 @@ class _GlassContainerState()
   // into it in the change, about its center for two or more, and is pushed
   // toward the islands that came in. Glass other content came into swells the
   // same way about its center (bars passport, item transitions: a capsule
-  // swells as its items change), its contents blurred by their turn alone.
-  void _react(List<_Match> matches) {
-    if (matches.isEmpty) return;
-    final byPartner = <Object, List<_Match>>{};
+  // swells as its items change), its contents blurred by their turn alone. A
+  // union that islands joined or left swells once for them and for those beside
+  // it, as a capsule whose items change does while another shrinks into it
+  // (bars passport, "the birth and death law").
+  void _react(_RenderIslandHost host, _Asks asks) {
+    final _Asks(:matches, :regrouped) = asks;
+    if (matches.isEmpty && regrouped.isEmpty) return;
+    final byPartner = <Object, List<_Match>>{
+      for (final slot in regrouped.keys) slot: [],
+    };
     for (final match in matches) {
       (byPartner[match.partner] ??= []).add(match);
     }
@@ -2324,13 +2343,20 @@ class _GlassContainerState()
     final change = _change();
     final style = change.variant.partner;
     for (final MapEntry(key: partner, value: own) in byPartner.entries) {
-      final rect = own.first.rect;
+      final union = regrouped[partner];
+      final inverse = union == null || own.isEmpty ? null : _fromScreen(host);
+      Offset centerOf(_Match match) => inverse == null
+          ? match.center
+          : MatrixUtils.transformPoint(inverse, match.center);
+      final rect = union?.bounds ?? own.first.rect;
       final anchor = GlassIslandLaw.pulseAnchor(rect, [
-        for (final match in own) match.center,
+        ...?union?.centers,
+        for (final match in own) centerOf(match),
       ]);
       final kick = GlassIslandLaw.kickOf(rect, [
+        ...?union?.split,
         for (final match in own)
-          if (match.meeting == .came) match.center,
+          if (match.meeting == .came) centerOf(match),
       ], style.kickFactor);
       switch (partner) {
         case _UnionSlot(:final motion):
@@ -2454,7 +2480,7 @@ class _GlassContainerState()
     _resolveTints(asks.retints);
     _resolveShapes(asks.reshapes);
     _resolveUnions(host);
-    _react(asks.matches);
+    _react(host, asks);
     _carryContents(host, asks.handed);
     _settle();
     _buildBodies();
@@ -2763,20 +2789,15 @@ class _GlassContainerState()
           }
         }
         if (change.byContainer) {
-          final style = change.variant.partner;
-          slot.motion.react(
-            now,
-            box: before.size,
-            anchor: GlassIslandLaw.pulseAnchor(before, [
+          _asks.regrouped[slot] = (
+            bounds: before,
+            centers: [
               for (final island in joined) shown[island]!.center,
               for (final island in left) previous[island]!.center,
-            ]),
-            kick: GlassIslandLaw.kickOf(before, [
-              for (final island in split) previous[island]!.center,
-            ], style.kickFactor),
-            style: style,
-            delay: change.wait,
+            ],
+            split: [for (final island in split) previous[island]!.center],
           );
+          host.scheduleResolve();
         }
       }
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
