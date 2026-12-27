@@ -252,7 +252,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     _sharedModel = defaultAppearance.colorModel.wornAt(shortSide);
     _sharedTransfer = fakeGlassTransfer(_look, _sharedModel);
     final classes = [
-      for (final body in _bodies) _backdropClass(body.shape.appearance),
+      for (final drawn in _filled) _backdropClass(drawn.shape.appearance),
     ];
     final outset = materialOutset;
     if (!encodedInputsMatch(frameShapes.geometries) ||
@@ -263,17 +263,16 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       } else {
         _joins.clear();
       }
-      final bodies = GlassBodies(frameShapes.drawn, joins);
-      final edge = field?.edge;
-      _cachedClipPath =
-          edge ??
-          bodies.outlineOf([
-            for (final (i, backdrop) in classes.indexed)
-              if (backdrop == .shared) i,
-          ]);
-      _cachedClipBounds = bodies.boundsOf(
-        List.generate(frameShapes.drawn.length, (i) => i),
+      final bodies = GlassBodies(
+        frameShapes.drawn,
+        joins: joins,
+        field: field,
       );
+      _cachedClipPath = bodies.outlineOf([
+        for (final (i, backdrop) in classes.indexed)
+          if (backdrop == .shared) i,
+      ]);
+      _cachedClipBounds = bodies.bounds;
       _cachedSeparateBodies = [
         for (final body in bodies.ofOneLook([
           for (final (i, backdrop) in classes.indexed)
@@ -281,8 +280,8 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         ]))
           (
             first: body.first,
-            outline: edge ?? bodies.outlineOf(body),
-            bounds: edge?.getBounds() ?? bodies.boundsOf(body)!,
+            outline: bodies.outlineOf(body),
+            bounds: bodies.boundsOf(body),
           ),
       ];
       _cachedClipClasses = classes;
@@ -446,7 +445,9 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     canvas.restore();
   }
 
-  Iterable<FrameShape> get _bodies =>
+  // The shapes that a backdrop and a surface are drawn for: a field's one body
+  // is drawn as its first.
+  Iterable<FrameShape> get _filled =>
       field == null ? frameShapes.drawn : frameShapes.drawn.take(1);
 
   void _paintFieldBody(Canvas canvas, Offset offset, LiquidGlassField field) {
@@ -460,7 +461,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       nodes: _fieldImage.of(field),
       field: field,
       look: _look,
-      appearance: _bodies.first.shape.appearance,
+      appearance: _filled.first.shape.appearance,
       devicePixelRatio: devicePixelRatio,
     );
     canvas.restore();

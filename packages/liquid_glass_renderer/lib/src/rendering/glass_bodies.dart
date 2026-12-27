@@ -1,22 +1,26 @@
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:meta/meta.dart';
 
-/// The bodies that the drawn shapes of a layer form where they join, for glass
-/// that draws each shape by itself ([GlassJoin]). It names a shape by its place
+/// The bodies that the drawn shapes of a layer form: one of them all where the
+/// layer has a field, and else, for glass that draws each shape by itself,
+/// those they form where they join ([GlassJoin]). It names a shape by its place
 /// in [FrameShapes.drawn].
 @internal
 final class GlassBodies {
-  /// The bodies of the shapes [_drawn] with their [_joins].
-  const GlassBodies(this._drawn, this._joins);
+  /// The bodies of the shapes [_drawn] with their [_joins], or of [_field].
+  const GlassBodies(this._drawn, {required this._joins, this._field});
 
   final List<FrameShape> _drawn;
   final List<GlassJoin> _joins;
+  final LiquidGlassField? _field;
 
   /// The outline of the shapes at [places], with what they form where they
   /// join.
   Path outlineOf(List<int> places) {
+    if (_field case final field?) return field.edge;
     var outline = Path();
     final combined = <Path>[];
     for (final body in _bodiesOf(places)) {
@@ -106,8 +110,16 @@ final class GlassBodies {
     return outline;
   }
 
-  /// What the shapes at [places] cover, with their joins.
-  Rect? boundsOf(List<int> places) {
+  /// What [outlineOf] of [places] covers.
+  Rect boundsOf(List<int> places) =>
+      _field?.edge.getBounds() ?? _boundsOfShapes(places)!;
+
+  /// What the boxes of all the shapes cover, with their joins: null for no
+  /// shapes.
+  Rect? get bounds =>
+      _boundsOfShapes(List.generate(_drawn.length, (place) => place));
+
+  Rect? _boundsOfShapes(List<int> places) {
     Rect? bounds;
     void include(Rect rect) => bounds = bounds?.expandToInclude(rect) ?? rect;
     for (final place in places) {
