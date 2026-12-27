@@ -524,12 +524,18 @@ final class _Landing._(final ScrollPosition _scroll) {
   /// of.
   double off = 0;
 
-  /// How far the scroll goes to stand at the end as it did, or not past it.
+  /// How far the scroll goes to stand at the end as it did, or not past it. One
+  /// that stands past the end already was taken there by another sliver, which
+  /// knows where it goes.
   double settle() {
     final at = _scroll.pixels;
-    final wasAtEnd = at >= end - precisionErrorTolerance;
+    final past = at - end;
     end = math.max(_scroll.minScrollExtent, end + off);
-    final by = wasAtEnd ? off : math.min<double>(0, end - at);
+    final by = past.abs() < precisionErrorTolerance
+        ? off
+        : past > 0
+        ? 0.0
+        : math.min<double>(0, end - at);
     off = 0;
     return by.abs() < precisionErrorTolerance
         ? 0

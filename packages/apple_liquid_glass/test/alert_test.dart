@@ -1257,6 +1257,41 @@ void main() {
     }
   });
 
+  testWidgets('actions one of which goes from under the finger that holds it '
+      'take the next touch', (tester) async {
+    final chosen = <String?>[];
+    Widget actions(List<String> values) => GlassTestApp(
+      home: Center(
+        child: SizedBox(
+          width: 270,
+          child: GlassAlertActions(
+            onChosen: (action) => chosen.add(action.value),
+            actions: [
+              for (final value in values)
+                GlassAlertAction(value: value, child: Text(value)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(actions(['Keep', 'Move', 'Copy']));
+    await tester.settleMotion();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Copy')),
+    );
+    await tester.pump();
+    await tester.pumpWidget(actions(['Keep', 'Move']));
+    await tester.settleMotion();
+    await finger.moveTo(const Offset(5, 5));
+    await finger.up();
+    await tester.settleMotion();
+    expect(chosen, isEmpty);
+
+    await tester.tap(find.text('Keep'), pointer: 50);
+    await tester.settleMotion();
+    expect(chosen, ['Keep']);
+  });
+
   testWidgets('an action that swaps its states controller shows its states '
       'on the new one and leaves the old one as it was; a swapped '
       'focus node takes the focus', (tester) async {
