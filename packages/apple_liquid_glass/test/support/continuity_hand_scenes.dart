@@ -40,6 +40,24 @@ final Map<String, void Function(Stage)> _columnItems = {
   'pop': (s) => s.pop(),
 };
 
+GlassPage<void> _letter(Stage s, String title) => GlassPage(
+  child: ListenableBuilder(
+    listenable: s,
+    builder: (_, _) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(title),
+        trailing: [_words('Edit'), if (s.on('extra')) _item('Extra')],
+      ),
+      toolbar: GlassToolbar(items: [_item('Reply'), _words('Send')]),
+      child: Center(child: Text('$title says')),
+    ),
+  ),
+);
+
+void _openLetter(Stage s, int i) => s
+  ..tabs.setPages('Mail', [_letter(s, 'Letter $i')])
+  ..turn('letters');
+
 Widget _columnPage(Stage s, String title, {ScrollController? scroll}) =>
     GlassPageScaffold(
       navigationBar: GlassNavigationBar(
@@ -272,22 +290,17 @@ final List<Scene> _handScenes = [
           label: const Text('Mail'),
           builder: (_) => ListenableBuilder(
             listenable: s,
-            builder: (_, _) => GlassSplitView(
-              controller: s.split,
-              primary: GlassPageScaffold(
-                navigationBar: _bar(s, 'Boxes'),
-                child: _rows(s, scroll: s.scroll),
-              ),
-              secondary: GlassPageScaffold(
-                navigationBar: GlassNavigationBar(
-                  title: const Text('Letter'),
-                  trailing: [_words('Edit')],
-                ),
-                toolbar: GlassToolbar(items: [_item('Reply'), _words('Send')]),
-                child: const Center(child: Text('Dear reader')),
+            builder: (_, _) => GlassPageScaffold(
+              navigationBar: _bar(s, 'Boxes'),
+              child: _rows(
+                s,
+                scroll: s.scroll,
+                onPressed: (i) => _openLetter(s, i),
               ),
             ),
           ),
+          detailPlaceholderBuilder: (_) =>
+              const Center(child: Text('no letter')),
         ),
         GlassTab(
           id: 'Notes',
@@ -308,9 +321,13 @@ final List<Scene> _handScenes = [
         '!tab $tab': (s) => s.tabs.selectedTab = tab,
       ..._barActions,
       ..._scrolls,
-      'secondary': (s) => s.split.show(GlassSplitViewColumn.secondary),
-      'primary': (s) => s.split.show(GlassSplitViewColumn.primary),
-      'hide primary': (s) => s.split.hide(GlassSplitViewColumn.primary),
+      'letter': (s) => _openLetter(s, s['letters']),
+      'answer': (s) => s.tabs.push('Mail', _letter(s, 'Answer')),
+      'back': (s) => s.tabs.pop('Mail'),
+      'primary': (s) =>
+          s.tabs.splitOf('Mail').show(GlassSplitViewColumn.primary),
+      'hide primary': (s) =>
+          s.tabs.splitOf('Mail').hide(GlassSplitViewColumn.primary),
     },
     deeds: const [
       Deed.divide,

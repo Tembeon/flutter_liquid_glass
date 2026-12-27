@@ -276,18 +276,22 @@ List<GlassMenuEntry> _menu(Stage s) => [
     GlassMenuItem(title: 'Entry $i', onPressed: () {}),
 ];
 
-Widget _rows(Stage s, {ScrollController? scroll, int count = 30}) =>
-    GlassContentScroll(
-      child: ListView.builder(
-        controller: scroll,
-        itemCount: count,
-        itemBuilder: (_, i) => GlassListRow(
-          key: ValueKey('row $i'),
-          title: Text('row $i'),
-          onPressed: () {},
-        ),
-      ),
-    );
+Widget _rows(
+  Stage s, {
+  ScrollController? scroll,
+  int count = 30,
+  ValueChanged<int>? onPressed,
+}) => GlassContentScroll(
+  child: ListView.builder(
+    controller: scroll,
+    itemCount: count,
+    itemBuilder: (_, i) => GlassListRow(
+      key: ValueKey('row $i'),
+      title: Text('row $i'),
+      onPressed: () => onPressed?.call(i),
+    ),
+  ),
+);
 
 GlassNavigationBar _bar(Stage s, String title, {Widget? search}) =>
     GlassNavigationBar(

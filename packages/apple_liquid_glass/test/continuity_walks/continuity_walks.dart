@@ -213,6 +213,9 @@ class _Walk(
             scene.types &&
             const {'left', 'right'}.contains(jump.value) &&
             jump.widget.contains('_Editable <') ||
+        // They stand by whatever a tap selects.
+        jump.frame < _chosen &&
+            jump.widget.contains('_SelectionHandleOverlay') ||
         // "The accessories hide and show at once" (`GlassListEditing`).
         jump.frame < _edited &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
@@ -370,6 +373,7 @@ class _Walk(
   int turnedAt = -9;
   int uncut = -1;
   int _edited = -1;
+  int _chosen = -1;
   bool _editing = false;
   double _scrolled = 0;
   int _dividedUntil = -1;
@@ -600,7 +604,8 @@ class _Walk(
     final position = stage.scroll.position;
     final by = (position.pixels - _scrolled).abs();
     _scrolled = position.pixels;
-    return position.isScrollingNotifier.value ? by : 0;
+    // ignore: invalid_use_of_protected_member, a jump ends it
+    return position.activity is DrivenScrollActivity ? by : 0;
   }
 
   // The folders of the mail whose number of letters stands under their name.
@@ -1022,6 +1027,7 @@ class _Walk(
     final taps = 1 + random.nextInt(3);
     log.add((probe.frame, 'taps $taps times at $at'));
     ringed = probe.frame + 60;
+    _chosen = probe.frame + 100;
     for (var tap = 1; tap <= taps; tap++) {
       final finger = await _touch(at);
       await frames(1 + random.nextInt(4));
@@ -1032,6 +1038,7 @@ class _Walk(
         log.add((probe.frame, 'drags to $at'));
       }
       await finger.up(timeStamp: now());
+      _chosen = probe.frame + 6;
       await frames(1 + random.nextInt(6));
     }
   }
@@ -1360,6 +1367,10 @@ class _Walk(
     FocusManager.instance.primaryFocus?.unfocus();
     if (stage.menu.isOpen) stage.menu.close();
     if (scene.window != null) stage.split.showsPrimary = null;
+    if (_divides) {
+      stage.tabs.popToRoot('Mail');
+      stage.tabs.splitOf('Mail').showsPrimary = null;
+    }
     stage.search.closeView();
     stage.barSearch.closeView();
     // The tab bar stands as a scroll or a tap left it.
