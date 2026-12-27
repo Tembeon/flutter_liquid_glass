@@ -217,20 +217,14 @@ abstract class InputTarget(
   /// touch of [pointer] from the controls inside it
   /// ([PointerDownInput.contestedAxes]): a [TouchContest].
   Set<Axis>? contest(int pointer, {required bool landing}) {
-    final own = landing ? _contends : line.contest(this, pointer);
-    final around = mounted
-        ? ContestScope.contestAround(context)?.call(pointer, landing: landing)
-        : null;
-    return own == null || around == null ? own ?? around : {...own, ...around};
-  }
-
-  Set<Axis>? get _contends {
-    Set<Axis>? axes;
-    for (final interaction in _interactions) {
-      if (!interaction.contendsWithControls) continue;
-      (axes ??= {}).addAll(interaction.contestedAxes);
-    }
-    return axes;
+    return contestOfAll([
+      if (landing)
+        for (final interaction in _interactions) interaction.contests()
+      else
+        line.contest(this, pointer),
+      if (mounted)
+        ContestScope.contestAround(context)?.call(pointer, landing: landing),
+    ]);
   }
 
   /// Whether an interaction of the target, or of a host around it, goes before

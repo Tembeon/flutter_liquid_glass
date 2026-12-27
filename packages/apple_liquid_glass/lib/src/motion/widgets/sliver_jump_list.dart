@@ -56,6 +56,20 @@ class SliverJumpList extends SliverList {
     super.addSemanticIndexes,
   }) : super.builder();
 
+  /// Whether the list that lands a jump to the end of the scroll view lies in
+  /// [sliver]: the last of these there, once all before it are laid out.
+  ///
+  /// For a sliver of yours that leaves its own as they are while they lie out
+  /// of view: one in which the end lands is laid out all the same.
+  static bool landsEndIn(RenderSliver sliver) {
+    if (sliver is RenderSliverJumpList) return sliver._isLast;
+    var lands = false;
+    sliver.visitChildren(
+      (child) => lands = lands || child is RenderSliver && landsEndIn(child),
+    );
+    return lands;
+  }
+
   @override
   RenderSliverList createRenderObject(BuildContext context) =>
       RenderSliverJumpList(
