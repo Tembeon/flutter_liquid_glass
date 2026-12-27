@@ -475,7 +475,7 @@ const Size glassSheetDragHandleSize = Size(60, 4);
 /// See also:
 ///
 ///  * `showGlassSheet` and [RawGlassSheet], which show one.
-///  * [GlassSheetController], the same from the code that showed it.
+///  * [GlassSheetController], which is one for the code that showed the sheet.
 abstract interface class GlassSheet() {
   /// The detent the sheet rests at or heads to.
   GlassSheetDetent get detent;
@@ -592,6 +592,7 @@ abstract interface class GlassSheetCapsule() implements Listenable {
 /// Pass it to `showGlassSheet` or [RawGlassSheet] as `controller`. It is
 /// attached while that sheet is up and tells its listeners each time the
 /// sheet's detent changes, whether a drag, a tap or [animateTo] changed it.
+/// Before and after that its methods do nothing, and reading a detent throws.
 /// As Flutter's `MenuController`, it follows the newest sheet shown with
 /// it, its listeners moving along, and a sheet lets it go only while it
 /// still holds it, so a sheet shown with the controller of one still
@@ -602,7 +603,7 @@ abstract interface class GlassSheetCapsule() implements Listenable {
 ///
 ///  * [GlassSheet.of], the same from inside the sheet.
 ///  * `showGlassSheet`, which takes it.
-base class GlassSheetController() extends ChangeNotifier {
+base class GlassSheetController() extends ChangeNotifier implements GlassSheet {
   /// Creates a controller no sheet has taken yet.
   this;
 
@@ -657,26 +658,23 @@ base class GlassSheetController() extends ChangeNotifier {
     return sheet;
   }
 
-  /// The detent the sheet rests at or heads to.
+  @override
   GlassSheetDetent get detent => _attached('detent').detent;
 
-  /// The sheet's detents.
+  @override
   List<GlassSheetDetent> get detents => _attached('detents').detents;
 
-  /// The largest detent that leaves the page undimmed, null where every
-  /// detent dims.
+  @override
   GlassSheetDetent? get largestUndimmedDetent =>
       _attached('largestUndimmedDetent').largestUndimmedDetent;
 
-  /// Moves the sheet to [detent] on the sheet's spring; does nothing with
-  /// no sheet attached.
+  @override
   void animateTo(GlassSheetDetent detent) => _sheet?.animateTo(detent);
 
-  /// See [GlassSheet.invalidateDetents]; does nothing with no sheet
-  /// attached.
+  @override
   void invalidateDetents() => _sheet?.invalidateDetents();
 
-  /// See [GlassSheet.setDetents]; does nothing with no sheet attached.
+  @override
   void setDetents(
     List<GlassSheetDetent> detents, {
     GlassSheetDetent? selected,
