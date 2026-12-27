@@ -21,6 +21,9 @@ class _Pointer({
   bool openedByHold = false;
   bool leftButton = false;
 
+  /// When this finger, down on the button, opens the menu by holding it.
+  double? holdsAt;
+
   /// The flex this finger stretches, once it does.
   MenuFlex? flex;
 

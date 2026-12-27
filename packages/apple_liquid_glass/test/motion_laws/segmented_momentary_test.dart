@@ -51,6 +51,7 @@ Iterable<double> _dimmed(WidgetTester tester) => tester.layers
 
 SelectorMotion _motion() {
   final motion = SelectorMotionInternal.create(
+    axis: Axis.horizontal,
     kind: GlassSelectorMotion.segmented,
     selected: 0,
     isSelectable: (_) => true,

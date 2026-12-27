@@ -88,58 +88,110 @@ Matrix4? layerSeenAt(Matrix4 toScreen, Rect? bounds) {
   );
 }
 
+/// The pass a backdrop read runs in: the `layer` above that draws its children
+/// in it, and whether the read is `faded` into it, by an opacity between the
+/// two that opens no pass.
+@internal
+typedef PassAround = ({ContainerLayer layer, bool faded});
+
+/// The pass a backdrop read of [layer] runs in, or null where that is the
+/// screen's own.
+///
+/// An opacity that holds the read alone opens none: the engine has the read
+/// take the opacity on. Whether one that holds more does is for what its
+/// pictures draw to say, and is taken for granted.
+@internal
+PassAround? passAround(Layer layer) {
+  var held = layer;
+  for (var above = layer.parent; above != null; above = above.parent) {
+    final draws = layerDraws(above);
+    if (!draws.opensPass) continue;
+    if (!draws.fades || !_holdsAlone(above, held)) {
+      return (layer: above, faded: !identical(held, layer));
+    }
+    held = above;
+  }
+  return null;
+}
+
+// Whether [held] is all that [above] holds and draws.
+bool _holdsAlone(ContainerLayer above, Layer held) {
+  for (var on = held; on != above; on = on.parent!) {
+    for (var at = on.parent!.firstChild; at != null; at = at.nextSibling) {
+      if (!identical(at, on) && _draws(at)) return false;
+    }
+  }
+  return true;
+}
+
+bool _draws(Layer layer) {
+  if (layer is! ContainerLayer) return !(_isPassCorner[layer] ?? false);
+  if (layerDraws(layer).readsBackdrop) return true;
+  for (var at = layer.firstChild; at != null; at = at.nextSibling) {
+    if (_draws(at)) return true;
+  }
+  return false;
+}
+
+/// Whether a layer above [layer] draws what it holds in a pass of its own, in
+/// which nothing of the frame lies under [layer].
+@internal
+bool drawnInPass(Layer layer) {
+  for (var above = layer.parent; above != null; above = above.parent) {
+    if (layerDraws(above).opensPass) return true;
+  }
+  return false;
+}
+
 /// Where on the screen, in logical pixels, the pass begins that a backdrop
-/// read of [layer] runs in: at the corner of the screen, or of the pass the
-/// nearest layer above that draws its children in one opens.
+/// read of [layer] runs in ([passAround]): at the corner of the screen, or of
+/// the pass a layer above opens.
 ///
 /// An image filter above may have the engine begin its pass earlier, by as
 /// much as it spreads what it filters: glass that reads the backdrop in one
 /// draws up to that far off.
 @internal
-Offset passOriginAround(Layer layer, double devicePixelRatio) {
-  for (var above = layer.parent; above != null; above = above.parent) {
-    if (layerDraws(above).opensPass) {
-      return passOriginIn(above, devicePixelRatio);
-    }
-  }
-  return Offset.zero;
-}
+Offset passOriginAround(Layer layer, double devicePixelRatio) =>
+    switch (passAround(layer)) {
+      (layer: final pass, faded: _) => passOriginIn(pass, devicePixelRatio),
+      null => Offset.zero,
+    };
 
 /// A pixel that shows nothing, which a backdrop read adds to the pass it runs
-/// in ([passCornerAround]), and where in the reading layer's coordinates.
+/// in ([passCornerIn]), and where in the reading layer's coordinates.
 @internal
 typedef PassCorner = ({Offset at, ui.Picture picture});
 
-/// The pixel a backdrop read of [layer] adds to the pass it runs in, or null
-/// where that is the screen's own.
+/// The pixel a backdrop read of [layer] adds to the pass [around] it, or null
+/// where it adds none.
 ///
 /// The engine begins a pass at what is drawn in it: a read whose filter counts
 /// from there ([passOriginAround]) puts the pixel at its corner. A read that
 /// does not, without [countsFromPass], needs one only where the engine might
 /// leave the pass out ([drawPassCorner]), and puts it at its own corner, where
 /// the pass grows by nothing.
+///
+/// A read faded into its pass adds none: beside the pixel it would no longer be
+/// all that the opacity holds, and the opacity would open a pass that starts
+/// empty. The pass is given the pixel itself (`PassCornerPin`).
 @internal
-PassCorner? passCornerAround(
+PassCorner? passCornerIn(
+  PassAround around,
   ContainerLayer layer,
   double devicePixelRatio, {
-  bool countsFromPass = true,
+  required bool countsFromPass,
 }) {
-  for (var above = layer.parent; above != null; above = above.parent) {
-    final draws = layerDraws(above);
-    if (!draws.opensPass) continue;
-    if (!countsFromPass && !draws.savesClip) return null;
-    final toLayer = invertPlane(layerToScreenNow(layer, devicePixelRatio));
-    if (toLayer == null) return null;
-    final corner = passOriginIn(
-      countsFromPass ? above : layer,
-      devicePixelRatio,
-    );
-    return (
-      at: MatrixUtils.transformPoint(toLayer, corner),
-      picture: draws.savesClip ? _keptPassCorner : _passCorner,
-    );
-  }
-  return null;
+  final (layer: pass, :faded) = around;
+  if (faded) return null;
+  final savesClip = layerDraws(pass).savesClip;
+  if (!countsFromPass && !savesClip) return null;
+  final toLayer = invertPlane(layerToScreenNow(layer, devicePixelRatio));
+  if (toLayer == null) return null;
+  final corner = passOriginIn(countsFromPass ? pass : layer, devicePixelRatio);
+  return (
+    at: MatrixUtils.transformPoint(toLayer, corner),
+    picture: savesClip ? _keptPassCorner : _passCorner,
+  );
 }
 
 final ui.Picture _passCorner = _drawPixel(Offset.zero, times: 1);
@@ -152,7 +204,9 @@ final ui.Picture _keptPassCorner = _drawPixel(Offset.zero, times: 2);
 /// nothing is alone in it. The read then ran in the pass around, which was not
 /// made to be read: the page around the clip was lost, and glass in it was
 /// drawn as far off as the clip lay from the corner of the screen. In such a
-/// pass the pixel is drawn twice, over itself.
+/// pass the pixel is drawn twice, over itself. In the pass of an opacity it is
+/// not: what the engine leaves out there reads the page, and in a pass forced
+/// open nothing.
 @internal
 ui.Picture drawPassCorner(ContainerLayer pass, Offset corner) =>
     _drawPixel(corner, times: layerDraws(pass).savesClip ? 2 : 1);
@@ -167,6 +221,19 @@ ui.Picture _drawPixel(Offset at, {required int times}) {
   }
   return recorder.endRecording();
 }
+
+/// The layer that has [pass] begin at [corner] ([drawPassCorner]), for the pass
+/// itself to hold: a read beside it is still all that the layers around the
+/// read draw ([passAround]).
+@internal
+PictureLayer passCornerLayer(ContainerLayer pass, Offset corner) {
+  final layer = PictureLayer(corner & const Size.square(1))
+    ..picture = drawPassCorner(pass, corner);
+  _isPassCorner[layer] = true;
+  return layer;
+}
+
+final _isPassCorner = Expando<bool>('the layers of a pass corner');
 
 /// Where on the screen, in logical pixels, the pass begins that [pass] draws
 /// its children in: Impeller bounds it by the screen and the clips around it,

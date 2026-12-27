@@ -25,8 +25,9 @@ export 'package:apple_liquid_glass/motion/widgets.dart' show WheelScrollPhysics;
 /// the distance) from the release's speed. Past the first and the last
 /// page the content follows the finger on UIKit's rubber band (slope 0.55
 /// over a page) and springs back on the same spring ([PagingPhysics]).
-/// A step of a mouse wheel turns to the next page, and more of them while it
-/// turns add nothing ([WheelScrollPhysics]).
+/// A step of a mouse wheel turns to the next page. Steps close after each
+/// other, as two fingers on a trackpad make on the web, turn as many as they
+/// cover, at least one ([WheelScrollPhysics]).
 /// Give the page view `pageSnapping: false`, which leaves the choice of the
 /// page to these physics; with Flutter's snapping on, the page still
 /// settles on UIKit's spring but turns at any speed. A page turned from
@@ -116,10 +117,10 @@ class const GlassPageScrollPhysics({super.parent})
           1;
       target = stopFor(
         position,
-        nearest:
+        nearest: (offset) =>
             position.minScrollExtent +
             _paging.targetOffset(
-              offset: position.pixels - position.minScrollExtent,
+              offset: offset - position.minScrollExtent,
               pageExtent: page,
               velocity: velocity,
               pageCount: count,

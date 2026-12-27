@@ -27,7 +27,8 @@ export 'package:apple_liquid_glass/src/foundation/platform_silent.dart'
 /// One choice per app: a Flutter app is one view controller, and UIKit asks
 /// it which it prefers.
 enum GlassBarColumnBehavior() {
-  /// The system decides; on the Duo the column shows.
+  /// The system decides; on the Duo the column shows, and the bars and tabs of
+  /// this package stand in it.
   automatic,
 
   /// No column: the status bar goes back to the top, and the safe area with

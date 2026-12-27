@@ -46,10 +46,7 @@ void main() {
     );
     expect(
       filter.effect,
-      const LiquidGlassFilterEffect.image(
-        ColorFilter.matrix(_matrix),
-        reach: 0,
-      ),
+      const LiquidGlassFilterEffect.colorMatrix(_matrix),
     );
     expect(find.byType(BackdropFilter), findsNothing);
   });
