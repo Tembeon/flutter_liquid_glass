@@ -138,7 +138,7 @@ const _walked = {
   'bars and their menus': [1000021, 1000044],
   'a form in a sheet': [1000002],
   'a form in a resized window': [1000057],
-  'zooms out of zooms': [1000043],
+  'zooms out of zooms': [1000043, 5000008],
   'tabs with a player': [1000027],
   'tabs in a resized window': [1000000, 1000040],
   'a list put in order by hand': [1000001],
