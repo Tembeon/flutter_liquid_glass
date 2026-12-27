@@ -1,7 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
-names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+names: MotionFadeHost, MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -152,7 +152,8 @@ Widget _shoppingBag() => MotionReaction.keyframes(
 ```
 
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
-  `RotateSymbolEffect`, on any widget, not only an icon.
+  `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
+  `PulseSymbolEffect`, are for a [`MotionSymbol`](motion/text-and-symbols).
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
@@ -445,6 +446,12 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
 
+A render object that fades a child with an opacity layer of its own says so by `MotionFadeHost`:
+`MotionFadeHost.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where.
+What grew out of a source in that child then goes back into it as faint as the child is. The library's
+own transitions and pages answer it, and Flutter's `Opacity`, `FadeTransition` and their slivers are
+known without it.
+
 ## Reference
 
 ### MotionPosed
@@ -462,7 +469,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 ### MotionReaction
 
 - `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+- `effect`: `DiscreteSymbolEffect`. The ready movement played; null in a `MotionReaction.keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
@@ -505,6 +512,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `blur`: `double`. The blur sigma, in logical pixels.
 - `isIdentity`: `bool`. Whether this pose changes nothing.
 
+- MotionFadeHost: A render object that draws a child fainter than the child is with an opacity layer of its own.
 - MotionHitPolicy: Where content that moves takes touches while it moves.
 - MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.

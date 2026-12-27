@@ -98,7 +98,7 @@ final class const GlassMagnifierDetails({
 /// See also:
 ///
 ///  * [GlassMagnifierDetails], what it hands the renderer.
-///  * [FlatMagnifier], the flat renderer's.
+///  * [FlatGlassMagnifier], the flat renderer's.
 ///  * [RawMagnifier], Flutter's magnifier, which draws no glass.
 class const GlassMagnifier({
   /// The frames of the body.
@@ -149,7 +149,7 @@ class const GlassMagnifier({
 ///
 ///  * [GlassMagnifier], which asks the renderer above.
 ///  * [GlassMagnifierDetails], what it draws.
-class const FlatMagnifier({
+class const FlatGlassMagnifier({
   /// What to magnify.
   required final GlassMagnifierDetails details,
   super.key,

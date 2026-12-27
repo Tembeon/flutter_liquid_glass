@@ -51,6 +51,25 @@ enum MotionSemanticsPolicy() {
   everyFrame,
 }
 
+/// A render object that draws a child fainter than the child is with an opacity
+/// layer of its own.
+///
+/// Whatever stands in the child shows as much less, as it does in an `Opacity`:
+/// a presentation that goes back into a `MotionSource` there goes with it
+/// (`SourceGeometry.opacity`).
+///
+/// See also:
+///
+///  * [RenderObject.applyPaintTransform], which answers where the child is
+///    drawn as this answers how much of it is.
+abstract interface class const MotionFadeHost() {
+  /// Creates a host.
+  this;
+
+  /// The opacity [child] is drawn at now.
+  double fadeOf(RenderObject child);
+}
+
 /// A box that draws its child where a motion puts it: moved, clipped, faded
 /// and blurred on one [MotionTransitionLayer] while it is a repaint
 /// boundary, hit as its [hitPolicy] says and read as its [semanticsPolicy]
@@ -60,7 +79,7 @@ enum MotionSemanticsPolicy() {
 /// and whether its child is gone, and calls [drawnChanged] when any of it
 /// changes.
 @internal
-mixin RenderMotionDrawnMixin on RenderProxyBox {
+mixin RenderMotionDrawnMixin on RenderProxyBox implements MotionFadeHost {
   /// The size of the last layout, zero before the first: what [drawnTransform]
   /// is worked out from. What is in the box may ask where it stands while it
   /// lays out alone, as a text field does, when Flutter keeps [size] from it.
@@ -202,6 +221,9 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     );
     return layer;
   }
+
+  @override
+  double fadeOf(RenderObject child) => drawnOpacity;
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
@@ -397,6 +419,58 @@ class MotionTransitionLayer() extends OffsetLayer {
 
   bool get _inScene => engineLayer != null;
 
+  bool _leadsOutside = true;
+
+  Map<LeaderLayer, _CutLink> _cut = const {};
+
+  @override
+  void updateSubtreeNeedsAddToScene() {
+    // A part that painted again, as a field whose caret blinks, leads by its
+    // own link again.
+    if (!_leadsOutside || _cut.isNotEmpty) _cutLinks();
+    super.updateSubtreeNeedsAddToScene();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    _cut.forEach(_mend);
+    _cut = const {};
+  }
+
+  void _cutLinks() {
+    final leaders = <LeaderLayer>[];
+    final followed = <LayerLink>{};
+    void collect(ContainerLayer parent) {
+      for (var at = parent.firstChild; at != null; at = at.nextSibling) {
+        if (at is LeaderLayer) leaders.add(at);
+        if (at is FollowerLayer) followed.add(at.link);
+        if (at is ContainerLayer) collect(at);
+      }
+    }
+
+    if (!_leadsOutside) collect(this);
+    final before = Map.of(_cut);
+    _cut = {};
+    for (final leader in leaders) {
+      final held = before[leader];
+      final own = held != null && identical(leader.link, held.none)
+          ? held.own
+          : leader.link;
+      if (followed.contains(own)) continue;
+      before.remove(leader);
+      leader.link = (_cut[leader] = (
+        own: own,
+        none: held?.none ?? LayerLink(),
+      )).none;
+    }
+    before.forEach(_mend);
+  }
+
+  static void _mend(LeaderLayer leader, _CutLink cut) {
+    if (identical(leader.link, cut.none)) leader.link = cut.own;
+  }
+
   @override
   void addToScene(ui.SceneBuilder builder) {
     // A transparent subtree shows nothing, as RenderOpacity paints nothing
@@ -531,6 +605,22 @@ class MotionTransitionLayer() extends OffsetLayer {
     super.dispose();
   }
 }
+
+/// What a drag tells the layer of the pictures it carries.
+@internal
+extension MotionTransitionLayerInternal on MotionTransitionLayer {
+  /// Whether a [FollowerLayer] elsewhere in the scene may follow a
+  /// [LeaderLayer] in here; one that does not finds no leader for as long, as
+  /// though it had left the scene. What follows inside of here is not asked.
+  ///
+  /// A follower has to come after its leader. A drag that carries a text field
+  /// over the app takes it above the handles of its selection.
+  set leadsOutside(bool value) => _leadsOutside = value;
+}
+
+/// The link a [LeaderLayer] led by, and the one it has in its place, which
+/// nothing follows.
+typedef _CutLink = ({LayerLink own, LayerLink none});
 
 int _alphaOf(double opacity) => ui.Color.getAlphaFromOpacity(opacity);
 

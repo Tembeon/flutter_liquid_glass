@@ -33,9 +33,6 @@ Widget _scene({required List<Rect> glass, required bool shadows}) =>
               color: _gray,
               child: RawGlassLayer(
                 settings: const GlassOptics.ios27Regular(),
-                // Over a solid color the glass is painted without a backdrop
-                // filter, so flutter_tester draws every render in this
-                // process, not only the first.
                 backdrop: const LiquidGlassBackdrop.solid(_gray),
                 child: Stack(
                   children: [

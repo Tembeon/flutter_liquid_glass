@@ -205,9 +205,8 @@ same thing.
 - **A tint in a frame is a plain color.** Resolve a dynamic one with `GlassDynamicColor.resolve`
   first. The `tint` of a `Glass` resolves by itself.
 
-`GlassSurface.written` takes any `ValueListenable` of frames. It is for an owner that knows the frame
-only after layout, as a bar knows its capsules once its items are placed. If a motion value can tell
-you, use `live`.
+`frame` takes any `ValueListenable`. One you write yourself is for a frame that is known only after layout,
+as a bar knows its capsules once its items are placed. If a motion value can tell you, take the selection.
 
 ## Draw along with it
 

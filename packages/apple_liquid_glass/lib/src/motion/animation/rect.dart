@@ -351,14 +351,19 @@ final class MotionRect(
 extension MotionRectCourse on MotionRect {
   /// Goes from [t] on with [edge] of [other], as an item beside it that heads
   /// for [to] as [other] heads for its target: a [MotionRect] that rests, whose
-  /// size stays as it is.
+  /// size stays as it is. With a [share] it has that part of the way to go.
   void goAlong(
     double t,
     MotionRect other, {
     required Rect to,
     required Alignment edge,
+    double share = 1,
   }) {
-    _center.goAlong(other._center, by: (other.target.center, to.center));
+    _center.goAlong(
+      other._center,
+      by: (other.target.center, to.center),
+      share: share,
+    );
     // The edge of one that changes its size is on a way of its own.
     final grown = Offset(
       edge.x * (other._width.valueAt(t) - other._width.target) / 2,
@@ -369,8 +374,8 @@ extension MotionRectCourse on MotionRect {
     if (!_center.isOnCurves && (grown != Offset.zero || growing != .zero)) {
       _center.setPresentation(
         t,
-        _center.valueAt(t) + grown,
-        velocity: _center.velocityAt(t) + growing,
+        _center.valueAt(t) + grown * share,
+        velocity: _center.velocityAt(t) + growing * share,
       );
     }
     _heard();

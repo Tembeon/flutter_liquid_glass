@@ -1298,51 +1298,61 @@ void main() {
         ],
       ),
     ]) {
-      for (final animated in [true, false]) {
-        testWidgets('$what${animated ? ', animated' : ''}', (tester) async {
-          final scroll = ScrollController();
-          addTearDown(scroll.dispose);
-          final host = GlobalKey<_EndedState>();
-          await tester.pumpWidget(
-            _Ended(
-              key: host,
-              controller: scroll,
-              physics: const ClampingScrollPhysics(),
-              count: 60,
-            ),
-          );
-          scroll.jumpTo(205);
-          await tester.pump();
-          final list = host.currentState!;
-          double top(int id) =>
-              tester.getTopLeft(find.byKey(ValueKey<Object>(id))).dy;
-          expect(top(11), 15);
-          final next = change(list.ids);
-          animated
-              ? withSpring(_spring, () => list.change(next))
-              : list.change(next);
-          for (var i = 0; i < 60; i++) {
-            await tester.pump(frame);
-            for (var id = 10; id < 16; id++) {
-              expect(
-                top(id),
-                moreOrLessEquals(20.0 * id - 205, epsilon: 0.01),
-                reason: 'row $id, frame $i',
-              );
+      for (final (animated, cache) in [
+        (true, 250.0),
+        (false, 250.0),
+        (true, 80.0),
+        (false, 80.0),
+      ]) {
+        testWidgets(
+          '$what${animated ? ', animated' : ''}, laid out $cache past '
+          'the view',
+          (tester) async {
+            final scroll = ScrollController();
+            addTearDown(scroll.dispose);
+            final host = GlobalKey<_EndedState>();
+            await tester.pumpWidget(
+              _Ended(
+                key: host,
+                controller: scroll,
+                physics: const ClampingScrollPhysics(),
+                count: 60,
+                cache: cache,
+              ),
+            );
+            scroll.jumpTo(205);
+            await tester.pump();
+            final list = host.currentState!;
+            double top(int id) =>
+                tester.getTopLeft(find.byKey(ValueKey<Object>(id))).dy;
+            expect(top(11), 15);
+            final next = change(list.ids);
+            animated
+                ? withSpring(_spring, () => list.change(next))
+                : list.change(next);
+            for (var i = 0; i < 60; i++) {
+              await tester.pump(frame);
+              for (var id = 10; id < 16; id++) {
+                expect(
+                  top(id),
+                  moreOrLessEquals(20.0 * id - 205, epsilon: 0.01),
+                  reason: 'row $id, frame $i',
+                );
+              }
             }
-          }
-          expect(tester.binding.hasScheduledFrame, isFalse);
-          // The way back leads to the first row, with nothing between.
-          for (var i = 0; i < 400 && scroll.offset > 0; i++) {
-            scroll.jumpTo(math.max(0, scroll.offset - 13));
+            expect(tester.binding.hasScheduledFrame, isFalse);
+            // The way back leads to the first row, with nothing between.
+            for (var i = 0; i < 400 && scroll.offset > 0; i++) {
+              scroll.jumpTo(math.max(0, scroll.offset - 13));
+              await tester.pump(frame);
+            }
             await tester.pump(frame);
-          }
-          await tester.pump(frame);
-          expect(scroll.offset, 0);
-          for (var i = 0; i < 5; i++) {
-            expect(top(next[i]), moreOrLessEquals(20.0 * i, epsilon: 0.01));
-          }
-        });
+            expect(scroll.offset, 0);
+            for (var i = 0; i < 5; i++) {
+              expect(top(next[i]), moreOrLessEquals(20.0 * i, epsilon: 0.01));
+            }
+          },
+        );
       }
     }
 
@@ -1414,33 +1424,38 @@ void main() {
             205,
           ),
         ]) {
-      testWidgets('the rest of it, as $what', (tester) async {
-        final scroll = ScrollController();
-        addTearDown(scroll.dispose);
-        final host = GlobalKey<_EndedState>();
-        await tester.pumpWidget(
-          _Ended(
-            key: host,
-            controller: scroll,
-            physics: const ClampingScrollPhysics(),
-            count: 60,
-          ),
-        );
-        scroll.jumpTo(205);
-        await tester.pump();
-        final list = host.currentState!;
-        withSpring(_spring, () => list.change(change(list.ids)));
-        await untilRest(tester);
-        expect(scroll.offset, offset);
-        expect({
-          for (final id in rows.keys)
-            id: tester
-                .getTopLeft(
-                  find.byKey(ValueKey<Object>(id), skipOffstage: false),
-                )
-                .dy,
-        }, rows);
-      });
+      for (final cache in [250.0, 80.0]) {
+        testWidgets('the rest of it, as $what, laid out $cache past the view', (
+          tester,
+        ) async {
+          final scroll = ScrollController();
+          addTearDown(scroll.dispose);
+          final host = GlobalKey<_EndedState>();
+          await tester.pumpWidget(
+            _Ended(
+              key: host,
+              controller: scroll,
+              physics: const ClampingScrollPhysics(),
+              count: 60,
+              cache: cache,
+            ),
+          );
+          scroll.jumpTo(205);
+          await tester.pump();
+          final list = host.currentState!;
+          withSpring(_spring, () => list.change(change(list.ids)));
+          await untilRest(tester);
+          expect(scroll.offset, offset);
+          expect({
+            for (final id in rows.keys)
+              id: tester
+                  .getTopLeft(
+                    find.byKey(ValueKey<Object>(id), skipOffstage: false),
+                  )
+                  .dy,
+          }, rows);
+        });
+      }
     }
 
     testWidgets('rows leave and grow in a list that has gone by whole', (
@@ -1766,6 +1781,9 @@ class const _Ended({
   final double Function(int id)? heightOf,
   final LayoutMotion? motion,
   final Widget? filling,
+
+  /// How far past the view its rows are laid out.
+  final double cache = 250,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -1794,6 +1812,7 @@ class _EndedState() extends State<_Ended> {
         child: CustomScrollView(
           controller: widget.controller,
           physics: widget.physics,
+          scrollCacheExtent: ScrollCacheExtent.pixels(widget.cache),
           slivers: [
             if (widget.header > 0)
               SliverToBoxAdapter(

@@ -550,6 +550,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   void _click(PointerDownInput press) {
     if (!mounted || !_enabled || _isOpen || _roomLeft) return;
     if (widget.accessoryBuilder == null) _clicked = press.position;
+    _pageGoes = null;
     _prepare(at: press.time);
     _clicked = null;
     _finger = press.globalPosition;
@@ -752,6 +753,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         (_motion?.isPresented ?? false)) {
       return;
     }
+    _pageGoes = _portal.watchPage();
     _held = pointer;
     _finger = global;
     _liftsFrom = null;
@@ -774,7 +776,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     if (motion == null) return _home;
     return Rect.lerp(
       _home,
-      _previewRect,
+      _previewRect.shift(motion.previewCarry),
       motion.progress,
     )!.shift(motion.previewPull);
   }
@@ -805,10 +807,14 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         child: ExcludeFocus(
           child: MotionVisibility(
             visible: _previewStays,
-            child: ExcludeSemantics(
-              child: builder == null
-                  ? _liftedChild(layer.frames)
-                  : _builtPreview(layer.frames, builder),
+            child: menuDriven(
+              layer.frames,
+              (motion) => Opacity(opacity: motion.previewOpacity),
+              child: ExcludeSemantics(
+                child: builder == null
+                    ? _liftedChild(layer.frames)
+                    : _builtPreview(layer.frames, builder),
+              ),
             ),
           ),
         ),
@@ -823,7 +829,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   _AccessoryPlace get _accessoryPlace => _AccessoryPlace(
     preview: _previewNow(),
-    room: _room,
+    room: _room.shift(_motion?.previewCarry ?? Offset.zero),
     toward: switch (widget.accessoryAlignment) {
       GlassMenuAccessoryAlignment.start => _said.rtl ? 1 : -1,
       GlassMenuAccessoryAlignment.center => 0,
@@ -839,7 +845,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     (motion) {
       final place = _accessoryPlace;
       final shown = motion.progress;
-      final scale = motion.traits.reduceMotion
+      final scale = motion.traits.reduceMotion || motion.fadesInPlace
           ? 1.0
           : math.max<double>(0, ui.lerpDouble(_accessoryFrom, 1, shown)!);
       return CustomSingleChildLayout(
