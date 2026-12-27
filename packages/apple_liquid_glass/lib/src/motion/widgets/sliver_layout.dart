@@ -1463,11 +1463,16 @@ class _RenderSliverHost(
       return _heldAt(row, start);
     }
     final isBare = shown.isEmpty;
-    if (isBare && after == null) {
-      // The view has not come here just now, far past the rows laid out.
-      final wasHere =
-          _ended || state._laid.keys.any((id) => _wasAt(id)!.$2 > scroll);
-      return before == null || !wasHere ? null : _heldAt(before.$1, before.$2);
+    if (isBare) {
+      // The view has not come here just now, far from the rows laid out.
+      final laid = state._laid.keys.map((id) => _wasAt(id)!);
+      if (!laid.any((was) => was.$2 > scroll) ||
+          !laid.any((was) => was.$1 < end)) {
+        return null;
+      }
+      if (after == null) {
+        return before == null ? null : _heldAt(before.$1, before.$2);
+      }
     }
     if (isBare) shown.add(after!);
     shown.sort((a, b) => a.$2.compareTo(b.$2));
