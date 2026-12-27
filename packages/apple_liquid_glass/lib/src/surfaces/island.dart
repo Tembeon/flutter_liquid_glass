@@ -3591,6 +3591,11 @@ class _GlassContainerState()
     _admit(island);
     if (_yielded) return;
     _frame.gone.remove(island._identity);
+    // Its leave was over, and another in the owner's child held on to it.
+    if (island._participant.away) {
+      island._stepIn();
+      return;
+    }
     // Its union's body may have gone while the island was still leaving.
     if (island._union case final union?) {
       _unite(island, union);
@@ -5430,13 +5435,16 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   VoidCallback? _releaseLeave;
 
-  // The island's own leave is over: its presence owner may let it go.
+  // The island's own leave is over: nothing of it shows, so its identity has no
+  // place to go on from, and its presence owner may let it go.
   void _endLeave() {
+    _participant.away = true;
     _releaseLeave?.call();
     _releaseLeave = null;
   }
 
-  // Its container took its slot again: the island comes in as a new one.
+  // The island comes in as a new one: its container took its slot again, or its
+  // presence owner took it back after its leave was over.
   void _stepIn() {
     _motion.comeBack(
       _clock.now,
