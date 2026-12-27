@@ -204,6 +204,12 @@ Windows and Linux, with fake glass on the web.
   the header leaves room for a row by itself.
 - `MenuMotion.releaseBeforeOpen` is `releaseEarlyTouch`: it takes the release of a
   touch from before the opening whenever it comes. `dart fix` renames it.
+- `GlassMenuIconVisibility` is gone: a `GlassMenuItem` shows the `icon` it is
+  given, so leave out the one you hid. A small cell without one shows its title,
+  and a medium cell centers it.
+- `GlassMenuElementSize.automatic` was `large` by another name: write `large`.
+- `GlassMenuSelection` has the type of its values, which its `onChanged` is
+  called with: write `GlassMenuSelection<SortOrder>(...)`.
 - `SheetMotion.topRadius` is the radius of a sheet's top corners, in place of
   `topRadiusFor`, which had to be told iOS's own: a base you gave it is the
   motion's `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a

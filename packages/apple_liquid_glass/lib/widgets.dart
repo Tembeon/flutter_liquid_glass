@@ -395,7 +395,6 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuDivider,
         GlassMenuElementSize,
         GlassMenuEntry,
-        GlassMenuIconVisibility,
         GlassMenuItem,
         GlassMenuItemState,
         GlassMenuOrder,
