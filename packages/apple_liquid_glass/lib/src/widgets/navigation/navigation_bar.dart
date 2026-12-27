@@ -784,16 +784,17 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     if (_risen) _rise();
   }
 
-  // Reads whether the bar has its large title, and how high its area is.
+  // Reads whether the bar has its large title, and how high its area is, which
+  // is none beside the window's column.
   void _sizeLarge() {
+    final before = _sized ? (_large, _largeHeight) : null;
+    _large = widget._hasLarge(context);
     _largeHeight = widget._largeIn(context);
-    final large = widget._hasLarge(context);
-    final had = _sized ? _large : large;
     _sized = true;
-    _large = large;
-    if (had == large) return;
+    if (before == null || before == (_large, _largeHeight)) return;
     // In the frame that takes the large title or gives it, as a widget does and
-    // a phone that turns: else the bar drew none, or both, for a frame.
+    // a phone that turns or folds: else the bar drew none, or both, for a
+    // frame.
     _bar.target.runInResolve(() {
       if (!mounted) return;
       _laidOut = false;
@@ -817,6 +818,17 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
     _rowRise.value = -math.max(travel * f, away);
     _pageLift?.value = math.min(-travel * f, lift);
+  }
+
+  // The search a build gives the page, which [_rise] reads: an active one that
+  // goes to its other place tells nothing by itself.
+  void _placeSearch(Widget? field, RowSearchPlace? rowSearch) {
+    final moved =
+        rowSearch != _rowSearch || (field == null) != (_field == null);
+    _field = field;
+    _rowSearch = rowSearch;
+    if (rowSearch == null) _rowSearching = false;
+    if (moved) _rise();
   }
 
   void _turnRowSearch(bool active) => setState(() => _rowSearching = active);
@@ -1122,7 +1134,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   );
 
   Widget _build(BuildContext context) {
-    final field = _field = widget._fieldOf(context);
+    final field = widget._fieldOf(context);
     final size = BarRoom.navigationSizeOf(context);
     final look = GlassTheme.resolveStyle(
       context,
@@ -1160,12 +1172,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
             !(hasPageBelow && GlassSearchSupplement.holdsNavigatorOf(context))
         ? GlassSearchSupplement.maybeOf(context)
         : null;
-    final rowSearch = _rowSearch = searched?.field == null
+    final rowSearch = searched?.field == null
         ? null
         : GlassEnvironment.of(context).isRegularWidth
         ? RowSearchPlace.trailing
         : RowSearchPlace.filling;
-    if (rowSearch == null) _rowSearching = false;
+    _placeSearch(field, rowSearch);
     assert(
       ![...widget.leading, ...widget.trailing].any(
         (entry) => entry is GlassBarSearchItem,

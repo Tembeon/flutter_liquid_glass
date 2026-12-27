@@ -302,6 +302,37 @@ void main() {
     }
   });
 
+  testWidgets('a search field that comes to a scrolled page folds in place of '
+      'the row, and gives it back as it goes', (tester) async {
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget page({required bool searched}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        largeTitle: const Text('Page'),
+        searchField: searched ? GlassSearchField(controller: search) : null,
+      ),
+      child: ListView(
+        controller: scroll,
+        children: const [SizedBox(height: 2000)],
+      ),
+    );
+    await _pump(tester, duoCover, page(searched: false));
+    double title() => tester.getTopLeft(find.text('Page')).dy;
+    final rest = title();
+    scroll.jumpTo(30);
+    await tester.pump();
+    expect(title(), rest - 30);
+    for (final searched in [true, false]) {
+      await tester.pumpWidget(duoApp(page(searched: searched), duoCover));
+      for (final frame in ['first', 'settled']) {
+        expect(title(), searched ? rest : rest - 30, reason: '$frame frame');
+        await tester.settleMotion();
+      }
+    }
+  });
+
   testWidgets('a button in the column takes its touches, and its menu grows '
       'out of its group', (tester) async {
     final heard = <String>[];
@@ -426,6 +457,53 @@ void main() {
     await tester.pumpWidget(duoApp(page, classic));
     expect(_at(tester, 'back'), const Offset(44, 48));
     expect(_at(tester, 'add'), const Offset(262 - 24, 48));
+  });
+
+  testWidgets('a page that comes to have no column shows its large title '
+      'alone from the first frame on', (tester) async {
+    double titleShown() {
+      final look = tester.widget<MotionTransition>(
+        find
+            .ancestor(
+              of: find.text('Page'),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is MotionTransition && widget.pose != null,
+              ),
+            )
+            .first,
+      );
+      return look.pose!.value.opacity;
+    }
+
+    final page = _page(
+      largeTitle: const Text('Large'),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: const [SizedBox(height: 2000)],
+      ),
+    );
+    for (final pose in [duoInner, duoCover]) {
+      await _pump(tester, pose, page);
+      final classic = (
+        window: pose == duoInner
+            ? GlassTestWindows.duoInnerClassic
+            : GlassTestWindows.duoCoverClassic,
+        column: const GlassBarColumn(
+          side: GlassBarColumnSide.right,
+          reservedWidth: 0,
+        ),
+        left: 0.0,
+        tops: const <double>[],
+      );
+      classic.window.apply(tester);
+      await tester.pumpWidget(duoApp(page, classic));
+      final large = tester.getTopLeft(find.text('Large'));
+      expect(titleShown(), 0);
+      await tester.settleMotion();
+      expect(titleShown(), 0);
+      expect(tester.getTopLeft(find.text('Large')), large);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }
 

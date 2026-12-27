@@ -363,16 +363,20 @@ void main() {
     await show(duoInner);
     expect(_glassOf(tester, _field), const Rect.fromLTWH(527, 24, 280, 48));
     expect(_shownOf(tester, _titleText), 1);
+    expect(tester.getRect(find.byKey(_body)).top, 0);
     await tester.settleMotion();
     expect(_glassOf(tester, _field), const Rect.fromLTWH(527, 24, 280, 48));
+    expect(tester.getRect(find.byKey(_body)).top, 0);
     expect(_focused(tester), isTrue);
     expect(controller.text, 'bird');
 
     await show(duoCover);
     expect(_glassOf(tester, _field), const Rect.fromLTWH(20, 24, 307, 44));
     expect(_shownOf(tester, _titleText), 0);
+    expect(tester.getRect(find.byKey(_body)).top, -4);
     await tester.settleMotion();
     expect(_glassOf(tester, _field), const Rect.fromLTWH(20, 24, 307, 44));
+    expect(tester.getRect(find.byKey(_body)).top, -4);
     expect(_focused(tester), isTrue);
   });
 
