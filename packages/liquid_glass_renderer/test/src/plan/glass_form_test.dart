@@ -222,29 +222,111 @@ void main() {
       expect(form.dirty.length, 2);
     });
 
-    test('a fade that starts or ends logs from its own place', () {
-      final fade = OpacityLayer(alpha: 200);
-      final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
-      final recorder = ui.PictureRecorder();
-      Canvas(recorder).drawPaint(Paint());
-      picture.picture = recorder.endRecording();
-      fade.append(picture);
-      final root = ContainerLayer()..append(fade);
-      final form = GlassForm()
-        ..lower(root, _dpr, _screen)
-        ..lower(root, _dpr, _screen);
-      final drawn = _leaves(form)[picture]!.order;
+    group('a layer that begins or ends to draw in a pass of its own logs from '
+        'its own place:', () {
+      setUp(
+        () => LiquidGlassUnderlay.registerLayer<_Faded>(
+          (layer) => LiquidGlassUnderlayEffects(
+            transform: Matrix4.identity(),
+            alpha: layer.alpha,
+          ),
+        ),
+      );
+      tearDown(LiquidGlassUnderlay.unregisterLayer<_Faded>);
+
       const rect = Rect.fromLTWH(0, 0, 10, 10);
-      bool fadeAt(int alpha) {
-        fade.alpha = alpha;
-        form.lower(root, _dpr, _screen);
-        return form.dirty.meets(drawn, rect);
+      const none = ColorFilter.mode(Color(0x00FF0000), BlendMode.srcATop);
+      const some = ColorFilter.mode(Color(0x40FF0000), BlendMode.srcATop);
+      const more = ColorFilter.mode(Color(0x80FF0000), BlendMode.srcATop);
+      LiquidGlassMaskFade fade(double height) => LiquidGlassMaskFade(
+        shader: ui.Gradient.linear(Offset.zero, Offset(0, height), const [
+          Color(0xFF000000),
+          Color(0x00000000),
+        ]),
+        rect: Rect.fromLTWH(0, 0, 100, height),
+      );
+
+      void check<L extends ContainerLayer, V>(
+        String name,
+        L layer,
+        void Function(L layer, V value) set, {
+        required V without,
+        required V within,
+        required V other,
+      }) {
+        test(name, () {
+          final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
+          final recorder = ui.PictureRecorder();
+          Canvas(recorder).drawPaint(Paint());
+          picture.picture = recorder.endRecording();
+          set(layer, without);
+          layer.append(picture);
+          final root = ContainerLayer()..append(layer);
+          final form = GlassForm()
+            ..lower(root, _dpr, _screen)
+            ..lower(root, _dpr, _screen);
+          final drawn = _leaves(form)[picture]!.order;
+          bool logs(V value) {
+            set(layer, value);
+            form.lower(root, _dpr, _screen);
+            return form.dirty.meets(drawn, rect);
+          }
+
+          expect(logs(within), isTrue, reason: 'it began');
+          expect(logs(other), isFalse, reason: 'it drew in the same pass');
+          expect(logs(without), isTrue, reason: 'it ended');
+          expect(logs(without), isFalse);
+        });
       }
 
-      expect(fadeAt(100), isFalse, reason: 'a fade drawn in the same pass');
-      expect(fadeAt(255), isTrue, reason: 'the fade ended');
-      expect(fadeAt(255), isFalse);
-      expect(fadeAt(200), isTrue, reason: 'the fade started');
+      check(
+        'a fade',
+        OpacityLayer(),
+        (layer, alpha) => layer.alpha = alpha,
+        without: 255,
+        within: 200,
+        other: 100,
+      );
+      check(
+        'an image filter',
+        ImageFilterLayer(),
+        (layer, filter) => layer.imageFilter = filter,
+        without: none,
+        within: some,
+        other: more,
+      );
+      check(
+        'a color filter',
+        ColorFilterLayer(),
+        (layer, filter) => layer.colorFilter = filter,
+        without: none,
+        within: some,
+        other: more,
+      );
+      check(
+        'a seeded mask',
+        LiquidGlassSeededMaskLayer(),
+        (layer, fades) => layer.fades = fades,
+        without: const <LiquidGlassMaskFade>[],
+        within: [fade(100)],
+        other: [fade(50)],
+      );
+      check(
+        'a rounded clip',
+        ClipRRectLayer(clipRRect: RRect.fromRectXY(rect, 2, 2)),
+        (layer, behavior) => layer.clipBehavior = behavior,
+        without: Clip.antiAlias,
+        within: Clip.antiAliasWithSaveLayer,
+        other: Clip.antiAliasWithSaveLayer,
+      );
+      check(
+        "an app's layer",
+        _Faded(255),
+        (layer, alpha) => layer.alpha = alpha,
+        without: 255,
+        within: 200,
+        other: 100,
+      );
     });
 
     test('a layer a composited update changes shows up in the walk', () {
