@@ -24,7 +24,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['surfaces.dart']
-          class: 'FlatMagnifier'
+          class: 'FlatGlassMagnifier'
 
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
@@ -1124,7 +1124,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['raw.dart']
-          mixin: 'RawTooltipClaim'
+          mixin: 'RawGlassTooltipClaim'
 
   - title: "Import 'raw.dart'"
     date: 2026-12-24
@@ -1135,7 +1135,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['raw.dart']
-          class: 'RawTooltipScope'
+          class: 'RawGlassTooltipScope'
 
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
@@ -1223,7 +1223,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['raw.dart']
-          class: 'SwipeGroup'
+          class: 'RawGlassSwipeGroup'
 
   - title: "Import 'raw.dart'"
     date: 2026-12-24

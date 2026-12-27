@@ -191,11 +191,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
         // The same outline pixels, halved: `full` is one end of the blend.
         expect(halfError, lessThanOrEqualTo(3));
       },
-      skip:
-          (faded == _Faded.realGlass && skipProperGlassTests) ||
-          // flutter_tester mis-renders the glass fades; Metal and Vulkan
-          // render them continuously.
-          (faded.isGlass && binding.isFlutterTester),
+      skip: faded == _Faded.realGlass && skipProperGlassTests,
     );
   }
 }

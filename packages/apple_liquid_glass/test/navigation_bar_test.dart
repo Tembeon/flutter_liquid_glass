@@ -54,6 +54,11 @@ MotionPose _titleLook(WidgetTester tester) => tester
 
 double _titleOpacity(WidgetTester tester) => _titleLook(tester).opacity;
 
+bool _saysItPaints(RenderObject object) => switch (object.parent) {
+  final parent? => parent.paintsChild(object) && _saysItPaints(parent),
+  null => true,
+};
+
 void main() {
   testWidgets(
     'the search field of a page that was first read during a pull '
@@ -645,6 +650,7 @@ void main() {
       );
       final painted = paints..paragraph();
       expect(layout, read ? painted : isNot(painted));
+      expect(_saysItPaints(tester.renderObject(find.text(text))), read);
       return read;
     }
 

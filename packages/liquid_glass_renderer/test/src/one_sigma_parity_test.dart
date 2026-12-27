@@ -11,8 +11,6 @@ import 'shared.dart';
 void main() {
   setUp(() => debugLiquidGlassReadsCopies = true);
 
-  // flutter_tester draws only a process's first backdrop filter reliably,
-  // so this test comes first and draws one glass.
   testWidgets('one-sigma glass over its copy draws what reading the backdrop '
       'draws: a light control at slider 0 over strokes', (tester) async {
     addTearDown(tester.view.reset);

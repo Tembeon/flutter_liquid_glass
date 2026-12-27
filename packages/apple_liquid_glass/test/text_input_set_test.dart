@@ -50,8 +50,7 @@ const _textOnly = {
 };
 
 /// What one field's look names that the other's has no slot for: the text
-/// field's label, notes, side views and clear button mode, and the search
-/// field's clear label.
+/// field's label, notes, side views and clear button mode.
 const _lookOnly = {
   'labelText',
   'helperText',
@@ -59,7 +58,6 @@ const _lookOnly = {
   'prefix',
   'suffix',
   'clearButtonMode',
-  'clearSemanticLabel',
 };
 
 /// What only the text field takes to be a field of a `Form`, whose answers a
