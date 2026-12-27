@@ -197,6 +197,8 @@ final class _ScrollDrags(
     }
     if (_finger case final finger? when finger != latest.pointer) return;
     final scroll = _scrollOf(notification);
+    // NEAR: whether a wheel, as a picker's, hands its drags to a sheet of
+    // UIKit's is not measured.
     if (scroll == null ||
         scroll.position is HandoffScrollPosition ||
         scroll.position is FixedExtentMetrics ||
