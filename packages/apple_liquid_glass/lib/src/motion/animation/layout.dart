@@ -499,12 +499,14 @@ final class LayoutMotion({
         slot.mask = moves
             ? mask?.expandToInclude(mask.shift(to.topLeft - from.topLeft))
             : null;
-        if (from == to && !slot.placed) return;
+        final origin = plan.origin ?? from;
+        if (from == to && origin == from && !slot.placed) return;
         slot
           ..placed = false
           ..model = to;
         if (slot.held) return;
         if (moves) {
+          slot.frame.shift(from, origin);
           frameTo(slot, to);
         } else if (!carry || slot.frame.settledAt(t)) {
           slot.frame.snap(t, to);
@@ -984,6 +986,11 @@ final class const LayoutPlan({
   final double delay = 0,
 
   /// Where an entering item starts, instead of where layout puts it.
+  ///
+  /// For an item that stays, where its place before the change is now,
+  /// instead of [LayoutStaying.from]: the item goes along there at once, with
+  /// the course it is on, and moves to its new place from there. Give it
+  /// where what holds the items took them along in the frame of the change.
   final Rect? origin,
 
   /// Where a leaving item goes while it leaves, instead of staying where

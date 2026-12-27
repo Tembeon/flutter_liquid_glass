@@ -217,7 +217,7 @@ class const GlassToaster({
 class _GlassToasterState() extends State<GlassToaster> {
   final _entries = <GlassToastEntry>[];
   final _bars = ToastBars();
-  final _window = WindowStep();
+  final _stand = _Stand();
   FocusScopeNode? _routesScope;
   bool _rebuildQueued = false;
 
@@ -344,7 +344,7 @@ class _GlassToasterState() extends State<GlassToaster> {
                 metrics: _metrics,
                 clear: _clear,
                 clearNow: _clearNow,
-                window: _window,
+                stand: _stand,
                 motion: GlassTheme.styleOf<GlassToastStyle>(context)?.motion,
               ),
             ),
@@ -406,11 +406,36 @@ final class const _ToastPlanner(
   int get hashCode => Object.hash(style, direction);
 }
 
-/// [planner] for toasts that stand in [window]: a step of it takes those that
-/// stay along at once, each on the course it is on.
+/// Where the stack hangs in the room it is laid out in, and what moves it there
+/// besides the toasts and the bars.
+final class _Stand() {
+  final window = WindowStep();
+
+  Offset? _point;
+  Offset? _before;
+
+  /// How far the frame that runs has moved the point the stack is aligned by.
+  Offset get moved => switch ((_before, _point)) {
+    (final before?, final point?) => point - before,
+    _ => Offset.zero,
+  };
+
+  void hang(Offset point) {
+    if (_before == null) {
+      _before = _point ?? point;
+      // After the frame: it only forgets where the stack hung before it.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _before = null);
+    }
+    _point = point;
+  }
+}
+
+/// [planner] for toasts on [stand]: a step of its window takes those that stay
+/// along at once, each on the course it is on, and one that comes or goes in
+/// that frame moves them on from there.
 @immutable
 final class const _InWindow(
-  final WindowStep window,
+  final _Stand stand,
   final LayoutPlanner planner,
 ) extends LayoutPlanner {
   @override
@@ -422,35 +447,46 @@ final class const _InWindow(
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) {
     final plans = planner.plan(change);
-    if (!window.taken) return plans;
+    if (!stand.window.taken) return plans;
+    final alone = change.entries.values.every(
+      (entry) => entry is LayoutStaying,
+    );
     return {
       ...plans,
       for (final MapEntry(:key, :value) in change.entries.entries)
-        if (value is LayoutStaying) key: const LayoutPlan(),
+        if (value case LayoutStaying(:final from))
+          key: alone
+              ? const LayoutPlan()
+              : LayoutPlan(
+                  animation: plans[key]!.animation,
+                  origin: from.shift(stand.moved),
+                ),
     };
   }
 
   @override
   bool operator ==(Object other) =>
       other is _InWindow &&
-      identical(other.window, window) &&
+      identical(other.stand, stand) &&
       other.planner == planner;
 
   @override
-  int get hashCode => Object.hash(window, planner);
+  int get hashCode => Object.hash(stand, planner);
 }
 
 /// Keeps [child] by [clear] away from the bars, and in the frame of a step of
-/// [window] by [clearNow], where that step has the bars.
+/// the window of [stand] by [clearNow], where that step has the bars. Tells
+/// [stand] where [alignment] has the stack.
 class const _ClearOfBars({
   required final EdgeInsets clear,
   required final ValueGetter<EdgeInsets> clearNow,
-  required final WindowStep window,
+  required final _Stand stand,
+  required final Alignment alignment,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderClearOfBars createRenderObject(BuildContext context) =>
-      _RenderClearOfBars(clearNow, window, padding: clear);
+      _RenderClearOfBars(clearNow, stand, alignment, padding: clear);
 
   @override
   void updateRenderObject(
@@ -458,19 +494,35 @@ class const _ClearOfBars({
     _RenderClearOfBars renderObject,
   ) => renderObject
     ..clearNow = clearNow
+    ..alignment = alignment
     ..padding = clear;
 }
 
 class _RenderClearOfBars(
   var ValueGetter<EdgeInsets> clearNow,
-  final WindowStep _window, {
+  final _Stand _stand,
+  var Alignment _alignment, {
   required super.padding,
 }) extends RenderPadding with MotionResolveHost {
+  Alignment get alignment => _alignment;
+  set alignment(Alignment value) {
+    if (value == _alignment) return;
+    _alignment = value;
+    markNeedsLayout();
+  }
+
   @override
-  bool get resolvesEveryFrame => _window.taken;
+  bool get resolvesEveryFrame => _stand.window.taken;
 
   @override
   void resolve() => padding = clearNow();
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final room = padding.resolve(null).deflateRect(Offset.zero & size);
+    _stand.hang(_alignment.withinRect(room));
+  }
 }
 
 // The insets of the box the toasts of the toaster at [context] stand in.
@@ -484,13 +536,13 @@ class const _ToastStack({
   required final GlassToastMetrics metrics,
   required final EdgeInsets clear,
   required final ValueGetter<EdgeInsets> clearNow,
-  required final WindowStep window,
+  required final _Stand stand,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GlassToastMetrics(:margin, :gap, :maxWidth) = metrics;
     final room = _roomOf(context, margin);
-    window.read(context, insets: room);
+    stand.window.read(context, insets: room);
     return Padding(
       padding: room,
       child: Align(
@@ -501,7 +553,7 @@ class const _ToastStack({
           // that leaves and the toasts that stay move in it, not with it.
           child: SizedBox.expand(
             child: MotionLayout(
-              planner: _InWindow(window, switch (motion) {
+              planner: _InWindow(stand, switch (motion) {
                 final motion? => _ToastPlanner(
                   motion,
                   Directionality.of(context),
@@ -515,7 +567,8 @@ class const _ToastStack({
               layoutBuilder: (context, children) => _ClearOfBars(
                 clear: clear,
                 clearNow: clearNow,
-                window: window,
+                stand: stand,
+                alignment: alignment.resolve(Directionality.of(context)),
                 child: Align(
                   alignment: alignment,
                   child: OverflowBox(

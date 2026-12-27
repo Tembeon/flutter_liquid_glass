@@ -124,4 +124,56 @@ void main() {
       expect(over(keyboard), moreOrLessEquals(gap, epsilon: 0.01));
     }
   });
+
+  for (final alignment in [
+    Alignment.topCenter,
+    Alignment.center,
+    Alignment.bottomCenter,
+  ]) {
+    for (final goes in [false, true]) {
+      testWidgets('toasts at $alignment make room for one that '
+          '${goes ? 'goes' : 'comes'} on their spring while the keyboard '
+          'moves', (tester) async {
+        // Where a toast that stays stands, from the end of the room that the
+        // keyboard takes along.
+        Future<List<double>> way({required bool keyboard}) async {
+          GlassTestWindows.iPhone.apply(tester);
+          tester.setGlassKeyboardInset(100);
+          await tester.pumpWidget(_app(alignment));
+          final entries = [_toast('Copied')];
+          await tester.pumpMotionFrames(1);
+          if (goes) entries.add(_toast('Saved to Files'));
+          await tester.settleMotion();
+          final stays = goes && alignment.y > 0 ? 'Saved to Files' : 'Copied';
+          final offsets = <double>[];
+          for (var frame = 0; frame < 24; frame++) {
+            final rise = keyboard ? 11.0 * (frame + 1) : 0.0;
+            tester.setGlassKeyboardInset(100 + rise);
+            if (frame == 4) {
+              if (goes) {
+                entries.removeAt(alignment.y > 0 ? 0 : 1).dismiss();
+              } else {
+                entries.add(_toast('Saved to Files'));
+              }
+            }
+            await tester.pumpMotionFrames(1);
+            offsets.add(
+              _rectOf(tester, stays).center.dy + rise * (alignment.y + 1) / 2,
+            );
+          }
+          for (final entry in entries) {
+            entry.dismiss();
+          }
+          await tester.settleMotion();
+          return offsets;
+        }
+
+        final still = await way(keyboard: false);
+        final moving = await way(keyboard: true);
+        for (final (i, y) in moving.indexed) {
+          expect(y, moreOrLessEquals(still[i], epsilon: 0.01), reason: '$i');
+        }
+      });
+    }
+  }
 }
