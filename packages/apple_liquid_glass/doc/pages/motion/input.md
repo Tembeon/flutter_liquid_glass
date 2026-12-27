@@ -1,6 +1,6 @@
 ---
 title: Input regions
-names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScaleInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
+names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScaleInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrollThrough, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
 ---
 
 # Input regions
@@ -291,6 +291,34 @@ It hears nothing until `InputCapture.arm`, and then each new touch, one at a tim
 too, so compare positions if that one should not close it. They are global, and the region an
 interaction sees is the whole view. Call `InputCapture.dispose` with your state.
 
+## Lay a control over a scroll view
+
+A button that floats over a list in a `Stack` stops the list: with the mouse pointer on the button, the
+wheel and two fingers on a trackpad do nothing. `ScrollThrough` lets them through.
+
+```dart
+final _scroll = ScrollController();
+
+Widget _messages(List<Widget> rows) => ScrollThrough(
+  overlay: Align(
+    alignment: Alignment.bottomRight,
+    child: GlassButton(
+      onPressed: () => _scroll.jumpTo(0),
+      child: const Text('Latest'),
+    ),
+  ),
+  child: ListView(controller: _scroll, reverse: true, children: rows),
+);
+```
+
+The button keeps its touches, its clicks and its hovering, and a finger that lands on it doesn't scroll.
+A sheet or a page around the two still knows that a list lies there, so two fingers over the button
+scroll the list and leave the sheet where it is. `GlassSectionIndex` lays its strip over your list this
+way. Leave a control that turns with the wheel itself in a `Stack`, or the list scrolls along.
+
+- `overlay`: `Widget`. What lies on top, as a button in an [`Align`](https://api.flutter.dev/flutter/widgets/Align-class.html).
+- `child`: `Widget`. What lies under it and scrolls.
+
 ## Write a gesture of your own
 
 An interaction is a class that answers one input at a time. This one recognizes rubbing, a finger that
@@ -501,6 +529,7 @@ the events. `InteractionSession.nextDue` is the next time worth calling `advance
 - PointerUpInput: A tracked pointer lifted.
 - PressReach: Where a press counts: the area a region takes a finger in, and how far beyond its body the finger may stray and still count as inside.
 - ReadingMirror: How the inputs of one touch are heard where its travel follows the reading direction, so a control laid out left to right reads its travel the same both ways.
+- ScrollThrough: Lays `overlay` over `child`, and lets the scroll wheel and two fingers on a trackpad through it to the scroll views in `child`.
 - ScrubChangeEvent: A finger that slides across the targets of a control moved onto another one: what `InputZones(slides:)` reports to its feedback for each zone the finger slides onto, never for the one it lands on.
 - SessionOutput: What a session made of an input: whether the region holds or gives up the touch, and the interactions' events.
 - TouchInput: An input of one touch, from its `PointerDownInput` to its `PointerUpInput` or `PointerCancelInput`: the touch of `pointer`.

@@ -195,6 +195,33 @@ It hears nothing until `InputCapture.arm`, and then each new touch, one at a tim
 too, so compare positions if that one should not close it. They are global, and the region an
 interaction sees is the whole view. Call `InputCapture.dispose` with your state.
 
+## Lay a control over a scroll view
+
+A button that floats over a list in a `Stack` stops the list: with the mouse pointer on the button, the
+wheel and two fingers on a trackpad do nothing. `ScrollThrough` lets them through.
+
+```dart
+final _scroll = ScrollController();
+
+Widget _messages(List<Widget> rows) => ScrollThrough(
+  overlay: Align(
+    alignment: Alignment.bottomRight,
+    child: GlassButton(
+      onPressed: () => _scroll.jumpTo(0),
+      child: const Text('Latest'),
+    ),
+  ),
+  child: ListView(controller: _scroll, reverse: true, children: rows),
+);
+```
+
+The button keeps its touches, its clicks and its hovering, and a finger that lands on it doesn't scroll.
+A sheet or a page around the two still knows that a list lies there, so two fingers over the button
+scroll the list and leave the sheet where it is. `GlassSectionIndex` lays its strip over your list this
+way. Leave a control that turns with the wheel itself in a `Stack`, or the list scrolls along.
+
+<Params of="ScrollThrough" />
+
 ## Write a gesture of your own
 
 An interaction is a class that answers one input at a time. This one recognizes rubbing, a finger that
