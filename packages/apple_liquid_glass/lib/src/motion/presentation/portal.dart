@@ -390,19 +390,10 @@ class _PresentationPortalState()
   // to what had it before: that may be another than the portal's own, which
   // it covers, and a covered page must not get the keys.
   void _restoreFocus() {
-    if (!_scope.hasFocus) return;
-    final restore = _restore;
-    // Once what runs now is over: what asks for the focus before or after this
-    // in it keeps it, such as a page that came over in this frame or a field
-    // that a row of a menu gives it to.
-    scheduleMicrotask(() {
-      if (!mounted || _session.motion != null && !_session.isDismissing) return;
-      FocusManager.instance.applyFocusChangesIfNeeded();
-      if (!_scope.hasFocus) return;
-      if (_takes(restore)) return restore!.requestFocus();
-      _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
-      if (_route?.navigator case final navigator?) focusTop(navigator);
-    });
+    if (!_scope.hasFocus || _focusedNext != null) return;
+    if (_restores) return _restore!.requestFocus();
+    _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    if (_route?.navigator case final navigator?) focusTop(navigator);
   }
 
   // The portal goes, in this frame. What it shows takes no focus from here on,
@@ -444,17 +435,19 @@ class _PresentationPortalState()
 
   // Once the portal, and its scope with it, is gone.
   void _returnFocus() {
-    if (_takes(_restore)) return _restore!.requestFocus();
+    if (_restores) return _restore!.requestFocus();
     if (_route?.navigator case final navigator? when navigator.mounted) {
       focusTop(navigator);
     }
   }
 
-  static bool _takes(FocusNode? restore) =>
-      restore != null &&
-      (restore.context?.mounted ?? false) &&
-      _isInFocusTree(restore) &&
-      restore.canRequestFocus;
+  bool get _restores {
+    final restore = _restore;
+    return restore != null &&
+        (restore.context?.mounted ?? false) &&
+        _isInFocusTree(restore) &&
+        restore.canRequestFocus;
+  }
 
   // A node of what a portal that went leaves to fade out is mounted and stands
   // under a scope that is gone from the tree: this portal's, or that of one
