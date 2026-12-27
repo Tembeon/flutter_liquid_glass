@@ -89,6 +89,9 @@ const GlassArrangementLayout.split(
 )
 ```
 
+Of two children that show, a screen reader and Tab go through all of the primary, its bars included,
+and then through the secondary.
+
 A child can ask what became of it. `GlassArrangement.maybeStateOf` gives its `GlassArrangementState`,
 and rebuilds the child only when that changes. A player can stop drawing its animated cover while
 nobody sees it:
@@ -206,6 +209,10 @@ yourself. A pane places nothing; it corrects what its child reads:
 - the keyboard, which a pane above the bottom edge does not see,
 - the window buttons of an iPad window and the bar column of an iPhone Duo,
 - where its bars start.
+
+It also keeps the part together for a screen reader and for Tab. In a plain `Row` of two pages they
+would go across both navigation bars first and then down both lists; in panes they finish one page
+before the next.
 
 It doesn't change `MediaQuery.sizeOf`, which gives the size of the window in the children of an
 arrangement too. Ask a `LayoutBuilder` for the size of the part.
