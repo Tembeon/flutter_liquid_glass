@@ -7538,8 +7538,10 @@ final class MotionScroll extends Motion
     bool Function(ScrollNotification) predicate = ...,
     MotionClock? clock,
   })
+  void catchUpWithLayout()
   double? get glideTarget
   bool handle(Notification notification)
+  bool get isBehindLayout
   ScrollMetrics? get metrics
   MotionScrollPhase get phase
   ScrollPosition? get position
