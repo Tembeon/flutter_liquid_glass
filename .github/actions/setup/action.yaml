@@ -13,12 +13,16 @@ inputs:
 runs:
   using: composite
   steps:
+    # No pubspec.lock is in the repository, so by the action's own key the
+    # first packages ever cached stay for as long as the Flutter version does.
     - name: Set up the pinned Flutter
       if: inputs.flutter == ''
       uses: subosito/flutter-action@v2
       with:
         flutter-version-file: .fvmrc
         cache: true
+        pub-cache-key: >-
+          pub-:os:-:version:-:arch:-${{ hashFiles('**/pubspec.yaml') }}
 
     - name: Set up Flutter ${{ inputs.flutter }}
       if: inputs.flutter != ''
@@ -27,6 +31,8 @@ runs:
         channel: ${{ inputs.flutter == 'beta' && 'beta' || 'stable' }}
         flutter-version: ${{ contains(inputs.flutter, '.') && inputs.flutter || 'any' }}
         cache: true
+        pub-cache-key: >-
+          pub-:os:-:version:-:arch:-${{ hashFiles('**/pubspec.yaml') }}
 
     - name: Set up melos
       uses: bluefireteam/melos-action@v3
