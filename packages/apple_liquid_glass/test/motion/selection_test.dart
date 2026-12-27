@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
+    show restOf;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -135,6 +137,37 @@ void main() {
     expect(clock.isSettled, isTrue, reason: 'a lamp at rest asks for nothing');
   });
 
+  test('asks its motion whether it rests only while its rest is heard', () {
+    final lamp = _Lamp(clock: clock);
+    final lit = lamp.select((lamp) => lamp.lit);
+    var heard = 0;
+    void listen() => heard++;
+    var rested = 0;
+    void rest() => rested++;
+    lit.addListener(listen);
+    lamp
+      ..light(0, 1)
+      ..asked = 0;
+    clock.advanceTo(0.05);
+    final stepped = lamp.asked;
+
+    for (var i = 0; i < 10; i++) {
+      lamp.select((lamp) => lamp.lit + i).addListener(listen);
+    }
+    lamp.asked = 0;
+    clock.advanceTo(0.1);
+    expect(lamp.asked, stepped);
+    expect(heard, 12);
+
+    restOf(lit)!.addListener(rest);
+    clock.advanceTo(0.15);
+    expect(rested, 0);
+    clock.advanceTo(3);
+    expect(rested, 1);
+    clock.advanceTo(3.1);
+    expect(rested, 1);
+  });
+
   test('without listeners it follows nothing and computes on read', () {
     final x = MotionValue<double>(1, clock: clock);
     var computes = 0;
@@ -192,8 +225,15 @@ final class _Flag({super.clock}) extends Motion {
 
 final class _Lamp({super.clock}) extends Motion {
   late final _lit = own(MotionValue<double>(0));
+  int asked = 0;
 
   double get lit => _lit.valueAt(now);
+
+  @override
+  bool restsAt(double t, [double? tolerance]) {
+    asked++;
+    return super.restsAt(t, tolerance);
+  }
 
   void light(double t, double to) {
     advance(t);

@@ -113,6 +113,30 @@ class const _Names({
 }
 
 void main() {
+  testWidgets('a row built again goes on being clipped as it was, and follows '
+      'the ends of its card no second time', (tester) async {
+    await tester.pumpWidget(const _Notes(notes: ['a', 'b', 'c']));
+    final list = tester.state<_NotesState>(find.byType(_Notes));
+    List<CustomClipper<RSuperellipse>> clippers() => [
+      for (final note in ['a', 'b', 'c'])
+        ...tester
+            .renderObjectList<RenderClipRSuperellipse>(
+              find.ancestor(
+                of: find.byKey(ValueKey(note)),
+                matching: find.byType(ClipRSuperellipse),
+              ),
+            )
+            .map((clip) => clip.clipper)
+            .nonNulls,
+    ];
+    final before = clippers();
+    expect(before, hasLength(3));
+
+    list.change(['a', 'b', 'c']);
+    await tester.pump();
+    expect(clippers(), [for (final clipper in before) same(clipper)]);
+  });
+
   testWidgets('a row inserted inside withSpring pushes the rows below it '
       'down on a spring', (tester) async {
     await tester.pumpWidget(const _Notes(notes: ['a', 'b', 'c']));

@@ -303,9 +303,10 @@ class _RawGlassListState() extends State<RawGlassList> {
   double _dropDistance = 0;
   bool _listening = false;
 
-  // The rows of the last build, a copy: an app may change its own list in
-  // place.
+  // The rows of the last build, a copy, as an app may change its own list in
+  // place, and where each stands among them.
   late List<Object> _ids;
+  late Map<Object, int> _indexOf;
 
   // The rows as [itemBuilder] gave them, each built in an element of its own,
   // so a change of the order alone builds only the rows whose place in the
@@ -338,13 +339,13 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   void _dropFarRows() {
     if (_rows.length < _mostRows) return;
-    bool far(Object id) => _present.contains(id) && !_motion.contains(id);
+    bool far(Object id) => _isShown(id) && !_motion.contains(id);
     _rows.removeWhere((id, _) => far(id));
     _built.removeWhere((id, _) => far(id));
     _mostRows = math.max(_fewRows, 2 * _rows.length);
   }
 
-  Widget _buildRow(BuildContext context, Object id) => _present.contains(id)
+  Widget _buildRow(BuildContext context, Object id) => _isShown(id)
       ? _built[id] = widget.itemBuilder(context, id)
       : _built[id] ?? const SizedBox.shrink();
 
@@ -357,14 +358,20 @@ class _RawGlassListState() extends State<RawGlassList> {
   // The rows shown, and where each that takes room stands among them, made anew
   // as the rows change.
   List<Object> _placed = const [];
-  Set<Object> _present = const {};
   Map<Object, int> _position = const {};
   Set<Object> _away = const {};
+
+  bool _isShown(Object id) => _position.containsKey(id) || _away.contains(id);
+
+  void _take(List<Object> ids) {
+    _ids = List.of(ids);
+    _indexOf = {for (final (i, id) in _ids.indexed) id: i};
+  }
 
   @override
   void initState() {
     super.initState();
-    _ids = List.of(widget.ids);
+    _take(widget.ids);
   }
 
   @override
@@ -385,22 +392,22 @@ class _RawGlassListState() extends State<RawGlassList> {
   @override
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final old = _ids;
-    final same = listEquals(old, widget.ids);
+    final same = listEquals(_ids, widget.ids);
     if (!same) {
-      _ids = List.of(widget.ids);
-      final before = old.toSet();
-      final now = widget.ids.toSet();
-      _levelsGone.removeWhere((id, _) => now.contains(id));
-      for (final id in old) {
-        if (now.contains(id)) continue;
+      final (old, before) = (_ids, _indexOf);
+      _take(widget.ids);
+      _levelsGone.removeWhere((id, _) => _indexOf.containsKey(id));
+      final gone = [
+        for (final id in old)
+          if (!_indexOf.containsKey(id)) id,
+      ];
+      for (final id in gone) {
         if (_rows[id]?.level case final level?) _levelsGone[id] = level;
       }
       final under = [
-        for (final id in widget.ids)
-          if (!before.contains(id)) id,
-        for (final id in old)
-          if (!now.contains(id)) id,
+        for (final id in _ids)
+          if (!before.containsKey(id)) id,
+        ...gone,
       ];
       if (under.isNotEmpty) {
         _under = {..._under, ...under};
@@ -680,14 +687,15 @@ class _RawGlassListState() extends State<RawGlassList> {
   }) {
     if (!listEquals(shown, _placed) || !setEquals(away, _away)) {
       _placed = List.of(shown);
-      _present = _placed.toSet();
       _away = away;
       var at = 0;
-      _position = {
-        for (final id in shown)
-          if (!away.contains(id)) id: at++,
-      };
-      bool gone(Object id) => !_present.contains(id) && !_motion.contains(id);
+      _position = away.isEmpty && listEquals(shown, _ids)
+          ? _indexOf
+          : {
+              for (final id in shown)
+                if (!away.contains(id)) id: at++,
+            };
+      bool gone(Object id) => !_isShown(id) && !_motion.contains(id);
       _built.removeWhere((id, _) => gone(id));
       _ends.removeWhere((id, _) => gone(id));
       _levelsGone.removeWhere((id, _) => gone(id));
