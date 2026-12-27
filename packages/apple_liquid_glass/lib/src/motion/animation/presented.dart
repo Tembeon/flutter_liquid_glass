@@ -52,6 +52,11 @@ base mixin Presented on Motion {
   /// takes it (`PresentationHandle.beginInteraction`), which only hides the
   /// source, and as it starts to leave.
   bool get hidesSource => true;
+
+  /// How much of a source it hides ([hidesSource]) shows in its place at
+  /// [now], from 0 to 1: nothing, unless the presentation leaves without going
+  /// back into it, and it comes back there by degrees.
+  double get sourceShown => 0;
 }
 
 /// A presented motion that Android's predictive back gesture drives, as a
