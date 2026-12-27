@@ -459,6 +459,37 @@ void main() {
     expect(_at(tester, 'add'), const Offset(262 - 24, 48));
   });
 
+  testWidgets('a page goes back while the menu of its button closes into the '
+      'group the chevron joins', (tester) async {
+    Widget page() => _page(
+      trailing: [
+        const GlassBarItem(
+          key: ValueKey('more'),
+          icon: SizedBox.square(dimension: 22),
+          semanticLabel: 'more',
+          menuChildren: [GlassMenuItem(title: 'Copy')],
+        ),
+      ],
+    );
+    await _pump(tester, duoInner, page());
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final frames in [2, 8, 16]) {
+      navigator.push(GlassPageRoute<void>(builder: (_) => page())).ignore();
+      await tester.settleMotion();
+      await tester.tap(find.bySemanticsLabel('more').last);
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsOneWidget);
+      await tester.tapAt(const Offset(400, 500));
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(microseconds: 16667));
+      }
+      navigator.pop();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: '$frames frames in');
+      expect(find.text('Copy'), findsNothing);
+    }
+  });
+
   testWidgets('under Reduce Motion the items of a page dissolve on as the page '
       'below changes its own', (tester) async {
     final extra = ValueNotifier(true);
