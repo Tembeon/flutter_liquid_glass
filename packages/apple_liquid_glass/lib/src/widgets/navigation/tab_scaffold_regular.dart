@@ -157,6 +157,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
   late final _dismiss = TapInteraction(
     onTap: (_, _) => widget.onSidebar(false),
   );
+  // The button that shows the side, and the side's own.
+  final _showFocus = FocusNode(debugLabel: 'GlassTabScaffold show sidebar');
+  final _hideFocus = FocusNode(debugLabel: 'GlassTabScaffold hide sidebar');
   // The content's leading inset, made for whether the layout stands the
   // sidebar beside the content, and for the side's margin.
   late MotionSelection<double> _inset;
@@ -535,7 +538,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
           edge: true,
         ),
         child: _read(
-          context,
           2,
           GlassColumnDivider(
             range: AdjustRange.of(
@@ -576,6 +578,21 @@ class _RegularChromeState() extends State<_RegularChrome> {
   void didUpdateWidget(_RegularChrome oldWidget) {
     super.didUpdateWidget(oldWidget);
     _aimAll();
+    if (widget.sidebarShown != oldWidget.sidebarShown) _carryFocus();
+  }
+
+  // The side's button and the one that shows the side are one to a reader: the
+  // keyboard goes on from the button that takes the pressed one's place.
+  void _carryFocus() {
+    final shown = widget.sidebarShown;
+    if (!(shown ? _showFocus : _hideFocus).hasFocus) return;
+    // After the frame: it builds the button the focus goes to, and where the
+    // focus is moves nothing.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.sidebarShown != shown) return;
+      final to = shown ? _hideFocus : _showFocus;
+      if (to.context != null) to.requestFocus();
+    });
   }
 
   @override
@@ -585,6 +602,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
         value.removeListener(_rest);
       }
     }
+    _showFocus.dispose();
+    _hideFocus.dispose();
     super.dispose();
   }
 
@@ -671,7 +690,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                     windowControls: _controls.value,
                     child: child!,
                   ),
-                  child: _read(context, 3, widget.child),
+                  child: _read(3, widget.child),
                 ),
               ),
             ),
@@ -679,7 +698,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
               Positioned.fill(
                 key: const ValueKey('dimming'),
                 child: _read(
-                  context,
                   1,
                   _leaving(
                     !shown || rail,
@@ -724,7 +742,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
                       ),
                       child: Center(
                         child: _read(
-                          context,
                           4,
                           _RegularAccessory(child: accessory),
                         ),
@@ -763,7 +780,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
                 clipper: _FrameClip(_frame),
                 clipBehavior: _morphed && _sized ? Clip.none : Clip.hardEdge,
                 child: _read(
-                  context,
                   0,
                   Stack(
                     children: [
@@ -777,6 +793,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                               shown,
                               _SidebarButton(
                                 onPressed: () => widget.onSidebar(true),
+                                focusNode: _showFocus,
                                 look: widget.look,
                               ),
                             ),
@@ -809,6 +826,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                                   onToggle: widget.toggle?.onPressed,
                                   toggleSemanticLabel:
                                       widget.toggle?.semanticLabel,
+                                  toggleFocusNode: _hideFocus,
                                   railWidth: widget.railWidth,
                                   minWidth: widget.minSidebarWidth,
                                   panel: null,
@@ -833,59 +851,17 @@ class _RegularChromeState() extends State<_RegularChrome> {
 
 // The parts of the chrome over one another, each in its [_read].
 class const _ChromeParts({required final List<Widget> children})
-    extends StatefulWidget {
+    extends StatelessWidget {
   @override
-  State<_ChromeParts> createState() => _ChromePartsState();
-}
-
-class _ChromePartsState() extends State<_ChromeParts> {
-  final _order = _ChromeOrder();
-
-  @override
-  Widget build(BuildContext context) => FocusTraversalGroup(
-    policy: _order,
-    child: Stack(fit: StackFit.expand, children: widget.children),
+  Widget build(BuildContext context) => TabbedParts(
+    child: Stack(fit: StackFit.expand, children: children),
   );
-}
-
-// Tab goes through the parts by their places in the reading order. Each part
-// is one group, so no two nodes here have one place.
-class _ChromeOrder() extends ReadingOrderTraversalPolicy {
-  double _placeOf(FocusNode node) =>
-      node.context!.getInheritedWidgetOfExactType<_ChromePlace>()!.order;
-
-  @override
-  Iterable<FocusNode> sortDescendants(
-    Iterable<FocusNode> descendants,
-    FocusNode currentNode,
-  ) => [...descendants]..sort((a, b) => _placeOf(a).compareTo(_placeOf(b)));
-}
-
-// The place of a part, which is no [FocusTraversalOrder]: that would give a
-// place to everything in the part that has none in an order of the app's own.
-class const _ChromePlace({
-  required final double order,
-  required super.child,
-}) extends InheritedWidget {
-  @override
-  bool updateShouldNotify(_ChromePlace oldWidget) => false;
 }
 
 // A part of the chrome in its place in the reading order: the side, what
 // covers the content while the side lies over it, the side's edge, the
 // content, the accessory. They lie over one another, so where they stand
-// gives them no order: Tab would go through them as they came. NEAR: that the
-// edge comes before the content, as in a split view. Within a part Tab goes on
-// by the policy around the chrome, whose [context] this is.
-Widget _read(BuildContext context, double order, Widget child) => Semantics(
-  container: true,
-  explicitChildNodes: true,
-  sortKey: OrdinalSortKey(order),
-  child: _ChromePlace(
-    order: order,
-    child: FocusTraversalGroup(
-      policy: FocusTraversalGroup.maybeOf(context),
-      child: child,
-    ),
-  ),
-);
+// gives them no order. NEAR: that the edge comes before the content, as in a
+// split view.
+Widget _read(double order, Widget child) =>
+    ReadingPart(order: order, child: child);

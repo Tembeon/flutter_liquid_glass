@@ -131,9 +131,15 @@ final class PresentationSession({
     if (motion.hidesSource) {
       hideSource();
     } else {
-      _releaseSource();
+      releaseSource();
     }
     return leaves;
+  }
+
+  /// Shows the source from here on, whether or not the presentation has ended.
+  void releaseSource() {
+    _lease?.release();
+    _lease = null;
   }
 
   /// Hides the source if the motion does ([Presented.hidesSource]).
@@ -147,11 +153,6 @@ final class PresentationSession({
   }
 
   void _sourceShownChanged() => _lease?.shown = _sourceShown!.value;
-
-  void _releaseSource() {
-    _lease?.release();
-    _lease = null;
-  }
 
   /// [markDismissing] with [result], then [startLeave].
   bool leave(Object? result, {bool withPage = false}) {
@@ -185,7 +186,7 @@ final class PresentationSession({
   bool end() {
     if (_motion == null) return false;
     _source?.presentationEnded();
-    _releaseSource();
+    releaseSource();
     _source = null;
     _sourceShown?.removeListener(_sourceShownChanged);
     _sourceShown = null;

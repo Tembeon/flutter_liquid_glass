@@ -206,6 +206,43 @@ void main() {
     expect(tester.getCenter(find.text('Four')), before);
   });
 
+  testWidgets('a column given a width as it turns turns on', (tester) async {
+    Widget picker({double? width}) => GlassTestApp(
+      home: Center(
+        child: GlassPicker(
+          columns: [
+            GlassPickerColumn(
+              titles: _sizes,
+              value: 1,
+              width: width,
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(picker());
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(GlassPicker)),
+    );
+    await finger.moveBy(const Offset(0, -20));
+    await finger.moveBy(const Offset(0, -20));
+    await tester.pump();
+    double turned() => tester
+        .state<ScrollableState>(find.bySubtype<Scrollable>())
+        .position
+        .pixels;
+    final before = turned();
+    expect(before, greaterThan(32));
+    await tester.pumpWidget(picker(width: 120));
+    expect(turned(), before);
+    await finger.moveBy(const Offset(0, -20));
+    await tester.pump();
+    expect(turned(), before + 20);
+    await finger.up();
+    await tester.settleMotion();
+  });
+
   testWidgets("a column's width is its own; the others share what is left", (
     tester,
   ) async {

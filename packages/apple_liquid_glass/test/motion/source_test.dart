@@ -65,9 +65,12 @@ class const _Faint({super.child}) extends SingleChildRenderObjectWidget {
   RenderObject createRenderObject(BuildContext context) => _RenderFaint();
 }
 
-class _RenderFaint() extends RenderProxyBox implements MotionFadeHost {
+class _RenderFaint() extends RenderProxyBox implements MotionVeil {
   @override
   double fadeOf(RenderObject child) => 0.6;
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
 }
 
 void main() {
