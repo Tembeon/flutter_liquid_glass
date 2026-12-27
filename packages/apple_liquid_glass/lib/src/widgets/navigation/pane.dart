@@ -3,6 +3,7 @@ import 'dart:ui' show DisplayFeature;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -36,6 +37,8 @@ import 'package:flutter/widgets.dart';
 /// - Its bars: their rows start past [covered] and the window buttons, and
 ///   they keep the navigation bar of the window around the pane, as a split
 ///   view's columns keep the window's whatever their own width.
+/// - Its place in the reading order: a screen reader and Tab go through all of
+///   it, its bars included, before what stands beside it.
 ///
 /// A pane places nothing: its child stands where the layout around it puts
 /// it. A pane made with [GlassPane.new] keeps the size of the box around it;
@@ -104,20 +107,22 @@ class GlassPane extends StatelessWidget {
   final Size? within;
 
   @override
-  Widget build(BuildContext context) => switch ((frame, within)) {
-    (final frame?, final within?) => GlassBandPane(
-      frame: frame,
-      within: within,
-      covered: covered,
-      child: child,
-    ),
-    _ => _writePane(
-      context,
-      sides: (left: left, top: top, right: right, bottom: bottom),
-      covered: covered,
-      child: child,
-    ),
-  };
+  Widget build(BuildContext context) => ReadingPart(
+    child: switch ((frame, within)) {
+      (final frame?, final within?) => GlassBandPane(
+        frame: frame,
+        within: within,
+        covered: covered,
+        child: child,
+      ),
+      _ => _writePane(
+        context,
+        sides: (left: left, top: top, right: right, bottom: bottom),
+        covered: covered,
+        child: child,
+      ),
+    },
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

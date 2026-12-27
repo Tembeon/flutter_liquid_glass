@@ -19,6 +19,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplem
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -1724,28 +1725,14 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   ),
                 )
               : null;
-          // Each column is a semantics container of its own: a modal route
-          // in the primary column's navigator blocks the semantics painted
-          // before it in its container, which would be the secondary column.
-          //
-          // And a group of its own for Tab, which reads the other column once
-          // this one ends, not row by row across both.
-          Widget column(Widget child) => FocusTraversalGroup(
-            policy: FocusTraversalGroup.maybeOf(context),
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              child: child,
-            ),
-          );
           final columns = ClipRect(
             child: _SplitLayout(
               state: this,
               direction: direction,
               clipsSecondary: background.a == 1,
               children: [
-                column(secondary),
-                column(primary),
+                ReadingPart(child: secondary),
+                ReadingPart(child: primary),
                 ?divider,
               ],
             ),
