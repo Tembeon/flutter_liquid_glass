@@ -26,14 +26,13 @@ double _mergeDelta(GlassRead read, SiteFacts site, PlanBasis basis) {
   final share = math.min(read.askedShare, site.ask.look.need.share);
   final footprint = read.footprint.expandToInclude(site.ask.reads);
   final quad = read.drawn.expandToInclude(site.ask.drawn);
-  double area(Rect rect) => rect.width * rect.height;
   final together = copyPixels(footprint, share, devicePixelRatio);
   final apart =
       copyPixels(read.footprint, read.askedShare, devicePixelRatio) +
       copyPixels(site.ask.reads, site.ask.look.need.share, devicePixelRatio);
   final dead =
       policy.deadWeight *
-      math.max(0, area(quad) - area(read.drawn) - area(site.ask.drawn)) *
+      math.max(0, areaOf(quad) - areaOf(read.drawn) - areaOf(site.ask.drawn)) *
       devicePixelRatio *
       devicePixelRatio;
   return together - apart + dead - policy.passPixels;
@@ -269,14 +268,13 @@ String _note(
 // the policy lets them. A band's read draws its whole quad.
 bool _clipsToGlass(GlassRead read, PlanPolicy policy) {
   if (!read.hasGaps || read.lead.isBand) return false;
-  double area(Rect rect) => rect.width * rect.height;
   var glass = 0.0;
   for (final member in read.members) {
     for (final part in member.ask.painted) {
-      glass += area(part);
+      glass += areaOf(part);
     }
   }
-  return area(read.drawn) > glass * policy.clipDeadRatio;
+  return areaOf(read.drawn) > glass * policy.clipDeadRatio;
 }
 
 // Finds where the sites painted over the glass of each of [reads] hide it
@@ -291,7 +289,7 @@ void _findCovers(PlanScenery scene, PlanBasis basis, List<GlassRead> reads) {
   for (var at = 0; at < reads.length; at++) {
     final read = reads[at]..covered = const [];
     final lead = read.lead;
-    if (!lead.ask.covers || read.source is BackdropRead) continue;
+    if (!lead.ask.keepsOpaque || read.source is BackdropRead) continue;
     // Reads that share an image are told of no ground ([_chooseShared]).
     final ground = read.ground ?? _groundOf(scene, basis, read);
     if (ground == null) continue;
@@ -787,9 +785,7 @@ void _decideFates(
           final casts? => onScreen(casts),
           null => false,
         };
-    if (site.ask.hidden ||
-        site.ask.inPlace ||
-        offScreen && !basis.inImage && !shades) {
+    if (site.ask.readsNothing || offScreen && !basis.inImage && !shades) {
       fates.add(const HiddenFate());
       continue;
     }
@@ -1289,8 +1285,6 @@ Rect _shownOf(GlassRead read, Rect screen) {
   return shown.isEmpty ? Rect.zero : shown;
 }
 
-double _area(Rect rect) => rect.width * rect.height;
-
 bool _sameReads(List<GlassRead> a, List<GlassRead> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
@@ -1320,7 +1314,7 @@ List<List<GlassRead>> _imageGroups(
     }
     final shown = _shownOf(read, basis.screen);
     if (shown.isEmpty) continue;
-    final area = _area(shown);
+    final area = areaOf(shown);
     final at = groups.indexWhere((group) {
       final (members, union, own) = group;
       final first = members.first;
@@ -1330,7 +1324,7 @@ List<List<GlassRead>> _imageGroups(
           first.layout.share == read.layout.share &&
           first.layout.drawsLike(read.layout) &&
           first.imageBlursInPlace == read.imageBlursInPlace &&
-          _area(union.expandToInclude(shown)) <= 2 * (own + area);
+          areaOf(union.expandToInclude(shown)) <= 2 * (own + area);
     });
     if (at < 0) {
       groups.add(([read], shown, area));
@@ -1469,7 +1463,7 @@ int _chooseShared(
       ? lastRoom
       : !buys
       ? null
-      : _area(cut) <= 2 * _area(shown)
+      : areaOf(cut) <= 2 * areaOf(shown)
       ? cut
       : shown
             .inflate(

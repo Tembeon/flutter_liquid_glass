@@ -108,7 +108,7 @@ final class GlassForm implements PlanScenery {
     for (final site in _sites) {
       if ((site.askedAt == frame ||
               site.loggedAt == frame ||
-              !site.ask.inPlace && _changedUnder(site)) &&
+              site.ask.kind != SiteAskKind.paintsOver && _changedUnder(site)) &&
           site.noteChange(frame, showsTexture: _volatileCount > 0)) {
         _sitesChanged = true;
       }
@@ -321,12 +321,11 @@ final class GlassForm implements PlanScenery {
   void _settleFloors() {
     _glassShownOrNull = null;
     for (final site in _sites) {
-      final reads = !site.ask.hidden && !site.ask.inPlace;
       site.settleFloor(
-        reads ? max(floorOf(site), _paintedInPlaceUnder(site)) : -1,
+        site.ask.readsNothing ? -1 : max(floorOf(site), _paintedUnder(site)),
       );
       if (site.countSitesUnderFloor(_sites)) _sitesChanged = true;
-      final pointwise = site.ask.pointwise && !site.ask.hidden;
+      final pointwise = site.ask.pointwise;
       final copyFloor = pointwise
           ? copyFloorOf(site, _glassShown)
           : site.order - 1;
@@ -401,7 +400,7 @@ final class GlassForm implements PlanScenery {
       // over it, as the plan decides from that site's own facts. What a site
       // that paints in place holds stays where it is.
       final other = node.owner;
-      if (other != null && other.end <= site.order && !_inPlace(other)) {
+      if (other != null && other.end <= site.order && !_paintsOver(other)) {
         i = other.order - 1;
         continue;
       }
@@ -430,15 +429,17 @@ final class GlassForm implements PlanScenery {
     return -1;
   }
 
-  static bool _inPlace(OpenNode node) =>
-      node is SiteNode && node.facts.ask.inPlace;
+  static bool _paintsOver(OpenNode node) =>
+      node is SiteNode && node.facts.ask.kind == SiteAskKind.paintsOver;
 
-  // The order of the last site that paints in place under [site]'s body, or
-  // -1: no bounds of the tree hold what it paints.
-  int _paintedInPlaceUnder(SiteFacts site) {
+  // The order of the last site that paints with no read under [site]'s body,
+  // or -1: no bounds of the tree hold what it paints.
+  int _paintedUnder(SiteFacts site) {
     for (var i = site.index - 1; i >= 0; i--) {
       final SiteFacts(:ask, :order) = _sites[i];
-      if (ask.inPlace && site.ask.paintsIn(ask.drawn)) return order;
+      if (ask.kind == SiteAskKind.paintsOver && site.ask.paintsIn(ask.drawn)) {
+        return order;
+      }
     }
     return -1;
   }
@@ -535,7 +536,7 @@ final class GlassForm implements PlanScenery {
   @override
   Rect? coverOf(SiteFacts site) {
     final node = _siteNodes[site.index];
-    if (!site.ask.covers ||
+    if (!site.ask.keepsOpaque ||
         site.ask.clip != null ||
         !site.state.keepsOpaqueApart) {
       return null;
@@ -610,7 +611,7 @@ final class GlassForm implements PlanScenery {
     // What a site paints is known once it was asked, after the walk.
     for (final SiteFacts(order: at, :ask, :changedAt) in _sites) {
       if (at >= order) break;
-      if (ask.inPlace &&
+      if (ask.kind == SiteAskKind.paintsOver &&
           at >= (ground?.order ?? 0) &&
           changedAt > latest &&
           meets(ask.drawn, footprint)) {

@@ -99,7 +99,7 @@ void main() {
                 child: pass(
                   clipped
                       ? ClipRect(
-                          clipper: _Keeps(_filter.shift(-corner)),
+                          clipper: KeepsRect(_filter.shift(-corner)),
                           child: panel,
                         )
                       : panel,
@@ -224,12 +224,4 @@ void main() {
     },
     skip: skipProperGlassTests,
   );
-}
-
-class const _Keeps(final Rect rect) extends CustomClipper<Rect> {
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_Keeps oldClipper) => oldClipper.rect != rect;
 }
