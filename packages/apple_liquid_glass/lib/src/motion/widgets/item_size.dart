@@ -1,10 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -64,7 +62,7 @@ class const MotionItemSize({
   @override
   Widget build(BuildContext context) => _Natural(
     child: _Stretched(
-      item: LayoutItemScope.of(context),
+      entry: LayoutItemScope.entryOf(context),
       axis: axis,
       child: child,
     ),
@@ -89,7 +87,7 @@ class _RenderNatural() extends RenderProxyBox {
   @override
   void performLayout() {
     final child = this.child! as _RenderStretched;
-    child.layout(constraints, parentUsesSize: true);
+    child.asks(constraints);
     size = child.size;
     if (child.stretches && !constraints.isTight) {
       child.layout(BoxConstraints.tight(size), parentUsesSize: true);
@@ -98,24 +96,24 @@ class _RenderNatural() extends RenderProxyBox {
 }
 
 class const _Stretched({
-  required final ValueListenable<LayoutItem>? item,
+  required final LayoutItemEntry? entry,
   required final Axis? axis,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderStretched createRenderObject(BuildContext context) =>
-      _RenderStretched(item, axis);
+      _RenderStretched(entry, axis);
 
   @override
   void updateRenderObject(BuildContext context, _RenderStretched renderObject) {
     renderObject
-      ..item = item
+      ..entry = entry
       ..axis = axis;
   }
 }
 
 class _RenderStretched(
-  var ValueListenable<LayoutItem>? _item,
+  var LayoutItemEntry? _entry,
   var Axis? _axis,
 ) extends RenderShiftedBox with RenderMotionFollowMixin {
   this : super(null) {
@@ -123,10 +121,11 @@ class _RenderStretched(
   }
 
   /// The item of the layout around it, or null outside of one.
-  ValueListenable<LayoutItem>? get item => _item;
-  set item(ValueListenable<LayoutItem>? value) {
-    if (identical(value, _item)) return;
-    _item = value;
+  LayoutItemEntry? get entry => _entry;
+  set entry(LayoutItemEntry? value) {
+    if (identical(value, _entry)) return;
+    _entry = value;
+    _around = null;
     _hear();
     markNeedsLayout();
   }
@@ -139,18 +138,64 @@ class _RenderStretched(
   }
 
   void _hear() => motionFollow.hear([
-    if (_item case final item?) (item, _itemChanged),
+    if (_entry case final entry?) (entry.item, _itemChanged),
   ]);
 
   // Too small a difference to see: a fiftieth of a point.
+  static const double _unseen = 0.02;
+
   static bool _same(Size a, Size b) =>
-      (a.width - b.width).abs() < 0.02 && (a.height - b.height).abs() < 0.02;
+      (a.width - b.width).abs() < _unseen &&
+      (a.height - b.height).abs() < _unseen;
+
+  // How much larger than this box the layout has the item, as by a margin
+  // around it.
+  Offset? _around;
+
+  // Whether what the frame grows and shrinks by is the child's. A list that
+  // takes an item's room away, as from one that is carried, or gives it back,
+  // leaves the child as it is: the change of [_around] tells, until the item
+  // comes to rest.
+  bool _follows = true;
+
+  // Whether this box has a size that the motion has not laid the item out with
+  // yet.
+  bool _asks = false;
+
+  void _lookAround() {
+    if (_asks || !hasSize) return;
+    final laid = _entry?.laidOut?.size;
+    if (laid == null) return;
+    final around = laid - size as Offset;
+    final last = _around;
+    if (last == null || _same(_entry!.item.value.rect.size, laid)) {
+      _around = around;
+      _follows = around.dx > -_unseen && around.dy > -_unseen;
+    } else if ((around - last).distance > _unseen) {
+      _around = around;
+      _follows = false;
+    }
+  }
+
+  /// Lays the child out for the size it wants to have.
+  void asks(BoxConstraints constraints) {
+    _lookAround();
+    final last = hasSize ? size : null;
+    layout(constraints, parentUsesSize: true);
+    if (last == null) {
+      // A box that is new in an item that is not takes it as it finds it.
+      _lookAround();
+    } else if (size != last) {
+      _asks = true;
+    }
+  }
 
   // The size of the frame the child is drawn in, or null where that is the
   // size it was laid out at.
   Size? get _frame {
-    if (_item == null || !hasSize) return null;
-    final Size(:width, :height) = _item!.value.rect.size;
+    if (_entry == null || !hasSize || !_follows) return null;
+    final Size(:width, :height) =
+        _entry!.item.value.rect.size - (_around ?? Offset.zero) as Size;
     final frame = Size(
       _axis == Axis.vertical ? size.width : math.max(0, width),
       _axis == Axis.horizontal ? size.height : math.max(0, height),
@@ -167,10 +212,13 @@ class _RenderStretched(
   bool get stretches => _placed && _frame != null;
 
   // Until the motion has laid the item out it has no frame to follow.
-  bool get _placed => _item?.value.rect != Rect.zero;
+  bool get _placed => _entry?.item.value.rect != Rect.zero;
 
   void _itemChanged() {
-    if (!_placed || _frame == _drawn) return;
+    if (!_placed) return;
+    _asks = false;
+    _lookAround();
+    if (_frame == _drawn) return;
     // There, the child may be as large as it wants again.
     if (_frame != null) return super.markNeedsLayout();
     markNeedsLayout();

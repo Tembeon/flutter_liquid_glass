@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/drags.dart';
 import 'fixtures/frames.dart';
 
 const _spring = Spring.response(0.4);
@@ -337,6 +338,78 @@ void main() {
     await untilRest(tester);
     expect(row('a').height, 120);
   });
+
+  for (final (name, margin, way) in [
+    ('along its list', 0.0, 100.0),
+    ('along its list with room around the rows', 6.0, 100.0),
+    ('into another list', 0.0, 260.0),
+    ('into another list with room around the rows', 6.0, 330.0),
+  ]) {
+    testWidgets('a row carried $name keeps its size, and has that of its place '
+        'as it grows', (tester) async {
+      final lists = [
+        for (final list in ['a', 'b']) [for (var i = 0; i < 5; i++) '$list$i'],
+      ];
+      var tall = '';
+      late StateSetter turn;
+      await tester.pumpWidget(
+        dragApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              turn = setState;
+              return CustomScrollView(
+                slivers: [
+                  for (final (at, ids) in lists.indexed)
+                    SliverMotionDragList<String>(
+                      items: ids,
+                      margin: EdgeInsets.symmetric(vertical: margin),
+                      onDrop: (drop) => setState(() {
+                        lists[1 - at] = drop.outOf(lists[1 - at]);
+                        lists[at] = drop.into(ids);
+                      }),
+                      itemBuilder: (context, id) => MotionItemSize(
+                        axis: Axis.vertical,
+                        child: SizedBox(
+                          height: tall == id ? 120 : 40,
+                          child: Text(id, key: Key(id)),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      const row = 'a1';
+      // The list under the hand has the row too, as the gap it makes.
+      double height() =>
+          tester.getSize(find.byKey(const Key(row)).first).height;
+      expect(height(), 40);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key(row))),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(Offset(0, way / 20));
+        await tester.pump(frame);
+        expect(height(), 40, reason: 'carried, frame $i');
+      }
+      await finger.up();
+      for (var i = 0; i < 90; i++) {
+        await tester.pump(frame);
+        expect(height(), 40, reason: 'dropped, frame $i');
+      }
+      expect(lists[way > 200 ? 1 : 0].indexOf(row), greaterThan(1));
+
+      withSpring(_spring, () => turn(() => tall = row));
+      await pumpFrames(tester, 5);
+      expect(height(), inExclusiveRange(41, 119));
+      await untilRest(tester);
+      expect(height(), 120);
+    });
+  }
 
   testWidgets('along one axis the child has the size the layout gave it across '
       'at once', (tester) async {

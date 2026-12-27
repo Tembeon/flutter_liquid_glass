@@ -616,15 +616,7 @@ Widget _card(
         );
   // A lift changes only what lies under the row, which keeps its place in
   // the tree and with it the finger that holds it.
-  if (fills) {
-    card = Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(child: fill),
-        card,
-      ],
-    );
-  }
+  if (fills) card = _CardRow(fill: fill, row: card);
   // The same widgets around a row in every layout: it keeps its state as the
   // layout changes.
   return ClipRSuperellipse(
@@ -1410,7 +1402,7 @@ class const _SliverRow({
                 : null,
             child: SwipePlace(
               index: at,
-              child: fills ? _RowRoom(child: row) : row,
+              child: row,
             ),
           ),
         ),

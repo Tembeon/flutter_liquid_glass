@@ -34,6 +34,9 @@ final class LayoutItemEntry(
   /// do.
   final MotionSelection<LayoutItem> item;
 
+  /// Where the layout last put the item, or null before it has.
+  Rect? get laidOut => _motion.hostLaidOut(id);
+
   /// The probe's key, which keeps the item's element through moves.
   final GlobalKey key = GlobalKey();
 
@@ -101,6 +104,10 @@ class const LayoutItemScope({
       )
       ?.entry
       .item;
+
+  /// The entry of the item around [context], or null outside one.
+  static LayoutItemEntry? entryOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LayoutItemScope>()?.entry;
 
   /// Whether the item around [context] is leaving, false outside one.
   static bool leavingOf(BuildContext context) =>

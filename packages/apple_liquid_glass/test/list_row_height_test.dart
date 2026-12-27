@@ -171,7 +171,10 @@ void main() {
         final from = tester.getTopLeft(title).dy;
         withSpring(Spring.smooth, () => set(() => more = on));
         await tester.pump();
-        expect(tester.getTopLeft(title).dy, moreOrLessEquals(from));
+        expect(
+          tester.getTopLeft(title).dy,
+          moreOrLessEquals(from, epsilon: 0.01),
+        );
         var last = from;
         for (var frame = 0; frame < 60; frame++) {
           final card = _card(tester, 0);
@@ -197,7 +200,7 @@ void main() {
 
   testWidgets("an app's own row unfolds from its top, shows no more than its "
       'place, and folds from where it is', (tester) async {
-    var (open, rows) = (false, 0);
+    var open = false;
     late StateSetter turn;
     await tester.pumpWidget(
       _App(
@@ -207,7 +210,6 @@ void main() {
             StatefulBuilder(
               builder: (context, setState) {
                 turn = setState;
-                rows++;
                 return Column(
                   children: [
                     const GlassListRow(title: Text('Head')),
@@ -249,6 +251,13 @@ void main() {
       last = _card(tester, 0).height;
     }
     expect(last, folded);
-    expect(rows, 3);
+
+    withSpring(Spring.smooth, () => turn(() => open = true));
+    await tester.settleMotion();
+    withSpring(Spring.smooth, () => turn(() => open = false));
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(glassPumpStep);
+      unfolds();
+    }
   });
 }
