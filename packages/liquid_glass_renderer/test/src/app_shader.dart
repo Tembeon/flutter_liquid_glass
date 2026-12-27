@@ -6,7 +6,7 @@ import 'shared.dart';
 /// A shader as an app writes one for `LiquidGlassFilterEffect.shader`, whose
 /// uniforms of its own stand before and after `uRect`: what lies under it,
 /// `uShift` fragments aside, plus `uTint`. [loadAppShader] loads it.
-late final ui.FragmentProgram appShader;
+late ui.FragmentProgram appShader;
 
 /// Loads [appShader] where this host draws shader filters.
 Future<void> loadAppShader() async {
