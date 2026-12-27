@@ -14,13 +14,13 @@ The gestures an input region runs, from a tap to a drag that starts on a button,
 late final List<Interaction> _interactions = [
   TapInteraction(
     count: 2,
-    onTap: (t) => _heart
+    onTap: (t, _) => _heart
       ..open(t)
       ..leave(t, delay: 0.9),
   ).exclusively(
     TapInteraction(
       // It waited for a second tap: `t` is 0.3 s ago.
-      onTap: (_) {
+      onTap: (_, _) {
         _captioned = !_captioned;
         _caption.turn(_caption.clock.now, shown: _captioned);
       },
@@ -75,6 +75,9 @@ that [asks for it](#drag). In a scroll view it first waits 0.15 s for a scroll t
 A `TapInteraction` shows nothing while the finger is down, and claims nothing until it has lifted. It
 fails once the finger strays more than the touch slop, 18 points by default.
 
+`onTap` hears where the finger lifted, in the region's coordinates, so a double tap can enlarge what is
+under it. Space, Enter and a screen reader have no finger: theirs is the center of the region.
+
 With `count: 2` the second tap has 0.3 s to land, and has to land within the same slop of the first.
 A region that wants both a single and a double tap joins them with `Interaction.exclusively`, as the
 photo above does. The single tap then waits out the 0.3 s, and its `t` is still when the finger left:
@@ -86,7 +89,7 @@ key can't tap twice, and Space [runs the double tap](motion/input#make-one-gestu
 - `count`: `int`, by default `1`. How many taps make the gesture.
 - `slop`: `TravelLimit`, by default `TravelLimit.touchSlop`. How far a finger may stray from where the first tap landed: while it taps, and where a later tap lands.
 - `interval`: `double?`. The longest pause between taps, in seconds.
-- `onTap`: `void Function(double t)?`. Called when the taps complete, or on an activation input, with the time.
+- `onTap`: `void Function(double t, Offset position)?`. Called when the taps complete, or on an activation input, with the time and where the last tap lifted, in the region's coordinates: the centre of the region for a key or a screen reader's tap.
 
 ## Drag
 

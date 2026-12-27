@@ -33,9 +33,11 @@ import 'package:flutter/physics.dart';
 /// ([retarget], [animate], [snap], [setVelocity], [valueAt], ...): a motion
 /// built from those is a pure function of its inputs and replays recorded
 /// input exactly. A change never reaches back before the previous one: a time
-/// earlier than the last change takes effect at that change's time. Apps
-/// write the ambient forms ([target], [value], [velocity]); a `Motion`
-/// subclass commands its parts with the explicit ones.
+/// earlier than the last change takes effect at that change's time. A read
+/// changes nothing, so the frames to come can be asked about ahead, past a
+/// change that still waits for its delay. Apps write the ambient forms
+/// ([target], [value], [velocity]); a `Motion` subclass commands its parts
+/// with the explicit ones.
 ///
 /// While it has listeners and moves or waits for a delayed change, [clock]
 /// steps it every frame and its listeners hear it in the publish phase;
@@ -142,12 +144,12 @@ final class MotionValue<T>._(
   double _restMemoTolerance = double.nan;
   double _restMemo = 0;
 
-  double? _pendingDue;
-  Float64List? _pendingTarget;
-  MotionAnimation? _pendingAnimation;
-  bool _pendingTracking = false;
-
+  _Change? _pending;
   _Composed? _composed;
+
+  // The way the last change that waited took over from, which a time before
+  // that change goes back to.
+  _Way? _before;
   TransactionCompletion? _completion;
 
   /// The spring the value moves on, resolved for Reduce Motion; a delayed
@@ -163,7 +165,7 @@ final class MotionValue<T>._(
   /// A delayed change reads its new target at once.
   T get target {
     ReadTracker.read(this);
-    return converter.read(_pendingTarget ?? _target);
+    return converter.read(_pending?.target ?? _target);
   }
 
   /// Sends the value to [next] at the clock's time, on the animation of the
@@ -174,12 +176,13 @@ final class MotionValue<T>._(
   set target(T next) {
     noteMotionValueSent();
     final components = _components(next);
-    if (_same(components, _pendingTarget ?? _target)) return;
+    if (_same(components, _pending?.target ?? _target)) return;
     final t = clock.now;
     final transaction = currentMotionTransaction;
     if (transaction == null ||
         (transaction.animation.isImmediate && transaction.delay <= 0)) {
-      _clearPending();
+      _comeTo(t);
+      _pending = null;
       _snapAt(t, components);
       _afterCommand();
       _takenOver(by: transaction?.completion);
@@ -219,7 +222,7 @@ final class MotionValue<T>._(
 
   bool get _needsSteps {
     assert(_composed == null || !_atRest, 'curves rest only once they end');
-    return !_atRest || _pendingDue != null;
+    return !_atRest || _pending != null;
   }
 
   @override
@@ -279,20 +282,22 @@ final class MotionValue<T>._(
   /// set without one.
   void shift(T from, T to) {
     final a = _components(from);
-    final b = _components(to, second: true);
+    final by = _components(to, second: true);
     for (var i = 0; i < _n; i++) {
-      final delta = b[i] - a[i];
-      _y0[i] += delta;
-      _target[i] += delta;
-      final pending = _pendingTarget;
-      if (pending != null) pending[i] += delta;
+      by[i] -= a[i];
+      _y0[i] += by[i];
+      _target[i] += by[i];
     }
+    _pending = _pending?.movedBy(by);
+    final before = _before?.movedBy(by);
     _changed();
+    _before = before;
     _afterCommand();
   }
 
   bool _stepTo(double time) {
-    _state(time);
+    _comeTo(time);
+    _before = null;
     final restAt = restTime();
     if (restAt != null && restAt <= time) {
       _wakeTime = null;
@@ -316,7 +321,7 @@ final class MotionValue<T>._(
   /// response and refined to within a nanosecond.
   @override
   double? restTime([double? tolerance]) {
-    if (_pendingDue != null) return null;
+    if (_pending != null) return null;
     if (_composed case final composed?) return composed.end;
     final within = tolerance ?? restDistance;
     if (within == _restMemoTolerance) return _restMemo;
@@ -334,9 +339,7 @@ final class MotionValue<T>._(
 
   @override
   bool restsAt(double t, [double? tolerance]) {
-    // A change that came due while nothing read the value starts now, or it
-    // would wait for ever and the value never be settled.
-    _applyPending(t);
+    _comeTo(t);
     if (_composed case final composed?) return !composed.runsAt(t);
     _state(t);
     final within = tolerance ?? restDistance;
@@ -350,7 +353,8 @@ final class MotionValue<T>._(
 
   @override
   void restFrom(double t) {
-    if (_pendingDue != null) return;
+    if (_pending != null) return;
+    _before = null;
     if (_composed case final composed?) {
       if (composed.runsAfter(t)) return;
       _composed = null;
@@ -371,7 +375,8 @@ final class MotionValue<T>._(
 
   @override
   double? dueAfter(double t) {
-    final due = _pendingDue;
+    _comeTo(t);
+    final due = _pending?.due;
     final curve = _composed?.dueAfter(t);
     if (due == null || curve == null) return due ?? curve;
     return math.min(due, curve);
@@ -386,8 +391,9 @@ final class MotionValue<T>._(
   /// grows, not all of the display's.
   @override
   double? wakeAt(double t) {
+    _comeTo(t);
     final composed = _composed;
-    final due = _pendingDue;
+    final due = _pending?.due;
     if (composed == null && due == null) return null;
     if (composed == null || restsAt(t)) return super.wakeAt(t);
     final shows = _givenRest?.call() ?? converter.restFor(0);
@@ -481,12 +487,12 @@ final class MotionValue<T>._(
     required bool tracking,
     required double delay,
   }) {
-    _applyPending(t);
+    _comeTo(t);
     if (delay > 0) {
       _defer(t, target, spring, tracking: tracking, delay: delay);
       return;
     }
-    _clearPending();
+    _pending = null;
     _retargetAt(t, target, spring, tracking: tracking);
     _afterCommand();
   }
@@ -497,12 +503,12 @@ final class MotionValue<T>._(
     TimingCurve curve, {
     required double delay,
   }) {
-    _applyPending(t);
+    _comeTo(t);
     if (_composed == null && delay > 0 && !_atRest) {
       _defer(t, target, curve, tracking: false, delay: delay);
       return;
     }
-    _clearPending();
+    _pending = null;
     _startCurveAt(t, target, curve, delay: delay);
     _afterCommand();
   }
@@ -513,12 +519,12 @@ final class MotionValue<T>._(
     MotionSimulation simulation, {
     required double delay,
   }) {
-    _applyPending(t);
+    _comeTo(t);
     if (delay > 0) {
       _defer(t, target, simulation, tracking: false, delay: delay);
       return;
     }
-    _clearPending();
+    _pending = null;
     _startSimulationAt(t, target, simulation);
     _afterCommand();
   }
@@ -530,11 +536,13 @@ final class MotionValue<T>._(
     required bool tracking,
     required double delay,
   }) {
-    _state(t);
-    _pendingDue = _notBefore(t) + delay;
-    _pendingTarget = Float64List.fromList(target);
-    _pendingAnimation = animation;
-    _pendingTracking = tracking;
+    _before = null;
+    _pending = _Change(
+      _notBefore(t) + delay,
+      Float64List.fromList(target),
+      animation,
+      tracking: tracking,
+    );
     _afterCommand();
   }
 
@@ -716,20 +724,20 @@ final class MotionValue<T>._(
     );
   }
 
-  void _clearPending() {
-    _pendingDue = null;
-    _pendingTarget = null;
-    _pendingAnimation = null;
-    _pendingTracking = false;
-  }
-
-  void _applyPending(double t) {
-    final due = _pendingDue;
-    if (due == null || t < due) return;
-    final target = _pendingTarget!;
-    final animation = _pendingAnimation!;
-    final tracking = _pendingTracking;
-    _clearPending();
+  // Has the course be the one at [t]: a change that waits takes it over at its
+  // own time, and gives it back for a time before that. So what the value
+  // answers and where a command starts from do not depend on which times were
+  // asked about before.
+  void _comeTo(double t) {
+    if (_before case final before? when t < before.pending!.due) {
+      _go(before);
+      return;
+    }
+    final change = _pending;
+    if (change == null || t < change.due) return;
+    final before = _way;
+    _pending = null;
+    final _Change(:due, :target, :animation, :tracking) = change;
     switch (animation) {
       case final Spring spring:
         _retargetAt(due, target, spring, tracking: tracking);
@@ -740,6 +748,38 @@ final class MotionValue<T>._(
       default:
         throw UnsupportedError('${animation.runtimeType} is not a kind');
     }
+    _before = before;
+  }
+
+  _Way get _way => _Way(
+    _origin,
+    Float64List.fromList(_y0),
+    Float64List.fromList(_v0),
+    Float64List.fromList(_target),
+    spring: _spring,
+    tracking: _tracking,
+    composed: _composed?.copy(),
+    moved: _moved,
+    atRest: _atRest,
+    restedAt: _restedAt,
+    swing: _swing,
+    pending: _pending,
+  );
+
+  void _go(_Way way) {
+    _origin = way.origin;
+    _y0.setAll(0, way.y0);
+    _v0.setAll(0, way.v0);
+    _target.setAll(0, way.target);
+    _spring = way.spring;
+    _tracking = way.tracking;
+    _composed = way.composed?.copy();
+    _moved = way.moved;
+    _atRest = way.atRest;
+    _restedAt = way.restedAt;
+    _swing = way.swing;
+    _pending = way.pending;
+    _changed();
   }
 
   double _notBefore(double t) => _moved && t < _origin ? _origin : t;
@@ -751,6 +791,7 @@ final class MotionValue<T>._(
   }
 
   void _changed() {
+    _before = null;
     _memoT = double.nan;
     _restMemoTolerance = double.nan;
     _simulations.fillRange(0, _n);
@@ -761,7 +802,7 @@ final class MotionValue<T>._(
 
   // Works out the components at [t], into [_memoY].
   void _state(double t) {
-    _applyPending(t);
+    _comeTo(t);
     if (t == _memoT) return;
     _memoT = t;
     _memoRates = false;
@@ -886,15 +927,16 @@ final class MotionValue<T>._(
   /// A value already resting there at [t] stays as it is, unheard.
   void snap(double t, T value) {
     final components = _components(value);
+    _comeTo(t);
     if (_restsOn(t, components)) return;
-    _clearPending();
+    _pending = null;
     _snapAt(t, components);
     _afterCommand();
     _takenOver();
   }
 
   bool _restsOn(double t, List<double> components) =>
-      _pendingDue == null && _standsAt(t) && _same(components, _target);
+      _pending == null && _standsAt(t) && _same(components, _target);
 
   /// Gives the value [velocity] at time [t], keeping its position and
   /// target.
@@ -907,7 +949,7 @@ final class MotionValue<T>._(
   /// Puts the value at [value] with [velocity] (none when null) at time
   /// [t], keeping its target.
   void setPresentation(double t, T value, {T? velocity}) {
-    _applyPending(t);
+    _comeTo(t);
     _place(
       t,
       _components(value),
@@ -935,6 +977,7 @@ final class MotionValue<T>._(
   /// critically damped or overdamped one inside the sum of its modes. A
   /// [MotionSimulation] gives no bound: infinite until it is done.
   double reach(double t) {
+    _comeTo(t);
     if (_composed case final composed?) {
       if (!composed.runsAfter(t)) return 0;
       return math.max(composed.reachAt(t, _n), restDistance);
@@ -960,25 +1003,9 @@ extension MotionValueCourse<T> on MotionValue<T> {
   /// the second value of [by] is from the first: on its spring or its curves, a
   /// change that waits included.
   void goAlong(MotionValue<T> other, {required (T, T) by}) {
-    _y0.setAll(0, other._y0);
-    _v0.setAll(0, other._v0);
-    _target.setAll(0, other._target);
+    _go(other._way);
+    _before = other._before;
     _named = other._named;
-    _spring = other._spring;
-    _tracking = other._tracking;
-    _atRest = other._atRest;
-    _restedAt = other._restedAt;
-    _origin = other._origin;
-    _moved = other._moved;
-    _swing = other._swing;
-    _pendingDue = other._pendingDue;
-    _pendingTarget = switch (other._pendingTarget) {
-      final target? => Float64List.fromList(target),
-      null => null,
-    };
-    _pendingAnimation = other._pendingAnimation;
-    _pendingTracking = other._pendingTracking;
-    _composed = other._composed?.copy();
     final (from, to) = by;
     shift(from, to);
     _takenOver();
@@ -997,6 +1024,61 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
 
   @override
   bool stepTo(double time) => _host._stepTo(time) && !_host.muted;
+}
+
+/// A change that waits until [due] to send its value to [target].
+final class _Change(
+  final double due,
+  final Float64List target,
+  final MotionAnimation animation, {
+  required final bool tracking,
+}) {
+  _Change movedBy(Float64List by) => _Change(
+    due,
+    _movedBy(target, by),
+    animation,
+    tracking: tracking,
+  );
+}
+
+/// The way a value goes from [origin] on until the next command, [pending]
+/// included.
+final class _Way(
+  final double origin,
+  final Float64List y0,
+  final Float64List v0,
+  final Float64List target, {
+  required final Spring spring,
+  required final bool tracking,
+  required final _Composed? composed,
+  required final bool moved,
+  required final bool atRest,
+  required final double? restedAt,
+  required final double swing,
+  required final _Change? pending,
+}) {
+  _Way movedBy(Float64List by) => _Way(
+    origin,
+    _movedBy(y0, by),
+    v0,
+    _movedBy(target, by),
+    spring: spring,
+    tracking: tracking,
+    composed: composed,
+    moved: moved,
+    atRest: atRest,
+    restedAt: restedAt,
+    swing: swing,
+    pending: pending?.movedBy(by),
+  );
+}
+
+Float64List _movedBy(Float64List place, Float64List by) {
+  final moved = Float64List.fromList(place);
+  for (var i = 0; i < moved.length; i++) {
+    moved[i] += by[i];
+  }
+  return moved;
 }
 
 /// What a value runs while curves move it: its curves, and beside them the

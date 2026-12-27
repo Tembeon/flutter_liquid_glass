@@ -78,6 +78,9 @@ lists the changes that need a hand.
   `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
   parameter takes a `LiquidShape`.
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
+- **`LiquidGlassCustomSettings` and `LiquidGlassDirectColorModel`** are the
+  types behind `LiquidGlassSettings.custom` and
+  `LiquidGlassColorModel.direct`, with their fields and a `copyWith`.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.
 - **A geometry atlas on Flutter GPU:** a layer renders any number of shapes,

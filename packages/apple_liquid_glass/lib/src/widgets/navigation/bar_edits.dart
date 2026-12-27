@@ -43,7 +43,6 @@ _Edit _editOf(
     [
       ([?previous.beforeBack], [?declaration.beforeBack]),
       ([?previous.titleItem], [?declaration.titleItem]),
-      ([?previous.leadingSupplement], [?declaration.leadingSupplement]),
       (previous.leading, declaration.leading),
       (previous.trailing, declaration.trailing),
     ],

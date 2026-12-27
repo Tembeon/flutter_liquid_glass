@@ -12,9 +12,13 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/motion_laws.dart'
     show
         GlassArrangementLayout,
+        GlassArrangementPlacement,
         GlassArrangementState,
+        GlassDimension,
+        GlassDimensionRange,
         GlassOverlayArrangement,
-        GlassSplitArrangement;
+        GlassSplitArrangement,
+        GlassSplitProperties;
 
 /// Two children laid out by an arrangement: side by side, stacked, one
 /// alone, or one over the other.
@@ -162,10 +166,10 @@ class _GlassArrangementState() extends State<GlassArrangement> {
     return GlassOwnBars(
       own: own,
       child: GlassBarSupplement(
-        leading: own && pops ? null : around?.leading,
         trailing: own && (pops || !ends) ? null : around?.trailing,
         beforeBack: around?.beforeBack,
-        back: own && pops ? page.goBack : around?.back,
+        back: own && pops ? GlassWayBack.of(page) : around?.back,
+        backStays: !(own && pops) && (around?.backStays ?? false),
         child: GlassBarPlace(
           row: _row,
           at: state.placement.index,

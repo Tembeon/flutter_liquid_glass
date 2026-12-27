@@ -44,7 +44,8 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// fills the band above the rows, where the sidebar's button stands. The
 /// [action] is a row after the tabs, or before them with
 /// [GlassTabBarAction.atSidebarStart], its
-/// [GlassTabBarAction.semanticLabel] for a title. With [quietSelection],
+/// [GlassTabBarAction.semanticLabel] for a title, on a pill of its tint where
+/// it is [GlassTabBarAction.prominent]. With [quietSelection],
 /// the selected row is a gray pill with its content in its own colors, as
 /// UIKit draws it while the tab shows its list beside its pages.
 ///
@@ -494,8 +495,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                   destination: GlassTabDestination(
                     icon: action.icon,
                     label: Text(action.semanticLabel),
+                    enabled: action.onPressed != null,
                   ),
                   index: null,
+                  action: action,
                   isSelected: false,
                   quietSelection: widget.quietSelection,
                   statesListenable: actionStates!,

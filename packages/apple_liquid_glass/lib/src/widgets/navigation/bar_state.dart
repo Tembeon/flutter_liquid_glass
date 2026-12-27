@@ -522,6 +522,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return SourceGeometry(
       rect: rect,
       borderRadius: BorderRadius.circular(rect.shortestSide / 2),
+      laidOutSize: capsule.rect.size,
     );
   }
 

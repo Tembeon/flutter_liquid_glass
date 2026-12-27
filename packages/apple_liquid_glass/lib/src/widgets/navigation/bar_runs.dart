@@ -16,7 +16,7 @@ extension _BarRuns on _Bar {
   }
 
   _Made _made(GlassPageBarLink page) {
-    final below = page._below;
+    final below = page._backTo;
     final from = [
       page._declaration,
       page._toolbar,
@@ -120,15 +120,12 @@ extension _BarRuns on _Bar {
     final declaration = page._declaration;
     if (declaration == null) return null;
     final seen = <Object, int>{};
-    final supplement = declaration.leadingSupplement;
     return (
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
-        if ((supplement == null && declaration.leading.isEmpty) ||
-            declaration.leadingSupplementsBack)
+        if (declaration.leading.isEmpty || declaration.leadingSupplementsBack)
           ..._back(page, declaration),
-        if (supplement != null) ..._capsules(page, [supplement], seen, gaps),
       ],
       leading: _capsules(page, declaration.leading, seen, gaps),
       title: [
@@ -161,7 +158,6 @@ extension _BarRuns on _Bar {
   ) {
     final back = page.back;
     if (back == null) return const [];
-    final below = page._below;
     return [
       [
         (
@@ -169,7 +165,7 @@ extension _BarRuns on _Bar {
           _Button.back(
             _Back(
               title: declaration.previousPageTitle,
-              below: below?._declaration?.title ?? below?._title,
+              below: page._backTo?._name,
               mode: declaration.backButtonDisplayMode,
               tooltip: declaration.backButtonTooltip,
               onPressed: back,

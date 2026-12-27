@@ -1038,7 +1038,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         link,
         GlassBarDeclaration(
           beforeBack: around?.beforeBack,
-          leadingSupplement: supplement?.leading,
           leading: widget.leading,
           trailing: [
             ...widget.trailing,
@@ -1048,7 +1047,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
             ],
           ],
           automaticallyImplyLeading: widget.automaticallyImplyLeading,
-          leadingSupplementsBack: widget.leadingSupplementsBackButton,
+          leadingSupplementsBack:
+              widget.leadingSupplementsBackButton ||
+              (supplement?.backStays ?? false),
           previousPageTitle: widget.previousPageTitle,
           backButtonDisplayMode: widget.backButtonDisplayMode,
           backButtonTooltip: widget.backButtonTooltip,

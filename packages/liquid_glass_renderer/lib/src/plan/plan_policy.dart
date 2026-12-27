@@ -25,7 +25,7 @@ final class PlanPolicy {
   /// Creates a policy.
   const PlanPolicy({
     this.maxPasses = 24,
-    this.maxShapes = geometryMaxShapesPerDraw,
+    this.maxShapes = 64,
     this.shaderBlurs = true,
     this.maxCopyShare = 4,
     this.maxFrostShare = 16,
@@ -39,7 +39,15 @@ final class PlanPolicy {
     this.forceSource,
   });
 
-  /// Shapes one shared atlas can hold.
+  /// How many shapes glass that shares a read has at most in its shared atlas:
+  /// past [geometryMaxShapesPerDraw], glass of one shape each
+  /// (`GlassRead.holdsShapesOf`).
+  ///
+  /// 64 buttons of 60 logical pixels, a screen of them at 2.625 device pixels
+  /// each, take an atlas of 930 x 820 texels of the 2048 x 2048 one may have.
+  /// Laying them out took 1.7 ms of the UI thread on the host, unoptimized,
+  /// and 16 of them 0.3: a page does it again only as a button comes, goes,
+  /// changes its size or moves against the rest.
   final int maxShapes;
 
   /// Passes a frame may issue before reads move to images. Counted as
@@ -196,6 +204,9 @@ final class PlanPolicy {
   /// edge's 30 pt fill at half size (484 pairs) took 1.1 to 1.5 ms where a
   /// pass that draws no fill took 0.13 to 0.23. A glass's 15.5 pt fill at
   /// half size (144 pairs) stays whole.
+  ///
+  /// NEAR: measured while a step of the loop read one pair; it reads four
+  /// now, so a level may be worth reading whole up to more pairs than these.
   static const int fillRowPairs = 400;
 
   /// This policy with the given decisions replaced.
