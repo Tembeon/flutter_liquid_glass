@@ -587,7 +587,7 @@ class _RenderSourceMirror(
     _transform.layer = context.pushTransform(
       true,
       offset - motion.source.shape.topLeft,
-      content.getTransformTo(overlay),
+      transformBetween(content, overlay),
       (context, offset) => context.paintChild(content, offset),
       oldLayer: _transform.layer,
     );

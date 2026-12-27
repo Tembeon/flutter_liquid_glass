@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart'
     show LayoutMotionHosting;
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
+    show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
     show restOf;
 import 'package:apple_liquid_glass/src/motion/widgets/carrier.dart';
@@ -22,9 +24,14 @@ final class LayoutItemEntry(
   final Object id,
 ) {
   /// Follows [id] of the motion.
-  this : item = _motion.select((m) => m.hostItem(id));
+  this
+    : item = _motion.selectPiece(
+        () => _motion.hostItem(id),
+        settled: () => _motion.itemRests(id),
+      );
 
-  /// Where the item is drawn.
+  /// Where the item is drawn, settled once the item rests, whatever the others
+  /// do.
   final MotionSelection<LayoutItem> item;
 
   /// The probe's key, which keeps the item's element through moves.
@@ -213,10 +220,11 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   MotionAnimation? get _animation =>
       _muted ? Spring.immediate : MotionTransaction.layoutAnimation;
 
-  /// Called by each build with the ids of the last build and those it builds:
-  /// an id that left stays a ghost, drawn leaving, while the frame animates and
-  /// its probe draws it where the host laid it out, and is forgotten otherwise;
-  /// an id that came back is no longer a ghost.
+  /// Called by each build with the ids of the last build and those it builds,
+  /// which may leave out ids that are in both: an id that left stays a ghost,
+  /// drawn leaving, while the frame animates and its probe draws it where the
+  /// host laid it out, and is forgotten otherwise; an id that came back is no
+  /// longer a ghost.
   ///
   /// Under a muted `TickerMode` ([followsMotion]) the frame does not animate.
   void updateGhosts(Iterable<Object> last, Set<Object> present) {
@@ -229,7 +237,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
         entries.remove(id);
       }
     }
-    ghosts.removeAll(present);
+    ghosts.removeWhere(present.contains);
     _hearGhosts();
     _follow.following = !_muted;
   }

@@ -167,11 +167,11 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     markNeedsAddToScene();
   }
 
-  /// Where the pass the glass reads its backdrop in has to begin, if in one
-  /// ([passCornerAround]).
-  Offset? get passCorner => _passCorner;
-  Offset? _passCorner;
-  set passCorner(Offset? value) {
+  /// The pixel that has the pass the glass reads its backdrop in begin where it
+  /// has to, if it reads in one ([passCornerAround]).
+  PassCorner? get passCorner => _passCorner;
+  PassCorner? _passCorner;
+  set passCorner(PassCorner? value) {
     if (value == _passCorner) return;
     _passCorner = value;
     markNeedsAddToScene();
@@ -211,7 +211,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
   @override
   void addToScene(ui.SceneBuilder builder) {
     if (_passCorner case final corner?) {
-      builder.addPicture(corner, passCornerPicture);
+      builder.addPicture(corner.at, corner.picture);
     }
     final (:pushed, :outermost) = pushHeldClips(builder, _held);
     if (_seeded) {

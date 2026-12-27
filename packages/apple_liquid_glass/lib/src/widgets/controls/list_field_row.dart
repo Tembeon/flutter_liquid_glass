@@ -49,6 +49,9 @@ class const GlassTextFieldRow({
   required final Widget field,
 
   /// A symbol before the field.
+  ///
+  /// It does not name the field to a screen reader: a word that does is the
+  /// field's own `labelText`, and beside a symbol alone its `semanticLabel`.
   final Widget? leading,
 
   /// Whether the row draws its separator, or null for its section's rule.

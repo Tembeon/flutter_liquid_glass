@@ -1587,6 +1587,8 @@ class GlassContextMenu extends StatefulWidget
     required List<GlassMenuEntry> menuChildren,
     required Widget child,
     Widget Function(BuildContext)? previewBuilder,
+    Widget Function(BuildContext)? accessoryBuilder,
+    GlassMenuAccessoryAlignment accessoryAlignment = ...,
     GlassMenuController? controller,
     void Function()? onOpen,
     void Function()? onClose,
@@ -1599,6 +1601,8 @@ class GlassContextMenu extends StatefulWidget
     FocusNode? focusNode,
     Key? key,
   })
+  final GlassMenuAccessoryAlignment accessoryAlignment
+  final Widget Function(BuildContext)? accessoryBuilder
   final Widget child
   final GlassMenuController? controller
   final bool enabled
@@ -2722,6 +2726,7 @@ abstract base class GlassLocalizations
   abstract String get previousMonthLabel
   abstract String get putBackLabel
   abstract String get reorderLabel
+  String rowControlLabel(String control, String? row)
   abstract String get searchLabel
   abstract String get sectionIndexLabel
   abstract String sheetDetentValue(int position, int count)
@@ -2787,6 +2792,10 @@ class GlassMaterialScope extends StatefulWidget
   final Color? color
   final ValueListenable<double> glass
   overrides: createState, debugFillProperties
+enum GlassMenuAccessoryAlignment
+  start,
+  center,
+  end,
 class GlassMenuAnchor extends StatefulWidget
   const GlassMenuAnchor({
     required List<GlassMenuEntry> menuChildren,
@@ -7150,7 +7159,7 @@ sealed class MotionClock
   static Duration Function()? debugEngineNow
   static Duration Function()? debugPointerClockOffset
   static void debugReset()
-  abstract double? get framePeriod
+  abstract double get framePeriod
   abstract double get frameRate
   abstract double get frameTime
   void input(double time, void Function() body)
@@ -8910,7 +8919,9 @@ abstract base class Interaction
   Interaction({InteractionRole role = ...})
   bool accepts(PointerDownInput down)
   InteractionUpdate advance(double time)
+  bool contendsAt(PointerMoveInput move)
   bool get contendsWithControls
+  Set<Axis> get contestedAxes
   Set<Axis> get dragAxes
   bool get dragged
   Interaction exclusively(Interaction other)
@@ -9116,7 +9127,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsWithControls, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, contestedAxes, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9651,7 +9662,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   final bool wheelZooms
-  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
+  overrides: advance, contendsWithControls, contestedAxes, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
     required double time,
@@ -9733,7 +9744,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
-    bool contested = ...,
+    Set<Axis>? Function()? contestedAxes,
     bool Function()? waitsForGestureAround,
     DeviceGestureSettings? gestureSettings,
     TextDirection textDirection = ...,
@@ -9741,7 +9752,8 @@ final class PointerDownInput extends TouchInput
   double get arenaSlop
   final int buttons
   final double contactTime
-  final bool contested
+  bool get contested
+  Set<Axis>? get contestedAxes
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   Set<Axis> get innerScrollAxes
@@ -11868,7 +11880,7 @@ abstract base class PageMotion extends Motion with Presented
   static double transitionOrigin({
     required double call,
     required double firstFrame,
-    required double? framePeriod,
+    required double framePeriod,
   })
   overrides: needsFullFrameRate
 final class PageSlideMotion extends PageMotion with PredictiveBack
@@ -13283,6 +13295,7 @@ class RawGlassSearchField extends StatefulWidget
     Radius? cursorRadius,
     MouseCursor? mouseCursor,
     String? semanticLabel,
+    String? semanticHint,
     String? restorationId,
     WidgetStatesController? statesController,
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder,
@@ -13318,6 +13331,7 @@ class RawGlassSearchField extends StatefulWidget
   final ScrollController? scrollController
   final EdgeInsets scrollPadding
   final TextSelectionControls? selectionControls
+  final String? semanticHint
   final String? semanticLabel
   final bool? showCursor
   final SmartDashesType? smartDashesType
@@ -14146,6 +14160,7 @@ class GlassListSelection (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassListSelectionController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassMenuAccessoryAlignment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuAnchorChildBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuCheckmark (see package:apple_liquid_glass/apple_liquid_glass.dart)
