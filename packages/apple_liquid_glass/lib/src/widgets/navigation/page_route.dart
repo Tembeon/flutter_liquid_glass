@@ -557,11 +557,14 @@ ZoomPageMotion zoomOutOf(
   MotionSource source, {
   required Rect page,
   required MotionClock clock,
-}) => _zoomOf[source] = ZoomPageMotion(
-  page: page,
-  commits: zoomSourceOf(source)?.isPreview ?? false,
-  clock: clock,
-)..landing = _zoomOf[source];
+}) => _zoomOf[source] =
+    ZoomPageMotion(
+        page: page,
+        commits: zoomSourceOf(source)?.isPreview ?? false,
+        clock: clock,
+      )
+      ..landing = _zoomOf[source]
+      ..lookOf = zoomLookOf(source);
 
 /// What a page that zooms out of its source asks of the route that shows
 /// it: a [GlassPageRoute]'s, or a full-screen presentation's.
@@ -621,6 +624,14 @@ class _ShownSource() implements Listenable {
   // How many looks of another control have come in place of the one before.
   int turn = 0;
 
+  // The [turn] that brought what the look is of: the last one, but for a
+  // control that came where the one before it had gone, as a row that its list
+  // builds anew once it is back, which shows the same thing.
+  int of = 0;
+
+  // Whether nothing has shown it since a frame ended.
+  bool _away = false;
+
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
   // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
@@ -660,7 +671,9 @@ class _ShownSource() implements Listenable {
     _sources.remove(source);
     if (!identical(source, state)) return;
     state = null;
-    if (_sources.lastOrNull case final left?) showIn(left);
+    if (_sources.lastOrNull case final left?) return showIn(left);
+    // One that comes in this frame yet takes over from it.
+    tellApp(() => _away = _sources.isEmpty);
   }
 
   // A control gave [look] ([giveZoomLook]).
@@ -669,16 +682,20 @@ class _ShownSource() implements Listenable {
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
-    final (before, stood) = (picture, _place);
+    final (before, stood, away) = (picture, _place, _away);
     final another = _by != by;
     this
+      .._away = false
       ..look = look
       ..background = state?.background
       ..state = state
       .._by = by
       .._place = null;
     final changed = !identical(picture, before);
-    if (changed && another) turn++;
+    if (changed && another) {
+      turn++;
+      if (!away) of = turn;
+    }
     if (_listeners.isEmpty || !changed && place == stood) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
@@ -710,6 +727,14 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+/// Reads what the look of [source] is of, for the zoom that lays it out
+/// ([ZoomPageMotionInternal.lookOf]).
+@internal
+ValueGetter<Object?> zoomLookOf(MotionSource source) {
+  final shown = _shownAs(source);
+  return () => shown.of;
+}
+
 // A look of a source that comes in over the last one. One of the two is whole
 // at any time, the lower one until the upper one is: two that fade across each
 // other let through a quarter of what lies under them half the way, also where
@@ -726,13 +751,22 @@ final class const _LookOverLook() extends ContentTransition {
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: one that changes shows as it is now, and where another control
 /// shows the source by then, that one's look fades in over the one the
-/// presentation grew out of.
+/// presentation grew out of, which goes as it was laid out.
 ///
 /// It is a picture of the control, which may be a button: the focus is for the
 /// control itself.
 @internal
-class const ZoomSourceLook(final MotionSource source, {super.key})
-    extends StatelessWidget {
+class const ZoomSourceLook(
+  final MotionSource source, {
+
+  /// Where the presentation draws a look of a size in its container now.
+  required final Matrix4 Function(Size size) placed,
+
+  /// Tells that looks of two sizes are [placed] otherwise by one another; null
+  /// where they never are.
+  final Listenable? moves,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
@@ -743,7 +777,11 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
           builder: (context, _) => switch (shown.picture) {
             final picture? => MotionContentTransition(
               transition: const _LookOverLook(),
-              child: KeyedSubtree(
+              child: _LookPicture(
+                shown: shown,
+                of: shown.of,
+                placed: placed,
+                moves: moves,
                 key: ValueKey(shown.turn),
                 child: shown.place?.wrap(picture) ?? picture,
               ),

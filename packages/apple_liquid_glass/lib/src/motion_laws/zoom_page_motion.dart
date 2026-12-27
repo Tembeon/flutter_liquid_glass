@@ -325,6 +325,7 @@ final class ZoomPageMotion({
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
   late final _lookSize = ZoomLookSize(own);
+  ValueGetter<Object?>? _lookOf;
   // Asked for the thing on the page that the source shows too.
   ValueGetter<ZoomTarget?>? _target;
   // Where that was last, null until the page has had one, and what the look
@@ -540,6 +541,7 @@ final class ZoomPageMotion({
   void _layLook(double t) => _lookSize.follow(
     t,
     _sourceLaidOut,
+    look: _lookOf?.call(),
     drawn: !_standsOnSource && lookOpacity > 0,
     back: _shown || _leavesAfterPush ? null : _w.spring,
   );
@@ -631,7 +633,7 @@ final class ZoomPageMotion({
     velocities[0] += carried.dx;
     velocities[1] += carried.dy;
     _set(t, from.rect);
-    _lookSize.follow(t, from.lookSize, drawn: false);
+    _lookSize.follow(t, from.lookSize, look: _lookOf?.call(), drawn: false);
     if (from._lineUp case (:final of, rect: _)) {
       _lineUp = (of: of, rect: from._lineUpAt(t));
       _lined.snap(t, from._lined.valueAt(t));
@@ -1473,19 +1475,8 @@ final class ZoomPageMotion({
     );
   }
 
-  ZoomPlacement _placed(Size size, Rect r) {
-    if (!_committing || size.width <= 0 || size.height <= 0) {
-      return ZoomFrame.placement(r, size);
-    }
-    final scale = math.max(r.width / size.width, r.height / size.height);
-    return ZoomPlacement(
-      scale: scale,
-      shift: Offset(
-        (r.width - size.width * scale) / 2,
-        (r.height - size.height * scale) / 2,
-      ),
-    );
-  }
+  ZoomPlacement _placed(Size size, Rect r) =>
+      ZoomFrame.placement(r, size, fills: _committing);
 
   /// The opacity of the page's content.
   ///
@@ -1559,6 +1550,10 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
   /// The zoom that last left the same source: this one goes on from it as it
   /// opens, where that still zooms back then.
   set landing(ZoomPageMotion? value) => _landing = value;
+
+  /// Reads what the look of the source is, one for as long as it is the same
+  /// ([ZoomLookSize]).
+  set lookOf(ValueGetter<Object?>? value) => _lookOf = value;
 
   /// Asked for the thing on the page that its source shows too, or null where
   /// it has none.
