@@ -63,7 +63,7 @@ void onPointerUp(PointerUpEvent event) => clock.input(
 
 `MotionClock.frameRate` is the refresh rate the display reports, or
 `MotionClock.assumedFrameRate`, 120, where it reports none. `MotionClock.framePeriod` is the time
-between frames as the clock sees them come. It is null until they come steadily.
+between frames as the clock sees them come, and that of `frameRate` until three have come steadily.
 
 To do something later, ask the clock and keep what it returns; calling that cancels:
 
