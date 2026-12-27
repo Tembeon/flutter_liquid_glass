@@ -841,7 +841,7 @@ Future<RgbaImage> _shown(WidgetTester tester) async {
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   final image = (await tester.runAsync<ui.Image>(
     () => afterTasks(
-      () => layer.toImage(Offset.zero & tester.view.physicalSize),
+      () => layerImage(layer, Offset.zero & tester.view.physicalSize),
     ),
   ))!;
   final pixels = await rgbaImageOf(tester, image);

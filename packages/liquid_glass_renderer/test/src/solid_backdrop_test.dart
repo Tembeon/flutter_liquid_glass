@@ -58,8 +58,6 @@ void main() {
   testWidgets('glass over a solid backdrop paints what reading it draws', (
     tester,
   ) async {
-    // flutter_tester renders a process's first backdrop filter reliably
-    // only: the reference reads the backdrop first.
     final reading = await _render(tester, const LiquidGlassBackdrop.read());
     final layer = glassLayerOf(tester);
     expect(layer.debugBackdropFilterLayer, isNotNull);
