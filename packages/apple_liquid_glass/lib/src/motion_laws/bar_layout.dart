@@ -92,7 +92,11 @@ final class const GlassBarCapsuleSpec(
 }) {
   /// A capsule of [buttons], [spaceBefore] further from the capsule before
   /// it than the bar's gap.
-  this;
+  this
+    : assert(
+        flexible || maxWidth == double.infinity,
+        'Only a flexible capsule grows to a width.',
+      );
 
   @override
   bool operator ==(Object other) =>
