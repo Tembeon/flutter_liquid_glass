@@ -9,6 +9,7 @@ LiquidGlassBackdropFilterLayer
 LiquidGlassBentContent
 LiquidGlassBlendGroup
 LiquidGlassBody
+LiquidGlassColorMatrixFilterEffect
 LiquidGlassColorModel
 LiquidGlassContentBend
 LiquidGlassCustomSettings
