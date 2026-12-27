@@ -23,8 +23,7 @@ void main() {
 /// scenes (see [SubmittedSceneCapture]).
 void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = 240
-    ..captureHeight = 160;
+    ..captureEachAt(240, 160);
   for (final grouped in [false, true]) {
     for (final change in _Change.values) {
       testWidgets(

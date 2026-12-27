@@ -45,7 +45,9 @@ class _OverlayViewState() extends State<_OverlayView> {
   // The tree rebuilds only when this flips; every other frame reads the
   // motion through the overlay's render object.
   late final _switching = _motion.select((m) => m.switching);
-  late final _pose = _motion.select((m) => (m.progress, m.scale, m.swap));
+  late final _pose = _motion.select(
+    (m) => (m.progress, m.opacity, m.scale, m.swap),
+  );
   final _frame = ValueNotifier(
     const GlassFrame(shape: _DatePickerLook.shape, opacity: 0),
   );
@@ -616,6 +618,28 @@ class _RenderOverlayBox({
   // the same frame; otherwise it writes its glass's frame for this frame.
   @override
   void resolve() {
+    if (!motion.standsStill && _follow()) return markNeedsLayout();
+    final box = _box;
+    if (box == null) return;
+    // The glass rests at the platter's place and draws the box there,
+    // scaled about its own center to where the anchor's scale puts it.
+    final platter = _target!.rect;
+    frame.value = GlassFrame(
+      shape: _DatePickerLook.shape,
+      rect: Rect.fromCenter(
+        center: box.center - platter.topLeft,
+        width: box.box.width,
+        height: box.box.height,
+      ),
+      scaleX: box.scale,
+      scaleY: box.scale,
+      opacity: motion.opacity,
+    );
+  }
+
+  // Finds the labels; whether one is elsewhere than the overlay was laid out
+  // for.
+  bool _follow() {
     final origin = localToGlobal(Offset.zero);
     var moved = false;
     if (_anchor.whereabouts(found: _located != null) case final at?) {
@@ -633,26 +657,7 @@ class _RenderOverlayBox({
         moved = true;
       }
     }
-    if (moved) {
-      markNeedsLayout();
-      return;
-    }
-    final box = _box;
-    if (box == null) return;
-    // The glass rests at the platter's place and draws the box there,
-    // scaled about its own center to where the anchor's scale puts it.
-    final platter = _target!.rect;
-    frame.value = GlassFrame(
-      shape: _DatePickerLook.shape,
-      rect: Rect.fromCenter(
-        center: box.center - platter.topLeft,
-        width: box.box.width,
-        height: box.box.height,
-      ),
-      scaleX: box.scale,
-      scaleY: box.scale,
-      opacity: motion.opacity,
-    );
+    return moved;
   }
 
   // A content keeps its size and sits in the box's corner at the label's

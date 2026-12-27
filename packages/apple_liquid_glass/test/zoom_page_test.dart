@@ -577,6 +577,114 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
+  for (final reduced in [true, false]) {
+    testWidgets('Reduce Motion switched ${reduced ? 'on' : 'off'} while the '
+        'page is open is how Back takes it away', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      const screen = Rect.fromLTWH(0, 0, 402, 874);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      Widget app({required bool reduceMotion}) => MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: reduceMotion),
+        child: _app(navigator, link),
+      );
+      await tester.pumpWidget(app(reduceMotion: !reduced));
+      final card = tester.getRect(find.byKey(_card));
+      navigator.currentState!.push(_route(link));
+      await tester.settleMotion();
+      expect(link.isHidden, reduced);
+      await tester.pumpWidget(app(reduceMotion: reduced));
+      await tester.settleMotion();
+
+      navigator.currentState!.pop();
+      await tester.pump();
+      expect(link.isHidden, !reduced);
+      expect(tester.getRect(find.byKey(_page)), screen);
+      expect(
+        tester.getRect(find.byKey(_card).first).width,
+        lessThan(card.width * 0.95),
+        reason: 'the page below comes back from where it had drawn back to',
+      );
+      await tester.pumpMotionFrames(12);
+      final page = tester.getRect(find.byKey(_page));
+      if (reduced) {
+        expect(page, screen, reason: 'it fades in place');
+      } else {
+        expect(page.width, lessThan(260));
+        expect((page.center - card.center).distance, lessThan(120));
+      }
+      await tester.settleMotion();
+      expect(find.byKey(_page), findsNothing);
+      expect(link.isHidden, isFalse);
+      expect(tester.getRect(find.byKey(_card)), card);
+    });
+  }
+
+  testWidgets('a finger that takes a page opened under Reduce Motion hides its '
+      'source under it, and Back shows it again', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: true),
+        child: _app(navigator, link),
+      ),
+    );
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    await gesture.moveBy(const Offset(0, 12));
+    await tester.pump(glassPumpStep);
+    expect(link.isHidden, isTrue);
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    await gesture.up();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    expect(link.isHidden, isFalse);
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsNothing);
+  });
+
+  testWidgets('a finger that takes a page still fading in under Reduce Motion '
+      'and throws it away never hides its source beside it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: true),
+        child: _app(navigator, link),
+      ),
+    );
+    navigator.currentState!.push(_route(link));
+    await tester.pump();
+    await tester.pumpMotionFrames(6);
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump(glassPumpStep);
+      expect(link.isHidden, isFalse, reason: 'under the finger, frame $i');
+    }
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    await gesture.up();
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      expect(link.isHidden, isFalse, reason: 'let go, frame $i');
+    }
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsNothing);
+  });
+
   testWidgets('a bar button zooms the page out of its place in the bar', (
     tester,
   ) async {

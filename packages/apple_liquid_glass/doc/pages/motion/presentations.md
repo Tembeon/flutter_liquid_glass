@@ -248,9 +248,14 @@ What a portal shows leaves with the page it stands on: as that is popped, or as 
 portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
 back into the source looks wrong while the source slides away: a menu fades where it stands.
 
+A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
+a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also
+when the control's tab is left or the control itself is removed.
+
 The route takes the presentation and what every Flutter route takes:
 
 - `presentation`: `Presentation<T, Presented>`. The presentation the route shows.
+- `leavesWithPlace`: `bool`, by default `false`. Whether the presentation is dismissed as the place it was shown from goes: what a control opens by itself, as its menu or its calendar, is of no use without the control. False by default, as for what an app presents.
 - `settings`: `RouteSettings?`. The settings for this route.
 - `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).

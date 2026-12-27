@@ -184,8 +184,9 @@ sealed class const GlassBarItem._({
   /// [menuRepresentation], else a row of its title (its semantic label, else
   /// its label's text, else its icon's) and its icon.
   ///
-  /// A custom item without a [menuRepresentation] shows in no row. A navigation
-  /// bar's leading items go together, and this orders their rows.
+  /// A custom item without a [menuRepresentation] shows in no row, and the
+  /// overflow button only while its menu has one. A navigation bar's leading
+  /// items go together, and this orders their rows.
   final GlassBarItemPriority visibilityPriority = GlassBarItemPriority.normal,
 
   /// The entry the item is in the bar's overflow menu, in place of the row

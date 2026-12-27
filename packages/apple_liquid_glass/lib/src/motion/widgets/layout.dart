@@ -275,7 +275,7 @@ class _MotionLayoutState()
   Widget build(BuildContext context) {
     final ids = _idsOf(widget.children);
     assert(_debugCheckRaised(ids), 'the check throws what is wrong');
-    updateGhosts(_ids, ids.toSet());
+    updateGhosts(_ids, ids.toSet().contains);
     _ids = ids;
     final children = <Widget>[
       for (var i = 0; i < ids.length; i++)

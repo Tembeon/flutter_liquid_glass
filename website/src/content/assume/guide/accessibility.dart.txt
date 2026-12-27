@@ -3,3 +3,9 @@ VoidCallback get share => () {};
 bool get playing => true;
 bool get solidBars => true;
 const Widget cover = SizedBox();
+void showDays() {}
+
+class const DayBadge({required final int day, required final VoidCallback onPressed}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
