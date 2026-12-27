@@ -96,10 +96,6 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
 
   FakeBackdropRig _rig() => FakeBackdropRig(key: _backdropKey);
 
-  @override
-  @protected
-  BackdropRig get backdropRig => _sharedRig;
-
   final _retainedFrameSlot = LayerHandle<ContainerLayer>();
 
   /// Backdrop reads of their own for bodies the shared union clip cannot
@@ -502,7 +498,6 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     for (final (place, drawn) in frameShapes.drawn.indexed) {
       final shape = drawn.shape;
       final leftOut = _leftOut(place, drawn, quads);
-      paintShapeGlows(canvas, [drawn], offset);
       canvas
         ..save()
         ..translate(offset.dx, offset.dy)
@@ -535,6 +530,8 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       canvas.restore();
     }
     _paintJoins(canvas, offset, quads);
+    // Over the bodies: a glow lights the glass as it is drawn, tint included.
+    paintShapeGlows(canvas, frameShapes.drawn, offset);
   }
 
   // What the joins [quads] hold draw of the shape at [place] in the frame, in
@@ -601,16 +598,6 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     canvas
       ..save()
       ..translate(offset.dx, offset.dy);
-    for (final lit in frameShapes.drawn) {
-      final glow = lit.glow;
-      if (glow == null) continue;
-      canvas
-        ..save()
-        ..clipPath(field.edge)
-        ..transform(lit.toLayer.storage);
-      paintGlassGlow(canvas, glow, visibility: lit.shape.appearance.visibility);
-      canvas.restore();
-    }
     _fieldShaders.begin();
     paintFakeGlassFieldBody(
       canvas,
@@ -622,6 +609,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       devicePixelRatio: devicePixelRatio,
     );
     canvas.restore();
+    paintShapeGlows(canvas, frameShapes.drawn, offset, body: field.edge);
   }
 
   /// Paints a clipped backdrop filter of its own for each separately served

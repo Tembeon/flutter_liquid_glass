@@ -43,6 +43,11 @@ abstract interface class GlassPlanner {
     bool inImage = false,
   });
 
+  /// The view's scene holds none of its glass, as where a page without any
+  /// covers it: lets go of what the last plan drew. The plan of the frame
+  /// glass is back in shows it anew.
+  void leftScene();
+
   /// Lets go of what it holds.
   void dispose();
 }
@@ -78,6 +83,9 @@ final class DirectReads implements GlassPlanner {
       site.endFrame();
     }
   }
+
+  @override
+  void leftScene() {}
 
   @override
   void dispose() {}
@@ -543,6 +551,7 @@ final class GlassFrames extends PipelineOwner {
       _putStandIns();
       _planFrame(root);
     } else {
+      _held?.leftScene();
       // The glass painted, and what stands around it then left it out: its
       // atlases are drawn all the same.
       FlutterGpuGeometryRenderer.flush();

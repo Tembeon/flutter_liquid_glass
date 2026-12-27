@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/capturing_view.dart';
 import '../support/roboto.dart';
 import 'fixtures/described.dart';
 
@@ -490,6 +491,67 @@ void main() {
         lessThanOrEqualTo(3 + 2 * MotionChanges.maxChanges),
       );
     });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('a number stands where a Text does in a wider box, '
+          '${direction.name}', (tester) async {
+        Widget inBox(Widget child) => Directionality(
+          textDirection: direction,
+          child: MotionClockScope(
+            clock: clock,
+            child: Center(
+              child: RepaintBoundary(
+                key: const ValueKey('box'),
+                child: SizedBox(width: 160, height: 30, child: child),
+              ),
+            ),
+          ),
+        );
+        const style = TextStyle(fontSize: 20);
+        Future<(int, int)> ink() async {
+          final drawn = await boundaryPixels(
+            tester,
+            find.byKey(const ValueKey('box')),
+          );
+          final inked = [
+            for (var x = 0; x < drawn.width; x++)
+              if ([
+                for (var y = 0; y < drawn.height; y++) drawn.rgbaAt(x, y).a,
+              ].any((alpha) => alpha > 0))
+                x,
+          ];
+          return (inked.first, inked.last);
+        }
+
+        Widget number(String text) => inBox(
+          MotionNumericText(
+            text,
+            style: style,
+            transition: const _InPlace(),
+          ),
+        );
+
+        await tester.pumpWidget(inBox(const Text('99', style: style)));
+        final before = await ink();
+        await tester.pumpWidget(inBox(const Text('1000', style: style)));
+        final after = await ink();
+
+        await tester.pumpWidget(number('99'));
+        expect(await ink(), before);
+        await tester.pumpWidget(number('1000'));
+        await frames(tester, 1 / 60, 0.1);
+        expect(text(tester).debugFrame.settled, isFalse);
+        final (left, right) = await ink();
+        switch (direction) {
+          case TextDirection.ltr:
+            expect(left, after.$1);
+          case TextDirection.rtl:
+            expect(right, after.$2);
+        }
+        await frames(tester, 0.1 + 1 / 60, 2);
+        expect(await ink(), after);
+      });
+    }
 
     testWidgets('glyphs in place paint the pixels of the text at rest', (
       tester,

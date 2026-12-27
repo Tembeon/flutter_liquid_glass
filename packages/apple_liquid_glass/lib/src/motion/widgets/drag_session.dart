@@ -90,7 +90,7 @@ abstract interface class DropSite() {
   BuildContext get context;
 
   /// Its name, for the actions of a screen reader; null for none.
-  String? get label;
+  String? get semanticLabel;
 
   /// Whether it answers [session] at all: takes what it carries, or opens
   /// under it.
@@ -688,7 +688,7 @@ final class DragSession._({
       context,
       news,
       operation: operation,
-      place: site?.label,
+      place: site?.semanticLabel,
       at: position?.$1,
       of: position?.$2,
     );

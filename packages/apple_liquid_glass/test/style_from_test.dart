@@ -52,12 +52,16 @@ void main() {
   test('a text view and a section index have one too', () {
     const text = TextStyle(fontSize: 15);
     final view = GlassTextView.styleFrom(
+      foregroundColor: a,
+      disabledForegroundColor: b,
       textStyle: text,
       placeholderColor: a,
       cursorColor: b,
       padding: const EdgeInsets.all(16),
       focusColor: a,
     );
+    expect(view.foregroundColor!.resolve({WidgetState.focused}), a);
+    expect(view.foregroundColor!.resolve({WidgetState.disabled}), b);
     expect(view.textStyle!.resolve({WidgetState.focused}), text);
     expect(view.placeholderColor!.resolve({}), a);
     expect(view.cursorColor!.resolve({}), b);

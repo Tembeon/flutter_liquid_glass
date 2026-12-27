@@ -26,6 +26,7 @@ DatePickerMotion
 DatePickerPlacement
 DefaultGlassLocalizations
 DisappearSymbolEffect
+DiscreteSymbolEffect
 DismissInput
 DismissPolicy
 DismissTrigger
@@ -34,9 +35,9 @@ DragInteractionDetails
 DwellInteraction
 EdgeAttachedSheetStance
 FakeGlassRenderer
+FlatGlassMagnifier
 FlatGlassRenderer
 FlatGlassSurface
-FlatMagnifier
 FlexLaw
 FlexValues
 FloatingSheetStance
@@ -478,6 +479,7 @@ GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
+GlassTitleItemWidth
 GlassToast
 GlassToastAction
 GlassToastEntry
@@ -776,11 +778,12 @@ RawGlassSlider
 RawGlassSliverRefreshControl
 RawGlassStepper
 RawGlassSwipeActions
+RawGlassSwipeGroup
 RawGlassSwitch
 RawGlassTextField
+RawGlassTooltipClaim
+RawGlassTooltipScope
 RawGlassWheel
-RawTooltipClaim
-RawTooltipScope
 ReadingMirror
 RectAnimation
 RectVelocity
@@ -805,6 +808,7 @@ ScrollHandoff
 ScrollHandoffController
 ScrollIndicatorMotion
 ScrollStep
+ScrollThrough
 ScrollToTopCurve
 ScrubChangeEvent
 SearchMotion
@@ -845,7 +849,6 @@ Spring
 StackedSearchMotion
 SwipeActionsMotion
 SwipeButtonPlacement
-SwipeGroup
 SwipeRelease
 SwipeReleaseResult
 SwitchChanged
@@ -928,6 +931,7 @@ showGlassToast
 showMotionFlight
 showPresentation
 tabBarGroupGeometry
+textLocaleOf
 withAnimation
 withGlassContainerAnimation
 withSpring
