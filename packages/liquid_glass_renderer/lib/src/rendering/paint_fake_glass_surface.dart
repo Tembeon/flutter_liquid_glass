@@ -222,10 +222,6 @@ void paintFakeGlassSurface(
 // NEAR: a guess, a control of 44 points as wide as three such.
 const _leastMiddle = 16384;
 
-// Where the ring shadow's fall ends, in its sigmas (gaussianTail in
-// recipe_edges.glsl).
-const double _ringEnd = 2 / 0.7071;
-
 // How deep inside fake glass all that [pass] draws but the tint ends, in
 // logical pixels.
 double _edgeDepth(
@@ -233,31 +229,18 @@ double _edgeDepth(
   WornAppearance appearance,
   FakeSurfacePass pass,
 ) {
-  final light = pass == FakeSurfacePass.light;
-  final depth = switch (appearance.colorModel) {
-    WornDirect() when light =>
-      GlassRim.glintWidth * math.max(1, GlassGlint.bleedReach),
-    WornDirect() => GlassRim.bevelShadowDepth + GlassRim.bevelShadowOffset,
-    WornRecipe(look: final worn) => _recipeDepth(
-      recipeOf(worn, look.system),
-      light: light,
+  final (:light, :shade) = switch (appearance.colorModel) {
+    WornDirect() => (
+      light: GlassRim.glintWidth * GlassGlint.bleedReach,
+      shade: GlassRim.bevelShadowDepth + GlassRim.bevelShadowOffset,
     ),
+    WornRecipe(look: final worn) => switch (recipeReach(
+      recipeOf(worn, look.system),
+    )) {
+      (:final light, :final shade, outward: _) => (light: light, shade: shade),
+    },
   };
-  return math.max(depth, fakeBoxDepth);
-}
-
-double _recipeDepth(GlassRecipe recipe, {required bool light}) {
-  if (light) {
-    final RimHighlightRecipe(:width, :diffuseWidth) = recipe.rimHighlight;
-    return math.max(width, diffuseWidth);
-  }
-  final ring = recipe.ringShadow;
-  return math.max(
-    ring.draws
-        ? ring.offset + ring.strokeWidth + _ringEnd * ring.blurRadius
-        : 0,
-    _specularOf(recipe)?.inset ?? 0,
-  );
+  return math.max(pass == FakeSurfacePass.light ? light : shade, fakeBoxDepth);
 }
 
 // The largest of three rects whose points lie at least [depth] inside a box of
