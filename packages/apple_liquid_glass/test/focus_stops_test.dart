@@ -1,5 +1,5 @@
-// What a page, a sheet or a menu draws of the control it came from is a
-// picture: the keyboard never stops at it.
+// The keyboard stops at controls alone: never at the picture of one that a
+// page, a sheet or a menu draws of what it came from, nor at an empty place.
 
 import 'dart:async';
 
@@ -117,6 +117,47 @@ void main() {
         expect(copied, 1);
         expect(await _stops(tester), ['Photo']);
         expect(pressed, 0);
+        semantics.dispose();
+      },
+    );
+  }
+
+  for (final found in [true, false]) {
+    testWidgets(
+      'Tab goes from the search field of a tab bar to '
+      "${found ? 'the first result' : 'results that hold no control'}",
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final search = GlassSearchController();
+        addTearDown(search.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: GlassTabScaffold(
+              search: GlassTabBarSearch(controller: search),
+              searchBuilder: (_) => Center(
+                child: found
+                    ? GlassButton(onPressed: () {}, child: const Text('Found'))
+                    : const Text('Nothing'),
+              ),
+              tabs: [
+                for (final name in ['One', 'Two'])
+                  GlassTab(
+                    id: name,
+                    icon: const GlassCloseIcon(),
+                    label: Text(name),
+                    builder: (_) => Center(child: Text('Page $name')),
+                  ),
+              ],
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        search.openView();
+        await tester.settleMotion();
+        expect((await _stops(tester)).take(2), [
+          'Search',
+          if (found) 'Found' else '',
+        ]);
         semantics.dispose();
       },
     );
