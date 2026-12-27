@@ -1764,6 +1764,61 @@ void main() {
       }
     }
 
+    for (final reduced in [false, true]) {
+      for (final frames in [0, 5, 10, 20, 40]) {
+        testWidgets('or goes with it, $frames frames after the bar let go of '
+            'its item${reduced ? ', under Reduce Motion' : ''}', (
+          tester,
+        ) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final turned = ValueNotifier(false);
+          addTearDown(turned.dispose);
+          await tester.pumpWidget(
+            _app(
+              MotionTraitsOverride(
+                reduceMotion: reduced,
+                prefersCrossFade: reduced,
+                child: ValueListenableBuilder(
+                  valueListenable: turned,
+                  builder: (context, on, _) => GlassPageScaffold(
+                    toolbar: GlassToolbar(
+                      items: [
+                        GlassBarItem(
+                          key: const ValueKey('second'),
+                          icon: const Text('S'),
+                          semanticLabel: 'second',
+                          onPressed: () {},
+                        ),
+                        if (!on) ...[
+                          const GlassBarSpacer(),
+                          item('menu', menu, onChosen: () {}),
+                        ],
+                      ],
+                    ),
+                    child: const SizedBox(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await tester.tap(find.byKey(const Key('menu icon')));
+          await tester.settleMotion();
+          final probe = GlassContinuityProbe(tester);
+          turned.value = true;
+          await probe.pump(frames);
+          await tester.tapAt(const Offset(200, 300));
+          await probe.pump(120);
+          expect(probe.takeJumps(), isEmpty);
+          expect(find.text('First'), findsNothing);
+          expect(
+            probe.drawn.where((drawn) => drawn.contains('0.00 0.00 1.00')),
+            isEmpty,
+          );
+        });
+      }
+    }
+
     final ways = <String, List<GlassBarItem> Function(bool)>{
       'grows': (on) => [
         if (on) item('extra', extra),
