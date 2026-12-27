@@ -138,8 +138,8 @@ OutlineParts outlineEdgeParts({
 /// The outline [parts] describe: the quadratic B-spline through each loop
 /// of crossings as one even-odd path, shaded from the field samples.
 ///
-/// Parts that carry no samples give the field [shaded] computes when a
-/// renderer first reads it, and no field without [shaded].
+/// [grid] gives the samples when a renderer first reads the field, in place of
+/// those [parts] carry; parts without samples have no field without it.
 ///
 /// A run of crossings along one grid row or column, where the spline is
 /// straight, becomes one line.
@@ -147,14 +147,15 @@ OutlineParts outlineEdgeParts({
 @pragma('vm:unsafe:no-bounds-checks')
 GlassOutline outlineFromParts(
   OutlineParts parts, {
-  OutlineParts Function()? shaded,
+  OutlineGrid Function()? grid,
 }) {
   final path = _outlinePath(parts.points, parts.loops);
-  if (parts.grid case final grid?) {
-    return GlassOutline(path, field: () => _field(grid, path));
-  }
-  if (shaded == null) return GlassOutline(path);
-  return GlassOutline(path, field: () => _field(shaded().grid!, path));
+  final carried = parts.grid;
+  if (grid == null && carried == null) return GlassOutline(path);
+  return GlassOutline(
+    path,
+    field: () => _field(grid?.call() ?? carried!, path),
+  );
 }
 
 LiquidGlassField _field(OutlineGrid grid, Path edge) => LiquidGlassField(

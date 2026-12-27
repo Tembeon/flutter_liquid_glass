@@ -299,8 +299,9 @@ A `planner` changes how rows come and go. `ListRowPlanner`, the default, is what
 
 ## Accessibility
 
-- **Screen reader.** The grip reads "Reorder" and offers Move up and Move down, which move the row one
-  place, call `onReorderItem` and say where the row stands then. A selected row reads as selected.
+- **Screen reader.** The minus, the plus and the grip read with the title of their row, as "Delete, Fern".
+  The grip offers Move up and Move down, which move the row one place, call `onReorderItem` and say
+  where the row stands then. A selected row reads as selected.
 - **Keys.** The minus, the plus and each row that can be selected are Tab stops. Space or Enter
   presses them. The rows of a `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a
   screen reader reads each row the keys reach.
