@@ -9317,10 +9317,12 @@ abstract base class MotionConverter<T>
   static const MotionConverter<double> single
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
-class MotionCopy extends InheritedWidget
-  const MotionCopy({required Widget child, Key? key})
+class MotionCopy extends StatelessWidget
+  const MotionCopy({required Widget child, bool enabled = ..., Key? key})
+  final Widget child
+  final bool enabled
   static bool of(BuildContext context)
-  overrides: updateShouldNotify
+  overrides: build, debugFillProperties
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
   const MotionDragLook()
