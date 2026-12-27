@@ -7058,6 +7058,9 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class GlassZoomTarget extends SingleChildRenderObjectWidget
+  const GlassZoomTarget({required Widget child, Key? key})
+  overrides: createRenderObject, updateRenderObject
 final class InsetSheetStance extends SheetStance
   const InsetSheetStance(Rect frame)
   final Rect frame
@@ -14499,6 +14502,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassZoomTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)

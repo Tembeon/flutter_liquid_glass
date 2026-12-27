@@ -512,6 +512,7 @@ GlassWheelSelectionDetails
 GlassWidthRange
 GlassWindowControls
 GlassZoomSource
+GlassZoomTarget
 HoldRepeat
 InheritedThemeChain
 InputCapture

@@ -25,6 +25,10 @@ page shrinks into the photo you turned to:
 
 `endOfFrame` lets the grid hand the source over before the page looks for it.
 
+A square in the grid shows the middle of a photo, and the viewer shows all of it in the middle of the screen. A
+`GlassZoomTarget` around the photo in the viewer tells the zoom so, and one photo goes all the way, also one that
+two fingers enlarged. The black behind it is the source's `backgroundColor`.
+
 The drag down, the swipe from the edge and the pinch that close the page come with it. They have to hold
 still while a photo is zoomed, and `zoomDismissShouldBegin` is asked each time one starts.
 
