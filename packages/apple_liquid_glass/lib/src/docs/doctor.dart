@@ -262,8 +262,8 @@ List<Finding> _sourceFindings(Directory app) {
     else if (has(_scopeAboveApp) && !has(_scopeInBuilder))
       const Finding(
         'The GlassScope looks to be around the app: what the app sets for its '
-        'pages comes\n    after it, under a MaterialApp red plain text on glass '
-        'pages.',
+        'pages comes\n    after it, under a MaterialApp red plain text on '
+        'glass pages.',
         todo:
             'Move it into the builder of the app, above the navigator:\n'
             'builder: (context, child) => GlassScope(child: child!),',
