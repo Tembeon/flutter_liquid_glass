@@ -257,8 +257,9 @@ class const _EditingScope({
       notifier != oldWidget.notifier;
 }
 
-/// The selected rows of a [GlassListEditing], by id, as SwiftUI's
-/// `List(selection:)` binding holds them.
+/// The selected rows of a list, by id, as SwiftUI's `List(selection:)` binding
+/// holds them: those checked in a [GlassListEditing], or the ones a
+/// [GlassListSelection] highlights.
 ///
 /// UIKit: `UITableView.indexPathsForSelectedRows`. SwiftUI:
 /// `List(selection:)`. Flutter: none.
