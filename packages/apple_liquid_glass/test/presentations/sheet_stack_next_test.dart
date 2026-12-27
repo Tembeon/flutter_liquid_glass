@@ -121,6 +121,29 @@ void main() {
     }
   }
 
+  testWidgets('the middle one of three sheets stands still while the lowest '
+      'docks and undocks under it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final lowest = await _lower(tester, GlassSheetDetent.medium);
+    final middle = _Sheet()..show(lowest.context, GlassSheetDetent.large);
+    await tester.settleMotion();
+    _Sheet().show(middle.context, GlassSheetDetent.large);
+    await tester.settleMotion();
+    final stands = middle.drawn();
+    for (final detent in [GlassSheetDetent.large, GlassSheetDetent.medium]) {
+      lowest.controller.animateTo(detent);
+      for (var frame = 0; frame < 120; frame++) {
+        await tester.pump(glassPumpStep);
+        expect(
+          middle.drawn().topLeft,
+          offsetMoreOrLessEquals(stands.topLeft, epsilon: 0.1),
+          reason: 'frame $frame on the way to $detent',
+        );
+      }
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('a floating sheet two are shown from hides until both have left '
       'it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
