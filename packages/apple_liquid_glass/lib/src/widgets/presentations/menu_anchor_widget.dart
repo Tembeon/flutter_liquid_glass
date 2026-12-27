@@ -515,6 +515,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   void _sourceDown(int pointer, double t, Offset global) {
     if (!widget.enabled || _pointer != null || _isOpen) return;
     MenuFusion.warmUp();
+    _pageGoes = _portal.watchPage();
     _prepare();
     _pointerDown(pointer, t, global);
     _held = pointer;

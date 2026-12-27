@@ -723,6 +723,9 @@ extension InteractionSessionInternal on InteractionSession {
       default:
         var output = SessionOutput.none;
         for (final interaction in interactions) {
+          if (input is PointerScrollInput && !interaction.hearsScroll(input)) {
+            continue;
+          }
           output = _apply(output, interaction, _hear(interaction, input));
         }
         return output;

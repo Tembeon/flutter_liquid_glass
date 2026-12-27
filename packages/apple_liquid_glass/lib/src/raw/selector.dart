@@ -360,6 +360,12 @@ class _RawGlassSelectorState()
     TabBarSelectorLayout() || TabColumnSelectorLayout() => false,
   };
 
+  bool get _drags => switch (widget.layout) {
+    SegmentedSelectorLayout(:final allowsContinuousInteraction) =>
+      allowsContinuousInteraction,
+    TabBarSelectorLayout() || TabColumnSelectorLayout() => true,
+  };
+
   // Whether the selector has built, so a change of its selection animates.
   bool _hasBuilt = false;
 
@@ -602,7 +608,7 @@ class _RawGlassSelectorState()
             : null,
       );
     }
-    if (_noneDown) return;
+    if (_noneDown || !_drags) return;
     _motion.move(input.time, _x(input.position), input.position);
   }
 
@@ -769,10 +775,12 @@ class _RawGlassSelectorState()
       RepaintBoundary(
         key: ValueKey((1, key)),
         // One look of an item speaks for it: a haptic its widget plays would be
-        // felt once for each.
-        child: MotionHapticScope(
-          enabled: false,
-          child: _item(context, index, copy: true),
+        // felt once for each, and an identity in it be in two places.
+        child: MotionCopy(
+          child: MotionHapticScope(
+            enabled: false,
+            child: _item(context, index, copy: true),
+          ),
         ),
       ),
     ];

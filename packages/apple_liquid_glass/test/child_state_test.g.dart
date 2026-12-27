@@ -5457,6 +5457,14 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       enabled: on,
     ),
+    'statesController': ({required on}) => RawGlassReorderHandle(
+      child: _child,
+      statesController: on ? heldStates : null,
+    ),
+    'focusNode': ({required on}) => RawGlassReorderHandle(
+      child: _child,
+      focusNode: on ? heldFocus : null,
+    ),
   },
   'RawGlassSectionIndex, child': {
     'onSelected': ({required on}) => RawGlassSectionIndex(
