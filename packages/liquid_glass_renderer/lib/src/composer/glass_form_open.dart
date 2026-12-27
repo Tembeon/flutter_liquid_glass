@@ -105,12 +105,6 @@ abstract class OpenNode extends FormNode {
     return null;
   }
 
-  /// Whether the last [updateWorld] changed the pass it draws what it holds
-  /// in: glass inside, reading what lies under it, then lies over another
-  /// backdrop, so the change shows from the container's own place.
-  @protected
-  bool get passChanged => false;
-
   /// Whether Flutter pushes a layer of this kind in its parent's painting
   /// context, for a layer that holds no picture to tell.
   bool get paintsInPlace => true;
@@ -153,6 +147,17 @@ abstract class OpenNode extends FormNode {
       return world.placeCanvas(own ?? above, outside.canvasShift - step);
     }
     return world.placeCanvas(own ?? ownCanvas, freshShift(outside));
+  }
+
+  bool? _opensPass;
+
+  // Whether the layer began to draw what it holds in a pass of its own, or no
+  // longer does: glass inside, reading what lies under it, then lies over
+  // another backdrop, so the change shows from the container's own place.
+  bool _passChanged() {
+    final before = _opensPass;
+    final opens = _opensPass = layerDraws(layer).opensPass;
+    return before != null && opens != before;
   }
 
   _Boundary? _boundary;
@@ -201,7 +206,7 @@ abstract class OpenNode extends FormNode {
       _recomputeBounds();
       changedAt = form.frame;
       if (moved) {
-        final from = passChanged
+        final from = _passChanged()
             ? order
             : min(
                 _firstDrawn ?? order,
