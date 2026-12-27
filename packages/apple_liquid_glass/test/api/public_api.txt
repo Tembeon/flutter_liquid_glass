@@ -8659,12 +8659,14 @@ base class DragInteraction extends Interaction
     bool global = ...,
     bool followsTextDirection = ...,
     bool trackpadPans = ...,
+    bool Function(DragInteractionDetails)? canStart,
     void Function(DragInteractionDetails)? onStart,
     void Function(DragInteractionDetails)? onUpdate,
     void Function(DragInteractionDetails)? onEnd,
     void Function(double)? onCancel,
   })
   final Axis? axis
+  final bool Function(DragInteractionDetails)? canStart
   final bool followsTextDirection
   final bool global
   final void Function(double)? onCancel
@@ -8673,7 +8675,7 @@ base class DragInteraction extends Interaction
   final void Function(DragInteractionDetails)? onUpdate
   final double slop
   final bool trackpadPans
-  overrides: contendsWithControls, dragAxes, dragged, handle, takes
+  overrides: contendsAt, contendsWithControls, dragAxes, dragged, handle, takes
 final class DragInteractionDetails
   const DragInteractionDetails({
     required double time,

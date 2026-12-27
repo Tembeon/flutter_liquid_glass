@@ -988,6 +988,59 @@ void main() {
     expect(await way([118, 118, 118, 58, 58, 58]), {'left', 'right'});
   });
 
+  testWidgets('leaves alone a look that dissolves from an image of the one '
+      'before it, turned back on its way too, and names one that goes at '
+      'once', (tester) async {
+    Image image() {
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawPaint(Paint());
+      final picture = recorder.endRecording();
+      addTearDown(picture.dispose);
+      final image = picture.toImageSync(80, 20);
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    final (first, second) = (image(), image());
+    Widget look(double opacity, {Image? over, double left = 0}) => Align(
+      alignment: Alignment.topLeft,
+      child: CustomPaint(
+        foregroundPainter: _Images([
+          if (over != null) (over, left, 1 - opacity),
+        ]),
+        child: _label(0, opacity: opacity),
+      ),
+    );
+    Future<Iterable<String>> way(List<Widget> frames) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) look(1),
+        ...frames,
+      ]))
+        jump.value,
+    ];
+    final goes = [
+      for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i, over: first),
+    ];
+    expect(await way(goes), isEmpty);
+    expect(
+      await way([
+        ...goes,
+        for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i, over: second),
+      ]),
+      isEmpty,
+    );
+    expect(await way([for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i)]), [
+      'opacity',
+    ]);
+    expect(
+      await way([
+        for (var i = 0; i < 6; i++)
+          look(0.05 + 0.1 * i, over: first, left: 200),
+      ]),
+      contains('opacity'),
+    );
+  });
+
   testWidgets('leaves alone what an island that turns to leave shows at its '
       'full strength, and names what it loses', (tester) async {
     final recorder = PictureRecorder();

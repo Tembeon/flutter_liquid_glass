@@ -730,6 +730,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   );
   late final _drag = _SwipeDrag(
     onDown: _buildActions,
+    canStart: _canStart,
     onStart: _start,
     onUpdate: _update,
     onEnd: _end,
@@ -1042,6 +1043,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     if (swipe is _RenderSwipe) swipe.follow();
     _tellSwiped();
   }
+
+  // Toward a side with no actions a row in its place has nowhere to go, and
+  // leaves the finger to the page's swipe back.
+  bool _canStart(DragInteractionDetails details) =>
+      _stand is! _Home ||
+      _actionsOf(leading: details.translation.dx > 0).isNotEmpty;
 
   void _start(DragInteractionDetails details) {
     if (_stand.taken) return;
@@ -1357,6 +1364,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 final class _SwipeDrag({
   /// Called as a finger that may drag the row comes down.
   required final VoidCallback onDown,
+  required super.canStart,
   required super.onStart,
   required super.onUpdate,
   required super.onEnd,
@@ -1391,7 +1399,9 @@ final class _SwipeDrag({
         _finger = null;
       default:
     }
-    return super.handle(input);
+    final update = super.handle(input);
+    if (update.fails) _finger = null;
+    return update;
   }
 
   void _follow(double time, Offset position) {
