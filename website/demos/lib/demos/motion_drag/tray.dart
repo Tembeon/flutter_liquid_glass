@@ -28,7 +28,7 @@ class _TeaMixerState() extends State<TeaMixer> {
   );
 
   Widget _pot() => MotionDragLayout<String>(
-    label: 'the pot',
+    semanticLabel: 'the pot',
     items: _tea,
     borderRadius: BorderRadius.circular(20),
     itemBuilder: (context, herb) => HerbChip(herb),

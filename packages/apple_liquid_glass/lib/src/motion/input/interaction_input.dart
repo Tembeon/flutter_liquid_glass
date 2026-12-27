@@ -407,8 +407,8 @@ final class const PointerHoverInput({
 /// reports its scrolls as a wheel's, as the web does.
 ///
 /// It reaches a region's interactions only when one of them
-/// takes [InputKind.wheel]; the region then keeps the scroll from the
-/// scroll views around it.
+/// takes [InputKind.wheel] and accepts it ([Interaction.acceptsScroll]); the
+/// region then keeps the scroll from the scroll views around it.
 ///
 /// See also:
 ///
