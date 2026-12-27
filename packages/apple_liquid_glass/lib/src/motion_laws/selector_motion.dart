@@ -110,6 +110,19 @@ final class const SegmentedSelectorLayout({
   /// passport, "Taps, events and isMomentary"). Fitted to those samples: one
   /// ease-out quadratic for both (NEAR). Not measured: the keys.
   final bool momentary = false,
+
+  /// Whether a finger that drags carries the lens, as on iOS; without, it only
+  /// taps, and the lens stays put until the release selects the segment under
+  /// the finger.
+  ///
+  /// A control that is dragged keeps a finger that goes along it from what
+  /// lies around: the actions of a swiped row do not come out from under one.
+  /// Turn it off for segments that fill such a row, and the swipe may begin on
+  /// them.
+  ///
+  /// UIKit: `UIPageControl.allowsContinuousInteraction`, which a
+  /// `UISegmentedControl` has no counterpart of.
+  final bool allowsContinuousInteraction = true,
 }) extends SelectorLayout {
   /// The layout of a segmented control.
   this;
@@ -120,7 +133,8 @@ final class const SegmentedSelectorLayout({
       listEquals(other.fixed, fixed) &&
       other.proportional == proportional &&
       other.metrics == metrics &&
-      other.momentary == momentary;
+      other.momentary == momentary &&
+      other.allowsContinuousInteraction == allowsContinuousInteraction;
 
   @override
   int get hashCode => Object.hash(
@@ -128,12 +142,14 @@ final class const SegmentedSelectorLayout({
     proportional,
     metrics,
     momentary,
+    allowsContinuousInteraction,
   );
 
   @override
   String toString() =>
       'SegmentedSelectorLayout(fixed: $fixed, proportional: $proportional, '
-      'metrics: $metrics, momentary: $momentary)';
+      'metrics: $metrics, momentary: $momentary, '
+      'allowsContinuousInteraction: $allowsContinuousInteraction)';
 
   @override
   double get height => metrics.height;

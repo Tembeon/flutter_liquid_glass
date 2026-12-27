@@ -85,6 +85,10 @@ Windows and Linux, with fake glass on the web.
   until it has. It leaves a control inside the drags along an axis that is not
   among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
   names none, both: one that takes a finger that rests answers with none there.
+- A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
+  after the finger rested there. A control of your own in such a row keeps the
+  finger that drags it where its interaction names the axis in
+  `Interaction.dragAxes`.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes

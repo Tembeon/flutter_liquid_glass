@@ -4293,6 +4293,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     required List<GlassSegment<T>> segments,
     required void Function(T)? onChanged,
     bool proportionalWidth = ...,
+    bool allowsContinuousInteraction = ...,
     GlassSegmentedControlStyle? style,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -4306,6 +4307,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     required void Function(T)? onChanged,
     void Function(T)? onReselected,
     bool proportionalWidth = ...,
+    bool allowsContinuousInteraction = ...,
     GlassSegmentedControlStyle? style,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -4313,6 +4315,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     String? semanticLabel,
     Key? key,
   })
+  final bool allowsContinuousInteraction
   final bool autofocus
   static const GlassDynamicColor defaultThumbColor
   final FocusNode? focusNode
@@ -12103,7 +12106,9 @@ final class SegmentedSelectorLayout extends SelectorLayout
     bool proportional = ...,
     GlassSegmentedControlMetrics metrics = ...,
     bool momentary = ...,
+    bool allowsContinuousInteraction = ...,
   })
+  final bool allowsContinuousInteraction
   final List<double?>? fixed
   final GlassSegmentedControlMetrics metrics
   final bool momentary
