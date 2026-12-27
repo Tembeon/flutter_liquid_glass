@@ -31,9 +31,12 @@ export 'src/composer/backdrop_warning.dart'
 export 'src/composer/composer_install.dart' show installLiquidGlassComposer;
 export 'src/composer/frame_report.dart'
     show
+        LiquidGlassBackdropCause,
         LiquidGlassFrameReport,
         LiquidGlassFrameReportCallback,
         LiquidGlassFrameReports,
+        LiquidGlassPassKind,
+        LiquidGlassPassWork,
         LiquidGlassReadReport,
         LiquidGlassReadSource,
         debugPrintLiquidGlassFrameReports;
