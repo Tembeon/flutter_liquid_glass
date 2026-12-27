@@ -12,6 +12,10 @@ class _TitleLayout(
   /// Where the bar's items stand in the row.
   required final BarSides sides,
 
+  /// The nearest the title itself comes to the sides of the row
+  /// ([BarRoom.navigationRowOf]).
+  required final BarSides titles,
+
   /// How far the bar's items stand in from the sides of its box, before
   /// what covers them ([BarRoom.navigationInsetOf]).
   required final double inset,
@@ -46,10 +50,12 @@ class _TitleLayout(
   GlassTitleRoom _roomIn(Size size) {
     final bandLeft = sides.left - inset;
     final room = link.inlineTitle.room.value;
-    if (room == null) {
-      return (start: sides.left, end: size.width - sides.right);
-    }
-    return (start: bandLeft + room.start, end: bandLeft + room.end);
+    final (start, end) = (titles.left, size.width - titles.right);
+    if (room == null) return (start: start, end: end);
+    return (
+      start: math.max(start, bandLeft + room.start),
+      end: math.min(end, bandLeft + room.end),
+    );
   }
 
   @override
@@ -95,6 +101,7 @@ class _TitleLayout(
       !identical(link, oldDelegate.link) ||
       direction != oldDelegate.direction ||
       sides != oldDelegate.sides ||
+      titles != oldDelegate.titles ||
       inset != oldDelegate.inset ||
       capsuleCenter != oldDelegate.capsuleCenter ||
       covered != oldDelegate.covered;

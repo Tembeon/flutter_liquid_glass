@@ -387,7 +387,9 @@ Windows and Linux, with fake glass on the web.
   buttons of a page's bars stand down the side of the screen, under the clock,
   and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
   Buttons with no room there wait in a menu behind an ellipsis, and the field
-  of a search tab stands in the row of the title.
+  of a search tab stands in the row of the title. Of a `GlassSplitView` side by
+  side the content has the column, and the list keeps a row of its own. The
+  children of a `GlassArrangement` that stand at the column share it.
   `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
   one under another.
 - **Presentations:** menus and context menus, alerts, action sheets,
