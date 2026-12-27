@@ -48,14 +48,17 @@ final class PresentationPortalController() {
 
   /// Watches the page of the portal from now on: what this returns tells
   /// whether the page has started to go since, popped or under another page
-  /// that came over it.
+  /// that came over it, or is not shown, as in a tab that is left.
   ///
   /// For what is about to present, as a menu between the tap on its button and
   /// its opening, which does not on a page that goes. What presents is
   /// dismissed with its page ([Presented.leaveWithPage]).
   ValueGetter<bool> watchPage() {
-    final watch = _portal?._watchPage();
-    return () => watch?.leaves ?? false;
+    final portal = _portal;
+    final watch = portal?._watchPage();
+    return () =>
+        (watch?.leaves ?? false) ||
+        portal != null && portal._active && !portal._placeShown;
   }
 
   /// Whether a dismissal by [trigger] would go through now; false while
@@ -102,7 +105,8 @@ final class PresentationPortalController() {
 /// that comes over it, the presentation is dismissed, whatever
 /// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). It ends at
 /// once with its place: where a page covers the portal, or its tab is left,
-/// [Presentation.onDismissed] is called with no close played. Where the portal
+/// nothing of it is drawn from that frame on and [Presentation.onDismissed] is
+/// called with no close played. Where the portal
 /// itself goes from the tree, as with a list row whose menu deletes it, there
 /// is no place left to close to: [Presentation.onDismissed] is called too, and
 /// what showed fades out where it stood.
@@ -355,6 +359,13 @@ class _PresentationPortalState()
   // ticks from there, so it would stand on the overlay, taking every touch,
   // with no way to close: it goes with its place, at once.
   void _placeLeft() {
+    if (_shownOn?.box?.owner case final view?) {
+      // Nothing of it is drawn from this frame on, so its source is. After the
+      // layout: a bar around the source may not build while the tree does.
+      runAfterLayout(view, () {
+        if (!_active || !_placeShown) _session.releaseSource();
+      });
+    }
     // After the frame: a page that comes to the front in it takes its ticks
     // again, and the presentation stays.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -491,7 +502,8 @@ class _PresentationPortalState()
 
   Widget _build(BuildContext context) {
     if (_session.motion == null) return const SizedBox.shrink();
-    if (!followsMotion(context)) _placeLeft();
+    final placeShown = followsMotion(context);
+    if (!placeShown) _placeLeft();
     final presentation = widget.presentation;
     final content = Stack(
       fit: StackFit.expand,
@@ -530,17 +542,20 @@ class _PresentationPortalState()
     // and all glass would read it anew.
     return RepaintBoundary(
       key: _shown,
-      child: Focus(
-        parentNode: _above,
-        canRequestFocus: false,
-        skipTraversal: true,
-        includeSemantics: false,
-        child: PresentationInert(
-          session: _session,
-          child: Semantics(
-            container: true,
-            explicitChildNodes: true,
-            child: content,
+      child: Offstage(
+        offstage: !placeShown,
+        child: Focus(
+          parentNode: _above,
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          child: PresentationInert(
+            session: _session,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: content,
+            ),
           ),
         ),
       ),
