@@ -1245,7 +1245,16 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                         link: link,
                         child: MotionTransition(
                           pose: _titleLook,
-                          child: _titleBlock(title, look, color, context),
+                          child: _titleBlock(
+                            MotionCopy(
+                              enabled:
+                                  widget.title == null && largeTitle != null,
+                              child: title,
+                            ),
+                            look,
+                            color,
+                            context,
+                          ),
                         ),
                       ),
                     ),
