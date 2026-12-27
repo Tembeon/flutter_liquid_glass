@@ -85,11 +85,11 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 /// The texts come from [GlassLocalizations]. The label is a button and a
 /// Tab stop; Space and Enter open it, and screen readers hear it expand. The
 /// overlay is a dialog to screen readers, with a barrier that dismisses it;
-/// it takes the focus at the picked day, and the focus returns to the label
-/// when it closes. Focused from the keyboard, the label draws Flutter's
-/// Cupertino focus ring, and a mouse over it washes it as a glass body's
-/// hover does (an approximation, not measured). A disabled picker draws
-/// its labels as text without their capsules and does not open.
+/// it takes the focus at the picked day or the hour's wheel, and the focus
+/// returns to the label when it closes. Focused from the keyboard, the label
+/// draws Flutter's Cupertino focus ring, and a mouse over it washes it as a
+/// glass body's hover does (an approximation, not measured). A disabled picker
+/// draws its labels as text without their capsules and does not open.
 ///
 /// Fidelity. Fitted to iPhone 16 Pro frames: the springs and delays of the
 /// overlay (date picker passport, "Overlay"). NEAR: the content fades inside
@@ -320,6 +320,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     setState(() => _open = part);
     final reopening = _overlay?.presence == PresenceStatus.leaving;
     final days = FocusNode(debugLabel: 'GlassCompactDatePicker days');
+    final wheels = FocusNode(debugLabel: 'GlassCompactDatePicker wheels');
     final loc = GlassLocalizations.of(context);
     await showPresentation<void>(
       context,
@@ -329,7 +330,10 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
             reopening: reopening,
             clock: environment.clock,
           ),
-          onDismissed: (_) => days.dispose(),
+          onDismissed: (_) {
+            days.dispose();
+            wheels.dispose();
+          },
           semanticLabel: widget.semanticLabel,
           semanticsRole: SemanticsRole.dialog,
           barrierLabel: loc.datePickerDismissLabel,
@@ -345,6 +349,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
               part: part,
               anchor: label,
               days: days,
+              wheels: wheels,
             ),
           ),
         ),

@@ -9,6 +9,7 @@ class const _OverlayView({
   required final _Part part,
   required final GlassAnchor anchor,
   required final FocusNode days,
+  required final FocusNode wheels,
 }) extends StatefulWidget {
   @override
   State<_OverlayView> createState() => _OverlayViewState();
@@ -76,7 +77,9 @@ class _OverlayViewState() extends State<_OverlayView> {
     widget.config.addListener(_hostChanged);
     _cancelReady = _motion.clock.schedulePublish(() {
       _cancelReady = null;
-      if (mounted) setState(() => _contentReady = true);
+      if (!mounted) return;
+      setState(() => _contentReady = true);
+      if (_part == _Part.time) widget.wheels.requestFocus();
     });
   }
 
@@ -190,6 +193,7 @@ class _OverlayViewState() extends State<_OverlayView> {
           minuteInterval: _picker.minuteInterval,
           use24HourFormat: _twentyFour,
           style: _picker.style,
+          focusNode: widget.wheels,
           onChanged: _pick,
         )
       : GlassDatePicker(
