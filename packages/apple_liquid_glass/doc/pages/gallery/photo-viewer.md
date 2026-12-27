@@ -82,6 +82,7 @@ class _PhotoGridState() extends State<PhotoGrid> {
             semantics: SemanticsProperties(label: shot.name, button: true),
             child: GlassZoomSource(
               source: _sourceOf(i, current),
+              backgroundColor: const Color(0xFF000000),
               child: Image(
                 image: shot.image,
                 excludeFromSemantics: true,
@@ -323,10 +324,12 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
         offset: _offset,
         scale: _scale,
         child: Center(
-          child: Image(
-            key: _photo,
-            image: widget.shot.image,
-            semanticLabel: widget.shot.name,
+          child: GlassZoomTarget(
+            child: Image(
+              key: _photo,
+              image: widget.shot.image,
+              semanticLabel: widget.shot.name,
+            ),
           ),
         ),
       ),
@@ -396,6 +399,10 @@ Future<void> _open(int i) async {
 ```
 
 `endOfFrame` lets the grid hand the source over before the page looks for it.
+
+A square in the grid shows the middle of a photo, and the viewer shows all of it in the middle of the screen. A
+`GlassZoomTarget` around the photo in the viewer tells the zoom so, and one photo goes all the way, also one that
+two fingers enlarged. The black behind it is the source's `backgroundColor`.
 
 The drag down, the swipe from the edge and the pinch that close the page come with it. They have to hold
 still while a photo is zoomed, and `zoomDismissShouldBegin` is asked each time one starts.
@@ -510,10 +517,12 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
         offset: _offset,
         scale: _scale,
         child: Center(
-          child: Image(
-            key: _photo,
-            image: widget.shot.image,
-            semanticLabel: widget.shot.name,
+          child: GlassZoomTarget(
+            child: Image(
+              key: _photo,
+              image: widget.shot.image,
+              semanticLabel: widget.shot.name,
+            ),
           ),
         ),
       ),

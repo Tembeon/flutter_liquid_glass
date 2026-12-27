@@ -159,7 +159,6 @@ const Map<String, String> _cuts = {
   'sheet/zoom_button': 'GlassSheetBackground',
   'blocks/draft': '_BarIslands|_BarItem|GlassBarTitle|RawGlassTextField|_SectionLabel|_LiftShadow|RenderEditable|_CapsuleLook',
   'first_app/sheet': '_BarIslands|_BarItem|GlassBarTitle|_SectionLabel|RawGlassTextField|_LiftShadow|GlassListRow',
-  'blocks/photo_viewer': '_ZoomBox',
   'blocks/poured_page': 'GlassPlaceStyle|GlassSourceScope',
   'blocks/board': '_Pose',
   'navigation_bar/island': '_BarIslands|_IslandContent',

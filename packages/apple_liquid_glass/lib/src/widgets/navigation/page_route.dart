@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/raw.dart'
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
@@ -17,7 +18,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart'
     show ZoomFrame;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
-    show ZoomPageMotionInternal, ZoomPageTuning;
+    show ZoomPageMotionInternal, ZoomPageTuning, ZoomTarget;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
@@ -1167,6 +1168,74 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       ),
     );
   }
+}
+
+/// The part of a page that shows what the [GlassZoomSource] it grows out of
+/// does, such as the photo in the middle of a viewer: the zoom keeps the two
+/// one over the other.
+///
+/// UIKit: the rectangle a zoom's `alignmentRectProvider` names.
+///
+/// ```dart
+/// GlassPageRoute<void>(
+///   source: _source,
+///   builder: (context) => ColoredBox(
+///     color: const Color(0xFF000000),
+///     child: Center(
+///       child: GlassZoomTarget(
+///         child: AspectRatio(
+///           aspectRatio: 3 / 2,
+///           child: Image(image: _photo, fit: BoxFit.cover),
+///         ),
+///       ),
+///     ),
+///   ),
+/// )
+/// ```
+///
+/// Without one the source lies at the top of the page, from side to side, as
+/// the cover of a page that opens under it does. Where the page shows the same
+/// thing elsewhere, one picture fades into the other beside it.
+///
+/// The source lines up with the middle of [child], as a square card that shows
+/// the middle of a photo does. All of [child] counts, also what goes past the
+/// page's edges, as on a photo that two fingers enlarged. So this widget goes
+/// inside what crops a photo to the page:
+///
+/// ```dart
+/// FittedBox(
+///   fit: BoxFit.cover,
+///   clipBehavior: Clip.antiAlias,
+///   child: GlassZoomTarget(child: Image(image: _photo)),
+/// )
+/// ```
+///
+/// The zoom goes along as [child] moves or changes its size. In a pager put
+/// one around each photo: the one that shows most of itself counts. A page
+/// that opens knows a photo that still loads by the room it is given, as from
+/// the `AspectRatio` above.
+///
+/// What the page shows beside [child] comes in around it. Give the source the
+/// color of the page's ground as its [GlassZoomSource.backgroundColor], the
+/// black of the page above, and it stands there until the page has faded in.
+///
+/// It works in a page and in a full screen cover ([GlassPageRoute.source],
+/// `glassFullScreenRoute`), and does nothing in a sheet or in a page that grows
+/// out of no source.
+final class const GlassZoomTarget({
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Marks [child] as what the page's source shows.
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderZoomTarget(isCopy: MotionCopy.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderZoomTarget).isCopy = MotionCopy.of(context);
 }
 
 /// A page of a navigator's page list: an iOS 27 page that slides in, or

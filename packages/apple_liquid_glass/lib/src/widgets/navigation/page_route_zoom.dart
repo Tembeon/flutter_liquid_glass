@@ -141,13 +141,16 @@ class _ZoomState() extends State<_Zoom> {
         coverColor: GlassTheme.colorsOf(context).background,
         children: [
           SlotPage(
-            child: PrimaryScrollController(
-              controller: _scroll,
-              child: MatchedZoomScope(
-                source: host.source,
-                part: MatchedZoomPart.page,
-                zoom: _shared,
-                child: widget.child,
+            child: _ZoomTargets(
+              motion: motion,
+              child: PrimaryScrollController(
+                controller: _scroll,
+                child: MatchedZoomScope(
+                  source: host.source,
+                  part: MatchedZoomPart.page,
+                  zoom: _shared,
+                  child: widget.child,
+                ),
               ),
             ),
           ),
@@ -163,6 +166,131 @@ class _ZoomState() extends State<_Zoom> {
         ],
       ),
     );
+  }
+}
+
+/// Tells [motion] where the [GlassZoomTarget] in its page is: of several, as
+/// the photos of a pager between two, the one that shows most of itself.
+class const _ZoomTargets({
+  required final ZoomPageMotion motion,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderZoomTargets createRenderObject(BuildContext context) =>
+      _RenderZoomTargets(motion);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderZoomTargets renderObject,
+  ) => renderObject.motion = motion;
+}
+
+class _RenderZoomTargets(var ZoomPageMotion _motion)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  this {
+    _motion.target = _shown;
+  }
+
+  final _targets = <_RenderZoomTarget>{};
+
+  ZoomPageMotion get motion => _motion;
+  set motion(ZoomPageMotion value) {
+    if (identical(value, _motion)) return;
+    _motion.target = null;
+    _motion = value..target = _shown;
+  }
+
+  @override
+  bool get resolvesEveryFrame => _targets.isNotEmpty && _motion.followsTarget;
+
+  @override
+  void resolve() => _motion.followTarget(_motion.clock.now);
+
+  ZoomTarget? _shown() {
+    _RenderZoomTarget? shown;
+    var most = 0.0;
+    for (final target in _targets) {
+      if (!target.hasSize) continue;
+      final seen = _seenOf(target);
+      if (seen > most) (shown, most) = (target, seen);
+    }
+    if (shown == null) return null;
+    return (
+      of: shown,
+      rect: MatrixUtils.transformRect(
+        transformBetween(shown, this),
+        Offset.zero & shown.size,
+      ),
+    );
+  }
+
+  // How much of [target] the page shows, in square points of the page.
+  double _seenOf(_RenderZoomTarget target) {
+    var seen = Offset.zero & target.size;
+    RenderObject child = target;
+    while (!identical(child, this)) {
+      final parent = child.parent!;
+      if (!parent.paintsChild(child)) return 0;
+      final way = Matrix4.identity();
+      parent.applyPaintTransform(child, way);
+      seen = MatrixUtils.transformRect(way, seen);
+      if (parent.describeApproximatePaintClip(child) case final clip?) {
+        seen = seen.intersect(clip);
+      }
+      if (seen.isEmpty) return 0;
+      child = parent;
+    }
+    seen = seen.intersect(Offset.zero & size);
+    return seen.isEmpty ? 0 : seen.width * seen.height;
+  }
+
+  @override
+  void dispose() {
+    _motion.target = null;
+    super.dispose();
+  }
+}
+
+/// The render object of a [GlassZoomTarget], known to the zoomed page it
+/// stands in, if any.
+class _RenderZoomTarget({required var bool _isCopy}) extends RenderProxyBox {
+  _RenderZoomTargets? _page;
+
+  /// Whether this is a second build of the page's content.
+  bool get isCopy => _isCopy;
+  set isCopy(bool value) {
+    if (value == _isCopy) return;
+    _leave();
+    _isCopy = value;
+    if (attached) _join();
+  }
+
+  void _join() {
+    if (_isCopy) return;
+    var at = parent;
+    while (at != null && at is! _RenderZoomTargets) {
+      at = at.parent;
+    }
+    _page = (at as _RenderZoomTargets?)?.._targets.add(this);
+  }
+
+  void _leave() {
+    _page?._targets.remove(this);
+    _page = null;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
   }
 }
 
