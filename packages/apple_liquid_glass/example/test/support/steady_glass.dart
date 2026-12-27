@@ -18,7 +18,12 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 /// screen: from Flutter 3.52 on the frame's Flutter GPU passes run only then
 /// where the engine rasters on Dart's thread, and an image taken before lacks
 /// the shapes of its glass. [pump] waits for it.
-class SceneCaptureBinding() extends AutomatedTestWidgetsFlutterBinding {
+class SceneCaptureBinding._() extends AutomatedTestWidgetsFlutterBinding {
+  /// The binding of this process: test files that share one share it.
+  factory SceneCaptureBinding() => _instance ??= SceneCaptureBinding._();
+
+  static SceneCaptureBinding? _instance;
+
   /// Called with what each scene built shows, which lives until it returns.
   void Function(ui.Scene scene)? onScene;
 

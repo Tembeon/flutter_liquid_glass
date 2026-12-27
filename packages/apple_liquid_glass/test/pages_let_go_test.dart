@@ -51,12 +51,14 @@ Future<void> _collectGarbage() async {
 
 const _opened = 6;
 
-/// Opens and closes a page [_opened] times with [open] and gives which of them
-/// are still held, but for the last.
+/// Opens and closes a page [_opened] times with [open], or puts each in place
+/// of the last with [replaces], and gives which of the closed ones are still
+/// held, but for the last.
 Future<List<int>> _heldAfter(
   WidgetTester tester,
   Future<void> Function(BuildContext below, WidgetBuilder page) open, {
   required GlassRenderer renderer,
+  bool replaces = false,
 }) async {
   final navigator = GlobalKey<NavigatorState>();
   final below = GlobalKey();
@@ -76,23 +78,36 @@ Future<List<int>> _heldAfter(
             GlassBarButton(label: const Text('Add'), onPressed: () {}),
           ],
         ),
-        child: SizedBox.expand(key: below),
+        child: Center(
+          key: below,
+          child: GlassButton(onPressed: () {}, child: const Text('Open')),
+        ),
       ),
     ),
   );
   for (var i = 0; i < _opened; i++) {
-    open(below.currentContext!, (_) => _Page(states)).ignore();
+    if (replaces && i > 0) {
+      navigator.currentState!
+          .pushReplacement<void, void>(
+            GlassPageRoute(builder: (_) => _Page(states)),
+          )
+          .ignore();
+    } else {
+      open(below.currentContext!, (_) => _Page(states)).ignore();
+    }
     await tester.settleMotion();
-    navigator.currentState!.pop();
+    if (!replaces) navigator.currentState!.pop();
     await tester.settleMotion();
   }
   await tester.runAsync(_collectGarbage);
   expect(states, hasLength(_opened));
+  // The navigator keeps the route last on top of it, the route below the
+  // transition of the page last over it, and a route the one it took the place
+  // of until it is gone too.
+  final closed = _opened - (replaces ? 2 : 1);
   return [
-    for (final (i, state) in states.indexed)
-      // The navigator keeps the route last on top of it, and the route below
-      // the transition of the page last over it.
-      if (i < _opened - 1 && state.target != null) i,
+    for (final (i, state) in states.take(closed).indexed)
+      if (state.target != null) i,
   ];
 }
 
@@ -106,6 +121,23 @@ Future<void> _fullScreen(BuildContext below, WidgetBuilder page) =>
     showGlassFullScreen<void>(context: below, builder: page);
 
 void main() {
+  testWidgets(
+    'a page put in place of another lets it go, over a page that stays',
+    semanticsEnabled: false,
+    (tester) async {
+      debugLiquidGlassReadsCopies = true;
+      expect(
+        await _heldAfter(
+          tester,
+          _push,
+          renderer: const LiquidGlassRenderer(),
+          replaces: true,
+        ),
+        isEmpty,
+      );
+    },
+  );
+
   for (final (name, open) in const [
     ('a page popped', _push),
     ('a sheet closed', _sheet),

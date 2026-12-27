@@ -9,6 +9,13 @@ import 'shared.dart';
 /// Captures the submitted scene, without a second layer-tree traversal.
 class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
     with SubmittedSceneCapture {
+  /// The binding of this process: test files that share one share it.
+  factory SubmittedSceneBinding() => _instance ??= SubmittedSceneBinding._();
+
+  SubmittedSceneBinding._();
+
+  static SubmittedSceneBinding? _instance;
+
   // The tasks a frame posts run before the next frame, as in an app: the
   // Flutter GPU passes it submitted are among them ([afterTasks]).
   @override
@@ -16,6 +23,19 @@ class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
     Duration? duration,
     EnginePhase newPhase = EnginePhase.sendSemanticsUpdate,
   ]) async {
+    final captures = captureNextScene;
+    await _pumpWithTasks(duration, newPhase);
+    // A scene whose images lack their glass is drawn again at once, in an app
+    // too, and the scene a test asks for is the whole one.
+    if (captures && !captureNextScene && frameLacksGlass) {
+      final lacking = await runAsync(() => captured!);
+      lacking!.dispose();
+      armCapture();
+      await _pumpWithTasks(null, newPhase);
+    }
+  }
+
+  Future<void> _pumpWithTasks(Duration? duration, EnginePhase newPhase) async {
     await super.pump(duration, newPhase);
     await runAsync(() => afterTasks(() {}));
     // What loaded in that real time, as the first test of a process still
@@ -26,14 +46,34 @@ class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
 }
 
 /// Shared submitted-scene capture for host and device integration tests.
-mixin SubmittedSceneCapture on RendererBinding {
+mixin SubmittedSceneCapture on TestWidgetsFlutterBinding {
   /// Whether this is `flutter_tester`'s binding rather than a device's.
   bool get isFlutterTester => this is! LiveTestWidgetsFlutterBinding;
 
+  static const _defaultWidth = 1080;
+  static const _defaultHeight = 2100;
+
   bool captureNextScene = false;
   Future<ui.Image>? captured;
-  int captureWidth = 1080;
-  int captureHeight = 2100;
+  int captureWidth = _defaultWidth;
+  int captureHeight = _defaultHeight;
+
+  /// Captures scenes of this size in each of the tests declared beside it,
+  /// as a `setUp` does. A size set while they are declared would hold for
+  /// the first alone, or for the tests of another file in the same process.
+  void captureEachAt(num width, num height) => setUp(() {
+    captureWidth = width.round();
+    captureHeight = height.round();
+  });
+
+  @override
+  void postTest() {
+    super.postTest();
+    captureNextScene = false;
+    captured = null;
+    captureWidth = _defaultWidth;
+    captureHeight = _defaultHeight;
+  }
 
   /// The backdrop ids the backdrop filters of the last scene built pushed,
   /// in order: equal ids share one backdrop, null reads one of its own.

@@ -2080,6 +2080,43 @@ void main() {
     }
   });
 
+  testWidgets('a pair of columns nested in the secondary stands side by side '
+      'in every regular window that keeps it a regular width, and the primary '
+      'column gives way to it', (tester) async {
+    for (final (width, outer, inner) in const [
+      (667.0, GlassSplitViewMode.stacked, GlassSplitViewMode.stacked),
+      (744.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (834.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (947.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (948.0, GlassSplitViewMode.beside, GlassSplitViewMode.beside),
+      (1210.0, GlassSplitViewMode.beside, GlassSplitViewMode.beside),
+    ]) {
+      _window(tester, width: width, height: 834);
+      final outside = GlassSplitViewController();
+      final inside = GlassSplitViewController();
+      addTearDown(outside.dispose);
+      addTearDown(inside.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: _split(
+            controller: outside,
+            minimumSecondaryWidth: GlassEnvironment.regularWidthFrom,
+            secondary: GlassSplitView(
+              controller: inside,
+              showsSidebarButton: false,
+              shortcuts: const {},
+              primary: _page('Letters'),
+              secondary: _page('Letter'),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect((outside.mode, inside.mode), (outer, inner), reason: '$width');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('a divider that goes under the finger ends its drag at the '
       'width in hand, and a new width is taken after it', (tester) async {
     _window(tester);

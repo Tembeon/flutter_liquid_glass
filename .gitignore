@@ -28,6 +28,9 @@ pubspec_overrides.yaml
 .flutter-plugins
 .flutter-plugins-dependencies
 
+# Test files that run together (tool/ci/bin/bundle.dart)
+.bundles/
+
 # FVM Version Cache
 .fvm/
 

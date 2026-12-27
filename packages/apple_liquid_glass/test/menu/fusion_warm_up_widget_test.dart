@@ -15,7 +15,10 @@ Widget _menu(Widget Function(GlassMenuController controller) control) =>
     );
 
 void main() {
-  setUp(() => MenuFusion.debugPrefetch = true);
+  setUp(() {
+    FusionWorker.debugStop();
+    MenuFusion.debugPrefetch = true;
+  });
   tearDown(() {
     MenuFusion.debugPrefetch = null;
     FusionWorker.debugStop();
