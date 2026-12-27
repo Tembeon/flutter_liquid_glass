@@ -630,7 +630,7 @@ void _decideFates(
     final offScreen = !view.holdsPixels(
       site.drawnInClip.intersect(basis.screen),
     );
-    if (site.ask.hidden || offScreen && !basis.inImage) {
+    if (site.ask.hidden || site.ask.inPlace || offScreen && !basis.inImage) {
       fates.add(const HiddenFate());
       continue;
     }

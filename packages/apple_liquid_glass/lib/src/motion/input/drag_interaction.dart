@@ -113,6 +113,17 @@ base class DragInteraction({
   /// `GestureRecognizer.supportedDevices`.
   final bool trackpadPans = true,
 
+  /// Whether the drag starts, asked on the move that takes the finger past the
+  /// [slop], with that move's details; always when null.
+  ///
+  /// One that does not has failed, and leaves the touch to what lies around the
+  /// region, whichever way the finger goes from there: a card that is swept
+  /// aside one way alone starts where `details.translation.dx` is below zero,
+  /// and a page's swipe back takes the others.
+  ///
+  /// UIKit: `UIGestureRecognizerDelegate.gestureRecognizerShouldBegin`.
+  final bool Function(DragInteractionDetails details)? canStart,
+
   /// Called when the drag starts.
   final ValueChanged<DragInteractionDetails>? onStart,
 
@@ -185,6 +196,29 @@ base class DragInteraction({
     return delta * ((distance - _slop) / distance);
   }
 
+  DragInteractionDetails _detailsOf(PointerMoveInput move) {
+    final local = _mirror.map(move);
+    final at = _at(local.position, local.globalPosition);
+    return DragInteractionDetails(
+      time: move.time,
+      translation: _travel(at),
+      velocity: Offset.zero,
+      startPosition: _origin,
+      position: at,
+    );
+  }
+
+  bool _mayStart(DragInteractionDetails details) =>
+      askApp(() => canStart?.call(details) ?? true, otherwise: true);
+
+  @override
+  bool contendsAt(PointerMoveInput move) {
+    if (!super.contendsAt(move)) return false;
+    if (_started || canStart == null || move.pointer != _pointer) return true;
+    final details = _detailsOf(move);
+    return details.translation == Offset.zero || _mayStart(details);
+  }
+
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
@@ -212,22 +246,17 @@ base class DragInteraction({
         _accepted = true;
         return InteractionUpdate.none;
       case PointerMoveInput() when input.pointer == _pointer:
-        final local = _mirror.map(input);
-        final at = _at(local.position, local.globalPosition);
-        final travel = _travel(at);
-        final details = DragInteractionDetails(
-          time: input.time,
-          translation: travel,
-          velocity: Offset.zero,
-          startPosition: _origin,
-          position: at,
-        );
+        final details = _detailsOf(input);
         if (!_started) {
-          if (travel == Offset.zero) return InteractionUpdate.none;
+          if (details.translation == Offset.zero) return InteractionUpdate.none;
           if (_waits?.waitsForGestureAround ?? false) {
             // Let go later, it starts from where the finger is then.
-            _startSlop = _along(at - _origin).distance;
+            _startSlop = _along(details.position - _origin).distance;
             return InteractionUpdate.none;
+          }
+          if (!_mayStart(details)) {
+            _pointer = null;
+            return const InteractionUpdate(fails: true);
           }
           _started = true;
           _startSlop = _slop;

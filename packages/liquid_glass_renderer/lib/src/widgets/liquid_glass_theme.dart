@@ -9,6 +9,10 @@ import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
 /// Transparency, Reduce Motion, the system's wish for less resource use and
 /// the fallback policy ([LiquidGlassThemeData]).
 ///
+/// A `LiquidGlassLayer` reads the theme above it for all of its glass. A theme
+/// between a layer and its `LiquidGlass` changes nothing, which debug builds
+/// print; glass under a theme of its own takes a layer of its own.
+///
 /// [data] replaces the theme above; [LiquidGlassTheme.merge] lays only the
 /// values it is given over it. Where no theme gives
 /// [LiquidGlassThemeData.brightness], [LiquidGlassThemeData.highContrast] or

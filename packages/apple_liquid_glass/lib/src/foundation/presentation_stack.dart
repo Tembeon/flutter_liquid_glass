@@ -63,8 +63,8 @@ abstract interface class GlassStackedPresence() implements Listenable {
 /// A host draws what is stacked on it: it recedes and darkens under the
 /// presence as a sheet does, so a presentation stacked on a host adds no
 /// dimming over the page of its own. A glass sheet shown from inside a
-/// host takes no page dim, and one shown from inside no host dims the page
-/// as a first sheet.
+/// host takes no page dim, and one shown from inside no host, or on a
+/// navigator inside the host, dims the page as a first sheet.
 ///
 /// See also:
 ///

@@ -117,7 +117,14 @@ void main() {
         );
         await tester.settleMotion();
         named(tester, 'Home');
-        await rename(tester, 'House');
+        home.value = 'House';
+        await tester.pump();
+        expect(
+          find.semantics.byLabel('House'),
+          findsOne,
+          reason: 'in the frame that renames the page',
+        );
+        await tester.settleMotion();
         named(tester, 'House');
         await tester.tap(find.backButton().hitTestable());
         await tester.settleMotion();

@@ -19,6 +19,7 @@ Widget _app(
   required TextDirection direction,
   List<String> leading = const [],
   List<String> trailing = const [],
+  GlassBarItem Function(String name) item = _item,
 }) => Directionality(
   textDirection: direction,
   child: GlassTestScope(
@@ -30,15 +31,15 @@ Widget _app(
           navigationBar: toolbar
               ? null
               : GlassNavigationBar(
-                  leading: [for (final name in leading) _item(name)],
-                  trailing: [for (final name in trailing) _item(name)],
+                  leading: [for (final name in leading) item(name)],
+                  trailing: [for (final name in trailing) item(name)],
                 ),
           toolbar: toolbar
               ? GlassToolbar(
                   items: [
-                    for (final name in leading) _item(name),
+                    for (final name in leading) item(name),
                     const GlassBarSpacer.flexible(),
-                    for (final name in trailing) _item(name),
+                    for (final name in trailing) item(name),
                   ],
                 )
               : null,
@@ -140,13 +141,15 @@ void main() {
           '(${direction.name})', (tester) async {
         for (final gone in ['Back', 'Edit']) {
           for (final (from, to) in [(700.0, 460.0), (460.0, 700.0)]) {
-            for (final frames in [0, 3]) {
+            for (final (frames, anew) in [(0, true), (3, true), (3, false)]) {
+              final kept = <String, GlassBarItem>{};
               Widget app(double width, {required bool changed}) => _app(
                 width,
                 toolbar: toolbar,
                 direction: direction,
                 leading: [if (!changed || gone != 'Back') 'Back'],
                 trailing: [if (!changed || gone != 'Edit') 'Edit'],
+                item: (name) => anew ? _item(name) : kept[name] ??= _item(name),
               );
               final atRight =
                   (gone == 'Edit') == (direction == TextDirection.ltr);
@@ -175,7 +178,9 @@ void main() {
               expect(
                 room(),
                 moreOrLessEquals(before, epsilon: 1),
-                reason: '$gone, gone for $frames frames, $from to $to wide',
+                reason:
+                    '$gone, gone for $frames frames, $from to $to wide, '
+                    'its items ${anew ? 'built anew' : 'kept'}',
               );
             }
           }
