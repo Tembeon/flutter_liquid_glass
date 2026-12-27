@@ -279,7 +279,31 @@ enum _Part() {
 }
 
 // What the open overlay shows of its picker; null once the picker is gone.
-typedef _PickerConfig = ({GlassCompactDatePicker picker, bool twentyFour});
+typedef _PickerConfig = ({
+  GlassCompactDatePicker picker,
+  bool twentyFour,
+  _PickerLanguage language,
+});
+
+// How the picker reads where it stands. Its overlay reads the same, whatever
+// the navigator it goes on is in.
+typedef _PickerLanguage = ({
+  Locale locale,
+  GlassLocalizations strings,
+  TextDirection direction,
+});
+
+// A language that is loaded already.
+class const _Loaded<T>(final T _strings) extends LocalizationsDelegate<T> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<T> load(Locale locale) => SynchronousFuture(_strings);
+
+  @override
+  bool shouldReload(_Loaded<T> old) => old._strings != _strings;
+}
 
 class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   _Part? _open;
@@ -311,8 +335,15 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   bool get _twentyFour => use24HourFormatAt(context, widget.use24HourFormat);
 
-  void _configure() =>
-      _config.value = (picker: widget, twentyFour: _twentyFour);
+  void _configure() => _config.value = (
+    picker: widget,
+    twentyFour: _twentyFour,
+    language: (
+      locale: Localizations.maybeLocaleOf(context) ?? const Locale('en'),
+      strings: GlassLocalizations.of(context),
+      direction: Directionality.of(context),
+    ),
+  );
 
   Future<void> _show(_Part part, BuildContext anchor) async {
     if (!_enabled || _open != null) return;
@@ -333,8 +364,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
           onDismissed: (_) => days.dispose(),
           semanticLabel: widget.semanticLabel,
           semanticsRole: SemanticsRole.dialog,
-          barrierLabelOf: (context) =>
-              GlassLocalizations.of(context).datePickerDismissLabel,
+          barrierLabelOf: _dismissLabelAt,
           initialFocus: part == _Part.date ? days : null,
           builder: (context, motion) => GlassPresentationBoundary(
             level: GlassInterfaceLevel.elevated,
@@ -353,6 +383,13 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
       ),
     );
     if (mounted) setState(() => _open = null);
+  }
+
+  String _dismissLabelAt(BuildContext route) {
+    // The route builds again as the app changes its language.
+    final around = GlassLocalizations.of(route);
+    return (mounted ? GlassLocalizations.of(context) : around)
+        .datePickerDismissLabel;
   }
 
   void _changed(DateTime value) => tellApp(() => widget.onChanged?.call(value));

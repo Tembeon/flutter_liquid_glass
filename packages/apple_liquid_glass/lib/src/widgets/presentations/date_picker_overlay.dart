@@ -59,6 +59,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   VoidCallback? _cancelReconcile;
   GlassCompactDatePicker? _shown;
   bool? _shownTwentyFour;
+  _PickerLanguage? _shownLanguage;
 
   DatePickerMotion get _motion => widget.motion;
 
@@ -164,6 +165,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final shown = _shown;
     if (_value == value &&
         _twentyFour == _shownTwentyFour &&
+        _config.language == _shownLanguage &&
         shown != null &&
         _showsAlike(shown, _picker)) {
       return;
@@ -210,6 +212,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   Widget build(BuildContext context) {
     _shown = _picker;
     _shownTwentyFour = _twentyFour;
+    final (:locale, :strings, :direction) = _shownLanguage = _config.language;
     final look = GlassDatePickerStyleInternal.resolve(context, _picker.style);
     final text = GlassTextScale.of(
       context,
@@ -248,8 +251,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final shown = content(part);
     final padding = GlassInsets.paddingAboveKeyboardOf(context);
     final displayFeatures = MediaQuery.displayFeaturesOf(context);
-    final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
-    return Stack(
+    final overlay = Stack(
       children: [
         Positioned.fill(
           child: ExcludeSemantics(
@@ -280,6 +282,14 @@ class _OverlayViewState() extends State<_OverlayView> {
           ),
         ),
       ],
+    );
+    return Localizations(
+      locale: locale,
+      delegates: [
+        _Loaded<GlassLocalizations>(strings),
+        DefaultWidgetsLocalizations.delegate,
+      ],
+      child: Directionality(textDirection: direction, child: overlay),
     );
   }
 }
