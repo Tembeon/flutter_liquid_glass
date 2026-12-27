@@ -10,12 +10,17 @@ import 'paint_probe.dart';
 // own: a press or a hover that fades there paints the page again on each of
 // its frames, and glass over the page reads it anew.
 void main() {
-  Future<int Function()> pumpPage(WidgetTester tester, Widget control) async {
+  Future<int Function()> pumpPage(
+    WidgetTester tester,
+    Widget control, {
+    GlassRenderer renderer = const FlatGlassRenderer(),
+  }) async {
     GlassTestWindows.iPhone.apply(tester);
     var paints = 0;
     final page = PaintProbe(() => paints++);
     await tester.pumpWidget(
       GlassTestApp(
+        renderer: renderer,
         home: CustomPaint(
           painter: page,
           child: Center(child: SizedBox(width: 200, child: control)),
@@ -64,6 +69,41 @@ void main() {
       expect(paints(), 0, reason: 'let go beside it');
       await finger.up();
       await tester.settleMotion();
+    });
+  }
+
+  // Glass of the layer kinds always draws in a layer. A flat body takes one as
+  // the press first moves it.
+  final glass = <GlassRenderer, int>{
+    const LiquidGlassRenderer(): 0,
+    const FakeGlassRenderer(): 0,
+    const FlatGlassRenderer(): 1,
+  };
+
+  for (final MapEntry(key: renderer, value: turns) in glass.entries) {
+    testWidgets('a glass button of $renderer leaves the page around it as it '
+        'was painted through a press', (tester) async {
+      final paints = await pumpPage(
+        tester,
+        GlassButton(onPressed: () {}, child: const Text('Add')),
+        renderer: renderer,
+      );
+      final at = tester.getCenter(find.byType(GlassButton));
+      final body = tester.getRect(find.text('Add'));
+      paints();
+      final finger = await tester.startGesture(at);
+      await tester.pumpMotionFrames(40);
+      expect(tester.getRect(find.text('Add')), isNot(body));
+      expect(paints(), turns, reason: 'pressed');
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(2, 1));
+        await tester.pump(glassPumpStep);
+      }
+      expect(paints(), 0, reason: 'the finger pulls it');
+      await finger.up();
+      await tester.settleMotion();
+      expect(tester.getRect(find.text('Add')), body);
+      expect(paints(), turns, reason: 'it came to rest');
     });
   }
 

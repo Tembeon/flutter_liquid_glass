@@ -352,8 +352,7 @@ class RenderFlatGlass({
   required var FlatGlassLook _look,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
-  this
-    : _fading = _frame.value.opacity < 1, _blurring = _blursIn(_frame.value) {
+  this : _moved = _moves(_frame.value) {
     _hear();
   }
 
@@ -393,30 +392,31 @@ class RenderFlatGlass({
 
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
-  bool _fading;
-  bool _blurring;
+  bool _moved;
 
-  static bool _blursIn(GlassFrame frame) =>
+  // Whether [frame] draws the body otherwise than as it fills its box at rest.
+  static bool _moves(GlassFrame frame) =>
+      frame.bodyRect != null ||
+      frame.scaleX != 1 ||
+      frame.scaleY != 1 ||
+      frame.opacity < 1 ||
       GlassFrame.visibleBlur(frame.blur) > 0 ||
       GlassFrame.visibleBlur(frame.contentBlur) > 0;
 
-  // A partly present body draws through an opacity layer of its own, and a
-  // blurred one, or one whose content blurs, through a blur.
   void _framed() {
-    final frame = _frame.value;
-    final fading = frame.opacity < 1;
-    final blurring = _blursIn(frame);
-    if (fading != _fading || blurring != _blurring) {
-      _fading = fading;
-      _blurring = blurring;
+    final moved = _moves(_frame.value);
+    if (moved != _moved) {
+      _moved = moved;
       markNeedsCompositingBitsUpdate();
     }
     markNeedsPaint();
     bodyFramed();
   }
 
+  // A moved body draws in a layer of its own, so its frames leave the page
+  // around it as it was painted.
   @override
-  bool get alwaysNeedsCompositing => _fading || _blurring;
+  bool get isRepaintBoundary => _moved;
 
   /// How the body is painted.
   FlatGlassLook get look => _look;
