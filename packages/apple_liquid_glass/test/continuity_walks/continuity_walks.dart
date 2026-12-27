@@ -146,6 +146,8 @@ const _walked = {
   'columns made wider by hand': [1000006],
   'bars in a column': [1000001],
   'tabs in a column': [1000507],
+  'tabs in every window': [1000000],
+  'list tabs in every window': [1000000],
 };
 
 /// The scenes of what ends its way as it set out where Reduce Motion is
@@ -270,6 +272,20 @@ class _Walk(
               RegExp('"(A subtitle${_divides ? '|[^"]* large' : ''})"'),
             ) &&
             const {'left', 'right'}.contains(jump.value) ||
+        // So is a large title or a row of a sidebar, a letter longer or shorter
+        // where it ends, as a hand moves the edge of its column.
+        jump.value == (stage.rtl ? 'left' : 'right') &&
+            jump.size < 80 &&
+            jump.widget.contains(
+              RegExp('^"[^"]+" .*(_ScrollAway|GlassTabSidebarRow)'),
+            ) ||
+        // The selected row of a sidebar is quiet while a list stands beside it
+        // (`GlassTabSidebar.quietSelection`), and takes its color with it.
+        scene.name == 'list tabs in every window' &&
+            jump.value == 'opacity' &&
+            jump.widget.contains(
+              RegExp('^fill .RenderDecoratedBox .*GlassTabSidebarRow'),
+            ) ||
         // "One materializing out materializes in from its own start"
         // (`GlassIslandMotion.comeBack`).
         const {'vanishes', 'opacity'}.contains(jump.value) &&
@@ -332,7 +348,10 @@ class _Walk(
             jump.widget.contains('GlassZoomSource < _Unclaimed') ||
         // "At once where no change does" (`GlassInlineTitle.shown`): a title
         // that a hand on the edge of its column leaves no room.
-        scene.name == 'a resized split view' &&
+        const {
+              'a resized split view',
+              'list tabs in every window',
+            }.contains(scene.name) &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains('_CrampedTitleDrops') ||
         // What a button shows fades into its menu in less than 100 ms, and so
@@ -413,6 +432,7 @@ class _Walk(
   late String _open = stage.mail.open;
   FocusNode? _focused;
   String _stacked = '';
+  int _deep = 0;
   (String?, bool)? front;
   int _previews = 0;
   int overtaken = -1;
@@ -496,6 +516,16 @@ class _Walk(
       _stacked = stacked;
       cut = true;
     }
+    // The last page beside a list goes at once, by a tap on its tab as by the
+    // app.
+    final deep = stage.tabs.pagesOf(stage.tabs.selectedTab ?? 'Tab 0').length;
+    if (deep == 0 &&
+        _deep > 0 &&
+        scene.name == 'list tabs in every window' &&
+        find.text('Nothing').evaluate().isNotEmpty) {
+      cut = true;
+    }
+    _deep = deep;
     if ('${stage.mail.letters} ${stage.gone} ${stage.order}' case final rows
         when rows != _listRows) {
       _listRows = rows;
@@ -1014,6 +1044,19 @@ class _Walk(
         }
         _dropKeyboard();
         await frame();
+      case Deed.edge:
+        final to = scene.sizes[random.nextInt(scene.sizes.length)];
+        final steps = random.nextBool() ? 1 : 4 + random.nextInt(20);
+        final from = size;
+        log.add((probe.frame, 'to $to in $steps'));
+        _dropKeyboard();
+        for (var i = 1; i <= steps; i++) {
+          size = Size.lerp(from, to, i / steps)!;
+          size = Size(size.width.roundToDouble(), size.height.roundToDouble());
+          uncut = probe.frame + 1;
+          _applyWindow();
+          await frame();
+        }
       case Deed.reorder:
         await _reorder();
       case Deed.choose:
@@ -1505,7 +1548,16 @@ class _Walk(
     final error = tester.takeException();
     found.addAll([
       if (error != null) 'at rest: $error',
-      for (final how in walked.differencesFrom(built)) 'at rest: $how',
+      for (final how in walked.differencesFrom(
+        built,
+        // In the sidebar or in the page.
+        focusStartsAnywhere: scene.name == 'tabs in every window',
+      ))
+        // Tab goes round the column that had the focus last, the list or the
+        // page beside it.
+        if (scene.name != 'list tabs in every window' ||
+            !how.contains('focuses'))
+          'at rest: $how',
     ]);
   }
 

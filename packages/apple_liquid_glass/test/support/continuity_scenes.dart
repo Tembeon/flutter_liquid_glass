@@ -146,7 +146,7 @@ class const Scene(
   /// What else the walk does here, beside what it does to every scene.
   final List<Deed> deeds = const [],
 
-  /// The windows [Deed.resize] turns to.
+  /// The windows [Deed.resize] and [Deed.edge] turn to.
   final List<Size> sizes = const [],
 
   /// The window it starts in, or null for a phone's.
@@ -213,6 +213,10 @@ enum Deed() {
 
   /// A finger drags the divider between two columns.
   divide,
+
+  /// The window goes to another of [Scene.sizes], at once or as a hand drags
+  /// it by its edge.
+  edge,
 }
 
 /// The app a scene stands in.
