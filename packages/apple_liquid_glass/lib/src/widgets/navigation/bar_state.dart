@@ -1825,6 +1825,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
                   !item.sharesBackground)
             id,
     };
+    // The buttons the overflow menu has no row for.
+    final unlisted = {
+      for (final run in runs)
+        for (final capsule in run)
+          for (final (id, button) in capsule)
+            if (button.item case final item?
+                when !_BarRuns._hasOverflowRow(item))
+              id,
+    };
     if (kind == GlassBarKind.toolbar) {
       final overflow = overflowGlassToolbar(
         leading: leading,
@@ -1841,14 +1850,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: side,
         metrics: metrics,
         apart: apart(runs.expand((run) => run)),
+        unlisted: unlisted,
       );
-      if (overflow.more) {
+      if (overflow.overflowed.isNotEmpty) {
         leading = overflow.leading;
         center = overflow.center;
         trailing = overflow.trailing;
         overflowed = (
           items: overflow.overflowed,
-          more: true,
+          more: overflow.more,
           titleMenu: false,
           titleFolds: false,
           truncatedTitle: null,
@@ -1887,6 +1897,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
+        unlisted: unlisted,
       );
       leading = overflow.leading;
       trailing = overflow.trailing;
@@ -1993,15 +2004,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The space between an inline title and the capsules beside it.
   static const double _titleControlPadding = 12;
 
-  // The room of a page's title in [layout]: none once the bar has
-  // overflowed for a plain title, or a title with a menu has none left;
+  // The room of a page's title in [layout]: none once an item of the bar has
+  // no room for a plain title, or a title with a menu has none left;
   // a title with a menu truncated keeps only its width of it.
   GlassTitleRoom _titleRoomOf(
     _Overflow? overflow,
     List<GlassBarCapsuleLayout> layout,
   ) {
     if (overflow != null &&
-        (overflow.titleFolds || (overflow.more && !overflow.titleMenu))) {
+        (overflow.titleFolds ||
+            (overflow.items.isNotEmpty && !overflow.titleMenu))) {
       return (start: sideInset, end: sideInset);
     }
     final room = _roomOf(layout);
