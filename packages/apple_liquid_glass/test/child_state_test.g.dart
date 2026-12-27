@@ -3550,47 +3550,47 @@ final Map<String, Map<String, _Change>> _written = {
   },
   'GlassSurface.live, child': {
     'role': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       role: on ? GlassRole.values.last : GlassRole.values.first,
     ),
     'glass': ({required on}) => on
         ? GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
             glass: const Glass.clear(),
           )
         : GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
           ),
     'lens': ({required on}) => on
         ? GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
             lens: const GlassLens.selection(),
           )
         : GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
           ),
     'statesListenable': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       statesListenable: on ? heldStates : null,
     ),
     'focusColor': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       focusColor: on ? heldColor : null,
     ),
     'hoverColor': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       hoverColor: on ? heldColor : null,
     ),
     'lensContent': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       lensContent: on ? ValueNotifier(null) : null,
     ),
@@ -3640,23 +3640,6 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       hoverColor: on ? heldColor : null,
     ),
-  },
-  'GlassSurface.written, child': {
-    'role': ({required on}) => GlassSurface.written(
-      frame: heldFrame,
-      child: _child,
-      role: on ? GlassRole.values.last : GlassRole.values.first,
-    ),
-    'glass': ({required on}) => on
-        ? GlassSurface.written(
-            frame: heldFrame,
-            child: _child,
-            glass: const Glass.clear(),
-          )
-        : GlassSurface.written(
-            frame: heldFrame,
-            child: _child,
-          ),
   },
   'GlassSwipeActions, child': {
     'trailing': ({required on}) => on
@@ -4264,6 +4247,10 @@ final Map<String, Map<String, _Change>> _written = {
           ? GlassClearButtonMode.values.last
           : GlassClearButtonMode.values.first,
     ),
+    'clearSemanticLabel': ({required on}) => GlassTextField(
+      prefix: _child,
+      clearSemanticLabel: on ? 'other' : null,
+    ),
     'obscureText': ({required on}) => GlassTextField(
       prefix: _child,
       obscureText: on,
@@ -4491,6 +4478,10 @@ final Map<String, Map<String, _Change>> _written = {
       clearButtonMode: on
           ? GlassClearButtonMode.values.last
           : GlassClearButtonMode.values.first,
+    ),
+    'clearSemanticLabel': ({required on}) => GlassTextField(
+      suffix: _child,
+      clearSemanticLabel: on ? 'other' : null,
     ),
     'obscureText': ({required on}) => GlassTextField(
       suffix: _child,
@@ -4988,9 +4979,9 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       onDrop: on ? (_) {} : null,
     ),
-    'label': ({required on}) => MotionDropTarget(
+    'semanticLabel': ({required on}) => MotionDropTarget(
       child: _child,
-      label: on ? 'other' : null,
+      semanticLabel: on ? 'other' : null,
     ),
     'accepts': ({required on}) => MotionDropTarget(
       child: _child,
