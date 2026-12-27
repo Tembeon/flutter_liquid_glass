@@ -14,7 +14,8 @@ import 'path_outlines.dart';
 /// A shape as a test places it: a box of [width] x [height] in its own
 /// units with corners of [radius] ([bottomRadius] at the bottom of a pair),
 /// mapped into buffer pixels by [basis] `(xx, xy, yx, yy)` around
-/// ([centerX], [centerY]). A path is the outline [field] measured in the box.
+/// ([centerX], [centerY]). A path is the outline [field] measured in the box. A
+/// clip leaves of it what lies in [cut], in buffer pixels.
 final class OracleShape {
   OracleShape({
     required this.type,
@@ -28,6 +29,7 @@ final class OracleShape {
     this.blend = 0,
     this.startsGroup = true,
     this.field,
+    this.cut,
   }) : assert(
          (type == RawShapeType.path) == (field != null),
          'A path is drawn from its field, and nothing else is.',
@@ -66,6 +68,8 @@ final class OracleShape {
   )!;
 
   final LiquidGlassField? field;
+
+  final RRect? cut;
 
   final RawShapeType type;
   final double width;
@@ -155,8 +159,14 @@ final class OracleShape {
     return [centerX - ex, centerY - ey, centerX + ex, centerY + ey];
   }();
 
-  /// This shape [by] buffer pixels from here.
-  OracleShape movedBy(Offset by) => OracleShape(
+  /// This shape [by] buffer pixels from here, its cut [cutBy].
+  OracleShape movedBy(Offset by, {Offset cutBy = Offset.zero}) =>
+      _placed(by, cut?.shift(cutBy));
+
+  /// This shape cut to [box].
+  OracleShape cutTo(RRect box) => _placed(Offset.zero, box);
+
+  OracleShape _placed(Offset by, RRect? cut) => OracleShape(
     type: type,
     width: width,
     height: height,
@@ -168,12 +178,14 @@ final class OracleShape {
     blend: blend,
     startsGroup: startsGroup,
     field: field,
+    cut: cut,
   );
 
   @override
   String toString() =>
       '${type.name} $width x $height r$radius/$bottomRadius at '
-      '($centerX, $centerY) $basis blend $blend${startsGroup ? ' starts' : ''}';
+      '($centerX, $centerY) $basis blend $blend${startsGroup ? ' starts' : ''}'
+      '${cut == null ? '' : ' cut to $cut'}';
 }
 
 /// [shapes] as the renderer encodes them.
@@ -183,6 +195,7 @@ ShapeSet encodeOracle(List<OracleShape> shapes) => ShapeSet.rows(
   superellipses: [for (final shape in shapes) ...shape._upper],
   superellipsesLower: [for (final shape in shapes) ...shape._lower],
   fields: [for (final shape in shapes) shape.field],
+  cuts: [for (final shape in shapes) shape.cut],
 );
 
 /// What the geometry of a scene is at a point: sdf.glsl's SceneSample.
@@ -255,6 +268,13 @@ OracleSample _union(OracleSample a, OracleSample b, double k) {
 
 /// One shape's sample: getShapeSampleFromArray.
 OracleSample shapeAt(OracleShape shape, double x, double y) {
+  final whole = _wholeAt(shape, x, y);
+  if (shape.cut?.contains(Offset(x, y)) ?? true) return whole;
+  final (distance: _, :nx, :ny, :ox, :oy, :slope) = whole;
+  return (distance: 1e9, nx: nx, ny: ny, ox: ox, oy: oy, slope: slope);
+}
+
+OracleSample _wholeAt(OracleShape shape, double x, double y) {
   if (shape.field != null) return _pathAt(shape, x, y);
   final (xx, xy, yx, yy) = shape.inverse;
   final dx = x - shape.centerX;
@@ -611,6 +631,47 @@ List<OracleShape> randomOracleScene(
     );
   }
   return shapes;
+}
+
+/// [shapes], most of them cut to one of a few boxes of a buffer of [width] by
+/// [height] pixels: as rows are to the list they lie in.
+List<OracleShape> cutAtRandom(
+  Random random,
+  List<OracleShape> shapes, {
+  required double width,
+  required double height,
+}) {
+  double between(double a, double b) => a + (b - a) * random.nextDouble();
+  final boxes = [
+    for (var i = 0; i < 3; i++)
+      () {
+        final whole = random.nextBool();
+        double at(double at) => whole ? at.roundToDouble() : at;
+        final box = Rect.fromLTWH(
+          at(between(-20, width / 2)),
+          at(between(-20, height / 2)),
+          at(between(1, width)),
+          at(between(1, height)),
+        );
+        Radius corner() => random.nextBool()
+            ? Radius.zero
+            : Radius.circular(between(0, box.shortestSide / 2));
+        return RRect.fromRectAndCorners(
+          box,
+          topLeft: corner(),
+          topRight: corner(),
+          bottomLeft: corner(),
+          bottomRight: corner(),
+        );
+      }(),
+  ];
+  return [
+    for (final shape in shapes)
+      if (random.nextInt(4) == 0)
+        shape
+      else
+        shape.cutTo(boxes[random.nextInt(boxes.length)]),
+  ];
 }
 
 const _boxes = [

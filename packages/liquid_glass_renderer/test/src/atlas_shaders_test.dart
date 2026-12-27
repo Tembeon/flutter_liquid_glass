@@ -75,6 +75,8 @@ void main() {
         'uRseData',
         'uShapeBounds',
         'uShapeLens',
+        'uShapeCuts',
+        'uShapeCutCorners',
         'uLookTints',
         'uLookResponses',
       ],

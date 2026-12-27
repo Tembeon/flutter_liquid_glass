@@ -315,6 +315,24 @@ float listedBoundsOutsideSquared(vec2 p, vec4 members) {
     return lowerBoundSquared;
 }
 
+#ifndef SHAPE_ALONE
+// [distance] of shape [index] at p, past everything where the shape is cut off
+// there: a texel holds the glass of its pixel's center or none of it.
+float cutDistance(int index, vec2 p, float distance) {
+    if (uShapeLens[index].w <= 0.0) return distance;
+    vec4 box = uShapeCuts[index];
+    vec4 corners = uShapeCutCorners[index];
+    bvec2 before = lessThan(p, 0.5 * (box.xy + box.zw));
+    float radius = before.y
+        ? (before.x ? corners.x : corners.y)
+        : (before.x ? corners.w : corners.z);
+    vec2 past = max(box.xy - p, p - box.zw) + radius;
+    float outside =
+        min(max(past.x, past.y), 0.0) + length(max(past, 0.0)) - radius;
+    return outside > 0.0 ? 1e9 : distance;
+}
+#endif
+
 #ifdef SHAPE_ALONE
 // Half the shorter side of shape [index] in scene pixels: the placement
 // scale is the one the signed distance takes, so this is its local
@@ -375,7 +393,8 @@ SceneSample getPathSample(
         gradient = fromEdge / max(localDistance, 1e-4);
     }
     SceneSample resultSample;
-    resultSample.distance = localDistance * placement.z;
+    resultSample.distance =
+        cutDistance(index, p, localDistance * placement.z);
     resultSample.halfMinor = uShapeLens[index].x;
     // By the inverse basis transposed, as getShapeGradients.
     resultSample.normal = vec2(
@@ -468,6 +487,9 @@ SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
             gradients = vec4(normal, normal);
         }
     }
+#ifndef SHAPE_ALONE
+    resultSample.distance = cutDistance(index, p, resultSample.distance);
+#endif
     resultSample.normal = gradients.xy;
 #ifdef SHAPE_ALONE
     resultSample.opticalNormal = gradients.zw;

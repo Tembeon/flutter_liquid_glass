@@ -12,6 +12,7 @@ final class ShapeCensus {
     this.field = false,
     this.looks = false,
     this.leans = false,
+    this.cut = false,
   });
 
   /// Glass with no geometry yet.
@@ -33,16 +34,21 @@ final class ShapeCensus {
   /// iOS 27 regular glass does.
   final bool leans;
 
+  /// Whether a clip around some of its layer's shapes and not around all cuts
+  /// one it draws.
+  final bool cut;
+
   @override
   bool operator ==(Object other) =>
       other is ShapeCensus &&
       other.shapes == shapes &&
       other.field == field &&
       other.looks == looks &&
-      other.leans == leans;
+      other.leans == leans &&
+      other.cut == cut;
 
   @override
-  int get hashCode => Object.hash(shapes, field, looks, leans);
+  int get hashCode => Object.hash(shapes, field, looks, leans, cut);
 }
 
 /// Where the final shader takes the geometry of a draw from.
@@ -62,7 +68,8 @@ final class ComputedShape extends GeometryKind {
 }
 
 /// The atlas of one glass: several shapes, a fused field, shapes with looks
-/// of their own, or a shape whose normals lean to its center.
+/// of their own, a shape whose normals lean to its center, or one cut by a clip
+/// of its own.
 @internal
 final class OwnAtlas extends GeometryKind {
   /// Creates the kind.
@@ -85,9 +92,17 @@ final class SharedAtlas extends GeometryKind {
 @internal
 GeometryKind geometryKindOf(List<ShapeCensus> glass) => switch (glass) {
   // The shader that works one shape out has no work register left on a
-  // Mali-G78 for a lean; an atlas costs a pass where the glass changes shape
-  // and no more to draw.
-  [ShapeCensus(shapes: 1, field: false, looks: false, leans: false)] =>
+  // Mali-G78 for a lean or a cut; an atlas costs a pass where the glass changes
+  // shape and no more to draw.
+  [
+    ShapeCensus(
+      shapes: 1,
+      field: false,
+      looks: false,
+      leans: false,
+      cut: false,
+    ),
+  ] =>
     const ComputedShape(),
   [] || [_] => const OwnAtlas(),
   _ => const SharedAtlas(),

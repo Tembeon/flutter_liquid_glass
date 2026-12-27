@@ -146,6 +146,11 @@ of yours that clips has to report it in `describeApproximatePaintClip`, as `Rend
 Otherwise a shape in it is drawn past the clip, and the glass can show the page shifted by the inset
 of the clip. A `Flow` moves its children at paint time without telling them, so don't put shapes in
 one.
+
+A clip around some shapes of a layer and not around the others, such as a list's next to a bar over
+it, cuts their glass along whole pixels and as a box with round corners. A `ClipPath` then cuts it to
+the box around the path. Give the shapes in such a clip a layer of their own and it cuts them to the
+path.
 </Aside>
 
 To fade glass, use `LiquidGlassVisibility`. An `Opacity` between a layer and its shapes fades the
