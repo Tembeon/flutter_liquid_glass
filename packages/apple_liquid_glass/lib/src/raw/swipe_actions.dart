@@ -288,6 +288,11 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// stands on its own ground again, with no corners. In a right-to-left context
 /// the sides swap.
 ///
+/// A swipe may begin on a control in the row that only a tap answers, as a
+/// button or a page control whose dots the finger does not scrub: the row takes
+/// the finger, and the control hears no tap. One that a drag moves, as a slider
+/// or a segmented control, keeps the finger that drags it.
+///
 /// A tap on the open row away from its actions closes it, and the row's content
 /// does not hear it; so does a scroll of the scroll view around the row, a
 /// swipe of another row of the same [SwipeGroup], or a drag that picks the row
@@ -1319,21 +1324,40 @@ final class _SwipeDrag({
     : super(
         axis: Axis.horizontal,
         slop: SwipeActionsMotion.slop,
+        contendsWithControls: true,
         followsTextDirection: true,
       );
 
   PanVelocityTracker _speed = PanVelocityTracker();
   int? _finger;
+  Offset _landed = Offset.zero;
 
   Offset position = Offset.zero;
 
   double get velocity => _speed.velocity.dx;
+
+  // A control that a drag moves keeps the finger: the row takes it from those
+  // that only a tap answers, as a button.
+  @override
+  Set<Axis> get contestedAxes => const {};
+
+  // A finger that goes up or down the list is no swipe, and the control under
+  // it holds it against the scroll.
+  @override
+  bool contendsAt(PointerMoveInput move) {
+    final travel = move.globalPosition - _landed;
+    final sideways =
+        travel.dy.abs() < InteractionSession.panHysteresis ||
+        travel.dx.abs() > travel.dy.abs();
+    return sideways && super.contendsAt(move);
+  }
 
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput() when _finger == null && accepts(input):
         _finger = input.pointer;
+        _landed = input.globalPosition;
         _speed = PanVelocityTracker();
         _follow(input.time, input.globalPosition);
         onDown();
