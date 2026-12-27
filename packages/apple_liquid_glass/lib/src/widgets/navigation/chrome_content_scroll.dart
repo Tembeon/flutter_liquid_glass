@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -1022,8 +1023,24 @@ final class const _IndicatorBehavior(
       super.shouldNotify(oldDelegate);
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) =>
-      WholePixelScrollPhysics(parent: super.getScrollPhysics(context));
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final physics = WholePixelScrollPhysics(
+      parent: super.getScrollPhysics(context),
+    );
+    return switch (context.widget) {
+      Scrollable(:final axis) => LiftedRoomScrollPhysics.over(
+        physics,
+        scrollable: context,
+        lift:
+            axis == Axis.vertical &&
+                context.getInheritedWidgetOfExactType<_InVerticalScroll>() ==
+                    null
+            ? LiftedRoom.liftOf(context)
+            : null,
+      ),
+      _ => physics,
+    };
+  }
 
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
