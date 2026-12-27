@@ -799,6 +799,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       (motion) =>
           _compactAt == null && _layerVisible.value ? _fullDim * motion.dim : 0;
 
+  // The held view as it is drawn a second time, as it is where it stands.
+  Widget get _copy => InheritedPlace.of(context).wrap(widget.child);
+
   // The preview a page commits out of, while the app takes taps on it.
   Widget _committable(Widget preview) => widget.onPreviewPressed == null
       ? preview
@@ -912,7 +915,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           ),
         ),
       );
-    }, child: _committable(_grounded(frames, widget.child)));
+    }, child: _committable(_grounded(frames, _copy)));
   }
 
   // A [copy] of the held view on the ground that fills. The hold grew the view
@@ -975,7 +978,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
             MotionCopy(
               child: SizedBox.fromSize(
                 size: _heldSize,
-                child: _grounded(frames, widget.child),
+                child: _grounded(frames, _copy),
               ),
             ),
           ),
