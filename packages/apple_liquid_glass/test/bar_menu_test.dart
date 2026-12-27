@@ -271,7 +271,6 @@ void main() {
       await tester.tapAt(tester.getCenter(find.bySemanticsLabel('More')));
       await tester.settleMotion();
       expect(read(), [
-        ('More', Tristate.isTrue),
         ('Copy', Tristate.none),
         ('Dismiss menu', Tristate.none),
       ]);
@@ -1373,9 +1372,8 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets("an item's button reads as expanded while its menu is open", (
-    tester,
-  ) async {
+  testWidgets("an item's button reads as collapsed, also as its menu closes, "
+      'and not at all while the menu is open', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
@@ -1409,10 +1407,19 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Sort').first);
     await tester.settleMotion();
     expect(find.text('By name'), findsOneWidget);
-    expect(expanded(), {Tristate.isTrue});
+    expect(expanded(), isEmpty);
     await tester.tap(find.text('By name'));
-    await tester.settleMotion();
-    expect(expanded(), {Tristate.isFalse});
+    // Open until its row has flashed.
+    var frames = 0;
+    while (expanded().isEmpty) {
+      await tester.pump(glassPumpStep);
+      expect(++frames, lessThan(30));
+    }
+    expect(find.text('By name'), findsOneWidget);
+    for (var frame = 0; frame < 60; frame++) {
+      expect(expanded(), {Tristate.isFalse}, reason: 'frame $frame');
+      await tester.pump(glassPumpStep);
+    }
     handle.dispose();
   });
 

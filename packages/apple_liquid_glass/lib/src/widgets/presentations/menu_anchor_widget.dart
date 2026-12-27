@@ -59,14 +59,15 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// semantics; the anchor watches the same touch, presses the control by
 /// the menu's press, takes the touch once a hold opens the menu, and lets
 /// the finger keep sliding over the open menu to choose the row it lifts
-/// from. The control reads as expanded while the menu shows and a long
-/// press opens it; focus returns to the control when the menu closes. The
-/// menu shows on the root overlay without a route; Escape, Back and a tap
-/// outside close it, and the tap outside reaches nothing under it. With
-/// the keyboard in the menu, typing a row's first letters moves the focus
-/// to it, as UIKit's type select does (`allowsTypeSelect`). The
-/// menu grows out of the control on UIKit's liquid morph springs, the
-/// control's glass and the menu one body joined by a neck while they part.
+/// from. The control reads as collapsed, and a long press opens the menu,
+/// which a screen reader then finds alone; focus returns to the control when
+/// the menu closes. The menu shows on the root overlay without a route;
+/// Escape, Back and a tap outside close it, and the tap outside reaches
+/// nothing under it. With the keyboard in the menu, typing a row's first
+/// letters moves the focus to it, as UIKit's type select does
+/// (`allowsTypeSelect`). The menu grows out of the control on UIKit's liquid
+/// morph springs, the control's glass and the menu one body joined by a neck
+/// while they part.
 ///
 /// The control leaves the screen while the menu shows, and the menu draws
 /// it live in its place: what the control shows in a frame, such as a
@@ -558,7 +559,6 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       actions: {MenuItemIntent: _keys},
       child: _host(
         MenuControlSemantics(
-          expanded: _showing,
           read: MenuControlRead.of(context, widget.controller),
           child: InputRegion(
             interactions: [_watch, _hold],

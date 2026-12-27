@@ -683,7 +683,8 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           _ => null,
         },
         button: true,
-        expanded: menu ? bar.menuShows(id) : null,
+        // An open menu is read alone.
+        expanded: menu ? false : null,
         onLongPress: hold ? input.menu.open : onRowLongPress,
         customSemanticsActions: rowActions,
       ),

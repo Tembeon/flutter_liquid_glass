@@ -106,11 +106,8 @@ final class const Presentation<T, M extends Presented>({
   /// It takes no touches, and [dim] fades it; it does nothing without one.
   final WidgetBuilder? dimBuilder,
 
-  /// Whether the presentation is modal now, so its barrier absorbs taps; always
-  /// when null.
-  ///
-  /// In a route the barrier also hides what is below from screen readers; a
-  /// `PresentationPortal`'s does not.
+  /// Whether the presentation is modal now, so its barrier absorbs taps and
+  /// hides what is below from screen readers; always when null.
   final bool Function(M motion)? modal,
 
   /// What a dismissal without a result completes with, such as the value a
@@ -152,10 +149,10 @@ final class const Presentation<T, M extends Presented>({
   /// in the reading order.
   ///
   /// Without a label, or where the platform does not dismiss through a barrier
-  /// (Linux, Windows, Fuchsia), the barrier is silent. In a route it hides what
-  /// is below from screen readers either way. The presentation has no words of
-  /// its own: pass the app's localized string, as `ModalRoute.barrierLabel`
-  /// takes one, or say it with [barrierLabelOf].
+  /// (Linux, Windows, Fuchsia), the barrier is silent. It hides what is below
+  /// from screen readers either way. The presentation has no words of its
+  /// own: pass the app's localized string, as `ModalRoute.barrierLabel` takes
+  /// one, or say it with [barrierLabelOf].
   final String? barrierLabel,
 
   /// Says what screen readers call the barrier in place of [barrierLabel],

@@ -147,13 +147,11 @@ void main() {
     expect((near - source).distance, lessThan(12));
     await tester.settleMotion();
     expect(find.text('First'), findsOneWidget);
-    // The item, and the menu named by it.
+    // The menu named by the item, which is not read under it.
+    final named = find.semantics.byLabel('Look').evaluate();
     expect(
-      [
-        for (final node in find.semantics.byLabel('Look').evaluate())
-          node.getSemanticsData().flagsCollection.isExpanded,
-      ],
-      unorderedEquals([Tristate.isTrue, Tristate.none]),
+      named.single.getSemanticsData().flagsCollection.scopesRoute,
+      isTrue,
     );
   });
 

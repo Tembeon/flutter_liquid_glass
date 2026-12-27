@@ -286,6 +286,11 @@ class _Walk(
             jump.value == 'vanishes' &&
             jump.widget.startsWith('fill (_RenderColoredBox') &&
             jump.widget.contains('GlassZoomSource < _Unclaimed') ||
+        // A submenu low in its menu opens in strides too, up to where its card
+        // has room: the chevron of its row goes along with the title.
+        scene.name == 'cards and their menus' &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains('< CustomPaint < GlassMenuRow <') ||
         // "At once where no change does" (`GlassInlineTitle.shown`): a title
         // that a hand on the edge of its column leaves no room.
         scene.name == 'a resized split view' &&

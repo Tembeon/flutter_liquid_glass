@@ -647,7 +647,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     }
   }
 
-  // Showing is a change of structure: the source says it is expanded.
+  // Showing is a change of structure: the page a context menu's preview opens
+  // grows out of the preview while it shows.
   void _shown(bool showing) {
     if (showing == _showing) return;
     _showing = showing;
