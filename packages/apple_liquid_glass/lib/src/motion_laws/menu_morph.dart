@@ -17,8 +17,14 @@ extension _MenuMorph on MenuMotion {
   /// its frame period), so a frame on the grid asks for exactly the time
   /// it was fused for, and an advance to an event's time between frames
   /// still predicts the frames.
+  ///
+  /// In the last frame before the menu opens, by a tap's opening still pending
+  /// or by the finger that holds its button, the coming frames are asked for as
+  /// it will stand in them ([_openedAt]).
   void _prefetchSilhouette() {
     if (!MenuFusion.prefetches) return;
+    final opens = _phase == _Phase.idle ? _opensAt ?? _heldOpenAt : now;
+    if (opens == null) return;
     final period = clock.framePeriod;
     final t = now;
     if (t == _prefetchedFrom) return;
@@ -26,22 +32,51 @@ extension _MenuMorph on MenuMotion {
     final frameTime = clock.frameTime;
     var ahead = frameTime + period * ((t - frameTime) / period + 1).floor();
     if (ahead <= t) ahead += period;
+    if (ahead < opens) return;
+    final shown = _phase == _Phase.idle ? _openedAt(opens) : this;
     for (var frame = 0; frame < MenuFusion.prefetchFrames; frame++) {
-      _prefetchAt(ahead + period * frame);
+      shown._prefetchAt(ahead + period * frame, _fusion);
     }
   }
 
-  void _prefetchAt(double ahead) {
-    final radius = _fusions.radiusAt(ahead);
+  void _prefetchAt(double ahead, MenuFusion fusion) {
+    final radius = _fading ? 0.0 : _fusions.radiusAt(ahead);
     if (radius < MenuFusion.minimumRadius) return;
     final frame = _MenuFrame(this, ahead, kicks: _kicks.valuesAt(ahead));
-    _fusion.prefetch(
+    fusion.prefetch(
       frame.rootBlob.rrect,
       _buttonBlobOf(frame).rrect,
       radius,
       at: ahead,
     );
   }
+
+  double? get _heldOpenAt => switch (_pointer) {
+    _Pointer(leftButton: false, :final holdsAt?) when now < holdsAt => holdsAt,
+    _ => null,
+  };
+
+  /// This menu as its opening at [opens] will leave it, unless the finger or
+  /// the source moves until then: one of its own, opened then by the same law.
+  MenuMotion _openedAt(double opens) =>
+      MenuMotion._(
+          source: _source,
+          bounds: _bounds,
+          padding: _padding,
+          metrics: _metrics,
+          tuning: _tuning,
+          layout: ({required bool reversed}) =>
+              reversed == _reversed ? _root : _build(reversed: reversed),
+        )
+        ..advance(opens)
+        .._pointer = _opensAt == null
+            ? (_sourcePointer(_pointer!.position)..openedByHold = true)
+            : null
+        .._open(
+          opens,
+          sourceScale: _press.scaleAt(opens),
+          reduced: traits.reduceMotion,
+        );
 
   // A close that starts near the source kicks it away first, so the source
   // being near says nothing until the kick has come and gone.
@@ -80,14 +115,24 @@ extension _MenuMorph on MenuMotion {
         : _tuning.capsuleSharedLanding;
   }
 
+  // What a menu lands on: the capsule, or the tapped item's part of one that
+  // stands. NEAR: iOS's menus of the column are not captured.
+  Rect _landingOf(MenuCapsuleSource capsule) {
+    final Rect(:left, :top, :right, :bottom) = capsule.shape;
+    final stands = capsule.shape.height > capsule.shape.width;
+    final past = _capsuleLanding(capsule);
+    return Rect.fromLTRB(
+      left - past,
+      stands ? capsule.body.top : top,
+      right + past,
+      stands ? capsule.body.bottom : bottom,
+    );
+  }
+
   void _place(double sourceScale) {
     _sourceScale = sourceScale;
     final pressed = switch (_source) {
-      final MenuCapsuleSource capsule => Rect.fromCenter(
-        center: _source.shape.center,
-        width: _source.shape.width + 2 * _capsuleLanding(capsule),
-        height: _source.shape.height,
-      ),
+      final MenuCapsuleSource capsule => _landingOf(capsule),
       _ => Rect.fromCenter(
         center: _source.shape.center,
         width: _source.shape.width * sourceScale,

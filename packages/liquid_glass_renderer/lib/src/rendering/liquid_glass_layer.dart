@@ -538,11 +538,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   Tiling? _atlasToPlace;
   int _encodes = 0;
 
-  void _placeAtlas() {
+  bool _placeAtlas() {
     final tiling = _atlasToPlace;
-    if (tiling == null) return;
+    if (tiling == null) return false;
     _atlasToPlace = null;
     _geometry = AtlasGeometry(_gpuGeometryRenderer.renderAtlas(tiling));
+    return true;
   }
 
   /// How many times the glass's geometry was encoded, as an atlas or as one
@@ -1341,8 +1342,9 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// Where the shader takes the glass's geometry from.
   GlassGeometry? get geometry => _geometry;
 
-  /// Places the glass's atlas on its page, if it has one.
-  void placeAtlas() => _placeAtlas();
+  /// Places the glass's atlas on its page, if it has one. Whether it did: an
+  /// atlas placed stands until the geometry is encoded again.
+  bool placeAtlas() => _placeAtlas();
 
   /// Equal while the glass paints the same wherever it lies: an atlas stands
   /// as the encode that placed it, so asking draws none.
