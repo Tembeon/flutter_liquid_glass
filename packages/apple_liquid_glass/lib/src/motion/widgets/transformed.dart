@@ -20,11 +20,17 @@ Matrix4? screenToPlane(RenderBox box) => Matrix4.tryInvert(planeToScreen(box));
 extension SourceGeometryTransform on SourceGeometry {
   /// This geometry in the coordinates [transform] maps it to: its rect as
   /// [MatrixUtils.transformRect] maps it, its velocity as
-  /// [RectVelocityTransform.transformed] does, its corners as they are.
+  /// [RectVelocityTransform.transformed] does, its corners and the size it is
+  /// laid out at as they are.
   SourceGeometry transformed(Matrix4 transform) => SourceGeometry(
     rect: MatrixUtils.transformRect(transform, rect),
     borderRadius: borderRadius,
     velocity: velocity.transformed(transform),
+    laidOutSize:
+        laidOutSize == rect.size &&
+            MatrixUtils.getAsTranslation(transform) != null
+        ? null
+        : laidOutSize,
   );
 }
 
