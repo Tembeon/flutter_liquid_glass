@@ -304,6 +304,9 @@ class RenderMotionSourceBox({
   }
 
   @override
+  bool paintsChild(RenderBox child) => !_view.source.isHidden;
+
+  @override
   void paint(PaintingContext context, Offset offset) {
     if (_view.source.isHidden) return;
     super.paint(context, offset);

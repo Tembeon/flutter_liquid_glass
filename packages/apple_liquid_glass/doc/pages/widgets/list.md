@@ -555,40 +555,24 @@ row `header: true` and it looks like a section header.
 *Recording: A finger holds a row of a list of places. The row lifts, the page dims, a glass menu opens under it, and Star puts a star on the row.*
 
 ```dart
-static final _style = GlassListSection.styleFrom(
-  builder: (context, details) => DecoratedBox(
-    decoration: ShapeDecoration(
-      color: GlassDynamicColor.resolve(
-        GlassColors.secondarySystemGroupedBackground,
-        context,
-      ),
-      shape: const RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.all(Radius.circular(26)),
-      ),
+child: GlassListContextMenu<String>(
+  menuBuilder: (context, places) => [
+    GlassMenuItem(
+      title: 'Directions',
+      icon: const Icon(CupertinoIcons.arrow_turn_up_right),
+      onPressed: () {},
     ),
-    child: GlassListRowBody(details: details),
-  ),
-);
-
-  child: GlassListContextMenu<String>(
-    menuBuilder: (context, places) => [
-      GlassMenuItem(
-        title: 'Directions',
-        icon: const Icon(CupertinoIcons.arrow_turn_up_right),
-        onPressed: () {},
-      ),
-      GlassMenuItem(
-        title: _starred.containsAll(places) ? 'Remove star' : 'Star',
-        icon: const Icon(CupertinoIcons.star),
-        onPressed: () => setState(() => _star(places)),
-      ),
-    ],
-    onPrimaryAction: (places) => debugPrint('open ${places.single}'),
+    GlassMenuItem(
+      title: _starred.containsAll(places) ? 'Remove star' : 'Star',
+      icon: const Icon(CupertinoIcons.star),
+      onPressed: () => setState(() => _star(places)),
+    ),
+  ],
+  onPrimaryAction: (places) => debugPrint('open ${places.single}'),
 ```
 
-The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
-over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
-section: its `builder` puts the color under the stock row.
+The held row lifts off the page with its piece of the card, over the dimmed list. The line under it
+stays behind.
 
 The builder of the menu gets a set, because in editing, and in a
 [selection](widgets/list-editing#select-with-a-mouse-and-keys), the menu acts on every selected row when

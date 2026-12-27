@@ -426,7 +426,7 @@ class const GlassPicker({
                   overflow: TextOverflow.ellipsis,
                   textScaler: scale.scaler,
                   textHeightBehavior: scale.lineBehavior,
-                  style: text,
+                  style: text.alone,
                 ),
               ),
       ),

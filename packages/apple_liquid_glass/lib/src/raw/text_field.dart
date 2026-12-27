@@ -596,6 +596,7 @@ class _RawGlassTextFieldState()
     extends State<RawGlassTextField>
     with
         ControlStates<RawGlassTextField>,
+        ControlFocus<RawGlassTextField>,
         RestorationMixin<RawGlassTextField>,
         RowActionsClaim<RawGlassTextField>,
         GlassEditable<RawGlassTextField> {

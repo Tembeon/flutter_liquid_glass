@@ -173,7 +173,7 @@ Widget menuText(
     textAlign: align,
     textScaler: scale.scaler,
     textHeightBehavior: scale.lineBehavior,
-    style: scale.resolve(base).copyWith(color: color),
+    style: scale.resolve(base).copyWith(color: color).alone,
   );
 }
 

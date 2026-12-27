@@ -31,8 +31,11 @@ sealed class _Tracked(final PanVelocityTracker tracker) extends _Origin {}
 // around it.
 final class _Landed(
   final Iterable<HitTestTarget> inside,
-  super.tracker,
-) extends _Tracked;
+  super.tracker, {
+
+  // Whether a scroll view inside moved as the touch landed on it.
+  required final bool stopsScroll,
+}) extends _Tracked;
 
 // Outside any box, on a screen of [screen], with no scroll view, host or
 // arena around it.
@@ -337,8 +340,15 @@ abstract class PointerLine<P extends InputTarget>() {
         final time = clock.stamp(event.timeStamp);
         clock.input(
           time,
-          () =>
-              _heard(event, time, _Landed(hit.inside, _trackerAt(time, event))),
+          () => _heard(
+            event,
+            time,
+            _Landed(
+              hit.inside,
+              _trackerAt(time, event),
+              stopsScroll: hit.stopsScroll,
+            ),
+          ),
         );
       case _ when _touches.containsKey(event.pointer):
         final time = clock.stamp(event.timeStamp);
@@ -658,13 +668,20 @@ abstract class PointerLine<P extends InputTarget>() {
     final base = this.base.enabled ? this.base : null;
     final landed = partAt(down.position);
     final touch = _Touch<P>(down, origin);
+    // The parts lie in the scroll view the touch stops, whose own children
+    // hear no touch while it moves.
+    final onParts = switch (origin) {
+      _Landed(:final stopsScroll) => !stopsScroll,
+      _HandedOn() || _Captured() => true,
+    };
     touch.slides =
         slides &&
+        onParts &&
         !down.isTrackpadPan &&
         (landed != null || origin is _HandedOn || slidesFrom(down.position)) &&
         !_touches.values.any((other) => other.slides);
     touch.over = landed;
-    final part = slides && !touch.slides ? null : landed;
+    final part = !onParts || slides && !touch.slides ? null : landed;
     // Both hear the down before either is answered: a target that takes
     // nothing must not give up a touch the other takes.
     final baseAsked = base == null ? null : _ask(base, down);
@@ -976,16 +993,46 @@ final class LineHitTestEntry(
 
   /// Where in the result what lies inside the box begins.
   required final int _from,
+
+  /// What heard the event before the content of a box with parts, or null.
+  final ScrollSight? _sight,
 }) extends BoxHitTestEntry {
   /// Hits [target] at [localPosition] after all that lies inside it, which is
   /// in `result` from its entry `from` on.
-  this;
+  this {
+    _sight?._hit = this;
+  }
 
   final int _to = _result.path.length;
+
+  /// Whether a scroll view inside the box moved as the touch landed on it.
+  bool get stopsScroll => _sight?._moved ?? false;
 
   /// What was hit inside the box, the innermost first.
   Iterable<HitTestTarget> get inside =>
       _result.path.take(_to).skip(_from).map((entry) => entry.target);
+}
+
+/// Sees whether a touch lands on a scroll view that moves: put in a hit before
+/// what lies inside the box, as the scroll view stops where it hears the touch.
+@internal
+final class ScrollSight(final BuildContext _context) implements HitTestTarget {
+  LineHitTestEntry? _hit;
+  bool _moved = false;
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    final hit = _hit;
+    if (hit == null ||
+        !_context.mounted ||
+        event is! PointerDownEvent && event is! PointerPanZoomStartEvent) {
+      return;
+    }
+    _moved = _scrollablesUnder(
+      _context,
+      hit.inside,
+    ).any((scrollable) => scrollable.position.isScrollingNotifier.value);
+  }
 }
 
 /// An input host's place in the gesture arena for one pointer: it waits for
