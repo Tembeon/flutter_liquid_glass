@@ -239,6 +239,33 @@ void main() {
   }
 
   for (final mode in [GlassSplitViewMode.stacked, GlassSplitViewMode.beside]) {
+    testWidgets('$mode: a page taken off while the one over it goes out '
+        'follows it', (tester) async {
+      final split = _Pages(['A', 'B', 'C'], mode);
+      tester.view.physicalSize = const Size(1180, 820) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(GlassTestApp(home: split.build()));
+      await tester.settleMotion();
+      final page = find.text('B count 0');
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(2);
+      split.update(() => split.pages = ['A', 'B']);
+      await probe.pump(12);
+      split.update(() => split.pages = ['A']);
+      var last = 0.0;
+      for (var frame = 0; frame < 90 && page.evaluate().isNotEmpty; frame++) {
+        last = tester.getCenter(page).dx;
+        await probe.pump(1);
+      }
+      expect(page, findsNothing);
+      expect(last, greaterThan(1180));
+      expect(find.text('A count 0'), findsOneWidget);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
+  for (final mode in [GlassSplitViewMode.stacked, GlassSplitViewMode.beside]) {
     testWidgets('$mode: a page given in the frame Back pops the one in its '
         'place is a page of its own beside the one that leaves', (
       tester,

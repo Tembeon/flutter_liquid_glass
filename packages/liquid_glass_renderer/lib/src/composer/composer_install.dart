@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 
 const _composerPlanning = GlassPlanning(
   newPlanner: GlassComposer.new,
+  programs: copyPrograms,
   warmUp: warmCopies,
 );
 

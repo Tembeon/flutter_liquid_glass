@@ -182,9 +182,10 @@ extension GlassMediaQueryDataInternal on MediaQueryData {
 /// nothing shows the child, on a page another covers or in a tab not shown.
 ///
 /// The keyboard's slide moves the insets, and the padding with them, in every
-/// frame, and all that reads them builds in each. An unseen child has them as
-/// they were when it was last seen, and as they are in the frame that shows it
-/// again. Any other change of the window reaches it at once, the insets with
+/// frame, as a hand on the edge of a tab sidebar moves the padding of the tab
+/// beside it, and all that reads them builds in each. An unseen child has them
+/// as they were when it was last seen, and as they are in the frame that shows
+/// it again. Any other change of the window reaches it at once, the insets with
 /// it.
 ///
 /// Whether the child is seen is what its `TickerMode` says.
@@ -208,7 +209,11 @@ class _UnseenInsetsState() extends State<UnseenInsets> {
     final holds =
         given != null &&
         !followsMotion(context) &&
-        now.copyWith(viewInsets: given.viewInsets, padding: given.padding) ==
+        now.copyWith(
+              viewInsets: given.viewInsets,
+              padding: given.padding,
+              viewPadding: given.viewPadding,
+            ) ==
             given;
     return MediaQuery(
       data: holds ? given : _given = now,
