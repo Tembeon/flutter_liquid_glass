@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show clampDouble;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
@@ -63,35 +62,6 @@ double shiftReachOf(GlassOptics settings, Rect material) {
       revealed +
       settings.lens.drawnPull +
       settings.lens.drawnAberration;
-}
-
-/// A [WornColorModel] as fake glass draws it.
-extension DrawnColorModel on WornColorModel {
-  /// The single surface tint fake glass paints for [tint].
-  ///
-  /// Fake glass cannot read the backdrop's luminance in its analytic surface
-  /// shader, so a recipe's tint takes the middle of its ramp. The face
-  /// itself is the backdrop color filter's, so it is not part of this color.
-  Color approximateSurfaceTint(Color tint) {
-    final model = this;
-    if (model is! WornRecipe) return tint;
-    if (tint.a <= 0) return const Color(0x00000000);
-    final law = model.look.tintLaw;
-    double middle(double c) => clampDouble(
-      (math.max(law.lowFloor, law.lowScale * c + law.lowBias) +
-              law.highScale * c +
-              law.highBias) /
-          2,
-      0,
-      1,
-    );
-    return Color.from(
-      alpha: tint.a,
-      red: middle(tint.r),
-      green: middle(tint.g),
-      blue: middle(tint.b),
-    );
-  }
 }
 
 /// A [WornLook] as glass draws it.

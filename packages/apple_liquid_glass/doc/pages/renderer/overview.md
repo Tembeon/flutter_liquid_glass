@@ -274,4 +274,4 @@ of the package is a short program, and its `lib/playground_main.dart` a playgrou
 - LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
 - debugOverrideLiquidGlassSupport: Makes `liquidGlassSupport`, and every glass layer, act as if loading full glass had found `support`, for a test: `LiquidGlassSupport.pending` forgets what was found until full glass loads again, a `LiquidGlassSupport.unavailable` holds until the next call, and null gives back what loading found. A load under way when it is called leaves what it says.
 - liquidGlassSupport: Whether full glass draws on this device and on what GPU, for code that chooses a cheaper look itself: `LiquidGlassSupport.pending` until `precacheLiquidGlass` or the first glass layer has loaded full glass, then what loading found, for the life of the process.
-- precacheLiquidGlass: Loads and compiles every shader the renderer can use on this platform.
+- precacheLiquidGlass: Readies glass on this platform, so that it draws as itself from its first frame.

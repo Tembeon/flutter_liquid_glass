@@ -966,6 +966,9 @@ class _RenderSliverRows({required super.childManager})
   @override
   bool get mayRest => held == null && _host.isAtRest;
 
+  @override
+  bool get keepsRows => !_host.state._changed && _host.isAtRest;
+
   // One that leaves takes no room.
   @override
   int? get rowCount => _host.state._ids.length;
@@ -981,11 +984,7 @@ class _RenderSliverRows({required super.childManager})
   @override
   void performLayout() {
     _sift(lets: true);
-    if (_holdMoved() case final moved when moved != 0) {
-      shifted = moved;
-      geometry = SliverGeometry(scrollOffsetCorrection: moved);
-      return;
-    }
+    if (_holdMoved() case final moved when moved != 0) return goAlong(moved);
     super.performLayout();
     _sift(lets: false);
     if (geometry!.scrollOffsetCorrection == null) _layOutPassing();
