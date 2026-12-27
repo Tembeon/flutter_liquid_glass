@@ -804,6 +804,97 @@ void main() {
     });
   });
 
+  group('a button that is gone as its menu has closed into it fades out with '
+      'its label', () {
+    for (final (how, leave)
+        in <(String, void Function(NavigatorState, ValueNotifier<bool>))>[
+          ('its page is popped', (navigator, _) => navigator.pop()),
+          (
+            'its page is covered',
+            (navigator, _) => navigator
+                .push(
+                  GlassPageRoute<void>(
+                    builder: (_) => const GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(title: Text('Next')),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                )
+                .ignore(),
+          ),
+          ('its page drops it', (_, shows) => shows.value = false),
+        ]) {
+      for (final (variant, rtl, reduced, toolbar) in [
+        ('', false, false, false),
+        (', right to left', true, false, false),
+        (', under Reduce Motion', false, true, false),
+        (', in a toolbar', false, false, true),
+      ]) {
+        testWidgets('as $how$variant', (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final navigator = GlobalKey<NavigatorState>();
+          final shows = ValueNotifier(true);
+          addTearDown(shows.dispose);
+          final item = GlassBarItem(
+            label: const Text('Sort'),
+            menuChildren: [
+              GlassMenuItem(
+                title: 'Name',
+                onPressed: () => leave(navigator.currentState!, shows),
+              ),
+            ],
+          );
+          await tester.pumpWidget(
+            GlassTestApp(
+              home: Directionality(
+                textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                child: MotionTraitsOverride(
+                  reduceMotion: reduced,
+                  prefersCrossFade: reduced,
+                  child: Navigator(
+                    key: navigator,
+                    onGenerateInitialRoutes: (_, _) => [
+                      GlassPageRoute<void>(
+                        builder: (_) => const GlassPageScaffold(
+                          navigationBar: GlassNavigationBar(title: Text('One')),
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+                      GlassPageRoute<void>(
+                        builder: (_) => ValueListenableBuilder(
+                          valueListenable: shows,
+                          builder: (_, shows, _) => GlassPageScaffold(
+                            navigationBar: GlassNavigationBar(
+                              title: const Text('Two'),
+                              trailing: [if (shows && !toolbar) item],
+                            ),
+                            toolbar: toolbar
+                                ? GlassToolbar(items: [if (shows) item])
+                                : null,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await tester.tap(find.text('Sort'));
+          await tester.settleMotion();
+          final probe = GlassContinuityProbe(tester)..sample();
+          await tester.tap(find.text('Name'));
+          await probe.pump(100);
+          expect(probe.takeJumps(), isEmpty);
+          await tester.settleMotion();
+          expect(find.text('Sort').hitTestable(), findsNothing);
+        });
+      }
+    }
+  });
+
   group('while the menu closes', () {
     var plain = 0;
     var below = 0;

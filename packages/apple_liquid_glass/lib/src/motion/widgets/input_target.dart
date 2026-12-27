@@ -170,10 +170,20 @@ abstract class InputTarget(
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
-  /// Whether the target is a control that a drag moves, as a slider's thumb or
-  /// a switch's knob: a touch on it is its own.
-  bool get followsDrag =>
-      acts && _interactions.any((i) => i.dragAxes.isNotEmpty);
+  /// Whether the target is a control that a drag moves, as a slider's thumb, a
+  /// switch's knob, the lens of a segmented control or the page of a page
+  /// control: a touch on it is its own.
+  ///
+  /// Such a control need not act itself ([acts]): what a finger moves over a
+  /// segmented control is the control's, and what activates are its segments.
+  bool get followsDrag => _interactions.any(
+    (i) => switch (i.role) {
+      .control => i.dragAxes.isNotEmpty || i.takes.containsAll(_scrubs),
+      _ => acts && i.dragAxes.isNotEmpty,
+    },
+  );
+
+  static const _scrubs = {InputKind.pointer, InputKind.adjustment};
 
   /// Whether focus traversal passes the target by: it is no control of its
   /// own ([acts]).
@@ -476,7 +486,7 @@ abstract class InputTarget(
     if (node != null &&
         focusable &&
         (actions.isNotEmpty || !node.skipTraversal) &&
-        node.ancestors.every((ancestor) => ancestor.descendantsAreFocusable)) {
+        _isOpen(node)) {
       config.isFocused = node.hasPrimaryFocus;
       // As Focus does: iOS takes no focus action (flutter/flutter#150030).
       if (defaultTargetPlatform != TargetPlatform.iOS) {
@@ -503,6 +513,30 @@ abstract class InputTarget(
     }
     if (_takes.contains(InputKind.dismiss)) {
       config.onDismiss = () => input(DismissInput(time: clock.now));
+    }
+  }
+
+  FocusNode? _awaited;
+
+  // Whether what is around [node] lets it take the focus. A route's scope
+  // lets nothing while a hand drags a page, and tells its own listeners
+  // alone when it does again, so the target listens to it until then. The
+  // scope of a portal that is gone, whose content fades on, never does.
+  bool _isOpen(FocusNode node) {
+    final closed = node.ancestors
+        .where((ancestor) => !ancestor.descendantsAreFocusable)
+        .firstOrNull;
+    final awaited = closed?.parent == null ? null : closed;
+    if (!identical(awaited, _awaited)) {
+      _awaited?.removeListener(_awaitedTold);
+      _awaited = awaited?..addListener(_awaitedTold);
+    }
+    return closed == null;
+  }
+
+  void _awaitedTold() {
+    if (_awaited case final awaited? when awaited.descendantsAreFocusable) {
+      describedChanged();
     }
   }
 
@@ -537,6 +571,7 @@ abstract class InputTarget(
   /// its range.
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
+    _awaited?.removeListener(_awaitedTold);
     _drop(PointerCancelReason.platform);
     _disposed = true;
     _cancelDue?.call();

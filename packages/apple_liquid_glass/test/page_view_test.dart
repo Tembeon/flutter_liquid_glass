@@ -16,6 +16,41 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
+/// The steps of a swipe on a trackpad and of the way it runs out, a frame
+/// apart, as shares of the whole.
+final List<double> _swipe = () {
+  const steps = <double>[
+    2,
+    8,
+    18,
+    30,
+    36,
+    34,
+    30,
+    26,
+    22,
+    19,
+    16,
+    14,
+    12,
+    10,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3.5,
+    3,
+    2.5,
+    2,
+    2,
+    1.5, //
+    1.5, 1, 1, 1, 1, 1, .5, .5, .5, .5, .5,
+  ];
+  final whole = steps.reduce((a, b) => a + b);
+  return [for (final step in steps) step / whole];
+}();
+
 /// The page whose dot the control draws as the current one.
 int _dot(WidgetTester tester) => tester
     .widget<GlassPageControlIndicators>(find.byType(GlassPageControlIndicators))
@@ -160,6 +195,35 @@ void main() {
       await tester.sendEventToBinding(mouse.scroll(Offset(step, 0)));
       await tester.settleMotion();
       expect(pages.page, page, reason: '$step');
+    }
+  });
+
+  testWidgets('a swipe on a trackpad that comes as steps of a wheel, as on the '
+      'web, turns as many pages as it covers, at least one', (tester) async {
+    final pages = await _pumpPages(tester);
+    final mouse = TestPointer(1, PointerDeviceKind.trackpad)
+      ..hover(tester.getCenter(find.byType(GlassPageView)));
+    Future<void> swipe(double by) async {
+      for (var i = 0; i < _swipe.length; i++) {
+        await tester.sendEventToBinding(
+          mouse.scroll(Offset(_swipe[i] * by, 0)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.settleMotion();
+    }
+
+    for (final (by, page) in [
+      (60.0, 1),
+      (-60.0, 0),
+      (430.0, 1),
+      (430.0, 2),
+      (-430.0, 1),
+      (860.0, 3),
+      (-1300.0, 0),
+    ]) {
+      await swipe(by);
+      expect(pages.page, page, reason: 'after $by');
     }
   });
 

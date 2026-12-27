@@ -117,7 +117,8 @@ Give either or both. In a right-to-left language the sides swap.
 
 A `GlassSwipeAction` has a `title`, which a screen reader reads even when `showsTitle` hides it, and
 an `onPressed`. `destructive` makes it red and asks for a longer full swipe. A row with no actions on
-a side does not move that way.
+a side does not move that way. The finger is the page's then: over a row that has only `trailing`, a swipe
+to the right takes the [page back](widgets/page-route#swipe-back).
 
 The row follows the finger after 25 points. Let go while it moves faster than 50 points a second and
 it settles the way it was going. Let go slower and it opens when more than half of the buttons show. A
