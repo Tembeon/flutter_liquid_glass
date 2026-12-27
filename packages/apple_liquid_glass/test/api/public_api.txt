@@ -9388,6 +9388,9 @@ final class MotionEdgeScroll
   final ScrollableState scrollable
   double get scrolled
   void stop()
+abstract interface class MotionFadeHost
+  const MotionFadeHost()
+  abstract double fadeOf(RenderObject child)
 final class MotionFollow
   MotionFollow.render({
     required bool following,
@@ -10207,9 +10210,11 @@ final class SourceGeometry
     BorderRadius borderRadius = ...,
     RectVelocity velocity = ...,
     Size? laidOutSize,
+    double opacity = ...,
   })
   final BorderRadius borderRadius
   Size get laidOutSize
+  final double opacity
   final Rect rect
   SourceGeometry shift(Offset offset)
   final RectVelocity velocity
@@ -10622,6 +10627,7 @@ class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionEdgeScroll (see package:apple_liquid_glass/motion.dart)
+class MotionFadeHost (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
 enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/motion.dart)
@@ -12739,6 +12745,7 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   double get lookOpacity
   ZoomPlacement get lookPlacement
   Size get lookSize
+  double get opacity
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)
