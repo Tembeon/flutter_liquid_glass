@@ -38,8 +38,9 @@ abstract final class _Regular() {
   // it, and lies on the sidebar's narrowest row's width while it does
   // (_SideWidths). The package's own.
 
-  // A row's badge: not measured.
+  // Past a row's title and badge, and between them: not measured.
   static const double rowEnd = 16;
+  static const double badgeGap = 8;
 
   // The selected row beside a list column: (116, 116, 128, 0.08) in light, the
   // system fill that the selected row of UIKit's sidebar lists is measured in,
@@ -144,7 +145,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
     () => _shareOf(_down) * _widths.openAt(_side.value),
     clock: _clock,
   );
-  late final _dismiss = TapInteraction(onTap: (_) => widget.onSidebar(false));
+  late final _dismiss = TapInteraction(
+    onTap: (_, _) => widget.onSidebar(false),
+  );
   // The content's leading inset, made for whether the side stands beside
   // the content and whether the layout is beside.
   late MotionSelection<double> _inset;
