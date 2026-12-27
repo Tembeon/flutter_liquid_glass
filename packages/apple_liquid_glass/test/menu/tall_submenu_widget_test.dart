@@ -97,6 +97,29 @@ void main() {
     expect(controller.isOpen, isFalse);
   });
 
+  testWidgets('a finger that stops the gliding rows chooses none of them and '
+      'opens no submenu; the next tap takes the row under it', (tester) async {
+    await open(tester);
+    final at = rectOf(tester, 'Folder 5').center;
+    await tester.flingFrom(at, const Offset(0, -150), 1200);
+    await tester.pump(glassPumpStep);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).last);
+    expect(list.position.isScrollingNotifier.value, isTrue);
+    await tester.tapAt(at);
+    final stopped = list.position.pixels;
+    await tester.settleMotion();
+    expect(list.position.pixels, stopped);
+    expect(chosen, isEmpty);
+    expect(controller.isOpen, isTrue);
+
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(chosen, hasLength(1));
+  });
+
   testWidgets('the header sends a scrolled card back, over the row that lies '
       'under it', (tester) async {
     await open(tester);

@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart'
     show GlassThemeInternal;
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
@@ -1123,7 +1124,7 @@ class const GlassButtonLabel({
               color: iconColor ?? foregroundColor,
               size: iconSize,
             ),
-            child: DefaultTextStyle.merge(
+            child: GlassTextOfRole(
               style: scale.resolve(style.copyWith(color: foregroundColor)),
               textAlign: TextAlign.center,
               child: KeptChild(

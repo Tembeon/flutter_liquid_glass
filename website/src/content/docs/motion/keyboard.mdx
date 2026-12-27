@@ -271,6 +271,28 @@ A region that leaves the tree under a finger takes its press off the controller.
 are zones, and that writes their states into controllers its app gave it, does the same as it goes
 with `ControlStates.release`.
 
+## A focus node from the app
+
+A region and a zone take a `focusNode`, and make one if they get none. A control that builds a `Focus` itself, or
+listens to its node, has the `ControlFocus` mixin for the same:
+
+```dart
+class _FanDialState extends State<FanDial> with ControlFocus<FanDial> {
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: focusNode,
+    child: const FanIcon(lit: false),
+  );
+}
+```
+
+`ControlFocus.focusNode` is the app's node, or the control's own. It is also the control's own in a
+[second build of the control](/motion/matched/#draw-something-a-second-time), as in the preview of a context menu: a
+node is in one place, and it stays with the first. Move your listeners in `ControlFocus.focusNodeChanged`.
+
 ## All names
 
 <ApiIndex />

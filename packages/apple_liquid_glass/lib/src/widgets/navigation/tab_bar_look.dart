@@ -35,7 +35,7 @@ class const _TabContent({
             child: destination.glyphOf(selected: selected),
           ),
           if (titled)
-            DefaultTextStyle.merge(
+            GlassTextOfRole(
               style: scale.resolve(
                 look.textStyle!.resolve(states)!.copyWith(color: color),
               ),

@@ -338,8 +338,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @internal
   set planned(SiteReads? value) {
     final blurred = _blurs;
+    final read = readsBackdrop;
     _planned = value;
     _syncSeed();
+    if (readsBackdrop != read) {
+      _opacityPassSeed.placePassCorner(_devicePixelRatio);
+    }
     if (_blurs != blurred) GlassFrames.repaint(this);
   }
 
