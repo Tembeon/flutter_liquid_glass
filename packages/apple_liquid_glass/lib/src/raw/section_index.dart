@@ -685,7 +685,7 @@ class _RenderSectionTarget({required var _Sections? _sections})
       to = math.max(to, metrics.minScrollExtent);
       end = metrics.maxScrollExtent;
     }
-    _sections?.land(_Landing(this, position, past: to - at));
+    _sections?.land(_HeldJump(this, position, past: to - at));
     markNeedsLayout();
     // The end is an estimate until the jump's frame lays it out: the jump goes
     // as far as it allows, the rest in that layout.
@@ -727,10 +727,10 @@ final class _Sections() {
   final Set<_RenderSectionTarget> _all = {};
 
   /// The jump that lands in this frame.
-  _Landing? get landing => _landing;
-  _Landing? _landing;
+  _HeldJump? get landing => _landing;
+  _HeldJump? _landing;
 
-  void land(_Landing landing) {
+  void land(_HeldJump landing) {
     if (_landing == null) {
       // After the frame: a flag reset, the jump landed in the frame's layout.
       SchedulerBinding.instance.addPostFrameCallback((_) => _landing = null);
@@ -754,7 +754,7 @@ final class _Sections() {
 /// The lists laid out there turn out longer or shorter than reckoned, and some
 /// scroll along with their rows by a correction of their own, of which nobody
 /// tells. So the section is held to its place in the view, whoever moved it.
-final class _Landing(
+final class _HeldJump(
   final _RenderSectionTarget section,
   final ViewportOffset _scroll, {
 
