@@ -660,7 +660,9 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      bar.view = context as Element;
+      bar
+        ..view = context as Element
+        ..window.read(context);
       final localizations = GlassLocalizations.of(context);
       bar.moreLabel = localizations.moreLabel;
       bar.closeLabel = localizations.closeButtonLabel;

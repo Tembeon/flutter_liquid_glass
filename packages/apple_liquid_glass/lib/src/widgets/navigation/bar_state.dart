@@ -779,6 +779,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     rebuild();
   }
 
+  /// The window the bar's view stands in: in the frame of a step the bar stands
+  /// at once in what its page declares for the new one.
+  final WindowStep window = WindowStep();
+
   /// The space between the bar's box and its outer capsules, as the bar's
   /// view last measured it ([_BarItems.sideInset]).
   double sideInset = 0;
@@ -966,7 +970,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         rtl != this.rtl ||
         sideInset != this.sideInset ||
         bottomInset != this.bottomInset;
-    final resized = sized || _restyled;
+    final resized = sized || _restyled || window.taken;
     // A bar that had no width, as that of a child its arrangement hid, showed
     // nothing: whatever changed meanwhile or with it stands as it shows.
     final hidden = this.width == 0;
@@ -1080,7 +1084,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final waiting = _pending();
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
-        : waiting;
+        : [
+            for (final change in waiting)
+              if (window.taken && identical(change.page, _stands))
+                _Change(change.page, host._now, null)
+              else
+                change,
+          ];
     final stand = _navigation ? host._stand : null;
     final slides = stand?.rule != null;
     if (stand != null && (slides || _slid)) {
