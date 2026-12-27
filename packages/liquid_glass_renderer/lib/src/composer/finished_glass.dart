@@ -182,7 +182,7 @@ final class FinishedGlass {
   /// Has a filter above take all of [device], as it does where the shader
   /// paints that: a blur halves what it takes from where that begins, and what
   /// is drawn over less of it comes out blurred otherwise. A pixel that shows
-  /// nothing at two corners does, as in [passCornerPicture].
+  /// nothing at two corners does, as in [drawPassCorner].
   static void holdOpen(Canvas canvas, Rect device) {
     for (final corner in [
       device.topLeft,
