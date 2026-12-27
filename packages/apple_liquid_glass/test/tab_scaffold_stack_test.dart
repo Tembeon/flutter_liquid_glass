@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -86,6 +88,27 @@ class const _Opener(final String name) extends StatelessWidget {
     ),
   );
 }
+
+Future<void> _mail(
+  WidgetTester tester,
+  GlassTabController controller,
+  TextDirection direction,
+) => tester.pumpWidget(
+  GlassTestApp(
+    textDirection: direction,
+    home: GlassTabScaffold(
+      controller: controller,
+      tabs: [
+        GlassTab(
+          id: 'mail',
+          icon: const SizedBox.square(dimension: 24),
+          label: const Text('Mail'),
+          builder: (context) => _page('Root'),
+        ),
+      ],
+    ),
+  ),
+);
 
 Future<void> _pump(
   WidgetTester tester,
@@ -852,22 +875,7 @@ void main() {
         GlassTestWindows.iPhone.apply(tester);
         final controller = GlassTabController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          GlassTestApp(
-            textDirection: direction,
-            home: GlassTabScaffold(
-              controller: controller,
-              tabs: [
-                GlassTab(
-                  id: 'mail',
-                  icon: const SizedBox.square(dimension: 24),
-                  label: const Text('Mail'),
-                  builder: (context) => _page('Root'),
-                ),
-              ],
-            ),
-          ),
-        );
+        await _mail(tester, controller, direction);
         controller
           ..push('mail', GlassPage(child: _page('One')))
           ..push('mail', GlassPage(child: _page('Two')));
@@ -905,6 +913,155 @@ void main() {
       });
     }
   }
+
+  for (final direction in TextDirection.values) {
+    final width = GlassTestWindows.iPhone.size.width;
+    // How far the middle of what [name] says stands from the window's toward
+    // the side its page comes from.
+    double aside(WidgetTester tester, String name) {
+      final away = tester.getCenter(find.text('$name 0')).dx - width / 2;
+      return direction == TextDirection.ltr ? away : -away;
+    }
+
+    for (final (what, over) in [
+      (
+        'one that comes in',
+        (WidgetTester tester, GlassTabController tabs) async {
+          tabs.push('mail', GlassPage(child: _page('Three')));
+          for (var frame = 0; frame < 6; frame++) {
+            await tester.pump(glassPumpStep);
+          }
+          return null;
+        },
+      ),
+      (
+        'one a finger holds',
+        (WidgetTester tester, GlassTabController tabs) async {
+          tabs.push('mail', GlassPage(child: _page('Three')));
+          await tester.settleMotion();
+          final toward = direction == TextDirection.ltr ? 1.0 : -1.0;
+          final finger = await tester.startGesture(
+            Offset(toward > 0 ? 5 : width - 5, 500),
+          );
+          for (var frame = 0; frame < 6; frame++) {
+            await finger.moveBy(Offset(30 * toward, 0));
+            await tester.pump(glassPumpStep);
+          }
+          return finger;
+        },
+      ),
+      (
+        'a dialog',
+        (WidgetTester tester, GlassTabController tabs) async {
+          unawaited(
+            Navigator.of(tester.element(find.text('Two 0'))).push(
+              RawDialogRoute<void>(
+                pageBuilder: (_, _, _) => const Center(child: Text('Dialog')),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          return null;
+        },
+      ),
+    ]) {
+      testWidgets('a page seen under $what goes out as the stack goes to its '
+          'root (${direction.name})', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final controller = GlassTabController();
+        addTearDown(controller.dispose);
+        await _mail(tester, controller, direction);
+        controller
+          ..push('mail', GlassPage(child: _page('One')))
+          ..push('mail', GlassPage(child: _page('Two')));
+        await tester.settleMotion();
+        final finger = await over(tester, controller);
+
+        controller.popToRoot('mail');
+        await finger?.up();
+        var stood = aside(tester, 'Two');
+        for (var frame = 0; frame < 90; frame++) {
+          await tester.pump(glassPumpStep);
+          expect(find.text('One 0'), findsNothing);
+          if (find.text('Two 0').evaluate().isEmpty) break;
+          final stands = aside(tester, 'Two');
+          // The page over it still comes on for the frame that hears of it.
+          expect(stands - stood, inInclusiveRange(-12, width / 3));
+          stood = stands;
+        }
+        expect(find.text('Two 0'), findsNothing);
+        expect(stood, greaterThan(width * 0.95));
+      });
+    }
+
+    testWidgets('of pages put on a stack together the last, taken off before '
+        'it has come in, leaves the one below coming in (${direction.name})', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _mail(tester, controller, direction);
+      await tester.settleMotion();
+      controller
+        ..push('mail', GlassPage(child: _page('One')))
+        ..push('mail', GlassPage(child: _page('Two')));
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(glassPumpStep);
+      }
+      final came = aside(tester, 'Two');
+      controller.pop('mail');
+      await tester.pump(glassPumpStep);
+      expect(aside(tester, 'One'), inExclusiveRange(width / 8, came));
+      await tester.settleMotion();
+      expect(find.text('Two 0'), findsNothing);
+      expect(aside(tester, 'One'), moreOrLessEquals(0));
+    });
+  }
+
+  testWidgets('a page put under one that comes in and taken off with it leaves '
+      'the page below them', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _mail(tester, controller, TextDirection.ltr);
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    final [one, two] = [
+      for (final name in ['One', 'Two']) GlassPage<void>(child: _page(name)),
+    ];
+    controller.setPages('mail', [two]);
+    await probe.pump(6);
+    controller.setPages('mail', [one, two]);
+    await probe.pump(6);
+    controller.popToRoot('mail');
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+    expect(find.text('Root 0'), findsOneWidget);
+    expect(find.text('Two 0'), findsNothing);
+    controller.push('mail', one);
+    await tester.settleMotion();
+    expect(find.text('One 0'), findsOneWidget);
+  });
+
+  testWidgets('a page taken from under one that comes in leaves the page '
+      'below on its way', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _mail(tester, controller, TextDirection.ltr);
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    final [one, two] = [
+      for (final name in ['One', 'Two']) GlassPage<void>(child: _page(name)),
+    ];
+    controller.setPages('mail', [one, two]);
+    await probe.pump(6);
+    controller.setPages('mail', [two]);
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+    expect(find.text('Two 0'), findsOneWidget);
+  });
 
   testWidgets('a page pushed carries its arguments to its route, and its '
       'stack answers with the page', (tester) async {

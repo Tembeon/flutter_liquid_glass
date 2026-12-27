@@ -141,13 +141,18 @@ class _GlassNestedNavigatorState() extends State<GlassNestedNavigator> {
   }
 }
 
-/// How changed pages of a stack come and go: of those taken off its top the
-/// last one goes out, over the page that stays, and the others are gone.
+/// How changed pages of a stack come and go: each page the window shows moves,
+/// and those that a page at rest covers change unseen.
 ///
-/// [DefaultTransitionDelegate] counts a route that is on its way out already as
-/// that last one, so a page taken from under it stands where it is until that
-/// route is gone, and is then gone in one frame (flutter/flutter#111137). Here
-/// it goes out after the other, as with [Navigator.pop] twice.
+/// Pages put on the top come in as one, as with [Navigator.push] for each, so
+/// that the last of them, taken off before it has come in, leaves the one
+/// below it on its way too. Of those taken off the top, each that still shows
+/// goes out, as with [Navigator.pop] for each, over the page that stays.
+///
+/// [DefaultTransitionDelegate] moves the topmost page alone, whatever shows
+/// around it: a page under one that comes in, is held by a finger or is on its
+/// way out is gone in one frame, or stands where it is and is then gone
+/// (flutter/flutter#111137).
 @internal
 class const GlassStackTransitions() extends DefaultTransitionDelegate<Object?> {
   @override
@@ -158,21 +163,40 @@ class const GlassStackTransitions() extends DefaultTransitionDelegate<Object?> {
     required Map<RouteTransitionRecord?, List<RouteTransitionRecord>>
     pageRouteToPagelessRoutes,
   }) {
-    RouteTransitionRecord? last;
+    for (final page in newPageRouteHistory.reversed) {
+      if (!page.isWaitingForEnteringDecision ||
+          locationToExitingPageRoute.containsKey(page)) {
+        break;
+      }
+      page.markForPush();
+    }
+    final gone = <RouteTransitionRecord>[];
     var page = locationToExitingPageRoute[newPageRouteHistory.lastOrNull];
     while (page != null) {
-      for (final route in [page, ...?pageRouteToPagelessRoutes[page]]) {
-        if (route.isWaitingForExitingDecision) last = route;
-      }
+      gone.addAll([page, ...?pageRouteToPagelessRoutes[page]]);
       page = locationToExitingPageRoute[page];
     }
-    last?.markForPop(last.route.currentResult);
+    for (final record in gone.reversed) {
+      // One put under a page that comes in waits for that to be in, and has not
+      // come itself: there is nothing to pop.
+      if (record.isWaitingForExitingDecision &&
+          record.route.navigator != null) {
+        record.markForPop(record.route.currentResult);
+      }
+      if (_covers(record.route)) break;
+    }
     return super.resolve(
       newPageRouteHistory: newPageRouteHistory,
       locationToExitingPageRoute: locationToExitingPageRoute,
       pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,
     );
   }
+
+  // Whether nothing under [route] shows.
+  static bool _covers(Route<Object?> route) =>
+      route is TransitionRoute<Object?> &&
+      route.opaque &&
+      (route.animation?.isCompleted ?? false);
 }
 
 /// What each route of a stack has by the place of its page, such as how deep it
