@@ -90,25 +90,18 @@ extension _SheetGeometry on SheetMotion {
     return (_dockStart * (h - _heights[_index]) / span).clamp(0.0, 1.0);
   }
 
-  // How far a sheet that floats [inset] over the bottom stands in from its
-  // container's sides.
-  double _sideOf(double inset) => _layout?.sideInsetOf(inset) ?? inset;
-
-  // A window that shrinks to nothing, as a minimized one does, has no room
-  // for the insets: the sheet fills it unscaled.
-  bool _roomFor(double inset) => width > 2 * _sideOf(inset);
-
   double _scaleFor(double dock, double inset) =>
-      _roomFor(inset) ? 1 - 2 * _sideOf(inset) / width * (1 - dock) : 1;
+      1 - (1 - _stance.scaleIn(width, inset)) * (1 - dock);
 
   // The translation that keeps the floating sheet's bottom gap [inset]:
   // under a finger from the height the sheet has, as UIKit's does at
   // every frame; in a settle that docks or undocks it from the floating
   // height, whose rest frame the change runs from or to.
   double _shiftFor(double h, double dock, double inset) {
-    if (!_roomFor(inset)) return 0;
+    if (!_stance.fitsIn(width, inset)) return 0;
     final reference = dock > 0 && _drag == null ? _floating : h;
-    return (_sideOf(inset) * reference / width - inset) * (1 - dock);
+    return (_stance.sideInsetOf(inset) * reference / width - inset) *
+        (1 - dock);
   }
 
   double _capsuleAt(double t) =>
