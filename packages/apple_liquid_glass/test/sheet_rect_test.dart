@@ -181,6 +181,43 @@ void main() {
     },
   );
 
+  testWidgets('the rect is where the sheet is drawn in every frame of a window '
+      'a hand resizes', (tester) async {
+    Future<void> resize(double width) async {
+      GlassTestWindow(
+        'iPad window',
+        size: Size(width, 1000),
+        display: const Size(1376, 1032),
+        padding: const EdgeInsets.only(top: 24, bottom: 20),
+      ).apply(tester);
+      await tester.pumpMotionFrames(1);
+    }
+
+    await resize(1300);
+    await open(tester);
+    for (final detent in [_half, GlassSheetDetent.large]) {
+      controller.animateTo(detent);
+      await tester.settleMotion();
+      for (var i = -40; i <= 40; i++) {
+        final width = 500.0 + 20 * i.abs();
+        await resize(width);
+        final rect = controller.rect.value;
+        expect(
+          rect,
+          rectMoreOrLessEquals(_drawn(tester), epsilon: 0.6),
+          reason: '$width',
+        );
+        await tester.pumpMotionFrames(1);
+        expect(
+          controller.rect.value,
+          rectMoreOrLessEquals(rect!, epsilon: 0.6),
+          reason: 'at rest at $width',
+        );
+      }
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('and is in global coordinates where the app is drawn scaled', (
     tester,
   ) async {
