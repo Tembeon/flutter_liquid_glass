@@ -43,7 +43,6 @@ void main() {
       child: const Text('Add'),
     ),
     'a compact date': GlassCompactDatePicker(
-      mode: GlassDatePickerMode.date,
       value: DateTime(2026, 11, 14),
       onChanged: (_) {},
     ),
