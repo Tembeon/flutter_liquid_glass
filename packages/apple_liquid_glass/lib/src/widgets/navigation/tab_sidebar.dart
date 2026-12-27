@@ -389,7 +389,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   @override
   Widget build(BuildContext context) {
     final look = _sidebarLook(context, widget.style);
-    final rows = LayoutBuilder(
+    final rows = ScopedRepaintBoundary(
       key: _content,
       builder: (context, constraints) => _build(context, constraints, look),
     );

@@ -15,6 +15,7 @@ import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart'
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -1031,7 +1032,7 @@ class _RawGlassDatePickerState()
                                 // offsets only, not the weekday row above;
                                 // mounting or swapping a grid lays out only
                                 // this area.
-                                child: _ScopedRepaintBoundary(
+                                child: ScopedRepaintBoundary(
                                   builder: (context, _) => ListenableBuilder(
                                     listenable: _pageTurning,
                                     builder: (context, _) => _daysReady

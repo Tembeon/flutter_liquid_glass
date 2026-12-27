@@ -157,6 +157,8 @@ final List<Entry> references = [
           'SystemMouseCursor(basic)',
       'mouse-hover': 'hover draws nothing',
       'mouse-wheel': 'the wheel steps it, but it does not declare that',
+      'rebuild-paints':
+          'a rebuild that changes nothing paints the page around it again',
       'semantics-actions': 'nothing offers increase',
       'semantics-disabled': 'nothing is announced as disabled',
       'semantics-label':
@@ -683,11 +685,13 @@ class const _BadSlider({
             child: SizedBox(
               width: double.infinity,
               height: 20,
-              child: Align(
-                alignment: AlignmentDirectional(value * 2 - 1, 0),
-                child: SizedBox.square(
-                  dimension: 20,
-                  child: ColoredBox(color: _faint(context)),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Align(
+                  alignment: AlignmentDirectional(value * 2 - 1, 0),
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: _faint(context)),
+                  ),
                 ),
               ),
             ),

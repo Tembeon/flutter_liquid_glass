@@ -58,6 +58,7 @@ const List<Check> checks = [
   Check('haptics-gesture-only', _acts, _hapticsGestureOnly),
   Check('motion-clock', _keepsClock, _motionClock),
   Check('reduce-motion', _all, _reduceMotion),
+  Check('rebuild-paints', _liesOnPage, _rebuildPaints),
   Check('contrast-light', _ownLook, _contrastLight),
   Check('contrast-dark', _ownLook, _contrastDark),
   Check('contrast-light-increased', _ownLook, _contrastLightIncreased),
@@ -76,6 +77,8 @@ const String leakCheck = 'no-leaks';
 bool _all(Entry e) => true;
 
 bool _inline(Entry e) => e.kind != Kind.overlay;
+
+bool _liesOnPage(Entry e) => _inline(e) && !e.fillsPage;
 
 bool _takesInput(Entry e) => e.kind != Kind.display;
 
@@ -1664,6 +1667,35 @@ Future<void> _startClosing(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pump(glassPumpStep);
   await tester.pump(glassPumpStep);
+}
+
+// An app builds a control again with whatever it changes beside it, and with
+// each value a finger gives it: every frame of a slider's drag. Where that
+// paints the page, all glass on it reads its backdrop anew.
+Future<void> _rebuildPaints(WidgetTester tester, Entry entry) async {
+  phone.apply(tester);
+  final rebuild = ValueNotifier(0);
+  addTearDown(rebuild.dispose);
+  var paints = 0;
+  await tester.pumpWidget(
+    app(entry, Probe(), rebuild: rebuild, onGroundPaint: () => paints++),
+  );
+  await tester.pumpMotionFrames(entryFrames);
+  Future<int> paintsOfRebuild() async {
+    paints = 0;
+    rebuild.value++;
+    await tester.pumpMotionFrames(3);
+    return paints;
+  }
+
+  // The first may find what the first build could not know, such as the scroll
+  // view a scroll indicator belongs to.
+  await paintsOfRebuild();
+  if (await paintsOfRebuild() > 0) {
+    throw TestFailure(
+      'a rebuild that changes nothing paints the page around it again',
+    );
+  }
 }
 
 Future<void> _motionClock(WidgetTester tester, Entry entry) async {
