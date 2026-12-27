@@ -53,6 +53,7 @@ const float kFrostEightMost = 2.8;
 const float kFakeBoxDepth = 6.0;
 const float kFakeFieldInside = 24.0;
 const float kFakeFieldOutside = 8.0;
+const float kFakeFieldShareFloor = 128.0;
 #define LEVEL_MOST_PAIRS 64
 #define LEVEL_MOST_DEEP 6
 const float kBilinearTapVariance = 0.16666666666666666;
