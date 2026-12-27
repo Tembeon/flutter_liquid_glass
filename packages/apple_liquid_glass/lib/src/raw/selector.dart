@@ -844,7 +844,6 @@ class _RawGlassSelectorState()
         keys: _keys,
         ghosts: List.of(_ghosts),
         collapse: widget.collapse,
-        hasSelection: selected != null,
         hasLensChild: lens != null,
         lensContent: _lensContent,
         children: [

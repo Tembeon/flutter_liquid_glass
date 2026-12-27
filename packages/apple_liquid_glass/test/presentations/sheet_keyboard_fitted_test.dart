@@ -234,4 +234,34 @@ void main() {
       last = frame.top;
     }
   });
+
+  for (final rows in [40.0, 80.0, 94.0, 99.0]) {
+    testWidgets('a sheet as low as a capsule, $rows points of content, goes up '
+        'and down with a keyboard that comes frame by frame', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await _present(
+        tester,
+        SizedBox(key: sheetContentKey, height: rows, width: double.infinity),
+      );
+      for (final height in [_keyboard, 0.0]) {
+        final from = _insetOf(tester);
+        var (top, inset) = (sheetRect(tester).top, from);
+        for (var i = 1; i <= 60; i++) {
+          final share = Curves.easeOutCubic.transform(i / 60);
+          tester.setGlassKeyboardInset(from + (height - from) * share);
+          await tester.pump(glassPumpStep);
+          final now = sheetRect(tester).top;
+          // Twice the keyboard's way at most: the bottom safe area comes in
+          // under the sheet with it. The rest is the spring its look is on.
+          expect(
+            (now - top).abs(),
+            lessThan(2 * (_insetOf(tester) - inset).abs() + 4),
+            reason: 'to $height, frame $i',
+          );
+          (top, inset) = (now, _insetOf(tester));
+        }
+        await tester.settleMotion();
+      }
+    });
+  }
 }

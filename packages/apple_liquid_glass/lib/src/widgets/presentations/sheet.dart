@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'

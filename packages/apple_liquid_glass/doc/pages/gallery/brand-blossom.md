@@ -49,12 +49,12 @@ Path _heart(Size size) => Path()
 ## Worth taking
 
 **Draw the shape, not the logo.** Nobody drew the blossom, its necks or the way the colors run into each
-other. The petals are `GlassSurface.live`s in one `GlassGroup`, and `GlassMerge.spacing` says how near is
-near enough. A `LiquidPathShape` fuses like any circle:
+other. The petals are `GlassSurface.live`s in one `GlassGroup`, whose `spacing` says how near is near
+enough. A `LiquidPathShape` fuses like any circle:
 
 ```dart
 GlassGroup(
-  merge: const GlassMerge.spacing(28),
+  spacing: 28,
   child: Stack(
     children: [
       for (final petal in petals)
@@ -223,7 +223,7 @@ class _BrandBlossomState() extends State<BrandBlossom> {
       child: SizedBox.fromSize(
         size: _size,
         child: GlassGroup(
-          merge: const GlassMerge.spacing(28),
+          spacing: 28,
           child: Stack(
             children: [
               const Center(

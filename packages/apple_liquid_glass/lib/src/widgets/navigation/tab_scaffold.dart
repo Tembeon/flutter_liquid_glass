@@ -902,8 +902,11 @@ class _GlassTabScaffoldState()
   // screen: also the one the field of a search let go of as it closed, which
   // is on the page around the tabs. The search keeps the focus its field takes.
   void _focusShown() {
-    final focus = FocusManager.instance.primaryFocus;
     if (!mounted) return;
+    // Not a field that went with its search in this frame, nor what went with
+    // its tab, but what that left the focus to.
+    final manager = FocusManager.instance..applyFocusChangesIfNeeded();
+    final focus = manager.primaryFocus;
     final shown = _focusOfShown();
     if (shown == null) return;
     final hidden = [

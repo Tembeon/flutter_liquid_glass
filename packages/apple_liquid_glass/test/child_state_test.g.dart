@@ -531,14 +531,10 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassGroup, child': {
-    'merge': ({required on}) => on
-        ? GlassGroup(
-            child: _child,
-            merge: const GlassMerge.spacing(20),
-          )
-        : GlassGroup(
-            child: _child,
-          ),
+    'spacing': ({required on}) => GlassGroup(
+      child: _child,
+      spacing: on ? 1 : null,
+    ),
   },
   'GlassHighlightPaint.held, child': {
     'focusColor': ({required on}) => GlassHighlightPaint.held(

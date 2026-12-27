@@ -266,7 +266,7 @@ class _EditMarkState() extends State<_EditMark> with ControlStates<_EditMark> {
   Widget _ringed(Widget mark) => GlassHighlightPaint(
     statesListenable: widgetStates,
     focusColor: widget.focusColor,
-    hoverColor: const Color(0x00000000),
+    hoverColor: GlassHighlightsInternal.noHover,
     shape: const LiquidOval(),
     child: mark,
   );
@@ -355,7 +355,7 @@ class _GripState() extends State<_Grip> with ControlStates<_Grip> {
         child: GlassHighlightPaint(
           statesListenable: widgetStates,
           focusColor: widget.focusColor,
-          hoverColor: const Color(0x00000000),
+          hoverColor: GlassHighlightsInternal.noHover,
           shape: const LiquidRoundedSuperellipse(radius: 6),
           child: GlassListRowMark.reorder(color: widget.color),
         ),

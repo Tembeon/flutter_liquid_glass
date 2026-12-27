@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart'
@@ -427,8 +428,7 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
     if (at == null) return;
     _at = at;
     final clock = MotionClockScope.of(context);
-    final wait =
-        _look.waitDuration!.inMicroseconds / Duration.microsecondsPerSecond;
+    final wait = _look.waitDuration!.inClockSeconds;
     _cancelWait = clock.schedule(clock.now + wait, (_) {
       _cancelWait = null;
       if (mounted && widget.enabled) _show();

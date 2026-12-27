@@ -137,7 +137,7 @@ class _BrandBlossomState() extends State<BrandBlossom> {
         size: _size,
         // #docregion group
         child: GlassGroup(
-          merge: const GlassMerge.spacing(28),
+          spacing: 28,
           child: Stack(
             children: [
               const Center(

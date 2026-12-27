@@ -26,11 +26,30 @@ class const ScreenAtRest._({
   );
 
   /// How this screen differs from [built], a line a difference.
-  List<String> differencesFrom(ScreenAtRest built) => [
+  ///
+  /// Tab goes round, and starts where the focus was last: with
+  /// [focusStartsAnywhere] it may start elsewhere on its way than in [built].
+  List<String> differencesFrom(
+    ScreenAtRest built, {
+    bool focusStartsAnywhere = false,
+  }) => [
     ..._differences('draws', drawn, built.drawn),
     ..._differences('reads', read, built.read, ordered: true),
-    ..._differences('focuses', focused, built.focused, ordered: true),
+    if (!focusStartsAnywhere || !_goRoundAlike(focused, built.focused))
+      ..._differences('focuses', focused, built.focused, ordered: true),
   ];
+
+  static bool _goRoundAlike(List<_Line> one, List<_Line> other) {
+    final length = one.length;
+    if (length != other.length) return false;
+    final steps = Iterable<int>.generate(length);
+    return length == 0 ||
+        steps.any(
+          (from) => steps.every(
+            (i) => one[(from + i) % length].agreesWith(other[i]),
+          ),
+        );
+  }
 
   static List<_Line> _drawn(WidgetTester tester) {
     final probe = GlassContinuityProbe(tester)..sample();

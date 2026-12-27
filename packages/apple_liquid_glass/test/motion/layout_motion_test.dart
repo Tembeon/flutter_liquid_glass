@@ -244,6 +244,39 @@ void main() {
     expect(_at(motion, 5, 'b'), _b);
   });
 
+  test('an item that stays goes along to its origin at once and moves to its '
+      'new place from there', () {
+    const along = Offset(0, 30);
+    LayoutMotion moved({required bool taken}) {
+      final motion = _laidOut(
+        {'a': _a},
+        planner: _Planner(
+          (_, entry) => LayoutPlan(
+            animation: _spring,
+            origin: switch (entry) {
+              LayoutStaying(:final from, :final to) when taken && to != _far =>
+                from.shift(along),
+              _ => null,
+            },
+          ),
+        ),
+      );
+      motion.layout(0, {'a': _far}, animation: _spring);
+      final to = taken ? _farther.shift(along) : _farther;
+      motion.layout(0.05, {'a': to}, animation: _spring);
+      return motion;
+    }
+
+    final (still, taken) = (moved(taken: false), moved(taken: true));
+    expect(taken.item('a').rect.left, inExclusiveRange(0, 100));
+    for (final t in [0.05, 0.1, 0.2, 5.0]) {
+      expect(
+        _at(taken, t, 'a'),
+        rectMoreOrLessEquals(_at(still, t, 'a').shift(along), epsilon: 1e-6),
+      );
+    }
+  });
+
   test('a leaving item goes to its destination, then is dropped', () {
     const destination = Rect.fromLTWH(0, 0, 2, 2);
     final motion = _laidOut(

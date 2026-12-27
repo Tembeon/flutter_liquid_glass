@@ -1,7 +1,7 @@
 ---
 title: Containers and islands
 words: merge, fuse, metaball, dynamic island
-names: GlassContainer, GlassContainerChange, GlassContainerController, GlassContainerDrawing, GlassContainerSlot, GlassGroup, GlassIsland, GlassIslandController, GlassMerge, withGlassContainerAnimation
+names: GlassContainer, GlassContainerChange, GlassContainerController, GlassContainerDrawing, GlassContainerSlot, GlassGroup, GlassIsland, GlassIslandController, withGlassContainerAnimation
 ---
 
 # Containers and islands
@@ -383,9 +383,9 @@ frame alone:
 ## Surfaces without ids
 
 `GlassGroup` is what a container builds on: surfaces on one layer that read the screen once.
-`GlassMerge.spacing` fuses them and `GlassMerge.none` keeps them apart. Reach for it when you move
-the bodies yourself with `GlassSurface.live`, as the drops of [GlassSurface](glass/surface) do, or
-when you write a [renderer](glass/custom-renderer).
+Its `spacing` fuses them, and without one they stay apart. Reach for it when you move the bodies
+yourself with `GlassSurface.live`, as the drops of [GlassSurface](glass/surface) do, or when you
+write a [renderer](glass/custom-renderer).
 
 ## Accessibility
 
@@ -442,5 +442,4 @@ is empty in a release build.
 - GlassGroup: Surfaces that belong together, for renderers and the parts of controls, such as a tab bar and its action button: apps group their glass with `GlassContainer`, which builds on it and also morphs its islands into each other by id.
 - GlassIsland: A glass body with an identity: in a `GlassContainer` it fuses with its neighbours, and when it comes, goes or takes the identity from another island its glass morphs instead of cutting.
 - GlassIslandController: Drives one island's glass from outside: a press any region of the app's own feeds, where the body the island draws stands and moves, and how a press carries what lies on it.
-- GlassMerge: How the surfaces of a `GlassGroup` fuse.
 - withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour holds its appearance for the stagger, and the neighbour swells and is pushed.

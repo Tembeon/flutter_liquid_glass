@@ -507,10 +507,9 @@ class RenderSlotStand(
     final stage = _stage;
     final pages = _pages;
     if (stage == null || pages == null || !attached) return null;
-    final toStage = Matrix4.tryInvert(stage.getTransformTo(null));
-    return toStage
-      ?..multiply(pages.$2.getTransformTo(null))
-      ..multiply(transformBetween(this, pages.$1));
+    final toStage = transformBetween(pages.$2, stage);
+    if (toStage.isZero()) return null;
+    return toStage..multiply(transformBetween(this, pages.$1));
   }
 
   bool get _moved => _placeOnStage() != _drawnAt;

@@ -38,6 +38,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
@@ -449,6 +450,12 @@ final class GlassPageBarLink._(
         ? link
         : null;
   }
+
+  /// The row the bar of what [context] belongs to stands in, a page or a part
+  /// with bars of its own ([GlassOwnBars]), beside those of its parts; null
+  /// outside both.
+  static GlassBarRow? rowOf(BuildContext context) =>
+      ofSamePresentation<_LinkScope>(context)?.row;
 
   /// The window's column at [context], where the bars of a page give it their
   /// items; null where the window has none, where the tabs around the page
@@ -1127,7 +1134,8 @@ final class GlassBarHost {
       // The bar may lay the page out before its view builds again.
       bar.standAsControlled(link);
     } else {
-      _dropSearch(link);
+      link._search?.lift = 0;
+      link._search = null;
     }
     final first = previous.items == null && !link._declaredToolbar;
     final now = (items: items, look: look, column: column);
@@ -1208,12 +1216,13 @@ final class GlassBarHost {
     );
   }
 
-  void _drainWithdrawals() {
+  // Applies the withdrawals, as [by] is laid out or resolves.
+  void _drainWithdrawals({required _Bar by}) {
     if (_withdrawals.isEmpty) return;
     final pending = List.of(_withdrawals);
     _withdrawals.clear();
     for (final (:link, :declarer, :aside, :movedOn) in pending) {
-      _withdraw(link, declarer, movedOn: movedOn);
+      _withdraw(link, declarer, by: by, movedOn: movedOn);
       if (aside != null) dropAside(link, aside);
     }
   }
@@ -1221,6 +1230,7 @@ final class GlassBarHost {
   void _withdraw(
     GlassPageBarLink link,
     State declarer, {
+    required _Bar by,
     required bool movedOn,
   }) {
     if (!_pages.contains(link)) return;
@@ -1243,18 +1253,16 @@ final class GlassBarHost {
       link._toolbar = null;
       link._toolbarLook = null;
       link._toolbarColumn = null;
-      _dropSearch(link);
+      if (link._search case final search?) {
+        link._search = null;
+        by.runInResolve(() {
+          if (link._search == null) search.lift = 0;
+        });
+      }
       left(GlassBarKind.toolbar, column);
       // Its next bar here is the first again.
       if (movedOn) link._declaredToolbar = false;
     }
-  }
-
-  // The page's toolbar has no search any more: the navigation bar it raised
-  // out of its way stands back at once.
-  void _dropSearch(GlassPageBarLink link) {
-    link._search?.lift = 0;
-    link._search = null;
   }
 
   void _declared(

@@ -469,6 +469,105 @@ void main() {
       expect(_shapeOf(tester).content.height, closeTo(120, 1e-6));
     });
 
+    for (final (motion, still) in [
+      ('', false),
+      (' under Reduce Motion', true),
+    ]) {
+      testWidgets('leaves whole on the side it stands on, along with an anchor '
+          'that goes$motion', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: still);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final shift = ValueNotifier(Offset.zero);
+        addTearDown(shift.dispose);
+        Future<List<Rect>> leave(Offset step) async {
+          shift.value = Offset.zero;
+          final box = await open(tester, shift);
+          tester.state<NavigatorState>(find.byType(Navigator)).pop();
+          await tester.pump();
+          final boxes = <Rect>[];
+          while (find.byKey(const Key('box')).evaluate().isNotEmpty) {
+            expect(
+              _shapeOf(tester).arrowDirection,
+              GlassPopoverArrowDirection.down,
+            );
+            boxes.add(box().shift(-shift.value));
+            shift.value += step;
+            await tester.pump(glassPumpStep);
+          }
+          return boxes;
+        }
+
+        final inPlace = await leave(Offset.zero);
+        for (final step in const [
+          Offset(0, -40),
+          Offset(0, 60),
+          Offset(50, 0),
+        ]) {
+          expect(
+            await leave(step),
+            [
+              for (final box in inPlace)
+                rectMoreOrLessEquals(box, epsilon: 0.01),
+            ],
+            reason: 'by $step a frame',
+          );
+        }
+      });
+    }
+
+    testWidgets('opened again as it leaves goes to its place without a cut', (
+      tester,
+    ) async {
+      screenWindow(const Size(402, 874)).apply(tester);
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final motion = PopoverMotion();
+      await tester.pumpWidget(
+        _app(
+          shift: shift,
+          onPresent: (context) => Overlay.of(context).insert(
+            OverlayEntry(
+              builder: (_) => RawGlassPopover(
+                anchor: GlassAnchor.context(context),
+                motion: motion,
+                backgroundBuilder: (context, details) =>
+                    GlassPopoverBackground(details: details),
+                child: const SizedBox(key: Key('box'), width: 240, height: 300),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.pump();
+      motion.open(motion.now);
+      await tester.settleMotion();
+      Rect box() => tester.getRect(find.byKey(const Key('box')));
+      motion.leave(motion.now);
+      for (var i = 0; i < 4; i++) {
+        shift.value -= const Offset(0, 60);
+        await tester.pump(glassPumpStep);
+      }
+      motion.open(motion.now);
+      var last = box();
+      for (var i = 0; i < 90; i++) {
+        shift.value -= const Offset(0, 0.1);
+        await tester.pump(glassPumpStep);
+        final now = box();
+        expect(
+          (now.center - last.center).distance,
+          lessThan(45),
+          reason: 'frame $i',
+        );
+        last = now;
+      }
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+      expect(last.height, closeTo(300, 0.01));
+    });
+
     testWidgets('stays where it pointed when its anchor leaves', (
       tester,
     ) async {
@@ -634,6 +733,47 @@ void main() {
       expect(shown(), inExclusiveRange(120, 190), reason: 'after its own way');
       await tester.settleMotion();
       expect(shown(), 200);
+    });
+
+    testWidgets('closed at once with the full screen it was shown over goes '
+        'along with its source', (tester) async {
+      screenWindow(const Size(402, 874)).apply(tester);
+      late BuildContext home;
+      late BuildContext button;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Builder(
+            builder: (context) {
+              home = context;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      );
+      showGlassFullScreen<void>(
+        context: home,
+        builder: (context) => Align(
+          alignment: const Alignment(0, -0.9),
+          child: Builder(
+            builder: (context) {
+              button = context;
+              return const SizedBox(key: _source, width: 120, height: 48);
+            },
+          ),
+        ),
+      ).ignore();
+      await tester.settleMotion();
+      _popover(button);
+      await tester.settleMotion();
+      Navigator.of(home).popUntil((route) => route.isFirst);
+      await tester.pump();
+      while (find.text('In').evaluate().isNotEmpty) {
+        expect(
+          tester.getRect(find.byType(GlassPopoverBackground)).top,
+          greaterThan(tester.getRect(find.byKey(_source)).center.dy),
+        );
+        await tester.pump(glassPumpStep);
+      }
     });
 
     testWidgets('throws where its anchor is not laid out', (tester) async {

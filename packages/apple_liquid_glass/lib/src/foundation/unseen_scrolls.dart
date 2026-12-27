@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -108,9 +109,7 @@ class _Course() {
       _before = _speed = null;
       return;
     }
-    final at =
-        scheduler.currentFrameTimeStamp.inMicroseconds /
-        Duration.microsecondsPerSecond;
+    final at = scheduler.currentFrameTimeStamp.inClockSeconds;
     final pixels = notification.metrics.pixels;
     if (glided && at > _at) {
       _before = _speed;

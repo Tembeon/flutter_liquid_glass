@@ -494,6 +494,214 @@ final List<Scene> _touchScenes = [
     ],
   ),
   Scene(
+    'tabs in every window',
+    (s) => GlassTabScaffold(
+      controller: s.tabs,
+      minimizeBehavior: s.on('minimizes')
+          ? GlassTabBarMinimizeBehavior.never
+          : GlassTabBarMinimizeBehavior.onScrollDown,
+      search: s.on('no search')
+          ? null
+          : GlassTabBarSearch(controller: s.search),
+      searchBuilder: s.on('no search')
+          ? null
+          : (_) => const Center(child: Text('results')),
+      bottomAccessory: s.on('accessory')
+          ? const SizedBox(height: 48, child: Center(child: Text('Song')))
+          : null,
+      tabs: [
+        for (var i = 0; i < 3; i++)
+          GlassTab(
+            id: 'Tab $i',
+            icon: _icon(i),
+            label: Text('Tab $i'),
+            builder: (_) => ListenableBuilder(
+              listenable: s,
+              builder: (_, _) => GlassPageScaffold(
+                navigationBar: _bar(s, 'Page $i'),
+                child: _rows(s, scroll: i == 0 ? s.scroll : null),
+              ),
+            ),
+          ),
+      ],
+    ),
+    {
+      for (var i = 0; i < 3; i++)
+        '!tab $i': (s) => s.tabs.selectedTab = 'Tab $i',
+      '!accessory': (s) => s.turn('accessory'),
+      '!minimizes': (s) => s.turn('minimizes'),
+      '!no search': (s) => s.turn('no search'),
+      '!search opens': (s) {
+        if (!s.on('no search')) s.search.openView();
+      },
+      '!search closes': (s) => s.search.closeView(),
+      '!sidebar': (s) => s.tabs.sidebarShown = !(s.tabs.sidebarShown ?? true),
+      'push': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        final depth = s.tabs.pagesOf(tab).length;
+        if (depth > 2) return;
+        s.tabs.push(
+          tab,
+          GlassPage(
+            title: 'Deep $depth',
+            child: GlassPageScaffold(
+              navigationBar: _bar(s, 'Deep $depth'),
+              child: _rows(s),
+            ),
+          ),
+        );
+      },
+      'pop': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        if (s.tabs.pagesOf(tab).isNotEmpty) s.tabs.pop(tab);
+      },
+      ..._scrolls,
+      ..._barActions,
+    },
+    deeds: const [
+      Deed.edge,
+      Deed.edge,
+      Deed.edge,
+      Deed.tap,
+      Deed.swipe,
+      Deed.swipe,
+      Deed.swipe,
+    ],
+    window: const Size(1194, 834),
+    sizes: const [
+      Size(1194, 834),
+      Size(834, 1194),
+      Size(678, 834),
+      Size(375, 834),
+      Size(932, 430),
+    ],
+  ),
+  Scene(
+    'list tabs in every window',
+    (s) => GlassTabScaffold(
+      controller: s.tabs,
+      minimizeBehavior: s.on('minimizes')
+          ? GlassTabBarMinimizeBehavior.never
+          : GlassTabBarMinimizeBehavior.onScrollDown,
+      search: s.on('action') ? null : GlassTabBarSearch(controller: s.search),
+      searchBuilder: s.on('action')
+          ? null
+          : (_) => const Center(child: Text('results')),
+      action: s.on('action')
+          ? GlassTabBarAction(
+              icon: _icon(4),
+              semanticLabel: 'Act',
+              onPressed: () {},
+            )
+          : null,
+      sidebarHeader: s.on('header')
+          ? const SizedBox(height: 40, child: Text('Header'))
+          : null,
+      sidebarFooter: s.on('footer')
+          ? const SizedBox(height: 40, child: Text('Footer'))
+          : null,
+      bottomAccessory: s.on('accessory')
+          ? const SizedBox(height: 48, child: Center(child: Text('Song')))
+          : null,
+      tabs: [
+        for (var i = 0; i < (s.on('five') ? 5 : 3); i++)
+          GlassTab(
+            id: 'Tab $i',
+            icon: _icon(i),
+            label: Text('Tab $i'),
+            badge: s.on('badge') && i == 1 ? const Text('3') : null,
+            detailPlaceholderBuilder: i == 0 && s.on('one stack')
+                ? null
+                : (_) => const Center(child: Text('Nothing')),
+            builder: (_) => ListenableBuilder(
+              listenable: s,
+              builder: (_, _) => GlassPageScaffold(
+                navigationBar: _bar(s, 'Page $i'),
+                child: _rows(s, scroll: i == 0 ? s.scroll : null),
+              ),
+            ),
+          ),
+      ],
+    ),
+    {
+      for (var i = 0; i < 3; i++)
+        '!tab $i': (s) => s.tabs.selectedTab = 'Tab $i',
+      '!accessory': (s) => s.turn('accessory'),
+      '!minimizes': (s) => s.turn('minimizes'),
+      '!action': (s) => s.turn('action'),
+      '!header': (s) => s.turn('header'),
+      '!footer': (s) => s.turn('footer'),
+      '!one stack': (s) => s.turn('one stack'),
+      '!badge': (s) => s.turn('badge'),
+      '!five': (s) {
+        if (s.tabs.selectedTab case 'Tab 3' || 'Tab 4') return;
+        s.turn('five');
+      },
+      '!search opens': (s) {
+        if (!s.on('action')) s.search.openView();
+      },
+      '!search closes': (s) => s.search.closeView(),
+      '!sidebar': (s) => s.tabs.sidebarShown = !(s.tabs.sidebarShown ?? true),
+      '!first': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        final depth = s.tabs.pagesOf(tab).length;
+        if (depth > 0) return;
+        s.tabs.push(
+          tab,
+          GlassPage(
+            title: 'Deep $depth',
+            child: GlassPageScaffold(
+              navigationBar: _bar(s, 'Deep $depth'),
+              child: _rows(s),
+            ),
+          ),
+        );
+      },
+      'push': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        final depth = s.tabs.pagesOf(tab).length;
+        if (depth < 1 || depth > 3) return;
+        s.tabs.push(
+          tab,
+          GlassPage(
+            title: 'Deep $depth',
+            child: GlassPageScaffold(
+              navigationBar: _bar(s, 'Deep $depth'),
+              child: _rows(s),
+            ),
+          ),
+        );
+      },
+      'pop': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        if (s.tabs.pagesOf(tab).length > 1) s.tabs.pop(tab);
+      },
+      '!last': (s) {
+        final tab = s.tabs.selectedTab ?? 'Tab 0';
+        if (s.tabs.pagesOf(tab).length == 1) s.tabs.pop(tab);
+      },
+      ..._scrolls,
+      ..._barActions,
+    },
+    deeds: const [
+      Deed.edge,
+      Deed.edge,
+      Deed.edge,
+      Deed.tap,
+      Deed.swipe,
+      Deed.swipe,
+      Deed.swipe,
+    ],
+    window: const Size(1194, 834),
+    sizes: const [
+      Size(1194, 834),
+      Size(834, 1194),
+      Size(678, 834),
+      Size(375, 834),
+      Size(932, 430),
+    ],
+  ),
+  Scene(
     'tabs in a resized window',
     (s) => GlassTabScaffold(
       controller: s.tabs,
