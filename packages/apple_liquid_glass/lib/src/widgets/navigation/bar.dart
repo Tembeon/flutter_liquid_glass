@@ -890,7 +890,6 @@ final class GlassBarHost {
     if (_swiped case final swiped?) swipeEnded(swiped);
     if (_shown == null) return _comeBackTo(heir!);
     _show(heir, on: _bars[GlassBarKind.navigation]!.pushSpec);
-    if (heir == null) return;
     final time = _now;
     for (final bar in _bars.values) {
       bar.enqueue(_Change(heir, time, bar.pushSpec));
