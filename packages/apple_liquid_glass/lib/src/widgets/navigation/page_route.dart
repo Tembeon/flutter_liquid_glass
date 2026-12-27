@@ -699,6 +699,9 @@ GlassZoomSource? zoomSourceOf(MotionSource source) =>
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: where another control shows the source by then, that one's look
 /// fades in over the one the presentation grew out of.
+///
+/// It is a picture of the control, which may be a button: the focus is for the
+/// control itself.
 @internal
 class const ZoomSourceLook(final MotionSource source, {super.key})
     extends StatelessWidget {
@@ -706,15 +709,17 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
     return MotionCopy(
-      child: ListenableBuilder(
-        listenable: shown,
-        builder: (context, _) => switch (shown.picture) {
-          final picture? => MotionContentTransition(
-            transition: const ContentTransition.fade(),
-            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-          ),
-          null => const SizedBox.shrink(),
-        },
+      child: ExcludeFocus(
+        child: ListenableBuilder(
+          listenable: shown,
+          builder: (context, _) => switch (shown.picture) {
+            final picture? => MotionContentTransition(
+              transition: const ContentTransition.fade(),
+              child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
+            ),
+            null => const SizedBox.shrink(),
+          },
+        ),
       ),
     );
   }
