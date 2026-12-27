@@ -15,7 +15,7 @@ import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
+import 'package:liquid_glass_renderer/src/rendering/in_place.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_pages.dart';
@@ -398,6 +398,11 @@ class FlutterGpuGeometryRenderer {
   /// Textures allocated, pages and their looks.
   @visibleForTesting
   static int debugAllocatedTextureCount = 0;
+
+  /// Pipelines made, each as an atlas was first drawn with it or at rest
+  /// ([GeometryBundle.pipelines]).
+  @visibleForTesting
+  static int debugPipelineCount = 0;
 
   /// Fields copied into textures, a layer's own and those of paths.
   @visibleForTesting
