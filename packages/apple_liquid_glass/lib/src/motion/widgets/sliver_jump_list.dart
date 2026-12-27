@@ -398,36 +398,44 @@ class RenderSliverJumpList({required super.childManager})
     final box = constraints.asBoxConstraints();
     var length = 0.0;
     var rows = 0;
-    if (at > from) {
+    // How tall a row is that takes room: one that leaves takes none, and says
+    // nothing of the rows before it.
+    var tall = 0.0;
+    for (RenderBox? row = first; tall == 0 && row != null;) {
+      if (row.hasSize) tall = paintExtentOf(row);
+      row = childAfter(row);
+    }
+    bool goesOn(double at) =>
+        indexOf(firstChild!) > 0 && (at > from || at <= 0 && tall == 0);
+    if (goesOn(at)) {
       childManager
         ..didStartLayout()
         ..setDidUnderflow(false);
-      while (at! > from && indexOf(firstChild!) > 0) {
+      while (goesOn(at!)) {
         final row = insertAndLayoutLeadingChild(box, parentUsesSize: true);
         if (row == null) break;
         final extent = paintExtentOf(row);
         length += extent;
         rows++;
+        if (extent > 0) tall = extent;
         _placeOf(row).layoutOffset = at -= extent;
       }
     }
-    if (constraints.scrollOffset <= 0 && at > -precisionErrorTolerance) {
+    final index = indexOf(firstChild!);
+    if (index == 0 &&
+        constraints.scrollOffset <= 0 &&
+        at > -precisionErrorTolerance) {
       // The list starts where its first row does, to the last digit: what
       // rounding leaves of it [RenderSliverList] takes for a fault.
       _placeOf(firstChild!).layoutOffset = 0;
       return 0;
     }
-    final index = indexOf(firstChild!);
     final double to;
     if (index == 0) {
       to = 0;
     } else if (at <= 0) {
       // No room is left for the rows before it.
-      final row = firstChild!;
-      final each = rows > 0
-          ? length / rows
-          : (row.hasSize ? paintExtentOf(row) : 0.0);
-      to = index * each;
+      to = index * (length > 0 ? length / rows : tall);
     } else {
       return 0;
     }

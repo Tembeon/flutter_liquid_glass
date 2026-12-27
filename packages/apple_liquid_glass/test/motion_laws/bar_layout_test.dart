@@ -916,6 +916,7 @@ void main() {
       List<List<GlassBarCapsuleSpec>> center = const [],
       List<GlassBarCapsuleSpec> trailing = const [],
       double width = 402,
+      Set<Object> unlisted = const {},
     }) {
       int count(List<GlassBarCapsuleSpec> run) =>
           run.fold(0, (n, c) => n + c.buttons.length);
@@ -933,6 +934,7 @@ void main() {
         leadingInset: 28,
         trailingInset: 28,
         metrics: GlassBarMetrics.toolbar,
+        unlisted: unlisted,
       );
     }
 
@@ -981,6 +983,25 @@ void main() {
       expect(kept.first, 'i0');
       expect(result.overflowed.last, 'i5');
       expect(result.overflowed, isNot(contains('i0')));
+    });
+
+    test('has no More button while only buttons with no row in its menu '
+        'have gone', () {
+      GlassToolbarOverflow crowded(Set<Object> unlisted) => fit(
+        leading: [_label('l', 100)],
+        center: [
+          [_label('c', 200)],
+        ],
+        trailing: [_label('t', 100)],
+        unlisted: unlisted,
+      );
+      expect(crowded(const {}).more, isTrue);
+      final alone = crowded(const {'c'});
+      expect(alone.more, isFalse);
+      expect(alone.overflowed, ['c']);
+      expect(alone.leading.single.buttons.single.id, 'l');
+      expect(alone.trailing.single.buttons.single.id, 't');
+      expect(crowded(const {'l'}).more, isTrue);
     });
   });
 

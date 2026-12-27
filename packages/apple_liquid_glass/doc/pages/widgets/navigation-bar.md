@@ -644,7 +644,10 @@ The row scrolls away with the content, all of it, and comes back as the content 
   that isn't a `GlassPageRoute`, the key does nothing.
 - **Larger text.** The title and the labels grow with the system's text size until 17 point text is
   21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
+  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most. At the
+  accessibility sizes a held item [shows large](guide/accessibility#what-stays-small) in the middle of
+  the window, and the finger can slide on to another. The menu of an item then opens after a hold of 1.5
+  seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.
@@ -692,4 +695,4 @@ golden of two bars in between.
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
-- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
+- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.

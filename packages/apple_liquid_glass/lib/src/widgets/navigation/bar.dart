@@ -23,6 +23,7 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart'
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
+import 'package:apple_liquid_glass/src/raw/large_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
@@ -37,6 +38,8 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.d
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart'
+    show LargeContentCard;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart'
     show MenuFadingLook;
