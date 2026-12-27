@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/input.dart' show DragInteraction;
 
@@ -122,7 +123,7 @@ base class ScrollHandoffController(
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
-  ) => _HandoffPosition(
+  ) => HandoffScrollPosition(
     controller: this,
     physics:
         physics is NeverScrollableScrollPhysics || !handoff.takesShortContent
@@ -219,7 +220,10 @@ final class _DragHandoff(
   Offset _alongScroll(double toStart) => offsetAlong(_direction, toStart);
 }
 
-class _HandoffPosition({
+/// The position of a scroll view whose drags its container may take
+/// ([ScrollHandoff]).
+@internal
+class HandoffScrollPosition({
   required final ScrollHandoffController controller,
   required super.physics,
   required super.context,
@@ -236,7 +240,9 @@ class _HandoffPosition({
   @override
   void absorb(ScrollPosition other) {
     super.absorb(other);
-    if (other is! _HandoffPosition || other.controller != controller) return;
+    if (other is! HandoffScrollPosition || other.controller != controller) {
+      return;
+    }
     _holds = other._holds;
     _begins = other._begins;
     other._holds = false;
