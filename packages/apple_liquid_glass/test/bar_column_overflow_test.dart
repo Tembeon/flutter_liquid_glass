@@ -141,6 +141,55 @@ void main() {
     expect(_moreTop(tester), 234 + 3 * 52);
   });
 
+  testWidgets("what the menu has no row for stands in the title's row, and "
+      'asks for no ellipsis', (tester) async {
+    Widget view(String name, double width) =>
+        SizedBox(key: Key(name), width: width, height: 20);
+    duoCover.window.apply(tester);
+    final few = [for (final name in _trailing.take(3)) barIcon(name)];
+    for (final width in [80.0, 500.0]) {
+      final views = <GlassBarEntry>[
+        GlassBarItem.custom(child: view('status', width)),
+      ];
+      await tester.pumpWidget(
+        _app(
+          duoCover,
+          trailing: [...few, ...views],
+          toolbar: views,
+          hidesTabBar: true,
+        ),
+      );
+      await tester.settleMotion();
+      expect(
+        find.bySemanticsLabel('More'),
+        findsNothing,
+        reason: 'views $width wide',
+      );
+      expect(_at(tester, 'flag').dy, 234 + 24 + 2 * 52);
+    }
+
+    // With no room for the buttons the menu has their rows alone.
+    await tester.pumpWidget(
+      _app(
+        duoCover,
+        trailing: [
+          GlassBarItem.custom(child: view('status', 80)),
+          for (final name in _trailing) barIcon(name),
+        ],
+      ),
+    );
+    await tester.settleMotion();
+    expect(_at(tester, 'status').dx, lessThan(duoCover.left));
+    await _openMore(tester);
+    expect(
+      [
+        for (final name in [..._trailing, ..._toolbar])
+          if (find.text(name).evaluate().isNotEmpty) name,
+      ],
+      [..._trailing.skip(3), ..._toolbar],
+    );
+  });
+
   testWidgets('an item of more priority keeps its place, and the others come '
       'before it', (tester) async {
     duoCover.window.apply(tester);
