@@ -218,7 +218,7 @@ class _Walk(
             scene.types &&
             const {'left', 'right'}.contains(jump.value) &&
             jump.widget.contains('_Editable <') ||
-        // They stand by whatever a tap selects.
+        // They stand by whatever is selected.
         jump.frame < _chosen &&
             jump.widget.contains('_SelectionHandleOverlay') ||
         // "The accessories hide and show at once" (`GlassListEditing`).
@@ -228,7 +228,9 @@ class _Walk(
         // Items that find no more room in a bar go into its menu at once, as
         // they do in a new window, and so they come back out of it.
         _overflowed.contains(jump.frame) &&
-            jump.widget.contains(RegExp('_Bar|_MoreGlyph|_Bodies')) ||
+            jump.widget.contains(
+              RegExp('_Bar|_ItemSource|_MoreGlyph|_Bodies'),
+            ) ||
         // A title is "truncated down to 75 points and then gone".
         _divides &&
             jump.frame < _dividedUntil &&
@@ -393,6 +395,7 @@ class _Walk(
   Object? _beside;
   bool _editing = false;
   double _scrolled = 0;
+  bool _glided = false;
   int _dividedUntil = -1;
   int _inBars = 0;
   final Set<int> _overflowed = {};
@@ -409,7 +412,8 @@ class _Walk(
   int overtaken = -1;
   int _liftedUntil = -1;
   double _lifted = 0;
-  late (bool?, bool) _room = (stage.tabs.sidebarShown, stage.on('pinned'));
+  late bool _pinned = stage.on('pinned');
+  List<TextSelection> _selected = const [];
   late final Duration Function() now = pinDeviceTime(tester);
   Size size = GlassTestWindows.iPhone.size;
   double raised = 0;
@@ -497,12 +501,16 @@ class _Walk(
     if (front != this.front && (scene.name.contains('tabs') || _divides)) {
       uncut = probe.frame + 4;
     }
-    // A page takes the room of a sidebar at once (`GlassTabScaffold`), and the
-    // rows of an open menu that of the mark one of them gets.
-    final room = (stage.tabs.sidebarShown, stage.on('pinned'));
-    if (room != _room) {
-      _room = room;
+    // The rows of an open menu take the room of the mark one of them gets at
+    // once.
+    if (stage.on('pinned') != _pinned) {
+      _pinned = !_pinned;
       uncut = probe.frame + 4;
+    }
+    final selected = [for (final text in stage.texts) text.selection];
+    if (!listEquals(selected, _selected)) {
+      _selected = selected;
+      _chosen = probe.frame + 3;
     }
     // A preview tapped open takes its menu and the dim around it away at once,
     // and the page leaves with a kick (`ZoomPageMotion.commits`).
@@ -608,7 +616,7 @@ class _Walk(
     probe.sample(
       step: step,
       cut: cut,
-      driven: math.max(_revealed(), math.max(driven, let)),
+      driven: math.max(_revealed(step), math.max(driven, let)),
     );
     cut = false;
     if (_divides) {
@@ -634,14 +642,18 @@ class _Walk(
     }
   }
 
-  // How far the page went to show the caret of a field, all of it in 100 ms.
-  double _revealed() {
-    if (!scene.types || !stage.scroll.hasClients) return 0;
-    final position = stage.scroll.position;
+  // How far the page went by itself, as to show the caret of a field, which
+  // takes 100 ms, or one long frame.
+  double _revealed(Duration step) {
+    final position = stage.scroll.positions.singleOrNull;
+    if (position == null || !position.hasPixels) return 0;
     final by = (position.pixels - _scrolled).abs();
-    _scrolled = position.pixels;
     // ignore: invalid_use_of_protected_member, a jump ends it
-    return position.activity is DrivenScrollActivity ? by : 0;
+    final glides = position.activity is DrivenScrollActivity;
+    final ended = _glided && step >= const Duration(milliseconds: 100);
+    _scrolled = position.pixels;
+    _glided = glides;
+    return glides || ended ? by : 0;
   }
 
   // The folders of the mail whose number of letters stands under their name.
@@ -1065,7 +1077,6 @@ class _Walk(
     final taps = 1 + random.nextInt(3);
     log.add((probe.frame, 'taps $taps times at $at'));
     ringed = probe.frame + 60;
-    _chosen = probe.frame + 100;
     for (var tap = 1; tap <= taps; tap++) {
       final finger = await _touch(at);
       await frames(1 + random.nextInt(4));
@@ -1076,7 +1087,6 @@ class _Walk(
         log.add((probe.frame, 'drags to $at'));
       }
       await finger.up(timeStamp: now());
-      _chosen = probe.frame + 6;
       await frames(1 + random.nextInt(6));
     }
   }
