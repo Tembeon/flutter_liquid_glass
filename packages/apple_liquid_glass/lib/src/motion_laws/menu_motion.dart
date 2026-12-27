@@ -409,8 +409,8 @@ final class MenuMotion._({
 
   double? _prefetchedFrom;
 
-  /// Where a context menu stands, or null for a menu that grows out of its
-  /// button.
+  /// Where a [MenuMotion.context] stands; null for a menu that grows out of
+  /// its button.
   MenuAttachment? get attachment => followed(_attachment);
 
   /// How far a context menu moved its preview to fit the menu inside the
