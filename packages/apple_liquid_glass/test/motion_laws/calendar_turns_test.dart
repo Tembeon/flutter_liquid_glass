@@ -112,4 +112,30 @@ void main() {
       expect(calendar.month, taps + pages, reason: 'seed $seed');
     }
   });
+
+  test('a page a finger holds or lets go back tells the month it goes back '
+      'to', () {
+    for (final way in [1, -1]) {
+      final calendar = _Calendar();
+      final motion = calendar.motion;
+      int settled() => calendar.month + motion.turnsBack;
+
+      motion.turnPage(0, way);
+      expect((calendar.month, settled()), (way, way));
+      calendar.run(1);
+
+      motion.dragPage(calendar.now, way * 60, width: _width);
+      expect((calendar.month, settled()), (2 * way, way));
+      motion.releasePage(calendar.now, 0, width: _width);
+      calendar.run(0.1);
+      expect((calendar.month, settled()), (2 * way, way));
+      calendar.run(3);
+      expect((calendar.month, settled()), (way, way));
+
+      motion
+        ..dragPage(calendar.now, way * 60, width: _width)
+        ..releasePage(calendar.now, way * 900, width: _width);
+      expect((calendar.month, settled()), (2 * way, 2 * way));
+    }
+  });
 }
