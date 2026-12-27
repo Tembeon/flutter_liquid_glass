@@ -54,6 +54,75 @@ void main() {
     expect(find.byType(PhotoViewer), findsNothing);
   });
 
+  Future<void> openAmongHundreds(WidgetTester tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(title: Text('Summer')),
+          child: PhotoGrid(
+            shots: [
+              for (var i = 0; i < 300; i++)
+                (image: Photo.values[i % 6].image, name: 'photo $i'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('photo 4'));
+    await tester.pump();
+    await tester.settleMotion();
+  }
+
+  PageController pages(WidgetTester tester) =>
+      tester.widget<PageView>(find.byType(PageView)).controller!;
+
+  testWidgets('the grid brings in the card of the photo on show, clear of the '
+      'bars', (tester) async {
+    await openAmongHundreds(tester);
+    for (final to in [160, 299, 40, 0]) {
+      pages(tester).jumpToPage(to);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.settleMotion();
+      final card = find.bySemanticsLabel('photo $to');
+      final Rect(:top, :bottom) = tester.getRect(card);
+      final insets = MediaQuery.paddingOf(
+        tester.element(find.byType(PhotoGrid)),
+      );
+      expect(insets.top, greaterThan(50));
+      expect(top, greaterThanOrEqualTo(insets.top - 0.01), reason: '$to');
+      expect(
+        bottom,
+        lessThanOrEqualTo(
+          GlassTestWindows.iPhone.size.height - insets.bottom + 0.01,
+        ),
+        reason: '$to',
+      );
+      await tester.tap(card);
+      await tester.pump();
+      await tester.settleMotion();
+    }
+  });
+
+  testWidgets('a turn builds no photo of the grid again', (tester) async {
+    await openAmongHundreds(tester);
+    final built = <Widget>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.findAncestorWidgetOfExactType<PhotoGrid>() != null) {
+        built.add(element.widget);
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    pages(tester).jumpToPage(5);
+    await tester.pump();
+    await tester.pump();
+    debugOnRebuildDirtyWidget = null;
+    expect(built.whereType<Image>(), isEmpty);
+  });
+
   testWidgets('the keys open a photo and turn pages', (tester) async {
     await open(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
