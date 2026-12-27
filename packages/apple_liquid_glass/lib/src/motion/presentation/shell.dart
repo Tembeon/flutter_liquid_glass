@@ -35,23 +35,60 @@ class const PresentationBarrier({
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: session.modal,
-    builder: (context, modal, _) {
-      if (!modal) return const SizedBox.shrink();
-      final dismissible = session.presentation.dismiss.allows(
-        DismissTrigger.outsideTap,
-      );
-      final Widget barrier = ModalBarrier(
-        barrierSemanticsDismissible: dismissible,
-        semanticsLabel: label,
-        // Every tap goes through the gate, so a refused one is reported as
-        // a veto, as UIKit reports a tap on the dimming of a sheet that may
-        // not leave.
-        onDismiss: onTap,
-      );
-      if (!dismissible || label == null) return barrier;
-      return Semantics(sortKey: const OrdinalSortKey(1), child: barrier);
-    },
+    builder: (context, modal, _) => _SemanticsBlock(
+      blocks: modal,
+      child: modal ? _barrier() : const SizedBox.shrink(),
+    ),
   );
+
+  Widget _barrier() {
+    final dismissible = session.presentation.dismiss.allows(
+      DismissTrigger.outsideTap,
+    );
+    final Widget barrier = ModalBarrier(
+      barrierSemanticsDismissible: dismissible,
+      semanticsLabel: label,
+      // Every tap goes through the gate, so a refused one is reported as
+      // a veto, as UIKit reports a tap on the dimming of a sheet that may
+      // not leave.
+      onDismiss: onTap,
+    );
+    if (!dismissible || label == null) return barrier;
+    return Semantics(sortKey: const OrdinalSortKey(1), child: barrier);
+  }
+}
+
+// Holds the barrier, which goes in its place while the presentation stays.
+//
+// Works around a cache of Flutter's (3.50.4 and master): each render object
+// remembers that something in it blocks what was painted before. Where a
+// barrier over this one hides it from the semantics tree since the frame they
+// both came in, Flutter clears that memory up to the first object above only,
+// and the page stays lost to screen readers once both barriers are gone.
+class const _SemanticsBlock({
+  required final bool blocks,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSemanticsBlock(blocks);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSemanticsBlock renderObject,
+  ) => renderObject.blocks = blocks;
+}
+
+class _RenderSemanticsBlock(var bool _blocks) extends RenderProxyBox {
+  bool get blocks => _blocks;
+  set blocks(bool value) {
+    if (value == _blocks) return;
+    _blocks = value;
+    for (RenderObject? o = this; o != null; o = o.parent) {
+      o.markNeedsSemanticsUpdate();
+    }
+  }
 }
 
 /// The root every shell puts around a presentation's content: it names it
