@@ -556,7 +556,14 @@ void _showLayers() => unawaited(
 - `trailing`: 25 points in from the window's trailing side.
 
 In a phone held sideways there is no room to share, so a sheet covers the window at every detent. A
-drag down still closes it. On a phone with an upright fold it stands to the left of it.
+drag down still closes it.
+
+### On the iPhone Duo
+
+On a Duo a sheet keeps 8 points clear of the sides of the window even at full height, where it reaches
+the edges of any other phone. On the large display it is 653 points wide, in the middle, and the page
+stays visible beside it. Its content gets no safe area at the sides, so a bar column of the page takes
+nothing of it. Half open, the sheet stands to the left of the fold.
 
 ## Grow it out of what was tapped
 
@@ -908,7 +915,7 @@ The background builder gets these, and the resolved `style`:
 
 - `frame`: `ValueListenable<GlassFrame>`. The outline of the glass in this frame: the top corners' radius and the bottom corners' of the moment, as the sheet rounds and squares them on its way between floating and docked.
 - `fill`: `ValueListenable<double>`. How far the sheet has turned from glass to its docked fill: 0 while it floats on glass, 1 once it docks opaque at its largest detent, between as it grows into the dock.
-- `stance`: `SheetStance`. Where the sheet stands in its window: hanging from the bottom edge, floating clear of the edges, as a form sheet's card, or covering the window.
+- `stance`: `SheetStance`. Where the sheet stands in its window: hanging from the bottom edge, across the window or short of its sides, floating clear of the edges, as a form sheet's card, or covering the window.
 
 `frame` and `fill` change in every frame of a drag, and the builder doesn't run for them. Listen to
 them: the painter above passes both to `repaint`. The handle's builder runs again as the detent changes:
@@ -1019,7 +1026,7 @@ taps the dimmed page.
 - GlassSheetDragHandleDetails: What a `GlassSheetDragHandleBuilder` builds the inside of a sheet's drag handle band from: the sheet's (`RawGlassSheetDragHandleDetails`) and its look.
 - GlassSheetMotionStyle: The springs and the release a glass sheet moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassSheetPlacement: Where a form sheet with detents stands in a tablet's regular window.
-- GlassSheetSizing: How a sheet sizes in a window regular in width and height on a tablet, as an iPad's is; on a phone, the iPhone Duo included, both sizings are the page sheet.
+- GlassSheetSizing: How a sheet sizes in a window regular in width and height on a tablet, as an iPad's is; on a phone both sizings are the page sheet, and on iPhone Duo the content of a form sheet reads a compact width.
 - GlassSheetStackHost: The stack a `RawGlassSheet` holds for what is shown from inside it.
 - GlassSheetStyle: The look of sheets, and of popovers that adapt to one; a null field leaves it to the theme's style, then the default.
 - RawGlassSheet: The behaviour of an iOS 27 sheet, around a background, a drag handle and content its builders draw: the core `showGlassSheet` builds its sheet on.
