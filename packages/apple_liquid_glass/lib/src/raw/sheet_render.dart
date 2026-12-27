@@ -218,6 +218,7 @@ class const _SheetDragHandlePart({
   required final RawGlassSheetDragHandleBuilder? builder,
   required final bool shown,
   required final List<GlassSheetDetent> detents,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -229,6 +230,7 @@ class const _SheetDragHandlePart({
         shown: shown,
         detent: GlassSheet.of(context).detent,
         detents: detents,
+        statesListenable: statesListenable,
       ),
     );
   }

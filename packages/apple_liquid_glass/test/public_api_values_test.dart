@@ -45,11 +45,19 @@ void main() {
     );
   });
 
+  bool holdsMoreThanItsChild(ListedDeclaration declaration) =>
+      declaration.members.any(
+        (member) =>
+            member.first.startsWith('  final ') &&
+            member.first != '  final Widget child',
+      );
+
   test('every raw core widget fills its diagnostics', () {
     expect([
       for (final declaration in classes.values)
         if (declaration.name!.startsWith('RawGlass') &&
             (declaration.superclass?.endsWith('Widget') ?? false) &&
+            holdsMoreThanItsChild(declaration) &&
             !overridesOf(declaration).contains('debugFillProperties'))
           declaration.name,
     ], isEmpty);

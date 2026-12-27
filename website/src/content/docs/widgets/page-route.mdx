@@ -112,6 +112,20 @@ The back button, Escape, Android's back and a screen reader's dismiss go through
   alt="A tap on the back button of a recipe page opens an alert that asks whether to discard the changes. Keep Editing closes it."
 />
 
+In a list of pages, `GlassPage` takes the same answer itself, as `canPop` and `onPopInvoked`. The one who
+owns the list then decides, and the page need not know:
+
+```dart
+GlassPage<void>(
+  key: const ValueKey('draft'),
+  canPop: saved,
+  onPopInvoked: (didPop, result) {
+    if (!didPop) askToDiscard();
+  },
+  child: const DraftPage(),
+)
+```
+
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.

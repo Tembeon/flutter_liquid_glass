@@ -280,7 +280,7 @@ class _RawGlassSelectorState()
         ControlStates<RawGlassSelector>,
         ControlledValue<RawGlassSelector>,
         RowActionsClaim<RawGlassSelector>,
-        RawTooltipClaim<RawGlassSelector> {
+        RawGlassTooltipClaim<RawGlassSelector> {
   late SelectorMotion _motion = _create(widget.selectedIndex ?? 0);
   late _SelectorFrames _frames = _SelectorFrames(
     _motion,
@@ -358,6 +358,12 @@ class _RawGlassSelectorState()
   static bool _momentaryOf(RawGlassSelector widget) => switch (widget.layout) {
     SegmentedSelectorLayout(:final momentary) => momentary,
     TabBarSelectorLayout() || TabColumnSelectorLayout() => false,
+  };
+
+  bool get _drags => switch (widget.layout) {
+    SegmentedSelectorLayout(:final allowsContinuousInteraction) =>
+      allowsContinuousInteraction,
+    TabBarSelectorLayout() || TabColumnSelectorLayout() => true,
   };
 
   // Whether the selector has built, so a change of its selection animates.
@@ -602,7 +608,7 @@ class _RawGlassSelectorState()
             : null,
       );
     }
-    if (_noneDown) return;
+    if (_noneDown || !_drags) return;
     _motion.move(input.time, _x(input.position), input.position);
   }
 

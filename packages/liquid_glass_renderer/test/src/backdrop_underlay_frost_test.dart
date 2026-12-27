@@ -142,8 +142,6 @@ Future<int> _underlayParity(
   double scale = 1,
 }) async {
   useView(tester, const Size(260, 200));
-  // flutter_tester renders only a process's first backdrop filter reliably,
-  // so the reference reads the backdrop first.
   debugLiquidGlassReadsCopies = false;
   await tester.pumpWidget(_underlayScene(frost: frost, scale: scale));
   final reading = await boundaryPixels(tester, find.byKey(_key));

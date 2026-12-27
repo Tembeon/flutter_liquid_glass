@@ -426,10 +426,20 @@ class _RenderSelectorRow({
             Radius.circular(body.drawnRadius),
           )
         : null;
-    final cutter = morph == 0 && frame.opacity >= 1 ? mask : null;
+    final landed = (1 - morph / TabBarMinimizeMotion.lensGoneAt).clamp(
+      0.0,
+      1.0,
+    );
+    // The selected look on its way lies over the regular one, and only where a
+    // finger lifts the lens does it come down another size: there the hole
+    // opens as it lands.
+    final cutter = morph == 0
+        ? (frame.opacity >= 1 ? mask : null)
+        : _holeIn(rect, body.drawnRadius, landed * frame.drawnLift);
     final dims = _frames.dim.value;
     final slots = <Rect>[];
     final shares = <double>[];
+    final regulars = <PaintingContextCallback>[];
     var i = 0;
     for (final (regular, _) in _items) {
       final index = i;
@@ -482,26 +492,37 @@ class _RenderSelectorRow({
       }
 
       final alpha = (drawn?.$2 ?? 1) * (i < dims.length ? dims[i] : 1);
-      if (morph != 0) {
-        // Drawn together below, where they dissolve as one.
-      } else if (alpha < 1) {
-        _dims.keep(
-          index,
-          context.pushOpacity(
-            offset,
-            Color.getAlphaFromOpacity(alpha.clamp(0.0, 1.0)),
-            paintRegular,
-            oldLayer: _dims.at(index),
-          ),
-        );
-      } else {
-        paintRegular(context, offset);
-      }
+      regulars.add(
+        alpha >= 1
+            ? paintRegular
+            : (context, offset) => _dims.keep(
+                index,
+                context.pushOpacity(
+                  offset,
+                  Color.getAlphaFromOpacity(alpha.clamp(0.0, 1.0)),
+                  paintRegular,
+                  oldLayer: _dims.at(index),
+                ),
+              ),
+      );
       i++;
     }
-    if (morph != 0) _paintDissolving(context, offset, slots, morph);
+    void paintRegulars(PaintingContext context, Offset offset) {
+      for (final paint in regulars) {
+        paint(context, offset);
+      }
+    }
+
+    if (morph == 0) {
+      paintRegulars(context, offset);
+    } else {
+      _paintDissolving(context, offset, paintRegulars, morph);
+    }
     final copies = frame.opacity;
-    final lift = frame.drawnLift;
+    final zoom = _selectorLayout is SegmentedSelectorLayout
+        ? 1.0
+        : 1 + _tabBarMagnification * frame.drawnLift;
+    final flying = morph != 0 ? _motion.selected : -1;
     final lens = _lens;
     if (lens != null) context.paintChild(lens, offset);
     if (mask != null && copies > 0) {
@@ -512,25 +533,48 @@ class _RenderSelectorRow({
         slots,
         shares,
         frame: frame,
-        zoom: _selectorLayout is SegmentedSelectorLayout
-            ? 1.0
-            : 1 + _tabBarMagnification * lift,
+        zoom: zoom,
+        flying: flying,
       );
     }
-    if (morph != 0) _paintGlyph(context, offset, slots, morph, lift);
+    if (flying >= 0 && flying < slots.length) {
+      _paintGlyph(
+        context,
+        offset,
+        flying,
+        slots[flying],
+        morph,
+        lens: rect,
+        landed: landed,
+        zoom: 1 + (zoom - 1) * landed,
+      );
+    }
     for (final kept in _kept) {
       kept.endPaint();
     }
   }
 
-  // The tabs, the selected one's regular look among them, go as one
+  // The hole the lens at [rect] cuts in the regular looks when it is open by
+  // [share], from its middle out.
+  RSuperellipse? _holeIn(Rect rect, double radius, double share) => share <= 0
+      ? null
+      : RSuperellipse.fromRectAndRadius(
+          Rect.fromCenter(
+            center: rect.center,
+            width: rect.width * share,
+            height: rect.height * share,
+          ),
+          Radius.circular(radius * share),
+        );
+
+  // The [tabs], the selected one's regular look among them, go as one
   // snapshot whose top left rides the glass's, in right to left too, and
   // which scales, fades and blurs as the morph runs
   // ([TabBarMinimizeMotion.contentBlur]).
   void _paintDissolving(
     PaintingContext context,
     Offset offset,
-    List<Rect> slots,
+    PaintingContextCallback tabs,
     double morph,
   ) {
     final progress = morph.clamp(0.0, 1.0);
@@ -539,7 +583,7 @@ class _RenderSelectorRow({
     final body = GlassBody.of(_frames.body.value, size).drawnRect;
     final metrics = _tabBarMetrics;
     final scale = 1 + (metrics.minimizedSize / metrics.height - 1) * progress;
-    final from = _motion.bar.topLeft;
+    final from = GlassBody.of(_frames.bar.value, size).drawnRect.topLeft;
     final transform = Matrix4.translationValues(body.left, body.top, 0);
     transform.scaleByDouble(scale, scale, 1, 1);
     transform.translateByDouble(-from.dx, -from.dy, 0, 1);
@@ -549,12 +593,7 @@ class _RenderSelectorRow({
         needsCompositing,
         offset,
         transform,
-        (context, offset) {
-          var i = 0;
-          for (final (regular, _) in _live) {
-            context.paintChild(regular, offset + slots[i++].topLeft);
-          }
-        },
+        tabs,
         oldLayer: _dissolveMove.at(0),
       ),
     );
@@ -594,21 +633,23 @@ class _RenderSelectorRow({
     );
   }
 
-  // The selected glyph travels to the circle and stands in it, lifted with
-  // it under a finger. Once a finger carries the lens, the lens shows the
-  // selected look, and this copy goes as it lands.
+  // The [selected] glyph travels from its [slot] to the circle and stands in
+  // it, lifted with it under a finger. As far as it has [landed] in the slot it
+  // is the copy in the [lens]: as large as the lens shows its items, by [zoom],
+  // and there as far as the lens lies over the slot.
   void _paintGlyph(
     PaintingContext context,
     Offset offset,
-    List<Rect> slots,
-    double morph,
-    double lift,
-  ) {
-    final selected = _motion.selected;
-    if (selected < 0 || selected >= slots.length) return;
-    final slot = slots[selected];
+    int selected,
+    Rect slot,
+    double morph, {
+    required Rect lens,
+    required double landed,
+    required double zoom,
+  }) {
     final (regular, above) = _live.elementAt(selected);
-    final transform = _glyphTransform(regular, slot, morph);
+    final transform = _glyphTransform(regular, slot, morph)
+      ..multiply(_copyTransform(slot.center, zoom));
     void glyph(PaintingContext context, Offset offset) => _glyphMove.keep(
       0,
       context.pushTransform(
@@ -619,9 +660,10 @@ class _RenderSelectorRow({
         oldLayer: _glyphMove.at(0),
       ),
     );
-    final shows =
-        1 -
-        lift * (1 - morph / TabBarMinimizeMotion.lensGoneAt).clamp(0.0, 1.0);
+    final covered = slot.isEmpty
+        ? 1.0
+        : math.max(0, lens.intersect(slot).width) / slot.width;
+    final shows = 1 - landed * (1 - covered);
     if (shows >= 1) return glyph(context, offset);
     _glyphFade.keep(
       0,
@@ -647,6 +689,7 @@ class _RenderSelectorRow({
     List<double> shares, {
     required GlassFrame frame,
     required double zoom,
+    required int flying,
   }) {
     final bounds = mask.outerRect;
     void paintMasked(PaintingContext context, Offset offset) =>
@@ -659,6 +702,7 @@ class _RenderSelectorRow({
             mask,
             (context, offset) {
               for (final (i, (_, copy)) in _live.indexed) {
+                if (i == flying) continue;
                 final slot = slots[i];
                 final transform = _copyTransform(slot.center, zoom);
                 if (!MatrixUtils.transformRect(
