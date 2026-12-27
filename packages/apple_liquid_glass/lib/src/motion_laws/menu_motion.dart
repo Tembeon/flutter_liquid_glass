@@ -540,6 +540,8 @@ final class MenuMotion._({
   /// How much of what shows the source is there, from 0 to 1
   /// ([SourceGeometry.opacity]): less than 1 in a page on its way out, whose
   /// menu closes into a control as faint as the page.
+  ///
+  /// NEAR: not measured, as the zooms of pages and sheets go.
   double get sourceOpacity => followed(_sourceOpacity);
   double _sourceOpacity = 1;
 
