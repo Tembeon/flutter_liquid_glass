@@ -1746,8 +1746,11 @@ class const _CapsuleLook({
   @override
   double get presence => switch (bar._capsuleOf(item)) {
     null => 0,
-    BarCapsuleFrame(leaving: true, :final opacity) => opacity,
-    BarCapsuleFrame() => 1,
+    BarCapsuleFrame(leaving: false) => 1,
+    BarCapsuleFrame(apart: true, :final opacity) => opacity,
+    // One that rides into another of its bar stays whole to its end there, as
+    // the items in it fade.
+    BarCapsuleFrame() => bar.itemFrames[item]?.presence ?? 0,
   };
 
   @override
