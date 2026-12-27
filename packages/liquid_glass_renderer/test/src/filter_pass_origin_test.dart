@@ -1,11 +1,9 @@
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 
 import 'shared.dart';
 
@@ -85,7 +83,7 @@ void main() {
         key: _boundary,
         child: Stack(
           children: [
-            const Positioned.fill(child: ColoredBox(color: Color(0xFF204080))),
+            Positioned.fill(child: underlayPage()),
             Positioned.fromRect(
               rect: Rect.fromPoints(corner, const Offset(280, 180)),
               child: clipped ? ClipRect(child: panel) : panel,
