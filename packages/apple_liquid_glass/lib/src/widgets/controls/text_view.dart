@@ -1,12 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_placeholder.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -667,7 +667,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
         builder: (context, details) => GlassHighlightPaint(
           statesListenable: details.statesListenable,
           focusColor: look.focusColor,
-          hoverColor: const Color(0x00000000),
+          hoverColor: GlassHighlightsInternal.noHover,
           shape: const LiquidRoundedRectangle(radius: 0),
           child: _text(context, details, look),
         ),

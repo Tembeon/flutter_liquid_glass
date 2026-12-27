@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/row_search_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
@@ -1076,7 +1077,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         onPressed: controller.open,
         builder: (context, details) => GlassHighlightPaint(
           statesListenable: details.statesListenable,
-          hoverColor: const Color(0x00000000),
+          hoverColor: GlassHighlightsInternal.noHover,
           shape: const LiquidRoundedSuperellipse(radius: 6),
           child: details.label,
         ),

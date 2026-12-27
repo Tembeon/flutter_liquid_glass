@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
@@ -10,7 +11,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/text_form.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_placeholder.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1242,7 +1242,7 @@ class const _TextFieldLook({
     final ringed = GlassHighlightPaint(
       statesListenable: details.statesListenable,
       focusColor: style.focusColor,
-      hoverColor: style.hoverColor ?? const Color(0x00000000),
+      hoverColor: style.hoverColor ?? GlassHighlightsInternal.noHover,
       shape: LiquidRoundedRectangle(radius: border.cornerRadius),
       child: field,
     );
