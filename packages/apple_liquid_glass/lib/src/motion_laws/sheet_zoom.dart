@@ -385,7 +385,10 @@ final class _SheetZoom(
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (_sourceShows != (geometry != null)) {
       _sourceShows = geometry != null;
-      if (phase == _ZoomPhase.closing) _fadeOut(t);
+      if (phase == _ZoomPhase.closing) {
+        _fadeOut(t);
+        _lookBack(t);
+      }
     }
     final left = _ride.leftBy(t, geometry);
     if (geometry == null) return;
@@ -826,11 +829,23 @@ final class _SheetZoom(
               height: ZoomTuning.interactiveTransform,
             );
       _rect.retarget(t, _sourceRect, animation: _animation);
-      _look.retarget(t, 1, spring: ZoomTuning.crossfade);
     }
+    _lookBack(t);
     _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
     _reach.animate(t, 0, animation: _animation.width);
     _layLook(t);
+  }
+
+  // The look comes back over the sheet's content. A source that nothing shows
+  // as the sheet sets off has none: what it was last shown as may be another
+  // thing.
+  void _lookBack(double t) {
+    if (!_sourceShows) return;
+    _look.retarget(
+      t,
+      1,
+      spring: _liquid ? LiquidZoomTuning.crossfade : ZoomTuning.crossfade,
+    );
   }
 
   // The liquid close: the sheet shrinks into the circle at the source's
@@ -849,7 +864,6 @@ final class _SheetZoom(
       spring: LiquidZoomTuning.closeCorners,
     );
     _fusions.start(t, opening: false);
-    _look.retarget(t, 1, spring: LiquidZoomTuning.crossfade);
     _turnFill(t);
   }
 
