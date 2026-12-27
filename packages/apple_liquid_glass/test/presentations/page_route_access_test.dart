@@ -206,6 +206,80 @@ void main() {
     });
   });
 
+  testWidgets('a button that changes while a finger drags the page off it is '
+      'focusable to a screen reader once the page is gone', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final unread = ValueNotifier(1);
+    addTearDown(unread.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: unread,
+            builder: (context, count, _) =>
+                GlassButton(onPressed: () {}, child: Text('$count unread')),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
+      ),
+    );
+    await tester.settleMotion();
+    await backTo(tester, 0.3);
+    unread.value = 2;
+    await backTo(tester, 0.5);
+    await backGesture(tester, 'commitBackGesture');
+    await tester.settleMotion();
+    expect(
+      tester.getSemantics(find.text('2 unread')),
+      isSemantics(isButton: true, isFocusable: true),
+    );
+  });
+
+  testWidgets('a zoom source is focusable again after its page went under a '
+      'finger in a turned window', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final source = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: GlassZoomSource(
+            source: source,
+            openRoute: () => GlassPageRoute<void>(
+              source: source,
+              builder: (_) => const Center(child: Text('Player')),
+            ),
+            child: const SizedBox(
+              height: 48,
+              child: Center(child: Text('Song')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Song'));
+    await tester.settleMotion();
+    tester.view.physicalSize = tester.view.physicalSize.flipped;
+    await tester.settleMotion();
+    await tester.timedDragFrom(
+      const Offset(300, 200),
+      const Offset(0, 190),
+      const Duration(milliseconds: 250),
+    );
+    await tester.settleMotion();
+    expect(find.text('Player'), findsNothing);
+    expect(
+      tester.getSemantics(find.text('Song')),
+      isSemantics(isFocusable: true),
+    );
+  });
+
   testWidgets('a cancelled predictive back returns the page', (tester) async {
     final page = await open(tester);
     final rest = left(tester);

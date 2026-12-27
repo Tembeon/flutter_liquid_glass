@@ -30,16 +30,18 @@ typedef HeldClip = ({
 /// around [layer], outermost first, up to a layer that draws its children in
 /// a pass of their own, a clip that saves a layer among them: a backdrop read
 /// under it restarts only that pass, and the clips above cut the pass as it
-/// is drawn into the one around it. A rect is left out: a read is clipped to
-/// a rect of its own, which a rect above cuts in Impeller's coverage all the
-/// same.
+/// is drawn into the one around it. An opacity is no such layer, as the engine
+/// opens none for one that holds the read alone ([LayerDraws.fades]); where it
+/// does, a clip above only cuts the read as it cuts the pass. A rect is left
+/// out: a read is clipped to a rect of its own, which a rect above cuts in
+/// Impeller's coverage all the same.
 @internal
 List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   List<HeldClip>? held;
   var below = layer;
   for (var above = from; above != null; below = above, above = above.parent) {
     final draws = layerDraws(above);
-    if (draws.opensPass) break;
+    if (draws.opensPass && !draws.fades) break;
     if (!_isHeld(draws)) continue;
     final toClip = layerToAncestorNow(layer, below);
     final toLayer = invertPlane(toClip);
