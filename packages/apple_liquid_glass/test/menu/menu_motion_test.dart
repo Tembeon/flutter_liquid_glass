@@ -180,16 +180,18 @@ void main() {
       return motion..advance(until);
     }
 
-    test('an open menu fades where it stands, over the source that shows by '
-        'itself at once', () {
+    test('an open menu fades where it stands, and its source comes back in its '
+        'place by as much', () {
       final motion = open(3);
       expect(motion.hidesSource, isTrue);
       final MenuBlob(:rect, :radius, :scale) = motion.menuBlob;
       motion.leaveWithPage(3);
-      expect(motion.hidesSource, isFalse);
+      expect(motion.hidesSource, isTrue);
       expect(motion.drawsSource, isFalse);
       var before = motion.contentOpacity;
       expect(before, moreOrLessEquals(1, epsilon: 1e-6));
+      var back = motion.sourceShown;
+      expect(back, moreOrLessEquals(0, epsilon: 1e-3));
       for (var t = 3 + 1 / 120; motion.isPresented; t += 1 / 120) {
         motion.advance(t);
         expect(motion.fadesInPlace, isTrue);
@@ -200,7 +202,11 @@ void main() {
         expect(motion.contentOpacity, lessThanOrEqualTo(before));
         expect(before - motion.contentOpacity, lessThan(0.1), reason: '$t');
         before = motion.contentOpacity;
+        expect(motion.sourceShown, greaterThanOrEqualTo(back));
+        expect(motion.sourceShown - back, lessThan(0.1), reason: '$t');
+        back = motion.sourceShown;
       }
+      expect(back, moreOrLessEquals(1, epsilon: 0.01));
       expect(motion.presence, PresenceStatus.hidden);
     });
 
@@ -212,6 +218,7 @@ void main() {
         ..advance(0.2);
       expect(motion.fadesInPlace, isFalse);
       expect(motion.hidesSource, isTrue);
+      expect(motion.sourceShown, 0);
       expect(motion.menuBlob.rect.width, lessThan(wide));
     });
 
@@ -221,11 +228,14 @@ void main() {
         ..leaveWithPage(1)
         ..advance(1.1);
       final opacity = motion.contentOpacity;
+      final back = motion.sourceShown;
+      expect(back, inExclusiveRange(0, 1));
       motion.open(1.1);
       expect(motion.contentOpacity, moreOrLessEquals(opacity, epsilon: 1e-6));
-      expect(motion.hidesSource, isFalse);
+      expect(motion.sourceShown, moreOrLessEquals(back, epsilon: 1e-6));
       motion.advance(3);
       expect(motion.contentOpacity, moreOrLessEquals(1, epsilon: 1e-6));
+      expect(motion.sourceShown, moreOrLessEquals(0, epsilon: 1e-3));
       motion
         ..close(3)
         ..advance(6);
@@ -236,6 +246,7 @@ void main() {
       expect(motion.fadesInPlace, isFalse);
       expect(motion.hidesSource, isTrue);
       expect(motion.drawsSource, isTrue);
+      expect(motion.sourceShown, 0);
     });
 
     test('a menu whose host answers that it is not to open does not', () {
