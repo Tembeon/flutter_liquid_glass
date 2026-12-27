@@ -189,8 +189,8 @@ final class const Presentation<T, M extends Presented>({
   /// a portal's anchor, or around the context a route was shown from with
   /// `showPresentation` (a route pushed otherwise has none).
   ///
-  /// The dismissal is a [DismissTrigger.scroll] through [dismiss]; scrolls
-  /// inside the content do not count.
+  /// The dismissal is a [DismissTrigger.scroll] through [dismiss], and the
+  /// finger goes on with the scroll; scrolls inside the content do not count.
   final bool dismissesOnScroll = false,
 
   /// Whether a finger can catch the content on its way out, as it can a sheet

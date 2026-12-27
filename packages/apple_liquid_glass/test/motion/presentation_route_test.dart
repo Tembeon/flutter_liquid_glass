@@ -121,6 +121,14 @@ class _Route._(
   );
 }
 
+class const _RoutePage(
+  final Route<void> Function(Page<void> page) create, {
+  super.key,
+}) extends Page<void> {
+  @override
+  Route<void> createRoute(BuildContext context) => create(this);
+}
+
 Widget _app({GlobalKey<NavigatorState>? key, Widget? home}) => WidgetsApp(
   navigatorKey: key,
   color: const Color(0xFF000000),
@@ -183,6 +191,58 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('a finger on the live page goes on there as the pages of the '
+      'navigator change and take the route away', (tester) async {
+    final heard = <String>[];
+    late StateSetter change;
+    var shown = true;
+    final log = _Log()..modalNow = false;
+    await tester.pumpWidget(
+      _app(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            change = setState;
+            return Navigator(
+              pages: [
+                _RoutePage(
+                  (page) => PageRouteBuilder<void>(
+                    settings: page,
+                    pageBuilder: (_, _, _) => Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerUp: (_) => heard.add('up'),
+                      onPointerCancel: (_) => heard.add('cancel'),
+                    ),
+                  ),
+                  key: const ValueKey('page'),
+                ),
+                if (shown)
+                  _RoutePage(
+                    (page) => PresentationRoute<void>(
+                      settings: page,
+                      presentation: _presentation(
+                        log,
+                        builder: (_) => const Center(
+                          child: SizedBox(width: 100, height: 100),
+                        ),
+                      ),
+                    ),
+                    key: const ValueKey('panel'),
+                  ),
+              ],
+              onDidRemovePage: (_) {},
+            );
+          },
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(20, 20));
+    change(() => shown = false);
+    await tester.pump();
+    await finger.up();
+    expect(heard, ['up']);
+    log.motion!.end();
   });
 
   testWidgets('the push completes at the open and the route goes at the '
