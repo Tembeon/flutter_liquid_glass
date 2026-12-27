@@ -646,6 +646,7 @@ MotionDrop
 MotionDropPhase
 MotionDropTarget
 MotionEdgeScroll
+MotionFadeHost
 MotionFollow
 MotionHaptic
 MotionHapticCall

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -23,6 +24,44 @@ sealed class ClipShape {
         contains(inside.bottomRight);
   }
 
+  // How much further than its radius a corner may bend the sides it joins: a
+  // superellipse leaves them later than a circle does.
+  static const _bends = [1.0, 1.25, 1.5];
+
+  // The larger rect inside [rect] that a shape in [outer] holds, whose corners
+  // reach [corner] at most along each side: all of it, or as wide or as tall
+  // as it is without what lies between two corners.
+  Rect? _heldBetween(Rect rect, Rect outer, Size corner) {
+    final within = rect.intersect(outer);
+    if (within.isEmpty) return null;
+    if (holds(within)) return within;
+    Rect? least(double dx, double dy) {
+      for (final bend in _bends) {
+        final part = within.intersect(
+          Rect.fromLTRB(
+            outer.left + dx * bend,
+            outer.top + dy * bend,
+            outer.right - dx * bend,
+            outer.bottom - dy * bend,
+          ),
+        );
+        if (part.isEmpty) return null;
+        if (holds(part)) return part;
+      }
+      return null;
+    }
+
+    double area(Rect? part) => part == null ? 0 : part.width * part.height;
+    final wide = least(0, corner.height);
+    final tall = least(corner.width, 0);
+    return area(tall) > area(wide) ? tall : wide;
+  }
+
+  static Size _largest(Iterable<Radius> corners) => Size(
+    corners.map((corner) => corner.x).reduce(math.max),
+    corners.map((corner) => corner.y).reduce(math.max),
+  );
+
   /// The rect around what the clip keeps, which ends to every side
   /// ([finiteRect]).
   Rect get bounds;
@@ -30,6 +69,11 @@ sealed class ClipShape {
   /// Whether the clip cuts nothing off [rect], as far as the shape tells: a
   /// path never does.
   bool holds(Rect rect);
+
+  /// A rect inside [rect] that the clip [holds], [inset] off the edges of its
+  /// [bounds], as large as the shape tells of, or null where it tells of none:
+  /// a path never does.
+  Rect? heldIn(Rect rect, double inset);
 
   /// Pushes the clip with [behavior] onto [builder], reusing [oldLayer] where
   /// it is a layer of the same kind.
@@ -57,6 +101,12 @@ final class RectClip extends ClipShape {
 
   @override
   bool holds(Rect rect) => encloses(this.rect.inflate(moveSlack), rect);
+
+  @override
+  Rect? heldIn(Rect rect, double inset) {
+    final held = rect.intersect(this.rect.deflate(inset));
+    return held.isEmpty ? null : held;
+  }
 
   @override
   ui.EngineLayer push(
@@ -96,6 +146,18 @@ final class RRectClip extends ClipShape {
   bool holds(Rect rect) => ClipShape._holdsCorners(rect, rrect.contains);
 
   @override
+  Rect? heldIn(Rect rect, double inset) => _heldBetween(
+    rect,
+    rrect.outerRect.deflate(inset),
+    ClipShape._largest([
+      rrect.tlRadius,
+      rrect.trRadius,
+      rrect.blRadius,
+      rrect.brRadius,
+    ]),
+  );
+
+  @override
   ui.EngineLayer push(
     ui.SceneBuilder builder,
     Clip behavior, {
@@ -132,6 +194,18 @@ final class RSuperellipseClip extends ClipShape {
   @override
   bool holds(Rect rect) =>
       ClipShape._holdsCorners(rect, rsuperellipse.contains);
+
+  @override
+  Rect? heldIn(Rect rect, double inset) => _heldBetween(
+    rect,
+    rsuperellipse.outerRect.deflate(inset),
+    ClipShape._largest([
+      rsuperellipse.tlRadius,
+      rsuperellipse.trRadius,
+      rsuperellipse.blRadius,
+      rsuperellipse.brRadius,
+    ]),
+  );
 
   @override
   ui.EngineLayer push(
@@ -181,6 +255,10 @@ final class OvalClip extends ClipShape {
   bool holds(Rect rect) => ClipShape._holdsCorners(rect, path.contains);
 
   @override
+  Rect? heldIn(Rect rect, double inset) =>
+      holds(rect.inflate(inset)) ? rect : null;
+
+  @override
   ui.EngineLayer push(
     ui.SceneBuilder builder,
     Clip behavior, {
@@ -218,6 +296,9 @@ final class PathClip extends ClipShape {
 
   @override
   bool holds(Rect rect) => false;
+
+  @override
+  Rect? heldIn(Rect rect, double inset) => null;
 
   @override
   ui.EngineLayer push(

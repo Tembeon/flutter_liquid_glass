@@ -1001,10 +1001,11 @@ final class MotionValue<T>._(
 extension MotionValueCourse<T> on MotionValue<T> {
   /// Goes the way [other] goes from now on, as far from it at every moment as
   /// the second value of [by] is from the first: on its spring or its curves, a
-  /// change that waits included.
-  void goAlong(MotionValue<T> other, {required (T, T) by}) {
-    _go(other._way);
-    _before = other._before;
+  /// change that waits included. With a [share] it has only that part of the
+  /// way to go, and is there as [other] is.
+  void goAlong(MotionValue<T> other, {required (T, T) by, double share = 1}) {
+    _go(other._way.sharedBy(share));
+    _before = other._before?.sharedBy(share);
     _named = other._named;
     final (from, to) = by;
     shift(from, to);
@@ -1071,6 +1072,26 @@ final class _Way(
     swing: swing,
     pending: pending?.movedBy(by),
   );
+
+  /// The same way to where it ends, [share] as long all along.
+  _Way sharedBy(double share) {
+    if (share == 1) return this;
+    final end = pending?.target ?? target;
+    return _Way(
+      origin,
+      _toward(end, y0, share),
+      _sharedBy(v0, share),
+      _toward(end, target, share),
+      spring: spring,
+      tracking: tracking,
+      composed: composed?.sharedBy(share),
+      moved: moved,
+      atRest: atRest,
+      restedAt: restedAt,
+      swing: swing * share,
+      pending: pending,
+    );
+  }
 }
 
 Float64List _movedBy(Float64List place, Float64List by) {
@@ -1079,6 +1100,22 @@ Float64List _movedBy(Float64List place, Float64List by) {
     moved[i] += by[i];
   }
   return moved;
+}
+
+Float64List _sharedBy(Float64List way, double share) {
+  final shared = Float64List.fromList(way);
+  for (var i = 0; i < shared.length; i++) {
+    shared[i] *= share;
+  }
+  return shared;
+}
+
+Float64List _toward(Float64List from, Float64List to, double share) {
+  final at = Float64List.fromList(from);
+  for (var i = 0; i < at.length; i++) {
+    at[i] += (to[i] - from[i]) * share;
+  }
+  return at;
 }
 
 /// What a value runs while curves move it: its curves, and beside them the
@@ -1092,6 +1129,12 @@ final class _Composed(final _Course? course) {
     ..curves.addAll([
       for (final seg in curves) seg.copy(),
     ]);
+
+  _Composed sharedBy(double share) =>
+      _Composed(course?.sharedBy(share))
+        ..curves.addAll([
+          for (final seg in curves) seg.sharedBy(share),
+        ]);
 
   /// When the last of them ends.
   double get end {
@@ -1234,6 +1277,13 @@ final class _CurveSegment(
     Float64List.fromList(span),
   )..cutoff = cutoff;
 
+  _CurveSegment sharedBy(double share) => _CurveSegment(
+    start,
+    timing,
+    _sharedBy(step, share),
+    _sharedBy(span, share),
+  )..cutoff = cutoff;
+
   double get end => math.min(start + timing.duration, cutoff);
 
   Float64List courseAt(double t) => t >= start ? span : step;
@@ -1281,8 +1331,11 @@ final class _Course(
   /// A bound on how far a component with this offset from its target and
   /// this velocity still swings: its spring's reach, infinite for an app's
   /// simulation.
-  final double Function(double offset, double velocity) bound,
-) {
+  final double Function(double offset, double velocity) bound, {
+
+  /// The part of the simulations' way the value goes.
+  final double share = 1,
+}) {
   this : end = ends.reduce(math.max);
 
   final double end;
@@ -1290,8 +1343,16 @@ final class _Course(
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
 
-  _Course copy() =>
-      _Course(origin, ends, target, simulations, bound)..cutoff = cutoff;
+  _Course copy() => sharedBy(1);
+
+  _Course sharedBy(double share) => _Course(
+    origin,
+    ends,
+    target,
+    simulations,
+    bound,
+    share: this.share * share,
+  )..cutoff = cutoff;
 
   double get until => math.min(end, cutoff);
 
@@ -1299,14 +1360,15 @@ final class _Course(
     final dt = t - origin;
     for (var i = 0; i < target.length; i++) {
       if (t >= ends[i]) continue;
-      outY[i] += simulations[i].x(dt) - target[i];
-      if (outV != null) outV[i] += simulations[i].dx(dt);
+      outY[i] += (simulations[i].x(dt) - target[i]) * share;
+      if (outV != null) outV[i] += simulations[i].dx(dt) * share;
     }
   }
 
   double reachAt(double t, int i) {
     final dt = t - origin;
-    return bound(simulations[i].x(dt) - target[i], simulations[i].dx(dt));
+    return bound(simulations[i].x(dt) - target[i], simulations[i].dx(dt)) *
+        share;
   }
 }
 
