@@ -44,6 +44,17 @@ void main() {
     expect(drag.align(const Offset(130, 30)), const Offset(120, 23));
   });
 
+  test('a text that moves under the finger is no travel of it', () {
+    final drag = CaretDrag(start: const Offset(100, 50))
+      ..align(const Offset(100, 60))
+      ..carry(const Offset(5, 80));
+    expect(drag.align(const Offset(105, 140)), const Offset(100, 50));
+    expect(drag.lineBreakProgress, closeTo(10 / 39, 1e-12));
+    expect(drag.dropped, isFalse);
+    expect(drag.align(const Offset(105, 170)).dy, 51);
+    expect(drag.dropped, isTrue);
+  });
+
   test("the caret stays a point inside the text's box", () {
     expect(
       CaretDrag(

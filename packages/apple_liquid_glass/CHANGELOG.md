@@ -348,6 +348,7 @@ Windows and Linux, with fake glass on the web.
   with it, and a right click there opens the text's menu, not the one of a
   `GlassContextMenu` around. `PointerDownInput.selectsText` tells it to a
   gesture of yours.
+- Of context menus inside each other a right click opens the inner one alone.
 - On macOS, Windows and Linux a submenu opens under a mouse that stays on its
   row.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
