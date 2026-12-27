@@ -237,6 +237,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         _ => 1,
       };
 
+  /// How present the glass of the source is, as [_sourceFade].
+  double get _sourceGlass =>
+      _motion!.sourceOpacity *
+      switch (_sourceLook) {
+        MenuFadingLook(:final glassPresence) => glassPresence.clamp(0.0, 1.0),
+        _ => 1,
+      };
+
   /// Whether the menu draws the whole source, which has no glass of its
   /// own: the menu's glass then appears as the source fades.
   bool get _drawsSourceWhole => false;

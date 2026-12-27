@@ -523,7 +523,7 @@ final class MenuMotion._({
     if (metrics != null) _metrics = metrics;
     _attachment = attachment;
     _source = source;
-    _sourceAt = null;
+    _sourceAt = _sourceTold = null;
     _bounds = bounds;
     _padding = padding;
     _press.size = source.laidOutSize;
@@ -578,21 +578,25 @@ final class MenuMotion._({
     changed();
   }
 
+  // Where what the menu grew out of went on to as it was told last
+  // ([MenuMotionInternal.sourceChanged]).
+  Rect? _sourceTold;
+
   // Takes [source], which goes on to [to].
   void _takeSource(double t, MenuSource source, {required MenuSource to}) {
-    if (source.shape == _source.shape && source.body == _source.body) return;
-    advance(t);
-    final was = _source.shape;
-    final now = to.shape;
+    final was = _sourceTold ?? _source.shape;
+    final now = _sourceTold = to.shape;
     // What shows once the menu is gone stands still: a source on its way goes
     // on under the menu until it is there, a frame of a tenth of a second at
     // the longest after its last step.
-    if (!_fading &&
+    if (!_leftWithPage &&
         (now.topLeft - was.topLeft).distance +
                 (now.bottomRight - was.bottomRight).distance >
             _tuning.sourceReturnTolerance) {
       at(t + 0.1, (_) {}, slot: _sourceSlot);
     }
+    if (source.shape == _source.shape && source.body == _source.body) return;
+    advance(t);
     _source = source;
     _press.size = source.laidOutSize;
     _prefetchedFrom = null;
@@ -1657,7 +1661,7 @@ final class MenuMotion._({
     // In full the shape is as tall as the content, which lies in it either way.
     final inFull = _progress.valueAt(t) >= _openedProgress;
     if (inFull) _hangs = _frameAt(t).height > menuWidth;
-    _closedFrom = inFull ? null : _source;
+    _closedFrom = inFull || _fading ? null : _source;
     final opacity = _contentOpacityAt(t);
     _closeRadius = _openingRadius(t);
     _closeProgress = _progress.valueAt(t);
@@ -1735,7 +1739,9 @@ extension MenuMotionInternal on MenuMotion {
   /// Taken while the menu closes, so that it closes into the source as it is:
   /// at once by one that was open in full, as nothing of its source shows
   /// before then, and on the way back by one caught on its way, which sets out
-  /// from what it came out of.
+  /// from what it came out of. A menu that fades in place shows its source
+  /// where that is all along, so it takes it in every frame: a button that
+  /// fades over to another place in its bar is there at once.
   void sourceChanged(double t, MenuSource source) {
     if (!takesSource) return;
     final rest = _progressRest;
@@ -1750,7 +1756,8 @@ extension MenuMotionInternal on MenuMotion {
   }
 
   /// Whether [sourceChanged] takes a source.
-  bool get takesSource => followed(_phase == _Phase.closing);
+  bool get takesSource =>
+      followed(_phase == _Phase.closing || _fading && drawsSource);
 
   /// The menu went off the screen at [t] with the place it stood in, as with a
   /// page that another covers, however far it was on its way.
