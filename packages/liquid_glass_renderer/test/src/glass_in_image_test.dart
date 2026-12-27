@@ -228,5 +228,123 @@ void main() {
         tags: composer ? 'composer' : null,
       );
     }
+
+    Widget filter(LiquidGlassFilterEffect effect) => LiquidGlassBackdropFilter(
+      effect: effect,
+      child: const SizedBox.expand(),
+    );
+    const glass = LiquidGlassLayer(
+      child: LiquidGlass(
+        shape: LiquidRoundedSuperellipse(radius: 20),
+        child: SizedBox.expand(),
+      ),
+    );
+    final readers = <String, Widget Function()>{
+      'glass': () => glass,
+      'fake glass': () => const LiquidGlassTheme(
+        data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: glass,
+      ),
+      'a fill that lightens': () => filter(
+        const LiquidGlassFilterEffect.colorMatrix([
+          1, 0, 0, 0, 40, //
+          0, 1, 0, 0, 40, //
+          0, 0, 1, 0, 40, //
+          0, 0, 0, 1, 0, //
+        ]),
+      ),
+      'a frost': () => filter(const LiquidGlassFilterEffect.frost(sigma: 4)),
+      "an app's shader": () => filter(
+        LiquidGlassFilterEffect.shader(
+          appShader,
+          reach: 6,
+          uniforms: const {
+            'uShift': [4],
+            'uTint': [0.1, 0, 0, 0],
+          },
+        ),
+      ),
+    };
+    final places = <String, Widget Function(Widget reader)>{
+      'a rounded clip': (reader) => ClipRRect(
+        borderRadius: BorderRadius.circular(40),
+        child: Stack(
+          children: [
+            // The clip that cuts nothing has the engine lose the one around it.
+            const Positioned.fill(
+              child: ClipRect(child: ColoredBox(color: Color(0xFFC04040))),
+            ),
+            Positioned.fill(child: reader),
+          ],
+        ),
+      ),
+      'a clip that saves a layer': (reader) => ClipRRect(
+        borderRadius: BorderRadius.circular(40),
+        clipBehavior: Clip.antiAliasWithSaveLayer,
+        child: reader,
+      ),
+      'a fade': (reader) => Opacity(opacity: 0.6, child: reader),
+    };
+
+    for (final MapEntry(key: name, value: reader) in readers.entries) {
+      for (final MapEntry(key: placeName, value: place) in places.entries) {
+        testWidgets(
+          'draws $name in $placeName as the page does',
+          (tester) async {
+            useView(tester, _view * 2, pixelRatio: 2);
+            final controller = SnapshotController();
+            addTearDown(controller.dispose);
+            Future<List<int>> shown() async {
+              await tester.pumpWidget(
+                snapshot(
+                  controller,
+                  glass: [
+                    Positioned(
+                      left: 40,
+                      top: 30,
+                      width: 200,
+                      height: 140,
+                      child: place(
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 10, 0, 0),
+                          child: reader(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+              return boundaryPixels(
+                tester,
+                find.byKey(_boundary),
+                pixelRatio: 2,
+              );
+            }
+
+            debugLiquidGlassReadsCopies = false;
+            final page = await shown();
+
+            await tester.pumpWidget(const SizedBox());
+            debugLiquidGlassReadsCopies = true;
+            controller.allowSnapshotting = true;
+            final atOnce = await shown();
+            expect(largestDifference(atOnce, page), lessThanOrEqualTo(3));
+
+            await tester.pumpWidget(const SizedBox());
+            controller.allowSnapshotting = false;
+            final copies = await shown();
+            controller.allowSnapshotting = true;
+            final afterCopies = await shown();
+            expect(largestDifference(afterCopies, page), lessThanOrEqualTo(3));
+
+            controller.allowSnapshotting = false;
+            final back = await shown();
+            expect(largestDifference(back, copies), lessThanOrEqualTo(1));
+          },
+          skip: skipProperGlassTests,
+          tags: 'composer',
+        );
+      }
+    }
   });
 }
