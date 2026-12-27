@@ -400,11 +400,12 @@ final class SheetMotion extends Motion
 
   /// The source is at [geometry] at [t]: a sheet zooming back into it
   /// is drawn moved along with it as far as it has shrunk into it
-  /// ([ZoomFrame.carried]), and heads to a size it takes; one gone keeps its
-  /// last place.
+  /// ([ZoomFrame.carried]), and heads to a size it takes. One that nothing
+  /// shows any more, as a row scrolled out of its list, is null: the sheet goes
+  /// to where it last was, and fades out on its way.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
-    if (geometry == null || geometry == _zoom._source) return;
+    if (geometry == (_zoom._sourceShows ? _zoom._source : null)) return;
     advance(t);
     _zoom.sourceMoved(t, geometry);
     // No spring says so where only the place is new: a sheet on its way back is
