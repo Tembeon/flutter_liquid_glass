@@ -533,6 +533,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `action`: `GlassTabBarAction?`. The action of a row of its own, or null.
 - `onToggle`: `VoidCallback?`. Called when the sidebar's button at the top is pressed, which hides the sidebar or folds it into the rail; null leaves the button out.
 - `toggleSemanticLabel`: `String?`. What accessibility reads for the sidebar's button; null reads Show Sidebar on the rail and Hide Sidebar elsewhere.
+- `toggleFocusNode`: `FocusNode?`. The focus node of the sidebar's button, or null for its own.
 - `railWidth`: `double`, by default `GlassTabLayout.defaultRailWidth`. The width at which, and below which, the sidebar is a rail.
 - `minWidth`: `double?`. The width from which the sidebar shows its titles, or null for the narrowest of `GlassTabLayout.defaultSidebarWidth`.
 - `panel`: `GlassTabSidebarPanel?`, by default `GlassTabSidebarPanel.glass`. What the sidebar stands on, filling its box, or null for nothing: a floating panel's corners are concentric with the window's (`GlassEnvironment.windowCornerRadius`) at `GlassTabLayout.defaultSidebarMargin` from its edges, where they are known.
