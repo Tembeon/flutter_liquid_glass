@@ -74,6 +74,8 @@ extension _MenuContentMotion on MenuMotion {
     final width = frame.width * scale;
     final height = frame.height * scale;
     final shape = menu.rect;
+    // NEAR: the left corner in a right-to-left layout too, which is not
+    // measured.
     if (_fillsShape) return shape.topLeft & Size(width, height);
     return Rect.fromLTWH(
       shape.center.dx - width / 2,

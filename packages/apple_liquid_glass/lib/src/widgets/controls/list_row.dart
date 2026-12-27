@@ -802,9 +802,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final body = GlassTextRole.body.sizeFor(scale.scaler);
     final glyphs = _Metrics.marksAt(body);
     final titleRole = widget.header ? _Metrics.header : _Metrics.body;
-    final titleScale = GlassTextScale.of(context, role: titleRole);
-    final bodyScale = GlassTextScale.of(context, role: _Metrics.body);
-    final subtitleScale = GlassTextScale.of(context, role: _Metrics.subtitle);
+    final titleScale = scale.forRole(titleRole);
     final titleStyle = titleScale.resolve(
       GlassTheme.textStyleOf(context, titleRole)
           .merge(look.titleTextStyle)
@@ -814,18 +812,19 @@ class _GlassListRowState() extends State<GlassListRow> {
                 (widget.header ? secondary : color(look.foregroundColor)),
           ),
     );
-    final detailStyle = bodyScale.resolve(
-      GlassTheme.textStyleOf(
-        context,
-        _Metrics.body,
-      ).merge(look.detailTextStyle).copyWith(color: secondary),
-    );
-    final subtitleStyle = subtitleScale.resolve(
-      GlassTheme.textStyleOf(
-        context,
-        _Metrics.subtitle,
-      ).merge(look.subtitleTextStyle).copyWith(color: secondary),
-    );
+    Widget label(Widget child, GlassTextRole role, TextStyle? own) {
+      final scaled = scale.forRole(role);
+      return DefaultTextStyle(
+        style: scaled.resolve(
+          GlassTheme.textStyleOf(
+            context,
+            role,
+          ).merge(own).copyWith(color: secondary),
+        ),
+        child: scaled.apply(_LabelHeight(child: child)),
+      );
+    }
+
     final inset = place?.layout.contentInset ?? GlassListSection._contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
     final level = _levelIn(context);
@@ -849,7 +848,10 @@ class _GlassListRowState() extends State<GlassListRow> {
     };
     final leading = widget.leading;
     final subtitle = widget.subtitle;
-    final detail = widget.detail;
+    final detail = switch (widget.detail) {
+      null => null,
+      final detail => label(detail, _Metrics.body, look.detailTextStyle),
+    };
     final restEnd = shown.isEmpty
         ? end
         : _trailingInset(
@@ -883,10 +885,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               if (widget.title case final title?)
                 titleScale.apply(_LabelHeight(child: title)),
               if (subtitle != null)
-                DefaultTextStyle(
-                  style: subtitleStyle,
-                  child: subtitleScale.apply(_LabelHeight(child: subtitle)),
-                ),
+                label(subtitle, _Metrics.subtitle, look.subtitleTextStyle),
             ],
           ),
     );
@@ -921,10 +920,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 final detail => _ValueRow(
                   stacked: scale.isAccessibilitySize,
                   text: titles,
-                  detail: DefaultTextStyle(
-                    style: detailStyle,
-                    child: bodyScale.apply(_LabelHeight(child: detail)),
-                  ),
+                  detail: detail,
                 ),
               },
               child: titles,
@@ -978,7 +974,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         ],
       ),
     );
-    final lift = MotionDragSource.liftOf(context);
+    final lift = HeldLift.maybeOf(context) ?? MotionDragSource.liftOf(context);
     final separated =
         place != null &&
         (!place.last || place.endSeparator) &&
@@ -1030,6 +1026,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                     _EditKind.insert => _named(strings.insertLabel),
                     _EditKind.select => null,
                   },
+                  focusColor: look.focusColor,
                   onPressed: switch (edit) {
                     _EditKind.delete => _swipe.open,
                     _EditKind.insert => edits?.onPressed,
@@ -1049,12 +1046,11 @@ class _GlassListRowState() extends State<GlassListRow> {
             bottom: 0,
             child: MotionTransition(
               opacity: _editProgress,
-              child: RawGlassReorderHandle(
+              child: _Grip(
                 enabled: grip,
                 semanticLabel: _named(strings.reorderLabel),
-                child: _Grip(
-                  color: GlassTheme.colorsOf(context).tertiaryLabel,
-                ),
+                color: GlassTheme.colorsOf(context).tertiaryLabel,
+                focusColor: look.focusColor,
               ),
             ),
           ),
@@ -1141,7 +1137,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
     final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
-    final corners = _RowCorners.of(context);
+    final corners = HeldGround.cornersOf(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
       statesListenable: details.statesListenable,
@@ -1259,7 +1255,7 @@ class _SectionLabel extends StatelessWidget {
       child: Semantics(
         container: true,
         header: _header,
-        child: DefaultTextStyle.merge(
+        child: GlassTextOfRole(
           style: style,
           child: scale.apply(_LabelHeight(child: label)),
         ),

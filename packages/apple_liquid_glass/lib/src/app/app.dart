@@ -230,6 +230,9 @@ class GlassApp extends StatefulWidget {
   /// Wraps the navigator, under the scope and the toaster: its context has the
   /// app's theme and traits, and what it builds is above every page, sheet and
   /// alert.
+  ///
+  /// The toasts are above it: a [GlassTraitsOverride] or a [MediaQuery] it
+  /// builds does not reach them, while [theme] and [traits] do.
   final TransitionBuilder? builder;
 
   /// What the system calls the app, as in Android's recent apps.

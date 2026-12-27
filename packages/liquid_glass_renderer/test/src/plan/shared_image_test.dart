@@ -43,6 +43,12 @@ final class _Scene implements PlanScenery {
   Iterable<Rect> leftOutOf(GlassRead read) => const [];
 
   @override
+  Rect? coverOf(SiteFacts site) => null;
+
+  @override
+  bool readsScreenBetween(int after, int before) => false;
+
+  @override
   int passesUnder(
     int order,
     Rect footprint, {
@@ -60,8 +66,8 @@ final class _Scene implements PlanScenery {
   }) => null;
 
   @override
-  ReadSight sightOver(PlanGround ground, int order, Rect seen) =>
-      throw UnsupportedError('Nothing lies on a ground here.');
+  ReadSight sightOver(PlanGround? ground, int order, Rect seen) =>
+      ReadSight([if (!dirty.isEmpty) Object()], const [], const []);
 }
 
 // The rows of a list, each filled by a filter of its own that maps a pixel

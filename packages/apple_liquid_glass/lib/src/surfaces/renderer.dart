@@ -91,7 +91,7 @@ abstract base class const GlassRenderer() {
   bool darkensClearGlass(BuildContext context) => false;
 
   /// Builds a group of surfaces that belong together; by default the
-  /// surfaces are drawn on their own.
+  /// surfaces are drawn on their own and fuse with none.
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
       details.child;
 
@@ -107,7 +107,7 @@ abstract base class const GlassRenderer() {
   /// frame is in; by default the flat renderer's, a backdrop filter of its
   /// own.
   Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details) =>
-      FlatMagnifier(details: details);
+      FlatGlassMagnifier(details: details);
 
   /// Builds the fill [details] describes, laid out over its box: what lies
   /// under the box seen through a colour matrix; by default the flat

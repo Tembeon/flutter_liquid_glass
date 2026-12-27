@@ -146,6 +146,27 @@ the title in the row.
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
 
+`titleItemWidth` says how much of that room the capsule takes. By default it takes all of it, which
+suits a field. A name or a status looks better in a capsule of its own width:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: const Text('Mira', maxLines: 1, overflow: TextOverflow.ellipsis),
+  ),
+  titleItemWidth: const GlassTitleItemWidth.fitted(),
+)
+```
+
+`GlassTitleItemWidth.fitted` follows the content as it changes. The capsule stands in the middle of the
+bar, or beside the buttons that reach past its place there. `GlassTitleItemWidth.fill` and
+`GlassTitleItemWidth.fitted` both take a `max`, so a search field that fills a phone's bar doesn't
+cross a whole iPad.
+
+Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
+takes the new width and the content dissolves.
+
 ## Search in the bar
 
 <Demo
@@ -256,6 +277,16 @@ with the bar, ask the bar for its measures instead of copying numbers:
   where they do.
 - `GlassNavigationBar.metricsOf` gives the metrics in use.
 
+## In the column of an iPhone Duo
+
+With [the column asked for](/guide/environment/#the-iphone-duos-bar-column), the items with an icon
+leave the row and stand down the side of the screen, under the clock: the back button, then `leading`
+and `trailing`, each in a capsule of its own. The title takes the leading side of the row, and a large one
+stands in it too, 28 points tall. Items with a label and no icon, and controls of your own, stay in the
+row, before the column.
+
+The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
+
 ## Accessibility
 
 - **Screen reader.** The title is a heading. Each item is one node over its 44 point target, and the
@@ -266,7 +297,10 @@ with the bar, ask the bar for its measures instead of copying numbers:
   that isn't a `GlassPageRoute`, the key does nothing.
 - **Larger text.** The title and the labels grow with the system's text size until 17 point text is
   21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
+  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most. At the
+  accessibility sizes a held item [shows large](/guide/accessibility/#what-stays-small) in the middle of
+  the window, and the finger can slide on to another. The menu of an item then opens after a hold of 1.5
+  seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.

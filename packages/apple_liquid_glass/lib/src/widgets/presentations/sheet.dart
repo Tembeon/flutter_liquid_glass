@@ -140,13 +140,15 @@ final class const GlassSheetStyle({
   /// The sheet keeps the band around what it draws: its place, its 44
   /// point target, its semantics and the steps through the detents a tap,
   /// a key or a screen reader takes. Screen readers read the band, not what
-  /// the builder draws. What it returns lays out loosely
-  /// below the band's top 6 points, centered, in at most 60 by 38 points;
-  /// a little taller on a sheet that hangs from the bottom edge, whose band
-  /// grows to stay 44 points tall on screen as the sheet scales down at its
-  /// smaller detents. It runs where the band shows:
-  /// a sheet with a drag handle or more than one detent, never a form
-  /// sheet's card or a sheet that covers the window; and again only when
+  /// the builder draws. That the keyboard is on the band is the builder's to
+  /// show, from [GlassSheetDragHandleDetails.statesListenable].
+  ///
+  /// What it returns lays out loosely below the band's top 6 points,
+  /// centered, in at most 60 by 38 points; a little taller on a sheet that
+  /// hangs from the bottom edge, whose band grows to stay 44 points tall on
+  /// screen as the sheet scales down at its smaller detents. It runs where the
+  /// band shows: a sheet with a drag handle or more than one detent, never a
+  /// form sheet's card or a sheet that covers the window; and again only when
   /// the detent, the detents, the drag handle or the look change.
   ///
   /// Null leaves it to the theme's builder, then [GlassSheetDragHandle].
@@ -379,6 +381,15 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// (`GlassPresentationBoundary.stackHost`). A form sheet's card takes
 /// nothing on it: a presentation shown from a card leaves it drawn, with no
 /// dim under the presentation (not measured on UIKit).
+///
+/// Only a sheet that stands in the lower one's place stacks on it. In a
+/// tablet's window a column ([GlassSheetSizing.form] with detents) over a page
+/// sheet, or at another [GlassSheetPlacement], leaves the lower sheet as it is
+/// and dims the whole page, as the first one does.
+/// NEAR: UIKit's rule as we know it; the two sheets have not been measured on
+/// an iPad.
+/// So does, in any window, a sheet pushed on a navigator inside the lower one
+/// ([PresentationLevel.page]): it stands in that sheet's content and dims it.
 ///
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
@@ -676,13 +687,25 @@ PresentationRoute<T> _sheetRoute<T>(
   bool scalesOnTouch = true,
 }) {
   final below = GlassPresentationBoundary.maybeStackHostOf(context);
+  // A sheet of a navigator inside what it is shown from stands in that one's
+  // content, not on it. The navigator tells: the route carries the stack of
+  // where it was shown to its own content.
+  bool standsInside(BuildContext context) =>
+      switch (Navigator.maybeOf(context)) {
+        final navigator? => identical(
+          GlassPresentationBoundary.maybeStackHostOf(navigator.context),
+          below,
+        ),
+        null => false,
+      };
+  final alwaysStacks =
+      below != null &&
+      glassSheetAlwaysStacks(below, spec.sizing) &&
+      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
-  final barrierLabel = isDismissible
-      ? GlassLocalizations.of(context).sheetDismissLabel
-      : null;
   final given = GlassTheme.givenStyle(context, spec.styleOf(context))?.motion;
   return PresentationRoute(
     settings: routeSettings,
@@ -690,7 +713,7 @@ PresentationRoute<T> _sheetRoute<T>(
       source: spec.source,
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
-        return SheetMotion.presented(
+        final motion = SheetMotion.presented(
           dismissible: isDismissible,
           scalesOnTouch: scalesOnTouch,
           spring: own?.spring,
@@ -699,6 +722,11 @@ PresentationRoute<T> _sheetRoute<T>(
           flingVelocity: own?.flingVelocity,
           clock: environment.clock,
         );
+        if (spec.source case final source?) {
+          motion.landing = _sheetOf[source];
+          _sheetOf[source] = motion;
+        }
+        return motion;
       },
       // The band first, so what the route reads around the sheet is read in
       // the part of the window the sheet stands in.
@@ -711,14 +739,14 @@ PresentationRoute<T> _sheetRoute<T>(
               motion: motion,
               spec: spec,
               stack: stack,
-              stackedOn: below,
+              stackedOn: standsInside(context) ? null : below,
             ),
           ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: below != null && glassSheetAlwaysStacks(below, spec.sizing)
+      dim: alwaysStacks
           ? null
           : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
                 ? motion.dimOpacity * motion.dimming
@@ -734,10 +762,15 @@ PresentationRoute<T> _sheetRoute<T>(
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
-      barrierLabel: barrierLabel,
+      barrierLabelOf: isDismissible
+          ? (context) => GlassLocalizations.of(context).sheetDismissLabel
+          : null,
     ),
   );
 }
+
+// The sheet that last left each source.
+final _sheetOf = Expando<SheetMotion>('SheetMotion');
 
 /// What [showGlassSheet] was asked for.
 @immutable
@@ -806,6 +839,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         zoom: _shared,
         child: child,
       );
+
   // The glass of the source the sheet zooms out of, read as each zoom
   // starts; null for a source of no glass of its own.
   ({ZoomGlass glass, ValueGetter<RenderBox?> content})? _sourceGlass;
@@ -831,6 +865,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     null => false,
   };
 
+  @override
+  void dispose() {
+    widget.motion.sheetGone();
+    super.dispose();
+  }
+
   void _resolved(GlassSheetStyle look) {
     if (look == _look) return;
     _look = look;
@@ -849,6 +889,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         shown: details.shown,
         detent: details.detent,
         detents: details.detents,
+        statesListenable: details.statesListenable,
         style: look,
       );
       return GlassMaterialScope(
@@ -996,12 +1037,19 @@ class _RenderSourceContent(
   // in this layer tree, where the source's own paint does not find it.
   RenderBox? _lent;
 
+  // The layer it last drew in here, and how it lay in this box: what still
+  // shows of a source that is gone while the sheet goes back.
+  final _drawn = LayerHandle<OffsetLayer>();
+  Matrix4 _drawnAt = Matrix4.identity();
+  bool get _isGone => _lent?.attached == false;
+
   // Hands the source's content back: its parent paints again and takes the
   // content's layer back into the source's layer tree. Outside paint, as a
   // paint marks no other box to paint.
   void _giveBack() {
     final lent = _lent;
     _lent = null;
+    _drawn.layer = null;
     if (lent != null && lent.attached) lent.parent?.markNeedsPaint();
   }
 
@@ -1011,7 +1059,9 @@ class _RenderSourceContent(
       _drawing = drawing;
       markNeedsCompositingBitsUpdate();
     }
-    if (_lent != null && (!drawing || content() == null)) _giveBack();
+    if (_lent != null && (!drawing || !_isGone && content() == null)) {
+      _giveBack();
+    }
     markNeedsPaint();
   }
 
@@ -1051,6 +1101,7 @@ class _RenderSourceContent(
   void dispose() {
     _fade.layer = null;
     _place.layer = null;
+    _drawn.layer = null;
     super.dispose();
   }
 
@@ -1067,10 +1118,14 @@ class _RenderSourceContent(
   void paint(PaintingContext context, Offset offset) {
     final liquid = _motion.liquid;
     final box = content();
-    if (liquid == null || box == null || liquid.look <= 0) {
+    if (liquid == null || box == null && !_isGone || liquid.look <= 0) {
       _fade.layer = null;
       _place.layer = null;
       return;
+    }
+    if (box != null) {
+      _lent = box;
+      _drawnAt = transformBetween(box, this);
     }
     final from = liquid.source;
     final to = liquid.drop.outerRect;
@@ -1080,8 +1135,7 @@ class _RenderSourceContent(
     final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
-      ..multiply(transformBetween(box, this));
-    _lent = box;
+      ..multiply(_drawnAt);
     _fade.layer = context.pushOpacity(
       offset,
       (liquid.look * 255).round(),
@@ -1090,12 +1144,18 @@ class _RenderSourceContent(
           true,
           offset,
           place,
-          (context, offset) => context.paintChild(box, offset),
+          (context, offset) {
+            if (box != null) return context.paintChild(box, offset);
+            if (_drawn.layer case final last?) context.addLayer(last);
+          },
           oldLayer: _place.layer,
         );
       },
       oldLayer: _fade.layer,
     );
+    if (box != null) {
+      _drawn.layer = _place.layer?.firstChild as OffsetLayer?;
+    }
   }
 }
 

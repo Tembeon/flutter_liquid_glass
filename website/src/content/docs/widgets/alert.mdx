@@ -21,7 +21,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 `actions`, all optional, and returns a future of the answer:
 
 - `GlassAlertAction` is a plain button. The alert answers with its `value`.
-- `GlassAlertAction.destructive` is red, for what can't be undone.
+- `destructive: true` makes an action red, for what can't be undone.
 - `GlassAlertCancel` is the way out, and answers null. Escape, Android's back and a screen reader's
   dismiss choose it for the user. In an alert without one they do nothing, and neither does a tap beside
   any alert, so give it at least one action.
@@ -36,7 +36,11 @@ final answer = await showGlassAlert(
   title: const Text('Save the draft?'),
   actions: const [
     GlassAlertAction(value: Draft.save, child: Text('Save')),
-    GlassAlertAction.destructive(value: Draft.discard, child: Text('Discard')),
+    GlassAlertAction(
+      value: Draft.discard,
+      destructive: true,
+      child: Text('Discard'),
+    ),
     GlassAlertCancel(child: Text('Cancel')),
   ],
 );
@@ -154,6 +158,27 @@ Hand `showGlassActionSheet` an `anchor` and it grows out of the button with an a
 `GlassAnchor.context` takes the context of the button itself, which is what the `Builder` is for. The
 panel follows the button if the page moves, and stands on whichever side has room;
 `permittedArrowDirections` narrows that down.
+
+A bar item gives you no context. Give it a `MotionSource` as its `zoomSource` and point at that:
+
+```dart
+GlassBarItem(
+  icon: const Icon(CupertinoIcons.trash),
+  semanticLabel: 'Delete',
+  zoomSource: trash,
+  onPressed: () => showGlassActionSheet<bool>(
+    context: context,
+    anchor: GlassAnchor.source(trash),
+    actions: const [
+      GlassAlertAction(
+        value: true,
+        destructive: true,
+        child: Text('Delete Photo'),
+      ),
+    ],
+  ),
+)
+```
 
 It shows no cancel button, since a tap beside it cancels and the future gives null. List a
 `GlassAlertCancel` when that tap has an `onPressed` to run, or when the sheet can also stand without an

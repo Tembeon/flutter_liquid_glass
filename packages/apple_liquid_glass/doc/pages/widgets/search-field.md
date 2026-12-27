@@ -204,11 +204,6 @@ Widget build(BuildContext context) => GlassPageScaffold(
 
 The item and its field take the same `GlassSearchController`. Leave `field` out and the bar makes one.
 
-**An open search leaves a gap below the page** While the search of a navigation bar is open, the page stands higher by the height of the bar and
-  its title, and nothing fills the space it left: the content ends early, above the keyboard or at the
-  bottom of the window. A toolbar's search does the same on a page with a navigation bar. The gap shows
-  `GlassPageScaffold.backgroundColor`, so give the page the color of its content.
-
 ## Search the whole app
 
 In a tab bar the search is a round tab of its own at the trailing end. A tap turns it into the
@@ -489,7 +484,7 @@ testWidgets('search finds a lake', (tester) async {
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
 - `focusNode`: `FocusNode?`. The field's focus node, or null for its own.
-- `placeholder`: `String?`. What the empty field shows, in the style's placeholder color and text style; the localized "Search" when null.
+- `placeholder`: `String?`. What the empty field shows, in the style's placeholder color and text style, on one line that ends in an ellipsis where the field has no room for it; the localized "Search" when null.
 - `onChanged`: `ValueChanged<String>?`. Called with the text as the user edits it or clears it.
 - `onEditingComplete`: `VoidCallback?`. Called when the user finishes editing with the keyboard's action key, before `onSubmitted`; null lets the field submit and give up the focus.
 - `onSubmitted`: `ValueChanged<String>?`. Called with the text when the user submits it from the keyboard.

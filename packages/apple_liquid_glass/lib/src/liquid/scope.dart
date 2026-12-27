@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -70,8 +71,9 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 ///    theme this scope and every [GlassTraitsOverride] below it write;
 ///  * the window's tint, which a presentation that occludes it dims;
 ///  * the default text and icons: the body style in the label color of the
-///    traits, without the two yellow lines a `MaterialApp` draws under text
-///    that has no `Material` above it.
+///    traits, with nothing of the text style above the scope, such as the
+///    monospaced font and the yellow lines a `MaterialApp` gives text that has
+///    no `Material` above it.
 ///
 /// An app places itself what shows over its pages: a `GlassToaster` for
 /// its toasts, under this scope, as in the example above. A `GlassApp` does
@@ -136,7 +138,12 @@ class const GlassScope({
   this;
 
   @override
-  Widget build(BuildContext context) => FrameCadenceScope(
+  Widget build(BuildContext context) {
+    debugTellScopeAboveApp(context, isScope: (widget) => widget is GlassScope);
+    return _placed();
+  }
+
+  Widget _placed() => FrameCadenceScope(
     child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: barColumnBehavior,
       keyboardReader: keyboardReader,
@@ -154,7 +161,7 @@ class const GlassScope({
                   carry: carryTraitsToLiquidGlass,
                   child: GlassTintAdjustmentInternal.window(
                     child: GlassPlaceStyle(
-                      decoration: TextDecoration.none,
+                      afresh: true,
                       // A text puts its edit menu away while what it stands
                       // in scrolls, and hears of it from here.
                       child: ScrollNotificationObserver(

@@ -1,0 +1,271 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final field = find.byType(GlassTextField, skipOffstage: false);
+
+  // The caret's place is that of the device pixel nearest to it.
+  const pixel = 1 / 3;
+
+  Widget fieldIn({
+    required double offset,
+    required double above,
+    bool inner = false,
+    bool bar = false,
+  }) {
+    final scroll = ScrollController(initialScrollOffset: offset);
+    addTearDown(scroll.dispose);
+    const field = GlassTextField(placeholder: 'Subject');
+    final list = ListView(
+      controller: scroll,
+      padding: EdgeInsets.fromLTRB(20, above, 20, 1900),
+      children: [
+        if (inner)
+          ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            children: const [field],
+          )
+        else
+          field,
+      ],
+    );
+    return GlassTestApp(
+      home: GlassPageScaffold(
+        navigationBar: const GlassNavigationBar(title: Text('Draft')),
+        resizeToAvoidBottomInset: !bar,
+        child: bar
+            ? GlassKeyboardBar(
+                bar: const SizedBox(height: 50),
+                child: GlassContentScroll(child: list),
+              )
+            : list,
+      ),
+    );
+  }
+
+  // Taps the field at `at` and returns how far it goes in each frame, as it is
+  // drawn, while `keyboard` tells how high the keyboard stands. With `first`
+  // the field stands still in the focus by then, and that is done to it.
+  Future<List<double>> steps(
+    WidgetTester tester,
+    Widget app, {
+    required Alignment at,
+    double Function(int frame)? keyboard,
+    VoidCallback? first,
+  }) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app);
+    await tester.settleMotion();
+    final box = tester.getRect(field).deflate(3);
+    await tester.tapAt(at.withinRect(box));
+    if (first != null) {
+      await tester.settleMotion();
+      first();
+      await tester.settleMotion();
+    }
+    final steps = <double>[];
+    var from = tester.getTopLeft(field);
+    for (var frame = 0; frame < 34; frame++) {
+      if (keyboard != null) {
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: keyboard(frame) * tester.view.devicePixelRatio,
+        );
+      }
+      await tester.pump(const Duration(milliseconds: 16));
+      final to = tester.getTopLeft(field);
+      steps.add(to.dy - from.dy);
+      from = to;
+    }
+    return steps;
+  }
+
+  double Function(int) rises(int after) =>
+      (frame) => 336 * ((frame - after + 1) / 20).clamp(0.0, 1.0);
+
+  void scrollTo(WidgetTester tester, double offset) =>
+      Scrollable.of(tester.element(field)).position.jumpTo(offset);
+
+  double sum(List<double> steps) => steps.fold(0, (a, b) => a + b);
+  double fastest(List<double> steps) =>
+      steps.map((step) => step.abs()).reduce(math.max);
+
+  for (final after in [0, 1, 3, 8]) {
+    testWidgets('a field half under the bar glides out of it as it is tapped, '
+        'also as the keyboard comes $after frames later', (tester) async {
+      Future<List<double>> tapped([double Function(int)? keyboard]) => steps(
+        tester,
+        fieldIn(offset: 60, above: 130),
+        at: Alignment.bottomCenter,
+        keyboard: keyboard,
+      );
+      final alone = await tapped();
+      final along = await tapped(rises(after));
+      expect(sum(alone), greaterThan(50));
+      expect(sum(along), moreOrLessEquals(sum(alone), epsilon: pixel));
+      expect(fastest(along), lessThan(fastest(alone) * 1.15), reason: '$along');
+    });
+  }
+
+  for (final after in [0, 1, 3]) {
+    testWidgets('a field at the foot of the page goes up with the keyboard '
+        'that comes $after frames later, without a stop', (tester) async {
+      for (final (inner, bar) in [
+        (false, false),
+        (false, true),
+        (true, false),
+        (true, true),
+      ]) {
+        final along = await steps(
+          tester,
+          fieldIn(
+            offset: bar ? 260 : 200,
+            above: 1010,
+            inner: inner,
+            bar: bar,
+          ),
+          at: Alignment.topCenter,
+          keyboard: rises(after),
+        );
+        final first = along.indexWhere((step) => step != 0);
+        final last = along.lastIndexWhere((step) => step != 0);
+        for (final step in along.sublist(first, last + 1)) {
+          expect(
+            step,
+            inExclusiveRange(-25, -0.3),
+            reason: '$inner $bar $along',
+          );
+        }
+        expect(
+          tester.getRect(field).bottom,
+          lessThan(GlassTestWindows.iPhone.size.height - 336 - (bar ? 50 : 0)),
+        );
+      }
+    });
+  }
+
+  for (final (where, above, offset) in [
+    ('under the bar', 130.0, 60.0),
+    ('above the page', 330.0, 500.0),
+    ('below the page', 1000.0, 0.0),
+  ]) {
+    testWidgets('a field in the focus that the page has scrolled $where glides '
+        'into view as the keyboard comes', (tester) async {
+      final along = await steps(
+        tester,
+        fieldIn(offset: math.max(0, above - 300), above: above),
+        at: Alignment.center,
+        keyboard: rises(0),
+        first: () => scrollTo(tester, offset),
+      );
+      final way = sum(along).abs();
+      expect(way, greaterThan(50));
+      final started = along.indexWhere((step) => step != 0);
+      expect(fastest(along.sublist(0, started + 1)), lessThan(way / 8));
+      expect(fastest(along), lessThan(way * 0.4), reason: '$along');
+      final rect = tester.getRect(field);
+      expect(rect.top, greaterThan(100));
+      expect(
+        rect.bottom,
+        lessThan(GlassTestWindows.iPhone.size.height - 336),
+      );
+    });
+  }
+
+  testWidgets('a field in the focus that only the keyboard comes over stays '
+      'right above it', (tester) async {
+    final along = await steps(
+      tester,
+      fieldIn(offset: 400, above: 1000),
+      at: Alignment.center,
+      keyboard: rises(0),
+      first: () => scrollTo(tester, 420),
+    );
+    final first = along.indexWhere((step) => step != 0);
+    final last = along.lastIndexWhere((step) => step != 0);
+    for (final step in along.sublist(first + 1, last)) {
+      expect(step, moreOrLessEquals(-336 / 20, epsilon: pixel));
+    }
+  });
+
+  testWidgets('a keyboard that changes once in the middle of the glide leaves '
+      'it to go on', (tester) async {
+    Future<List<double>> tapped([double Function(int)? keyboard]) => steps(
+      tester,
+      fieldIn(offset: 60, above: 130),
+      at: Alignment.bottomCenter,
+      keyboard: keyboard,
+    );
+    final alone = await tapped();
+    final along = await tapped((frame) => frame < 3 ? 0 : 44);
+    expect(sum(along), moreOrLessEquals(sum(alone), epsilon: pixel));
+    expect(fastest(along), lessThan(fastest(alone) * 1.15), reason: '$along');
+  });
+
+  for (final (reverse, around) in [
+    (false, 'another list'),
+    (true, 'a list from the bottom'),
+  ]) {
+    testWidgets(
+      'a field in a list of $around glides out of both',
+      (tester) async {
+        final outer = ScrollController(
+          initialScrollOffset: reverse ? 366 : 1060,
+        );
+        final inner = ScrollController(initialScrollOffset: 240);
+        addTearDown(outer.dispose);
+        addTearDown(inner.dispose);
+        Future<List<double>> tapped([double Function(int)? keyboard]) => steps(
+          tester,
+          GlassTestApp(
+            home: ListView(
+              reverse: reverse,
+              controller: outer,
+              padding: EdgeInsets.zero,
+              children: [
+                const SizedBox(height: 1000),
+                SizedBox(
+                  height: 300,
+                  child: ListView(
+                    controller: inner,
+                    padding: EdgeInsets.zero,
+                    children: const [
+                      SizedBox(height: 302),
+                      GlassTextField(
+                        placeholder: 'Subject',
+                        scrollPadding: EdgeInsets.all(100),
+                      ),
+                      SizedBox(height: 600),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 1000),
+              ],
+            ),
+          ),
+          at: Alignment.bottomCenter,
+          keyboard: keyboard,
+        );
+        final alone = await tapped();
+        final (outside, inside) = (outer.offset, inner.offset);
+        expect(outside, isNot(reverse ? 366 : 1060));
+        expect(inside, isNot(240));
+        final along = await tapped(rises(3));
+        expect(outer.offset, moreOrLessEquals(outside, epsilon: pixel));
+        expect(inner.offset, moreOrLessEquals(inside, epsilon: pixel));
+        expect(
+          fastest(along),
+          lessThan(fastest(alone) * 1.15),
+          reason: '$along',
+        );
+      },
+    );
+  }
+}

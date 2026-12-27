@@ -86,6 +86,7 @@ final class const PointerDownInput({
 
   final ValueGetter<Set<Axis>>? _innerScrollAxes,
   final ValueGetter<Set<AxisDirection>>? _innerScrollDirections,
+  final ValueGetter<bool>? _selectsText,
 
   final ValueGetter<Set<Axis>?>? _contestedAxes,
   final ValueGetter<bool>? _waitsForGestureAround,
@@ -121,6 +122,17 @@ final class const PointerDownInput({
   /// It says where they stand as it is read.
   Set<AxisDirection> get innerScrollDirections =>
       _innerScrollDirections?.call() ?? const {};
+
+  /// Whether a mouse pressed text inside the region that it selects as it
+  /// drags, as in a text field, a `SelectableText` or a `SelectionArea`; false
+  /// for any other [kind], which scrolls and swipes over text, and when the
+  /// input did not say.
+  ///
+  /// The drag is the text's, whichever way it goes: an interaction of the
+  /// region that a drag brings the touch ([Interaction.dragAxes]) does not hear
+  /// the press, as a sheet does not move by its text and a row does not swipe.
+  /// So is a secondary click, for the text's own menu.
+  bool get selectsText => _selectsText?.call() ?? false;
 
   /// The axes along which interactions around the region may still take this
   /// touch from the controls inside it ([Interaction.contendsWithControls]): a
@@ -341,7 +353,8 @@ final class const PointerUpInput({
 ///
 /// Flutter: `GestureArenaMember.acceptGesture`. An input host sends it when
 /// the region is alone in the arena at the touch, when every other gesture
-/// gave the touch up, or when the region's own claim took it.
+/// gave the touch up, or when the region's own claim took it, and with the
+/// touch where no arena holds it, as an `InputCapture` hears it.
 ///
 /// See also:
 ///
@@ -409,8 +422,8 @@ final class const PointerHoverInput({
 /// reports its scrolls as a wheel's, as the web does.
 ///
 /// It reaches a region's interactions only when one of them
-/// takes [InputKind.wheel]; the region then keeps the scroll from the
-/// scroll views around it.
+/// takes [InputKind.wheel] and accepts it ([Interaction.acceptsScroll]); the
+/// region then keeps the scroll from the scroll views around it.
 ///
 /// See also:
 ///
@@ -685,6 +698,7 @@ extension PointerDownInputInternal on PointerDownInput {
     scrollAxes: scrollAxes ?? this.scrollAxes,
     innerScrollAxes: _innerScrollAxes,
     innerScrollDirections: _innerScrollDirections,
+    selectsText: _selectsText,
     contestedAxes: _contestedAxes,
     waitsForGestureAround: _waitsForGestureAround,
     gestureSettings: gestureSettings,

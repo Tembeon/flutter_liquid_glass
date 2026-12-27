@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -108,6 +109,19 @@ final List<Entry> references = [
     build: (probe, {required enabled}) => const _BadBadge(),
   ),
   Entry(
+    'reference.bad.restless',
+    covers: const [],
+    fails: const {
+      'language-switch': 'stays in the old language: "More"',
+      'rests': 'it draws 20 frames in 2 s at rest',
+      'rests-unseen':
+          'a timer of reference.dart wakes the app in the background',
+    },
+    kind: Kind.display,
+    announces: '3',
+    build: (probe, {required enabled}) => const _Restless(child: _GoodBadge()),
+  ),
+  Entry(
     'reference.bad.button',
     covers: const [],
     fails: const {
@@ -134,6 +148,8 @@ final List<Entry> references = [
       'tap-target':
           'expected tap target size of at least Size(44.0, 44.0), but found '
           'Size(300.0, 20.0)',
+      'text-of-its-own':
+          '"Bad control label" takes the text style of the page around it',
       'zero-size': 'A RenderFlex overflowed by 288 pixels on the right.',
     },
     kind: Kind.pressable,
@@ -157,6 +173,8 @@ final List<Entry> references = [
           'SystemMouseCursor(basic)',
       'mouse-hover': 'hover draws nothing',
       'mouse-wheel': 'the wheel steps it, but it does not declare that',
+      'rebuild-paints':
+          'a rebuild that changes nothing paints the page around it again',
       'semantics-actions': 'nothing offers increase',
       'semantics-disabled': 'nothing is announced as disabled',
       'semantics-label':
@@ -207,7 +225,11 @@ final List<Entry> references = [
           child: Center(
             child: Text(
               'Photo',
-              style: TextStyle(fontSize: 17, color: _ink(context)),
+              style: TextStyle(
+                inherit: false,
+                fontSize: 17,
+                color: _ink(context),
+              ),
             ),
           ),
         ),
@@ -256,7 +278,11 @@ final List<Entry> references = [
               children: [
                 Text(
                   overlayText,
-                  style: TextStyle(fontSize: 17, color: _faint(context)),
+                  style: TextStyle(
+                    inherit: false,
+                    fontSize: 17,
+                    color: _faint(context),
+                  ),
                 ),
                 ProbeButton(
                   label: 'Inside',
@@ -301,7 +327,11 @@ Future<void> _dialog(
             children: [
               Text(
                 title,
-                style: TextStyle(fontSize: 17, color: _ink(context)),
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 17,
+                  color: _ink(context),
+                ),
               ),
               ProbeButton(label: inside, onPressed: () => probe.add('inside')),
             ],
@@ -378,7 +408,11 @@ class _GoodContextMenuState() extends State<_GoodContextMenu> {
                   child: ExcludeSemantics(
                     child: Text(
                       'Photo',
-                      style: TextStyle(fontSize: 17, color: ink),
+                      style: TextStyle(
+                        inherit: false,
+                        fontSize: 17,
+                        color: ink,
+                      ),
                     ),
                   ),
                 ),
@@ -464,7 +498,11 @@ class _GoodButtonState() extends State<_GoodButton> {
                   child: ExcludeSemantics(
                     child: Text(
                       'Reference',
-                      style: TextStyle(fontSize: 17, color: ink),
+                      style: TextStyle(
+                        inherit: false,
+                        fontSize: 17,
+                        color: ink,
+                      ),
                     ),
                   ),
                 ),
@@ -683,11 +721,13 @@ class const _BadSlider({
             child: SizedBox(
               width: double.infinity,
               height: 20,
-              child: Align(
-                alignment: AlignmentDirectional(value * 2 - 1, 0),
-                child: SizedBox.square(
-                  dimension: 20,
-                  child: ColoredBox(color: _faint(context)),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Align(
+                  alignment: AlignmentDirectional(value * 2 - 1, 0),
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: _faint(context)),
+                  ),
                 ),
               ),
             ),
@@ -856,7 +896,10 @@ class _GridState() extends State<_Grid> {
           ),
           child: Center(
             child: ExcludeSemantics(
-              child: Text('$n', style: TextStyle(fontSize: 17, color: ink)),
+              child: Text(
+                '$n',
+                style: TextStyle(inherit: false, fontSize: 17, color: ink),
+              ),
             ),
           ),
         ),
@@ -875,12 +918,47 @@ class const _GoodBadge() extends StatelessWidget {
         child: Center(
           child: Text(
             '3',
-            style: TextStyle(fontSize: 17, color: _ink(context)),
+            style: TextStyle(
+              inherit: false,
+              fontSize: 17,
+              color: _ink(context),
+            ),
           ),
         ),
       ),
     ),
   );
+}
+
+// Builds itself again ten times a second, and keeps a word in the language it
+// was first built in.
+class const _Restless({required final Widget child}) extends StatefulWidget {
+  @override
+  State<_Restless> createState() => _RestlessState();
+}
+
+class _RestlessState() extends State<_Restless> {
+  late final Timer _timer;
+  late final String _more = GlassLocalizations.of(context).moreLabel;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(hint: _more, child: widget.child);
 }
 
 // A badge that answers a tap: it takes focus, plays a haptic and offers a
@@ -901,7 +979,11 @@ class const _BadBadge() extends StatelessWidget {
               child: Center(
                 child: Text(
                   '3',
-                  style: TextStyle(fontSize: 17, color: Color(0xFF000000)),
+                  style: TextStyle(
+                    inherit: false,
+                    fontSize: 17,
+                    color: Color(0xFF000000),
+                  ),
                 ),
               ),
             ),

@@ -378,6 +378,10 @@ abstract class CardMotion {
 # lib/src/motion/widgets/scroll_posed.dart
 late List<Widget> cards;
 
+# lib/src/motion/widgets/scroll_through.dart
+late Widget jumpToLatest;
+late Widget messages;
+
 # lib/src/motion/widgets/size.dart
 late bool open;
 late Widget title;
@@ -450,6 +454,13 @@ late bool selecting;
 late bool open;
 late int page;
 late int next;
+
+# lib/src/widgets/presentations/large_content.dart
+void openToday() {}
+
+class DayBadge extends _AppPage {
+  const DayBadge({required int day, required VoidCallback onPressed});
+}
 
 # lib/src/widgets/controls/button.dart
 Future<void> save() async {}

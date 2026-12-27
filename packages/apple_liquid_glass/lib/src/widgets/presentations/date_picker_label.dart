@@ -47,7 +47,10 @@ class _CompactLabelState()
     final label = widget.semanticLabel;
     final color = widget.open ? look.accentColor! : look.labelColor!;
     final enabled = widget.enabled;
-    final style = scale.resolve(look.labelTextStyle!).copyWith(color: color);
+    final style = scale
+        .resolve(look.labelTextStyle!)
+        .copyWith(color: color)
+        .alone;
     final live = _motion.select((m) {
       final dim = enabled ? m.highlight.clamp(0.0, 1.0) : 1.0;
       return dim >= 1
@@ -56,30 +59,32 @@ class _CompactLabelState()
     });
     Widget text(String text) =>
         _LabelText(text, style: style, live: live, scale: scale);
-    final shown = glassPickerHighlight(
-      look.highlightsAt(context),
-      states: widget.statesController,
-      child: Container(
-        constraints: BoxConstraints(minHeight: widget.minHeight),
-        padding: const EdgeInsets.symmetric(
-          horizontal: _DatePickerLook.labelPadding,
-          vertical: _DatePickerLook.labelVerticalPadding,
-        ),
-        decoration: widget.enabled
-            ? ShapeDecoration(
-                color: look.labelFillColor,
-                shape: const StadiumBorder(),
-              )
-            : null,
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: switch (widget.fallback) {
-            final fallback? => _FirstThatFits(
-              children: [text(widget.text), text(fallback)],
-            ),
-            null => text(widget.text),
-          },
+    final shown = RepaintBoundary(
+      child: glassPickerHighlight(
+        look.highlightsAt(context),
+        states: widget.statesController,
+        child: Container(
+          constraints: BoxConstraints(minHeight: widget.minHeight),
+          padding: const EdgeInsets.symmetric(
+            horizontal: _DatePickerLook.labelPadding,
+            vertical: _DatePickerLook.labelVerticalPadding,
+          ),
+          decoration: widget.enabled
+              ? ShapeDecoration(
+                  color: look.labelFillColor,
+                  shape: const StadiumBorder(),
+                )
+              : null,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: switch (widget.fallback) {
+              final fallback? => _FirstThatFits(
+                children: [text(widget.text), text(fallback)],
+              ),
+              null => text(widget.text),
+            },
+          ),
         ),
       ),
     );
@@ -367,21 +372,6 @@ class const _LabelText(
     maxLines: maxLines,
     overflow: overflow,
     textScaler: scale.scaler,
-    textDirection: _firstStrong(data!),
+    textDirection: firstStrongOf(data!),
   );
 }
-
-final _strong = RegExp(r'[\p{L}\u200E\u200F\u061C]', unicode: true);
-
-final _rightToLeft = RegExp(
-  r'[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}'
-  r'\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}'
-  r'\p{Script=Hanifi_Rohingya}\u200F\u061C]',
-  unicode: true,
-);
-
-TextDirection? _firstStrong(String text) => switch (_strong.firstMatch(text)) {
-  null => null,
-  final strong when _rightToLeft.hasMatch(strong[0]!) => TextDirection.rtl,
-  _ => TextDirection.ltr,
-};

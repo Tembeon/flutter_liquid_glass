@@ -62,7 +62,9 @@ const _rules = LayerRules(
           'own detached layer tree that is never part of a frame, the '
           "shader filter's one image is the empty pixel bound "
           'where a draw has no image of its own, the pass order is told by '
-          'the image of one pixel a pass filled, the consolidated fake '
+          'the image of one pixel a pass filled, a color shift paints out of '
+          'an image of one gray pixel and learns from a few what the GPU '
+          'blends in a pass, the consolidated fake '
           'glass layer shares one capture among its own reads, a seeded '
           'mask reads the backdrop its content fades over, as the planner '
           'decides where one is installed, bent '
@@ -75,6 +77,7 @@ const _rules = LayerRules(
         'lib/src/rendering/backdrop_filter_layer.dart',
         'lib/src/rendering/backdrop_rig.dart',
         'lib/src/rendering/bent_content.dart',
+        'lib/src/rendering/color_shift.dart',
         'lib/src/rendering/consolidated_fake_glass_layer.dart',
         'lib/src/rendering/fake_glass_field_image.dart',
         'lib/src/rendering/geometry_pass_order.dart',
@@ -109,6 +112,7 @@ const _rules = LayerRules(
         'lib/src/composer/glass_form_nodes.dart',
         'lib/src/composer/glass_form_open.dart',
         'lib/src/composer/read.dart',
+        'lib/src/rendering/fade_seed_layer.dart',
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
         'lib/src/rendering/held_clips.dart',
@@ -208,8 +212,10 @@ const _rules = LayerRules(
       reason:
           'Where glass draws, beside its siblings or in a layer of its '
           "own under another glass, is the nearest GlassHost's answer, "
-          'not an ancestor walk.',
+          'not an ancestor walk. Whether a Visibility that keeps its size '
+          'hides the glass is told nowhere else, and one file walks for it.',
       bannedIn: {'lib/src/widgets/'},
+      allowedIn: {'lib/src/widgets/hidden_in_place.dart'},
     ),
     Ban(
       'uniform-write',
@@ -295,8 +301,8 @@ const _rules = LayerRules(
           'values, and a fill by LiquidShape.paintInterior; only the clip '
           "picks Flutter's clip widget for each shape.",
       allowedIn: {
+        'lib/src/painting/drawn_shape.dart',
         'lib/src/painting/liquid_shape.dart',
-        'lib/src/rendering/drawn_values.dart',
         'lib/src/widgets/optimized_clip.dart',
       },
     ),

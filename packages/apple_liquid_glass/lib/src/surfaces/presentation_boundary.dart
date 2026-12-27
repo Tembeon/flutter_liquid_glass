@@ -82,9 +82,9 @@ class const GlassPresentationBoundary({
       stackHost: stackHost,
       keepsStack: this.level == null,
       child: GlassMaterialScope.opaque(
-        child: DefaultTextStyle(
-          style: const TextStyle(),
-          child: GlassPlaceStyle(child: PresentationEdge(child: child)),
+        child: GlassPlaceStyle(
+          afresh: true,
+          child: PresentationEdge(child: child),
         ),
       ),
     );

@@ -2976,6 +2976,8 @@ void main() {
           onTap: () => unawaited(
             showGlassSheet<void>(
               context: context,
+              sizing: GlassSheetSizing.form,
+              detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
               builder: (context) => const SizedBox.expand(),
             ),
           ),

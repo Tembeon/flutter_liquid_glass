@@ -7,10 +7,14 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart'
     show GlassSelectorItemDetailsInternal;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
+import 'package:apple_liquid_glass/src/surfaces/surface.dart'
+    show StillGlassFrame;
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
@@ -21,6 +25,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -36,6 +41,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_action.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_circle.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_look.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_minimize.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_render.dart';
@@ -168,7 +174,7 @@ final class const GlassTabDrop<T extends Object>({
 
   /// The name a screen reader offers the tab by, as in "Move to Favorites"; the
   /// tab's own by default.
-  final String? label,
+  final String? semanticLabel,
 }) {
   /// Takes what is dropped as [onDrop] says.
   this;
@@ -179,7 +185,7 @@ final class const GlassTabDrop<T extends Object>({
     required String? name,
     required BorderRadius borderRadius,
   }) => MotionDropTarget<T>(
-    label: label ?? name,
+    semanticLabel: semanticLabel ?? name,
     accepts: accepts,
     borderRadius: borderRadius,
     onDrop: onDrop,
@@ -204,6 +210,22 @@ extension GlassTabDestinationInternal on GlassTabDestination {
   /// The glyph of the tab, [selected] or not.
   Widget glyphOf({required bool selected}) =>
       selected ? selectedIcon ?? icon : icon;
+
+  /// The card a finger that holds the tab brings up at an accessibility text
+  /// size.
+  Widget get largeContent => LargeContentCard(title: _title, icon: icon);
+
+  /// [child], the tab's own button, bringing up [largeContent] while a finger
+  /// holds it.
+  Widget _held(Widget child) => GlassLargeContentViewer(
+    title: _title,
+    icon: icon,
+    enabled: enabled,
+    child: child,
+  );
+
+  // What the tab shows as its title, else what is read for it.
+  String? get _title => glassLabelTextOf(label) ?? semanticLabel;
 }
 
 /// The look of a [GlassTabBar], like Flutter's `ButtonStyle`.
@@ -600,7 +622,10 @@ class const GlassTabBar({
 
   /// A title beside its glyph, in a wide bar: 12 points, no text style's
   /// size, at every text size (tab bar passport).
-  static const _wideTitle = TextStyle(fontSize: 12);
+  static const _wideTitle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+  );
   static const _wideSelectedTitle = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,
@@ -755,7 +780,8 @@ class const GlassTabBar({
         ? null
         : toBar(selectedIndex);
     Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
-        RawGlassSelector(
+        _selector(
+          context,
           key: selector,
           layout: TabBarSelectorLayout(
             spans: collapse != null,
@@ -763,29 +789,11 @@ class const GlassTabBar({
             metrics: metrics,
           ),
           collapse: collapse,
-          itemCount: tabs.length,
-          itemKeys: [
-            for (final (i, destination) in tabs.indexed)
-              if (destination.id == null) (null, i) else (destination.id, null),
-          ],
-          selectedIndex: barSelection,
-          onChanged: onSelected,
-          onReselected: onSelected,
-          disabledItems: {
-            for (var i = 0; i < tabs.length; i++)
-              if (!tabs[i].enabled) i,
-          },
-          statesController: statesController,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          semanticLabel: semanticLabel,
-          itemLabels: [
-            for (final destination in tabs) destination.reading,
-          ],
-          itemValues: [
-            for (final destination in tabs) destination.valueAt(context),
-          ],
-          itemBuilder: (context, item) => _TabContent(
+          tabs: tabs,
+          selected: barSelection,
+          onSelected: onSelected,
+          look: look,
+          contentOf: (item) => _TabContent(
             destination: tabs[item.index],
             metrics: metrics,
             look: look,
@@ -793,29 +801,6 @@ class const GlassTabBar({
             circled: item.isCopy,
             morph: collapse?.morph,
           ),
-          builder: switch (look.builder) {
-            final builder? => (context, details) => _BesideIslands(
-              child: builder(context, details),
-            ),
-            null => (context, details) => GlassIsland.live(
-              id: _BarIsland.tabs,
-              role: GlassRole.bar,
-              glass: Glass.regular(
-                tint: look.backgroundColor?.resolve(details.states),
-              ),
-              frame: switch (collapse) {
-                final _SearchCollapse search => search.faded(details.body),
-                _ => details.body,
-              },
-              carriesChild: false,
-              child: details.items(
-                lens: GlassSelectorLens(
-                  details: details,
-                  color: look.thumbColor?.resolve(details.states),
-                ),
-              ),
-            ),
-          },
         );
     final accessory = switch (bottomAccessory) {
       final child? => KeyedSubtree(key: accessoryKey, child: child),
@@ -891,6 +876,70 @@ class const GlassTabBar({
       ),
     );
   }
+
+  // The bar's selector of [tabs], laid out by [layout], on the bar's glass.
+  Widget _selector(
+    BuildContext context, {
+    required SelectorLayout layout,
+    required List<GlassTabDestination> tabs,
+    required int? selected,
+    required ValueChanged<int>? onSelected,
+    required GlassTabBarStyle look,
+    required Widget Function(GlassSelectorItemDetails item) contentOf,
+    GlassSelectorCollapse? collapse,
+    Key? key,
+  }) => RawGlassSelector(
+    key: key,
+    layout: layout,
+    collapse: collapse,
+    itemCount: tabs.length,
+    itemKeys: [
+      for (final (i, destination) in tabs.indexed)
+        if (destination.id == null) (null, i) else (destination.id, null),
+    ],
+    selectedIndex: selected,
+    onChanged: onSelected,
+    onReselected: onSelected,
+    disabledItems: {
+      for (var i = 0; i < tabs.length; i++)
+        if (!tabs[i].enabled) i,
+    },
+    statesController: statesController,
+    focusNode: focusNode,
+    autofocus: autofocus,
+    semanticLabel: semanticLabel,
+    itemLabels: [
+      for (final destination in tabs) destination.reading,
+    ],
+    itemValues: [
+      for (final destination in tabs) destination.valueAt(context),
+    ],
+    largeContentBuilder: (context, index) => tabs[index].largeContent,
+    itemBuilder: (context, item) => contentOf(item),
+    builder: switch (look.builder) {
+      final builder? => (context, details) => _BesideIslands(
+        child: builder(context, details),
+      ),
+      null => (context, details) => GlassIsland.live(
+        id: _BarIsland.tabs,
+        role: GlassRole.bar,
+        glass: Glass.regular(
+          tint: look.backgroundColor?.resolve(details.states),
+        ),
+        frame: switch (collapse) {
+          final _SearchCollapse search => search.faded(details.body),
+          _ => details.body,
+        },
+        carriesChild: false,
+        child: details.items(
+          lens: GlassSelectorLens(
+            details: details,
+            color: look.thumbColor?.resolve(details.states),
+          ),
+        ),
+      ),
+    },
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -990,6 +1039,20 @@ abstract final class TabBarLook() {
 
 final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
 
+// What a tab bar of [style] builds, in the brightness the style gives it.
+class const _BarTraits({
+  required final GlassTabBarStyle? style,
+  required final WidgetBuilder builder,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassTraitsOverride(
+    data: GlassTraitsOverrideData(
+      brightness: GlassTheme.givenStyle(context, style)?.brightness,
+    ),
+    child: Builder(builder: builder),
+  );
+}
+
 class const _TabBarRoot({required final GlassTabBar bar})
     extends StatefulWidget {
   @override
@@ -1001,12 +1064,8 @@ class _TabBarRootState() extends State<_TabBarRoot> {
   final _accessory = GlobalKey(debugLabel: 'GlassTabBar accessory');
 
   @override
-  Widget build(BuildContext context) => GlassTraitsOverride(
-    data: GlassTraitsOverrideData(
-      brightness: GlassTheme.givenStyle(context, widget.bar.style)?.brightness,
-    ),
-    child: Builder(
-      builder: (context) => widget.bar._build(context, _selector, _accessory),
-    ),
+  Widget build(BuildContext context) => _BarTraits(
+    style: widget.bar.style,
+    builder: (context) => widget.bar._build(context, _selector, _accessory),
   );
 }

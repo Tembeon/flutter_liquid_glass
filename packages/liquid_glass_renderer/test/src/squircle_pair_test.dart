@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,8 +79,6 @@ void main() {
   testWidgets('a squircle pair draws its top and bottom radii', (
     tester,
   ) async {
-    // flutter_tester renders only a process's first backdrop filter
-    // reliably, so the glass renders first; the reference has none.
     final withGlass = await _render(tester, glass: true);
     final backdrop = await _render(tester, glass: false);
     final rect = const Offset(30, 30) & _size;

@@ -235,6 +235,9 @@ give each its `autofillHints`, and call `TextInput.finishAutofillContext` once t
 Red text is hard to read on plain glass. The card's glass has a white tint in light and a black one in
 dark, so the error stands out in both.
 
+`TextCapitalization`, `FilteringTextInputFormatter` and the `TextInputAction` below come from
+`package:flutter/services.dart`. `widgets.dart` doesn't export them, so import that library too.
+
 The eye is a `suffix` that flips `obscureText`. An obscured field is one line, and the keyboard's
 smart dashes and quotes are off in it.
 
@@ -474,7 +477,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 ## Accessibility
 
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
-  placeholder is its hint, and the error is read after it.
+  placeholder is its hint, and the error is read after it. The clear button says "Clear text" unless
+  you set `clearSemanticLabel`.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
   ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
   shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.
@@ -514,6 +518,7 @@ testWidgets('a short code is refused', (tester) async {
 - `prefix`: `Widget?`. What stands at the field's leading edge, or null for nothing.
 - `suffix`: `Widget?`. What stands at the field's trailing edge, such as a button that shows a password, or null for nothing.
 - `clearButtonMode`: `GlassClearButtonMode`, by default `GlassClearButtonMode.never`. When the clear button shows, before `suffix`: a disc with a cross cut out, which clears the text and tells `onChanged`.
+- `clearSemanticLabel`: `String?`. What accessibility reads for the clear button; the localized "Clear text" when null.
 - `obscureText`: `bool`, by default `false`. Whether the text shows as dots, as a password does.
 - `maxLines`: `int?`, by default `1`. The most lines the text shows before it scrolls, or null for as many as it holds.
 - `minLines`: `int?`. The fewest lines the field is tall, or null for `maxLines`: such a field is always `maxLines` tall, or as tall as its text without them.

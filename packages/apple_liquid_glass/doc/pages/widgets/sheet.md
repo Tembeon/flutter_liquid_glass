@@ -711,6 +711,11 @@ Call `showGlassSheet` with a context inside a sheet and the new one stacks on it
 steps back behind the new one, a shorter one hides once the new one stands. A context of the page
 below would put the new sheet over both without that.
 
+In a tablet's window a sheet of another width or at another side, such as a `GlassSheetSizing.form`
+sheet with detents over a page sheet, does not take the first one's place: the first stays as it is
+under it, dimmed with the page. A sheet shown at `PresentationLevel.page` from a page of a navigator
+inside a sheet stays within that sheet and dims it as a page.
+
 ## Open it by route
 
 `glassSheetRoute` gives the same sheet as a route, for `Navigator.push`. With a
@@ -942,6 +947,10 @@ them: the painter above passes both to `repaint`. The handle's builder runs agai
 - `shown`: `bool`. Whether the sheet was asked for a drag handle (`showDragHandle`).
 - `detent`: `GlassSheetDetent`. The detent the sheet rests at or heads to.
 - `detents`: `List<GlassSheetDetent>`. The sheet's detents.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The band's states as they change, focused while the keyboard steps the detents there: what the builder draws shows its focus from them (a `GlassHighlightPaint` does), also where `shown` is false.
+
+The stock handle wears a ring while the keyboard is on it. A handle that replaces it draws its own from
+`statesListenable`, in a `GlassHighlightPaint` for one.
 
 ### Change how it moves
 
@@ -1040,7 +1049,7 @@ taps the dimmed page.
 - GlassSheetDetent: A height a sheet rests at, after UISheetPresentationController.Detent.
 - GlassSheetDetentContext: What a custom detent's resolver reads: the room the sheet has, the size classes of its window and the values of the sheet's other detents.
 - GlassSheetDetentResolver: Computes a custom detent's value from what its `context` says of the sheet's room: a height in points, or null to make the detent inactive.
-- GlassSheetDragHandle: A glass sheet's drag handle, the default one and a part a `GlassSheetStyle.dragHandleBuilder` may keep: a 60 by 4 point stadium in the drag handle color, or nothing where the sheet has no drag handle (`GlassSheetDragHandleDetails.shown`).
+- GlassSheetDragHandle: A glass sheet's drag handle, the default one and a part a `GlassSheetStyle.dragHandleBuilder` may keep: a 60 by 4 point stadium in the drag handle color, or nothing where the sheet has no drag handle (`GlassSheetDragHandleDetails.shown`), in the ring of `GlassHighlights` while the keyboard steps the detents there.
 - GlassSheetDragHandleBuilder: Builds what a glass sheet's drag handle band draws from `details`; it runs when the detent, the detents or the drag handle change, not as the sheet moves.
 - GlassSheetDragHandleDetails: What a `GlassSheetDragHandleBuilder` builds the inside of a sheet's drag handle band from: the sheet's (`RawGlassSheetDragHandleDetails`) and its look.
 - GlassSheetMotionStyle: The springs and the release a glass sheet moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.

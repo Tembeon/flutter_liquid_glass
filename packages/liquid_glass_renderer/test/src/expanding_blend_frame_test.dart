@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
@@ -13,9 +11,7 @@ import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
 void main() {
-  final binding = SubmittedSceneBinding()
-    ..captureWidth = 400
-    ..captureHeight = 320;
+  final binding = SubmittedSceneBinding()..captureEachAt(400, 320);
   for (final fake in [true, false]) {
     for (final materials in [false, true]) {
       testWidgets(
@@ -125,9 +121,9 @@ void main() {
             );
           }
           reference.dispose();
-          final builder = ui.SceneBuilder()
-            ..addRetained(binding.renderViews.single.debugLayer!.engineLayer!);
-          final pending = builder.build();
+          final pending = sceneAgain(
+            binding.renderViews.single.debugLayer!.engineLayer!,
+          );
           final renderer = tester.allRenderObjects
               .whereType<RenderLiquidGlassLayer>()
               .firstOrNull;

@@ -487,6 +487,28 @@ void main() {
     expect(find.text('arguments 8'), findsOneWidget);
   });
 
+  testWidgets('a page pushed onto a tab stays while its canPop is false, and '
+      'tells its onPopInvoked in its own type', (tester) async {
+    final controller = GlassTabController(initialTab: 'plain');
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    final kept = <(bool, String?)>[];
+    controller.push(
+      'plain',
+      GlassPage<String>(
+        canPop: false,
+        onPopInvoked: (didPop, result) => kept.add((didPop, result)),
+        child: _page('Draft'),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.binding.handlePopRoute();
+    await tester.settleMotion();
+    expect(find.text('Draft 0'), findsOneWidget);
+    expect(kept, [(false, null)]);
+    expect(controller.pagesOf('plain'), hasLength(1));
+  });
+
   testWidgets('on an iPad a row that opens another page in the detail '
       'column opens a page of its own, not the one open there', (tester) async {
     final controller = GlassTabController();
@@ -810,6 +832,79 @@ void main() {
     await tester.settleMotion();
     expect(find.text('A 1'), findsNothing);
   });
+
+  for (final (what, routed, takesOff) in [
+    ('popped', false, (GlassTabController tabs) => tabs.pop('mail')),
+    (
+      'popped with the page below it',
+      false,
+      (GlassTabController tabs) => tabs.popToRoot('mail'),
+    ),
+    (
+      'popped from under a route of a navigator',
+      true,
+      (GlassTabController tabs) => tabs.pop('mail'),
+    ),
+  ]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('a page $what while the one over it goes out follows it '
+          '(${direction.name})', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final controller = GlassTabController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(
+            textDirection: direction,
+            home: GlassTabScaffold(
+              controller: controller,
+              tabs: [
+                GlassTab(
+                  id: 'mail',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Mail'),
+                  builder: (context) => _page('Root'),
+                ),
+              ],
+            ),
+          ),
+        );
+        controller
+          ..push('mail', GlassPage(child: _page('One')))
+          ..push('mail', GlassPage(child: _page('Two')));
+        await tester.settleMotion();
+        if (routed) {
+          await tester.tap(find.text('route Two'));
+        } else {
+          controller.push('mail', GlassPage(child: _page('Two.routed')));
+        }
+        await tester.settleMotion();
+
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(2);
+        Navigator.of(tester.element(find.text('Two.routed 0'))).pop();
+        await probe.pump(12);
+        final two = find.text('Two 0');
+        final middle = tester.getCenter(two).dx;
+        takesOff(controller);
+        final way = <double>[];
+        for (var frame = 0; frame < 90; frame++) {
+          await probe.pump(1);
+          if (two.evaluate().isEmpty) break;
+          way.add(tester.getCenter(two).dx - middle);
+        }
+        expect(two, findsNothing);
+        final width = GlassTestWindows.iPhone.size.width;
+        expect(
+          way.last,
+          moreOrLessEquals(
+            direction == TextDirection.ltr ? width : -width,
+            epsilon: 10,
+          ),
+        );
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
+  }
 
   testWidgets('a page pushed carries its arguments to its route, and its '
       'stack answers with the page', (tester) async {

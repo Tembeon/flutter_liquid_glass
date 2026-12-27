@@ -1,6 +1,6 @@
 ---
 title: Input regions
-names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScaleInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
+names: ActivateInput, ActivationEvent, AdjustInput, ContextMenuInput, DismissInput, InputCapture, InputKind, InputPort, InputRegion, InputSource, Interaction, InteractionEvent, InteractionInput, InteractionRole, InteractionSession, InteractionUpdate, InteractionVerdict, LongPressArmEvent, LongPressInput, LongPressStartEvent, PointerAcceptedInput, PointerCancelInput, PointerCancelReason, PointerDownInput, PointerHoverInput, PointerMoveInput, PointerScaleInput, PointerScrollInput, PointerUpInput, PressReach, ReadingMirror, ScrollThrough, ScrubChangeEvent, SessionOutput, TouchInput, ValueCommand
 ---
 
 # Input regions
@@ -189,6 +189,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
 | A switch or a slider inside a region with such a drag along the other axis | The control, once the finger has gone 10 points along it. A sheet that goes up and down leaves a slider to a finger that goes sideways. |
+| A control in a row with [swipe actions](widgets/swipe-actions) | The control, once the finger has gone 10 points along an axis in its `dragAxes` or down the list. Otherwise the row, after 25 points sideways. |
 | A control inside a hold with `contendsWithControls`, as in a context menu | The hold, if the finger rests until it is due. The control, once the finger drags it or strays from the hold, whatever scrolls or slides around them. |
 | A drag or a pinch that fills a page, and the page's swipe back | On the page's edge the swipe, unless the finger goes along the edge or a second one lands. Anywhere else the drag. An interaction with the `control` role keeps its finger on the edge too. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
@@ -290,6 +291,34 @@ It hears nothing until `InputCapture.arm`, and then each new touch, one at a tim
 too, so compare positions if that one should not close it. They are global, and the region an
 interaction sees is the whole view. Call `InputCapture.dispose` with your state.
 
+## Lay a control over a scroll view
+
+A button that floats over a list in a `Stack` stops the list: with the mouse pointer on the button, the
+wheel and two fingers on a trackpad do nothing. `ScrollThrough` lets them through.
+
+```dart
+final _scroll = ScrollController();
+
+Widget _messages(List<Widget> rows) => ScrollThrough(
+  overlay: Align(
+    alignment: Alignment.bottomRight,
+    child: GlassButton(
+      onPressed: () => _scroll.jumpTo(0),
+      child: const Text('Latest'),
+    ),
+  ),
+  child: ListView(controller: _scroll, reverse: true, children: rows),
+);
+```
+
+The button keeps its touches, its clicks and its hovering, and a finger that lands on it doesn't scroll.
+A sheet or a page around the two still knows that a list lies there, so two fingers over the button
+scroll the list and leave the sheet where it is. `GlassSectionIndex` lays its strip over your list this
+way. Leave a control that turns with the wheel itself in a `Stack`, or the list scrolls along.
+
+- `overlay`: `Widget`. What lies on top, as a button in an [`Align`](https://api.flutter.dev/flutter/widgets/Align-class.html).
+- `child`: `Widget`. What lies under it and scrolls.
+
 ## Write a gesture of your own
 
 An interaction is a class that answers one input at a time. This one recognizes rubbing, a finger that
@@ -359,7 +388,7 @@ touch after the same 10 points.
 A gesture of your own that takes the finger from the controls inside its region overrides
 `Interaction.contendsWithControls`. A control inside keeps a drag along an axis that isn't among its
 `Interaction.contestedAxes`: those of `dragAxes`, or both when it names none. A gesture that waits for the
-finger to rest answers with an empty set there. If it can give the finger up on a move, it says for which in
+finger to rest, or takes it only from controls that a drag doesn't move, answers with an empty set there. If it can give the finger up on a move, it says for which in
 `Interaction.contendsAt`, since the controls inside hear the move first.
 
 A gesture of your own that fills a page should leave the page's edge to the swipe back. Before it
@@ -392,6 +421,10 @@ For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch`
 second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
 `TouchInput.pointer`, so keep them in a map.
 
+A region with `InputKind.wheel` on a list keeps the wheel from the scroll views around it. Give back what
+isn't yours in `Interaction.acceptsScroll`: the calendar takes what scrolls sideways, and the page around it
+still scrolls up and down.
+
 Each input is a value with a `time` in seconds and a source, an `InputSource`. Leave a `default` in
 your switch, since kinds may be added.
 
@@ -418,7 +451,8 @@ its scroll to a row, or a row would delete on a guess. On Windows it depends on 
 | Two fingers over | In an app | On the web, or with a mouse wheel |
 | --- | --- | --- |
 | A list | Scrolls | Scrolls |
-| A row with actions, a page, a toast, a calendar's months | Swipes it | Nothing. Drag it with the button held |
+| A row with actions, a page, a toast | Swipes it | Nothing. Drag it with the button held |
+| A calendar's months | Drags them | Turns a month or more a scroll, sideways |
 | A sheet | Moves it, or scrolls its list | Scrolls its list. Drag the sheet with the button held |
 | A `GlassPageView` | Turns the page | Turns a page a step, sideways or with Shift held |
 | A `GlassSliverRefreshControl` | Refreshes | Nothing. Give the page a reload button |
@@ -501,6 +535,7 @@ the events. `InteractionSession.nextDue` is the next time worth calling `advance
 - PointerUpInput: A tracked pointer lifted.
 - PressReach: Where a press counts: the area a region takes a finger in, and how far beyond its body the finger may stray and still count as inside.
 - ReadingMirror: How the inputs of one touch are heard where its travel follows the reading direction, so a control laid out left to right reads its travel the same both ways.
+- ScrollThrough: Lays `overlay` over `child`, and lets the scroll wheel and two fingers on a trackpad through it to the scroll views in `child`.
 - ScrubChangeEvent: A finger that slides across the targets of a control moved onto another one: what `InputZones(slides:)` reports to its feedback for each zone the finger slides onto, never for the one it lands on.
 - SessionOutput: What a session made of an input: whether the region holds or gives up the touch, and the interactions' events.
 - TouchInput: An input of one touch, from its `PointerDownInput` to its `PointerUpInput` or `PointerCancelInput`: the touch of `pointer`.

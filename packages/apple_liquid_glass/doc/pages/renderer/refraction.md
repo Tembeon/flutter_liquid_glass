@@ -175,7 +175,8 @@ class _RenderBentUnder(
 ```
 
 `LiquidGlassBentContent` is not a widget. A render object keeps one per lens, calls `paint` with its
-own painting as `content`, and disposes it at the end. It is in `rendering.dart`:
+own painting as `content`, and disposes it at the end. It is in `rendering.dart`, with the bends and the
+rings below:
 
 ```dart
 import 'package:liquid_glass_renderer/rendering.dart';
@@ -189,8 +190,8 @@ does.
 - `bends` is a list of `LiquidGlassContentBend`, the one nearest to the eye first. Each moves the
   content by `amount` at the edge, falling along a quarter circle to nothing `depth` further in.
 - `parting` is a lens whose `aberration` also parts the colors of the content, so words on the glass
-  match the page under it. The colors part once the shader for it has loaded, which `precacheLiquidGlass` does up
-  front, and only through two bends at most.
+  match the page under it. They part through two bends at most, and on the web once the shader for it has
+  loaded, which `precacheLiquidGlass` does up front.
 - `shape` takes a `LiquidPathShape` in place of `radius` and `clip`. Through one no colors part.
 
 With no bends and no parting the content is painted as it is. Otherwise each paint costs one

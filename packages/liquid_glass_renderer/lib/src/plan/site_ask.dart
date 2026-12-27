@@ -115,6 +115,7 @@ final class SiteAsk {
   const SiteAsk({
     required this.drawn,
     required this.reads,
+    this.casts,
     this.seenPast,
     this.look = FilterLook.none,
     this.role,
@@ -124,14 +125,18 @@ final class SiteAsk {
     this.clip,
     this.backdropOnly,
     this.pointwise = false,
+    this.covers = false,
     this.displaces = false,
     this.glows = 0,
     this.parts = const [],
-  }) : hidden = false;
+  }) : hidden = false,
+       inPlace = false;
 
-  const SiteAsk._none()
-    : drawn = Rect.zero,
-      reads = Rect.zero,
+  /// Creates the ask of a site that paints over what lies under it and reads
+  /// none of it.
+  const SiteAsk.inPlace({required this.drawn, required this.paints})
+    : reads = drawn,
+      casts = null,
       seenPast = null,
       look = FilterLook.none,
       role = null,
@@ -139,18 +144,43 @@ final class SiteAsk {
       groupsBackdrop = false,
       backdropOnly = null,
       pointwise = false,
+      covers = false,
+      displaces = false,
+      clip = null,
+      glows = 0,
+      parts = const [],
+      hidden = false,
+      inPlace = true;
+
+  const SiteAsk._none()
+    : drawn = Rect.zero,
+      reads = Rect.zero,
+      casts = null,
+      seenPast = null,
+      look = FilterLook.none,
+      role = null,
+      noJoin = null,
+      groupsBackdrop = false,
+      backdropOnly = null,
+      pointwise = false,
+      covers = false,
       displaces = false,
       paints = null,
       clip = null,
       glows = 0,
       parts = const [],
-      hidden = true;
+      hidden = true,
+      inPlace = false;
 
   /// A site that draws nothing this frame.
   static const SiteAsk none = SiteAsk._none();
 
   /// What it paints.
   final Rect drawn;
+
+  /// Where the shadows it casts reach, [drawn] included, or null where it
+  /// casts none.
+  final Rect? casts;
 
   /// What it paints of [drawn], shape by shape, where its shapes lie apart,
   /// so that what lies between two of them, as a bar's title between its
@@ -233,6 +263,10 @@ final class SiteAsk {
   /// Impeller draws a backdrop through it.
   final bool pointwise;
 
+  /// Whether nothing under it shows through where it draws a copy that is
+  /// opaque there.
+  final bool covers;
+
   /// Whether it may draw anywhere what lies anywhere in what it [reads], as a
   /// filter that magnifies does: glass beside it shows in it as glass under it
   /// does. A frost only blurs what lies beside it into its edge.
@@ -257,11 +291,17 @@ final class SiteAsk {
   /// Whether it draws nothing this frame.
   final bool hidden;
 
+  /// Whether it paints over what lies under it as a picture does, with no
+  /// read: a copy for glass over it holds what it paints, and glass under it
+  /// shares no read with glass over it.
+  final bool inPlace;
+
   /// Whether [other] asks the plan for what this ask does: equal in all but
   /// what they [paints].
   bool plansAs(SiteAsk other) =>
       other.drawn == drawn &&
       other.reads == reads &&
+      other.casts == casts &&
       other.seenPast == seenPast &&
       other.look == look &&
       other.role == role &&
@@ -269,11 +309,13 @@ final class SiteAsk {
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
       other.pointwise == pointwise &&
+      other.covers == covers &&
       other.displaces == displaces &&
       other.clip == clip &&
       other.glows == glows &&
       listEquals(other.parts, parts) &&
-      other.hidden == hidden;
+      other.hidden == hidden &&
+      other.inPlace == inPlace;
 
   /// How far on the screen this ask lies from [other], in logical pixels,
   /// where it asks and [paints] the same but for that move, or null.
@@ -289,25 +331,30 @@ final class SiteAsk {
         other.groupsBackdrop == groupsBackdrop &&
         other.backdropOnly == backdropOnly &&
         other.pointwise == pointwise &&
+        other.covers == covers &&
         other.displaces == displaces &&
         other.glows == glows &&
+        other.inPlace == inPlace &&
         other.paints == paints &&
         switch ((role, other.role)) {
           (null, null) => true,
           (final now?, final was?) => now.isMoveOf(was, by),
           _ => false,
         } &&
-        switch ((clip, other.clip)) {
-          (null, null) => true,
-          (final now?, final was?) => isMoveOf(now, was, by),
-          _ => false,
-        } &&
+        _moved(clip, other.clip, by) &&
+        _moved(casts, other.casts, by) &&
         parts.length == other.parts.length &&
         parts.indexed.every(
           (part) => isMoveOf(part.$2, other.parts[part.$1], by),
         );
     return same ? by : null;
   }
+
+  static bool _moved(Rect? now, Rect? was, Offset by) => switch ((now, was)) {
+    (null, null) => true,
+    (final now?, final was?) => isMoveOf(now, was, by),
+    _ => false,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -317,6 +364,7 @@ final class SiteAsk {
   int get hashCode => Object.hash(
     drawn,
     reads,
+    casts,
     seenPast,
     look,
     role,
@@ -324,12 +372,14 @@ final class SiteAsk {
     groupsBackdrop,
     backdropOnly,
     pointwise,
+    covers,
     displaces,
     paints,
     clip,
     glows,
     Object.hashAll(parts),
     hidden,
+    inPlace,
   );
 }
 
@@ -420,6 +470,13 @@ abstract base class SiteFacts {
     null => ask.drawn,
   };
 
+  /// Where the shadows it casts reach, inside its [clip], or null where it
+  /// casts none.
+  Rect? get castsInClip => switch ((ask.casts, clip)) {
+    (final casts?, final clip?) => casts.intersect(clip),
+    (final casts, _) => casts,
+  };
+
   /// Its index in the frame's sites and in [GlassPlan.fates].
   int get index;
 
@@ -490,7 +547,8 @@ enum ReadLimit {
 final class StateChain {
   /// Adds [token] under [parent], an opacity short of whole where [fades],
   /// an image filter where [filters], a clip where [clips], a clip or nothing
-  /// at all where it [keepsOpaque] what is.
+  /// at all where it [keepsOpaque] what is, and where it does but for the rects
+  /// it fades, [keepsOpaqueApart].
   StateChain(
     this.parent,
     this.token, {
@@ -498,12 +556,16 @@ final class StateChain {
     bool filters = false,
     bool clips = false,
     bool keepsOpaque = false,
+    bool keepsOpaqueApart = false,
   }) : fades = fades || (parent?.fades ?? false),
        filters = filters || (parent?.filters ?? false),
        clipsFiltered =
            (clips && (parent?.filters ?? false)) ||
            (parent?.clipsFiltered ?? false),
-       keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true);
+       keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true),
+       keepsOpaqueApart =
+           (keepsOpaque || keepsOpaqueApart) &&
+           (parent?.keepsOpaqueApart ?? true);
 
   /// The state outside every layer.
   static final StateChain root = StateChain(null, null, keepsOpaque: true);
@@ -532,6 +594,10 @@ final class StateChain {
   /// Whether what is opaque stays opaque under these links, inside their
   /// clips: they add nothing else.
   final bool keepsOpaque;
+
+  /// Whether what is opaque stays opaque under these links inside their clips
+  /// and apart from the rects their masks fade.
+  final bool keepsOpaqueApart;
 
   /// Whether both chains hold equal values in the same order.
   bool same(StateChain other) {

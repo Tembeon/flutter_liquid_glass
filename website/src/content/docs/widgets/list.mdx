@@ -69,7 +69,7 @@ rows to bend.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
-  stay beside it.
+  stay beside it, and the row keeps its own space above and below, so add none.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
@@ -289,9 +289,8 @@ row `header: true` and it looks like a section header.
   alt="A finger holds a row of a list of places. The row lifts, the page dims, a glass menu opens under it, and Star puts a star on the row."
 />
 
-The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
-over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
-section: its `builder` puts the color under the stock row.
+The held row lifts off the page with its piece of the card, over the dimmed list. The line under it
+stays behind.
 
 The builder of the menu gets a set, because in editing, and in a
 [selection](/widgets/list-editing/#select-with-a-mouse-and-keys), the menu acts on every selected row when

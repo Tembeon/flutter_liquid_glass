@@ -86,6 +86,13 @@ points sideways, so a scroll that starts on it selects nothing.
 without lifting it, and one that arrives while a finger is on the control shows when it leaves. The
 control plays no haptic.
 
+### Inside a swiped row
+
+A finger that goes along the control is the control's, so [swipe actions](widgets/swipe-actions) don't
+come out from under it. Where the segments fill the row, that leaves little to swipe.
+`allowsContinuousInteraction: false` leaves only the taps: the lens stays put under a finger, the release
+selects the segment under it, and a swipe of the row may begin anywhere on the control.
+
 ## Show icons
 
 A label is any widget. An icon needs a `semanticLabel` for a screen reader; from a `Text` it is read
@@ -176,7 +183,8 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `value` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows. A segment whose
+own value is null, such as System in a `GlassSegmentedControl<Brightness?>`, is what null selects.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -239,8 +247,9 @@ jumps.
 ## Make it larger
 
 Labels keep their 13 points at every text size and under Bold Text. That is what iOS does, measured
-up to the largest accessibility size. Where the choice has to be easy to read or to hit, set the
-text styles and the metrics together:
+up to the largest accessibility size. At the accessibility sizes a held segment
+[shows large](guide/accessibility#what-stays-small) in the middle of the window. Where the choice has to
+be easy to read or to hit without that, set the text styles and the metrics together:
 
 *Recording: A tall control with the numbers 1, 2, 4 and 6 in large type. The lens is dragged from 2 to 4.*
 
@@ -516,8 +525,8 @@ off. `itemKeys` tell items apart when the list changes. `selectionFollowsFocus: 
 keys move the focus alone, and leaves the selection to Space and Enter.
 
 `layout` decides how it moves. `SegmentedSelectorLayout` is this control, with its metrics, fixed or
-proportional widths and the momentary mode. `TabBarSelectorLayout` is the [tab bar](widgets/tab-bar),
-which is built on the same core. Only that one takes a `collapse`: a `GlassSelectorCollapse` turns
+proportional widths, the momentary mode and `allowsContinuousInteraction`. `TabBarSelectorLayout` is the
+[tab bar](widgets/tab-bar), which is built on the same core. Only that one takes a `collapse`: a `GlassSelectorCollapse` turns
 the bar into a circle and back as a page scrolls.
 
 ## Accessibility
@@ -560,6 +569,7 @@ A raw selector has no values, so `selectGlassSelectorItem` takes an index.
 - `onChanged`: `ValueChanged<T>?`. Called with the value of the segment the user selects; with `onReselected` null too, the control is disabled.
 - `onReselected`: `ValueChanged<T>?`. Called with the selected segment's value when the user selects it again: to deselect it, set `value` to null.
 - `proportionalWidth`: `bool`, by default `false`. Whether segments are as wide as their labels rather than equal (UIKit `apportionsSegmentWidthsByContent`).
+- `allowsContinuousInteraction`: `bool`, by default `true`. Whether a finger that drags carries the lens; without, it only taps, and a swipe of the row the control fills may begin on it.
 - `style`: `GlassSegmentedControlStyle?`. The look, over the theme's and the control's defaults.
 - `statesController`: `WidgetStatesController?`. Where the control writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The control's focus node, or null for its own.

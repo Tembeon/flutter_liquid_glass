@@ -217,7 +217,7 @@ rows to bend.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
-  stay beside it.
+  stay beside it, and the row keeps its own space above and below, so add none.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
@@ -555,40 +555,24 @@ row `header: true` and it looks like a section header.
 *Recording: A finger holds a row of a list of places. The row lifts, the page dims, a glass menu opens under it, and Star puts a star on the row.*
 
 ```dart
-static final _style = GlassListSection.styleFrom(
-  builder: (context, details) => DecoratedBox(
-    decoration: ShapeDecoration(
-      color: GlassDynamicColor.resolve(
-        GlassColors.secondarySystemGroupedBackground,
-        context,
-      ),
-      shape: const RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.all(Radius.circular(26)),
-      ),
+child: GlassListContextMenu<String>(
+  menuBuilder: (context, places) => [
+    GlassMenuItem(
+      title: 'Directions',
+      icon: const Icon(CupertinoIcons.arrow_turn_up_right),
+      onPressed: () {},
     ),
-    child: GlassListRowBody(details: details),
-  ),
-);
-
-  child: GlassListContextMenu<String>(
-    menuBuilder: (context, places) => [
-      GlassMenuItem(
-        title: 'Directions',
-        icon: const Icon(CupertinoIcons.arrow_turn_up_right),
-        onPressed: () {},
-      ),
-      GlassMenuItem(
-        title: _starred.containsAll(places) ? 'Remove star' : 'Star',
-        icon: const Icon(CupertinoIcons.star),
-        onPressed: () => setState(() => _star(places)),
-      ),
-    ],
-    onPrimaryAction: (places) => debugPrint('open ${places.single}'),
+    GlassMenuItem(
+      title: _starred.containsAll(places) ? 'Remove star' : 'Star',
+      icon: const Icon(CupertinoIcons.star),
+      onPressed: () => setState(() => _star(places)),
+    ),
+  ],
+  onPrimaryAction: (places) => debugPrint('open ${places.single}'),
 ```
 
-The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
-over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
-section: its `builder` puts the color under the stock row.
+The held row lifts off the page with its piece of the card, over the dimmed list. The line under it
+stays behind.
 
 The builder of the menu gets a set, because in editing, and in a
 [selection](widgets/list-editing#select-with-a-mouse-and-keys), the menu acts on every selected row when
@@ -995,7 +979,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - GlassListRowMark: A mark of a glass list row, a part of its look a raw list row's builder may keep, drawn by the painter the row draws it with: the disclosure chevron, the checkmark or the info button's glyph in `color`, in the box the row gives it at the text size around it (the chevron and the checkmark grow with the text, the info glyph keeps its 25.67 points); the outline chevron in its 44 point button; the edit controls in their 25.67 point box; the reorder grip.
 - GlassListSection: One section of an inset grouped list, as iOS 27 settings screens draw it: a header, rows on one rounded card, and a footer.
 - GlassListSelection: Selects the list rows below it as a list on a desktop does: by click, by the arrow keys and by typing, one or many.
-- GlassListSelectionController: The selected rows of a `GlassListEditing`, by id, as SwiftUI's `List(selection:)` binding holds them.
+- GlassListSelectionController: The selected rows of a list, by id, as SwiftUI's `List(selection:)` binding holds them: those checked in a `GlassListEditing`, or the ones a `GlassListSelection` highlights.
 - GlassListStyle: The look of an inset grouped list, like Flutter's `ButtonStyle`.
 - GlassSliverListSection: A `GlassListSection` as a sliver that builds its rows lazily, for a long list in a [`CustomScrollView`](https://api.flutter.dev/flutter/widgets/CustomScrollView-class.html).
 - GlassSwitchRow: A row of an inset grouped list that turns something on and off.

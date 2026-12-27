@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
@@ -8,9 +6,9 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart' show FlatGlassLook;
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
@@ -148,10 +146,10 @@ final class const GlassSegmentedControlStyle({
 /// `.pickerStyle(.segmented)`. Flutter: `CupertinoSlidingSegmentedControl`.
 ///
 /// Pass one [GlassSegment] per choice, each with its value and label, and
-/// the selected value as [value] (null selects none); set it again in
-/// [onChanged], or the control returns to it. With [onChanged] and
-/// [onReselected] both null the control is disabled; a single
-/// [GlassSegment] turns off through its `enabled`. Segments share the
+/// the selected value as [value] (null selects none, or the segment whose
+/// value is null); set it again in [onChanged], or the control returns to it.
+/// With [onChanged] and [onReselected] both null the control is disabled; a
+/// single [GlassSegment] turns off through its `enabled`. Segments share the
 /// width equally, or take their labels' widths with [proportionalWidth].
 /// [style], usually built with [styleFrom], changes colors and label
 /// styles, and its metrics the control's size.
@@ -208,6 +206,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     required this.onChanged,
     this.onReselected,
     this.proportionalWidth = false,
+    this.allowsContinuousInteraction = true,
     this.style,
     this.statesController,
     this.focusNode,
@@ -228,6 +227,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     required this.segments,
     required this.onChanged,
     this.proportionalWidth = false,
+    this.allowsContinuousInteraction = true,
     this.style,
     this.statesController,
     this.focusNode,
@@ -245,6 +245,9 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   /// The value of the selected segment, or null for none
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
+  ///
+  /// Where a segment's value is null, as in a control of a nullable type, null
+  /// selects that segment.
   final T? value;
 
   /// Called with the value of the segment the user selects; with [onReselected]
@@ -260,6 +263,12 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   /// Whether segments are as wide as their labels rather than equal (UIKit
   /// `apportionsSegmentWidthsByContent`).
   final bool proportionalWidth;
+
+  /// Whether a finger that drags carries the lens; without, it only taps, and
+  /// a swipe of the row the control fills may begin on it.
+  ///
+  /// See [SegmentedSelectorLayout.allowsContinuousInteraction].
+  final bool allowsContinuousInteraction;
 
   /// The look, over the theme's and the control's defaults.
   final GlassSegmentedControlStyle? style;
@@ -362,6 +371,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       );
 
   int? get _selectedIndex {
+    if (_momentary) return null;
     for (var i = 0; i < segments.length; i++) {
       if (segments[i].value == value) return i;
     }
@@ -398,7 +408,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     return RawGlassSelector(
       itemCount: segments.length,
       itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
-      selectedIndex: value == null ? null : _selectedIndex,
+      selectedIndex: _selectedIndex,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
@@ -416,6 +426,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         proportional: proportionalWidth,
         metrics: look.metrics!,
         momentary: _momentary,
+        allowsContinuousInteraction: allowsContinuousInteraction,
       ),
       statesController: statesController,
       focusNode: focusNode,
@@ -425,6 +436,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         for (final segment in segments)
           segment.semanticLabel ?? glassLabelTextOf(segment.label),
       ],
+      largeContentBuilder: (context, index) => LargeContentCard.of(
+        segments[index].label,
+        title: segments[index].semanticLabel,
+      ),
       itemBuilder: (context, item) => _SegmentLabel(
         segment: segments[item.index],
         look: look,
@@ -474,6 +489,13 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         ),
       )
       ..add(
+        DiagnosticsProperty<bool>(
+          'allowsContinuousInteraction',
+          allowsContinuousInteraction,
+          defaultValue: true,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<GlassSegmentedControlStyle>(
           'style',
           style,
@@ -501,18 +523,20 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   }
 }
 
-/// A segment's label in its style, as wide as the wider of its regular and
-/// selected looks.
+/// A segment's label in its style. The row builds one regular and one selected
+/// and gives the segment the wider one's width, so it keeps its width as it is
+/// selected.
 class const _SegmentLabel({
   required final GlassSegment<Object?> segment,
   required final GlassSegmentedControlStyle look,
   required final Set<WidgetState> states,
 }) extends StatelessWidget {
-  Widget _styled(
-    BuildContext context,
-    GlassTextScale scale,
-    Set<WidgetState> states,
-  ) {
+  @override
+  Widget build(BuildContext context) {
+    final states = segment.enabled
+        ? this.states.difference({WidgetState.disabled})
+        : this.states;
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final color = StateColors(context, states)(look.foregroundColor);
     var iconColor = color;
     if (!segment.enabled) {
@@ -522,34 +546,18 @@ class const _SegmentLabel({
       )(look.foregroundColor);
       iconColor = enabled.withValues(alpha: enabled.a * 0.5);
     }
-    return IconTheme.merge(
-      data: IconThemeData(color: iconColor),
-      child: DefaultTextStyle.merge(
-        style: scale.resolve(
-          look.textStyle!.resolve(states)!.copyWith(color: color),
-        ),
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        child: segment.label,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final states = segment.enabled
-        ? this.states.difference({WidgetState.disabled})
-        : this.states;
-    final selected = states.contains(WidgetState.selected);
-    final other = selected
-        ? states.difference({WidgetState.selected})
-        : {...states, WidgetState.selected};
-    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final label = scale.apply(
-      _WiderOf(
-        shown: _styled(context, scale, states),
-        other: _styled(context, scale, other),
+      IconTheme.merge(
+        data: IconThemeData(color: iconColor),
+        child: GlassTextOfRole(
+          style: scale.resolve(
+            look.textStyle!.resolve(states)!.copyWith(color: color),
+          ),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          child: segment.label,
+        ),
       ),
     );
     return GlassHighlightPaint.held(
@@ -570,137 +578,4 @@ class const _SegmentLabel({
           : SizedBox.expand(child: Center(child: label)),
     );
   }
-}
-
-enum _Look() {
-  shown,
-  other,
-}
-
-/// A label as wide as the wider of two looks, showing one of them, so a
-/// segment keeps its width as it is selected.
-class const _WiderOf({
-  required final Widget shown,
-  required final Widget other,
-}) extends SlottedMultiChildRenderObjectWidget<_Look, RenderBox> {
-  @override
-  Iterable<_Look> get slots => _Look.values;
-
-  @override
-  Widget childForSlot(_Look slot) => switch (slot) {
-    _Look.shown => shown,
-    _Look.other => other,
-  };
-
-  @override
-  _RenderWiderOf createRenderObject(BuildContext context) => _RenderWiderOf();
-
-  @override
-  _WiderOfElement createElement() => _WiderOfElement(this);
-}
-
-// The look that does not show is offstage to finders, as an IndexedStack's
-// hidden children are.
-class _WiderOfElement(_WiderOf super.widget)
-    extends SlottedRenderObjectElement<_Look, RenderBox> {
-  @override
-  void debugVisitOnstageChildren(ElementVisitor visitor) {
-    final shown = (widget as _WiderOf).shown;
-    visitChildren((child) {
-      if (identical(child.widget, shown)) visitor(child);
-    });
-  }
-}
-
-class _RenderWiderOf()
-    extends RenderBox
-    with SlottedContainerRenderObjectMixin<_Look, RenderBox> {
-  RenderBox get _shown => childForSlot(_Look.shown)!;
-
-  double _larger(double Function(RenderBox child) of) =>
-      children.map(of).reduce(math.max);
-
-  Size _sizeFor(
-    BoxConstraints constraints,
-    Size Function(RenderBox child, BoxConstraints constraints) sizeOf,
-  ) {
-    final loose = constraints.loosen();
-    var wider = Size.zero;
-    for (final child in children) {
-      final size = sizeOf(child, loose);
-      wider = Size(
-        math.max(wider.width, size.width),
-        math.max(wider.height, size.height),
-      );
-    }
-    return constraints.constrain(wider);
-  }
-
-  static Offset _centered(Size child, Size within) =>
-      Alignment.center.alongOffset(within - child as Offset);
-
-  @override
-  double computeMinIntrinsicWidth(double height) =>
-      _larger((child) => child.getMinIntrinsicWidth(height));
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _larger((child) => child.getMaxIntrinsicWidth(height));
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      _larger((child) => child.getMinIntrinsicHeight(width));
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _larger((child) => child.getMaxIntrinsicHeight(width));
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _sizeFor(constraints, ChildLayoutHelper.dryLayoutChild);
-
-  @override
-  double? computeDryBaseline(
-    BoxConstraints constraints,
-    TextBaseline baseline,
-  ) {
-    final loose = constraints.loosen();
-    final own = _shown.getDryBaseline(loose, baseline);
-    if (own == null) return null;
-    return own +
-        _centered(_shown.getDryLayout(loose), getDryLayout(constraints)).dy;
-  }
-
-  @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) {
-    final own = _shown.getDistanceToActualBaseline(baseline);
-    if (own == null) return null;
-    return own + (_shown.parentData! as BoxParentData).offset.dy;
-  }
-
-  @override
-  void performLayout() {
-    size = _sizeFor(constraints, ChildLayoutHelper.layoutChild);
-    for (final child in children) {
-      (child.parentData! as BoxParentData).offset = _centered(child.size, size);
-    }
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      result.addWithPaintOffset(
-        offset: (_shown.parentData! as BoxParentData).offset,
-        position: position,
-        hitTest: (result, at) => _shown.hitTest(result, position: at),
-      );
-
-  @override
-  void paint(PaintingContext context, Offset offset) => context.paintChild(
-    _shown,
-    offset + (_shown.parentData! as BoxParentData).offset,
-  );
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
-      visitor(_shown);
 }

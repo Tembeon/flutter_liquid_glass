@@ -6,8 +6,11 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/list_order/list_order.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
@@ -29,7 +32,7 @@ export 'package:apple_liquid_glass/motion/widgets.dart'
 ///   itemCount: today.length,
 ///   itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
 ///   drag: GlassListDrag<Task>(
-///     label: 'Today',
+///     semanticLabel: 'Today',
 ///     onDrop: (drop) => setState(() {
 ///       later = drop.outOf(later);
 ///       today = drop.into(today);
@@ -59,7 +62,7 @@ final class const GlassListDrag<T extends Object>({
 
   /// The list's name, such as "Today": a screen reader offers "Move to Today"
   /// on everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether the list takes these things; it takes every [T] when null.
   final bool Function(List<T> items)? accepts,
@@ -105,7 +108,7 @@ final class const GlassListDrag<T extends Object>({
     },
     itemBuilder: list._buildRow,
     onDrop: onDrop,
-    label: label,
+    semanticLabel: semanticLabel,
     accepts: accepts,
     carries: carries,
     operations: operations,
@@ -292,16 +295,18 @@ class _RawGlassListState() extends State<RawGlassList> {
   // neighbour, and one that goes up with the end of the list goes back there.
   Set<Object> _under = const {};
 
+  // The row in the hand, the order it makes, and its place in it.
   Object? _held;
-  Object? _landing;
   List<Object>? _order;
+  int _heldAt = 0;
+  Object? _landing;
   double _fingerStart = 0;
   double _rowCenter = 0;
   double _slotTop = 0;
   double _dropDistance = 0;
   bool _listening = false;
 
-  // The rows of the last build, a copy: an app may change its own list in
+  // The rows of the last build, a copy, as an app may change its own list in
   // place.
   late List<Object> _ids;
 
@@ -336,13 +341,13 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   void _dropFarRows() {
     if (_rows.length < _mostRows) return;
-    bool far(Object id) => _present.contains(id) && !_motion.contains(id);
+    bool far(Object id) => _isShown(id) && !_motion.contains(id);
     _rows.removeWhere((id, _) => far(id));
     _built.removeWhere((id, _) => far(id));
     _mostRows = math.max(_fewRows, 2 * _rows.length);
   }
 
-  Widget _buildRow(BuildContext context, Object id) => _present.contains(id)
+  Widget _buildRow(BuildContext context, Object id) => _isShown(id)
       ? _built[id] = widget.itemBuilder(context, id)
       : _built[id] ?? const SizedBox.shrink();
 
@@ -352,12 +357,25 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   List<Object> get _shown => _order ?? widget.ids;
 
-  // The rows shown, and where each that takes room stands among them, made anew
-  // as the rows change.
-  List<Object> _placed = const [];
-  Set<Object> _present = const {};
-  Map<Object, int> _position = const {};
+  // The rows shown, and those of them that take no room, with where they stand
+  // in rising order.
+  final ListOrder<Object> _rowsShown = ListOrder();
   Set<Object> _away = const {};
+  List<int> _awayAt = const [];
+
+  // How often their places changed.
+  int _reordered = 0;
+
+  bool _isShown(Object id) => _rowsShown.has(id);
+
+  // Where the row [id] stands among those that take room.
+  int? _positionOf(Object id) {
+    final at = _rowsShown[id];
+    if (at == null || _away.contains(id)) return null;
+    return at - countBefore(_awayAt, at);
+  }
+
+  int get _roomCount => _rowsShown.length - _awayAt.length;
 
   @override
   void initState() {
@@ -383,23 +401,16 @@ class _RawGlassListState() extends State<RawGlassList> {
   @override
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final old = _ids;
-    final same = listEquals(old, widget.ids);
+    final same = listEquals(_ids, widget.ids);
     if (!same) {
+      final (old, now) = changedBetween(_ids, widget.ids);
       _ids = List.of(widget.ids);
-      final before = old.toSet();
-      final now = widget.ids.toSet();
       _levelsGone.removeWhere((id, _) => now.contains(id));
-      for (final id in old) {
-        if (now.contains(id)) continue;
+      final gone = old.difference(now);
+      for (final id in gone) {
         if (_rows[id]?.level case final level?) _levelsGone[id] = level;
       }
-      final under = [
-        for (final id in widget.ids)
-          if (!before.contains(id)) id,
-        for (final id in old)
-          if (!now.contains(id)) id,
-      ];
+      final under = {...now.difference(old), ...gone};
       if (under.isNotEmpty) {
         _under = {..._under, ...under};
         // A change that jumped settles in the frame it is laid out in.
@@ -446,7 +457,8 @@ class _RawGlassListState() extends State<RawGlassList> {
     setState(() {
       _held = id;
       _landing = null;
-      _order = List.of(widget.ids);
+      _order = widget.ids.toList();
+      _heldAt = _order!.indexOf(id);
       _fingerStart = y;
       _rowCenter = drawn.center.dy;
       _slotTop = laid.top;
@@ -488,8 +500,8 @@ class _RawGlassListState() extends State<RawGlassList> {
       id,
       Rect.fromLTWH(laid.left, top, laid.width, laid.height),
     );
-    final order = List.of(_shown);
-    final at = order.indexOf(id);
+    final order = _order!;
+    final at = _heldAt;
     final place = ListReorder.place(
       order.length,
       (i) =>
@@ -500,10 +512,14 @@ class _RawGlassListState() extends State<RawGlassList> {
     );
     if (place.at == at) return;
     _slotTop = place.slotTop;
-    order
-      ..removeAt(at)
-      ..insert(place.at, id);
-    ListReorder.giveWay(() => setState(() => _order = order));
+    ListReorder.giveWay(
+      () => setState(() {
+        _order = order.toList()
+          ..removeAt(at)
+          ..insert(place.at, id);
+        _heldAt = place.at;
+      }),
+    );
   }
 
   void _drop(double t, {required bool moves}) {
@@ -511,7 +527,7 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (id == null) return;
     _stopScrolling();
     final from = widget.ids.indexOf(id);
-    final to = _shown.indexOf(id);
+    final to = _heldAt;
     final drawn = _motion.item(id).rect.top;
     final distance = (drawn - _slotTop).abs();
     ListReorder.land(_motion, t, id, distance: distance);
@@ -552,7 +568,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   // The rows' places while a finger moves a row or it lands: they count then,
   // and not where the rows are drawn.
   late final _handled = _motion.select(
-    (_) => _held != null || _landing != null ? _position : null,
+    (_) => _held != null || _landing != null ? _reordered : null,
   );
 
   // One for as long as the row is there: a row built again keeps its clip.
@@ -588,12 +604,12 @@ class _RawGlassListState() extends State<RawGlassList> {
   }
 
   ListRowEnds _endsOf(Object id, Rect? shown, double within) {
-    final places = _handled.value;
-    if (places != null || shown == null) {
-      final at = (places ?? _position)[id];
+    final handled = _handled.value != null;
+    if (handled || shown == null) {
+      final at = _positionOf(id);
       return (
         top: at == 0 ? 0 : within,
-        bottom: at == _position.length - 1 ? 0 : within,
+        bottom: at == _roomCount - 1 ? 0 : within,
       );
     }
     final (:top, :bottom) = _edges.value;
@@ -623,7 +639,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       top += math.min(0, rect.top - top) * there;
       bottom += math.max(0, rect.bottom - bottom) * there;
     }
-    final ends = _placed;
+    final ends = _rowsShown.things;
     return (
       top: ends.isEmpty || _motion.contains(ends.first)
           ? top
@@ -676,21 +692,16 @@ class _RawGlassListState() extends State<RawGlassList> {
     Map<Object, Size> guests = const {},
     Widget Function(Object id)? rowOf,
   }) {
-    if (!listEquals(shown, _placed) || !setEquals(away, _away)) {
-      _placed = List.of(shown);
-      _present = _placed.toSet();
+    if (_rowsShown.take(shown) || !setEquals(away, _away)) {
+      _reordered++;
       _away = away;
-      var at = 0;
-      _position = {
-        for (final id in shown)
-          if (!away.contains(id)) id: at++,
-      };
-      bool gone(Object id) => !_present.contains(id) && !_motion.contains(id);
+      _awayAt = [for (final id in away) _rowsShown[id]!]..sort();
+      bool gone(Object id) => !_isShown(id) && !_motion.contains(id);
       _built.removeWhere((id, _) => gone(id));
       _ends.removeWhere((id, _) => gone(id));
       _levelsGone.removeWhere((id, _) => gone(id));
     }
-    final count = _position.length;
+    final count = _roomCount;
     final raised = _held ?? _landing;
     final levelOf = switch (_planner) {
       final ListRowPlanner planner => planner.levelOf,
@@ -706,7 +717,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       itemBuilder: (context, id) {
         final last = _rows[id];
         if (last == null) _dropFarRows();
-        final position = _position[id];
+        final position = _positionOf(id);
         final row = _ReorderItem(
           state: this,
           id: id,
@@ -762,6 +773,15 @@ ValueListenable<double>? listRowLiftOf(BuildContext context) =>
     ? null
     : MotionDragSource.liftOf(context);
 
+/// Where the row around [context] shows among those of its [RawGlassList], or
+/// null outside one: as it is now, so that a row that moves is not built again
+/// for it.
+@internal
+int? listRowPlaceOf(BuildContext context) {
+  final row = context.getInheritedWidgetOfExactType<_ReorderItem>();
+  return row?.state._rowsShown[row.id];
+}
+
 // What a widget inside a row reads of it: what the row is, where it stands
 // in the list, or how lifted it is. A row that only moves builds again just
 // what shows its place.
@@ -815,7 +835,10 @@ class const _ReorderItem({
 ///
 /// Outside a list that reorders it is its [child] alone. A screen reader
 /// reads it as [semanticLabel] (the localized "Reorder" when null) with a
-/// move up and a move down action, which move the row one place.
+/// move up and a move down action, which move the row one place. It is a Tab
+/// stop, and the up and down arrows there move the row the same way. NEAR: the
+/// keys are the package's own; iOS moves a row without a finger only through
+/// the two actions, not measured with a keyboard.
 ///
 /// See also:
 ///
@@ -832,6 +855,13 @@ class const RawGlassReorderHandle({
   /// Whether the handle drags its row; turned off while a finger drags,
   /// the drag is cancelled and the rows go back.
   final bool enabled = true,
+
+  /// Carries the handle's states, focused while the keyboard is on it, which
+  /// [child] shows.
+  final WidgetStatesController? statesController,
+
+  /// The handle's focus node, or null for its own.
+  final FocusNode? focusNode,
   super.key,
 }) extends StatefulWidget {
   /// Makes [child] drag its row.
@@ -845,14 +875,81 @@ class const RawGlassReorderHandle({
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
-      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true));
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
+class const _MoveRowIntent(final int by) extends Intent;
+
 class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
+  static const Map<ShortcutActivator, Intent> _shortcuts = {
+    SingleActivator(LogicalKeyboardKey.arrowUp): _MoveRowIntent(-1),
+    SingleActivator(LogicalKeyboardKey.arrowDown): _MoveRowIntent(1),
+  };
+
   late final _input = _HandleInput(this);
   late final List<Interaction> _interactions = [_input];
+  late final Map<Type, Action<Intent>> _keys = {
+    _MoveRowIntent: CallbackAction<_MoveRowIntent>(
+      onInvoke: (intent) {
+        if (_input.holding) return null;
+        _item?.state._step(_item!.id, intent.by);
+        _followRow();
+        return null;
+      },
+    ),
+  };
+  FocusNode? _ownFocus;
   _ReorderItem? _item;
+
+  // After the frame: the one that moves the row lays it out where it goes, and
+  // draws it where it was, on the way there.
+  void _followRow() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final item = _item;
+    if (!mounted || item == null) return;
+    final box = context
+        .getElementForInheritedWidgetOfExactType<_ReorderItem>()
+        ?.findRenderObject();
+    final motion = item.state._motion;
+    final laid = motion.laidOut(item.id);
+    if (box is! RenderBox || laid == null) return;
+    final goes = laid.top - motion.item(item.id).rect.top;
+    box.showOnScreen(rect: Offset(0, goes) & box.size);
+    final position = Scrollable.maybeOf(context, axis: .vertical)?.position;
+    if (position == null) return;
+    final to = clampDouble(
+      goes +
+          revealOffsetOf(
+            position,
+            box,
+            covered: RevealInsets.of(context),
+            from: position.pixels - goes,
+          ),
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (to != position.pixels) position.jumpTo(to);
+  });
+
+  @override
+  void dispose() {
+    _ownFocus?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -865,20 +962,28 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
     // its own takes none of these, and would lose its title to them.
     return Semantics(
       container: true,
-      child: InputRegion(
-        interactions: _interactions,
-        semantics: SemanticsProperties(
-          label: widget.semanticLabel ?? strings.reorderLabel,
-          customSemanticsActions: {
-            if (item.position != 0)
-              CustomSemanticsAction(label: strings.moveUpLabel): () =>
-                  item.state._step(item.id, -1),
-            if (!item.last)
-              CustomSemanticsAction(label: strings.moveDownLabel): () =>
-                  item.state._step(item.id, 1),
-          },
+      child: InputCommands(
+        shortcuts: _shortcuts,
+        actions: _keys,
+        child: InputRegion(
+          interactions: _interactions,
+          statesController: widget.statesController,
+          focusNode:
+              widget.focusNode ??
+              (_ownFocus ??= FocusNode(debugLabel: 'RawGlassReorderHandle')),
+          semantics: SemanticsProperties(
+            label: widget.semanticLabel ?? strings.reorderLabel,
+            customSemanticsActions: {
+              if (item.position != 0)
+                CustomSemanticsAction(label: strings.moveUpLabel): () =>
+                    item.state._step(item.id, -1),
+              if (!item.last)
+                CustomSemanticsAction(label: strings.moveDownLabel): () =>
+                    item.state._step(item.id, 1),
+            },
+          ),
+          child: widget.child,
         ),
-        child: widget.child,
       ),
     );
   }

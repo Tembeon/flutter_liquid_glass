@@ -9,6 +9,12 @@ class const _TabContent({
   /// Whether this is the copy that travels to the minimized bar's circle.
   required final bool circled,
   required final MotionSelection<double>? morph,
+
+  /// Whether the tab's title shows.
+  final bool titled = true,
+
+  /// See [_TabItem.narrow].
+  final bool narrow = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -22,20 +28,24 @@ class const _TabContent({
         titleGoneAt: circled ? TabBarMinimizeMotion.lensGoneAt : null,
         circleBadge: circled,
         metrics: metrics,
+        narrow: narrow,
         children: [
           IconTheme.merge(
             data: IconThemeData(color: color, size: metrics.glyphSize),
             child: destination.glyphOf(selected: selected),
           ),
-          DefaultTextStyle.merge(
-            style: scale.resolve(
-              look.textStyle!.resolve(states)!.copyWith(color: color),
-            ),
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            child: _TabTitle(scale: scale, child: destination.label),
-          ),
+          if (titled)
+            GlassTextOfRole(
+              style: scale.resolve(
+                look.textStyle!.resolve(states)!.copyWith(color: color),
+              ),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              child: _TabTitle(scale: scale, child: destination.label),
+            )
+          else
+            const SizedBox.shrink(),
           ?badge,
         ],
       ),

@@ -8,8 +8,33 @@ import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 /// What is kept between frames for the decisions, with one writer:
 /// [compilePlan] returns edits and the composer applies them.
 final class PlanLedger {
-  /// Per read's lead.
-  final Map<Object, ReadMemo> reads = Map.identity();
+  static const int _forgetAfterFrames = 120;
+
+  /// Per lead of the last plan's reads.
+  Map<Object, ReadMemo> get reads => _reads;
+  Map<Object, ReadMemo> _reads = const {};
+
+  // Per lead that ever led one, which this does not keep alive: a lead is a
+  // layer, and holds its glass with all of the page it lay on.
+  final _memos = Expando<ReadMemo>('read memos');
+
+  int _frame = 0;
+
+  /// What is remembered of [lead]: of one that leads no read now too, for as
+  /// long as it may come back.
+  ReadMemo? memoOf(Object lead) => switch (_memos[lead]) {
+    final memo? when _frame - memo.seenAt <= _forgetAfterFrames => memo,
+    _ => null,
+  };
+
+  void _write(Map<Object, ReadMemo> writes, int frame) {
+    _reads.forEach((lead, memo) {
+      if (!writes.containsKey(lead)) memo._letGo();
+    });
+    writes.forEach((lead, memo) => _memos[lead] = memo);
+    _reads = writes;
+    _frame = frame;
+  }
 
   /// Lets go of the image of the read [lead] leads, which lacks some of the
   /// glass it holds: the next plan takes the read for changed, and so what
@@ -66,6 +91,11 @@ final class ReadMemo {
   /// that moved in it, the image may hold what now lies between the glass.
   List<Rect> drawnFor = const [];
 
+  /// What all the room of its image shows, while nothing changed there since
+  /// the image was drawn, or null: a read that glass of another lead leads on
+  /// may take the image over ([GlassRead.heirOf]).
+  ReadSight? holds;
+
   /// Whether what it drew last lacked some of the glass it holds
   /// ([PlanLedger.drawnWithoutGlass]).
   bool lacked = false;
@@ -74,7 +104,7 @@ final class ReadMemo {
   /// (`GlassRead.edge`).
   bool pastScreen = false;
 
-  /// The frame this memo was last used, to forget leads that left.
+  /// The frame this memo was last used, to forget leads that left for long.
   int seenAt = 0;
 
   /// The leads of the reads it holds, each with whether it read an image: a
@@ -92,11 +122,13 @@ final class ReadMemo {
     ..boughtAt = null
     ..fresh = null
     ..stale = const []
-    ..drawnFor = const [];
+    ..drawnFor = const []
+    ..holds = null;
 
   /// This memo seen again at [frame], which kept its plan, what it reads
   /// last changed at [changedAt] and its glass at [askedAt], its image
-  /// [fresh], what it holds [stale] and what it shows its [sight].
+  /// [fresh], what it holds [stale], what it shows its [sight] and what all
+  /// its image does [holds].
   ReadMemo seen(
     int frame, {
     required int changedAt,
@@ -104,6 +136,7 @@ final class ReadMemo {
     required Rect? fresh,
     required List<Rect> stale,
     required ReadSight? sight,
+    required ReadSight? holds,
   }) => ReadMemo()
     ..changedAt = changedAt
     ..askedAt = askedAt
@@ -111,6 +144,7 @@ final class ReadMemo {
     ..fresh = fresh
     ..stale = stale
     ..drawnFor = drawnFor
+    ..holds = holds
     ..misses = misses
     ..boughtAt = boughtAt
     ..boughtEarly = boughtEarly
@@ -123,18 +157,10 @@ final class ReadMemo {
 
 /// Edits to a [PlanLedger] that [compilePlan] asks for.
 final class PlanLedgerEdits {
-  static const int _forgetAfterFrames = 120;
-
-  /// The memos to write, by lead.
+  /// The memos to write, by lead: every read's of the plan.
   final Map<Object, ReadMemo> writes = Map.identity();
 
-  /// Applies the edits, and forgets leads gone for a while.
-  void applyTo(PlanLedger ledger, int frame) {
-    ledger.reads.addAll(writes);
-    if (ledger.reads.length <= writes.length) return;
-    ledger.reads.removeWhere((lead, memo) {
-      if (!writes.containsKey(lead)) memo._letGo();
-      return frame - memo.seenAt > _forgetAfterFrames;
-    });
-  }
+  /// Applies the edits, and lets go of the images of the leads that lead no
+  /// read any more.
+  void applyTo(PlanLedger ledger, int frame) => ledger._write(writes, frame);
 }

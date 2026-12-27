@@ -274,7 +274,7 @@ void main() {
     }
   });
 
-  test('a source that moves as the sheet closes carries the closing sheet '
+  test('a source that scrolls as the sheet closes carries the closing sheet '
       'as far as it has shrunk: from its drop on, the drop stays on the '
       'source as on a still one', () {
     List<(Offset, Offset, double)> close(Offset Function(double t) moved) {
@@ -286,7 +286,10 @@ void main() {
       while (!motion.isDismissed) {
         t += _period;
         final source = _button.shift(moved(t));
-        motion.sourceMoved(t, SourceGeometry(rect: source));
+        motion.sourceMoved(
+          t,
+          SourceGeometry(rect: source, scrolled: -moved(t)),
+        );
         motion.advance(t);
         final liquid = motion.liquid!;
         frames.add((
@@ -340,7 +343,7 @@ void main() {
     }
   });
 
-  test('a sheet zooming back into a moving source as a card lands on it as '
+  test('a sheet zooming back into a scrolled source as a card lands on it as '
       'on a still one, once it is down to its size', () {
     List<(Offset, double)> close(Offset Function(double t) moved) {
       final motion = _sheet(glass: null);
@@ -351,7 +354,10 @@ void main() {
       while (!motion.isDismissed) {
         t += _period;
         final source = _button.shift(moved(t));
-        motion.sourceMoved(t, SourceGeometry(rect: source));
+        motion.sourceMoved(
+          t,
+          SourceGeometry(rect: source, scrolled: -moved(t)),
+        );
         motion.advance(t);
         final zoom = motion.zoom!;
         frames.add((zoom.rect.center - source.center, zoom.reach));

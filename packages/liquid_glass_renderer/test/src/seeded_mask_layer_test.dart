@@ -185,8 +185,7 @@ void main() {
 /// scenes (see [SubmittedSceneCapture]).
 void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = _view.width.toInt()
-    ..captureHeight = _view.height.toInt();
+    ..captureEachAt(_view.width, _view.height);
 
   Future<void> expectFills(WidgetTester tester, {required String at}) async {
     final pixels = await binding.nextFramePixels(tester);
@@ -219,15 +218,6 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
     );
   }
 
-  // flutter_tester keeps what its last capture drew in the targets of the
-  // next, which a seeded pass reads: a capture of nothing first draws each
-  // frame as a fresh process draws it, whatever ran before it.
-  Future<void> captureNothing(WidgetTester tester) async {
-    useView(tester, _view);
-    await tester.pumpWidget(const SizedBox());
-    await binding.nextFramePixels(tester);
-  }
-
   for (final copies in [false, true]) {
     for (final rows in _Rows.values) {
       testWidgets(
@@ -246,10 +236,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
             await expectFills(tester, at: 'scrolled ${frame * 7} points');
           }
         },
-        // flutter_tester draws a fill inside a seeded pass with three or one
-        // of its four samples now and then, alone in a process too (about
-        // one run in twelve on Linux); a GPU draws all four every time.
-        skip: skipProperGlassTests || binding.isFlutterTester,
+        skip: skipProperGlassTests,
       );
     }
   }
@@ -263,7 +250,6 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
         List<LiquidGlassMaskFade> fades,
         double offset,
       ) async {
-        await captureNothing(tester);
         final controller = ScrollController(initialScrollOffset: offset);
         addTearDown(controller.dispose);
         await tester.pumpWidget(
@@ -305,6 +291,41 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
     },
     skip: skipProperGlassTests,
   );
+
+  group('in a view with no glass to plan for,', () {
+    testWidgets(
+      'a mask with nothing inside that reads the backdrop does not seed',
+      (tester) async {
+        useView(tester, _view);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _scene(controller, SizedBox(height: _rowHeight, child: _stripes())),
+        );
+        await binding.nextFramePixels(tester);
+        expect(_mask(tester).seeded, isFalse);
+        expect(binding.backdropIds, isEmpty);
+      },
+      skip: skipProperGlassTests,
+    );
+
+    testWidgets(
+      "the mask seeds for Flutter's BackdropFilter once the last filter that "
+      'copies served has left',
+      (tester) async {
+        debugLiquidGlassReadsCopies = true;
+        useView(tester, _view);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_scene(controller, _row(_Rows.renderer)));
+        final mask = _mask(tester);
+        await tester.pumpWidget(_scene(controller, _row(_Rows.flutter)));
+        expect(_mask(tester), same(mask));
+        expect(mask.seeded, isTrue);
+      },
+      skip: skipProperGlassTests,
+    );
+  });
 
   group('where the composer plans,', () {
     testWidgets(

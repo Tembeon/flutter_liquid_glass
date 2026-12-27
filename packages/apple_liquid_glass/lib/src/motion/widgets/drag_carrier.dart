@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
@@ -81,7 +82,15 @@ class _DragCarrierState() extends State<DragCarrier> {
                         operation: session.operation,
                         borderRadius: item.corners,
                       ),
-                      _Pictures(item: item, child: previews[item]),
+                      _Pictures(
+                        item: item,
+                        child: switch (previews[item]) {
+                          final preview? => ExcludeFocus(
+                            child: MotionCopy(standsIn: true, child: preview),
+                          ),
+                          null => null,
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -329,7 +338,8 @@ class RenderCarriedPictures(final CarriedItem item)
     required PaintingContextCallback paint,
   }) {
     final fit = size == null || size == this.size ? null : fitOf(size);
-    final layer = _layers[at].layer ??= MotionTransitionLayer();
+    final layer = _layers[at].layer ??= MotionTransitionLayer()
+      ..leadsOutside = false;
     layer
       ..offset = offset
       ..update(transform: fit, clip: null, opacity: opacity, blur: 0);

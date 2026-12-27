@@ -58,9 +58,10 @@ final class const GlassBadgeStyle({
 /// (the prominent glass button's rule, not measured on a badge): a capsule of
 /// 12 point medium text with 2 points above and below and 4 before and after,
 /// at least as wide as it is tall and at most 64 points; the dot is 18 points
-/// across. Its text does not follow the text size setting, as the bar items it
-/// sits on do not: UIKit shows them through the large content viewer instead
-/// (`UILargeContentViewerInteraction`). Its text runs in the ambient direction.
+/// across. Its text does not follow the text size setting, as the tabs it sits
+/// on do not: a finger that holds one brings it up large instead
+/// (`GlassLargeContentViewer`), without its badge. Its text runs in the ambient
+/// direction.
 /// How a badge appears, changes and leaves (UIKit fades it with the bar's
 /// update animation) is not reproduced. A style's
 /// [GlassBadgeStyle.indicatorOnly] draws a count or a text as the dot, which
@@ -91,10 +92,10 @@ class GlassBadge extends StatelessWidget {
     : count = null,
       text = null;
 
-  /// The number shown, or null.
+  /// The number a [GlassBadge.count] shows; null in the other badges.
   final int? count;
 
-  /// The text shown, or null.
+  /// The text a [GlassBadge.text] shows; null in the other badges.
   final String? text;
 
   /// The look, over the theme's and the badge's defaults.
@@ -159,7 +160,7 @@ class GlassBadge extends StatelessWidget {
     final line = scale
         .measure(
           label,
-          DefaultTextStyle.of(context).style.merge(drawn),
+          drawn,
           textDirection: Directionality.of(context),
           maxLines: 1,
         )
@@ -184,7 +185,7 @@ class GlassBadge extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              style: drawn,
+              style: drawn.alone,
             ),
           ),
         ),

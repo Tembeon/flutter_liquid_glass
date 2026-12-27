@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
 import 'package:apple_liquid_glass_test/src/frame_work.dart';
+import 'package:apple_liquid_glass_test/src/whole_image.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, clampDouble, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
@@ -2100,7 +2101,7 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
     final asFrame = debugPlansImagesAsFrames;
     debugPlansImagesAsFrames = true;
     try {
-      return await layer.toImage(whole);
+      return await wholeImage(layer, whole);
     } finally {
       debugPlansImagesAsFrames = asFrame;
     }
@@ -2314,6 +2315,7 @@ extension on WidgetTester {
     });
     return why ??
         _routeOver(element, point) ??
+        _menuOver(element, point) ??
         'something else takes the touch there: ${_widgetsAt(point)}.';
   }
 
@@ -2341,6 +2343,24 @@ extension on WidgetTester {
     return 'the page, sheet, menu or alert over it'
         '${shown == null ? '' : ' that shows "$shown"'} takes the touch. '
         'Close that first.';
+  }
+
+  // That a menu [element] is not in is open and takes a touch at [point], on
+  // its card or beside it. A menu has no route: it shows from its anchor.
+  String? _menuOver(Element element, Offset point) {
+    final over = _elementAt(point);
+    if (over == null) return null;
+    final shown = PresentationHandle.maybeOf(over);
+    if (shown == null || shown == PresentationHandle.maybeOf(element)) {
+      return null;
+    }
+    if (over.findAncestorWidgetOfExactType<GlassMenuAnchor>() == null &&
+        over.findAncestorWidgetOfExactType<GlassContextMenu>() == null) {
+      return null;
+    }
+    return 'a menu is open and takes the touch. Close it first. '
+        'pickGlassMenuItem and pickGlassContextMenuItem open the menu they '
+        'pick from: call one in place of what opened this one.';
   }
 
   // The routes [element] lies in, its own first, then those of the

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
@@ -164,8 +165,10 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
   Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details) =>
       LiquidMagnifier(details: details);
 
-  // The renderer's backdrop filter, so where the frame's composer is
-  // installed it filters a copy of what lies under it; under Reduce
+  // The renderer's backdrop filter: a matrix that lightens or darkens, as a
+  // cell's does, shifts the frame's colors with no read where the GPU can, and
+  // any other filters a copy of what lies under it where the frame's composer
+  // is installed. Under Reduce
   // Transparency the fallback, which reads nothing.
   @override
   Widget buildBackdropFill(
@@ -178,10 +181,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
     final strength = details.strength;
     if (strength == null) {
       return LiquidGlassBackdropFilter(
-        effect: LiquidGlassFilterEffect.image(
-          ColorFilter.matrix(details.matrix),
-          reach: 0,
-        ),
+        effect: LiquidGlassFilterEffect.colorMatrix(details.matrix),
         child: const SizedBox.expand(),
       );
     }
@@ -192,10 +192,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
         final share = strength.value;
         return LiquidGlassBackdropFilter(
           enabled: share > 0,
-          effect: LiquidGlassFilterEffect.image(
-            ColorFilter.matrix(details.matrixAt(share)),
-            reach: 0,
-          ),
+          effect: LiquidGlassFilterEffect.colorMatrix(details.matrixAt(share)),
         );
       },
       child: const SizedBox.expand(),

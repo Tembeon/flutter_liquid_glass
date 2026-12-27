@@ -118,6 +118,33 @@ void _cases() {
     expect(result, 'done');
   });
 
+  for (final gap in [1, 2, 6]) {
+    testWidgets('shown again $gap frames after a pop it turns around without a '
+        'jump', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      late BuildContext presenter;
+      await tester.pumpWidget(_app(link, (c) => _show(presenter = c, link)));
+      await tester.tap(find.byKey(_card));
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      Future<void> pump(int frames) async {
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(glassPumpStep);
+          probe.sample();
+        }
+      }
+
+      await pump(3);
+      Navigator.of(presenter).pop();
+      await pump(gap);
+      unawaited(_show(presenter, link));
+      await pump(90);
+      expect(probe.takeJumps(), isEmpty);
+      expect(_drawn(tester), _screen);
+    });
+  }
+
   testWidgets('a drag down shrinks it; let go short of the threshold it '
       'returns, flung past it zooms into the source and onDismissed runs', (
     tester,
@@ -252,6 +279,29 @@ void _cases() {
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
   });
+
+  for (final reduced in [true, false]) {
+    testWidgets('Reduce Motion switched ${reduced ? 'on' : 'off'} while it is '
+        'open is how it leaves', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      Widget app({required bool reduceMotion}) =>
+          _app(link, (c) => _show(c, link), reduceMotion: reduceMotion);
+      await tester.pumpWidget(app(reduceMotion: !reduced));
+      await tester.tap(find.byKey(_card));
+      await tester.settleMotion();
+      await tester.pumpWidget(app(reduceMotion: reduced));
+      await tester.settleMotion();
+      Navigator.of(tester.element(find.byKey(_page))).pop();
+      await tester.pump();
+      expect(link.isHidden, !reduced);
+      await tester.pumpMotionFrames(10);
+      expect(_drawn(tester).width, reduced ? _screen.width : lessThan(300));
+      await tester.settleMotion();
+      expect(find.byKey(_page), findsNothing);
+      expect(link.isHidden, isFalse);
+    });
+  }
 
   testWidgets('over a list at its top a swipe down shrinks it and a fling '
       'lets it go; one that may not be dismissed leaves the swipe to the '

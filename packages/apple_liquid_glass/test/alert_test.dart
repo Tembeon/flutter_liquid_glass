@@ -109,6 +109,31 @@ void main() {
       await tester.dismissGlassPresentation();
       expect(answers, [false]);
     });
+
+    for (final anchored in [false, true]) {
+      testWidgets('names its route, ${anchored ? 'anchored' : 'centered'}', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(alertApp(navigator));
+        final answer = showGlassConfirmation(
+          context: _context(navigator),
+          title: const Text('Delete?'),
+          confirmLabel: const Text('Delete'),
+          anchor: anchored
+              ? const GlassAnchor.rect(Rect.fromLTWH(100, 300, 100, 44))
+              : null,
+          routeSettings: const RouteSettings(name: 'delete'),
+        );
+        await tester.settleMotion();
+        final route = ModalRoute.of(tester.element(find.text('Delete?')))!;
+        expect(route.settings.name, 'delete');
+        route.navigator!.pop();
+        await tester.settleMotion();
+        expect(await answer, isFalse);
+      });
+    }
   });
 
   testWidgets('at AX3 the text grows as UIKit grows it', (tester) async {
@@ -464,10 +489,11 @@ void main() {
             child: const Text('Cancel'),
             onPressed: () => ran.add('cancel'),
           ),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: 'Delete',
             isDefaultAction: true,
             onPressed: () => ran.add('delete'),
+            destructive: true,
             child: const Text('Delete'),
           ),
         ],
@@ -825,6 +851,42 @@ void main() {
     expect(done, isFalse);
   });
 
+  testWidgets('a finger that stops the gliding buttons of an alert chooses '
+      'none of them; the next tap does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    int? chosen;
+    unawaited(
+      showGlassAlert<int>(
+        context: _context(navigator),
+        title: const Text('Pick'),
+        actions: [
+          for (var i = 0; i < 30; i++)
+            GlassAlertAction(value: i, child: Text('Button $i')),
+        ],
+      ).then((value) => chosen = value),
+    );
+    await tester.settleMotion();
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+    await tester.fling(find.text('Button 6'), const Offset(0, -150), 1200);
+    await tester.pump(glassPumpStep);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    expect(scroll.position.isScrollingNotifier.value, isTrue);
+    const at = Offset(201, 437);
+    await tester.tapAt(at);
+    final stopped = scroll.position.pixels;
+    await tester.settleMotion();
+    expect(scroll.position.pixels, stopped);
+    expect(find.text('Pick'), findsOneWidget);
+
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(chosen, isNotNull);
+  });
+
   testWidgets('a tap outside an alert does nothing; outside an action sheet '
       'it cancels', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -924,9 +986,10 @@ void main() {
         title: const Text('Delete?'),
         actions: const [
           GlassAlertCancel(child: Text('Cancel')),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: 'Delete',
             isDefaultAction: true,
+            destructive: true,
             child: Text('Delete'),
           ),
         ],
@@ -1255,6 +1318,41 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       if (!disposes) states.dispose();
     }
+  });
+
+  testWidgets('actions one of which goes from under the finger that holds it '
+      'take the next touch', (tester) async {
+    final chosen = <String?>[];
+    Widget actions(List<String> values) => GlassTestApp(
+      home: Center(
+        child: SizedBox(
+          width: 270,
+          child: GlassAlertActions(
+            onChosen: (action) => chosen.add(action.value),
+            actions: [
+              for (final value in values)
+                GlassAlertAction(value: value, child: Text(value)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(actions(['Keep', 'Move', 'Copy']));
+    await tester.settleMotion();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Copy')),
+    );
+    await tester.pump();
+    await tester.pumpWidget(actions(['Keep', 'Move']));
+    await tester.settleMotion();
+    await finger.moveTo(const Offset(5, 5));
+    await finger.up();
+    await tester.settleMotion();
+    expect(chosen, isEmpty);
+
+    await tester.tap(find.text('Keep'), pointer: 50);
+    await tester.settleMotion();
+    expect(chosen, ['Keep']);
   });
 
   testWidgets('an action that swaps its states controller shows its states '

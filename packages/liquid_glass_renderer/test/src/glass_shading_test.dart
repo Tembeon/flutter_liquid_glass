@@ -95,7 +95,7 @@ void main() {
       () => GlassShaderPrograms.precacheShaders(FinalShaderVariant.assetKeys),
     );
     for (final variant in FinalShaderVariant.all) {
-      final shader = GlassShaderPrograms.cached(
+      final shader = GlassShaderPrograms.load(
         variant.assetKey,
       )!.fragmentShader();
       expect(

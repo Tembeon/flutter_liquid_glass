@@ -250,6 +250,7 @@ String _note(
   for (final read in reads) {
     read.clipsToGlass = _clipsToGlass(read, basis.policy);
   }
+  _findCovers(scene, basis, reads);
   return (
     GlassPlan(
       reads,
@@ -278,6 +279,40 @@ bool _clipsToGlass(GlassRead read, PlanPolicy policy) {
   return area(read.drawn) > glass * policy.clipDeadRatio;
 }
 
+// Finds where the sites painted over the glass of each of [reads] hide it
+// ([GlassRead.covered]).
+//
+// What reads the screen between the two would show the glass left out.
+//
+// An image of a layer may hold the glass and not what hides it.
+void _findCovers(PlanScenery scene, PlanBasis basis, List<GlassRead> reads) {
+  if (basis.inImage) return;
+  final view = ViewPixels(basis.devicePixelRatio);
+  for (var at = 0; at < reads.length; at++) {
+    final read = reads[at]..covered = const [];
+    final lead = read.lead;
+    if (!lead.ask.covers || read.source is BackdropRead) continue;
+    // Reads that share an image are told of no ground ([_chooseShared]).
+    final ground = read.ground ?? _groundOf(scene, basis, read);
+    if (ground == null) continue;
+    final cover = scene.coverOf(lead)?.intersect(ground.shown);
+    if (cover == null || cover.isEmpty) continue;
+    for (var i = at - 1; i >= 0; i--) {
+      final under = reads[i];
+      if (under.source is BackdropRead && meets(under.footprint, cover)) break;
+      if (under.source is! ImageRead || under.lead.ask.pointwise) continue;
+      final hidden = view.wholeIn(cover.intersect(view.outward(under.drawn)));
+      if (hidden.isEmpty ||
+          hidden.width * hidden.height < PlanPolicy.leastLeftOut ||
+          under.covered.any((other) => meets(other.rect, hidden.rect))) {
+        continue;
+      }
+      if (scene.readsScreenBetween(under.lead.order, lead.order)) break;
+      under.covered = [...under.covered, hidden];
+    }
+  }
+}
+
 /// Whether [last] stands for a frame of [scene] under [basis]: its sites
 /// ask as before ([PlanScenery.sitesAsBefore]), it was compiled under the
 /// same basis, nothing changed under the glass and no read is due an image,
@@ -303,7 +338,9 @@ void standPlan(GlassPlan last) {
 }
 
 void _showAgain(GlassRead read, {required bool changed}) {
-  read.changed = changed;
+  read
+    ..changed = changed
+    ..heirOf = null;
   if (read.source is ImageRead) read.source = const ImageRead(held: true);
 }
 
@@ -345,7 +382,7 @@ void _showAgain(GlassRead read, {required bool changed}) {
     final read = last.reads[at];
     if (read.source is BackdropRead) continue;
     if (_fellOutOfStep(read, frame)) return null;
-    final memo = ledger.reads[read.lead.id];
+    final memo = ledger.memoOf(read.lead.id);
     final ground = _groundOf(scene, basis, read);
     if (memo == null ||
         _hiddenBelow(last.reads, at, ground) != read.hiddenBelow ||
@@ -375,13 +412,15 @@ void _showAgain(GlassRead read, {required bool changed}) {
     if (read.source case SceneRead(:final wait?)) {
       dueAt = math.min(dueAt, changedAt + wait);
     }
+    final fresh = _freshAfter(scene, stands, memo, memo.layout, read);
     edits.writes[read.lead.id] = memo.seen(
       frame,
       changedAt: changedAt,
       askedAt: _askedAt(basis, frame, read, memo, stands.by),
-      fresh: _freshAfter(scene, stands, memo, memo.layout, read),
+      fresh: fresh,
       stale: stands.stale,
       sight: stands.sight,
+      holds: _holdsAfter(basis, stands, memo, fresh),
     );
   }
   if (frame >= dueAt) return null;
@@ -391,6 +430,7 @@ void _showAgain(GlassRead read, {required bool changed}) {
       ..movedBy = by;
     _showAgain(read, changed: by == null);
   }
+  _findCovers(scene, basis, last.reads);
   return (
     GlassPlan(
       last.reads,
@@ -449,13 +489,14 @@ PlanGround? _groundOf(PlanScenery scene, PlanBasis basis, GlassRead read) =>
 
 // What a read shows this frame against what [ReadMemo] holds of it: how far
 // all of it moved ([GlassRead.movedBy]), its sight where it keeps one, whether
-// anything its glass reads was [touched] at all, and what it holds [stale]
-// beside that.
+// anything its glass reads was [touched] at all, what it holds [stale] beside
+// that, and whether [all] its image holds is known to show what it did.
 typedef _Standing = ({
   Offset? by,
   ReadSight? sight,
   bool touched,
   List<Rect> stale,
+  bool all,
 });
 
 // How [read] stands on [ground] in a frame that moved the reads it nests as
@@ -466,7 +507,8 @@ typedef _Standing = ({
 // the same: all of it moved along with the ground, or what changed lies below
 // it. A sight tells, against the one of the frame before. A move by less than
 // a whole pixel draws other pixels, so a scroll takes no sight, and neither
-// does a read that stands while what it shows goes by.
+// does a read that stands while what it shows goes by. One with an image may
+// show the same wherever it lies ([_standingOnAll]).
 _Standing _standingOf(
   PlanScenery scene,
   PlanBasis basis,
@@ -481,6 +523,7 @@ _Standing _standingOf(
     sight: null,
     touched: true,
     stale: <Rect>[],
+    all: false,
   );
   if (memo?.lacked ?? false) return other;
   final step = read.lead.movedBy;
@@ -506,17 +549,20 @@ _Standing _standingOf(
           ? memo?.sight
           : null,
       touched: false,
+      all: false,
     );
   }
-  if (ground == null || step == null) return other;
+  _Standing? onAll() =>
+      image ? _standingOnAll(scene, basis, read, ground, memo!, movedOf) : null;
+  if (ground == null || step == null) return onAll() ?? other;
   final by = ViewPixels(basis.devicePixelRatio).wholePixels(step);
-  if (by == null) return other;
+  if (by == null) return onAll() ?? other;
   final was = memo?.sight?.movedBy(by / basis.devicePixelRatio);
   if (was == null &&
       by == Offset.zero &&
       scene.lastChangedUnder(read.stop, read.footprint, ground: ground) >=
           frame) {
-    return other;
+    return onAll() ?? other;
   }
   final sight = _sightOf(scene, read, ground);
   final along = [
@@ -526,8 +572,63 @@ _Standing _standingOf(
           sight.shows(was) &&
           !along.any(read.readsIn) &&
           read.nested.every((inner) => movedOf(inner) == by)
-      ? (by: by, sight: was, touched: true, stale: along)
-      : (by: null, sight: sight, touched: true, stale: const []);
+      ? (by: by, sight: was, touched: true, stale: along, all: false)
+      : onAll() ??
+            (
+              by: null,
+              sight: sight,
+              touched: true,
+              stale: const [],
+              all: false,
+            );
+}
+
+// How [read] stands on the image of [memo], its own or another's, where all
+// that holds is what a copy of the same place would show now
+// ([ReadMemo.holds]), as it lies or moved along with the glass on its ground;
+// null where it is not.
+//
+// The log of changes may say more than changed there: a row past the edge of
+// the screen that goes out of the tree is one, and a full log merges it with
+// what changed over the read ([DirtyLog]).
+_Standing? _standingOnAll(
+  PlanScenery scene,
+  PlanBasis basis,
+  GlassRead read,
+  PlanGround? ground,
+  ReadMemo memo,
+  Offset? Function(GlassRead inner) movedOf,
+) {
+  final ReadMemo(:holds, layout: last) = memo;
+  if (holds == null || last == null || !last.drawsLike(read.layout)) {
+    return null;
+  }
+  final dpr = basis.devicePixelRatio;
+  final step = switch (read.lead.movedBy) {
+    final step? when ground != null => ViewPixels(dpr).wholePixels(step),
+    _ => null,
+  };
+  for (final by in {Offset.zero, ?step}) {
+    final aside = by / dpr;
+    final room = last.room!.shift(aside);
+    final stale = [for (final hole in memo.stale) hole.shift(aside)];
+    if (encloses(
+          room.inflate(moveSlack),
+          read.layout.reads.intersect(read.edge),
+        ) &&
+        !stale.any(read.readsIn) &&
+        read.nested.every((inner) => movedOf(inner) == by) &&
+        scene.sightOver(ground, read.stop, room).shows(holds.movedBy(aside))) {
+      return (
+        by: by,
+        sight: null,
+        touched: by != Offset.zero,
+        stale: stale,
+        all: true,
+      );
+    }
+  }
+  return null;
 }
 
 // [stale] with [changes], which [read] reads nowhere: as few rects as cover
@@ -590,6 +691,7 @@ Rect? _freshAfter(
   ReadLayout? layout,
   GlassRead read,
 ) {
+  if (stands.all) return layout!.room;
   if (!stands.touched || stands.by == null) {
     return _freshOf(scene, memo, read.stop, read.footprint);
   }
@@ -613,6 +715,50 @@ Rect? _freshOf(
   null => null,
 };
 
+// What all the image of [memo] holds shows after this frame, which left
+// [fresh] of its room, or null where something changed there
+// ([ReadMemo.holds]).
+ReadSight? _holdsAfter(
+  PlanBasis basis,
+  _Standing stands,
+  ReadMemo? memo,
+  Rect? fresh,
+) => switch ((memo, stands.by)) {
+  (ReadMemo(:final holds?, layout: ReadLayout(:final room?)), final by?)
+      when stands.all ||
+          fresh == room.shift(by / basis.devicePixelRatio) &&
+              stands.stale.length == memo!.stale.length =>
+    holds.movedBy(by / basis.devicePixelRatio),
+  _ => null,
+};
+
+// The read of the last frame whose image serves [read], led by glass that led
+// none then, and how [read] stands on it, or null for none.
+//
+// A read is its lead's, and so is its image. The first row of a list goes off
+// the screen, or another comes in before it, and what the rows under it read
+// stands as it was: a scroll over a still photo took three passes in two
+// frames and an image of the whole screen for every row.
+({Object lead, ReadMemo memo, _Standing stands})? _heirloomOf(
+  PlanScenery scene,
+  PlanLedger ledger,
+  PlanBasis basis,
+  GlassRead read,
+) {
+  for (final MapEntry(key: lead, value: memo) in ledger.reads.entries) {
+    final stands = _standingOnAll(
+      scene,
+      basis,
+      read,
+      read.ground,
+      memo,
+      (inner) => inner.movedBy,
+    );
+    if (stands != null) return (lead: lead, memo: memo, stands: stands);
+  }
+  return null;
+}
+
 // Decides each site's fate in paint order: hidden, follower or lead.
 void _decideFates(
   PlanScenery scene,
@@ -624,22 +770,43 @@ void _decideFates(
   required Set<SiteFacts> apart,
 }) {
   final view = ViewPixels(basis.devicePixelRatio);
+  bool onScreen(Rect rect) => view.holdsPixels(rect.intersect(basis.screen));
   final sites = scene.sites;
+  // The glass of which only the shadows show.
+  final outside = Set<SiteFacts>.identity();
   for (var at = 0; at < sites.length; at++) {
     final site = sites[at];
-    final offScreen = !view.holdsPixels(
-      site.drawnInClip.intersect(basis.screen),
-    );
-    if (site.ask.hidden || offScreen && !basis.inImage) {
+    final offScreen = !onScreen(site.drawnInClip);
+    // A row of glass leaves the screen before its shadows do. Those lie under
+    // the glass of its read, and drawn by themselves they lay in what the next
+    // row reads: it lost its image to them.
+    final shades =
+        offScreen &&
+        !basis.inImage &&
+        switch (site.castsInClip) {
+          final casts? => onScreen(casts),
+          null => false,
+        };
+    if (site.ask.hidden ||
+        site.ask.inPlace ||
+        offScreen && !basis.inImage && !shades) {
       fates.add(const HiddenFate());
       continue;
     }
     final under = scene.limitUnder(site);
-    final (limit, limited) = offScreen
+    final (limit, limited) = offScreen && !shades
         ? (ReadLimit.backdropOnly, _Apart.offScreen)
         : _limitOf(scene, basis, at, reads, fates, under);
+    final alone = _alone(site, limit, limited);
+    if (shades) {
+      if (alone != null) {
+        fates.add(const HiddenFate());
+        continue;
+      }
+      outside.add(site);
+    }
     GlassRead? joined;
-    if (_alone(site, limit, limited) case final why?) {
+    if (alone case final why?) {
       notes?.add(_note(why, site, null, scene, basis));
     } else {
       for (var i = reads.length - 1; i >= 0; i--) {
@@ -687,6 +854,14 @@ void _decideFates(
     reads.add(read);
     fates.add(LeadFate(read, under: under, limit: limit));
   }
+  if (outside.isEmpty) return;
+  bool shows(GlassRead read) => !read.members.every(outside.contains);
+  reads.retainWhere(shows);
+  for (final (at, fate) in fates.indexed) {
+    if (fate case ShownFate(:final read) when !shows(read)) {
+      fates[at] = const HiddenFate();
+    }
+  }
 }
 
 // Decides the ground each copy starts at, the reads it holds and its lattice,
@@ -702,7 +877,7 @@ void _resolveLayouts(
     if (read.source is BackdropRead) continue;
     final ground = read.ground = _groundOf(scene, basis, read);
     read.hiddenBelow = _hiddenBelow(reads, i, ground);
-    read.edge = _edgeOf(basis, read, ground, ledger.reads[read.lead.id]);
+    read.edge = _edgeOf(basis, read, ground, ledger.memoOf(read.lead.id));
     for (var j = 0; j < i; j++) {
       final below = reads[j];
       if (below.source is BackdropRead ||
@@ -888,23 +1063,30 @@ int _chooseSources(
       continue;
     }
     final id = read.lead.id;
-    final memo = ledger.reads[id];
+    final force = basis.policy.forceSource?.call(read, frame);
+    final own = ledger.memoOf(id);
+    final heirloom = own?.layout == null && force == null
+        ? _heirloomOf(scene, ledger, basis, read)
+        : null;
+    final memo = heirloom?.memo ?? own;
     final next = ReadMemo()
       ..seenAt = frame
       ..lastFootprint = read.footprint;
     final layout = read.layout;
     final ground = read.ground;
-    final stands = _standingOf(
-      scene,
-      basis,
-      frame,
-      read,
-      ground,
-      memo,
-      (inner) => inner.movedBy,
-    );
+    if (heirloom != null) read.edge = _edgeOf(basis, read, ground, memo);
+    final stands =
+        heirloom?.stands ??
+        _standingOf(
+          scene,
+          basis,
+          frame,
+          read,
+          ground,
+          memo,
+          (inner) => inner.movedBy,
+        );
     final last = memo?.layout?.movedBy(stands.by ?? Offset.zero);
-    final force = basis.policy.forceSource?.call(read, frame);
     var room = last?.room;
     final changed =
         stands.by == null || (last != null && !last.drawsLike(layout));
@@ -981,7 +1163,9 @@ int _chooseSources(
     final paid = force == null && !changed && frame - next.changedAt >= need;
     final early = !paid && fromImage.contains(read);
     if (room != null) {
-      read.source = const ImageRead(held: true);
+      read
+        ..source = const ImageRead(held: true)
+        ..heirOf = heirloom?.lead;
     } else if (allowed &&
         (read.readsNoScene || force == ReadForce.image || paid || early)) {
       read.source = const ImageRead(held: false);
@@ -1008,6 +1192,7 @@ int _chooseSources(
       ..fresh = fresh
       ..stale = room == null ? const [] : stands.stale
       ..drawnFor = memo?.drawnFor ?? const []
+      ..holds = room == null ? null : _holdsAfter(basis, stands, memo, fresh)
       ..boughtAt = boughtAt
       ..sight =
           stands.sight ??
@@ -1020,10 +1205,12 @@ int _chooseSources(
   return dueAt;
 }
 
-// Notes in [memo] what the image [read] draws this frame lacks, and what for.
+// Notes in [memo] what the image [read] draws this frame lacks, what for and
+// what it holds.
 void _noteDrawn(PlanScenery scene, ReadMemo memo, GlassRead read) => memo
   ..stale = _staleWith(scene.leftOutOf(read), const [], read)
-  ..drawnFor = read.hasGaps ? read.partReads : const [];
+  ..drawnFor = read.hasGaps ? read.partReads : const []
+  ..holds = scene.sightOver(read.ground, read.stop, read.layout.room!);
 
 // [image], how an image of [read] lies ([_imageLayoutOf]), with [room] for its
 // glass to move in, its pixels where those of one that [rode] lie.
@@ -1199,7 +1386,7 @@ int _chooseShared(
     shown = shown.isEmpty ? reads : shown.expandToInclude(reads);
     read.passesUnder = scene.passesUnder(stop, read.footprint, flat: read.flat);
     spared += read.sparedPasses;
-    final memo = ledger.reads[read.lead.id];
+    final memo = ledger.memoOf(read.lead.id);
     if (memo == null) continue;
     misses = math.max(misses, memo.misses);
     if (memo.lastFootprint case final was?) {
@@ -1232,7 +1419,7 @@ int _chooseShared(
       (holder?.lead.copyFloorMoved ??
           group.any(
             (read) =>
-                read.lead.copyFloorMoved && ledger.reads[read.lead.id] != null,
+                read.lead.copyFloorMoved && ledger.memoOf(read.lead.id) != null,
           )) ||
       nestedChanged;
   final rent = basis.policy.imageRent(
@@ -1265,7 +1452,7 @@ int _chooseShared(
     for (final read in group) {
       changedAt = math.max(
         changedAt,
-        ledger.reads[read.lead.id]?.changedAt ??
+        ledger.memoOf(read.lead.id)?.changedAt ??
             scene.lastChangedUnder(stop, _shownOf(read, screen)),
       );
     }
@@ -1301,13 +1488,13 @@ int _chooseShared(
     read.changed =
         nestedChanged ||
         scene.dirty.meets(stop, _shownOf(read, screen)) ||
-        read.lead.copyFloorMoved && ledger.reads[read.lead.id] != null;
+        read.lead.copyFloorMoved && ledger.memoOf(read.lead.id) != null;
     final by = read.movedBy = read.changed ? null : Offset.zero;
     final next = ReadMemo()
       ..seenAt = frame
       ..lastFootprint = read.footprint
       ..changedAt = changedAt
-      ..askedAt = _askedAt(basis, frame, read, ledger.reads[read.lead.id], by)
+      ..askedAt = _askedAt(basis, frame, read, ledger.memoOf(read.lead.id), by)
       ..misses = misses;
     if (room != null) {
       read
@@ -1371,7 +1558,7 @@ int _keepBudget(
       ..layout = _laidIn(
         read,
         _imageLayoutOf(read, basis),
-        _withRoom(read, ledger.reads[id], rent, basis),
+        _withRoom(read, ledger.memoOf(id), rent, basis),
       );
     final next = edits.writes[id]!;
     if (read.ground case final ground?) {
@@ -1421,8 +1608,10 @@ void _groupBackdropReads(List<GlassRead> reads) {
 
   for (final read in reads) {
     final lead = read.lead;
+    // What fades reads in a pass of its own, which no other read shares.
     if (read.source is! BackdropRead ||
         lead.isBand ||
+        lead.state.fades ||
         !lead.ask.groupsBackdrop) {
       continue;
     }
@@ -1653,7 +1842,10 @@ List<(Object, bool)> _nestedOf(GlassRead read) => [
 bool _holdsOtherwise(PlanLedger ledger, GlassRead read) =>
     switch (read.source) {
       ImageRead(held: true) =>
-        !_sameNested(ledger.reads[read.lead.id]!.nested, _nestedOf(read)) ||
+        !_sameNested(
+              ledger.memoOf(read.heirOf ?? read.lead.id)!.nested,
+              _nestedOf(read),
+            ) ||
             read.nested.any(_buys),
       _ => false,
     };

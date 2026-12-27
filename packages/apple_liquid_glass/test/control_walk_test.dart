@@ -428,6 +428,23 @@ class _Calendar() extends _Control {
   DateTime value = DateTime(2026, 10, 14);
   DateTime? maximum;
 
+  // The month that has to show: of the day the app set last, or the one the
+  // user has turned to since.
+  late DateTime month = _monthOf(_shown);
+
+  DateTime get _shown => switch (maximum) {
+    final most? when value.isAfter(most) => most,
+    _ => value,
+  };
+
+  static DateTime _monthOf(DateTime day) => DateTime(day.year, day.month);
+
+  @override
+  void replaced() {
+    super.replaced();
+    month = _monthOf(_shown);
+  }
+
   @override
   Widget build() => _built(maximum);
 
@@ -447,10 +464,22 @@ class _Calendar() extends _Control {
             );
             if (follows) set(() => value = next);
           },
+    onDisplayedMonthChanged: (next) => month = next,
   );
 
   @override
   String change(math.Random random) {
+    final before = _shown;
+    final said = _changed(random);
+    final beyond = switch (maximum) {
+      final most? => month.isAfter(most),
+      null => false,
+    };
+    if (_shown != before || beyond) month = _monthOf(_shown);
+    return said;
+  }
+
+  String _changed(math.Random random) {
     if (random.nextBool()) {
       value = DateTime(2026, 1 + random.nextInt(24), 1 + random.nextInt(28));
       return 'value $value';
@@ -462,7 +491,12 @@ class _Calendar() extends _Control {
   }
 
   @override
-  String? atRest(WidgetTester tester) => null;
+  String? atRest(WidgetTester tester) {
+    final title = const DefaultGlassLocalizations().monthYear(month);
+    return find.text(title, skipOffstage: false).evaluate().isNotEmpty
+        ? null
+        : '$name does not show $title';
+  }
 }
 
 class const _Page(final _Control control, {super.key}) extends StatefulWidget {

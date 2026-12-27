@@ -47,7 +47,8 @@ above.
 The overlay grows out of the label the finger tapped. It hangs below, or above where there is no room
 below, and follows the label when the page moves. `onChanged` runs for every day tapped and each time
 a wheel comes to rest, and the overlay stays open. A tap outside or Escape closes it. With two
-labels, a tap on the other one turns the open overlay into that label's picker.
+labels, a tap on the other one turns the open overlay into that label's picker. When the picker goes, with
+its page, its tab or on its own, the overlay fades out with it.
 
 The overlay goes on the app's outermost navigator, and without a `Navigator` above the picker a tap
 throws. Its glass comes from a `GlassScope` [above that navigator](/guide/scope/#put-it-above-the-navigator);
@@ -69,8 +70,8 @@ capsule.
 />
 
 The calendar has the same size for every month, so nothing below it moves. Months turn with the
-arrows or a swipe. The title opens wheels for the month and the year, and `onChanged` runs when one
-rests: the picked day moves to that month, to its last day if the month is shorter.
+arrows, a swipe or a sideways scroll. The title opens wheels for the month and the year, and `onChanged`
+runs when one rests: the picked day moves to that month, to its last day if the month is shorter.
 
 `today` is the day drawn in the accent color, the current one unless you give another. Give it in a
 test or a golden, where the current day would change the picture.
@@ -336,7 +337,8 @@ The wheel pickers have one core below their style, `RawGlassWheel`, on the
   whether it is open. Its overlay is a dialog that takes the focus and gives it back.
 - **Keys.** The title, each arrow and the days are Tab stops, the days one stop together. Arrow keys
   move by a day or a week, past the days that can't be picked and into the next month. Space or Enter
-  picks. Wheels take the keys of a [picker](/widgets/picker/#accessibility).
+  picks. Wheels take the keys of a [picker](/widgets/picker/#accessibility). A compact label opens on the
+  picked day or on the hours.
 - **Focus and states.** A picker has one `focusNode` and one `statesController` for all its parts.
   Focusing the node lands on the picked day, the first wheel or the first label. The controller has
   `focused` while any part has the focus, `hovered` while the pointer is over one, `disabled` without

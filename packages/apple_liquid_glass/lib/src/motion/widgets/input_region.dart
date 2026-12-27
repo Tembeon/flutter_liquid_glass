@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/control_focus.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
@@ -73,16 +74,18 @@ export 'package:apple_liquid_glass/motion/input.dart'
 /// intent into a [ContextMenuInput] at its centre: when it is focused
 /// itself, and when the focus is on a part inside it that has no context
 /// menu of its own. The scroll wheel
-/// reaches them as [PointerScrollInput]s when one takes [InputKind.wheel],
-/// and the region then keeps it from the scroll views around it.
+/// reaches them as [PointerScrollInput]s when one takes [InputKind.wheel]
+/// and accepts the scroll ([Interaction.acceptsScroll]), and the region then
+/// keeps it from the scroll views around it.
 ///
 /// With a [port] it also hears the touches another region hands on to it
 /// (`InputPort.forward`), mapped into its own coordinates. It publishes its
 /// states to [statesController]: the [states] its control says, disabled
 /// while it is not [enabled], and while it is the states input keeps
-/// (pressed, hovered, dragged, and focused while the focus should show:
-/// when the keyboard was used last, as `InkWell` does, so a tap that
-/// focuses lights no ring).
+/// (pressed, hovered, dragged, and focused while the region itself has the
+/// focus, not a control inside it, and the focus should show: when the
+/// keyboard was used last, as `InkWell` does, so a tap that focuses lights no
+/// ring).
 ///
 /// See also:
 ///
@@ -325,9 +328,9 @@ class const InputRegion({
   }
 }
 
-class _InputRegionState() extends State<InputRegion> {
-  FocusNode? _ownFocus;
-
+class _InputRegionState()
+    extends State<InputRegion>
+    with ControlFocus<InputRegion> {
   // Keeps what stands in the region as its interactions come to bind a key, or
   // no longer bind one.
   final _focusKey = GlobalKey(debugLabel: 'InputRegion.focus');
@@ -338,7 +341,8 @@ class _InputRegionState() extends State<InputRegion> {
   late final _RegionTarget _target = _RegionTarget(this);
   late final _RegionLine _line = _RegionLine(this);
 
-  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
 
   WidgetStatesController get _states =>
       widget.statesController ?? (_ownStates ??= WidgetStatesController());
@@ -349,7 +353,8 @@ class _InputRegionState() extends State<InputRegion> {
     if (widget.statesController case final states?) _hold(states);
     // A node that comes with its focus, from a region this one takes the place
     // of, has no change of it to tell.
-    _target.hasFocus = widget.focusNode?.hasFocus ?? false;
+    _target.hasFocus = focusNode.hasPrimaryFocus;
+    focusNode.addListener(_focusChanged);
     _states.addListener(_statesChanged);
     KeyboardUse.changes.addListener(_publish);
     _line.port = widget.port;
@@ -358,10 +363,8 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final navigation = MediaQuery.maybeNavigationModeOf(context);
-    if (navigation == _navigation) return;
-    _navigation = navigation;
-    _publish();
+    _navigation = MediaQuery.maybeNavigationModeOf(context);
+    _target.hasFocus = focusNode.hasPrimaryFocus;
   }
 
   // What controls before this one left on its controller.
@@ -396,11 +399,13 @@ class _InputRegionState() extends State<InputRegion> {
       _states.addListener(_statesChanged);
       _shown = const {};
     }
-    if (oldWidget.focusNode != widget.focusNode) {
-      _target.hasFocus = _focus.hasFocus;
-    } else {
-      _publish();
-    }
+    _target.hasFocus = focusNode.hasPrimaryFocus;
+  }
+
+  @override
+  void focusNodeChanged(FocusNode last) {
+    last.removeListener(_focusChanged);
+    focusNode.addListener(_focusChanged);
   }
 
   @override
@@ -417,13 +422,15 @@ class _InputRegionState() extends State<InputRegion> {
     _leaves = true;
     _target.dispose();
     KeyboardUse.changes.removeListener(_publish);
+    focusNode.removeListener(_focusChanged);
     _ownStates?.dispose();
-    _ownFocus?.dispose();
     super.dispose();
   }
 
-  void _focusChanged(bool focused) {
-    _target.hasFocus = focused;
+  // The focus of a control inside the region is that control's to show. The
+  // node also tells here whether Tab stops at it, which the semantics say.
+  void _focusChanged() {
+    _target.hasFocus = focusNode.hasPrimaryFocus;
     _box?.markNeedsSemanticsUpdate();
   }
 
@@ -463,14 +470,15 @@ class _InputRegionState() extends State<InputRegion> {
     );
     Widget focus = Focus(
       key: _focusKey,
-      focusNode: _focus,
+      focusNode: focusNode,
       autofocus: widget.autofocus,
       canRequestFocus: widget.enabled && !LayoutItemScope.leavingOf(context),
       // The region's box says whether it is focusable, in the frame
       // that disables it: Focus learns it a frame later.
       includeSemantics: false,
-      skipTraversal: widget.focusNode == null ? target.skipsTraversal : null,
-      onFocusChange: _focusChanged,
+      skipTraversal: identical(focusNode, widget.focusNode)
+          ? null
+          : target.skipsTraversal,
       child: ContestScope(
         contest: target.contest,
         goesFirst: target.goesFirst,
@@ -524,7 +532,7 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
   void describedChanged() => state._box?.markNeedsSemanticsUpdate();
 
   @override
-  FocusNode get focusNode => state._focus;
+  FocusNode get focusNode => state.focusNode;
 
   @override
   bool get saysDisabled => state.widget.semantics != null;

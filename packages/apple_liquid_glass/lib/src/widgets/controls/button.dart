@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart'
     show GlassThemeInternal;
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
@@ -816,26 +817,28 @@ class GlassButton extends StatelessWidget {
     final fillDim = tintedLook ? dimTo(_pressedTintedFill) : dim;
     final label = _label(context, look, states, details.label, dim: dim);
     final colors = StateColors(context, states);
-    return GlassHighlightPaint(
-      statesListenable: details.statesListenable,
-      shape: look.shape ?? LiquidShape.capsule,
-      focusColor: look.focusColor,
-      hoverColor: hover ?? _transparent,
-      tint: colors(look.foregroundColor),
-      child: switch (_flat || selected
-          ? colors.maybe(look.backgroundColor)
-          : null) {
-        final fill? => _PressedFill(
-          color: fill,
-          opacity: fillDim,
-          pressed: states.contains(WidgetState.pressed),
-          returned: details.returned,
-          shape: look.shape,
-          controlSize: look.controlSize!,
-          child: label,
-        ),
-        null => label,
-      },
+    return RepaintBoundary(
+      child: GlassHighlightPaint(
+        statesListenable: details.statesListenable,
+        shape: look.shape ?? LiquidShape.capsule,
+        focusColor: look.focusColor,
+        hoverColor: hover ?? _transparent,
+        tint: colors(look.foregroundColor),
+        child: switch (_flat || selected
+            ? colors.maybe(look.backgroundColor)
+            : null) {
+          final fill? => _PressedFill(
+            color: fill,
+            opacity: fillDim,
+            pressed: states.contains(WidgetState.pressed),
+            returned: details.returned,
+            shape: look.shape,
+            controlSize: look.controlSize!,
+            child: label,
+          ),
+          null => label,
+        },
+      ),
     );
   }
 
@@ -1121,7 +1124,7 @@ class const GlassButtonLabel({
               color: iconColor ?? foregroundColor,
               size: iconSize,
             ),
-            child: DefaultTextStyle.merge(
+            child: GlassTextOfRole(
               style: scale.resolve(style.copyWith(color: foregroundColor)),
               textAlign: TextAlign.center,
               child: KeptChild(
