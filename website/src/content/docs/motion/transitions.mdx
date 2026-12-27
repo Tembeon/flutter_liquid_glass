@@ -307,6 +307,12 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
 
+A render object that fades a child with an opacity layer of its own says so by `MotionFadeHost`:
+`MotionFadeHost.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where.
+What grew out of a source in that child then goes back into it as faint as the child is. The library's
+own transitions and pages answer it, and Flutter's `Opacity`, `FadeTransition` and their slivers are
+known without it.
+
 ## Reference
 
 ### MotionPosed
