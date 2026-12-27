@@ -12,15 +12,6 @@ import 'package:flutter/widgets.dart';
 // What a RenderEditable leaves between its text and the caret after it.
 const double _caretGap = 1;
 
-/// How long what a text shows takes to scroll into view, as Flutter scrolls its
-/// caret there.
-@internal
-const Duration caretRevealDuration = Duration(milliseconds: 100);
-
-/// The curve it goes there on.
-@internal
-const Curve caretRevealCurve = Curves.fastOutSlowIn;
-
 extension on TextAlign {
   // Whether what is left over of a line lies on its left, all or half of it.
   bool _leansFromLeft(TextDirection direction) => switch (this) {

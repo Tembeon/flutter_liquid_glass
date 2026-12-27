@@ -27,12 +27,14 @@ void main() {
   }
 
   // Taps the field at `at` and returns how far it goes in each frame, as it is
-  // drawn, while `keyboard` tells how high the keyboard stands.
+  // drawn, while `keyboard` tells how high the keyboard stands. With `first`
+  // the field stands still in the focus by then, and that is done to it.
   Future<List<double>> steps(
     WidgetTester tester,
     Widget app, {
     required Alignment at,
     double Function(int frame)? keyboard,
+    VoidCallback? first,
   }) async {
     GlassTestWindows.iPhone.apply(tester);
     tester.view.viewInsets = FakeViewPadding.zero;
@@ -41,6 +43,11 @@ void main() {
     await tester.settleMotion();
     final box = tester.getRect(field).deflate(3);
     await tester.tapAt(at.withinRect(box));
+    if (first != null) {
+      await tester.settleMotion();
+      first();
+      await tester.settleMotion();
+    }
     final steps = <double>[];
     var from = tester.getTopLeft(field);
     for (var frame = 0; frame < 34; frame++) {
@@ -59,6 +66,9 @@ void main() {
 
   double Function(int) rises(int after) =>
       (frame) => 336 * ((frame - after + 1) / 20).clamp(0.0, 1.0);
+
+  void scrollTo(WidgetTester tester, double offset) =>
+      Scrollable.of(tester.element(field)).position.jumpTo(offset);
 
   double sum(List<double> steps) => steps.fold(0, (a, b) => a + b);
   double fastest(List<double> steps) =>
@@ -101,6 +111,50 @@ void main() {
       );
     });
   }
+
+  for (final (where, above, offset) in [
+    ('under the bar', 130.0, 60.0),
+    ('above the page', 330.0, 500.0),
+    ('below the page', 1000.0, 0.0),
+  ]) {
+    testWidgets('a field in the focus that the page has scrolled $where glides '
+        'into view as the keyboard comes', (tester) async {
+      final along = await steps(
+        tester,
+        fieldIn(offset: math.max(0, above - 300), above: above),
+        at: Alignment.center,
+        keyboard: rises(0),
+        first: () => scrollTo(tester, offset),
+      );
+      final way = sum(along).abs();
+      expect(way, greaterThan(50));
+      final started = along.indexWhere((step) => step != 0);
+      expect(fastest(along.sublist(0, started + 1)), lessThan(way / 8));
+      expect(fastest(along), lessThan(way * 0.4), reason: '$along');
+      final rect = tester.getRect(field);
+      expect(rect.top, greaterThan(100));
+      expect(
+        rect.bottom,
+        lessThan(GlassTestWindows.iPhone.size.height - 336),
+      );
+    });
+  }
+
+  testWidgets('a field in the focus that only the keyboard comes over stays '
+      'right above it', (tester) async {
+    final along = await steps(
+      tester,
+      fieldIn(offset: 400, above: 1000),
+      at: Alignment.center,
+      keyboard: rises(0),
+      first: () => scrollTo(tester, 420),
+    );
+    final first = along.indexWhere((step) => step != 0);
+    final last = along.lastIndexWhere((step) => step != 0);
+    for (final step in along.sublist(first + 1, last)) {
+      expect(step, moreOrLessEquals(-336 / 20, epsilon: pixel));
+    }
+  });
 
   testWidgets('a keyboard that changes once in the middle of the glide leaves '
       'it to go on', (tester) async {
