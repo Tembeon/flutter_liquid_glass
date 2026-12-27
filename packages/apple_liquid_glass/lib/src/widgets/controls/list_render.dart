@@ -761,26 +761,30 @@ class _RenderAccessoryRow(
   double computeMaxIntrinsicHeight(double width) =>
       _height(width, (child, width) => child.getMaxIntrinsicHeight(width));
 
-  // Lays the children out with [layout], each as tall as it wants to be, and
-  // gives the size of the content and where each child goes across it, the text
-  // first.
+  // Lays the children out with [layout] and gives the size of the content and
+  // where each child goes across it, the text first.
   (Size, List<double>) _place(
     BoxConstraints constraints,
     ChildLayouter layout,
   ) {
     final extent = constraints.constrainWidth(_widthOf(constraints));
     final width = math.max<double>(0, extent - _inset);
+    final maxHeight = _stretches ? double.infinity : constraints.maxHeight;
     final laid = <RenderBox, Size>{};
     final widths = _fit(
       width,
-      (child, room) =>
-          (laid[child] = layout(child, BoxConstraints(maxWidth: room))).width,
+      (child, room) => (laid[child] = layout(
+        child,
+        BoxConstraints(maxWidth: room, maxHeight: maxHeight),
+      )).width,
     );
     final sizes = [for (final child in _accessories) laid[child]!];
     final textWidth = _textWidth(width, widths);
     final laidWidth = _laidWidth(textWidth);
-    Size layText(double width) =>
-        layout(_text, BoxConstraints.tightFor(width: width));
+    Size layText(double width) => layout(
+      _text,
+      BoxConstraints.tightFor(width: width).copyWith(maxHeight: maxHeight),
+    );
     var text = layText(laidWidth);
     if (_slotWidth > laidWidth) text = layText(_slotWidth);
     final height = sizes.fold(text.height, (h, s) => math.max(h, s.height));
@@ -812,13 +816,12 @@ class _RenderAccessoryRow(
       placed = _place(constraints, ChildLayoutHelper.layoutChild);
     }
     final (content, lefts) = placed;
-    final stretches = _around?.stretches ?? false;
-    if (!stretches) {
+    if (!_stretches) {
       _asks = constraints.constrainHeight(_heightFor(content.height));
     }
     size = constraints.constrain(Size(content.width, _asks));
     final top = _hangText(
-      rests: stretches ? null : constraints.constrainHeight(content.height),
+      rests: _stretches ? null : constraints.constrainHeight(content.height),
     );
     var child = firstChild;
     for (final left in lefts) {
@@ -838,6 +841,8 @@ class _RenderAccessoryRow(
   // The row, whose card may be drawn at another height on the way than it asks
   // for.
   _RenderRowStack? _around;
+
+  bool get _stretches => _around?.stretches ?? false;
 
   @override
   void attach(PipelineOwner owner) {
@@ -1113,10 +1118,10 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
   /// Whether the children are being laid out at the height of the card.
   bool stretches = false;
 
-  // What the children's constraints leave them to be larger by, which nobody
+  // What the children's constraints leave them to be smaller by, which nobody
   // sees: held to one size to the last digit, they would keep to themselves
   // that what is in them has changed.
-  static const double _slack = 1e-6;
+  static const double _slack = 1e-9;
 
   @override
   void performLayout() {
@@ -1128,8 +1133,8 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
     final drawn = BoxConstraints(
       minWidth: size.width,
       maxWidth: size.width,
-      minHeight: height,
-      maxHeight: height + _slack,
+      minHeight: math.max(0, height - _slack),
+      maxHeight: math.max(_slack, height),
     );
     var child = firstChild;
     while (child != null) {
@@ -1138,7 +1143,7 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
         RenderStack.layoutPositionedChild(
           child,
           data,
-          drawn.smallest,
+          drawn.biggest,
           alignment.resolve(textDirection),
         );
       } else {

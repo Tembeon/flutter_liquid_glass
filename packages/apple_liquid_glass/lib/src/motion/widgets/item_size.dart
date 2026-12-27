@@ -232,10 +232,10 @@ class _RenderStretched(
     if (held) (parent as _RenderNatural?)?.markNeedsLayout();
   }
 
-  // What the child's constraints leave it to be larger by, which nobody sees:
+  // What the child's constraints leave it to be smaller by, which nobody sees:
   // held to one size to the last digit, it would keep to itself that what is in
   // it has changed.
-  static const double _slack = 1e-6;
+  static const double _slack = 1e-9;
 
   @override
   void performLayout() {
@@ -245,7 +245,10 @@ class _RenderStretched(
     final at = child.parentData! as BoxParentData;
     if (_drawn case final drawn?) {
       child.layout(
-        BoxConstraints.tight(drawn).copyWith(maxHeight: drawn.height + _slack),
+        BoxConstraints.tight(drawn).copyWith(
+          minHeight: math.max(0, drawn.height - _slack),
+          maxHeight: math.max(_slack, drawn.height),
+        ),
         parentUsesSize: true,
       );
       // The layout draws this box around the middle of the moving frame.

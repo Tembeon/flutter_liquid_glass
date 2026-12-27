@@ -1400,10 +1400,7 @@ class const _SliverRow({
             around: listRowLiftOf(context) == null
                 ? MotionDragSource.liftOf(context)
                 : null,
-            child: SwipePlace(
-              index: at,
-              child: row,
-            ),
+            child: SwipePlace(index: at, child: row),
           ),
         ),
       ),
