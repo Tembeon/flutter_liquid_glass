@@ -88,6 +88,16 @@ Matrix4? layerSeenAt(Matrix4 toScreen, Rect? bounds) {
   );
 }
 
+/// Whether a layer above [layer] draws what it holds in a pass of its own, in
+/// which nothing of the frame lies under [layer].
+@internal
+bool drawnInPass(Layer layer) {
+  for (var above = layer.parent; above != null; above = above.parent) {
+    if (layerDraws(above).opensPass) return true;
+  }
+  return false;
+}
+
 /// Where on the screen, in logical pixels, the pass begins that a backdrop
 /// read of [layer] runs in: at the corner of the screen, or of the pass the
 /// nearest layer above that draws its children in one opens.
@@ -105,37 +115,66 @@ Offset passOriginAround(Layer layer, double devicePixelRatio) {
   return Offset.zero;
 }
 
-/// Where the pass that a backdrop read of [layer] runs in begins
-/// ([passOriginAround]), in [layer]'s coordinates, or null where that is the
-/// screen's own.
-///
-/// The engine begins a pass at what is drawn in it, and there only once
-/// something is drawn there: a reader adds [passCornerPicture] at it.
+/// A pixel that shows nothing, which a backdrop read adds to the pass it runs
+/// in ([passCornerAround]), and where in the reading layer's coordinates.
 @internal
-Offset? passCornerAround(Layer layer, double devicePixelRatio) {
+typedef PassCorner = ({Offset at, ui.Picture picture});
+
+/// The pixel a backdrop read of [layer] adds to the pass it runs in, or null
+/// where that is the screen's own.
+///
+/// The engine begins a pass at what is drawn in it: a read whose filter counts
+/// from there ([passOriginAround]) puts the pixel at its corner. A read that
+/// does not, without [countsFromPass], needs one only where the engine might
+/// leave the pass out ([drawPassCorner]), and puts it at its own corner, where
+/// the pass grows by nothing.
+@internal
+PassCorner? passCornerAround(
+  ContainerLayer layer,
+  double devicePixelRatio, {
+  bool countsFromPass = true,
+}) {
   for (var above = layer.parent; above != null; above = above.parent) {
-    if (!layerDraws(above).opensPass) continue;
+    final draws = layerDraws(above);
+    if (!draws.opensPass) continue;
+    if (!countsFromPass && !draws.savesClip) return null;
     final toLayer = invertPlane(layerToScreenNow(layer, devicePixelRatio));
-    return toLayer == null
-        ? null
-        : MatrixUtils.transformPoint(
-            toLayer,
-            passOriginIn(above, devicePixelRatio),
-          );
+    if (toLayer == null) return null;
+    final corner = passOriginIn(
+      countsFromPass ? above : layer,
+      devicePixelRatio,
+    );
+    return (
+      at: MatrixUtils.transformPoint(toLayer, corner),
+      picture: draws.savesClip ? _keptPassCorner : _passCorner,
+    );
   }
   return null;
 }
 
-/// A pixel that shows nothing. The engine leaves out a draw of no color, but
-/// not one of an image, whose pixels it does not know.
-@internal
-final ui.Picture passCornerPicture = drawPassCorner(Offset.zero);
+final ui.Picture _passCorner = _drawPixel(Offset.zero, times: 1);
+final ui.Picture _keptPassCorner = _drawPixel(Offset.zero, times: 2);
 
-/// Draws the pixel of [passCornerPicture] at [corner], in a picture of its own.
+/// Draws the pixel that has [pass] begin at [corner], in a picture of its own.
+///
+/// Up to Flutter 3.47 the engine leaves out the pass of a clip that saves a
+/// layer where no two draws in it overlap, as where a backdrop read that holds
+/// nothing is alone in it. The read then ran in the pass around, which was not
+/// made to be read: the page around the clip was lost, and glass in it was
+/// drawn as far off as the clip lay from the corner of the screen. In such a
+/// pass the pixel is drawn twice, over itself.
 @internal
-ui.Picture drawPassCorner(Offset corner) {
+ui.Picture drawPassCorner(ContainerLayer pass, Offset corner) =>
+    _drawPixel(corner, times: layerDraws(pass).savesClip ? 2 : 1);
+
+// The engine leaves out a draw of no color, but not one of an image, whose
+// pixels it does not know.
+ui.Picture _drawPixel(Offset at, {required int times}) {
   final recorder = ui.PictureRecorder();
-  Canvas(recorder).drawImage(transparentPixel, corner, Paint());
+  final canvas = Canvas(recorder);
+  for (var i = 0; i < times; i++) {
+    canvas.drawImage(transparentPixel, at, Paint());
+  }
   return recorder.endRecording();
 }
 
