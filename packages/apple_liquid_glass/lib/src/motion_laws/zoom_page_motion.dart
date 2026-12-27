@@ -820,14 +820,17 @@ final class ZoomPageMotion({
       _pull = null;
     }
     // A page a finger opened under Reduce Motion goes in place without one,
-    // as it would have come.
+    // as it would have come, and the page below with it. NEAR: whether that one
+    // dims and draws back under the finger there is not captured on iOS.
     if (_pulled && _reduced && !held && presence == PresenceStatus.shown) {
       _inPlace = true;
     }
     _shown = false;
     _started = true;
     if (_inPlace && !held) {
-      _fade.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
+      for (final part in [_fade, _dim]) {
+        part.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
+      }
       return true;
     }
     // A page in its place shows nothing of its source's look: taken on its way
