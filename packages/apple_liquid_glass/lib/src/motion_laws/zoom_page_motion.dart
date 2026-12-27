@@ -316,6 +316,7 @@ final class ZoomPageMotion({
   late final _look = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
+  late final _lookSize = ZoomLookSize(own);
   // How much of the way out the fingers that drag the page have it: what a
   // drag shrinks the page by, in parts of what it does over its reach.
   late final _drawnOut = own(
@@ -355,7 +356,7 @@ final class ZoomPageMotion({
   bool _reduced = false;
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
-  Size _lookSize = Size.zero;
+  Size _sourceLaidOut = Size.zero;
   double _sourceOpacity = 1;
   // Where the fingers touched the page, null while none drags it.
   Offset? _dragFrom;
@@ -398,8 +399,9 @@ final class ZoomPageMotion({
   Rect get source => followed(_source);
 
   /// The size the source's look is laid out at: the source's own, however large
-  /// it shows ([SourceGeometry.laidOutSize]).
-  Size get lookSize => followed(_lookSize);
+  /// it shows ([SourceGeometry.laidOutSize]). One the source takes while the
+  /// look is drawn it has as the page is back in it ([ZoomLookSize]).
+  Size get lookSize => _lookSize.valueAt(now);
 
   @override
   bool get isShown => followed(_shown);
@@ -466,19 +468,20 @@ final class ZoomPageMotion({
     if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
-    final lookSize = geometry.laidOutSize;
+    final laidOut = geometry.laidOutSize;
     if (source != _source ||
         radius != _sourceRadius ||
-        lookSize != _lookSize ||
+        laidOut != _sourceLaidOut ||
         geometry.opacity != _sourceOpacity) {
       _source = source;
       _sourceRadius = radius;
-      _lookSize = lookSize;
+      _sourceLaidOut = laidOut;
       _sourceOpacity = geometry.opacity;
       // No spring says so where only the place is new: the frame is moved along
       // with it.
       changed();
     }
+    _layLook(t);
     if (_dragFrom != null || _inPlace) return;
     if (_pull != null && _started) {
       _followPull(t);
@@ -495,6 +498,13 @@ final class ZoomPageMotion({
       );
     }
   }
+
+  void _layLook(double t) => _lookSize.follow(
+    t,
+    _sourceLaidOut,
+    drawn: !_standsOnSource && lookOpacity > 0,
+    back: _shown || _leavesAfterPush ? null : _w.spring,
+  );
 
   MotionValue<double> get _left => _remains ??= own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
@@ -577,6 +587,7 @@ final class ZoomPageMotion({
     velocities[0] += carried.dx;
     velocities[1] += carried.dy;
     _set(t, from.rect);
+    _lookSize.follow(t, from.lookSize, drawn: false);
     final (seen, change) = from._seenOfPage(t);
     _fade.snap(t, seen);
     _dim.snap(t, from._dim.valueAt(t));
@@ -874,6 +885,7 @@ final class ZoomPageMotion({
             : ZoomPageTuning.closeDimmingSpring,
       );
     }
+    _layLook(t);
     return true;
   }
 
@@ -1245,7 +1257,7 @@ final class ZoomPageMotion({
 
   /// Where the source's look, laid out at [lookSize], is drawn in the
   /// container, as [contentPlacement] is.
-  ZoomPlacement get lookPlacement => followed(_placed(_lookSize));
+  ZoomPlacement get lookPlacement => followed(_placed(lookSize));
 
   ZoomPlacement _placed(Size size, [Rect? at]) {
     final r = at ?? rect;
@@ -1340,7 +1352,7 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
       rect: drawn.rect,
       radius: drawn.radius,
       content: _placed(_size, drawn.rect),
-      look: _placed(_lookSize, drawn.rect),
+      look: _placed(lookSize, drawn.rect),
     );
   }
 

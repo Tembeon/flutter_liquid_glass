@@ -73,6 +73,14 @@ final class GlassFinisher {
     _drew = false;
     _waiting.clear();
   }
+
+  /// Lets go of all it finished: none of it shows.
+  void leftScene() {
+    for (final glass in _finished.toList()) {
+      glass.drop();
+    }
+    _waiting.clear();
+  }
 }
 
 /// One glass, or a band or frost, a [GlassFinisher] finishes.

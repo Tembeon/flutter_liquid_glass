@@ -11,8 +11,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
 import 'hosted_band.dart';
 import 'shared.dart';
