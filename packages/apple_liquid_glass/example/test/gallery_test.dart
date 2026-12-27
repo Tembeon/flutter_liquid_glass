@@ -21,7 +21,7 @@ import 'support/gallery.dart';
 void main() => galleryTests(part: TestPart(0, of: galleryParts));
 
 /// How many files the host splits the tour into (gallery_1_test.dart).
-const galleryParts = 2;
+const galleryParts = 3;
 
 /// The gallery's tour; [onDevice] when a device's engine draws it
 /// (integration_test/gallery_device_test.dart), which leaves out what only
