@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:meta/meta.dart';
 
-/// The shapes of a [ShapeSet] as `gpu/sdf.glsl` measures them, for glass that
-/// draws from no geometry atlas: the signed distance to one shape, and the
+/// Shapes as `gpu/sdf.glsl` measures them, for glass that draws from no
+/// geometry atlas: the signed distance to one shape, and the
 /// smooth union of a blend group.
 ///
 /// `shape_distances_test.dart` holds it to the shader's law.
@@ -16,9 +16,9 @@ import 'package:meta/meta.dart';
 /// allocates.
 @internal
 final class ShapeDistances {
-  /// The shapes of [set].
-  ShapeDistances(ShapeSet set)
-    : _rows = [for (var i = 0; i < set.count; i++) _Row(set, i)];
+  /// The shapes of [rows], at a pixel for each unit of their coordinates.
+  ShapeDistances(Iterable<ShapeRow> rows)
+    : _rows = [for (final row in rows) _Row(row)];
 
   final List<_Row> _rows;
 
@@ -386,36 +386,36 @@ final class ShapeDistances {
       : value;
 }
 
-// A shape of a set, its row unpacked once.
+// A shape's row, unpacked once.
 final class _Row {
-  _Row(ShapeSet set, int index)
+  _Row(ShapeRow row)
     : type = RawShapeType.values.firstWhere(
-        (type) => type.shaderIndex == set.at(index, ShapeLane.type),
+        (type) => type.shaderIndex == row.at(ShapeLane.type),
       ),
-      halfWidth = set.at(index, ShapeLane.width) / 2,
-      halfHeight = set.at(index, ShapeLane.height) / 2,
-      radius = set.at(index, ShapeLane.radius),
-      xx = set.at(index, ShapeLane.inverseXX),
-      xy = set.at(index, ShapeLane.inverseXY),
-      yx = set.at(index, ShapeLane.inverseYX),
-      yy = set.at(index, ShapeLane.inverseYY),
-      centerX = set.at(index, ShapeLane.centerX),
-      centerY = set.at(index, ShapeLane.centerY),
-      scale = set.at(index, ShapeLane.distanceScale),
-      left = set.boxes[index * 4],
-      top = set.boxes[index * 4 + 1],
-      right = set.boxes[index * 4 + 2],
-      bottom = set.boxes[index * 4 + 3],
-      field = set.fields[index],
-      nodesPerUnit = set.pathAt(index, PathLane.nodesPerUnit),
-      centerColumn = set.pathAt(index, PathLane.centerColumn),
-      centerRow = set.pathAt(index, PathLane.centerRow),
-      unitsPerPixel = set.pathAt(index, PathLane.unitsPerPixel),
-      bottomRadius = set.pairBottomRadiusAt(index),
-      above = set.squircleAt(index, SquircleLane.rightAxis),
-      below = set.squircleAt(index, SquircleLane.rightAxis, lower: true),
-      upper = _Squircle(set, index),
-      lower = _Squircle(set, index, lower: true);
+      halfWidth = row.at(ShapeLane.width) / 2,
+      halfHeight = row.at(ShapeLane.height) / 2,
+      radius = row.at(ShapeLane.radius),
+      xx = row.at(ShapeLane.inverseXX),
+      xy = row.at(ShapeLane.inverseXY),
+      yx = row.at(ShapeLane.inverseYX),
+      yy = row.at(ShapeLane.inverseYY),
+      centerX = row.at(ShapeLane.centerX),
+      centerY = row.at(ShapeLane.centerY),
+      scale = row.at(ShapeLane.distanceScale),
+      left = row.box[0],
+      top = row.box[1],
+      right = row.box[2],
+      bottom = row.box[3],
+      field = row.field,
+      nodesPerUnit = row.pathAt(PathLane.nodesPerUnit),
+      centerColumn = row.pathAt(PathLane.centerColumn),
+      centerRow = row.pathAt(PathLane.centerRow),
+      unitsPerPixel = row.pathAt(PathLane.unitsPerPixel),
+      bottomRadius = row.pairBottomRadius,
+      above = row.squircleAt(SquircleLane.rightAxis),
+      below = row.squircleAt(SquircleLane.rightAxis, lower: true),
+      upper = _Squircle(row),
+      lower = _Squircle(row, lower: true);
 
   final RawShapeType type;
   final double halfWidth;
@@ -456,25 +456,25 @@ final class _Row {
 }
 
 final class _Squircle {
-  _Squircle(ShapeSet set, int index, {bool lower = false})
+  _Squircle(ShapeRow row, {bool lower = false})
     : top = _Octant(
         // The bottom row of a pair holds its radius there.
         axis: lower
-            ? set.at(index, ShapeLane.width) / 2
-            : set.squircleAt(index, SquircleLane.topAxis),
-        degree: set.squircleAt(index, SquircleLane.topDegree, lower: lower),
-        span: set.squircleAt(index, SquircleLane.topSpan, lower: lower),
-        centerX: set.squircleAt(index, SquircleLane.topCenterX, lower: lower),
-        centerY: set.squircleAt(index, SquircleLane.topCenterY, lower: lower),
-        radius: set.squircleAt(index, SquircleLane.topRadius, lower: lower),
+            ? row.at(ShapeLane.width) / 2
+            : row.squircleAt(SquircleLane.topAxis),
+        degree: row.squircleAt(SquircleLane.topDegree, lower: lower),
+        span: row.squircleAt(SquircleLane.topSpan, lower: lower),
+        centerX: row.squircleAt(SquircleLane.topCenterX, lower: lower),
+        centerY: row.squircleAt(SquircleLane.topCenterY, lower: lower),
+        radius: row.squircleAt(SquircleLane.topRadius, lower: lower),
       ),
       right = _Octant(
-        axis: set.squircleAt(index, SquircleLane.rightAxis, lower: lower),
-        degree: set.squircleAt(index, SquircleLane.rightDegree, lower: lower),
-        span: set.squircleAt(index, SquircleLane.rightSpan, lower: lower),
-        centerX: set.squircleAt(index, SquircleLane.rightCenterX, lower: lower),
-        centerY: set.squircleAt(index, SquircleLane.rightCenterY, lower: lower),
-        radius: set.squircleAt(index, SquircleLane.rightRadius, lower: lower),
+        axis: row.squircleAt(SquircleLane.rightAxis, lower: lower),
+        degree: row.squircleAt(SquircleLane.rightDegree, lower: lower),
+        span: row.squircleAt(SquircleLane.rightSpan, lower: lower),
+        centerX: row.squircleAt(SquircleLane.rightCenterX, lower: lower),
+        centerY: row.squircleAt(SquircleLane.rightCenterY, lower: lower),
+        radius: row.squircleAt(SquircleLane.rightRadius, lower: lower),
       );
 
   final _Octant top;

@@ -310,7 +310,7 @@ final class FakeGlassRenderer extends LiquidGlassRenderer
   overrides: toString
 final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
-  overrides: ==, buildSurface, hashCode, toString
+  overrides: ==, buildGroup, buildSurface, hashCode, toString
 final class FloatingSheetStance extends SheetStance
   const FloatingSheetStance(Rect frame)
   final Rect frame
@@ -9453,9 +9453,6 @@ final class MotionEdgeScroll
   final ScrollableState scrollable
   double get scrolled
   void stop()
-abstract interface class MotionFadeHost
-  const MotionFadeHost()
-  abstract double fadeOf(RenderObject child)
 final class MotionFollow
   MotionFollow.render({
     required bool following,
@@ -9664,6 +9661,11 @@ class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+abstract interface class MotionVeil
+  const MotionVeil()
+  abstract bool blursOrClips(RenderObject child)
+  static double fadeBy(RenderObject host, RenderObject child)
+  abstract double fadeOf(RenderObject child)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10714,7 +10716,6 @@ class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionEdgeScroll (see package:apple_liquid_glass/motion.dart)
-class MotionFadeHost (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
 enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/motion.dart)
@@ -10757,6 +10758,7 @@ class MotionTransitionLayer (see package:apple_liquid_glass/motion.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionVeil (see package:apple_liquid_glass/motion.dart)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14145,6 +14147,7 @@ class ScrollEdgeMasked extends SingleChildRenderObjectWidget
   final ValueListenable<double>? below
   final GlassScrollEdgeMask? mask
   overrides: createRenderObject, updateRenderObject
+bool debugPaintFlatGlassApart
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassFrostBand

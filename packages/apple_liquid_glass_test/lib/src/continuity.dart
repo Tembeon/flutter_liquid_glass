@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/surfaces.dart' show debugPaintFlatGlassApart;
 import 'package:apple_liquid_glass/widgets.dart' show GlassSegmentedControl;
 import 'package:apple_liquid_glass_test/src/tester.dart';
 import 'package:flutter/foundation.dart';
@@ -1268,6 +1269,8 @@ class _Item({
         final widget = element.widget;
         final name = '${widget.runtimeType}'.replaceFirst(RegExp('<.*'), '');
         final key = widget.key is ValueKey ? '${widget.key}' : '';
+        // It joins bodies and is not what they are of.
+        if (name == '_FlatGroup') return;
         if (key.isNotEmpty ||
             name.contains('Glass') ||
             name.startsWith('_') ||
