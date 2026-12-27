@@ -706,14 +706,15 @@ final class ZoomPageMotion({
     changed();
   }
 
-  /// Zooms out of the source into the page from time [t].
+  /// Zooms out of the source into the page from time [t]. One that goes on from
+  /// a zoom back has been drawn since: it turns around from there.
   @override
   void start(double t) {
     advance(t);
     if (!awaitsStart) return;
     if (_standsOnSource) _set(t, _source);
     _started = true;
-    _open(t);
+    _open(_goesOn ? now : t);
     _queueLeave();
   }
 
