@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/phone_window.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
@@ -28,6 +29,7 @@ export 'package:apple_liquid_glass/motion_laws.dart'
         FloatingSheetStance,
         FormSheetStance,
         FullScreenSheetStance,
+        InsetSheetStance,
         SheetMotion,
         SheetStance;
 
@@ -77,9 +79,9 @@ base class const RawGlassSheetBackgroundDetails({
   /// draws.
   required final ValueListenable<double> fill,
 
-  /// Where the sheet stands in its window: hanging from the bottom edge,
-  /// floating clear of the edges, as a form sheet's card, or covering the
-  /// window.
+  /// Where the sheet stands in its window: hanging from the bottom edge, across
+  /// the window or short of its sides, floating clear of the edges, as a form
+  /// sheet's card, or covering the window.
   required final SheetStance stance,
 }) {
   /// Describes a sheet's background.

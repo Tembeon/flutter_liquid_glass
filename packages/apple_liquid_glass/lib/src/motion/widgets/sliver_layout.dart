@@ -1270,15 +1270,16 @@ class _RenderSliverHost(
     _layOutRows(lag);
     var laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) {
-      _goAlong();
+      _goAlong(_rowsShifted);
       geometry = laid;
       return;
     }
     if (isPast && _reachesEnd) {
-      // What follows the list stays where it is.
+      // What follows the list stays where it is, and the rows that leave stay
+      // before the view.
       final moved = laid.scrollExtent - _length;
       if (moved.abs() > precisionErrorTolerance) {
-        _length = laid.scrollExtent;
+        _goAlong(moved);
         _ids = state._ids;
         geometry = SliverGeometry(scrollOffsetCorrection: moved);
         return;
@@ -1319,7 +1320,7 @@ class _RenderSliverHost(
     _scrollBack?.settle(this);
     _layOutRows(lag);
     laid = child!.geometry!;
-    if (laid.scrollOffsetCorrection != null) _goAlong();
+    if (laid.scrollOffsetCorrection != null) _goAlong(_rowsShifted);
     final room = _scrollBack?.lengthFor(this) ?? 0;
     geometry =
         lag == 0 && room <= _length || laid.scrollOffsetCorrection != null
@@ -1332,10 +1333,11 @@ class _RenderSliverHost(
     scheduleResolve();
   }
 
-  // A layout moves the scroll offset, and the rows with it by what it says: to
-  // the motion they stay.
-  void _goAlong() {
-    final moved = (child! as _RenderSliverRows).shifted;
+  double get _rowsShifted => (child! as _RenderSliverRows).shifted;
+
+  // A layout moves the scroll offset, and the rows with it by [moved]: to the
+  // motion they stay.
+  void _goAlong(double moved) {
     if (moved == 0) return;
     state.motion.shiftAll(state.motion.clock.now, constraints.offsetOf(moved));
     _list.shiftPassing(moved);

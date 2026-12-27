@@ -6,10 +6,12 @@ part of 'sheet.dart';
 /// media the sheet stands in. Laid twice, it changes nothing the second time:
 /// the part it gives holds no band.
 ///
-/// UIKit's page sheet on the iPhone Duo half open floats at
-/// [8, 8, 459.5, 661], 8 short of the crease, in either reading direction
-/// (fold passport). A band across the view, in the laptop posture, leaves
-/// the sheet across it.
+/// UIKit's page sheet on the iPhone Duo half open stands in that part in
+/// either reading direction (fold passport). A band across the view, in the
+/// laptop posture, leaves the sheet across it.
+///
+/// The part is no window of its own: it keeps the size classes of the window it
+/// is a part of, and a bar column at the right stands past the band.
 @internal
 class const GlassSheetBand({required final Widget child, super.key})
     extends StatelessWidget {
@@ -23,11 +25,21 @@ class const GlassSheetBand({required final Widget child, super.key})
     // the sheet keeps the state of its content.
     final band = media.verticalBand;
     final width = band?.center.dx ?? media.size.width;
+    final environment = GlassEnvironment.of(context);
     return Padding(
       padding: EdgeInsets.only(right: media.size.width - width),
       child: MediaQuery(
         data: band == null ? media : _leftOf(band, media),
-        child: child,
+        child: GlassEnvironmentOverride(
+          horizontalSizeClass: environment.horizontalSizeClass,
+          verticalSizeClass: environment.verticalSizeClass,
+          barColumn:
+              band != null &&
+                  environment.barColumn.side == GlassBarColumnSide.right
+              ? GlassBarColumn.none
+              : environment.barColumn,
+          child: child,
+        ),
       ),
     );
   }
@@ -811,9 +823,12 @@ class _SheetViewState()
       if (motion.dock > 0) {
         // A sheet stacked on this one presses it back as it comes in at
         // its largest, not while it floats over it: the top corners round
-        // to the display's.
+        // to the display's. NEAR, not measured: iPhone Duo's, which do not
+        // stand in the display's, stay as they are.
         final depth = stacked.entry * stacked.dock;
-        top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
+        if (_stance is! InsetSheetStance) {
+          top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
+        }
         if (!motion.traits.reduceMotion) {
           final recede = SheetLayout.recede(
             depth: depth,
@@ -1038,9 +1053,29 @@ class _SheetViewState()
     );
   }
 
+  // What [insets] of the window's sides reach into a sheet that hangs from its
+  // bottom edge: on iPhone Duo what a band at the crease does, and nothing of
+  // the bar column, over which the sheet stands. NEAR for the band: measured on
+  // a split view's column, which keeps its content off the band's half, not on
+  // a sheet.
+  EdgeInsets _besideFrame(EdgeInsets insets) {
+    if (_stance case InsetSheetStance(:final frame)) {
+      final column = GlassEnvironment.of(context).barColumn.side;
+      return insets.copyWith(
+        left: column == GlassBarColumnSide.left
+            ? 0
+            : math.max(0, insets.left - frame.left),
+        right: column == GlassBarColumnSide.right
+            ? 0
+            : math.max(0, insets.right - frame.left),
+      );
+    }
+    return insets;
+  }
+
   // The scale of the sheet floating on a screen of this width: the target
   // keeps its 44 points on screen at the smallest scale the sheet rests at.
-  double _floatingScale(BuildContext context) => _place.detached != null
+  double _floatingScale(BuildContext context) => _place.frame != null
       ? 1
       : 1 - 2 * SheetMotion.floatingInset / MediaQuery.sizeOf(context).width;
 
@@ -1090,10 +1125,10 @@ class _SheetViewState()
     _stepKeyboard(keyboard - _keyboardCover);
     _keyboardCover = keyboard;
     _fitCard();
-    final detached = _place.detached;
+    final frame = _place.frame;
     final inner = _sheetMedia(
       media,
-      size: switch (detached) {
+      size: switch (frame) {
         null => null,
         final frame when _stance is FormSheetStance => Size(
           frame.width,
@@ -1101,21 +1136,27 @@ class _SheetViewState()
         ),
         final frame => Size(frame.width, media.size.height),
       },
-      padding: detached != null
+      padding: _place.detached
           ? EdgeInsets.zero
-          : media.padding.copyWith(
+          : _besideFrame(media.padding).copyWith(
               top: 0,
               bottom: math.max(
                 0,
                 media.bottomPaddingWithoutKeyboard - keyboard,
               ),
             ),
-      viewPadding: detached != null
+      viewPadding: _place.detached
           ? EdgeInsets.zero
-          : media.viewPadding.copyWith(top: 0),
+          : _besideFrame(media.viewPadding).copyWith(top: 0),
       keyboard: keyboard,
       restKeyboard: motion.keyboardOverAtRest(_restKeyboard),
-      compactWidth: _stance is FormSheetStance,
+      compactWidth: switch (_stance) {
+        FormSheetStance() => true,
+        InsetSheetStance() => _spec.sizing == GlassSheetSizing.form,
+        EdgeAttachedSheetStance() ||
+        FloatingSheetStance() ||
+        FullScreenSheetStance() => false,
+      },
       // Most frames move the sheet and leave its content as it is: only the
       // chrome around it paints in them.
       child: Semantics(
@@ -1208,12 +1249,12 @@ class _SheetViewState()
       child: _DetentScope(
         state: this,
         detent: _detent,
-        child: detached == null
+        child: frame == null
             ? sheet
             : Padding(
                 padding: EdgeInsets.only(
-                  left: detached.left,
-                  right: media.size.width - detached.right,
+                  left: frame.left,
+                  right: media.size.width - frame.right,
                 ),
                 child: sheet,
               ),
