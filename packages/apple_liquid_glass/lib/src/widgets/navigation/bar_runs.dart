@@ -196,7 +196,15 @@ extension _BarRuns on _Bar {
         ))
           [
             for (final (id, button) in capsule)
-              (id, _Button.item(button.item, button.kind, fills: true)),
+              (
+                id,
+                _Button.item(
+                  button.item,
+                  button.kind,
+                  fills: true,
+                  fitted: declaration.titleItemWidth.isFitted,
+                ),
+              ),
           ],
       ],
       trailing: [
