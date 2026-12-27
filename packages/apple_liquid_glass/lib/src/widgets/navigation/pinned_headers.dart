@@ -520,6 +520,7 @@ class _RenderPinnedSection({
       return;
     }
     super.performLayout();
+    if (geometry!.scrollOffsetCorrection == null) _keepRows();
     _tellHeader();
     _left =
         staysOutOfView &&
@@ -528,6 +529,41 @@ class _RenderPinnedSection({
         ? _away
         : null;
     _leftAt = constraints;
+  }
+
+  // The group moves up all that ends past its own end, with the header that is
+  // pushed there. A list that ends the section ends where it does, but for what
+  // rounding leaves, and would be moved as well: its rows go with the scroll.
+  void _keepRows() {
+    final isForward = constraints.growthDirection == GrowthDirection.forward;
+    final group = geometry!;
+    final end =
+        math.max<double>(0, group.scrollExtent - constraints.scrollOffset) +
+        Tolerance.defaultTolerance.distance;
+    var at = 0.0;
+    for (
+      var sliver = isForward ? firstChild : lastChild;
+      sliver != null;
+      sliver = isForward ? childAfter(sliver) : childBefore(sliver)
+    ) {
+      final laid = sliver.geometry!;
+      final start = at + laid.paintOrigin;
+      at += laid.layoutExtent;
+      if (sliver is _RenderPinnedHeader || start + laid.paintExtent > end) {
+        continue;
+      }
+      final fromEnd = group.paintExtent - start - laid.paintExtent;
+      (sliver.parentData! as SliverPhysicalParentData).paintOffset =
+          switch (applyGrowthDirectionToAxisDirection(
+            constraints.axisDirection,
+            constraints.growthDirection,
+          )) {
+            AxisDirection.down => Offset(0, start),
+            AxisDirection.up => Offset(0, fromEnd),
+            AxisDirection.right => Offset(start, 0),
+            AxisDirection.left => Offset(fromEnd, 0),
+          };
+    }
   }
 
   void _tellHeader() {
