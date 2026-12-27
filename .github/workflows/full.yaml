@@ -405,17 +405,7 @@ jobs:
 
       - name: Run the device tests
         working-directory: packages/liquid_glass_renderer/example
-        run: |
-          status=0
-          for target in integration_test/*_test.dart; do
-            [ "$target" = integration_test/benchmark_test.dart ] && continue
-            echo "::group::$target"
-            flutter drive --driver=test_driver/backdrop_seed_driver.dart \
-              --target="$target" -d macos \
-              --enable-impeller --enable-flutter-gpu || status=1
-            echo "::endgroup::"
-          done
-          exit $status
+        run: bash "$GITHUB_WORKSPACE/tool/ci/device_tests.sh"
 
       - name: Run a short benchmark
         if: ${{ !cancelled() }}

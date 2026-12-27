@@ -284,10 +284,11 @@ a time:
 
 ```bash
 cd packages/liquid_glass_renderer/example
-flutter drive --driver=test_driver/backdrop_seed_driver.dart \
-  --target=integration_test/visibility_frame_device_test.dart -d macos \
-  --enable-impeller --enable-flutter-gpu
+bash ../../../tool/ci/device_tests.sh integration_test/visibility_frame_device_test.dart
 ```
+
+The script runs `flutter drive` and reads its log too: the exit code of `flutter drive` alone
+is 0 where a `setUpAll` or a plain `test` failed.
 
 They run behind the apps in use: a build from `integration_test/` never comes to the front
 and draws with its window unseen (`RUNS_UNSEEN` in `macos/Runner/Configs/AppInfo.xcconfig`),
