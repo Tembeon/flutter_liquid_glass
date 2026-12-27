@@ -436,7 +436,9 @@ final class _ZoneSource<T extends Object>(
 /// them ([InputZoneFrame.clip]). A zone past the cut takes no pointer, as it
 /// is not seen, but stays a focus target and a semantics node, hidden as a
 /// scroll view's own children past its edge are, and [onReveal] asks the
-/// control to scroll to it.
+/// control to scroll to it. A touch that lands on a scroll view in [child]
+/// while it moves stops it and reaches no zone there, as it reaches none of
+/// the scroll view's own children; the host's [interactions] hear it.
 ///
 /// See also:
 ///
