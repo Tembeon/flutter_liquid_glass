@@ -193,6 +193,9 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 
   /// Opens the row on [side]'s actions, as a list row's delete control does.
   ///
+  /// With the keyboard, the focus goes from the row to the side's first
+  /// action, and back as the row closes, by Escape too.
+  ///
   /// Nothing happens while the side has no actions, an action's confirm is
   /// pending or a full swipe has swept the row off, or once the row has left
   /// its list.
@@ -735,6 +738,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _drag,
     _CloseTap(closesAt: _closesAt, onTap: _close),
   ];
+  late final Map<Type, Action<Intent>> _keys = {
+    DismissIntent: _CloseRow(this),
+  };
   final Map<_ActionId, List<Interaction>> _presses = {};
   final Map<_ActionId, MotionSelection<double>> _shown = {};
   final _swipeKey = GlobalKey(debugLabel: 'swipe');
@@ -857,6 +863,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _swiped.removeRenderListener(_tellSwiped);
     _follow(null);
     _hearLift(null);
+    if (_awaited != null) _strip.removeListener(_giveFocus);
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();
@@ -954,6 +961,39 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _stands(_Open(side, asks: _stand.asks));
     });
     _buildActions();
+    _awaitFocus(side);
+  }
+
+  // What had the focus as the row opened to a side, and the action that takes
+  // it once it shows: the row carries off what the keyboard stood on, a list's
+  // delete control among them. The focus goes back as the action goes. NEAR:
+  // not measured with a keyboard.
+  ({FocusNode from, _ActionId to})? _awaited;
+
+  void _awaitFocus(GlassSwipeSide side) {
+    final from = FocusManager.instance.primaryFocus;
+    if (!KeyboardUse.inUse || !_holds(from)) return;
+    if (_awaited == null) _strip.addListener(_giveFocus);
+    _awaited = (
+      from: from!,
+      to: (index: 0, leading: side == GlassSwipeSide.leading),
+    );
+  }
+
+  bool _holds(FocusNode? node) => identical(
+    node?.context?.findAncestorStateOfType<_RawGlassSwipeActionsState>(),
+    this,
+  );
+
+  void _giveFocus() {
+    if (_awaited case (:final from, :final to)
+        when _stand is _Open &&
+            from.hasPrimaryFocus &&
+            !_zones.requestFocus(to)) {
+      return;
+    }
+    _awaited = null;
+    _strip.removeListener(_giveFocus);
   }
 
   void _buildActions() {
@@ -1266,34 +1306,66 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         enabled: actions.isNotEmpty,
         interactions: _interactions,
         statesController: widget.statesController,
-        child: InputZones<_ActionId>(
-          zones: [
-            if (_actions != _Actions.unbuilt) ...[
-              for (final (i, action) in widget.trailing.indexed)
-                zone(i, action, false),
-              for (final (i, action) in widget.leading.indexed)
-                zone(i, action, true),
+        child: Actions(
+          actions: _keys,
+          child: InputZones<_ActionId>(
+            zones: [
+              if (_actions != _Actions.unbuilt) ...[
+                for (final (i, action) in widget.trailing.indexed)
+                  zone(i, action, false),
+                for (final (i, action) in widget.leading.indexed)
+                  zone(i, action, true),
+              ],
             ],
-          ],
-          frameOf: _frameOf,
-          frames: _strip,
-          controller: _zones,
-          excludeChildSemantics: false,
-          // A touch outside the open row closes it as it comes down.
-          child: TapRegion(
-            onTapOutside: (_) => _close(),
-            child: RowActions(
-              actions: {
-                for (final action in actions)
-                  CustomSemanticsAction(label: action.title): () =>
-                      _act(action),
-              },
-              child: swipe,
+            frameOf: _frameOf,
+            frames: _strip,
+            controller: _zones,
+            excludeChildSemantics: false,
+            // A touch outside the open row closes it as it comes down.
+            child: TapRegion(
+              onTapOutside: (_) => _close(),
+              child: RowActions(
+                actions: {
+                  for (final action in actions)
+                    CustomSemanticsAction(label: action.title): () =>
+                        _act(action),
+                },
+                child: swipe,
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+// Escape closes the open row; a closed one leaves it to what lies around it, as
+// a disabled action would not. NEAR: not measured with a keyboard.
+final class _CloseRow(final _RawGlassSwipeActionsState _row)
+    extends ContextAction<DismissIntent> {
+  bool get _closes => _row._stand is _Shown && !_row._stand.asks;
+
+  Action<DismissIntent>? _around(DismissIntent intent) =>
+      Actions.maybeFind<DismissIntent>(_row.context, intent: intent);
+
+  @override
+  bool isEnabled(DismissIntent intent, [BuildContext? context]) =>
+      _closes ||
+      switch (_around(intent)) {
+        final ContextAction<DismissIntent> action => action.isEnabled(
+          intent,
+          _row.context,
+        ),
+        final action => action?.isEnabled(intent) ?? false,
+      };
+
+  @override
+  void invoke(DismissIntent intent, [BuildContext? context]) {
+    if (_closes) return _row._close();
+    if (_around(intent) case final action?) {
+      Actions.of(_row.context).invokeAction(action, intent, _row.context);
+    }
   }
 }
 

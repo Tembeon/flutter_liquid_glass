@@ -1,5 +1,7 @@
 // The keyboard goes on from what takes the place of the control it was on.
 
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -209,5 +211,88 @@ void main() {
         semantics.dispose();
       },
     );
+  });
+
+  testWidgets('the delete control of a row hands the focus to the action that '
+      'confirms it, and Escape takes it back', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rows = ValueNotifier(['One', 'Two', 'Three']);
+    addTearDown(rows.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: Builder(
+            builder: (context) => GlassButton(
+              onPressed: () => unawaited(
+                Navigator.of(context).push(
+                  GlassPageRoute<void>(
+                    builder: (_) => GlassPageScaffold(
+                      child: ListView(
+                        children: [
+                          ValueListenableBuilder(
+                            valueListenable: rows,
+                            builder: (context, shown, _) =>
+                                GlassListEditing<Object?>(
+                                  editing: true,
+                                  child: GlassListSection(
+                                    ids: shown,
+                                    children: [
+                                      for (final name in shown)
+                                        GlassListRow(
+                                          id: name,
+                                          title: Text(name),
+                                          accessories: [
+                                            GlassListAccessory.delete(
+                                              onPressed: () => rows.value = [
+                                                ...rows.value.where(
+                                                  (row) => row != name,
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await _tabTo(tester, 'Open');
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _press(tester, LogicalKeyboardKey.tab);
+    final width = tester.getSize(find.byType(GlassTestApp)).width;
+    Rect place() => FocusManager.instance.primaryFocus!.rect;
+    final control = place();
+    expect(control.right, lessThan(width / 2));
+    expect(control.top, tester.getRect(find.byType(GlassListRow).at(1)).top);
+
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(place().left, greaterThan(width / 2));
+    expect(place().center.dy, closeTo(control.center.dy, 1));
+    expect(rows.value, hasLength(3));
+
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(place(), control);
+
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(rows.value, ['One', 'Three']);
+    expect(_focused(tester), isNotEmpty);
+
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('Three'), findsNothing);
+    expect(_focused(tester), 'Open');
+    semantics.dispose();
   });
 }
