@@ -305,6 +305,11 @@ final double frostTapReach = [
     sqrt(x * x + y * y),
 ].reduce(max);
 
+/// How deep inside fake glass, in logical pixels, a superellipse takes its
+/// depth from its rounded box.
+@internal
+const double fakeBoxDepth = 6;
+
 /// How deep inside and how far outside its edge fake glass reads the
 /// distance of a field body, in logical pixels: the range its 8-bit node
 /// image holds, an eighth of a point a level. The bevel reaches about 22
@@ -1280,6 +1285,7 @@ const float kFrostEightMost = ${_float(frostEightMost)};
 #define LATTICE_SQUARE_PAIRS $latticeSquarePairs
 #define FROST_EIGHT_TAPS(TAP) ${_taps(frostEightTaps)}
 #define FROST_SIXTEEN_TAPS(TAP) ${_taps(frostSixteenTaps)}
+const float kFakeBoxDepth = ${_float(fakeBoxDepth)};
 const float kFakeFieldInside = ${_float(fakeFieldInside)};
 const float kFakeFieldOutside = ${_float(fakeFieldOutside)};
 #define LEVEL_MOST_PAIRS $levelMostPairs
