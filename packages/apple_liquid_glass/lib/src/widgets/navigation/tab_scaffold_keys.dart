@@ -1,5 +1,21 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 
+// What Tab from the field reaches in results that hold nothing to focus, as a
+// tab's page does.
+class _ResultsFocus() extends FocusNode {
+  this : super(debugLabel: 'GlassTabScaffold search page');
+
+  @override
+  bool get skipTraversal =>
+      super.skipTraversal ||
+      descendants.any(
+        (node) =>
+            node is! FocusScopeNode &&
+            node.canRequestFocus &&
+            !node.skipTraversal,
+      );
+}
+
 // The focus scope of a tab or of the search. Tab goes on from its last
 // control to the sidebar and the bars, as it does from a nested route's.
 // A navigator asks its scope for the focus as it adds a page, whatever

@@ -804,12 +804,9 @@ final class GlassEmit {
         _holdsAny(inner, sites),
   );
 
-  /// Lets go of what the last frame's reads hold: none of them shows.
-  void leftScene() {
-    _imageCopies.dispose();
-    _finisher.leftScene();
-  }
-
   /// Lets go of what the frame's reads hold.
-  void dispose() => _imageCopies.dispose();
+  void dispose() {
+    _imageCopies.dispose();
+    _finisher.dispose();
+  }
 }

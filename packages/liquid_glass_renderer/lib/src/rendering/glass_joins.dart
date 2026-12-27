@@ -2,17 +2,20 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/level_outline.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
-import 'package:liquid_glass_renderer/src/rendering/level_outline.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:meta/meta.dart';
+
+export 'package:liquid_glass_renderer/painting.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
 
 /// Where shapes of one blend group run together, for glass that draws each
 /// shape by itself: in [rect] the shapes of [members] are one body, which
@@ -242,7 +245,7 @@ List<GlassJoin> _joinsOf(
     for (var b = a + 1; b < shapes.length; b++) {
       if (!meets(boxes[a].inflate(math.max(blend, outset)), boxes[b])) continue;
       distances ??= ShapeDistances(
-        ShapeSet.encode(shapes, devicePixelRatio: 1),
+        ShapeSet.encode(shapes, devicePixelRatio: 1).rows,
       );
       final rect = _meetingOf(
         distances,
