@@ -74,8 +74,8 @@ final class GlassFinisher {
     _waiting.clear();
   }
 
-  /// Lets go of all it finished: none of it shows.
-  void leftScene() {
+  /// Lets go of all it holds finished.
+  void dispose() {
     for (final glass in _finished.toList()) {
       glass.drop();
     }

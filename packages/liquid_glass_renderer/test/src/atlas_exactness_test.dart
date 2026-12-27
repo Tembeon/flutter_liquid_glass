@@ -3,10 +3,11 @@ import 'dart:ui' as ui;
 import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
@@ -206,7 +207,7 @@ Future<AtlasTexels> _renderAtlas(
     final cx = s.cx - scene.offsetX;
     final cy = s.cy - scene.offsetY;
     shapeData.addAll(
-      ShapeSet.row(
+      ShapeRow.floatsOf(
         type: s.type,
         width: s.w,
         height: s.h,
@@ -391,7 +392,7 @@ void main() {
     const cy = height / 2;
     final tiling = Tiling.shapes(
       ShapeSet.rows(
-        shapes: ShapeSet.row(
+        shapes: ShapeRow.floatsOf(
           type: RawShapeType.roundedRectangle,
           width: w,
           height: h,
