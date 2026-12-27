@@ -241,9 +241,11 @@ constant or compares by value, extend `GlassTabLayoutPolicy` and override
 
 ### In the column of an iPhone Duo
 
-With [the column asked for](guide/environment#the-iphone-duos-bar-column), the tabs stand one under
-another at its foot, below the buttons of the page. The outer display shows their icons alone, and the
-inner one the labels too. A screen reader reads the labels on both.
+The tabs stand one under another at the foot of
+[the column](guide/environment#the-iphone-duos-bar-column), below the buttons of the page. The outer display shows their icons alone, and the
+inner one the labels too. A screen reader reads the labels on both. Rest a finger on the tabs, or slide
+it along them, and they open: they grow, the outer display shows the labels too, and the tab under the
+finger is selected as it lifts.
 
 - The search tab is one tab more, and its field stands beside the title of its page. On the outer
   display it shows only during a search: the tab opens it with the keyboard, in place of the title, and

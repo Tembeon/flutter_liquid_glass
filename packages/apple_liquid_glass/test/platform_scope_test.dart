@@ -557,15 +557,15 @@ void main() {
       await _pump(
         tester,
         GlassPlatformScopeInternal.configured(
-          barColumnBehavior: GlassBarColumnBehavior.automatic,
+          barColumnBehavior: GlassBarColumnBehavior.disabled,
           child: probe.widget(),
         ),
-        behavior: GlassBarColumnBehavior.disabled,
+        behavior: GlassBarColumnBehavior.automatic,
         reader: reader,
       );
 
       expect(probe.environment!.horizontalSizeClass, GlassSizeClass.regular);
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
     });
 
     testWidgets("a GlassScope's column reaches the scope that reads", (
@@ -575,55 +575,55 @@ void main() {
       await _pump(
         tester,
         const GlassTestScope(
-          barColumnBehavior: GlassBarColumnBehavior.automatic,
+          barColumnBehavior: GlassBarColumnBehavior.disabled,
           child: SizedBox(),
         ),
         reader: reader,
       );
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
     });
 
-    testWidgets('with no scope asking, the column is off', (tester) async {
+    testWidgets('with no scope naming one, the column shows', (tester) async {
       final reader = _FakeReader(_innerReport());
       await _pump(
         tester,
         const GlassPlatformScope(child: SizedBox()),
         reader: reader,
       );
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
     });
 
-    testWidgets('asks for the column after the frame, and again when it '
-        'changes', (tester) async {
+    testWidgets('says whether it wants the column after the frame, and again '
+        'when that changes', (tester) async {
       final reader = _FakeReader(_innerReport());
       await _pump(tester, const SizedBox(), reader: reader);
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
 
       await _pump(
         tester,
         const SizedBox(),
-        behavior: GlassBarColumnBehavior.automatic,
+        behavior: GlassBarColumnBehavior.disabled,
         reader: reader,
       );
       expect(reader.window.behaviors, [
-        GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.automatic,
+        GlassBarColumnBehavior.disabled,
       ]);
     });
 
-    testWidgets('asks again when a column shows', (tester) async {
+    testWidgets('says it again when a column shows', (tester) async {
       final reader = _FakeReader(_innerReport(barColumnSide: null));
       await _pump(tester, const SizedBox(), reader: reader);
       reader.window.change(_innerReport());
       await tester.pump();
 
       expect(reader.window.behaviors, [
-        GlassBarColumnBehavior.disabled,
-        GlassBarColumnBehavior.disabled,
+        GlassBarColumnBehavior.automatic,
+        GlassBarColumnBehavior.automatic,
       ]);
     });
 
-    testWidgets('asks again when a scope below changes its column or goes', (
+    testWidgets('says it again when a scope below changes its column or goes', (
       tester,
     ) async {
       final reader = _FakeReader(_innerReport());
@@ -634,22 +634,22 @@ void main() {
           );
       await _pump(
         tester,
-        below(GlassBarColumnBehavior.automatic),
+        below(GlassBarColumnBehavior.disabled),
         reader: reader,
       );
       await _pump(tester, below(null), reader: reader);
       await _pump(
         tester,
-        below(GlassBarColumnBehavior.automatic),
+        below(GlassBarColumnBehavior.disabled),
         reader: reader,
       );
       await _pump(tester, const SizedBox(), reader: reader);
 
       expect(reader.window.behaviors, [
-        GlassBarColumnBehavior.automatic,
         GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.automatic,
         GlassBarColumnBehavior.disabled,
+        GlassBarColumnBehavior.automatic,
       ]);
     });
 

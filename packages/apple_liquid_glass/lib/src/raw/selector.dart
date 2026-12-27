@@ -791,6 +791,7 @@ class _RawGlassSelectorState()
                   index: index,
                   states: {if (copy) WidgetState.selected, ...states},
                   lensShare: lensShare,
+                  opening: _frames.opening,
                 ),
         ),
       ),

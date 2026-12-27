@@ -88,17 +88,17 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// to the nearer end. A phone held sideways has the inline title alone, and no
 /// large one.
 ///
-/// Where the window has iPhone Duo's column of bars, which an app asks for with
-/// `GlassScope.barColumnBehavior`, the items with an icon stand down it, the
-/// back button first, then [leading] and [trailing], in a group of their own
-/// each under the status cluster. The row keeps the titles at its leading end,
-/// 20 points in, a [largeTitle] on it at 28 points, and the items with text and
-/// an app's own before the column; it goes away with the content, 58 points of
-/// it, faded out by then, and the column stays. Where the column has no room
-/// for all its items, an ellipsis button ends the trailing group, and its menu
-/// takes the toolbar's items first, then the trailing ones by their
-/// `visibilityPriority`, and the leading ones only where nothing else is left
-/// to go.
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
+/// it, the back button first, then [leading] and [trailing], in a group of
+/// their own each under the status cluster. The row keeps the titles at its
+/// leading end, 20 points in, a [largeTitle] on it at 28 points, and the items
+/// with text and an app's own before the column; it goes away with the content,
+/// 58 points of it, faded out by then, and the column stays. Where the column
+/// has no room for all its items, an ellipsis button ends the trailing group,
+/// and its menu takes the toolbar's items first, then the trailing ones by
+/// their `visibilityPriority`, and the leading ones only where nothing else is
+/// left to go.
 ///
 /// Where the bar's items leave the title no room, it truncates, down to
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar

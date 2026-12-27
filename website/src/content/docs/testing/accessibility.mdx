@@ -152,15 +152,13 @@ The reading direction is the one thing the app still sets itself, by its languag
 back when the test ends. `GlassTestWindows.all` is the list to loop over:
 
 ```dart {9,12}
-const withSideColumn = [
-  GlassTestWindows.duoCover,
-  GlassTestWindows.duoCoverLandscapeCameraLeft,
-  GlassTestWindows.duoInner,
-  GlassTestWindows.duoInnerHalfOpen,
+const withoutColumn = [
+  GlassTestWindows.duoCoverClassic,
+  GlassTestWindows.duoInnerClassic,
 ];
 
 for (final window in GlassTestWindows.all) {
-  if (withSideColumn.contains(window)) continue;
+  if (withoutColumn.contains(window)) continue;
   testWidgets(
     'the garden on ${window.name}',
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -176,11 +174,11 @@ for (final window in GlassTestWindows.all) {
 }
 ```
 
-The loop leaves out four windows of the iPhone Duo, Apple's folding iPhone. In those the status bar
-stands in a column at the side, which an app gets only when it
-[asks for the column](/guide/scope/#the-side-column-of-an-iphone-duo). An app that asks for it tests
-those four, and leaves out `duoCoverClassic` and `duoInnerClassic`. The window alone decides here: a
-test has no iOS for `GlassScope.barColumnBehavior` to ask.
+The loop leaves out two windows of the iPhone Duo, Apple's folding iPhone. In those the status bar is on
+top, which an app gets only when it
+[turns the side column off](/guide/scope/#the-side-column-of-an-iphone-duo). An app that does tests those
+two, and leaves out `duoCover`, `duoCoverLandscapeCameraLeft`, `duoInner` and `duoInnerHalfOpen`. The
+window alone decides here: a test has no iOS for `GlassScope.barColumnBehavior` to ask.
 
 The variant matters for the column. flutter_test runs as Android, where the widgets look for none.
 

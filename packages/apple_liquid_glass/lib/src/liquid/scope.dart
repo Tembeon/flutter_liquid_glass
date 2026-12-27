@@ -111,13 +111,14 @@ class const GlassScope({
   /// Whether the iPhone Duo shows its side column; null leaves it to the
   /// other scopes.
   ///
-  /// The deepest `GlassScope` that names one decides, and with none the
-  /// column is [GlassBarColumnBehavior.disabled]: these widgets lay the Duo
-  /// out as an iPhone, with the status bar at the top. Set once a frame is
-  /// drawn, since UIKit changes the safe area at once.
+  /// The deepest `GlassScope` that names one decides, and with none it is
+  /// [GlassBarColumnBehavior.automatic], as in a UIKit app: the column shows
+  /// and the bars stand in it. Under [GlassBarColumnBehavior.disabled] these
+  /// widgets lay the Duo out as an iPhone, with the status bar at the top. Set
+  /// once a frame is drawn, since UIKit changes the safe area at once.
   ///
-  /// UIKit asks the root view controller, so once a window shows a column
-  /// the scope adds `preferredVerticalBarBehavior` to the Flutter view
+  /// UIKit asks the root view controller, so to turn a column off that a window
+  /// shows the scope adds `preferredVerticalBarBehavior` to the Flutter view
   /// controller's class at run time. A runner whose own controller subclass
   /// answers it keeps that answer, and this choice is then ignored.
   final GlassBarColumnBehavior? barColumnBehavior,

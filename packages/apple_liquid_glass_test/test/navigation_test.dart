@@ -646,7 +646,6 @@ void main() {
         window.apply(tester);
         await tester.pumpWidget(
           GlassTestApp(
-            barColumnBehavior: GlassBarColumnBehavior.automatic,
             home: GlassTabScaffold(
               tabs: _tabs(),
               search: GlassTabBarSearch(controller: search),
@@ -702,7 +701,6 @@ void main() {
       await tester.pumpWidget(
         GlassTestApp(
           navigatorKey: navigator,
-          barColumnBehavior: GlassBarColumnBehavior.automatic,
           home: _page('Notes'),
         ),
       );

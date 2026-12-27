@@ -169,11 +169,13 @@ class _RenderColumnBands(var GlassBarColumnOwner _columns)
 
 /// Gives the bars of [child] one set of bars between them, which stand over
 /// [child] and give the column in [box] their items: for a part of a page, such
-/// as a column of a split view, whose bars know nothing of the page around it.
+/// as a column of a split view, whose bars know nothing of the page around it,
+/// and for a page of no glass page route, as a presentation has.
 @internal
 class const GlassSharedBars({
-  /// The box the column runs down.
-  required final BarColumnBox box,
+  /// The box the column runs down, or null where there is none: each bar of
+  /// [child] stands on its own then, as in no glass page route.
+  required final BarColumnBox? box,
 
   /// The content whose bars these are.
   required final Widget child,
@@ -208,28 +210,36 @@ class _GlassSharedBarsState() extends State<GlassSharedBars> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassBarColumnScope(
-    owner: widget.owner,
-    box: widget.box,
-    child: TabbedParts(
-      child: Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.expand,
-        children: [
-          ReadingPart(
-            order: 1,
-            child: _LinkScope(link: _host.standaloneLink, child: widget.child),
-          ),
-          ReadingPart(
-            order: 0,
-            child: GlassBarView(host: _host, kind: GlassBarKind.navigation),
-          ),
-          ReadingPart(
-            order: 2,
-            child: GlassBarView(host: _host, kind: GlassBarKind.toolbar),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final shared = widget.box != null;
+    return GlassBarColumnScope(
+      owner: widget.owner,
+      box: widget.box,
+      child: TabbedParts(
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          children: [
+            ReadingPart(
+              order: 1,
+              child: _LinkScope(
+                link: shared ? _host.standaloneLink : null,
+                child: widget.child,
+              ),
+            ),
+            if (shared) ...[
+              ReadingPart(
+                order: 0,
+                child: GlassBarView(host: _host, kind: GlassBarKind.navigation),
+              ),
+              ReadingPart(
+                order: 2,
+                child: GlassBarView(host: _host, kind: GlassBarKind.toolbar),
+              ),
+            ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

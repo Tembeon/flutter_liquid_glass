@@ -118,6 +118,7 @@ class _RenderSelectorRow({
     (_frames.lens, markNeedsPaint),
     (_frames.dim, markNeedsPaint),
     (_frames.items, markNeedsPaint),
+    (_frames.open, markNeedsLayout),
     if (_collapse case final collapse?) ...[
       (collapse.morph, markNeedsPaint),
       // The circle, whose place [collapse] may move on its own.
@@ -291,8 +292,9 @@ class _RenderSelectorRow({
 
   @override
   void performLayout() {
-    final geometry = _geometry(constraints);
-    size = geometry.size;
+    final rest = _geometry(constraints);
+    size = rest.size;
+    final geometry = _frames.open.value ? rest.opened : rest;
     final rects = <Object, Rect>{};
     var i = 0;
     for (final (regular, selected) in _items) {

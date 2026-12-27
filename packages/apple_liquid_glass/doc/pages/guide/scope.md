@@ -95,7 +95,7 @@ inside the scope, so what you put there has the theme too. `GlassApp.router` tak
 | `GlassScope.renderer` | Who draws the glass. See [Renderers](guide/renderers) | Liquid glass where the device draws it well, fake glass elsewhere |
 | `GlassScope.traits` | System settings your app overrides, such as dark mode. See [Traits](guide/traits) | What the system says |
 | `GlassScope.themeSpring` | How a new theme arrives | `Spring.smooth` |
-| `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It doesn't |
+| `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It does |
 | `GlassScope.keyboardReader` | Where the keyboard's frames come from | The system |
 
 All but the keyboard reader can change while the app runs. The components keep their state: a slider
@@ -181,18 +181,18 @@ Only the outermost scope reads a keyboard, and only one: pass the same reader in
 
 ## The side column of an iPhone Duo
 
-An iPhone Duo can move its status bar into a column at the side, and the buttons and tabs of an app's
-bars with it. Left to itself, iOS shows that column. A scope turns it off, so the Duo lays out like
-any iPhone, with the status bar on top. To have the column, say so:
+An iPhone Duo has its status bar in a column at the side, and the buttons and tabs of an app's bars
+with it. A scope can turn the column off, so the Duo lays out like any iPhone, with the status bar on
+top:
 
 ```dart
 GlassScope(
-  barColumnBehavior: GlassBarColumnBehavior.automatic,
+  barColumnBehavior: GlassBarColumnBehavior.disabled,
   child: child,
 )
 ```
 
-- `automatic`: The system decides; on the Duo the column shows, and the bars and tabs of this package stand in it.
+- `automatic`: The system decides: on the Duo the column shows, and the bars and tabs of this package stand in it. The default.
 - `disabled`: No column: the status bar goes back to the top, and the safe area with it.
 
 The deepest scope that says something decides, so one page can turn the column off while it is

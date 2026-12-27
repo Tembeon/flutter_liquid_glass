@@ -31,6 +31,9 @@ The page goes on the app's outermost navigator, so glass on it needs a `GlassSco
 [above that navigator](/guide/scope/#put-it-above-the-navigator). `level: PresentationLevel.page` puts it on
 the nearest navigator instead, which leaves the bars and tabs around that one in view.
 
+On an iPhone Duo the page has [a column](/guide/environment/#the-iphone-duos-bar-column) of its own for the
+buttons of its bars.
+
 ## Grow it out of a photo
 
 Give it the `MotionSource` of a `GlassZoomSource` and the page zooms out of that widget. It also gets a way

@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/full_screen_motion.dart'
     show FullScreenMotionInternal;
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart'
+    show GlassBarColumnScope, GlassSharedBars;
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
@@ -70,7 +72,9 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// [semanticLabel], its route named by `routeSettings` as `showDialog`'s
 /// is. The [context] needs a [Navigator] above it; with
 /// `level` at its default the page covers the whole app, bars and tabs
-/// included. [glassFullScreenRoute] is the route it pushes.
+/// included. Where the window has iPhone Duo's column of bars, the page has a
+/// column of its own, which the bars of a `GlassPageScaffold` in it stand in.
+/// [glassFullScreenRoute] is the route it pushes.
 ///
 /// ```dart
 /// Future<void> showPlayer(BuildContext context) =>
@@ -394,7 +398,10 @@ class const _FullScreenPage({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final page = Builder(builder: builder);
+    final page = GlassSharedBars(
+      box: GlassBarColumnScope.boxOf(context),
+      child: Builder(builder: builder),
+    );
     return filled
         ? GlassGround(
             color: GlassTheme.colorsOf(context).background,

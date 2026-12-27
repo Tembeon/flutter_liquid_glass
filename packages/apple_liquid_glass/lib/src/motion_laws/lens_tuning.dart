@@ -68,6 +68,15 @@ class const LensTuning({
   /// passport, "Spec - motion"; segmented-control passport, "Spec").
   required final double pressDelay,
 
+  /// Whether a touch lifts the lens, or only its host does.
+  ///
+  /// The tabs of iPhone Duo's column lift their lens once a finger rests on
+  /// them or goes along them: under a tap it slides as it is.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Touch on the
+  /// column").
+  final bool liftsOnTouch = true,
+
   /// The shortest time, in seconds from the touch, a pressed selected
   /// lens stays lifted.
   final double pressHang = 0.25,
@@ -189,6 +198,36 @@ class const LensTuning({
   /// Creates a tuning from explicit values.
   this;
 
+  // A lens over tabs, [lift] points larger each way while it is lifted.
+  const LensTuning._tabs({required double lift, bool liftsOnTouch = true})
+    : this(
+        selectsOnPointerDown: true,
+        liftsOnTouch: liftsOnTouch,
+        liftWidth: lift,
+        liftHeight: lift,
+        hangTime: 0.215,
+        hangTimePerPixel: 0.000274,
+        hangFromTouch: false,
+        presentationSpring: const Spring.response(0.5, dampingRatio: 0.73),
+        travelSpring: const Spring.response(
+          0.401,
+          dampingRatio: 0.856,
+          reduced: _tabBarReducedSpring,
+        ),
+        followSpring: const Spring.response(
+          0.271,
+          dampingRatio: 0.803,
+          reduced: _tabBarReducedSpring,
+        ),
+        rubberBand: (dimension: 4.55, coefficient: 0.95),
+        pressDelay: 0.05,
+        startDelay: 0.045,
+        chromeFlexes: true,
+        chromeLag: 0.0465,
+        chromeReleaseLag: 0.0185,
+        chromeLandingLag: 0.035,
+      );
+
   /// The lens of a UISegmentedControl.
   static const segmented = LensTuning(
     selectsOnPointerDown: false,
@@ -212,32 +251,16 @@ class const LensTuning({
   );
 
   /// The lens of a floating UITabBar.
-  static const tabBar = LensTuning(
-    selectsOnPointerDown: true,
-    liftWidth: 16,
-    liftHeight: 16,
-    hangTime: 0.215,
-    hangTimePerPixel: 0.000274,
-    hangFromTouch: false,
-    presentationSpring: Spring.response(0.5, dampingRatio: 0.73),
-    travelSpring: Spring.response(
-      0.401,
-      dampingRatio: 0.856,
-      reduced: _tabBarReducedSpring,
-    ),
-    followSpring: Spring.response(
-      0.271,
-      dampingRatio: 0.803,
-      reduced: _tabBarReducedSpring,
-    ),
-    rubberBand: (dimension: 4.55, coefficient: 0.95),
-    pressDelay: 0.05,
-    startDelay: 0.045,
-    chromeFlexes: true,
-    chromeLag: 0.0465,
-    chromeReleaseLag: 0.0185,
-    chromeLandingLag: 0.035,
-  );
+  static const tabBar = LensTuning._tabs(lift: 16);
+
+  /// The lens over the tabs of iPhone Duo's column: a tab bar's, but that a
+  /// touch does not lift it ([liftsOnTouch]) and that it grows further where it
+  /// is lifted.
+  ///
+  /// Measured on the iOS 27.2 simulator: how far it grows (fold passport,
+  /// "Touch on the column"). NEAR: its delays and springs are the bar's; the
+  /// travel a tap gives it there reads 0.399 / 0.852.
+  static const tabColumn = LensTuning._tabs(lift: 20, liftsOnTouch: false);
 
   static const _tabBarReducedSpring = Spring.response(0.2, dampingRatio: 0.9);
 }

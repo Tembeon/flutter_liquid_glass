@@ -11403,7 +11403,8 @@ final class LensMotion extends Motion
   static const FlexValues chromeAtRest
   Size get chromeSize
   set chromeSize(Size value)
-  double height
+  double get height
+  set height(double value)
   bool get isDragging
   bool Function(int)? isSelectable
   double get lift
@@ -13066,9 +13067,11 @@ final class GlassSelectorItemDetails
     required int index,
     required Set<WidgetState> states,
     ValueListenable<double> lensShare = ...,
+    ValueListenable<double> opening = ...,
   })
   final int index
   final ValueListenable<double> lensShare
+  final ValueListenable<double> opening
   final Set<WidgetState> states
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
