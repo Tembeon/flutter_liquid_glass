@@ -34,7 +34,8 @@ class const RevealInsets({
 
 /// What the scroll views around [context] show of [box], its render object or
 /// one in it, in the coordinates of [box]: less what the bars over them cover
-/// ([RevealInsets]). Null where nothing scrolls it.
+/// ([RevealInsets]) and what stands pinned over it. Null where nothing scrolls
+/// it.
 @internal
 Rect? shownInScrollViews(BuildContext context, RenderBox box) {
   Rect? shown;
@@ -53,6 +54,9 @@ Rect? shownInScrollViews(BuildContext context, RenderBox box) {
   for (var at = box.parent; at != null; at = at.parent) {
     if (at is RenderAbstractViewport) {
       cut(at, at.describeApproximatePaintClip(child));
+    } else if (at is RenderSliver) {
+      final under = _underPinned(at);
+      if (under != null) cut(under, _pastOverlap(under));
     }
     child = at;
   }
@@ -66,4 +70,48 @@ Rect? shownInScrollViews(BuildContext context, RenderBox box) {
     return true;
   });
   return shown;
+}
+
+// The nearest of [sliver] and those before it in its scroll view that goes
+// under what is pinned there, as the header of its section. All after it stand
+// past that by their whole length.
+RenderSliver? _underPinned(RenderSliver sliver) {
+  final growth = sliver.constraints.growthDirection;
+  final row = switch (sliver.parent) {
+    final ContainerRenderObjectMixin<
+      RenderSliver,
+      ContainerParentDataMixin<RenderSliver>
+    >
+    row =>
+      row,
+    _ => null,
+  };
+  RenderSliver? at = sliver;
+  while (at != null && at.constraints.growthDirection == growth) {
+    if (at.constraints.overlap > 0) return at;
+    at = growth == GrowthDirection.forward
+        ? row?.childBefore(at)
+        : row?.childAfter(at);
+  }
+  return null;
+}
+
+// What shows of the scroll view past what overlaps the start of [sliver], in
+// the coordinates of [sliver], which begin where it paints: one that is pinned
+// itself does so past the overlap.
+Rect _pastOverlap(RenderSliver sliver) {
+  final SliverConstraints(:overlap, :axisDirection, :growthDirection) =
+      sliver.constraints;
+  final from = overlap - sliver.geometry!.paintOrigin;
+  final Rect(:left, :top, :right, :bottom) = Rect.largest;
+  final end = sliver.paintBounds.bottomRight;
+  return switch (applyGrowthDirectionToAxisDirection(
+    axisDirection,
+    growthDirection,
+  )) {
+    AxisDirection.down => Rect.fromLTRB(left, from, right, bottom),
+    AxisDirection.up => Rect.fromLTRB(left, top, right, end.dy - from),
+    AxisDirection.right => Rect.fromLTRB(from, top, right, bottom),
+    AxisDirection.left => Rect.fromLTRB(left, top, end.dx - from, bottom),
+  };
 }
