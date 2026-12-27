@@ -318,6 +318,7 @@ final class ZoomPageMotion({
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
   late final _lookSize = ZoomLookSize(own);
+  ValueGetter<Object?>? _lookOf;
   // How much of the way out the fingers that drag the page have it: what a
   // drag shrinks the page by, in parts of what it does over its reach.
   late final _drawnOut = own(
@@ -505,6 +506,7 @@ final class ZoomPageMotion({
   void _layLook(double t) => _lookSize.follow(
     t,
     _sourceLaidOut,
+    look: _lookOf?.call(),
     drawn: !_standsOnSource && lookOpacity > 0,
     back: _shown || _leavesAfterPush ? null : _w.spring,
   );
@@ -592,7 +594,7 @@ final class ZoomPageMotion({
     velocities[0] += carried.dx;
     velocities[1] += carried.dy;
     _set(t, from.rect);
-    _lookSize.follow(t, from.lookSize, drawn: false);
+    _lookSize.follow(t, from.lookSize, look: _lookOf?.call(), drawn: false);
     final (seen, change) = from._seenOfPage(t);
     _fade.snap(t, seen);
     _dim.snap(t, from._dim.valueAt(t));
@@ -1265,20 +1267,8 @@ final class ZoomPageMotion({
   /// container, as [contentPlacement] is.
   ZoomPlacement get lookPlacement => followed(_placed(lookSize));
 
-  ZoomPlacement _placed(Size size, [Rect? at]) {
-    final r = at ?? rect;
-    if (!_committing || size.width <= 0 || size.height <= 0) {
-      return ZoomFrame.placement(r, size);
-    }
-    final scale = math.max(r.width / size.width, r.height / size.height);
-    return ZoomPlacement(
-      scale: scale,
-      shift: Offset(
-        (r.width - size.width * scale) / 2,
-        (r.height - size.height * scale) / 2,
-      ),
-    );
-  }
+  ZoomPlacement _placed(Size size, [Rect? at]) =>
+      ZoomFrame.placement(at ?? rect, size, fills: _committing);
 
   /// The opacity of the page's content.
   double get fade => _fade.valueAt(now).clamp(0.0, 1.0);
@@ -1340,6 +1330,10 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
   /// The zoom that last left the same source: this one goes on from it as it
   /// opens, where that still zooms back then.
   set landing(ZoomPageMotion? value) => _landing = value;
+
+  /// Reads what the look of the source is, one for as long as it is the same
+  /// ([ZoomLookSize]).
+  set lookOf(ValueGetter<Object?>? value) => _lookOf = value;
 
   /// The container and what it shows, on a source that a press draws at
   /// [press], in parts of the place it rests in ([ZoomFrame.pressed]).

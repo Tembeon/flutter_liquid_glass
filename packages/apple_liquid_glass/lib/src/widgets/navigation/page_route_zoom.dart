@@ -120,6 +120,14 @@ class _ZoomState() extends State<_Zoom> {
     route.endInteraction();
   }
 
+  Matrix4 _placeLook(Size size) {
+    final pose = _pose.value;
+    return _placed(
+      Rect.zero,
+      ZoomFrame.placement(pose.rect, size, fills: pose.covers),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -157,7 +165,11 @@ class _ZoomState() extends State<_Zoom> {
                 source: host.source,
                 part: MatchedZoomPart.look,
                 zoom: _shared,
-                child: ZoomSourceLook(host.source),
+                child: ZoomSourceLook(
+                  host.source,
+                  moves: _pose,
+                  placed: _placeLook,
+                ),
               ),
             ),
         ],
@@ -212,6 +224,15 @@ class const _ZoomBox({
     renderObject.coverColor = coverColor;
     renderObject.following = followsMotion(context);
   }
+}
+
+// Where [placement] draws what is in the container at [rect].
+Matrix4 _placed(Rect rect, ZoomPlacement placement) {
+  final ZoomPlacement(:scale, :shift) = placement;
+  final at = rect.topLeft + shift;
+  final transform = Matrix4.translationValues(at.dx, at.dy, 0);
+  transform.scaleByDouble(scale, scale, 1, 1);
+  return transform;
 }
 
 class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
@@ -315,14 +336,6 @@ class _RenderZoom({
     size = constraints.biggest;
     firstChild?.layout(BoxConstraints.tight(_page));
     _look?.layout(BoxConstraints.tight(_lookSize.value));
-  }
-
-  static Matrix4 _placed(Rect rect, ZoomPlacement placement) {
-    final ZoomPlacement(:scale, :shift) = placement;
-    final at = rect.topLeft + shift;
-    final transform = Matrix4.translationValues(at.dx, at.dy, 0);
-    transform.scaleByDouble(scale, scale, 1, 1);
-    return transform;
   }
 
   RRect _container(_ZoomPose pose) =>
@@ -861,4 +874,103 @@ abstract final class _ZoomLook() {
 
   /// How far below the container its shadow sits, in points.
   static const double shadowOffset = 4;
+}
+
+/// One look of a source in a [ZoomSourceLook]: laid out at the size the zoom
+/// gives it for as long as [shown] is [of] what this one is, and from then on
+/// as it was, [placed] as a look of that size.
+class const _LookPicture({
+  required final _ShownSource shown,
+  required final int of,
+  required final Matrix4 Function(Size size) placed,
+  required final Listenable? moves,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderLookPicture createRenderObject(BuildContext context) =>
+      _RenderLookPicture(shown: shown, of: of, placed: placed, moves: moves)
+        ..following = followsMotion(context);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLookPicture renderObject,
+  ) => renderObject
+    ..shown = shown
+    ..of = of
+    ..placed = placed
+    ..moves = moves
+    ..following = followsMotion(context);
+}
+
+class _RenderLookPicture({
+  required var _ShownSource shown,
+  required var int of,
+  required var Matrix4 Function(Size size) placed,
+  required var Listenable? _moves,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  Size _laidOut = Size.zero;
+
+  // The size it was last given that shows anything: a sheet at rest gives none.
+  Size _own = Size.zero;
+
+  Listenable? get moves => _moves;
+  set moves(Listenable? value) {
+    if (identical(value, _moves)) return;
+    _moves = value;
+    _hear();
+    _moved();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_moves case final moves?) (moves, _moved),
+  ]);
+
+  bool get _asLaidOut => _laidOut == size || _laidOut.isEmpty || size.isEmpty;
+
+  void _moved() {
+    if (hasSize && !_asLaidOut) markNeedsPaint();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    // The zoom knows of another look, and gives that one's size, a frame before
+    // this one is told to go.
+    final stays = shown.of == of;
+    if (stays && !size.isEmpty) _own = size;
+    _laidOut = stays ? size : _own;
+    child?.layout(BoxConstraints.tight(_laidOut));
+  }
+
+  // From where the zoom draws a look of the size it gives now to where it draws
+  // one of this one's.
+  Matrix4 get _place =>
+      (Matrix4.tryInvert(placed(size)) ?? Matrix4.zero())
+        ..multiply(placed(_laidOut));
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (!_asLaidOut) transform.multiply(_place);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_asLaidOut) {
+      layer = null;
+      return super.paint(context, offset);
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _place,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
 }

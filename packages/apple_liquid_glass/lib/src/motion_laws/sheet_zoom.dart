@@ -231,6 +231,17 @@ final class _SheetZoom(
   /// ([SheetMotionLiquid.glassSource]).
   ValueGetter<ZoomGlass?>? glassSource;
 
+  /// Reads what the look of the source is ([SheetMotionLiquid.lookOf]).
+  ValueGetter<Object?>? lookOf;
+
+  /// The look of a context menu's preview, where the sheet comes out of one
+  /// ([SheetMotionLiquid.preview]).
+  Object? preview;
+
+  // The source's own, but for a preview's: it goes with its menu as something
+  // opens out of it, and what does is whole over it, as a page is.
+  double _sourceOpacity = 1;
+
   // The glass the zoom that draws the sheet grows out of, where it is the
   // liquid one.
   ZoomGlass? _glass;
@@ -324,7 +335,7 @@ final class _SheetZoom(
       sourceRadius: _source!.borderRadius.topLeft.x,
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
       opacity:
-          lerpDouble(_source!.opacity, 1, reach)! *
+          lerpDouble(_sourceOpacity, 1, reach)! *
           (_remains?.valueAt(t).clamp(0.0, 1.0) ?? 1),
     );
   }
@@ -391,6 +402,9 @@ final class _SheetZoom(
     if (geometry == null) return;
     final size = _source?.rect.size;
     _source = geometry;
+    _sourceOpacity = preview != null && lookOf?.call() == preview
+        ? 1
+        : geometry.opacity;
     _layLook(t);
     if (phase != _ZoomPhase.closing) return;
     if (geometry.rect.size == size && left == Offset.zero) return;
@@ -434,6 +448,7 @@ final class _SheetZoom(
   void _layLook(double t) => _lookSize.follow(
     t,
     _source!.laidOutSize,
+    look: lookOf?.call(),
     drawn: phase != _ZoomPhase.none && _look.valueAt(t) > 0,
     back: phase != _ZoomPhase.closing
         ? null
@@ -588,7 +603,12 @@ final class _SheetZoom(
         );
     }
     if (_liquid) _fusions.goOnFrom(from._fusions);
-    _lookSize.follow(t, from._lookSize.valueAt(t), drawn: false);
+    _lookSize.follow(
+      t,
+      from._lookSize.valueAt(t),
+      look: lookOf?.call(),
+      drawn: false,
+    );
     _layLook(t);
     from._give(t);
   }
