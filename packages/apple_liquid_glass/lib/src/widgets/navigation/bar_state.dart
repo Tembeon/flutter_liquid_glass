@@ -202,6 +202,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The page that gives each of [buttons].
   final Map<Object, GlassPageBarLink> pageOf = {};
+
+  /// The covered pages whose contents the view keeps ([_Contents]).
+  Set<GlassPageBarLink> coveredPages = const {};
+
   // Whether each prominent capsule's button has an action, by the
   // capsule's layout identity.
   final Map<Object, bool> prominent = {};
