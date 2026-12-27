@@ -1768,9 +1768,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 // The secondary column of a view in page form swaps the page standing first
 // in it in place, as UIKit's split view replaces its secondary column; a page
 // pushed on that page slides in and goes back as in any stack.
-class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
-  static const _slides = DefaultTransitionDelegate<Object?>();
-
+class const _SecondaryTransitions() extends GlassStackTransitions {
   @override
   Iterable<RouteTransitionRecord> resolve({
     required List<RouteTransitionRecord> newPageRouteHistory,
@@ -1783,7 +1781,7 @@ class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
         newPageRouteHistory.isEmpty ||
         newPageRouteHistory.first.isWaitingForEnteringDecision;
     if (!swaps) {
-      return _slides.resolve(
+      return super.resolve(
         newPageRouteHistory: newPageRouteHistory,
         locationToExitingPageRoute: locationToExitingPageRoute,
         pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,

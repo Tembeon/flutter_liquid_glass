@@ -111,7 +111,8 @@ export 'src/raw/selector.dart'
         RawGlassSelector,
         SegmentedSelectorLayout,
         SelectorLayout,
-        TabBarSelectorLayout;
+        TabBarSelectorLayout,
+        TabColumnSelectorLayout;
 export 'src/raw/selector_values.dart'
     show
         GlassLensContent,

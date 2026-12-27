@@ -413,7 +413,7 @@ $levels
       }
     });
 
-    test('has the tint fake glass takes over the middle of its ramp', () async {
+    test('has the tint fake glass takes over the page of its look', () async {
       for (final (worn, system) in _worn) {
         final tints = [
           for (var i = 0; i < 40; i++)
@@ -424,11 +424,21 @@ $levels
               blue: random.nextDouble(),
             ),
         ];
+        final page = recipeFaceLuma(
+          recipeOf(worn, system).face,
+          worn.look.pageLuma,
+        ).clamp(0.0, 1.0);
+        final fakeLook = FakeGlassLook.of(
+          GlassOptics(
+            sliderPosition: system.slider,
+            reduceTransparency: system.reduceTransparency,
+          ),
+        );
         final shader = await probeShader(
-          'recipeTintOf(vec3(0.5), vec4(arg(0), 1.0))',
+          'recipeTintOf(vec3(arg(1).x), vec4(arg(0), 1.0))',
           source: _recipe,
           inputs: [
-            for (final tint in tints) [tint.r, tint.g, tint.b],
+            for (final tint in tints) [tint.r, tint.g, tint.b, page, 0, 0],
           ],
           uniforms: {
             'uRecipes': recipeLanes(
@@ -439,7 +449,11 @@ $levels
           },
         );
         for (final (i, tint) in tints.indexed) {
-          final fake = WornColorModel.recipe(worn).approximateSurfaceTint(tint);
+          final fake = fakeGlassTint(
+            fakeLook,
+            WornColorModel.recipe(worn),
+            tint,
+          );
           expect(shader[i].map((c) => c.clamp(0, 1)), [
             closeTo(fake.r, 1e-4),
             closeTo(fake.g, 1e-4),

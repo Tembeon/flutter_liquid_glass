@@ -5,6 +5,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
+import 'package:liquid_glass_renderer/src/widgets/theme_in_layer_warning.dart';
 
 /// A glass [shape] behind [child], drawn as the glass of the nearest
 /// `LiquidGlassLayer` above it, which there must be, and fused with its
@@ -66,6 +67,7 @@ class LiquidGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!LayerGlass.isAbove(context)) throw noLiquidGlassLayerError(context);
+    debugWarnThemeInLayer(context);
     return switch (frame) {
       final frame? => RawGlass.live(
         frame: frame,

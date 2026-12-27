@@ -634,6 +634,7 @@ MotionClock
 MotionClockScope
 MotionContentTransition
 MotionConverter
+MotionCopy
 MotionDragLayout
 MotionDragLook
 MotionDragNews
@@ -865,6 +866,7 @@ TabBarLayout
 TabBarMinimizeMotion
 TabBarSelectorLayout
 TabCircleMotion
+TabColumnSelectorLayout
 TabSidebarMotion
 TapInteraction
 TextLoupeMotion
