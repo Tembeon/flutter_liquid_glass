@@ -1281,7 +1281,7 @@ class _Item({
         if (widget is InheritedTheme || _carriers.contains(name)) return;
         final key = widget.key is ValueKey ? '${widget.key}' : '';
         // It joins bodies and is not what they are of.
-        if (name == '_FlatGroup') return;
+        if (name == '_FlatGroup' || name == '_FlatGroupScope') return;
         if (key.isNotEmpty ||
             name.contains('Glass') ||
             name.startsWith('_') ||
