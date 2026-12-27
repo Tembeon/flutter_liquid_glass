@@ -10413,6 +10413,7 @@ TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
 double revealOffsetOf(
   ScrollPosition position,
   RenderObject box, {
+  Rect? rect,
   EdgeInsets covered = ...,
   double? from,
 })

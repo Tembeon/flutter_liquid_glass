@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/widgets.dart' show KeyboardUse;
+import 'package:apple_liquid_glass/src/raw/reveal_glide.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -63,8 +64,12 @@ class const CaretRoom({
       () => RevealInsets.of(context);
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderCaretRoom(_room(context), _covered(context), onLaidOut);
+  RenderObject createRenderObject(BuildContext context) => RenderCaretRoom(
+    _room(context),
+    _covered(context),
+    RevealGlide(context),
+    onLaidOut,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderCaretRoom renderObject) {
@@ -79,6 +84,7 @@ class const CaretRoom({
 class RenderCaretRoom(
   var double _room,
   final ValueGetter<EdgeInsets> _covered,
+  final RevealGlide _glide,
   var VoidCallback onLaidOut,
 ) extends RenderProxyBox {
   double get room => _room;
@@ -95,20 +101,28 @@ class RenderCaretRoom(
     Duration duration = Duration.zero,
     Curve curve = Curves.ease,
   }) {
-    // Flutter brings the end of a selection that a finger drags into view at
-    // once, and its caret on the way. What it asks for after a frame follows
-    // the keyboard, which moves by itself, and the arrow keys go on from line
-    // to line faster than the text would come.
-    final glides =
-        duration == Duration.zero &&
-        SchedulerBinding.instance.schedulerPhase !=
-            SchedulerPhase.postFrameCallbacks &&
-        !KeyboardUse.inUse;
+    final text = descendant ?? this;
+    final shown = _covered().inflateRect(rect ?? text.paintBounds);
+    var (takes, on) = (duration, curve);
+    if (duration == Duration.zero) {
+      // What Flutter asks for after a frame follows the keyboard, which moves
+      // by itself.
+      if (SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.postFrameCallbacks) {
+        if (_glide.goOn(text, shown)) return;
+      } else if (!KeyboardUse.inUse) {
+        // Flutter brings the end of a selection that a finger drags into view
+        // at once, and its caret on the way. The arrow keys go on from line to
+        // line faster than the text would come.
+        (takes, on) = (caretRevealDuration, caretRevealCurve);
+      }
+    }
+    if (takes > Duration.zero) _glide.start(takes, on);
     super.showOnScreen(
       descendant: descendant,
-      rect: _covered().inflateRect(rect ?? (descendant ?? this).paintBounds),
-      duration: glides ? caretRevealDuration : duration,
-      curve: glides ? caretRevealCurve : curve,
+      rect: shown,
+      duration: takes,
+      curve: on,
     );
   }
 

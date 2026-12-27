@@ -530,4 +530,54 @@ void main() {
       }
     }
   });
+
+  testWidgets('what shows a part of a box scrolls to that part alone, clear of '
+      'the bars, whichever way the view scrolls', (tester) async {
+    for (final direction in AxisDirection.values) {
+      final axis = axisDirectionToAxis(direction);
+      final reverse = axisDirectionIsReversed(direction);
+      final controller = ScrollController();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ListView(
+            key: UniqueKey(),
+            controller: controller,
+            scrollDirection: axis,
+            reverse: reverse,
+            children: const [
+              SizedBox.square(key: Key('content'), dimension: 3000),
+            ],
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byKey(const Key('content')),
+      );
+      // From 1000 to 1040 along the scroll.
+      final start = reverse ? 3000.0 - 1040 : 1000.0;
+      final part = axis == Axis.vertical
+          ? Rect.fromLTWH(0, start, 10, 40)
+          : Rect.fromLTWH(start, 0, 40, 10);
+      const covered = EdgeInsets.fromLTRB(10, 20, 30, 40);
+      final (before, after) = switch (direction) {
+        AxisDirection.down => (20.0, 40.0),
+        AxisDirection.up => (40.0, 20.0),
+        AxisDirection.right => (10.0, 30.0),
+        AxisDirection.left => (30.0, 10.0),
+      };
+      double to(double from) => revealOffsetOf(
+        controller.position,
+        box,
+        rect: part,
+        covered: covered,
+        from: from,
+      );
+      final extent = controller.position.viewportDimension;
+      expect(to(0), 1040 - extent + after, reason: '$direction');
+      expect(to(2000), 1000 - before, reason: '$direction');
+      expect(to(900), 900, reason: '$direction');
+      controller.dispose();
+    }
+  });
 }
