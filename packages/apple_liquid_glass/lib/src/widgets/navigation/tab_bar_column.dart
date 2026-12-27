@@ -129,14 +129,11 @@ class const GlassTabColumnAccessory({
           ),
         );
       }
-      final tint = GlassTheme.givenStyle(
-        context,
-        bar.style,
-      )?.backgroundColor?.resolve(const {});
       return GlassSurface(
         role: GlassRole.bar,
-        glass: Glass.regular(
-          tint: tint == null ? null : GlassDynamicColor.resolve(tint, context),
+        glass: _accessoryGlass(
+          context,
+          GlassTheme.givenStyle(context, bar.style),
         ),
         child: Padding(
           padding: GlassTabBar.metricsOf(

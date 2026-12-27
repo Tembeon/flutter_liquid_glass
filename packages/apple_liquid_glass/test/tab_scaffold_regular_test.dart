@@ -920,7 +920,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.height, 64);
@@ -943,7 +943,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.left, 280 + 20);
@@ -972,7 +972,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.size, const Size(187, 64));
@@ -983,6 +983,46 @@ void main() {
     await tester.settleMotion();
     expect(taps, 1);
     expect(controller.sidebarShown, isTrue);
+  });
+
+  testWidgets('a sidebar on its way out gives up the focus', (tester) async {
+    tester.view.physicalSize = _iPadPro11Landscape;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final header = FocusNode();
+    addTearDown(header.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: controller,
+          sidebarHeader: GlassButton(
+            focusNode: header,
+            onPressed: () {},
+            child: const Text('Account'),
+          ),
+          tabs: [
+            for (final name in ['One', 'Two'])
+              GlassTab(
+                id: name,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(name),
+                builder: (_) => _Page(name),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    header.requestFocus();
+    await tester.pump();
+    expect(header.hasFocus, isTrue);
+    controller.sidebarShown = false;
+    await tester.pump();
+    await tester.pump(glassPumpStep);
+    expect(find.text('Account'), findsOneWidget, reason: 'it still fades');
+    expect(header.hasFocus, isFalse);
   });
 
   testWidgets("the sidebar's button stands 10 from the sidebar's trailing "
@@ -1019,7 +1059,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.bottom, 834 - 48);
