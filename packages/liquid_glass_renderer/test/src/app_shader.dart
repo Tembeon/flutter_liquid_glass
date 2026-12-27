@@ -11,7 +11,7 @@ late final ui.FragmentProgram appShader;
 /// Loads [appShader] where this host draws shader filters.
 Future<void> loadAppShader() async {
   if (skipProperGlassTests) return;
-  appShader = await compileShader('''
+  appShader = await compiledProgram('''
 #version 460 core
 precision highp float;
 #include <flutter/runtime_effect.glsl>

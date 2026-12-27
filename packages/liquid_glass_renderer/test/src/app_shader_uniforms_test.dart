@@ -29,7 +29,7 @@ void main() {
   late AppShaderUniforms uniforms;
 
   setUpAll(() async {
-    if (!skipProperGlassTests) program = await compileShader(_source);
+    if (!skipProperGlassTests) program = await compiledProgram(_source);
   });
 
   setUp(() {
