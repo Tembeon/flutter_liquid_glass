@@ -1258,6 +1258,16 @@ class _Item({
 
   String get name => '${text == null ? kind : '"$text"'} (${_ownerOf[owner]})';
 
+  // What sets themes and traits says how all in it looks, and not what that is:
+  // the copy of a view that a zoom draws stands in those around the view too.
+  static const _carriers = {
+    '_CarriedTraits',
+    '_Placed',
+    'GlassTintAdjustment',
+    'GlassTraitsOverride',
+    'GlassTraitsPlace',
+  };
+
   // By render object, read while it is in the tree: a jump is judged after.
   static final _ownerOf = Expando<String>();
 
@@ -1268,6 +1278,7 @@ class _Item({
       void add(Element element) {
         final widget = element.widget;
         final name = '${widget.runtimeType}'.replaceFirst(RegExp('<.*'), '');
+        if (widget is InheritedTheme || _carriers.contains(name)) return;
         final key = widget.key is ValueKey ? '${widget.key}' : '';
         // It joins bodies and is not what they are of.
         if (name == '_FlatGroup') return;
