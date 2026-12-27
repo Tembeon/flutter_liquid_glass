@@ -318,6 +318,7 @@ class GlassPageRoute<T>({
           title: title,
           // A bar one of the pages lacks fades with a page that does not slide.
           slides: !_zooms && _transition == null,
+          crossFades: () => _crossFades,
         );
     super.install();
   }

@@ -126,7 +126,7 @@ const _walked = {
   'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129, 130006],
   'a resized split view': [6, 120037, 1000023],
-  'a page list': [1, 3, 7, 12],
+  'a page list': [1, 3, 7, 12, 1000121, 1000410],
   'cards and their menus': [1000013],
   'bars and their menus': [1000021, 1000044],
   'a form in a sheet': [1000002],

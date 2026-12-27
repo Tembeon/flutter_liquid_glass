@@ -860,6 +860,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       ? pushSpec
       : BarTransition.zoom;
 
+  /// Whether any of its capsules, leaving ones included, is drawn in its box
+  /// and is not all but gone.
+  bool get inSight {
+    final stand = _navigation ? host._stand : null;
+    if (stand?.opacity.value == 0) return false;
+    final aside = (stand?.shift.value.slide ?? 0) * (rtl ? -width : width);
+    return motion.capsules.any(
+      (capsule) =>
+          capsule.opacity > 0.1 &&
+          capsule.rect.right + aside > 0 &&
+          capsule.rect.left + aside < width,
+    );
+  }
+
   void enqueue(_Change change) {
     // A column that no window shows lays none of them out.
     if (_column && !(view?.mounted ?? false)) changes.clear();
