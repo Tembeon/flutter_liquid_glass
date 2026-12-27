@@ -101,7 +101,8 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
 
   /// Whether the layer seeded its pass from the backdrop in the last scene it
   /// was in: something inside read its backdrop there.
-  bool get seeded => _seeded;
+  @visibleForTesting
+  bool get debugSeeded => _seeded;
   bool _seeded = false;
 
   ui.Picture? _erase;

@@ -1077,7 +1077,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   bool get mayRest =>
       frameState == GlassFrameState.idle ||
-      (!_geometryStale && !_filterLacksAtlas && !lostFilterPass);
+      (!_geometryStale && !_filterLacksAtlas && !lostPassCorner);
 
   // How far the encoded shapes moved since their encode, uniformly.
   Offset _encodedShift = Offset.zero;

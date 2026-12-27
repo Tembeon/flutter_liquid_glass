@@ -160,7 +160,7 @@ class OpacityPassSeed {
 
   /// Whether the pass the glass reads its backdrop in was painted again since
   /// [syncOpacityPass] had it begin where it says, and may begin elsewhere.
-  bool get lostPass => _layer.layer?.lostPin ?? false;
+  bool get lostCorner => _layer.layer?.lostCorner ?? false;
 
   /// Releases the retained seed layer.
   void dispose() => _layer.layer = null;
@@ -216,7 +216,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
   }
 
   /// Whether the pass was painted again since [placeCorner] had it begin there.
-  bool get lostPin => _corner.isLost;
+  bool get lostCorner => _corner.isLost;
 
   @override
   void detach() {

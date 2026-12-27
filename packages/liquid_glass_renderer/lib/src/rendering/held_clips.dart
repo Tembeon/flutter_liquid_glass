@@ -26,46 +26,50 @@ typedef HeldClip = ({
   Matrix4 toLayer,
 });
 
-/// The clips other than rects that [from] and the layers above it add
-/// around [layer], outermost first, up to a layer that draws its children in
-/// a pass of their own, a clip that saves a layer among them: a backdrop read
-/// under it restarts only that pass, and the clips above cut the pass as it
-/// is drawn into the one around it. An opacity is no such layer, as the engine
-/// opens none for one that holds the read alone ([LayerDraws.fades]); where it
-/// does, a clip above only cuts the read as it cuts the pass. A rect is left
-/// out: a read is clipped to a rect of its own, which a rect above cuts in
-/// Impeller's coverage all the same.
-@internal
-List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
-  List<HeldClip>? held;
-  var below = layer;
-  for (var above = from; above != null; below = above, above = above.parent) {
-    final draws = layerDraws(above);
-    if (_startsPass(draws)) break;
-    if (!_isHeld(draws)) continue;
-    final toClip = layerToAncestorNow(layer, below);
-    final toLayer = invertPlane(toClip);
-    if (toLayer == null) continue;
-    (held ??= []).add((
-      shape: draws.shape!,
-      behavior: draws.behavior,
-      toClip: toClip,
-      toLayer: toLayer,
-    ));
-  }
-  return held?.reversed.toList() ?? const [];
-}
-
 bool _startsPass(LayerDraws draws) => draws.opensPass && !draws.fades;
 
 bool _isHeld(LayerDraws draws) =>
     draws.shape != null && draws.shape is! RectClip;
 
-/// The clips above a layer that reads its backdrop ([heldClipsAround]), which
-/// the layer adds again around all it draws of the read.
+/// The clips above a layer that reads its backdrop, which the layer adds again
+/// around all it draws of the read.
+///
+/// They go up to a layer that draws its children in a pass of their own, a clip
+/// that saves a layer among them: a backdrop read under it restarts only that
+/// pass, and the clips above cut the pass as it is drawn into the one around
+/// it. An opacity is no such layer, as the engine opens none for one that holds
+/// the read alone ([LayerDraws.fades]); where it does, a clip above only cuts
+/// the read as it cuts the pass. A rect is left out: a read is clipped to a
+/// rect of its own, which a rect above cuts in Impeller's coverage all the
+/// same.
 @internal
 final class HeldClips {
   List<HeldClip> _clips = const [];
+
+  // Outermost first.
+  static List<HeldClip> _around(Layer layer) {
+    List<HeldClip>? held;
+    var below = layer;
+    for (
+      var above = layer.parent;
+      above != null;
+      below = above, above = above.parent
+    ) {
+      final draws = layerDraws(above);
+      if (_startsPass(draws)) break;
+      if (!_isHeld(draws)) continue;
+      final toClip = layerToAncestorNow(layer, below);
+      final toLayer = invertPlane(toClip);
+      if (toLayer == null) continue;
+      (held ??= []).add((
+        shape: draws.shape!,
+        behavior: draws.behavior,
+        toClip: toClip,
+        toLayer: toLayer,
+      ));
+    }
+    return held?.reversed.toList() ?? const [];
+  }
 
   /// Works out the clips around [layer], or none while it does not read
   /// ([reads]): whether they changed, and [layer] has to be added again.
@@ -78,9 +82,7 @@ final class HeldClips {
     required bool reads,
     bool restartsPass = true,
   }) {
-    final clips = reads
-        ? heldClipsAround(layer, layer.parent)
-        : const <HeldClip>[];
+    final clips = reads ? _around(layer) : const <HeldClip>[];
     if (restartsPass && clips.isNotEmpty) HeldClipsLayer._standAfter(layer);
     if (listEquals(clips, _clips)) return false;
     _clips = clips;

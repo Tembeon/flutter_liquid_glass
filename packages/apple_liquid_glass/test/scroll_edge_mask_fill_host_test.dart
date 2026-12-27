@@ -219,7 +219,10 @@ void main() {
         _expectBand(tester, shows: true);
         if (scene == _Scene.pageOnGlass) {
           expect(
-            tester.layers.whereType<LiquidGlassSeededMaskLayer>().single.seeded,
+            tester.layers
+                .whereType<LiquidGlassSeededMaskLayer>()
+                .single
+                .debugSeeded,
             !copies,
             reason: copies
                 ? 'copies serve every row, and read past the masks'
