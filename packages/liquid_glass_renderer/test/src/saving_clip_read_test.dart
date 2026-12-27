@@ -38,7 +38,7 @@ final _readers = <String, Widget Function()>{
   ),
   "an app's shader": () => _filter(
     LiquidGlassFilterEffect.shader(
-      GlassShaderPrograms.cached(ShaderProgram.backdropFrost.key)!,
+      GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!,
       reach: 6,
     ),
   ),
@@ -79,15 +79,17 @@ void main() {
 
   // Up to Flutter 3.47 the engine left out the pass of such a clip where a
   // backdrop read was all it held, and the page around it with it.
-  for (final (name, shape, where, twice) in [
+  for (final (name, shape, where, twice, fade) in [
     for (final name in _readers.keys)
       for (final shape in _clips.keys)
         for (final where in _places.keys)
-          for (final twice in [false, true]) (name, shape, where, twice),
+          for (final twice in [false, true])
+            for (final fade in [false, true]) (name, shape, where, twice, fade),
   ]) {
     testWidgets(
       '$name alone in $shape that saves a layer, $where'
-      '${twice ? ' and in a clip of its own' : ''}, leaves the page as it is',
+      '${twice ? ' and in a clip of its own' : ''}'
+      '${fade ? ', under an opacity' : ''}, leaves the page as it is',
       (tester) async {
         useView(tester, _view);
         final place = _places[where]!;
@@ -113,7 +115,9 @@ void main() {
                     Positioned.fill(child: underlayPage()),
                     Positioned.fromRect(
                       rect: _clip,
-                      child: _clips[shape]!(held),
+                      child: _clips[shape]!(
+                        fade ? Opacity(opacity: 0.6, child: held) : held,
+                      ),
                     ),
                   ],
                 ),
