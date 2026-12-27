@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+part 'package:apple_liquid_glass/src/foundation/switch_metrics.style.g.dart';
+
 /// The geometry of a switch: its track, the thumb at rest and lifted, and
 /// the thumb's inset; iOS's by default.
 ///
@@ -27,7 +29,7 @@ final class const GlassSwitchMetrics({
 
   /// The thumb lifted under a finger.
   required final Size liftedThumbSize,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassSwitchMetrics {
   /// Describes a switch's geometry.
   this;
 
@@ -50,54 +52,11 @@ final class const GlassSwitchMetrics({
   /// iOS's.
   double get scale => travel / ios.travel;
 
-  /// These metrics with the given fields replaced.
-  GlassSwitchMetrics copyWith({
-    Size? trackSize,
-    double? inset,
-    Size? thumbSize,
-    Size? liftedThumbSize,
-  }) => GlassSwitchMetrics(
-    trackSize: trackSize ?? this.trackSize,
-    inset: inset ?? this.inset,
-    thumbSize: thumbSize ?? this.thumbSize,
-    liftedThumbSize: liftedThumbSize ?? this.liftedThumbSize,
-  );
-
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
   static GlassSwitchMetrics? lerp(
     GlassSwitchMetrics? a,
     GlassSwitchMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassSwitchMetrics(
-      trackSize: Size.lerp(a.trackSize, b.trackSize, t)!,
-      inset: lerpDouble(a.inset, b.inset, t)!,
-      thumbSize: Size.lerp(a.thumbSize, b.thumbSize, t)!,
-      liftedThumbSize: Size.lerp(a.liftedThumbSize, b.liftedThumbSize, t)!,
-    );
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DiagnosticsProperty<Size>('trackSize', trackSize))
-      ..add(DoubleProperty('inset', inset))
-      ..add(DiagnosticsProperty<Size>('thumbSize', thumbSize))
-      ..add(DiagnosticsProperty<Size>('liftedThumbSize', liftedThumbSize));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassSwitchMetrics &&
-      other.trackSize == trackSize &&
-      other.inset == inset &&
-      other.thumbSize == thumbSize &&
-      other.liftedThumbSize == liftedThumbSize;
-
-  @override
-  int get hashCode => Object.hash(trackSize, inset, thumbSize, liftedThumbSize);
+  ) => _$lerpGlassSwitchMetrics(a, b, t);
 }
