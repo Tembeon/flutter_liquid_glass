@@ -1115,6 +1115,17 @@ transforms:
           constructor: 'of'
           inClass: 'SheetStance'
 
+  - title: "Rename to 'card'"
+    date: 2026-12-27
+    element:
+      uris: ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'of'
+      inClass: 'SheetStance'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'cardSize'
+        newName: 'card'
+
   - title: "Use SheetStance.formSize"
     date: 2026-12-15
     element:
@@ -3217,6 +3228,51 @@ transforms:
         oldName: 'label'
         newName: 'semanticLabel'
 
+  - title: 'Rename to GlassScrollEdgeBand'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'ScrollEdgeBand'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassScrollEdgeBand'
+
+  - title: 'Rename to GlassScrollEdgeMasked'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'ScrollEdgeMasked'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassScrollEdgeMasked'
+
+  - title: 'Rename to RenderGlassScrollEdge'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'RenderScrollEdge'
+    changes:
+      - kind: 'rename'
+        newName: 'RenderGlassScrollEdge'
+
+  - title: 'Rename to RenderGlassScrollEdgeMasked'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'RenderScrollEdgeMasked'
+    changes:
+      - kind: 'rename'
+        newName: 'RenderGlassScrollEdgeMasked'
+
+  - title: 'Rename to LiquidGlassLensContent'
+    date: 2026-12-27
+    element:
+      uris: ['liquid.dart']
+      class: 'LiquidLensContent'
+    changes:
+      - kind: 'rename'
+        newName: 'LiquidGlassLensContent'
+
   - title: "Rename to 'semanticLabel'"
     date: 2026-12-26
     element:
@@ -3305,3 +3361,13 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'destructive'
+
+  - title: "Rename to 'releaseEarlyTouch'"
+    date: 2026-12-27
+    element:
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      method: 'releaseBeforeOpen'
+      inClass: 'MenuMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'releaseEarlyTouch'

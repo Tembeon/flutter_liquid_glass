@@ -12,13 +12,11 @@ const _left = GlassBarColumn(
   reservedWidth: 84,
 );
 
-/// A pose of iPhone Duo as iOS 27.2 has it with its column of bars: where the
-/// status cluster is, where a group starts across, and the tops of the first
-/// two under the cluster.
+/// A pose of iPhone Duo as iOS 27.2 has it with its column of bars: where a
+/// group starts across, and the tops of the first two under the status cluster.
 typedef DuoPose = ({
   GlassTestWindow window,
   GlassBarColumn column,
-  Rect cluster,
   double left,
   List<double> tops,
 });
@@ -27,7 +25,6 @@ typedef DuoPose = ({
 const DuoPose duoCover = (
   window: GlassTestWindows.duoCover,
   column: _right,
-  cluster: Rect.fromLTWH(382, 0, 84, 174),
   left: 394,
   tops: [174, 234],
 );
@@ -36,7 +33,6 @@ const DuoPose duoCover = (
 const DuoPose duoInner = (
   window: GlassTestWindows.duoInner,
   column: _right,
-  cluster: Rect.fromLTWH(867, 0, 84, 124),
   left: 879,
   tops: [124, 184],
 );
@@ -45,7 +41,6 @@ const DuoPose duoInner = (
 const DuoPose duoCoverCameraLeft = (
   window: GlassTestWindows.duoCoverLandscapeCameraLeft,
   column: _left,
-  cluster: Rect.fromLTWH(0, 0, 84, 82),
   left: 24,
   tops: [82, 142],
 );
@@ -64,7 +59,6 @@ Widget duoApp(
     child: GlassTestScope(
       child: GlassEnvironmentOverride(
         barColumn: pose.column,
-        occlusions: [pose.cluster],
         child: child!,
       ),
     ),

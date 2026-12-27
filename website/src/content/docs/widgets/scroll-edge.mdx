@@ -130,8 +130,8 @@ toward. The content itself fades out instead, and the glass shows through where 
 
 `GlassContentScroll` does this by itself wherever it lies on glass. A scroll view you build from
 the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to the bands through
-`GlassScrollEdgeDetails.mask`, and a `ScrollEdgeMasked` around the content, whose
-`RenderScrollEdgeMasked` erases it under each band.
+`GlassScrollEdgeDetails.mask`, and a `GlassScrollEdgeMasked` around the content, whose
+`RenderGlassScrollEdgeMasked` erases it under each band.
 
 ## In a floating panel
 
@@ -156,7 +156,7 @@ What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's
 page's bars go on following the page, and a [`GlassSafeAreaBar`](/widgets/safe-area-bar/) in the panel belongs to the
 panel: the rows fade under it as they do under a bar on a sheet.
 
-`ScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
+`GlassScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
 `below` how much of the content lies past each end.
 
 ## Tell a page about a bar of your own
@@ -197,26 +197,26 @@ renderer blur the content, the flat one only fades it. To draw another band, ove
   alt="Photos scroll up into a screen of printed dots that grow until they cover the page behind the title."
 />
 
-`GlassScrollEdgeDetails` says what to draw, and `ScrollEdgeBand` lays your painter out where the
-band belongs, 40 points longer for a soft one (`ScrollEdgeBand.softReach`):
+`GlassScrollEdgeDetails` says what to draw, and `GlassScrollEdgeBand` lays your painter out where the
+band belongs, 40 points longer for a soft one (`GlassScrollEdgeBand.softReach`):
 
 <Fields of="GlassScrollEdgeDetails" />
 
 `presence` changes on every frame of a fade. Listen to it from a painter's `repaint`, as the dots do,
 and nothing rebuilds.
 
-To add to the stock band instead, extend `RenderScrollEdge`, the render object that paints the fade
+To add to the stock band instead, extend `RenderGlassScrollEdge`, the render object that paints the fade
 and the hairline:
 
-- `RenderScrollEdge.bandAt` gives the whole recipe at a presence, a `LiquidGlassHardFrostBand` or a
+- `RenderGlassScrollEdge.bandAt` gives the whole recipe at a presence, a `LiquidGlassHardFrostBand` or a
   `LiquidGlassSoftFrostBand`: the blur's sigma, the fade and the line.
-- `RenderScrollEdge.fadeAt` is how much of the content the band takes at its edge, half in light and 60
-  percent in dark. On glass the content itself fades by it.
-- `RenderScrollEdge.paintBand` is where you put layers of your own around the fade. The liquid
+- `RenderGlassScrollEdge.fadeAt` is how much of the content the band takes at its edge, half in light and
+  60 percent in dark. On glass the content itself fades by it.
+- `RenderGlassScrollEdge.paintBand` is where you put layers of your own around the fade. The liquid
   renderer adds its blur there.
-- `RenderScrollEdge.updateBand` moves those layers to a new presence without a repaint. Return false
+- `RenderGlassScrollEdge.updateBand` moves those layers to a new presence without a repaint. Return false
   when they need one.
-- `RenderScrollEdge.dropBand` lets go of them.
+- `RenderGlassScrollEdge.dropBand` lets go of them.
 
 A band made this way also fades content on glass. A painter alone does not, so keep a renderer like
 the one with the dots to pages, away from floating sheets.
@@ -254,8 +254,8 @@ testWidgets('the diary slides under its bar', (tester) async {
 
 <Fields of="GlassScrollEdgeEffects" />
 
-### ScrollEdgeBand
+### GlassScrollEdgeBand
 
-<Params of="ScrollEdgeBand" />
+<Params of="GlassScrollEdgeBand" />
 
 <ApiIndex />

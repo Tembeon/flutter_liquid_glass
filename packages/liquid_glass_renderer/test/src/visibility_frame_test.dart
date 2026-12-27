@@ -30,8 +30,6 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
         '${change.label} draws what the same glass built anew draws '
         '(grouped=$grouped)',
         (tester) async {
-          // Until their programs load, copies blur without levels
-          // or fill; the frames compared here have to draw alike.
           await tester.runAsync(precacheLiquidGlass);
           useView(tester, const Size(240, 160));
           final progress = ValueNotifier<double>(1);

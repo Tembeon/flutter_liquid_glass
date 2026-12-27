@@ -533,7 +533,7 @@ void main() {
     turned.advance(3);
     turned.dismiss(3);
     turned.advance(3.1);
-    turned.relayout(3.1, turned.heights, _screen.width);
+    turned.layout(3.1, turned.lastLayout!, resolve: true);
     turned.advance(6);
     expect(turned.fill, 0);
   });

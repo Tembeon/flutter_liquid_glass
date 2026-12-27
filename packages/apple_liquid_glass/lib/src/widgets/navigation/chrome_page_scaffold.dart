@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
@@ -362,6 +363,9 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
     final column = GlassPageBarLink.columnOf(context);
+    final over = GlassEnvironment.of(context).barColumn.reservedWidth > 0
+        ? column
+        : null;
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,
@@ -446,28 +450,31 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           children: [
             MotionTransition(
               translateY: _lift,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: keyboard),
-                child: GlassKeyboardInsets(
-                  data: media.copyWith(
-                    padding: media.padding.copyWith(top: top, bottom: below),
-                  ),
-                  height: widget.resizeToAvoidBottomInset
-                      ? 0
-                      : media.viewInsets.bottom,
-                  restHeight: widget.resizeToAvoidBottomInset
-                      ? 0
-                      : GlassKeyboard.of(context).restHeight,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(1),
-                    child: capsule == null
-                        ? content
-                        : MotionTransition(
-                            translateY: capsule.content,
-                            child: content,
-                          ),
+              child: LiftedRoom(
+                lift: _lift,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: GlassKeyboardInsets(
+                    data: media.copyWith(
+                      padding: media.padding.copyWith(top: top, bottom: below),
+                    ),
+                    height: widget.resizeToAvoidBottomInset
+                        ? 0
+                        : media.viewInsets.bottom,
+                    restHeight: widget.resizeToAvoidBottomInset
+                        ? 0
+                        : GlassKeyboard.of(context).restHeight,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(1),
+                      child: capsule == null
+                          ? content
+                          : MotionTransition(
+                              translateY: capsule.content,
+                              child: content,
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -477,10 +484,10 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
             // bar at its top.
             Positioned(
               top: 0,
-              left: column?.side == GlassBarColumnSide.right ? null : 0,
-              right: column?.side == GlassBarColumnSide.left ? null : 0,
-              width: column?.width,
-              height: column?.room.top ?? media.padding.top,
+              left: over?.side == GlassBarColumnSide.right ? null : 0,
+              right: over?.side == GlassBarColumnSide.left ? null : 0,
+              width: over?.width,
+              height: over?.room.top ?? media.padding.top,
               child: MetaData(
                 key: _statusBar,
                 behavior: HitTestBehavior.opaque,

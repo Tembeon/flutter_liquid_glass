@@ -108,6 +108,40 @@ void main() {
     }
   });
 
+  for (final alignment in [Alignment.topCenter, Alignment.bottomCenter]) {
+    testWidgets('a toast at $alignment goes on from where it stands in the '
+        'window it was turned in, as the toaster is built again, another comes '
+        'and it leaves', (tester) async {
+      for (final since in [5, 40]) {
+        for (final what in ['again', 'another', 'leaves']) {
+          GlassTestWindows.iPhone.apply(tester);
+          await tester.pumpWidget(_app(alignment));
+          await tester.settleMotion();
+          final entry = _toast('Copied');
+          final probe = GlassContinuityProbe(tester);
+          await probe.pump(3);
+          GlassTestWindows.iPhoneLandscape.apply(tester);
+          await probe.pump(since);
+          probe.takeJumps();
+          GlassToastEntry? other;
+          switch (what) {
+            case 'again':
+              await tester.pumpWidget(_app(alignment));
+            case 'another':
+              other = _toast('Another');
+            case 'leaves':
+              entry.dismiss();
+          }
+          await probe.pump(20);
+          expect(probe.takeJumps(), isEmpty, reason: '$what after $since');
+          entry.dismiss();
+          other?.dismiss();
+          await tester.settleMotion();
+        }
+      }
+    });
+  }
+
   testWidgets('toasts at the bottom ride on the keyboard', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(Alignment.bottomCenter));

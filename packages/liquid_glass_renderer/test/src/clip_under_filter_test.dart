@@ -41,14 +41,6 @@ class const _Rows() extends CustomPainter {
   bool shouldRepaint(_Rows oldDelegate) => false;
 }
 
-class const _Keeps(final Rect rect) extends CustomClipper<Rect> {
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_Keeps oldClipper) => oldClipper.rect != rect;
-}
-
 void main() {
   final scenes = <String, Widget>{
     'glass': RawGlassLayer(
@@ -113,7 +105,7 @@ void main() {
 
           final whole = await drawn(child);
           final clipped = await drawn(
-            ClipRect(clipper: _Keeps(keeps), child: child),
+            ClipRect(clipper: KeepsRect(keeps), child: child),
           );
           final inside = keeps.shift(_glass.topLeft).deflate(12);
           var most = 0;
@@ -235,7 +227,7 @@ void main() {
 
       const keeps = Rect.fromLTWH(20, 25, 80, 65);
       final glass = scenes['glass']!;
-      final clipped = ClipRect(clipper: const _Keeps(keeps), child: glass);
+      final clipped = ClipRect(clipper: const KeepsRect(keeps), child: glass);
       final empty = await drawn(null);
       // The pass is painted again around glass that is not.
       for (final shift in [0.0, 7.0, 0.0]) {
@@ -259,7 +251,7 @@ void main() {
         (keeps: keeps, box: 9.0),
       ]) {
         final cut = await drawn(
-          ClipRect(clipper: _Keeps(keeps), child: standing),
+          ClipRect(clipper: KeepsRect(keeps), child: standing),
           box: box,
         );
         expect(

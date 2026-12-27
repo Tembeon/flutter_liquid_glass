@@ -278,61 +278,98 @@ void main() {
     }
   }
 
+  Widget rows(String at) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      title: Text('Title$at'),
+      trailing: [
+        _item('Save$at'),
+        GlassBarItem(
+          icon: _icon,
+          semanticLabel: 'Share$at',
+          onPressed: () {},
+        ),
+      ],
+    ),
+    toolbar: GlassToolbar(
+      items: [
+        GlassBarItem(icon: _icon, semanticLabel: 'Flag$at', onPressed: () {}),
+      ],
+    ),
+    child: ListView(
+      children: [
+        for (final row in ['AB', 'CD'])
+          Row(
+            children: [
+              for (final button in row.split(''))
+                Expanded(child: _button('$button$at')),
+            ],
+          ),
+      ],
+    ),
+  );
+  List<String> rowsOrder([String at = '']) => [
+    for (final label in ['Title', 'Save', 'A', 'B', 'C', 'D', 'Share', 'Flag'])
+      '$label$at',
+  ];
+
   // The column is as high as the page, so a page read by place went down its
-  // own columns: C before B.
-  for (final (name, pose) in [
-    ('right', duoCover),
-    ('left', duoCoverCameraLeft),
+  // own columns: C before B. The secondary column of a split view has it, and
+  // the children of an arrangement one over the other a part of it each.
+  for (final (name, pose, home, order) in [
+    (
+      'a page beside the column of an iPhone Duo',
+      duoCover,
+      rows(''),
+      rowsOrder(),
+    ),
+    (
+      'a page beside the column of an iPhone Duo on the left',
+      duoCoverCameraLeft,
+      rows(''),
+      rowsOrder(),
+    ),
+    (
+      'a split view with the column of an iPhone Duo',
+      duoInner,
+      GlassSplitView(primary: rows(' 1'), secondary: rows(' 2')),
+      [
+        // The primary keeps its items in its row, which has no room for the
+        // title.
+        'Save 1',
+        'Share 1',
+        'Hide Sidebar',
+        'A 1',
+        'B 1',
+        'C 1',
+        'D 1',
+        'Flag 1',
+        'Column divider',
+        ...rowsOrder(' 2'),
+      ],
+    ),
+    (
+      'an arrangement stacked beside the column of an iPhone Duo',
+      duoCover,
+      GlassArrangement(
+        layout: const GlassArrangementLayout.split(axes: {Axis.vertical}),
+        primary: rows(' 1'),
+        secondary: rows(' 2'),
+      ),
+      [...rowsOrder(' 1'), ...rowsOrder(' 2')],
+    ),
   ]) {
     for (final direction in TextDirection.values) {
-      testWidgets('a page beside the column of an iPhone Duo on the $name goes '
-          'by its rows, and then to the column, ${direction.name}', (
-        tester,
-      ) async {
+      testWidgets('$name goes by its rows, and then to the column, '
+          '${direction.name}', (tester) async {
         final semantics = tester.ensureSemantics();
         pose.window.apply(tester);
-        await tester.pumpWidget(
-          duoApp(
-            GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                title: const Text('Title'),
-                trailing: [
-                  _item('Save'),
-                  GlassBarItem(
-                    icon: _icon,
-                    semanticLabel: 'Share',
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-              toolbar: GlassToolbar(
-                items: [
-                  GlassBarItem(
-                    icon: _icon,
-                    semanticLabel: 'Flag',
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-              child: ListView(
-                children: [
-                  for (final row in ['AB', 'CD'])
-                    Row(
-                      children: [
-                        for (final button in row.split(''))
-                          Expanded(child: _button(button)),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            pose,
-            direction: direction,
-          ),
-        );
+        await tester.pumpWidget(duoApp(home, pose, direction: direction));
         await tester.settleMotion();
-        const stops = ['Save', 'A', 'B', 'C', 'D', 'Share', 'Flag'];
-        expect(read(tester), ['Title', ...stops]);
+        expect(read(tester), order);
+        final stops = [
+          for (final label in order)
+            if (!label.startsWith('Title')) label,
+        ];
         final tabbed = <String>[];
         for (var i = 0; i < stops.length; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);

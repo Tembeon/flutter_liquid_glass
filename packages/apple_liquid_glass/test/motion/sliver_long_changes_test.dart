@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/scroll_cache.dart';
+import '../support/walk_from.dart';
 import 'fixtures/frames.dart';
 
 /// Changes longer than what a list lays out: a row that shows goes out over the
@@ -55,11 +56,6 @@ void main() {
     });
     for (final speed in [-1500.0, -300.0, 300.0, 1500.0, 6000.0]) {
       for (final cache in _caches) {
-        // Scrolled past them faster than they go down, rows are where they
-        // belong before those that stand after them have left the view.
-        if (speed == 6000 && name.endsWith('rows come') && cache != 250) {
-          continue;
-        }
         testWidgets(
           '$name as the list scrolls at $speed, laid out $cache past the view',
           (tester) async {
@@ -122,7 +118,46 @@ void main() {
     }
   }
 
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (final cache in _caches) {
+    for (final fromEnd in [true, false]) {
+      testWidgets(
+        'a row beside one that turns back on its way out comes in over '
+        'the ${fromEnd ? 'end' : 'start'}, laid out $cache past the view',
+        (tester) async {
+          final far = 14 + cache ~/ 40;
+          final (shown, block, next) = fromEnd
+              ? (10, [4, 5, 6, 7], 8 + far)
+              : (34, [37, 38, 39, 40], 36 - far);
+          final walk = _Walk(tester, AxisDirection.down, cache: cache);
+          await walk.start(all, scrolled: fromEnd ? 200 : 1700);
+          List<int> beside(int next, List<int> gone) {
+            final ids = [
+              for (final id in all)
+                if (!block.contains(id) && !gone.contains(id)) id,
+            ];
+            return ids..insertAll(ids.indexOf(next) + (fromEnd ? 0 : 1), block);
+          }
+
+          walk.change(beside(next, []));
+          await walk.watch(frames: 2);
+          walk.change(
+            beside(next, [
+              for (final id in all)
+                if (fromEnd ? id > shown && id < next : id < shown && id > next)
+                  id,
+            ]),
+          );
+          walk.keepsOrder = false;
+          await walk.watch();
+        },
+      );
+    }
+  }
+
+  for (final seed in [
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
+    if (walkFrom == 0) ..._found,
+  ]) {
     testWidgets('changes one after another ($seed)', (tester) async {
       final random = math.Random(seed);
       final walk = _Walk(
@@ -163,7 +198,9 @@ void main() {
 }
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
+
+/// The seeds that found a row in the midst of the view before that was fixed.
+const _found = [588, 1091];
 
 // How far past the view a list lays its rows out: not at all, by the pixels
 // that are the default of Flutter before 3.52, and by the part of the view that
@@ -256,8 +293,9 @@ class _Walk(
         final next = offset + speed / 60;
         if (next > 0 && next < end) scroll.jumpTo(next);
       }
-      await tester.pump(frame);
+      // Not by what the list then moves the offset, to hold what shows.
       final by = scroll.offset - offset;
+      await tester.pump(frame);
       final now = _drawn();
       _hold(before, now, scrolled: by, frame: i);
       before = now;

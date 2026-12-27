@@ -23,7 +23,9 @@ name: CI
 # A push to a PR stops the run before it. A push to a branch waits for that
 # run and takes the place of one that waits already: where merges come faster
 # than a run takes, stopping each would leave the branch without a green run,
-# which is the next one's base (changes.yaml).
+# which is the next one's base (changes.yaml). A run that begins with a later
+# push behind it leaves the branch to that one (`newest`), so pull requests
+# merged one after the other are checked once.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -44,6 +46,29 @@ jobs:
     name: Check PR Title
     if: github.event_name == 'pull_request'
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/semantic_pull_request.yml@v1
+
+  newest:
+    name: Leave the branch to a later push
+    # No job needs this one, so it holds up none, and no other may stop a run.
+    # The run ends cancelled, not green: green, it would be the base of the
+    # next one, which would skip what this one never checked.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Stop where a later push waits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if tool/ci/later_push.sh main.yaml; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/cancel"
+          fi
 
   changes:
     name: Changes

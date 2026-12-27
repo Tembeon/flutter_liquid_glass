@@ -161,7 +161,9 @@ final List<Entry> registry = [
         height: 80,
         child: ColoredBox(
           color: Color(0xFF3478F6),
-          child: Center(child: Text('Photo')),
+          child: Center(
+            child: Text('Photo', style: TextStyle(inherit: false)),
+          ),
         ),
       ),
     ),
@@ -1876,7 +1878,7 @@ const Map<String, String> nonInteractive = {
   'GlassLensShadows':
       "the shadows over a lifted lens's glass, for a renderer's own; the "
       'control that lifts the lens takes the input',
-  'LiquidLensContent':
+  'LiquidGlassLensContent':
       "bends what a lifted lens selects, for a renderer's own; the "
       "control "
       'that lifts the lens takes the input; lens_content_test holds it',
@@ -1972,6 +1974,9 @@ const Map<String, String> nonInteractive = {
       'dims the tint under a presentation while it comes in; its child takes '
       'the input',
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
+  'GlassZoomTarget':
+      'marks where in a page a zoom puts its source; its child takes its own '
+      'input',
   'LensMotion': 'the lens law; a control runs it, it takes no input',
   'MenuRowSpec': 'describes a menu row to the layout law',
   'MenuMotion': 'the menu law; a menu anchor runs it',
@@ -1982,8 +1987,8 @@ const Map<String, String> nonInteractive = {
       'one; list_reorder_test drives it',
   'RawGlassTooltipScope':
       "gives a tooltip's message to the raw controls under it",
-  'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
-  'ScrollEdgeMasked': 'masks content under the scroll edge bands',
+  'GlassScrollEdgeBand': 'draws the scroll edge band of a renderer',
+  'GlassScrollEdgeMasked': 'masks content under the scroll edge bands',
   'SheetMotion': 'the sheet law; a sheet runs it',
   'SliderMotion': 'the slider law; a control runs it',
   'RawGlassSwipeGroup':

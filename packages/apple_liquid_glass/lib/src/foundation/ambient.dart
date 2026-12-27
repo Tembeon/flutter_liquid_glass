@@ -48,29 +48,27 @@ Color glyphColorOf(BuildContext context, [Color? color]) {
 ///
 /// Laid wherever an input of it changes: the root, a nested `GlassTheme`
 /// that sets the label, the body role or the font, and a presentation's
-/// boundary, which first resets the style a portal's content would inherit
-/// from the control it opened from.
+/// boundary. The root and a boundary start [afresh].
 @internal
 class const GlassPlaceStyle({
   required final Widget child,
 
-  /// The lines on the text, or null for those of the style around it. The
-  /// root lays none: a `MaterialApp` draws two yellow ones under the text of
-  /// a page without a `Material`, as a glass page is.
-  final TextDecoration? decoration,
+  /// Whether the text takes nothing from the style around it. The root does
+  /// not want the warning a `MaterialApp` lays around its navigator, a red
+  /// monospaced font over two yellow lines, nor a boundary the style of the
+  /// control its presentation was opened from.
+  final bool afresh = false,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const role = GlassTextRole.body;
+    final style = GlassTheme.textStyleOf(context, role);
+    final content = GlassAmbientStyle(child: child);
     return GlassTextScale.of(context, role: role).apply(
-      DefaultTextStyle.merge(
-        style: GlassTheme.textStyleOf(
-          context,
-          role,
-        ).copyWith(decoration: decoration),
-        child: GlassAmbientStyle(child: child),
-      ),
+      afresh
+          ? DefaultTextStyle(style: style, child: content)
+          : DefaultTextStyle.merge(style: style, child: content),
     );
   }
 }

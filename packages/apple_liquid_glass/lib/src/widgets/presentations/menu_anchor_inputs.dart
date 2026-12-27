@@ -10,7 +10,7 @@ part of 'menu_anchor.dart';
 /// that input on: no interaction recognizes on a condition of its host. A
 /// release with no move after the menu shows, or before a layer hears it, ends
 /// here, as the port drops a touch that ends before then, and the motion
-/// answers it ([MenuMotion.releaseBeforeOpen]).
+/// answers it ([MenuMotion.releaseEarlyTouch]).
 final class _EarlyTouch(final _MenuHost<StatefulWidget> _host)
     extends Interaction {
   int? _pointer;

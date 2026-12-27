@@ -281,6 +281,7 @@ testWidgets('the garden fits its smallest window', (tester) async {
 - `padding`: `EdgeInsets`. The window's safe area, in points, which `apply` sets as both the view's padding and its view padding.
 - `devicePixelRatio`: `double`. The device pixels of a point.
 - `displayFeatures`: `List<DisplayFeature>`. The view's display features, in points, such as a fold.
+- `occlusions`: `List<Rect>`. What covers the window, in points, such as an iPhone Duo's camera and the time over its bar column (`GlassEnvironment.occlusions`).
 - `display`: `Size`. The size of the display the window lies on, in points.
 
 ## The keyboard
@@ -308,6 +309,9 @@ testWidgets('the note field rides the keyboard', (tester) async {
   expect(bottom(), atRest);
 });
 ```
+
+`GlassApp` has no such parameter. For a test of your whole app, put a `GlassScope` with the
+`keyboardReader` around it.
 
 The window is 874 points tall and the keyboard covers 336 of them. Halfway through, a finger drags
 the keyboard down to 200 and holds it there, and the field has to come down with it.

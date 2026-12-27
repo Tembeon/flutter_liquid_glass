@@ -15,8 +15,12 @@ layout(std140) uniform GeometryUniforms {
     // x: half the short side that sizes shape i's lens, the smallest of the
     // shapes it blends with (ShapeSet.lensOf). y: how far its optical normal
     // turns to the line from its center (ShapeSet.turns). z: how far around
-    // its edge its glass draws (GlassReach.outward).
+    // its edge its glass draws (GlassReach.outward). w: whether it is cut.
     vec4 uShapeLens[MAX_SHAPES];
+    // The box shape i is cut to where it is cut (ShapeSet.cuts), and the
+    // radii of its corners: top left, top right, bottom right, bottom left.
+    vec4 uShapeCuts[MAX_SHAPES];
+    vec4 uShapeCutCorners[MAX_SHAPES];
     // Entry i: the look of shape i (looks.glsl), or of look i in the fill
     // pass.
     vec4 uLookTints[MAX_SHAPES];
@@ -27,6 +31,8 @@ layout(std140) uniform GeometryUniforms {
 #define uRseData geometryUniforms.uRseData
 #define uShapeBounds geometryUniforms.uShapeBounds
 #define uShapeLens geometryUniforms.uShapeLens
+#define uShapeCuts geometryUniforms.uShapeCuts
+#define uShapeCutCorners geometryUniforms.uShapeCutCorners
 #define uLookTints geometryUniforms.uLookTints
 #define uLookResponses geometryUniforms.uLookResponses
 

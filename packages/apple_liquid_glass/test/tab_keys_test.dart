@@ -470,6 +470,55 @@ void main() {
     expect(_focusEncloses(find.text('Two page')), isTrue);
   });
 
+  for (final (what, pops, letsGo) in const [
+    ('as the search closes', false, false),
+    ('as a search closes over a page that went meanwhile', true, false),
+    ('also where the field let go of it before', true, true),
+  ]) {
+    testWidgets('the focus is back on the page of the tab $what', (
+      tester,
+    ) async {
+      final controller = GlassTabController();
+      final search = GlassSearchController();
+      addTearDown(controller.dispose);
+      addTearDown(search.dispose);
+      await _pump(tester, controller, _phone, search: search);
+      if (pops) await tester.tap(find.text('One page'));
+      await tester.settleMotion();
+      search.openView();
+      await tester.settleMotion();
+      if (pops) controller.pop('one');
+      if (letsGo) FocusManager.instance.primaryFocus!.unfocus();
+      await tester.settleMotion();
+      search.closeView();
+      await tester.settleMotion();
+
+      final page = FocusScope.of(tester.element(find.text('One page')));
+      expect(page.hasFocus, isTrue);
+    });
+  }
+
+  testWidgets('the focus stays in a tab whose list hides with it, however '
+      'often it is let go of', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro13Portrait, list: true);
+    final split = controller.splitOf('one')..show(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    final list = FocusScope.of(tester.element(find.text('One page')));
+    expect(list.hasFocus, isTrue);
+    split.hide(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    expect(list.hasFocus, isFalse);
+
+    final beside = FocusScope.of(tester.element(find.text('Nothing open')));
+    for (var i = 0; i < 3; i++) {
+      expect(beside.hasFocus, isTrue, reason: '$i');
+      FocusManager.instance.primaryFocus!.unfocus();
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('Tab from the search field goes to the search page, not to the '
       'tab hidden under it', (tester) async {
     final controller = GlassTabController();

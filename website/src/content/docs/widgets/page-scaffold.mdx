@@ -215,8 +215,9 @@ context, another edge effect, or a height that changes with the scroll.
 ## Test it
 
 `apple_liquid_glass_test` drags the content as a finger does and waits until the bars rest. A positive
-distance scrolls down, and one longer than the content stops at its end. `hitTestable` keeps only what
-a finger could reach, so a row under a toolbar button fails the test:
+distance scrolls down, and one longer than the content stops at its end. In a list with `reverse: true` the end
+is at the top, so a positive distance scrolls up there. `hitTestable` keeps only what a finger could reach, so a
+row under a toolbar button fails the test:
 
 ```dart
 testWidgets('the last trip stops above the toolbar', (tester) async {

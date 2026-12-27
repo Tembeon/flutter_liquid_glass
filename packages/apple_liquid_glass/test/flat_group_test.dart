@@ -320,6 +320,57 @@ void main() {
     }
   });
 
+  testWidgets('those faded, blurred or clipped together keep their body in '
+      'there', (tester) async {
+    for (final (name, veil) in <(String, Widget Function(Widget))>[
+      ('Opacity', (child) => Opacity(opacity: 0.5, child: child)),
+      (
+        'FadeTransition',
+        (child) => FadeTransition(
+          opacity: const AlwaysStoppedAnimation(0.5),
+          child: child,
+        ),
+      ),
+      (
+        'MotionPosed at half opacity',
+        (child) => MotionPosed(
+          pose: const MotionPose(opacity: 0.5),
+          child: child,
+        ),
+      ),
+      (
+        'MotionPosed with a blur',
+        (child) => MotionPosed(
+          pose: const MotionPose(opacity: 0.5, blur: 1),
+          child: child,
+        ),
+      ),
+      ('ClipRect', (child) => ClipRect(child: child)),
+    ]) {
+      await _pump(
+        tester,
+        veil(
+          Stack(
+            children: [
+              _at(100, top: 20, _surface()),
+              _at(208, top: 20, _surface()),
+              _at(154, top: 140, _surface(size: const Size(100, 40))),
+            ],
+          ),
+        ),
+      );
+      final drawn = await _pixels(tester);
+      expect(
+        _apart(
+          drawn.at(const Offset(204, 50)),
+          drawn.at(const Offset(204, 160)),
+        ),
+        lessThanOrEqualTo(2),
+        reason: name,
+      );
+    }
+  });
+
   for (final (name, zooms, reduceMotion) in [
     ('slides', false, false),
     ('fades', false, true),
@@ -362,19 +413,22 @@ void main() {
           .push(
             GlassPageRoute<void>(
               source: zooms ? source : null,
-              builder: (_) => Stack(
-                children: [
-                  _at(100, top: 20, _surface(key: const Key('left'))),
-                  _at(208, top: 20, _surface(key: const Key('right'))),
-                  _at(
-                    154,
-                    top: 140,
-                    _surface(
-                      key: const Key('alone'),
-                      size: const Size(100, 40),
+              builder: (_) => GlassGroup(
+                merge: const GlassMerge.spacing(_spacing),
+                child: Stack(
+                  children: [
+                    _at(100, top: 20, _surface(key: const Key('left'))),
+                    _at(208, top: 20, _surface(key: const Key('right'))),
+                    _at(
+                      154,
+                      top: 140,
+                      _surface(
+                        key: const Key('alone'),
+                        size: const Size(100, 40),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           )

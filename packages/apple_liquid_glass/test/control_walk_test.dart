@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 /// One control under the walk: what the app says of it, what it told the app,
 /// and what has to hold of the two.
@@ -562,7 +563,6 @@ int _pointer = 9000;
 
 /// How many walks each control takes.
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 
 Future<void> _walk(WidgetTester tester, _Control control, int seed) async {
   final random = math.Random(seed);
@@ -760,7 +760,7 @@ void main() {
     'a repeating button': _Button.new,
     'a calendar': _Calendar.new,
   }.entries) {
-    for (var seed = _from; seed < _from + _seeds; seed++) {
+    for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
       testWidgets('$name keeps to what its app says whatever changes while '
           'fingers and keys hold it ($seed)', (tester) async {
         MotionClock.debugReset();

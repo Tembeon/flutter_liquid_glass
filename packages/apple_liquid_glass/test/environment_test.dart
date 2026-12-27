@@ -40,11 +40,13 @@ GlassEnvironment _expected(
   GlassSizeClass horizontal,
   GlassSizeClass vertical, {
   GlassBarColumn barColumn = GlassBarColumn.none,
+  List<Rect> occlusions = const [],
 }) => GlassEnvironment(
   formFactor: formFactor,
   horizontalSizeClass: horizontal,
   verticalSizeClass: vertical,
   barColumn: barColumn,
+  occlusions: occlusions,
 );
 
 void main() {
@@ -63,9 +65,29 @@ void main() {
     ),
     (
       GlassTestWindows.duoCover,
-      _expected(phone, compact, regular, barColumn: _right84),
+      _expected(
+        phone,
+        compact,
+        regular,
+        barColumn: _right84,
+        occlusions: const [
+          Rect.fromLTWH(399.67, 29.33, 37, 37),
+          Rect.fromLTWH(382, 0, 84, 174),
+        ],
+      ),
     ),
-    (GlassTestWindows.duoCoverClassic, _expected(phone, compact, regular)),
+    (
+      GlassTestWindows.duoCoverClassic,
+      _expected(
+        phone,
+        compact,
+        regular,
+        occlusions: const [
+          Rect.fromLTWH(399.67, 29.33, 37, 37),
+          Rect.fromLTWH(266, 0, 200, 82),
+        ],
+      ),
+    ),
     (
       GlassTestWindows.duoCoverLandscapeCameraLeft,
       _expected(
@@ -76,14 +98,40 @@ void main() {
           side: GlassBarColumnSide.left,
           reservedWidth: 84,
         ),
+        occlusions: const [
+          Rect.fromLTWH(29.33, 29.33, 37, 37),
+          Rect.fromLTWH(0, 0, 84, 82),
+        ],
       ),
     ),
     (
       GlassTestWindows.duoInner,
-      _expected(phone, regular, regular, barColumn: _right84),
+      _expected(
+        phone,
+        regular,
+        regular,
+        barColumn: _right84,
+        occlusions: const [Rect.fromLTWH(867, 0, 84, 124)],
+      ),
     ),
-    (GlassTestWindows.duoInnerClassic, _expected(phone, regular, regular)),
-    (GlassTestWindows.duoInnerPortrait, _expected(phone, compact, regular)),
+    (
+      GlassTestWindows.duoInnerClassic,
+      _expected(
+        phone,
+        regular,
+        regular,
+        occlusions: const [Rect.fromLTWH(807, 0, 144, 82)],
+      ),
+    ),
+    (
+      GlassTestWindows.duoInnerPortrait,
+      _expected(
+        phone,
+        compact,
+        regular,
+        occlusions: const [Rect.fromLTWH(525, 0, 144, 82)],
+      ),
+    ),
     (_duoInnerSplitViewLeft, _expected(phone, compact, regular)),
     (GlassTestWindows.iPadWindowSmallest, _expected(tablet, compact, regular)),
     (

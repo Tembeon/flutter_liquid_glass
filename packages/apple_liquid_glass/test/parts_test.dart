@@ -297,6 +297,7 @@ final _drawNothing = {
     'GlassTintAdjustment',
     'GlassTraitsOverride',
     'GlassZoomSource',
+    'GlassZoomTarget',
     'Matched',
     'MotionContentTransition',
     'MotionDragLayout',

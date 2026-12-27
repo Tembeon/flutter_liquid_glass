@@ -231,6 +231,17 @@ final class _SheetZoom(
   /// ([SheetMotionLiquid.glassSource]).
   ValueGetter<ZoomGlass?>? glassSource;
 
+  /// Reads what the look of the source is ([SheetMotionLiquid.lookOf]).
+  ValueGetter<Object?>? lookOf;
+
+  /// The look of a context menu's preview, where the sheet comes out of one
+  /// ([SheetMotionLiquid.preview]).
+  Object? preview;
+
+  // The source's own, but for a preview's: it goes with its menu as something
+  // opens out of it, and what does is whole over it, as a page is.
+  double _sourceOpacity = 1;
+
   // The glass the zoom that draws the sheet grows out of, where it is the
   // liquid one.
   ZoomGlass? _glass;
@@ -324,7 +335,7 @@ final class _SheetZoom(
       sourceRadius: _source!.borderRadius.topLeft.x,
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
       opacity:
-          lerpDouble(_source!.opacity, 1, reach)! *
+          lerpDouble(_sourceOpacity, 1, reach)! *
           (_remains?.valueAt(t).clamp(0.0, 1.0) ?? 1),
     );
   }
@@ -385,12 +396,18 @@ final class _SheetZoom(
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (_sourceShows != (geometry != null)) {
       _sourceShows = geometry != null;
-      if (phase == _ZoomPhase.closing) _fadeOut(t);
+      if (phase == _ZoomPhase.closing) {
+        _fadeOut(t);
+        _lookBack(t);
+      }
     }
     final left = _ride.leftBy(t, geometry);
     if (geometry == null) return;
     final size = _source?.rect.size;
     _source = geometry;
+    _sourceOpacity = preview != null && lookOf?.call() == preview
+        ? 1
+        : geometry.opacity;
     _layLook(t);
     if (phase != _ZoomPhase.closing) return;
     if (geometry.rect.size == size && left == Offset.zero) return;
@@ -434,6 +451,7 @@ final class _SheetZoom(
   void _layLook(double t) => _lookSize.follow(
     t,
     _source!.laidOutSize,
+    look: lookOf?.call(),
     drawn: phase != _ZoomPhase.none && _look.valueAt(t) > 0,
     back: phase != _ZoomPhase.closing
         ? null
@@ -588,7 +606,12 @@ final class _SheetZoom(
         );
     }
     if (_liquid) _fusions.goOnFrom(from._fusions);
-    _lookSize.follow(t, from._lookSize.valueAt(t), drawn: false);
+    _lookSize.follow(
+      t,
+      from._lookSize.valueAt(t),
+      look: lookOf?.call(),
+      drawn: false,
+    );
     _layLook(t);
     from._give(t);
   }
@@ -826,11 +849,23 @@ final class _SheetZoom(
               height: ZoomTuning.interactiveTransform,
             );
       _rect.retarget(t, _sourceRect, animation: _animation);
-      _look.retarget(t, 1, spring: ZoomTuning.crossfade);
     }
+    _lookBack(t);
     _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
     _reach.animate(t, 0, animation: _animation.width);
     _layLook(t);
+  }
+
+  // The look comes back over the sheet's content. A source that nothing shows
+  // as the sheet sets off has none: what it was last shown as may be another
+  // thing.
+  void _lookBack(double t) {
+    if (!_sourceShows) return;
+    _look.retarget(
+      t,
+      1,
+      spring: _liquid ? LiquidZoomTuning.crossfade : ZoomTuning.crossfade,
+    );
   }
 
   // The liquid close: the sheet shrinks into the circle at the source's
@@ -849,7 +884,6 @@ final class _SheetZoom(
       spring: LiquidZoomTuning.closeCorners,
     );
     _fusions.start(t, opening: false);
-    _look.retarget(t, 1, spring: LiquidZoomTuning.crossfade);
     _turnFill(t);
   }
 

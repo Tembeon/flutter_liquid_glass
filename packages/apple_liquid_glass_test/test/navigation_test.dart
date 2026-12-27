@@ -632,6 +632,111 @@ void main() {
     });
   });
 
+  for (final window in const [
+    GlassTestWindows.duoCover,
+    GlassTestWindows.duoInner,
+  ]) {
+    testWidgets(
+      "$window: the tabs and the search of iPhone Duo's column of bars, with "
+      'their titles and without',
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      (tester) async {
+        final search = GlassSearchController();
+        addTearDown(search.dispose);
+        window.apply(tester);
+        await tester.pumpWidget(
+          GlassTestApp(
+            barColumnBehavior: GlassBarColumnBehavior.automatic,
+            home: GlassTabScaffold(
+              tabs: _tabs(),
+              search: GlassTabBarSearch(controller: search),
+              searchBuilder: (_) => _page('Results'),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        expect(find.byType(GlassTabBar), findsNothing);
+        expect(
+          find.text('Drafts').evaluate().isEmpty,
+          window == GlassTestWindows.duoCover,
+        );
+        for (final (tab, page) in [
+          ('drafts', 'Drafts page'),
+          ('Sent', 'Sent page'),
+          ('inbox', 'Inbox page'),
+        ]) {
+          expect(find.glassTab(tab), findsWidgets);
+          await tester.selectGlassTab(tab);
+          expect(find.text(page), findsOneWidget);
+        }
+
+        await tester.openGlassSearch();
+        expect(search.isOpen, isTrue);
+        expect(_searchFocused(tester), isTrue);
+        await tester.enterGlassText(find.byType(GlassSearchField), 'lake');
+        expect(search.text, 'lake');
+        await tester.closeGlassSearch();
+        expect(search.text, isEmpty);
+        expect(_searchFocused(tester), isFalse);
+        expect(find.text('Results page'), findsOneWidget);
+        await tester.selectGlassTab('Drafts');
+        expect(search.isOpen, isFalse);
+        expect(find.text('Drafts page'), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    "the bar items, their overflow and the back button of iPhone Duo's column "
+    'of bars',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    (tester) async {
+      final tapped = <String>[];
+      GlassBarItem item(String name) => GlassBarItem(
+        icon: const SizedBox.square(dimension: 20),
+        semanticLabel: name,
+        onPressed: () => tapped.add(name),
+      );
+      GlassTestWindows.duoCover.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          barColumnBehavior: GlassBarColumnBehavior.automatic,
+          home: _page('Notes'),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Note'),
+                trailing: [
+                  for (final name in ['Add', 'Share', 'Flag', 'Print', 'Info'])
+                    item(name),
+                ],
+              ),
+              toolbar: GlassToolbar(
+                items: [
+                  for (final name in ['Trash', 'Move', 'Reply', 'New'])
+                    item(name),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await tester.tapGlassBarItem('Add');
+      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Trash');
+      expect(tapped, ['Add', 'Trash']);
+      await tester.popGlassPage();
+      expect(find.text('Notes page'), findsOneWidget);
+    },
+  );
+
   group('search actions', () {
     late GlassSearchController search;
 
@@ -1183,8 +1288,8 @@ void main() {
     );
     await tester.settleMotion();
     const shown =
-        ': "Cancel", [<\'share\'>] ("Share"), [<\'edit\'>] ("Edit"), '
-        "[<'count'>]";
+        ': [<\'edit\'>] ("Edit"), [<\'count\'>], "Cancel", '
+        '[<\'share\'>] ("Share")';
     await failsWith('share', shown);
     await failsWith(const ValueKey('save'), shown);
     await failsWith(0, shown);

@@ -19,6 +19,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_shape_helpers.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object_frame.dart';
 
@@ -230,6 +231,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   final _frame = FrameShapes();
 
   List<CommittedGeometry> _encodedGeometryInputs = const [];
+  List<RRect?> _encodedCuts = const [];
 
   /// Layer-local bounds the retained frame was encoded for. Only effects
   /// that encode geometry read them.
@@ -314,6 +316,14 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
+  /// Has the glass read its backdrop in a scene no plan covers, in the pass and
+  /// under the clips such a read needs around it.
+  @protected
+  void readBackdropAlone() {
+    planned = SiteReads.backdrop;
+    syncOpacityPass();
+  }
+
   /// Whether this glass fades, and so reads its backdrop in a pass no other
   /// glass reads it in ([OpacityPassSeed.insideOpacityPass]).
   @protected
@@ -338,8 +348,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @internal
   set planned(SiteReads? value) {
     final blurred = _blurs;
+    final read = readsBackdrop;
     _planned = value;
     _syncSeed();
+    if (readsBackdrop != read) {
+      _opacityPassSeed.placePassCorner(_devicePixelRatio);
+    }
     if (_blurs != blurred) GlassFrames.repaint(this);
   }
 
@@ -460,12 +474,14 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _encodedGeometryInputs = [
       for (final committed in _frame.geometries) committed.snapshot(),
     ];
+    _encodedCuts = [for (final drawn in _frame.drawn) drawn.cut];
   }
 
   /// Drops the encoded input snapshot together with its bounds.
   @protected
   void clearFrameInputs() {
     _encodedGeometryInputs = const [];
+    _encodedCuts = const [];
     encodedGeometryBounds = null;
   }
 
@@ -531,14 +547,19 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       }
       shared ??= delta;
     }
-    if (!canTranslate) return null;
+    final by = shared ?? Offset.zero;
+    if (!canTranslate ||
+        !_activeClips.holds(this, shapeRenderObjects) ||
+        !_activeClips.cutsMoved(by)) {
+      return null;
+    }
     if (record) {
       // A shape that moved by the shared translation keeps its geometry.
       for (final geometry in current) {
         geometry.acceptCompositorTranslation();
       }
     }
-    return shared ?? Offset.zero;
+    return by;
   }
 
   bool _isSnapshotCurrent(
@@ -592,7 +613,9 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       shared ??= delta;
     }
     final delta = shared ?? Offset.zero;
-    return _nearRect(bounds, oldBounds.shift(delta)) ? delta : null;
+    return _nearRect(bounds, oldBounds.shift(delta)) && _cutsMoved(delta)
+        ? delta
+        : null;
   }
 
   // MARK: Compositing

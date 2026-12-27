@@ -204,7 +204,10 @@ final class _Replay {
           }
           out.mark();
           site.enter(out, rect);
-          if (site.facts.ask case SiteAsk(inPlace: true, :final drawn)) {
+          if (site.facts.ask case SiteAsk(
+            kind: SiteAskKind.paintsOver,
+            :final drawn,
+          )) {
             if (meets(drawn, rect) && !read.leavesOut(drawn)) {
               site.site.addOutput(out, at);
             }
@@ -438,6 +441,16 @@ final class _ImageCopies {
     }
     own?.image.dispose();
     _held[id] = copy.clone();
+  }
+
+  /// Gives [read] the image the read it is the heir of had
+  /// ([GlassRead.heirOf]).
+  void inherit(GlassRead read) {
+    if (_held[read.heirOf] case final copy?) {
+      final id = read.lead.id;
+      _held[id]?.image.dispose();
+      _held[id] = copy.clone();
+    }
   }
 
   // Draws [tiles], which hold no glass one of them reads from an image not yet
@@ -724,7 +737,10 @@ final class GlassEmit {
     var mostNesting = 0;
     final keep = Set<Object>.identity();
     for (final read in reads) {
-      if (read.source is ImageRead) keep.add(read.lead.id);
+      if (read.source is ImageRead) {
+        keep.add(read.lead.id);
+        _imageCopies.inherit(read);
+      }
       mostNesting = max(mostNesting, read.nesting);
     }
     _imageCopies.retain(keep);

@@ -111,7 +111,9 @@ scaffold's too, under the same name unless a section says otherwise. The scaffol
 [Tabs and sidebar](widgets/tab-scaffold).
 
 On its own, `GlassTabBar` holds no state. You pass the selected index and set it again when the bar
-calls you:
+calls you. It knows a tab by its place in `destinations`, as `CupertinoTabBar` does. A scaffold goes
+by the `id` of each `GlassTab` instead (`GlassTabController.selectedTab`): the tab's pages and what
+restoration brings back belong to the id, and stay with the tab when your list of tabs changes.
 
 ```dart
 GlassTabBar(
@@ -779,7 +781,7 @@ layouts, choose by the width of the window.
 These set the size and the place of the bar. `GlassTabBarMetrics` lists the rest, down to the drop of
 a badge:
 
-- `circleSize`: `double`. The diameter of a search tab's or an action's circle beside the bar.
+- `hostedMaximum`: `double?`. The widest a bar group hosting an accessory or a circle goes, or null for no limit.
 - `bottomInset`: `double`. The space between the bar and the window's bottom.
 - `sideInset`: `double`. The least space between the bar group and the window's sides.
 - `titlesBeside`: `bool`. Whether a tab's title stands beside its glyph rather than under it.
@@ -790,9 +792,9 @@ a badge:
 - `gap`: `double`. The space between two tabs' slots where the tabs do not share the bar.
 - `fillAdjustment`: `double`. What a tab claims past its content where the tabs share the bar.
 - `sizesToContent`: `bool`. Whether a bar that hosts nothing is as wide as its tabs' content.
-- `hostedMaximum`: `double?`. The widest a bar group hosting an accessory or a circle goes, or null for no limit.
-- `unboundWidth`: `double`. The width of a bar without a bound: an iPhone's 402 points less 21 at each side, or a hosted wide group's limit.
 - `height`: `double`. The bar's height, whatever its titles.
+- `unboundWidth`: `double`. The width of a bar without a bound: an iPhone's 402 points less 21 at each side, or a hosted wide group's limit.
+- `circleSize`: `double`. The diameter of a search tab's or an action's circle beside the bar.
 - `minimizedSize`: `double`. The diameter of the circle the minimized bar becomes.
 - `minimizedInset`: `double`. The space between the minimized circle and the expanded bar's leading and bottom edges.
 - `inlineAccessoryHeight`: `double`. The height of the accessory beside the minimized bar.
@@ -802,12 +804,12 @@ a badge:
 - `sheetSideInset`: `double`. The least space between the bar group and the sides of a sheet that ends above the window's bottom.
 - `titleBottom`: `double`. The height of a tab's title's bottom edge in the bar: a title in a taller script grows upward from it.
 - `badgeInset`: `double`. How far a badge's leading edge stands inside its glyph's trailing edge.
-- `badgeDrop`: `double`. How far a badge's top stands below its tab's button's top.
-- `circleBadgeInset`: `double`. How far the selected tab's badge stands inside its glyph's trailing edge on the minimized circle.
 - `accessoryPadding`: `EdgeInsetsDirectional`. The space between the bottom accessory's glass and its content, above the bar and beside the minimized circle.
+- `circleBadgeInset`: `double`. How far the selected tab's badge stands inside its glyph's trailing edge on the minimized circle.
+- `circleBadgeDrop`: `double`. How far the selected tab's badge's top stands below the minimized circle's top.
 - `besideGap`: `double`. The space between a tab's glyph and the title beside it.
 - `besideBadgeOverlap`: `double`. How far a badge's leading edge stands before the trailing edge of the title beside its glyph; its top stands on the tab's button's.
-- `circleBadgeDrop`: `double`. How far the selected tab's badge's top stands below the minimized circle's top.
+- `badgeDrop`: `double`. How far a badge's top stands below its tab's button's top.
 - `buttonHeight`: `double`. The height of a tab's button, and of the resting lens on it.
 
 With an accessory above it, the bar takes `GlassTabBar.groupHeight` of its metrics.

@@ -216,6 +216,7 @@ and semantics are those of any app.
 - `navigatorKey`: `GlobalKey<NavigatorState>?`. The key of the app's navigator, to push and pop pages from a test.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls, as an app gives it (`GlassScope.theme`).
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The settings the pages see in place of the platform's, such as Reduce Motion or another place of the Liquid Glass slider (`GlassScope.traits`).
+- `barColumnBehavior`: `GlassBarColumnBehavior`, by default `GlassBarColumnBehavior.disabled`. Whether the bars stand in iPhone Duo's column, in a `GlassTestWindow` that has one, as the app asks for it (`GlassScope.barColumnBehavior`).
 - `keyboardReader`: `GlassKeyboardReader?`. What reads the software keyboard in place of the platform, such as a `GlassTestKeyboard` the test moves, or null for the default (`GlassScope.keyboardReader`).
 - `renderer`: `GlassRenderer`, by default `const FlatGlassRenderer()`. What draws the glass, flat by default. A `FakeGlassRenderer` or a `LiquidGlassRenderer` draws what the pages present too, but other pixels on other machines.
 - `textDirection`: `TextDirection`, by default `TextDirection.ltr`. The reading direction of the pages.
@@ -249,6 +250,11 @@ testWidgets('the app opens on its beds', (tester) async {
 ```
 
 `GardenApp` stands for your app here. It has two tabs, Beds and Plants, under a plain `GlassScope`.
+
+What the shell takes for one page, your own app gets from a scope around it. To raise a
+[keyboard](testing/accessibility#the-keyboard) under the whole app, for one, pump
+`GlassScope(keyboardReader: keyboard, child: const GardenApp())`: of nested scopes the outermost reads the
+keyboard.
 
 Under `flutter test` a `GlassScope` reads none of the machine's settings. It takes the traits you give
 it and the defaults of a fresh phone for the rest.

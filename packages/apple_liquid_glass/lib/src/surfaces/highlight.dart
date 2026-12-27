@@ -444,7 +444,11 @@ mixin _HoverLayer on RenderBox, RenderMotionFollowMixin {
   /// Whether the part shows focus and hover, and in what.
   GlassHighlight get highlight;
 
+  /// Whether the part draws anything of [highlight] now.
+  bool get _shows;
+
   bool _hovered = false;
+  bool _shown = false;
 
   void _highlighted() {
     final hovered = highlight.hovered > 0;
@@ -452,7 +456,9 @@ mixin _HoverLayer on RenderBox, RenderMotionFollowMixin {
       _hovered = hovered;
       markNeedsCompositingBitsUpdate();
     }
-    markNeedsPaint();
+    final shows = _shows;
+    if (shows || _shown) markNeedsPaint();
+    _shown = shows;
   }
 
   @override
@@ -491,6 +497,7 @@ class RenderGlassHighlight({
     (highlight, _highlighted),
   ]);
 
+  @override
   bool get _shows => highlight.focused || highlight.hovered > 0;
 
   void _framed() {
@@ -789,6 +796,9 @@ class RenderGlassHighlightPaint({
     (highlight, _highlighted),
     if (_pressed case final pressed?) (pressed, markNeedsPaint),
   ]);
+
+  @override
+  bool get _shows => highlight.focused || highlight.hovered > 0 || _press > 0;
 
   double get _press {
     if (_pressColor == null) return 0;

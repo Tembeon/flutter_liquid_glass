@@ -597,7 +597,7 @@ const Map<String, String> _steady = {
   'GlassStepperPlatter': "a part of a stepper's look",
   'GlassTintDimming': 'always one scope around the child',
   'GlassToastAction': 'a label',
-  'LiquidLensContent': 'the child alone',
+  'LiquidGlassLensContent': 'the child alone',
   'MotionItemSize': 'always one box around the child',
   'RawGlassListRow': 'its builder makes the content',
   'RawGlassPopover': 'shown once',
@@ -609,6 +609,7 @@ const Map<String, String> _steady = {
 // child.
 const heldOther = Text('Other');
 const heldColor = _red;
+const heldDecoration = BoxDecoration(color: heldColor);
 const heldItem = GlassBarItem(icon: Text('Item'), onPressed: _nothing);
 const heldItems = <GlassBarEntry>[heldItem];
 const heldEntries = <GlassMenuEntry>[..._menu];
@@ -713,15 +714,15 @@ const Map<String, String> _another = {
   'GlassToastAction.onPressed': 'without one the child is the whole action',
   'GlassTooltip.shortcut': 'shown while the tooltip is',
   'GlassWheelFrame': "a part of a wheel's look",
-  'LiquidLensContent': 'the child alone',
+  'LiquidGlassLensContent': 'the child alone',
   'MotionItemSize': 'always one box around the child',
   'MotionDragSource.previewBuilder, *': 'shown while the thing is carried',
   'MotionLayout.motion': 'one for the life of the layout',
   'MotionLayout.planner': 'plans moves, builds nothing',
   'RawGlassPopover': 'shown once',
   'RawGlassSheet': 'shown once; sheet_place_walk_test changes where it stands',
-  'ScrollEdgeBand': "a part of a renderer's edge",
-  'ScrollEdgeMasked': "a part of a renderer's edge",
+  'GlassScrollEdgeBand': "a part of a renderer's edge",
+  'GlassScrollEdgeMasked': "a part of a renderer's edge",
   'GlassZoomSource.pullToOpen': 'given with openRoute',
 };
 

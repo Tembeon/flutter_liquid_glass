@@ -182,6 +182,10 @@ final class const DatePickerPlacement({
 /// Measured on the iOS 27 simulator and an iPhone 16 Pro (date-picker
 /// passport, "Spec - overlay").
 ///
+/// An open overlay hangs from the point [about] where its label had its center
+/// before the label took another size; it still shrinks into the center the
+/// label has now.
+///
 /// See also:
 ///
 ///  * [DatePickerPlacement], what it returns.
@@ -191,6 +195,7 @@ DatePickerPlacement placeDatePicker({
   required Size screen,
   EdgeInsets padding = EdgeInsets.zero,
   TextDirection textDirection = TextDirection.ltr,
+  Offset? about,
 }) {
   const offset = DatePickerTuning.anchorOffset;
   final margin = DatePickerTuning.marginFor(screen.width);
@@ -199,7 +204,7 @@ DatePickerPlacement placeDatePicker({
     padding,
     horizontalMargin: margin,
   );
-  final c = label.center;
+  final c = about ?? label.center;
   final (:top, :below) = AnchoredPlacement.placeVertically(
     belowTop: c.dy + offset,
     aboveBottom: c.dy - offset,
@@ -219,7 +224,7 @@ DatePickerPlacement placeDatePicker({
   return DatePickerPlacement(
     rect: rect,
     anchor: Offset(
-      c.dx.clamp(rect.left, rect.right),
+      label.center.dx.clamp(rect.left, rect.right),
       below ? rect.top : rect.bottom,
     ),
   );

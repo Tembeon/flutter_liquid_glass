@@ -8,8 +8,9 @@ import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_minimize.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
+
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 400);
-const _from = int.fromEnvironment('FROM');
 
 const _step = 1 / 240;
 
@@ -129,7 +130,8 @@ List<String> _jumps(int seed) {
 void main() {
   test('nothing of a bar that minimizes jumps', () {
     final jumps = [
-      for (var seed = _from; seed < _from + _seeds; seed++) ..._jumps(seed),
+      for (var seed = walkFrom; seed < walkFrom + _seeds; seed++)
+        ..._jumps(seed),
     ];
     expect(jumps, isEmpty, reason: jumps.join('\n'));
   });

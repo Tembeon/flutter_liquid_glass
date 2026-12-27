@@ -393,10 +393,10 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// Pass one [GlassTabDestination] per tab, the selected index as
 /// [selectedIndex], and set it again in [onDestinationSelected]; a bar
 /// whose [selectedIndex] does not follow returns to it, and a null
-/// [onDestinationSelected] disables the bar. Put it in a
-/// `GlassTabScaffold` as its `tabBar`: the scaffold floats it over the
-/// screen's bottom and shows the selected tab's page; an app that keeps
-/// its tabs' pages itself floats it with a `GlassFloatingTabBar`.
+/// [onDestinationSelected] disables the bar. A `GlassTabScaffold` builds
+/// one of its tabs, floats it over the screen's bottom and shows the
+/// selected tab's page; an app that keeps its tabs' pages itself floats its
+/// bar with a `GlassFloatingTabBar`.
 /// [minimizeBehavior], [bottomAccessory] and [trailing] add the minimized
 /// circle, an accessory such as a mini player, and a search tab or an
 /// action's circle.
@@ -622,7 +622,10 @@ class const GlassTabBar({
 
   /// A title beside its glyph, in a wide bar: 12 points, no text style's
   /// size, at every text size (tab bar passport).
-  static const _wideTitle = TextStyle(fontSize: 12);
+  static const _wideTitle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+  );
   static const _wideSelectedTitle = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,

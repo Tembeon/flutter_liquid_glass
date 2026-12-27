@@ -519,6 +519,11 @@ final class const GlassSplitViewState({
 /// pages pushed there the bars they share. The columns get media queries of
 /// their own: their own size, and of the safe area the sides they touch.
 ///
+/// Side by side where the window keeps a column for its bars
+/// ([GlassEnvironment.barColumn]), the bars of the secondary column stand in it
+/// and those of the primary one in rows of their own, as UIKit's do on the
+/// iPhone Duo; right to left the primary column runs on under it.
+///
 /// The primary column starts at [primaryWidth]'s preferred width, by default
 /// UIKit's 320 points between 280 and 400 ([defaultPrimaryWidth]), stays
 /// within that range, and leaves the secondary at least
@@ -1217,8 +1222,20 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     return _laid = _liveWidth(width);
   }
 
+  // How much of the view's leading side the window's column of bars takes from
+  // a primary column that stands under it, beside the secondary: 0 for none
+  // there. The primary column is that much wider.
+  //
+  // Measured on the iOS 27.2 simulator (fold passport, "RTL").
+  double _columnInset = 0;
+
   // The part of a view [width] wide the leading inset covers.
-  double _inset(double width) => widget.leadingInset.clamp(0, width);
+  double _leadingInset(double width) => widget.leadingInset.clamp(0, width);
+
+  // The part of it that is no primary column's: the leading inset or the
+  // window's column of bars.
+  double _inset(double width) =>
+      math.max(widget.leadingInset, _columnInset).clamp(0, width);
 
   // The band in [media] that splits a view [width] wide with room on both
   // sides of the part past [inset].
@@ -1451,6 +1468,19 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     child: child,
   );
 
+  // The window's column of bars over both columns, which the secondary gives
+  // its items.
+  final _column = GlassBarColumnOwner();
+
+  Widget _barColumn(GlassBarColumn column) => Positioned(
+    top: 0,
+    bottom: 0,
+    left: column.side == GlassBarColumnSide.left ? 0 : null,
+    right: column.side == GlassBarColumnSide.right ? 0 : null,
+    width: column.reservedWidth,
+    child: ReadingPart(order: 1, child: GlassColumnBands(owner: _column)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = GlassLocalizations.of(context);
@@ -1497,9 +1527,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
         builder: (context, constraints) {
           final size = constraints.biggest;
           final width = size.width;
-          final inset = _inset(width);
-          final rest = width - inset;
-          if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
+          final covered = _leadingInset(width);
+          if (_modeIn(environment, width - covered) ==
+              GlassSplitViewMode.stacked) {
             final stack = GlassBarSupplement(
               trailing: pops ? null : around?.trailing,
               beforeBack: around?.beforeBack,
@@ -1512,9 +1542,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             );
             return InputCommands(
               shortcuts: shortcuts,
-              child: inset > 0
+              child: covered > 0
                   ? GlassPane(
-                      covered: EdgeInsetsDirectional.only(start: inset),
+                      covered: EdgeInsetsDirectional.only(start: covered),
                       child: stack,
                     )
                   : stack,
@@ -1545,6 +1575,18 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             turn: _row.turn,
           );
           final ltr = direction == TextDirection.ltr;
+          final columnBox = GlassBarColumnScope.boxOf(context);
+          _columnInset = switch (columnBox?.column) {
+            GlassBarColumn(:final side, :final reservedWidth)
+                when side ==
+                    (ltr
+                        ? GlassBarColumnSide.left
+                        : GlassBarColumnSide.right) =>
+              reservedWidth,
+            _ => 0,
+          };
+          final inset = _inset(width);
+          final rest = width - inset;
           final band = _bandIn(media, width, inset, ltr: ltr);
           _bandWidth = band == null
               ? null
@@ -1596,6 +1638,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                     start: inset,
                     end: primaryInner,
                   ),
+                  underColumn: _columnInset > 0,
                   child: _sizeClassOf(
                     columnWidth,
                     GlassPageBackground(
@@ -1648,6 +1691,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               ),
             ),
           );
+          Widget secondaryBars(Widget child) => columnBox == null
+              ? GlassOwnBars(child: child)
+              : GlassSharedBars(owner: _column, box: columnBox, child: child);
           final secondary = Focus(
             focusNode: _secondaryFocus,
             skipTraversal: true,
@@ -1657,7 +1703,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             // what reads it by a build, as the window's own does.
             child: ListenableBuilder(
               listenable:
-                  inset > 0 ||
+                  covered > 0 ||
                       band != null ||
                       GlassBandPane.leadsAnything(context)
                   ? _reveal
@@ -1675,13 +1721,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   band: secondaryBand,
                   leading: 1 - reveal,
                   covered: EdgeInsetsDirectional.only(
-                    start: lerpDouble(inset, secondaryInner, reveal)!,
+                    start: lerpDouble(covered, secondaryInner, reveal)!,
                   ),
                   child: child!,
                 );
               },
               child: _sizeClassOf(
-                _shows ? rest - columnWidth : rest,
+                width - covered - (_shows ? columnWidth : 0),
                 GlassBarSupplement(
                   trailing: pops ? null : around?.trailing?.at(trails),
                   beforeBack: _shows || button == null
@@ -1690,8 +1736,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   back: back?.at(trails),
                   backStays: backStays,
                   places: [...?around?.places, trails],
-                  child: GlassOwnBars(
-                    child: _SplitColumn(
+                  child: secondaryBars(
+                    _SplitColumn(
                       column: GlassSplitViewColumn.secondary,
                       beside: _shows,
                       child: GlassColumnsBeside(
@@ -1751,7 +1797,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   ),
                 )
               : null;
-          final columns = ClipRect(
+          Widget columns = ClipRect(
             child: _SplitLayout(
               state: this,
               direction: direction,
@@ -1763,6 +1809,17 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               ],
             ),
           );
+          if (columnBox != null) {
+            columns = TabbedParts(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ReadingPart(order: 0, child: columns),
+                  _barColumn(columnBox.column),
+                ],
+              ),
+            );
+          }
           return InputCommands(
             shortcuts: shortcuts,
             actions: {

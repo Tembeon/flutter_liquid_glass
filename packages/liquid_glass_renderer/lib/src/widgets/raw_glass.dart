@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/live_paint_size.dart';
 import 'package:liquid_glass_renderer/src/widgets/glass_host.dart';
 import 'package:liquid_glass_renderer/src/widgets/glass_pixel_ratio.dart';
+import 'package:liquid_glass_renderer/src/widgets/hidden_in_place.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_blend_group.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_visibility.dart';
@@ -254,7 +255,9 @@ class _LiquidGlassState extends State<RawGlass> {
 
   Widget _buildGlass(BuildContext context) {
     _defaultAppearance = LiquidGlassRenderScope.defaultAppearanceOf(context);
-    _visibility = LiquidGlassVisibility.of(context);
+    _visibility = hiddenInPlace(context)
+        ? 0
+        : LiquidGlassVisibility.of(context);
     final shape = _shape;
     final own = switch (widget.appearance) {
       final appearance? => withPlatformBlur(appearance),
@@ -322,14 +325,16 @@ class _RawLiquidGlass extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) {
     return RenderLiquidGlass(
-      shape: shape,
-      shadows: shadows,
-      place: place,
-      appearance: appearance,
-      tint: tint,
-      visibility: visibility,
-      devicePixelRatio: devicePixelRatio,
-    )..live = live;
+        shape: shape,
+        shadows: shadows,
+        place: place,
+        appearance: appearance,
+        tint: tint,
+        visibility: visibility,
+        devicePixelRatio: devicePixelRatio,
+      )
+      ..live = live
+      ..hiddenInSliver = () => hiddenInSliver(context);
   }
 
   @override

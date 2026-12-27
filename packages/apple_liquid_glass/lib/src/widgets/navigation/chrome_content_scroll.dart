@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -92,9 +93,9 @@ extension BarEdgeScroll on MotionScroll {
 /// popover of the app's, it is none of the page's content: the page's bars go
 /// on following the page, and none of them lies over it. There the rows
 /// dissolve toward the rim that cuts them, over as many points as have gone
-/// past it, at most [ScrollEdgeBand.softReach], and show whole at the start and
-/// the end of the list. A `GlassSafeAreaBar` around it in that glass is its
-/// bar, with an edge effect of its own.
+/// past it, at most [GlassScrollEdgeBand.softReach], and show whole at the
+/// start and the end of the list. A `GlassSafeAreaBar` around it in that glass
+/// is its bar, with an edge effect of its own.
 ///
 /// A tap on the status bar sends it to its top ([onScrollToTop]) while its
 /// page is in front, or, outside a page, while its own top is what a touch
@@ -715,11 +716,19 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     setState(() => _follows = true);
   }
 
+  // Whether the scroll view heard first is only being laid out, which is no
+  // time to build: one that opens past its content starts back in there. It is
+  // followed once its layout is over.
+  bool get _isLaidOutNow =>
+      !_follows &&
+      SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks;
+
   bool _heard(Notification notification) {
     if (_ofPage) {
       if (_taken[notification] ?? !_passesUnderBars(notification)) return false;
       _taken[notification] = true;
-      if (!_standsBack(notification)) _follow(notification);
+      if (!_isLaidOutNow && !_standsBack(notification)) _follow(notification);
       return false;
     }
     if (notification is ScrollNotification ||
@@ -760,7 +769,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // What a page's own put around this one, which takes its place, left out.
   static ScrollBehavior _withoutPages(ScrollBehavior behavior) =>
       switch (behavior) {
-        _IndicatorBehavior(:final page, :final parent) when page._ofPage =>
+        _IndicatorBehavior(:final follower, :final parent)
+            when follower._ofPage =>
           _withoutPages(parent),
         _ => behavior,
       };
@@ -777,7 +787,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       widget.edgeEffects.bottom,
       edges?.bottom,
     );
-    final page = edges?.background ?? GlassTheme.colorsOf(context).background;
+    final behind = edges?.background ?? GlassTheme.colorsOf(context).background;
     // On glass the band fades the content toward the glass, by masking it,
     // on an opaque fill toward the page (iOS 27.2: in a floating sheet the
     // pocket replays the blurred glass behind the content, docked the page's
@@ -789,7 +799,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final onGlass =
         rim || (GlassMaterialContext.of(context).isGlass && !reduced);
     final mask = onGlass ? _mask ??= GlassScrollEdgeMask() : null;
-    final background = onGlass ? page.withValues(alpha: 0) : page;
+    final background = onGlass ? behind.withValues(alpha: 0) : behind;
     // A rim takes nothing of the insets that reach the glass: no bar is there.
     final topRim = rim && edges?.top == null;
     final bottomRim = rim && edges?.bottom == null;
@@ -803,8 +813,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         bottomRim && !reduced && _dissolves(widget.edgeEffects.bottom);
     final after = edges?.scrolledUnderAfter ?? 0;
     _covered = (
-      above ? ScrollEdgeBand.softReach : math.max(0, topExtent - after),
-      below ? ScrollEdgeBand.softReach : bottomExtent,
+      above ? GlassScrollEdgeBand.softReach : math.max(0, topExtent - after),
+      below ? GlassScrollEdgeBand.softReach : bottomExtent,
     );
     final configuration = _withoutPages(ScrollConfiguration.of(context));
     final scrollView = ScrollConfiguration(
@@ -822,7 +832,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         shows: widget.showsIndicators,
         collapse: after,
         flashTrigger: _flashes,
-        page: this,
+        follower: this,
         keyboardDismissBehavior: _dismissesOnDrag
             ? ScrollViewKeyboardDismissBehavior.onDrag
             : null,
@@ -831,7 +841,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         insets: _follows
             ? EdgeInsets.only(top: _covered.$1, bottom: _covered.$2)
             : EdgeInsets.zero,
-        child: _Watched(page: this, child: widget.child),
+        child: _Watched(follower: this, child: widget.child),
       ),
     );
     final content =
@@ -849,7 +859,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
             key: _tapBand,
             fit: StackFit.passthrough,
             children: [
-              ScrollEdgeMasked(
+              GlassScrollEdgeMasked(
                 mask: mask,
                 above: _follows && above ? _above : null,
                 below: _follows && below ? _below : null,
@@ -857,7 +867,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                   top: topExtent,
                   collapse: after,
                   headers: _pinned,
-                  child: _LaidOut(page: this, child: content),
+                  child: _LaidOut(follower: this, child: content),
                 ),
               ),
               if (_follows && top != null && topExtent > 0)
@@ -901,25 +911,25 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   }
 }
 
-/// Has [page] read the layout of its scroll views in the frame that lays them
-/// out.
+/// Has [follower] read the layout of its scroll views in the frame that lays
+/// them out.
 class const _LaidOut({
-  required final _GlassContentScrollState page,
+  required final _GlassContentScrollState follower,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderLaidOut createRenderObject(BuildContext context) =>
-      _RenderLaidOut(page);
+      _RenderLaidOut(follower);
 }
 
-class _RenderLaidOut(final _GlassContentScrollState _page)
+class _RenderLaidOut(final _GlassContentScrollState _follower)
     extends RenderProxyBox
     with MotionResolveHost {
   @override
-  bool get resolvesEveryFrame => _page._awaitsLayout;
+  bool get resolvesEveryFrame => _follower._awaitsLayout;
 
   @override
-  void resolve() => _page._readLayout();
+  void resolve() => _follower._readLayout();
 }
 
 /// The rows that dissolve toward a rim at the top of a scroll view: as many
@@ -953,7 +963,7 @@ final class const _IndicatorBehavior(
   required final ValueListenable<Object?> flashTrigger,
 
   /// What follows the outermost scroll views.
-  required final _GlassContentScrollState page,
+  required final _GlassContentScrollState follower,
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
 }) extends ParentScrollBehavior {
   this;
@@ -1006,7 +1016,7 @@ final class const _IndicatorBehavior(
       child: switch (context) {
         StatefulElement(state: final ScrollableState scrollable) => _Followable(
           scrollable: scrollable,
-          page: page,
+          follower: follower,
           child: built,
         ),
         _ => built,
@@ -1023,8 +1033,24 @@ final class const _IndicatorBehavior(
       super.shouldNotify(oldDelegate);
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) =>
-      WholePixelScrollPhysics(parent: super.getScrollPhysics(context));
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    final physics = WholePixelScrollPhysics(
+      parent: super.getScrollPhysics(context),
+    );
+    return switch (context.widget) {
+      Scrollable(:final axis) => LiftedRoomScrollPhysics.over(
+        physics,
+        scrollable: context,
+        lift:
+            axis == Axis.vertical &&
+                context.getInheritedWidgetOfExactType<_InVerticalScroll>() ==
+                    null
+            ? LiftedRoom.liftOf(context)
+            : null,
+      ),
+      _ => physics,
+    };
+  }
 
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
@@ -1060,12 +1086,12 @@ class const _PageIndicator({
   }
 }
 
-/// Tells [page] of an outermost scroll view: whether it shows, that it shows
-/// again among others that stay in the tree, as the tabs of an [IndexedStack]
-/// do, and that it leaves the tree.
+/// Tells [follower] of an outermost scroll view: whether it shows, that it
+/// shows again among others that stay in the tree, as the tabs of an
+/// [IndexedStack] do, and that it leaves the tree.
 class const _Followable({
   required final ScrollableState scrollable,
-  required final _GlassContentScrollState page,
+  required final _GlassContentScrollState follower,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -1079,7 +1105,7 @@ class _FollowableState() extends State<_Followable> {
   bool _isShown = true;
   bool _isLeaving = false;
 
-  /// Whether the page heard of the scroll view since it last came to show.
+  /// Whether the follower heard of the scroll view since it last came to show.
   bool heard = false;
 
   ScrollPosition get position => widget.scrollable.position;
@@ -1087,15 +1113,15 @@ class _FollowableState() extends State<_Followable> {
   @override
   void initState() {
     super.initState();
-    widget.page._came(this);
+    widget.follower._came(this);
   }
 
   @override
   void didUpdateWidget(_Followable oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.page, widget.page)) return;
-    oldWidget.page._left(this);
-    widget.page._came(this);
+    if (identical(oldWidget.follower, widget.follower)) return;
+    oldWidget.follower._left(this);
+    widget.follower._came(this);
   }
 
   @override
@@ -1105,7 +1131,7 @@ class _FollowableState() extends State<_Followable> {
     final returns = shown && !_isShown;
     _isShown = shown;
     if (!shown) heard = false;
-    if (returns) widget.page._arrived.add(this);
+    if (returns) widget.follower._arrived.add(this);
   }
 
   @override
@@ -1122,7 +1148,7 @@ class _FollowableState() extends State<_Followable> {
 
   @override
   void dispose() {
-    widget.page._left(this);
+    widget.follower._left(this);
     super.dispose();
   }
 
@@ -1130,11 +1156,11 @@ class _FollowableState() extends State<_Followable> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Hears that a scroll view [page] follows leaves the tree, from the widget
+/// Hears that a scroll view [follower] follows leaves the tree, from the widget
 /// that depends on it with the scroll view's position
 /// ([_GlassContentScrollState._watch]).
 class const _Watched({
-  required final _GlassContentScrollState page,
+  required final _GlassContentScrollState follower,
   required super.child,
 }) extends InheritedWidget {
   @override
@@ -1154,11 +1180,11 @@ class _WatchedElement(super.widget) extends InheritedElement {
     final position = getDependencies(dependent);
     super.removeDependent(dependent);
     if (position is! ScrollPosition) return;
-    final page = (widget as _Watched).page;
+    final follower = (widget as _Watched).follower;
     // After the frame: a scroll view that moves in the tree is back by its end,
     // and heard of again.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (page.mounted && !dependent.mounted) page._gone(position);
+      if (follower.mounted && !dependent.mounted) follower._gone(position);
     }, debugLabel: 'GlassContentScroll.scrollViewGone');
   }
 }

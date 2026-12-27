@@ -24,7 +24,7 @@ class const _AppLens({
   required final List<GlassLensContent> reported,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => LiquidLensContent(
+  Widget build(BuildContext context) => LiquidGlassLensContent(
     details: details,
     child: Builder(
       builder: (context) {

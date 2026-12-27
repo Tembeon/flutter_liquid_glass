@@ -155,7 +155,7 @@ double _depthIn(
 ///
 /// A renderer of an app's own stacks it over a lens's lifted glass, as
 /// `LiquidGlassRenderer` does, so its lenses shade as the package's
-/// ([LiquidLensContent] shows an example).
+/// ([LiquidGlassLensContent] shows an example).
 class const GlassLensShadows({
   /// The lens body whose shadows it draws: its frame, and what lens it is
   /// ([GlassLens.kind]).

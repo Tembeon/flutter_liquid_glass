@@ -45,7 +45,7 @@ bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
 /// before it puts Flutter's debug variables back fails alone: left on, they
 /// fail every test after it.
 void startTestsFresh() {
-  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  setUp(debugResetLiquidGlass);
   setUp(() {
     final print = debugPrint;
     final platform = debugDefaultTargetPlatformOverride;
@@ -690,4 +690,13 @@ class _RenderGround(Color color) extends RenderProxyBox {
     context.addLayer(LiquidGlassGroundLayer(offset & size, color: _color));
     super.paint(context, offset);
   }
+}
+
+/// A clip that keeps [rect].
+class const KeepsRect(final Rect rect) extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => rect;
+
+  @override
+  bool shouldReclip(KeepsRect oldClipper) => oldClipper.rect != rect;
 }

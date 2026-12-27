@@ -5,8 +5,9 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_test/liquid_glass_test.dart';
+
+import '../support/as_on_device.dart';
 
 const _frame = Duration(milliseconds: 16);
 
@@ -48,8 +49,7 @@ Future<void> _pumpScaffold(
   tester.view.devicePixelRatio = 2;
   tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
   addTearDown(tester.view.reset);
-  debugLiquidGlassReadsCopies = true;
-  addTearDown(() => debugLiquidGlassReadsCopies = false);
+  countGlassAsOnDevice();
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFFFFFFFF),

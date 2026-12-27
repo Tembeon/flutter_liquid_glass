@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_remains.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/portal_stand_in.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
@@ -111,11 +112,9 @@ final class PresentationPortalController() {
 /// is no place left to close to: [Presentation.onDismissed] is called too, and
 /// what showed fades out where it stood.
 ///
-/// Unlike a route's, its barrier does not hide what is below from screen
-/// readers: Flutter puts the semantics of an overlay portal's child under
-/// its anchor, so screen readers find the presentation right after [child],
-/// as they find the menu of a `RawMenuAnchor`. The labelled barrier is
-/// there as on a route.
+/// While it is modal, screen readers find the presentation and its labelled
+/// barrier alone, as they do a route's; one that is not they find right after
+/// [child].
 ///
 /// The focus moves in at the open (see [Presentation.initialFocus]), Tab
 /// stays inside while the presentation is modal, and the focus goes back
@@ -178,6 +177,10 @@ class _PresentationPortalState()
   // outlives the portal by a fade.
   ({OverlayState overlay, RenderObject? box})? _shownOn;
   final _shown = GlobalKey(debugLabel: 'PresentationPortal.shown');
+
+  // Where screen readers find what shows, while they do not find the page.
+  final _carrier = ValueNotifier<Object?>(null);
+  OverlayEntry? _standIn;
   bool _active = true;
 
   // Whether it has presented yet: a page has many portals, one in each row with
@@ -275,6 +278,8 @@ class _PresentationPortalState()
     }
     _route?.unregisterPopEntry(this);
     if (_session.end()) widget.presentation.dismissed(_session.result);
+    _standDown();
+    _carrier.dispose();
     _session.dispose();
     _canPop.dispose();
     _scope.dispose();
@@ -296,6 +301,13 @@ class _PresentationPortalState()
       _shownOn = (overlay: overlay, box: overlay.context.findRenderObject());
       if (!_isCarried) setState(() => _isCarried = true);
       _overlay.show();
+      overlay.insert(
+        _standIn = OverlayEntry(
+          builder: (_) => _blocking(
+            (blocks, _) => PortalStandIn(portal: _carrier, stands: blocks),
+          ),
+        ),
+      );
       _page = _watchPage();
       _place.follow();
     }
@@ -467,8 +479,16 @@ class _PresentationPortalState()
     _restore = null;
     _page = null;
     if (mounted) _overlay.hide();
+    _standDown();
     // Last: what hears of the end may present again, which shows the overlay.
     widget.presentation.dismissed(_session.result);
+  }
+
+  void _standDown() {
+    _standIn
+      ?..remove()
+      ..dispose();
+    _standIn = null;
   }
 
   @override
@@ -526,6 +546,7 @@ class _PresentationPortalState()
   );
 
   Widget _build(BuildContext context) {
+    _carrier.value = context.findAncestorStateOfType<State<OverlayPortal>>();
     if (_session.motion == null) return const SizedBox.shrink();
     final placeShown = followsMotion(context);
     if (!placeShown) _placeLeft();
@@ -558,34 +579,45 @@ class _PresentationPortalState()
         ),
       ],
     );
-    // An overlay portal's child joins the semantics tree under its anchor,
-    // so a barrier blocking what was painted before it would drop the whole
-    // screen, the presentation and its anchor included; in a container of
-    // its own it blocks nothing, and what is below stays readable. It paints
-    // in the overlay's own layer, so without one of its own each frame of its
-    // motion would paint all that lies there again, the app's ground included,
-    // and all glass would read it anew.
-    return RepaintBoundary(
-      key: _shown,
-      child: Offstage(
-        offstage: !placeShown,
-        child: Focus(
-          parentNode: _above,
-          canRequestFocus: false,
-          skipTraversal: true,
-          includeSemantics: false,
-          child: PresentationInert(
-            session: _session,
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              child: content,
+    // The barrier blocks nothing outside the container: what does is told with
+    // the stand-in. It paints in the overlay's own layer, so without one of its
+    // own each frame of its motion would paint all that lies there again, the
+    // app's ground included, and all glass would read it anew.
+    return _blocking(
+      (blocks, child) => BlockSemantics(blocking: blocks, child: child),
+      child: RepaintBoundary(
+        key: _shown,
+        child: Offstage(
+          offstage: !placeShown,
+          child: Focus(
+            parentNode: _above,
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            child: PresentationInert(
+              session: _session,
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: content,
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  // Built with whether what shows keeps screen readers from the page.
+  Widget _blocking(
+    Widget Function(bool blocks, Widget? child) builder, {
+    Widget? child,
+  }) => ListenableBuilder(
+    listenable: Listenable.merge([_session.modal, _session.dismissing]),
+    builder: (_, child) =>
+        builder(_session.modal.value && !_session.dismissing.value, child),
+    child: child,
+  );
 }
 
 // The focus scope of what a portal shows.

@@ -213,7 +213,8 @@ rows to bend.
 - `title` is the main text.
 - `subtitle` stands under it, smaller and in the secondary color.
 - `detail` is a value at the trailing side. When it doesn't fit beside the title it moves under it,
-  and at the accessibility text sizes it always stands there.
+  and at the accessibility text sizes it always stands there. A long subtitle wraps beside it, as long
+  as half of the row is left to it: give the subtitle `maxLines` and an `overflow` to cut it short.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
@@ -555,40 +556,24 @@ row `header: true` and it looks like a section header.
 *Recording: A finger holds a row of a list of places. The row lifts, the page dims, a glass menu opens under it, and Star puts a star on the row.*
 
 ```dart
-static final _style = GlassListSection.styleFrom(
-  builder: (context, details) => DecoratedBox(
-    decoration: ShapeDecoration(
-      color: GlassDynamicColor.resolve(
-        GlassColors.secondarySystemGroupedBackground,
-        context,
-      ),
-      shape: const RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.all(Radius.circular(26)),
-      ),
+child: GlassListContextMenu<String>(
+  menuBuilder: (context, places) => [
+    GlassMenuItem(
+      title: 'Directions',
+      icon: const Icon(CupertinoIcons.arrow_turn_up_right),
+      onPressed: () {},
     ),
-    child: GlassListRowBody(details: details),
-  ),
-);
-
-  child: GlassListContextMenu<String>(
-    menuBuilder: (context, places) => [
-      GlassMenuItem(
-        title: 'Directions',
-        icon: const Icon(CupertinoIcons.arrow_turn_up_right),
-        onPressed: () {},
-      ),
-      GlassMenuItem(
-        title: _starred.containsAll(places) ? 'Remove star' : 'Star',
-        icon: const Icon(CupertinoIcons.star),
-        onPressed: () => setState(() => _star(places)),
-      ),
-    ],
-    onPrimaryAction: (places) => debugPrint('open ${places.single}'),
+    GlassMenuItem(
+      title: _starred.containsAll(places) ? 'Remove star' : 'Star',
+      icon: const Icon(CupertinoIcons.star),
+      onPressed: () => setState(() => _star(places)),
+    ),
+  ],
+  onPrimaryAction: (places) => debugPrint('open ${places.single}'),
 ```
 
-The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
-over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
-section: its `builder` puts the color under the stock row.
+The held row lifts off the page with its piece of the card, over the dimmed list. The line under it
+stays behind.
 
 The builder of the menu gets a set, because in editing, and in a
 [selection](widgets/list-editing#select-with-a-mouse-and-keys), the menu acts on every selected row when
@@ -607,12 +592,10 @@ void _showTrail(BuildContext context) => showGlassSheet<void>(
   showDragHandle: true,
   builder: (context) => GlassListBackground(
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
 ```
 
 In a sheet that floats, `GlassListBackground` is clear and the cards let the glass through. Both turn
-solid as the sheet reaches the edges of the screen. Give the scroll view
-`GlassSheet.scrollControllerOf`, so that one drag scrolls the list and then moves the sheet.
+solid as the sheet reaches the edges of the screen. One drag moves the sheet and then scrolls the list.
 
 ## Make it yours
 

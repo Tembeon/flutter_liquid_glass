@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_commands.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_region.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keep_touch.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
@@ -450,9 +451,17 @@ class _PickUp() extends ContextAction<MotionPickUpIntent> {
   bool isEnabled(MotionPickUpIntent intent, [BuildContext? context]) {
     final home = _homeAt(context);
     if (home == null || !home._lifts || home.places.held != null) return false;
-    if (!intent.fromWithin) return home._focus.hasPrimaryFocus;
+    if (home._focus.hasPrimaryFocus) return true;
     final focus = FocusManager.instance.primaryFocus?.context;
-    return focus?.findAncestorStateOfType<EditableTextState>() == null;
+    if (focus?.findAncestorStateOfType<EditableTextState>() != null) {
+      return false;
+    }
+    if (intent.fromWithin) return true;
+    // A stop that is no control, such as a view with a context menu, stands for
+    // the thing it fills.
+    return focus != null &&
+        Actions.maybeFind<ActivateIntent>(focus) == null &&
+        Actions.maybeFind<AdjustValueIntent>(focus) == null;
   }
 
   @override

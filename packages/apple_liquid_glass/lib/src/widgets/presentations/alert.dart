@@ -431,7 +431,7 @@ final class const GlassAlertTextField({
 /// Flutter: `showCupertinoDialog` with a `CupertinoAlertDialog`.
 ///
 /// Pass a [title], an optional [message] and the [actions]: a
-/// [GlassAlertAction] with its value for each answer,
+/// [GlassAlertAction] with its value for each answer, one with
 /// [GlassAlertAction.destructive] where it destroys data,
 /// [GlassAlertCancel] for the one that cancels, and [GlassAlertCommand] for a
 /// button that only acts. An action's `onPressed` runs once the alert has gone.
@@ -513,9 +513,10 @@ final class const GlassAlertTextField({
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
 /// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
 /// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert; and an action's label too wide for its
+/// black, not measured on an alert; an action's label too wide for its
 /// button in larger text shrinks to fit it, though not below its size at the
-/// default text size, where UIKit's own least size is not measured.
+/// default text size, where UIKit's own least size is not measured; and a
+/// finger that stops buttons gliding by chooses none of them, as in a list.
 ///
 /// See also:
 ///
@@ -638,7 +639,7 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
 ///
 /// It is a [showGlassAlert] with a cancel action and one other, and it is
 /// false for every way out but that one: the cancel button, Escape, Back, a
-/// `Navigator.pop` of the app's. With [destructive] the other is a
+/// `Navigator.pop` of the app's. With [destructive] the other is one with
 /// [GlassAlertAction.destructive], for what cannot be undone, and without it
 /// the default action, which Return chooses. With an [anchor], the control
 /// that asks, it is a [showGlassActionSheet] that grows out of it, where a tap
