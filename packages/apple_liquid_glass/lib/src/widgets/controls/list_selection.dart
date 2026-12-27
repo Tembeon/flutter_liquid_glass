@@ -185,6 +185,7 @@ class _GlassListSelectionState<T extends Object>()
   @override
   void initState() {
     super.initState();
+    _places.take(widget.ids);
     widget.controller
       .._list = this
       ..addListener(_changed);
@@ -204,7 +205,7 @@ class _GlassListSelectionState<T extends Object>()
   @override
   void didUpdateWidget(GlassListSelection<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _places = null;
+    _places.take(widget.ids);
     if (oldWidget.controller != widget.controller) {
       _letGo(oldWidget.controller);
       widget.controller
@@ -271,14 +272,10 @@ class _GlassListSelectionState<T extends Object>()
     _writes = false;
   }
 
-  // Where each row stands, read out of the ids once a build.
-  Map<T, int>? _places;
+  // The ids, and where each of them stands.
+  final ListOrder<T> _places = ListOrder();
 
-  int _indexOf(T id) =>
-      (_places ??= {
-        for (final (index, id) in widget.ids.indexed) id: index,
-      })[id] ??
-      -1;
+  int _indexOf(T id) => _places[id] ?? -1;
 
   bool takes(Object? id) => id is T && _indexOf(id) >= 0;
 
