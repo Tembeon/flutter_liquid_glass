@@ -258,9 +258,9 @@ final class GlassPageBarLink._(
   Route<Object?>? _next;
   Route<Object?>? _previous;
   GlassBarDeclaration? _declaration;
-  Object? _declarer;
+  State? _declarer;
   List<GlassBarEntry>? _toolbar;
-  Object? _toolbarDeclarer;
+  State? _toolbarDeclarer;
   bool _declaredToolbar = false;
   GlassBarLook? _toolbarLook;
   _PageSearch? _search;
@@ -268,12 +268,6 @@ final class GlassPageBarLink._(
   bool _coveredByForeign = false;
   // Whether the page is on its way out: it takes the bars no more.
   bool _leaves = false;
-
-  // Whether the frame's layout has reached the page's content, which the slot
-  // of its route tells: what builds in it from there on builds in a layout and
-  // may not mark the bar, elsewhere in the tree. A standalone page's bar stands
-  // below what declares it, which may mark it in either.
-  bool _laidOut = false;
 
   // Whether the page is there to stay, not leaving nor put away by another.
   bool get _stays => !_leaves && (route?.isActive ?? true);
@@ -332,7 +326,7 @@ final class GlassPageBarLink._(
 @internal
 final class GlassBarClient(
   /// The State that declares.
-  final Object declarer,
+  final State declarer,
 ) {
   /// A client that declares and withdraws as [declarer].
   this;
@@ -774,7 +768,7 @@ final class GlassBarHost {
   void declare(
     GlassPageBarLink link,
     GlassBarDeclaration declaration, {
-    Object? by,
+    required State by,
   }) {
     _keep(link, by);
     final previous = link._declaration;
@@ -799,7 +793,7 @@ final class GlassBarHost {
         }
       }
     }
-    if (!link._laidOut) bar.buildNow();
+    _buildAfter(bar, by.context);
   }
 
   /// Records the items [link]'s page declares for its toolbar as it
@@ -812,7 +806,7 @@ final class GlassBarHost {
     GlassPageBarLink link,
     List<GlassBarEntry>? items, {
     required GlassBarLook look,
-    Object? by,
+    required State by,
     String? closeLabel,
     ValueNotifier<double>? searching,
   }) {
@@ -840,7 +834,21 @@ final class GlassBarHost {
       first: previous == null && !link._declaredToolbar,
     );
     link._declaredToolbar = true;
-    if (!link._laidOut) bar.buildNow();
+    _buildAfter(bar, by.context);
+  }
+
+  // Builds [bar], which the page has changed in the build of [declaring], in
+  // this frame's layout. The bars come after the page in it, in one order
+  // whichever pages they have had.
+  void _buildAfter(_Bar bar, BuildContext declaring) {
+    final page = declaring.findAncestorRenderObjectOfType<RenderObject>()!;
+    var above = page;
+    for (final _Bar(:build) in _bars.values) {
+      if (build == null) continue;
+      build.standAfter(above);
+      above = build;
+    }
+    bar.buildInLayoutAfter(page);
   }
 
   /// Withdraws what [declarer] declared for [link]'s page, and [aside] as how
@@ -853,7 +861,7 @@ final class GlassBarHost {
   /// once.
   void withdraw(
     GlassPageBarLink link,
-    Object declarer, {
+    State declarer, {
     GlassBarAside? aside,
     bool movedOn = false,
   }) {
@@ -871,15 +879,14 @@ final class GlassBarHost {
   final List<
     ({
       GlassPageBarLink link,
-      Object declarer,
+      State declarer,
       GlassBarAside? aside,
       bool movedOn,
     })
   >
   _withdrawals = [];
 
-  void _keep(GlassPageBarLink link, Object? declarer) {
-    if (declarer == null || _withdrawals.isEmpty) return;
+  void _keep(GlassPageBarLink link, State declarer) {
     _withdrawals.removeWhere(
       (w) => identical(w.link, link) && identical(w.declarer, declarer),
     );
@@ -897,7 +904,7 @@ final class GlassBarHost {
 
   void _withdraw(
     GlassPageBarLink link,
-    Object declarer, {
+    State declarer, {
     required bool movedOn,
   }) {
     if (!_pages.contains(link)) return;

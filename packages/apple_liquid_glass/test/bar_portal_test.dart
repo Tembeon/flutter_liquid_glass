@@ -66,12 +66,14 @@ Widget _inToolbar(List<GlassBarEntry> buttons) => GlassPageScaffold(
 );
 
 /// Where an app may put a page: all but the route build it in a frame's
-/// layout, the first two only as it first shows.
+/// layout, the pages and the list only as it first shows, and the last one
+/// deeper in the tree than the bar's items.
 enum _Around(final String label) {
   route('a route'),
   pages('a PageView'),
   list('a lazy list'),
-  layoutBuilder('a LayoutBuilder');
+  layoutBuilder('a LayoutBuilder'),
+  deep('a LayoutBuilder deep in its route');
 
   Widget put(Widget Function(int index) page, {PageController? controller}) =>
       switch (this) {
@@ -92,6 +94,10 @@ enum _Around(final String label) {
           ],
         ),
         layoutBuilder => LayoutBuilder(builder: (context, _) => page(0)),
+        deep => Iterable<int>.generate(80).fold(
+          layoutBuilder.put(page),
+          (child, _) => Padding(padding: EdgeInsets.zero, child: child),
+        ),
       };
 }
 
@@ -185,6 +191,9 @@ void main() {
     for (final (where, around, inLayoutBuilder) in [
       ('a PageView', _Around.pages, false),
       ('a lazy list', _Around.list, false),
+      ('a LayoutBuilder', _Around.layoutBuilder, false),
+      ('a LayoutBuilder deep in its route', _Around.deep, false),
+      ('a LayoutBuilder of an app in one', _Around.layoutBuilder, true),
       ('an app in a LayoutBuilder', _Around.route, true),
     ]) {
       testWidgets('what it shows under $name stays under it where the page '
