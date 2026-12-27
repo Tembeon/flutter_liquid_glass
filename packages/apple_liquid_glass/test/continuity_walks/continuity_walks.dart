@@ -264,6 +264,18 @@ class _Walk(
             jump.widget.contains(
               RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
             ) ||
+        // "The speed a push or pop without a finger starts at"
+        // (`NavigationTuning.pushVelocity`) moves a menu over a bar along.
+        jump.frame < _menuDropped &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.size < 12 &&
+            jump.widget.contains('GlassMenuRow') ||
+        // "The close kicks the menu shape away from the button"
+        // (`MenuTuning.closeKickImpulse`), one on its way in as well.
+        jump.frame < _letGo &&
+            const {'top', 'bottom'}.contains(jump.value) &&
+            jump.size < 8 &&
+            jump.widget.contains('GlassMenuRow') ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
@@ -376,6 +388,7 @@ class _Walk(
   int switchedUntil = 0;
   int _pagesMoving = 0;
   int _menuDropped = 0;
+  int _letGo = 0;
   int _menuOut = 0;
   Route<void>? _page;
   bool pushed = false;
@@ -447,6 +460,13 @@ class _Walk(
     } else {
       GlassTestWindows.iPhone.apply(tester);
     }
+    final router = GestureBinding.instance.pointerRouter;
+    void letGo(PointerEvent event) {
+      if (event is PointerUpEvent) _letGo = probe.frame + 5;
+    }
+
+    router.addGlobalRoute(letGo);
+    addTearDown(() => router.removeGlobalRoute(letGo));
     addTearDown(stage.dispose);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
