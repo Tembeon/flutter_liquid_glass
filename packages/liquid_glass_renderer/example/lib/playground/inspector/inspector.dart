@@ -340,7 +340,7 @@ class _ActionsState extends State<_Actions> {
 String settingsSource(LiquidGlassSettings settings) {
   if (settings is! LiquidGlassCustomSettings) return 'const $settings';
   final defaults = _arguments(
-    asCustom(LiquidGlassSettings.custom(colorModel: settings.colorModel)),
+    LiquidGlassCustomSettings(colorModel: settings.colorModel),
   );
   final fields = [
     '  colorModel: ${settings.colorModel},',
