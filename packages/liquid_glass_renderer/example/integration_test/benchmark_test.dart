@@ -1813,9 +1813,11 @@ enum _AppChromeKind {
 /// shader scenes draw over the list: as an app's shader, as an image filter
 /// of the renderer's backdrop filter, and in Flutter's BackdropFilter.
 late final FragmentProgram _aberration;
-final ImageFilter _aberrationFilter = ImageFilter.shader(
-  _aberration.fragmentShader()..setFloat(6, _aberrationShift),
-);
+final ImageFilter _aberrationFilter = () {
+  final shader = _aberration.fragmentShader();
+  shader.getUniformFloat('uShift').set(_aberrationShift);
+  return ImageFilter.shader(shader);
+}();
 const double _aberrationShift = 6;
 
 const _appToolbarSettings = GlassOptics.ios27Regular();
@@ -2171,7 +2173,9 @@ class _AppLikeSceneState extends State<_AppLikeScene> {
             effect: LiquidGlassFilterEffect.shader(
               _aberration,
               reach: _aberrationShift,
-              floats: const [_aberrationShift],
+              uniforms: const {
+                'uShift': [_aberrationShift],
+              },
             ),
             child: ColoredBox(
               color: Colors.white.withValues(alpha: .45),

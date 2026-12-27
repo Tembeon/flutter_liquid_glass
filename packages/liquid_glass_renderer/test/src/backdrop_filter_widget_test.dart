@@ -1,14 +1,11 @@
-import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 
 void main() {
@@ -63,28 +60,50 @@ void main() {
   }, skip: skipProperGlassTests);
 
   group('a shader of the app', () {
-    ui.FragmentProgram program() =>
-        GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!;
+    setUpAll(loadAppShader);
 
-    test('takes its uniforms where the effect says: uRect at float 2, the '
-        "app's floats from 6, its images from the second sampler", () {
-      expect(AppShaderUniforms.rect, 2);
-      expect(AppShaderUniforms.floats, 6);
-      expect(AppShaderUniforms.images, 1);
-    });
-
-    test('is equal while its program, reach, floats and images are', () {
-      final shader = program();
+    test('is equal while its program, reach, uniforms and images are', () {
+      final shader = appShader;
       expect(
-        LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1, 2]),
-        LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1, 2]),
-      );
-      expect(
-        LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1, 2]),
-        isNot(
-          LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1]),
+        LiquidGlassFilterEffect.shader(
+          shader,
+          reach: 4,
+          uniforms: const {
+            'uShift': [2],
+            'uTint': [1, 1, 0, 1],
+          },
+        ),
+        LiquidGlassFilterEffect.shader(
+          shader,
+          reach: 4,
+          uniforms: const {
+            'uTint': [1, 1, 0, 1],
+            'uShift': [2],
+          },
         ),
       );
+      for (final other in const [
+        {
+          'uShift': [3.0],
+        },
+        {
+          'uTint': [2.0],
+        },
+        <String, List<double>>{},
+      ]) {
+        expect(
+          LiquidGlassFilterEffect.shader(
+            shader,
+            reach: 4,
+            uniforms: const {
+              'uShift': [2],
+            },
+          ),
+          isNot(
+            LiquidGlassFilterEffect.shader(shader, reach: 4, uniforms: other),
+          ),
+        );
+      }
       expect(
         LiquidGlassFilterEffect.shader(shader, reach: 4),
         isNot(LiquidGlassFilterEffect.shader(shader, reach: 5)),
@@ -110,7 +129,7 @@ void main() {
                           bottom: 0,
                           child: LiquidGlassBackdropFilter(
                             effect: LiquidGlassFilterEffect.shader(
-                              program(),
+                              appShader,
                               reach: 6,
                             ),
                             child: const SizedBox.expand(),
