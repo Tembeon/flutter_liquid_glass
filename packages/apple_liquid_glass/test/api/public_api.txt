@@ -8433,6 +8433,7 @@ final class PressReach
   final Size? minimumHit
   static const double minimumOpacity
   overrides: ==, hashCode, toString
+void debugSetGlassOcclusions(FlutterView view, List<Rect>? occlusions)
 const PressReach glassButtonReach
 GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size)
 const Duration glassKeyboardDuration

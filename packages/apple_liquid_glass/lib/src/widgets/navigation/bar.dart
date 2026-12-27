@@ -301,6 +301,10 @@ final class const GlassBarDeclaration({
   /// The window's column, which takes the back button and the items with an
   /// icon, or null where the bar keeps them in its row.
   final GlassBarColumnPart? column,
+
+  /// How much of the row's trailing end the page's search field takes from the
+  /// items and the title.
+  final double searchRoom = 0,
 }) {
   /// Creates a declaration.
   this;

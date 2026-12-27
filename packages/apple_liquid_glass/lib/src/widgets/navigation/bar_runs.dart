@@ -31,7 +31,12 @@ extension _BarRuns on _Bar {
     final made = _madeOf[page];
     if (made != null && _identicalAll(made.from, from)) return made;
     final gaps = <Object, double>{};
-    final sides = _navigation ? _makeSides(page, gaps) : null;
+    final seen = <Object, int>{};
+    final sides = switch (kind) {
+      GlassBarKind.navigation => _makeSides(page, seen, gaps),
+      GlassBarKind.toolbar => null,
+      GlassBarKind.column => _columnSides(page, seen, gaps),
+    };
     final runs = switch (kind) {
       GlassBarKind.navigation => [
         if (sides != null) ...[
@@ -40,8 +45,13 @@ extension _BarRuns on _Bar {
           sides.trailing,
         ],
       ],
-      GlassBarKind.toolbar => _toolbarRuns(page, gaps),
-      GlassBarKind.column => _columnRuns(page, gaps),
+      GlassBarKind.toolbar => _toolbarRuns(page, seen, gaps),
+      GlassBarKind.column => [
+        if (sides != null) ...[
+          [...sides.fixed, ...sides.leading, ...sides.trailing],
+          _columnFoot(page, seen, gaps),
+        ],
+      ],
     };
     return _madeOf[page] = _Made(
       from,
@@ -52,50 +62,56 @@ extension _BarRuns on _Bar {
     );
   }
 
-  // A column's groups: from its top the back button or the page's leading
-  // items, then its trailing ones, and at its foot every one of the toolbar's
-  // alone.
+  // What a column has from its top: the back button or the page's leading
+  // items, then its trailing ones.
   //
   // Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
   // controllers").
-  List<List<List<(Object, _Button)>>> _columnRuns(
+  _Sides? _columnSides(
     GlassPageBarLink page,
+    Map<Object, int> seen,
     Map<Object, double> gaps,
   ) {
     final column = page._column;
-    if (column == null) return const [];
-    final seen = <Object, int>{};
-    List<List<(Object, _Button)>> groups(
-      GlassBarKind declaredBy,
-      List<GlassBarEntry> entries, {
-      GlassBarLook? look,
-    }) => _capsules(
-      page,
-      _entriesIn(column, entries, inColumn: true),
-      seen,
-      gaps,
-      declaredBy: declaredBy,
-      look: look,
-    );
+    if (column == null) return null;
     final declaration = page._declaration;
-    return [
-      [
-        if (declaration != null) ...[
-          if (_hasBack(declaration)) ..._back(page, declaration),
-          ...groups(GlassBarKind.navigation, declaration.leading),
-          ...groups(GlassBarKind.navigation, declaration.trailing),
-        ],
-      ],
-      [
-        for (final entry in page._toolbar ?? const <GlassBarEntry>[])
-          ...groups(
-            GlassBarKind.toolbar,
-            [entry],
-            look: page._toolbarLook,
-          ),
-      ],
-    ];
+    List<List<(Object, _Button)>> groups(List<GlassBarEntry> entries) =>
+        _capsules(
+          page,
+          _entriesIn(column, entries, inColumn: true),
+          seen,
+          gaps,
+          declaredBy: GlassBarKind.navigation,
+        );
+    return (
+      fixed: declaration == null || !_hasBack(declaration)
+          ? const []
+          : _back(page, declaration),
+      leading: groups(declaration?.leading ?? const []),
+      title: const [],
+      trailing: groups(declaration?.trailing ?? const []),
+    );
   }
+
+  // What it has at its foot: every item of the toolbar alone.
+  //
+  // Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+  // controllers").
+  List<List<(Object, _Button)>> _columnFoot(
+    GlassPageBarLink page,
+    Map<Object, int> seen,
+    Map<Object, double> gaps,
+  ) => [
+    for (final entry in page._toolbar ?? const <GlassBarEntry>[])
+      ..._capsules(
+        page,
+        _entriesIn(page._column, [entry], inColumn: true),
+        seen,
+        gaps,
+        declaredBy: GlassBarKind.toolbar,
+        look: page._toolbarLook,
+      ),
+  ];
 
   // Whether the back button stands with the page's leading items, or in their
   // place.
@@ -149,12 +165,12 @@ extension _BarRuns on _Bar {
 
   List<List<List<(Object, _Button)>>> _toolbarRuns(
     GlassPageBarLink page,
+    Map<Object, int> seen,
     Map<Object, double> gaps,
   ) {
     final toolbar = page._toolbar;
     if (toolbar == null) return const [];
     final items = _entriesIn(page._column, toolbar, inColumn: false);
-    final seen = <Object, int>{};
     final runs = <List<GlassBarEntry>>[[]];
     for (final entry in items) {
       if (entry is GlassBarSpacer && entry.flexible) {
@@ -168,10 +184,13 @@ extension _BarRuns on _Bar {
 
   _Sides? _sides(GlassPageBarLink page) => _made(page).sides;
 
-  _Sides? _makeSides(GlassPageBarLink page, Map<Object, double> gaps) {
+  _Sides? _makeSides(
+    GlassPageBarLink page,
+    Map<Object, int> seen,
+    Map<Object, double> gaps,
+  ) {
     final declaration = page._declaration;
     if (declaration == null) return null;
-    final seen = <Object, int>{};
     final column = declaration.column;
     // What a column leaves in the row stands together at its trailing end.
     List<GlassBarEntry> left(List<GlassBarEntry> entries) => column == null
@@ -349,10 +368,9 @@ extension _BarRuns on _Bar {
 
   // Whether the page's bar may need an overflow button: a navigation bar's
   // lone trailing item never overflows on its own (iOS 27.2), the page's
-  // leading items do; a toolbar builds its button once its layout folded
-  // an item, which rebuilds the bar.
+  // leading items do; a toolbar and a column build theirs once their layout
+  // folded an item, which rebuilds the bar.
   bool _mayOverflow(GlassPageBarLink page) {
-    if (_column) return false;
     if (!_navigation) return _overflows.containsKey(page);
     final sides = _sides(page);
     if (sides == null) return false;

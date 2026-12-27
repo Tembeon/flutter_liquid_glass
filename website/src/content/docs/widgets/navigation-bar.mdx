@@ -267,6 +267,10 @@ and `trailing`, each in a capsule of its own. The title takes the leading side o
 stands in it too, 28 points tall. Items with a label and no icon, and controls of your own, stay in the
 row, before the column.
 
+Buttons that find no room in the column wait behind an ellipsis at the end of the `trailing` capsule. The
+[toolbar's](/widgets/toolbar/) go there first, all of them, and then those of `trailing` by their
+[`visibilityPriority`](/widgets/bar-items/#when-the-room-runs-out).
+
 The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
 
 ## Accessibility

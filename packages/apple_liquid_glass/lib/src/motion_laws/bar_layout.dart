@@ -731,6 +731,79 @@ GlassToolbarOverflow overflowGlassToolbar({
   );
 }
 
+/// What a column [length] points long shows of its groups, in two runs from its
+/// ends, and the buttons that go into the menu of [more].
+///
+/// The groups of [fixed], [leading] and [trailing] follow one another from its
+/// top and those of [toolbar] end at its foot, all of them
+/// [GlassBarMetrics.groupGap] apart. Where they do not fit, every button of
+/// [toolbar] goes into the menu, and [more] takes its place at the end of the
+/// trailing side; the trailing buttons then come back as they do in a row
+/// ([overflowGlassNavigationBar]), and the leading ones go, all at once, only
+/// where [more] alone has no room beside them. The menu lists the leading
+/// buttons, the trailing ones and the toolbar's, and is empty where all fit.
+///
+/// Measured on the iOS 27.2 simulator: one leading item and three of five
+/// trailing ones stay on iPhone Duo's cover display and four on its inner one,
+/// with a toolbar, and one and one in landscape (fold passport, "Vertical bar
+/// knobs" and "Rotation"). NEAR: a toolbar goes whole also where one of its
+/// buttons would fit, a page of a toolbar alone has the ellipsis at the top,
+/// and the leading buttons go last.
+@internal
+({
+  List<GlassBarCapsuleSpec> top,
+  List<GlassBarCapsuleSpec> toolbar,
+  List<Object> overflowed,
+})
+overflowGlassColumn({
+  required List<GlassBarCapsuleSpec> fixed,
+  required List<GlassBarCapsuleSpec> leading,
+  required List<GlassBarCapsuleSpec> trailing,
+  required List<GlassBarCapsuleSpec> toolbar,
+  required List<int> leadingPriorities,
+  required List<int> trailingPriorities,
+  required GlassBarButtonSpec more,
+  required double length,
+  required GlassBarMetrics metrics,
+  Set<Object> apart = const {},
+}) {
+  bool fits(List<GlassBarCapsuleSpec> run) =>
+      _runWidth(run, metrics) <= length + _slack;
+  final all = [...fixed, ...leading, ...trailing];
+  if (fits([...all, ...toolbar])) {
+    return (top: all, toolbar: toolbar, overflowed: const []);
+  }
+  final least = _keeping(trailing, const {}, more, apart);
+  final keepsLeading = fits([...fixed, ...leading, ...least]);
+  final before = [...fixed, if (keepsLeading) ...leading];
+  final order = _admission(trailingPriorities);
+  final kept = <int>{};
+  var shown = least;
+  for (final i in order) {
+    final run = _keeping(trailing, {...kept, i}, more, apart);
+    if (!fits([...before, ...run])) break;
+    kept.add(i);
+    shown = run;
+  }
+  List<Object> idsOf(List<GlassBarCapsuleSpec> run) => [
+    for (final group in run)
+      for (final button in group.buttons) button.id,
+  ];
+  final leadingIds = idsOf(leading);
+  final trailingIds = idsOf(trailing);
+  return (
+    top: [...before, ...shown],
+    toolbar: const [],
+    overflowed: [
+      if (!keepsLeading)
+        for (final i in _admission(leadingPriorities)) leadingIds[i],
+      for (final i in order)
+        if (!kept.contains(i)) trailingIds[i],
+      ...idsOf(toolbar),
+    ],
+  );
+}
+
 // [run] with only the buttons at [kept], in reading order, empty capsules
 // left out.
 List<GlassBarCapsuleSpec> _kept(List<GlassBarCapsuleSpec> run, Set<int> kept) {

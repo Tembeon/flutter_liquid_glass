@@ -140,7 +140,6 @@ Widget _app({
             ? child!
             : GlassEnvironmentOverride(
                 barColumn: duo.column,
-                occlusions: [duo.cluster],
                 child: child!,
               ),
       ),

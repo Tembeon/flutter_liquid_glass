@@ -305,7 +305,8 @@ In a navigation bar the title gives way first: a long one truncates down to 75 p
 Next the trailing items move into a menu behind an ellipsis, one by one, and the leading ones follow
 only when that isn't enough, all of them at once. A title with a menu and a `titleItem` hold their
 place longer: items leave before they do. A [toolbar](widgets/toolbar#space-the-items-out) has an
-order of its own.
+order of its own, and so has [the column of an iPhone
+Duo](widgets/navigation-bar#in-the-column-of-an-iphone-duo).
 
 `visibilityPriority` says which of the items goes first, in a navigation bar and in a toolbar. Those
 with `GlassBarItemPriority.low` leave first and those with `GlassBarItemPriority.high` last. Between

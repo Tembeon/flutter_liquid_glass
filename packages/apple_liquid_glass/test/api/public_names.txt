@@ -889,6 +889,7 @@ ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
 debugPrintLiquidGlassFrameReports
+debugSetGlassOcclusions
 debugWarnWastedFrames
 followsMotion
 glassActionSheetRoute

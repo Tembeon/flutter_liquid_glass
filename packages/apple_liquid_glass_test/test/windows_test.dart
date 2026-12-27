@@ -60,6 +60,7 @@ void main() {
       Size? display,
       double? devicePixelRatio,
       List<DisplayFeature>? displayFeatures,
+      List<Rect>? occlusions,
     }) => GlassTestWindow(
       name ?? window.name,
       size: size ?? window.size,
@@ -67,6 +68,7 @@ void main() {
       display: display ?? window.display,
       devicePixelRatio: devicePixelRatio ?? window.devicePixelRatio,
       displayFeatures: displayFeatures ?? [...window.displayFeatures],
+      occlusions: occlusions ?? [...window.occlusions],
     );
 
     final built = copy();
@@ -80,6 +82,7 @@ void main() {
       copy(display: window.display * 2),
       copy(devicePixelRatio: 2),
       copy(displayFeatures: []),
+      copy(occlusions: []),
     ]) {
       expect(other, isNot(window));
     }

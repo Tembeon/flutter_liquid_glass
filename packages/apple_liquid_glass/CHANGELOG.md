@@ -344,6 +344,8 @@ Windows and Linux, with fake glass on the web.
 - **The column of an iPhone Duo:** with `GlassBarColumnBehavior.automatic` the
   buttons of a page's bars stand down the side of the screen, under the clock,
   and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
+  Buttons with no room there wait in a menu behind an ellipsis, and the field
+  of a search tab stands in the row of the title.
   `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
   one under another.
 - **Presentations:** menus and context menus, alerts, action sheets,

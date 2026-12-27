@@ -165,8 +165,9 @@ the leading ones. Within each of the three, an item's `visibilityPriority` decid
 in a [navigation bar](widgets/bar-items#when-the-room-runs-out). A search field never goes.
 
 On an iPhone Duo [with its column](guide/environment#the-iphone-duos-bar-column) the icons stand in it,
-each on a circle of its own, up from the tabs. Labels, controls of your own and the search field stay at
-the bottom of the page.
+each on a circle of its own, up from the tabs. Beside many buttons of the navigation bar they go together
+into the menu behind that bar's ellipsis. Labels, controls of your own and the search field stay at the
+bottom of the page.
 
 ## Switch to selecting
 
