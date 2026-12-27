@@ -8,3 +8,17 @@ Future<LiquidGlassFrameReport> expectGlassBudget(
   Object? picturesRecorded,
   Object? imagesDrawn,
 })
+
+# package:liquid_glass_test/test_part.dart
+final class TestPart
+  TestPart.all()
+  TestPart(int part, {required int of})
+  final int of
+  final int part
+  void testWidgets(
+    String description,
+    Future<void> Function(WidgetTester) callback, {
+    bool? skip,
+    TestVariant<Object?> variant = ...,
+  })
+void expectEveryPartRuns()
