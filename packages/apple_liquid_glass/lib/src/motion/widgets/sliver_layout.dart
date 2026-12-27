@@ -1604,6 +1604,11 @@ class _RenderSliverHost(
     (child! as _RenderSliverRows)
       ..held = held
       ..ahead = -_ahead;
+    if (child!.geometry?.scrollOffsetCorrection != null) {
+      // The scroll went as the rows asked, which they do not hear of where they
+      // are laid out for the same place again: they would ask for it anew.
+      invokeLayoutCallback<SliverConstraints>((_) => child!.markNeedsLayout());
+    }
     child!.layout(
       to == scroll
           ? constraints
