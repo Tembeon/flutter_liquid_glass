@@ -91,6 +91,11 @@ final class ReadMemo {
   /// that moved in it, the image may hold what now lies between the glass.
   List<Rect> drawnFor = const [];
 
+  /// What all the room of its image shows, while nothing changed there since
+  /// the image was drawn, or null: a read that glass of another lead leads on
+  /// may take the image over ([GlassRead.heirOf]).
+  ReadSight? holds;
+
   /// Whether what it drew last lacked some of the glass it holds
   /// ([PlanLedger.drawnWithoutGlass]).
   bool lacked = false;
@@ -117,11 +122,13 @@ final class ReadMemo {
     ..boughtAt = null
     ..fresh = null
     ..stale = const []
-    ..drawnFor = const [];
+    ..drawnFor = const []
+    ..holds = null;
 
   /// This memo seen again at [frame], which kept its plan, what it reads
   /// last changed at [changedAt] and its glass at [askedAt], its image
-  /// [fresh], what it holds [stale] and what it shows its [sight].
+  /// [fresh], what it holds [stale], what it shows its [sight] and what all
+  /// its image does [holds].
   ReadMemo seen(
     int frame, {
     required int changedAt,
@@ -129,6 +136,7 @@ final class ReadMemo {
     required Rect? fresh,
     required List<Rect> stale,
     required ReadSight? sight,
+    required ReadSight? holds,
   }) => ReadMemo()
     ..changedAt = changedAt
     ..askedAt = askedAt
@@ -136,6 +144,7 @@ final class ReadMemo {
     ..fresh = fresh
     ..stale = stale
     ..drawnFor = drawnFor
+    ..holds = holds
     ..misses = misses
     ..boughtAt = boughtAt
     ..boughtEarly = boughtEarly
