@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -16,7 +17,7 @@ class const InheritedPlace._({
   required final GlassTraits _traits,
   required final GlassTintAdjustmentMode _tint,
   required final TextDirection? _direction,
-  required final TextScaler? _textScaler,
+  required final GlassTextScale _textScale,
 }) {
   /// The place of [context], which builds again as something in it changes.
   factory of(BuildContext context) {
@@ -34,7 +35,7 @@ class const InheritedPlace._({
       traits: GlassTraits.of(context),
       tint: GlassTintAdjustment.of(context),
       direction: Directionality.maybeOf(context),
-      textScaler: MediaQuery.maybeTextScalerOf(context),
+      textScale: GlassTextScale.of(context),
     );
   }
 
@@ -47,7 +48,7 @@ class const InheritedPlace._({
       other._traits == _traits &&
       other._tint == _tint &&
       other._direction == _direction &&
-      other._textScaler == _textScaler &&
+      other._textScale == _textScale &&
       listEquals(other._themes, _themes);
 
   @override
@@ -55,7 +56,7 @@ class const InheritedPlace._({
     _traits,
     _tint,
     _direction,
-    _textScaler,
+    _textScale,
     Object.hashAll(_themes),
   );
 }
@@ -85,9 +86,6 @@ class const _Placed({
     for (final theme in place._themes) {
       themed = theme.wrap(context, themed);
     }
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: place._textScaler),
-      child: themed,
-    );
+    return place._textScale.apply(themed);
   }
 }
