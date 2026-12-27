@@ -879,7 +879,7 @@ final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
   this : super(role: InteractionRole.content);
 
   late final _tap = TapInteraction(
-    onTap: (t) {
+    onTap: (_, _) {
       _owner._requestKeyboard();
       tellApp(() => _owner.onTap?.call());
     },

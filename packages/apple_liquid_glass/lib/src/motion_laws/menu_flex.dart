@@ -220,6 +220,16 @@ final class MenuFlex(
     }, slot: _up);
   }
 
+  /// The menu is off the screen at time [t]: the flex rests, whatever finger
+  /// was on it.
+  void rest(double t) {
+    unscheduleAll();
+    _touch = null;
+    _pending = false;
+    _pulse.snap(t);
+    _channels.snap(t);
+  }
+
   FlexValues _targetsOf(_Touch touch) {
     final rect = frame();
     final at = touch.position;

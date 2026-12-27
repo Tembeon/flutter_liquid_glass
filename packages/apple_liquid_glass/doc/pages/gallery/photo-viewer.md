@@ -239,7 +239,6 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
   final _photo = GlobalKey();
 
   var _from = 1.0;
-  var _finger = Offset.zero;
 
   late final List<Interaction> _interactions = [
     PinchInteraction(
@@ -251,12 +250,8 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
     ),
     TapInteraction(
       count: 2,
-      onTap: (_) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: _finger),
-    ).exclusively(TapInteraction(onTap: (_) => widget.onTap())),
-    FollowInteraction.callbacks(
-      onMoved: (_, position) => _finger = position,
-      role: InteractionRole.observer,
-    ),
+      onTap: (_, at) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: at),
+    ).exclusively(TapInteraction(onTap: (_, _) => widget.onTap())),
     CommandInteraction(
       onAdjust: (input) => _zoom(switch (input.command) {
         ValueCommand.increase => _scale.target * 1.5,
@@ -431,7 +426,6 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
   final _photo = GlobalKey();
 
   var _from = 1.0;
-  var _finger = Offset.zero;
 
   late final List<Interaction> _interactions = [
     PinchInteraction(
@@ -443,12 +437,8 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
     ),
     TapInteraction(
       count: 2,
-      onTap: (_) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: _finger),
-    ).exclusively(TapInteraction(onTap: (_) => widget.onTap())),
-    FollowInteraction.callbacks(
-      onMoved: (_, position) => _finger = position,
-      role: InteractionRole.observer,
-    ),
+      onTap: (_, at) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: at),
+    ).exclusively(TapInteraction(onTap: (_, _) => widget.onTap())),
     CommandInteraction(
       onAdjust: (input) => _zoom(switch (input.command) {
         ValueCommand.increase => _scale.target * 1.5,
