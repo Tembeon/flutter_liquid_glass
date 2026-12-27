@@ -266,6 +266,52 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a row leaves as its content, which shows nothing, is read as '
+      'something else', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final ids = ValueNotifier(['a', 'b']);
+    final label = ValueNotifier('here');
+    addTearDown(ids.dispose);
+    addTearDown(label.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ValueListenableBuilder(
+          valueListenable: ids,
+          builder: (context, ids, _) => CustomScrollView(
+            slivers: [
+              SliverMotionList(
+                ids: ids,
+                itemBuilder: (context, id) => id == 'b'
+                    ? Semantics(label: id, child: const SizedBox(height: 20))
+                    : ValueListenableBuilder(
+                        valueListenable: label,
+                        builder: (context, label, child) => Semantics(
+                          container: true,
+                          label: label,
+                          child: child,
+                        ),
+                        child: const SizedBox(width: 20, height: 0),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    withSpring(_spring, () => ids.value = ['b']);
+    label.value = 'gone';
+    await tester.pump(frame);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.semantics.simulatedAccessibilityTraversal().map((n) => n.label),
+      ['b'],
+    );
+    await untilRest(tester);
+    expect(find.bySemanticsLabel('b'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('a region in a ghost takes no focus and gives up the one it '
       'holds: an arrow goes to a row that stays', (tester) async {
     final nodes = {for (final id in 'abc'.split('')) id: FocusNode()};
