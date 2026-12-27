@@ -66,6 +66,7 @@ extension _BarRuns on _Bar {
     if (column == null) return const [];
     final seen = <Object, int>{};
     List<List<(Object, _Button)>> groups(
+      GlassBarKind declaredBy,
       List<GlassBarEntry> entries, {
       GlassBarLook? look,
     }) => _capsules(
@@ -73,6 +74,7 @@ extension _BarRuns on _Bar {
       _entriesIn(column, entries, inColumn: true),
       seen,
       gaps,
+      declaredBy: declaredBy,
       look: look,
     );
     final declaration = page._declaration;
@@ -80,13 +82,17 @@ extension _BarRuns on _Bar {
       [
         if (declaration != null) ...[
           if (_hasBack(declaration)) ..._back(page, declaration),
-          ...groups(declaration.leading),
-          ...groups(declaration.trailing),
+          ...groups(GlassBarKind.navigation, declaration.leading),
+          ...groups(GlassBarKind.navigation, declaration.trailing),
         ],
       ],
       [
         for (final entry in page._toolbar ?? const <GlassBarEntry>[])
-          ...groups([entry], look: page._toolbarLook),
+          ...groups(
+            GlassBarKind.toolbar,
+            [entry],
+            look: page._toolbarLook,
+          ),
       ],
     ];
   }
@@ -230,16 +236,18 @@ extension _BarRuns on _Bar {
     ];
   }
 
-  // [entries] as capsules, drawn in [look] where they are not in the bar's; the
-  // room a fixed spacer leaves goes into [gaps] under the first button after
-  // it.
+  // [entries] as capsules, [declaredBy] another bar of the page where a column
+  // has them, and drawn in [look] where they are not in the bar's; the room a
+  // fixed spacer leaves goes into [gaps] under the first button after it.
   List<List<(Object, _Button)>> _capsules(
     GlassPageBarLink page,
     List<GlassBarEntry> entries,
     Map<Object, int> seen,
     Map<Object, double> gaps, {
+    GlassBarKind? declaredBy,
     GlassBarLook? look,
   }) {
+    final bar = declaredBy ?? kind;
     final out = <List<(Object, _Button)>>[];
     var run = <(Object, _Button)>[];
     var space = 0.0;
@@ -261,11 +269,11 @@ extension _BarRuns on _Bar {
           space += width;
         case GlassBarItem():
           final identity = _ItemIdentity.of(entry);
-          final n = seen[identity] = (seen[identity] ?? -1) + 1;
           // A search field is its page's own: its search goes with it.
           final base = identity.crossesPages && entry is! GlassBarSearchItem
               ? identity
-              : _PageId(page, identity);
+              : _PageId(page, bar, identity);
+          final n = seen[base] = (seen[base] ?? -1) + 1;
           final id = n == 0 ? base : GlassBarItemId(base, n);
           if (entry is GlassBarSearchItem) {
             close();

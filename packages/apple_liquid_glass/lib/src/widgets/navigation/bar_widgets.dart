@@ -238,6 +238,80 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
   }
 }
 
+/// Builds [bar] in the layout of the frame a page changes it in, once
+/// ([_RenderBarBuild.buildAfter]).
+class const _BarBuild({required final _Bar bar, required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderBarBuild createRenderObject(BuildContext context) =>
+      _RenderBarBuild(bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBarBuild renderObject) =>
+      renderObject.bar = bar;
+}
+
+class _RenderBarBuild(var _Bar _bar)
+    extends RenderProxyBox
+    with RenderObjectWithLayoutCallbackMixin {
+  _Bar get bar => _bar;
+  set bar(_Bar value) {
+    if (identical(value, _bar)) return;
+    if (attached) _leave();
+    _bar = value;
+    if (attached) value.build = this;
+  }
+
+  void _leave() {
+    if (identical(_bar.build, this)) _bar.build = null;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _bar.build = this;
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  /// Has each frame's layout reach the bar after [other]: the page, which may
+  /// build in that layout, as in a [LayoutBuilder] or a lazy list, and stands
+  /// elsewhere in the tree, or another bar.
+  ///
+  /// The bar is laid out after its page as an overlay child is after its
+  /// [OverlayPortal]: by its depth, and with the page for what it is laid out
+  /// from ([debugLayoutParent]).
+  void standAfter(RenderObject other) {
+    if (identical(other.owner, owner)) other.redepthChild(this);
+  }
+
+  // The page that changes the bar, while it does.
+  RenderObject? _page;
+
+  /// Has the bar build in this frame's layout, which [page] has changed.
+  void buildAfter(RenderObject page) {
+    _page = page;
+    scheduleLayoutCallback();
+    _page = null;
+  }
+
+  @override
+  RenderObject? get debugLayoutParent => _page ?? super.debugLayoutParent;
+
+  @override
+  void layoutCallback() => _bar.buildInLayout();
+
+  @override
+  void performLayout() {
+    runLayoutCallback();
+    super.performLayout();
+  }
+}
+
 /// The node of a page under its bars, [top] points short of its box's top
 /// and [end] short of the edge its lines end at.
 class const _PageSemantics({
@@ -337,57 +411,58 @@ _BarRow _rowOf(BuildContext context, _Bar bar) {
   };
 }
 
-/// The bars of [host]: the navigation bar's row under the status bar and
-/// the toolbar's row 28 points above the screen's bottom (24 in a window
-/// compact in height), under a keyboard as a [GlassToolbar] stands, each
-/// with its capsules and their buttons, and with the toolbar what the two
-/// give iPhone Duo's column; with [only], that bar alone, filling the box
-/// it is given.
+/// A bar of [host]: the navigation bar's row under the status bar or the
+/// toolbar's row 28 points above the screen's bottom (24 in a window compact in
+/// height), under a keyboard as a [GlassToolbar] stands, with its capsules and
+/// their buttons; with [sides], filling the box it is given. With the toolbar
+/// comes what the two bars give iPhone Duo's column.
 ///
-/// Each bar builds in a [LayoutBuilder], so a page that declares while it
-/// builds reaches it in the same frame.
+/// It builds in a layout, so a page that declares while it builds reaches it in
+/// the same frame.
 @internal
 class const GlassBarView({
   /// The bars.
   required final GlassBarHost host,
 
-  /// The one bar to draw in the given box, or null for both in their
-  /// places on the screen.
-  final GlassBarKind? only,
+  /// The one to draw.
+  required final GlassBarKind kind,
 
-  /// Where [only]'s items stand from the box's sides ([BarRoom.sidesOf]).
+  /// Where its items stand from the sides of the box it is given
+  /// ([BarRoom.sidesOf]), or null in its place on the screen.
   final BarSides? sides,
 
-  /// The one bar to draw in its place on the screen, the toolbar with the
-  /// column's, or null for all.
-  final GlassBarKind? kind,
-
-  /// The space between a toolbar drawn alone ([only]) and the bottom of its
-  /// box.
+  /// The space between a toolbar drawn in a box and the bottom of that box.
   final double bottom = 0,
   super.key,
 }) extends StatelessWidget {
-  /// Creates the view of [host].
-  this : assert(only == null || sides != null, 'One bar needs its sides');
+  /// Creates the view of [host]'s bar of [kind].
+  this
+    : assert(kind != GlassBarKind.column, 'The column comes with the toolbar');
 
   @override
   Widget build(BuildContext context) {
-    if (only case final only?) {
-      return _Band(
-        bar: host._bars[only]!,
-        row: (
-          sides: sides!,
-          inset: glassBarSideInsetOf(context, only),
-          bottom: bottom,
+    final bar = host._bars[kind]!;
+    return _BarBuild(
+      bar: bar,
+      child: switch (sides) {
+        final sides? => _Band(
+          bar: bar,
+          row: (
+            sides: sides,
+            inset: glassBarSideInsetOf(context, kind),
+            bottom: bottom,
+          ),
         ),
-      );
-    }
-    final kind = this.kind;
-    final column = GlassEnvironment.of(context).barColumn;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (kind != GlassBarKind.toolbar)
+        null => _placed(context, bar),
+      },
+    );
+  }
+
+  Widget _placed(BuildContext context, _Bar bar) {
+    if (kind == GlassBarKind.navigation) {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
           Positioned(
             top: BarRoom.rowTopOf(context),
             left: 0,
@@ -395,26 +470,36 @@ class const GlassBarView({
             height: GlassNavigationBar.heightOf(context),
             child: _Aside(
               shift: host._stand.shift,
-              child: _Band(bar: host._bars[GlassBarKind.navigation]!),
+              child: _Band(bar: bar),
             ),
           ),
-        if (kind != GlassBarKind.navigation) ...[
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: _Band(bar: host._bars[GlassBarKind.toolbar]!),
-          ),
-          if (column.reservedWidth > 0)
-            Positioned(
-              top: 0,
-              bottom: 0,
-              left: column.side == GlassBarColumnSide.left ? 0 : null,
-              right: column.side == GlassBarColumnSide.right ? 0 : null,
-              width: column.reservedWidth,
-              child: _Band(bar: host._bars[GlassBarKind.column]!),
-            ),
         ],
+      );
+    }
+    final GlassBarColumn(:side, :reservedWidth) = GlassEnvironment.of(context)
+        .barColumn;
+    final column = host._bars[GlassBarKind.column]!;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: _Band(bar: bar),
+        ),
+        if (reservedWidth > 0)
+          Positioned(
+            top: 0,
+            bottom: 0,
+            left: side == GlassBarColumnSide.left ? 0 : null,
+            right: side == GlassBarColumnSide.right ? 0 : null,
+            width: reservedWidth,
+            child: _BarBuild(
+              bar: column,
+              child: _Band(bar: column),
+            ),
+          ),
       ],
     );
   }

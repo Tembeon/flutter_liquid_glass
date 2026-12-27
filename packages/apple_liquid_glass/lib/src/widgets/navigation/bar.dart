@@ -330,11 +330,11 @@ final class GlassPageBarLink._(
   Route<Object?>? _next;
   Route<Object?>? _previous;
   GlassBarDeclaration? _declaration;
-  Object? _declarer;
+  State? _declarer;
   // The pages of other bars whose back button leaves this one.
   final Set<GlassPageBarLink> _within = {};
   List<GlassBarEntry>? _toolbar;
-  Object? _toolbarDeclarer;
+  State? _toolbarDeclarer;
   bool _declaredToolbar = false;
   GlassBarLook? _toolbarLook;
   GlassBarColumnPart? _toolbarColumn;
@@ -425,7 +425,7 @@ final class GlassPageBarLink._(
 @internal
 final class GlassBarClient(
   /// The State that declares.
-  final Object declarer,
+  final State declarer,
 ) {
   /// A client that declares and withdraws as [declarer].
   this;
@@ -894,7 +894,7 @@ final class GlassBarHost {
   void declare(
     GlassPageBarLink link,
     GlassBarDeclaration declaration, {
-    Object? by,
+    required State by,
   }) {
     _keep(link, by);
     final previous = link._declaration;
@@ -908,21 +908,26 @@ final class GlassBarHost {
       titleFolds: bar._overflows[link]?.titleFolds ?? false,
     );
     _declared(bar, link, edit, first: previous == null);
-    if ((previous?.column ?? declaration.column) != null) {
+    final column = (previous?.column ?? declaration.column) == null
+        ? null
+        : _bars[GlassBarKind.column]!;
+    if (column != null) {
       _declared(
-        _bars[GlassBarKind.column]!,
+        column,
         link,
         _columnEditOf(previous, declaration),
         first: previous == null,
       );
     }
     if (previous == null) _stand.follow();
-    if (edit != _Edit.items) return;
-    for (final page in _pages) {
-      if (!identical(page._below, link)) continue;
-      _renameBack(page);
-      _renameWithin(page);
+    if (edit == _Edit.items) {
+      for (final page in _pages) {
+        if (!identical(page._below, link)) continue;
+        _renameBack(page);
+        _renameWithin(page);
+      }
     }
+    _buildAfter(by.context, [bar, ?column]);
   }
 
   void _setDeclaration(
@@ -945,12 +950,13 @@ final class GlassBarHost {
     GlassPageBarLink link,
     List<GlassBarEntry>? items, {
     required GlassBarLook look,
+    required State by,
     GlassBarColumnPart? column,
-    Object? by,
     String? closeLabel,
     ValueNotifier<double>? searching,
   }) {
     _keep(link, by);
+    final bar = _bars[GlassBarKind.toolbar]!;
     final previous = (
       items: link._toolbar,
       look: link._toolbarLook,
@@ -967,24 +973,46 @@ final class GlassBarHost {
         ..searching = searching
         ..controller = item.controller;
       // The bar may lay the page out before its view builds again.
-      _bars[GlassBarKind.toolbar]!.standAsControlled(link);
+      bar.standAsControlled(link);
     } else {
       _dropSearch(link);
     }
     final first = previous.items == null && !link._declaredToolbar;
     final now = (items: items, look: look, column: column);
-    for (final kind in [
-      GlassBarKind.toolbar,
-      if ((previous.column ?? column) != null) GlassBarKind.column,
-    ]) {
+    final changed = [
+      bar,
+      if ((previous.column ?? column) != null) _bars[GlassBarKind.column]!,
+    ];
+    for (final bar in changed) {
       _declared(
-        _bars[kind]!,
+        bar,
         link,
-        _toolbarEditOf(previous, now, inColumn: kind == GlassBarKind.column),
+        _toolbarEditOf(
+          previous,
+          now,
+          inColumn: bar.kind == GlassBarKind.column,
+        ),
         first: first,
       );
     }
     link._declaredToolbar = true;
+    _buildAfter(by.context, changed);
+  }
+
+  // Builds the bars that the page has [changed] in the build of [declaring] in
+  // this frame's layout. The bars come after the page in it, in one order
+  // whichever pages they have had.
+  void _buildAfter(BuildContext declaring, List<_Bar> changed) {
+    final page = declaring.findAncestorRenderObjectOfType<RenderObject>()!;
+    var above = page;
+    for (final _Bar(:build) in _bars.values) {
+      if (build == null) continue;
+      build.standAfter(above);
+      above = build;
+    }
+    for (final bar in changed) {
+      bar.buildInLayoutAfter(page);
+    }
   }
 
   /// Withdraws what [declarer] declared for [link]'s page, and [aside] as how
@@ -997,7 +1025,7 @@ final class GlassBarHost {
   /// once.
   void withdraw(
     GlassPageBarLink link,
-    Object declarer, {
+    State declarer, {
     GlassBarAside? aside,
     bool movedOn = false,
   }) {
@@ -1015,15 +1043,14 @@ final class GlassBarHost {
   final List<
     ({
       GlassPageBarLink link,
-      Object declarer,
+      State declarer,
       GlassBarAside? aside,
       bool movedOn,
     })
   >
   _withdrawals = [];
 
-  void _keep(GlassPageBarLink link, Object? declarer) {
-    if (declarer == null || _withdrawals.isEmpty) return;
+  void _keep(GlassPageBarLink link, State declarer) {
     _withdrawals.removeWhere(
       (w) => identical(w.link, link) && identical(w.declarer, declarer),
     );
@@ -1041,7 +1068,7 @@ final class GlassBarHost {
 
   void _withdraw(
     GlassPageBarLink link,
-    Object declarer, {
+    State declarer, {
     required bool movedOn,
   }) {
     if (!_pages.contains(link)) return;

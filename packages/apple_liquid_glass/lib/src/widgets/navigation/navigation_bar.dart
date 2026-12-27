@@ -1177,7 +1177,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                 size: size,
                 child: GlassBarView(
                   host: standalone,
-                  only: GlassBarKind.navigation,
+                  kind: GlassBarKind.navigation,
                   sides: sides,
                 ),
               ),

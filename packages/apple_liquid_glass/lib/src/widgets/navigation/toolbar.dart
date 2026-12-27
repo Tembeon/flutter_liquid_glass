@@ -382,7 +382,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     // The bar's box reaches above its row while its search stands away.
     return GlassBarView(
       host: standalone,
-      only: GlassBarKind.toolbar,
+      kind: GlassBarKind.toolbar,
       bottom: rest,
       sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInsetOf(context)),
     );
