@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
+import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
@@ -323,7 +324,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _chrome = chrome;
     _scrolled();
     final wasShown = _shown;
-    _shown = _isShownAt(context);
+    _shown = isShownAt(context);
     if (!_follows) return;
     if (_shown) {
       _claim();
@@ -332,13 +333,6 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         chrome.active.hide(_scroll);
       }
     }
-  }
-
-  // Whether what is built at [context] shows: a page under another and a tab
-  // out of sight are muted, a child of an [IndexedStack] is only not visible.
-  static bool _isShownAt(BuildContext context) {
-    final visible = Visibility.of(context);
-    return followsMotion(context) && visible;
   }
 
   @override
@@ -1127,7 +1121,7 @@ class _FollowableState() extends State<_Followable> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final shown = _GlassContentScrollState._isShownAt(context);
+    final shown = isShownAt(context);
     final returns = shown && !_isShown;
     _isShown = shown;
     if (!shown) heard = false;

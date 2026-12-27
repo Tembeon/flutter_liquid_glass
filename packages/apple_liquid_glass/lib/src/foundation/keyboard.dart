@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -423,11 +424,7 @@ final class GlassKeyboardTracking({
   ) {
     final now = reading.height;
     if (!reading.moving) return now;
-    final ahead =
-        now +
-        reading.velocity *
-            reading.period.inMicroseconds /
-            Duration.microsecondsPerSecond;
+    final ahead = now + reading.velocity * reading.period.inClockSeconds;
     final rest = keyboard?.restHeight ?? now;
     if (reading.interactive) return ahead.clamp(0, math.max(now, rest));
     return ahead.clamp(math.min(now, rest), math.max(now, rest));
