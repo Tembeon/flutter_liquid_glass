@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+part 'package:apple_liquid_glass/src/foundation/bar_metrics.style.g.dart';
+
 /// The geometry of a bar's glass buttons, in points.
 ///
 /// Fidelity: a value from another source says so on itself.
@@ -84,53 +86,12 @@ final class const GlassBarMetrics({
   /// to (iOS 27.2 simulator), reused for the item that stands in its place;
   /// a title item's own is not captured.
   final double titleItemMinWidth = glassBarTitleNarrowest,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassBarMetrics {
   /// Creates metrics from explicit values.
   this;
 
   /// The narrowest a button gets: as wide as a lone icon's.
   double get minButtonWidth => iconSize + 2 * iconPadding;
-
-  /// These metrics with the given fields replaced.
-  GlassBarMetrics copyWith({
-    double? capsuleHeight,
-    double? buttonHeight,
-    double? capsulePadding,
-    double? buttonGap,
-    double? labelPadding,
-    double? iconPadding,
-    double? iconSize,
-    double? groupGap,
-    double? backChevronInset,
-    double? backChevronWidth,
-    double? backChevronGap,
-    double? backTrailingPadding,
-    bool? loneIconHugsGlyph,
-    double? selectedIndicatorOutset,
-    double? selectedIndicatorHeight,
-    Offset? badgeOffset,
-    double? titleItemMinWidth,
-  }) => GlassBarMetrics(
-    capsuleHeight: capsuleHeight ?? this.capsuleHeight,
-    buttonHeight: buttonHeight ?? this.buttonHeight,
-    capsulePadding: capsulePadding ?? this.capsulePadding,
-    buttonGap: buttonGap ?? this.buttonGap,
-    labelPadding: labelPadding ?? this.labelPadding,
-    iconPadding: iconPadding ?? this.iconPadding,
-    iconSize: iconSize ?? this.iconSize,
-    groupGap: groupGap ?? this.groupGap,
-    backChevronInset: backChevronInset ?? this.backChevronInset,
-    backChevronWidth: backChevronWidth ?? this.backChevronWidth,
-    backChevronGap: backChevronGap ?? this.backChevronGap,
-    backTrailingPadding: backTrailingPadding ?? this.backTrailingPadding,
-    loneIconHugsGlyph: loneIconHugsGlyph ?? this.loneIconHugsGlyph,
-    selectedIndicatorOutset:
-        selectedIndicatorOutset ?? this.selectedIndicatorOutset,
-    selectedIndicatorHeight:
-        selectedIndicatorHeight ?? this.selectedIndicatorHeight,
-    badgeOffset: badgeOffset ?? this.badgeOffset,
-    titleItemMinWidth: titleItemMinWidth ?? this.titleItemMinWidth,
-  );
 
   /// The metrics between [a] and [b] at [t]; a null end, and whether a lone
   /// icon hugs its glyph, jump to the other at the middle.
@@ -138,73 +99,7 @@ final class const GlassBarMetrics({
     GlassBarMetrics? a,
     GlassBarMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    double at(double Function(GlassBarMetrics m) value) =>
-        lerpDouble(value(a), value(b), t)!;
-    return GlassBarMetrics(
-      capsuleHeight: at((m) => m.capsuleHeight),
-      buttonHeight: at((m) => m.buttonHeight),
-      capsulePadding: at((m) => m.capsulePadding),
-      buttonGap: at((m) => m.buttonGap),
-      labelPadding: at((m) => m.labelPadding),
-      iconPadding: at((m) => m.iconPadding),
-      iconSize: at((m) => m.iconSize),
-      groupGap: at((m) => m.groupGap),
-      backChevronInset: at((m) => m.backChevronInset),
-      backChevronWidth: at((m) => m.backChevronWidth),
-      backChevronGap: at((m) => m.backChevronGap),
-      backTrailingPadding: at((m) => m.backTrailingPadding),
-      loneIconHugsGlyph: t < 0.5 ? a.loneIconHugsGlyph : b.loneIconHugsGlyph,
-      selectedIndicatorOutset: at((m) => m.selectedIndicatorOutset),
-      selectedIndicatorHeight: at((m) => m.selectedIndicatorHeight),
-      badgeOffset: Offset.lerp(a.badgeOffset, b.badgeOffset, t)!,
-      titleItemMinWidth: at((m) => m.titleItemMinWidth),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassBarMetrics &&
-      other.capsuleHeight == capsuleHeight &&
-      other.buttonHeight == buttonHeight &&
-      other.capsulePadding == capsulePadding &&
-      other.buttonGap == buttonGap &&
-      other.labelPadding == labelPadding &&
-      other.iconPadding == iconPadding &&
-      other.iconSize == iconSize &&
-      other.groupGap == groupGap &&
-      other.backChevronInset == backChevronInset &&
-      other.backChevronWidth == backChevronWidth &&
-      other.backChevronGap == backChevronGap &&
-      other.backTrailingPadding == backTrailingPadding &&
-      other.loneIconHugsGlyph == loneIconHugsGlyph &&
-      other.selectedIndicatorOutset == selectedIndicatorOutset &&
-      other.selectedIndicatorHeight == selectedIndicatorHeight &&
-      other.badgeOffset == badgeOffset &&
-      other.titleItemMinWidth == titleItemMinWidth;
-
-  @override
-  int get hashCode => Object.hash(
-    capsuleHeight,
-    buttonHeight,
-    capsulePadding,
-    buttonGap,
-    labelPadding,
-    iconPadding,
-    iconSize,
-    groupGap,
-    backChevronInset,
-    backChevronWidth,
-    backChevronGap,
-    backTrailingPadding,
-    loneIconHugsGlyph,
-    selectedIndicatorOutset,
-    selectedIndicatorHeight,
-    badgeOffset,
-    titleItemMinWidth,
-  );
+  ) => _$lerpGlassBarMetrics(a, b, t);
 
   /// A navigation bar's buttons: a lone icon's capsule is a round 44, which
   /// sets the 22 point icon box.
@@ -272,35 +167,6 @@ final class const GlassBarMetrics({
     iconPadding: 8,
     iconSize: 22,
   );
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('capsuleHeight', capsuleHeight))
-      ..add(DoubleProperty('buttonHeight', buttonHeight))
-      ..add(DoubleProperty('capsulePadding', capsulePadding))
-      ..add(DoubleProperty('buttonGap', buttonGap))
-      ..add(DoubleProperty('labelPadding', labelPadding))
-      ..add(DoubleProperty('iconPadding', iconPadding))
-      ..add(DoubleProperty('iconSize', iconSize))
-      ..add(DoubleProperty('groupGap', groupGap))
-      ..add(DoubleProperty('backChevronInset', backChevronInset))
-      ..add(DoubleProperty('backChevronWidth', backChevronWidth))
-      ..add(DoubleProperty('backChevronGap', backChevronGap))
-      ..add(DoubleProperty('backTrailingPadding', backTrailingPadding))
-      ..add(
-        FlagProperty(
-          'loneIconHugsGlyph',
-          value: loneIconHugsGlyph,
-          ifTrue: 'lone icon hugs glyph',
-        ),
-      )
-      ..add(DoubleProperty('selectedIndicatorOutset', selectedIndicatorOutset))
-      ..add(DoubleProperty('selectedIndicatorHeight', selectedIndicatorHeight))
-      ..add(DiagnosticsProperty<Offset>('badgeOffset', badgeOffset))
-      ..add(DoubleProperty('titleItemMinWidth', titleItemMinWidth));
-  }
 }
 
 /// The height of a bottom search toolbar's field, its close button and its

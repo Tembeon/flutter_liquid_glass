@@ -20,6 +20,10 @@
 /// a nested style by its own members, a type with a static `lerp` by it, and
 /// anything else jumps at the middle. A field null at one end of a lerp
 /// jumps at the middle, since a null falls through to what lies under it.
+///
+/// A value that is no style, such as a control's metrics, asks the same way for
+/// its `copyWith`, `lerp`, equality and diagnostics. It has a field that is
+/// never null, so another value has nothing to fill, and it gets no `merge`.
 library;
 
 import 'package:analyzer/dart/ast/ast.dart';

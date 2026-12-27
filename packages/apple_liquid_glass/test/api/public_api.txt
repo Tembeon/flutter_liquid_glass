@@ -2989,6 +2989,50 @@ final class GlassMenuMetrics with Diagnosticable
   final double cellInset
   final double cellsAfterHeader
   final double chevronCenter
+  GlassMenuMetrics copyWith({
+    double? width,
+    double? topInset,
+    double? bottomInset,
+    double? rowHeight,
+    double? subtitleRowHeight,
+    double? extraLineHeight,
+    double? extraSubtitleLineHeight,
+    double? imageCenter,
+    double? titleStart,
+    double? selectionCheckCenter,
+    double? selectionImageCenter,
+    double? selectionTitleStart,
+    double? selectionOnlyTitleStart,
+    double? plainTitleStart,
+    int? titleLines,
+    double? titleEnd,
+    double? chevronCenter,
+    double? headerHeight,
+    double? headerLabelTop,
+    double? headerStart,
+    double? selectionHeaderStart,
+    double? rowsAfterHeader,
+    double? cellsAfterHeader,
+    double? sectionInset,
+    double? separatorHeight,
+    double? separatorInset,
+    double? paletteCellWidth,
+    double? paletteMaxCellWidth,
+    double? paletteCellHeight,
+    double? paletteImageSize,
+    double? palettePlatter,
+    double? palettePlatterRadius,
+    double? cellInset,
+    double? smallCellHeight,
+    int? smallPerRow,
+    double? mediumCellHeight,
+    int? mediumPerRow,
+    double? mediumLabelTop,
+    double? cardHeaderHeight,
+    double? widgetInset,
+    double? maxHeight,
+    double? cornerRadius,
+  })
   final double cornerRadius
   final double extraLineHeight
   final double extraSubtitleLineHeight
@@ -2997,6 +3041,11 @@ final class GlassMenuMetrics with Diagnosticable
   final double headerStart
   final double imageCenter
   static const GlassMenuMetrics ios
+  static GlassMenuMetrics? lerp(
+    GlassMenuMetrics? a,
+    GlassMenuMetrics? b,
+    double t,
+  )
   final double maxHeight
   final double mediumCellHeight
   final double mediumLabelTop
@@ -5659,8 +5708,6 @@ final class GlassTabBarMetrics with Diagnosticable
     double? height,
     double? bottomInset,
     double? sideInset,
-    double? sheetBottomInset,
-    double? sheetSideInset,
     bool? titlesBeside,
     double? glyphSize,
     double? glyphCenter,
@@ -5677,6 +5724,8 @@ final class GlassTabBarMetrics with Diagnosticable
     double? inlineAccessoryHeight,
     double? searchFieldHeight,
     double? searchFieldShare,
+    double? sheetBottomInset,
+    double? sheetSideInset,
     double? titleBottom,
     double? badgeInset,
     double? badgeDrop,
@@ -13077,18 +13126,28 @@ class GlassSearchScope extends InheritedNotifier<GlassSearchController>
   })
 typedef GlassSectionIndexBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassSectionIndexMetrics
+final class GlassSectionIndexMetrics with Diagnosticable
   const GlassSectionIndexMetrics({
     required double width,
     required double titlePitch,
     required double touchPitch,
   })
+  GlassSectionIndexMetrics copyWith({
+    double? width,
+    double? titlePitch,
+    double? touchPitch,
+  })
   static const GlassSectionIndexMetrics insetGrouped
+  static GlassSectionIndexMetrics? lerp(
+    GlassSectionIndexMetrics? a,
+    GlassSectionIndexMetrics? b,
+    double t,
+  )
   static const GlassSectionIndexMetrics plain
   final double titlePitch
   final double touchPitch
   final double width
-  overrides: ==, hashCode, toString
+  overrides: ==, debugFillProperties, hashCode
 class GlassSectionIndexTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -111,7 +111,11 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         other.paletteSelectionColor,
         t,
       ),
-      metrics: t < 0.5 ? self.metrics : other.metrics,
+      metrics: GlassStyle.lerpNullable(GlassMenuMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
       rowBuilder: t < 0.5 ? self.rowBuilder : other.rowBuilder,
       headerBuilder: t < 0.5 ? self.headerBuilder : other.headerBuilder,
       highlightBuilder: t < 0.5
