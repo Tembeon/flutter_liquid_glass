@@ -108,13 +108,19 @@ final class RgbaImage {
 /// image taken in the task that pumped a frame so lacks the geometry of the
 /// frame's glass, which the frame itself, a later task, shows.
 ///
-/// A task handles the first message that waits, so a timer that fired while
-/// the frame's task still ran is handled by whatever task was posted before
-/// the passes. This waits for the frame's task to end, and then for the tasks
-/// behind it.
+/// A timer does not wait for them: a task handles the first message that
+/// waits, so one that fired while the frame's task still ran is handled by
+/// whatever task was posted before the passes. The answer to a platform message
+/// nobody hears is a task like theirs, posted behind them.
 Future<T> afterTasks<T>(FutureOr<T> Function() run) => Zone.root.run(() async {
-  await Future<void>(() {});
-  return Future.delayed(const Duration(milliseconds: 1), run);
+  final answered = Completer<void>();
+  ui.PlatformDispatcher.instance.sendPlatformMessage(
+    'liquid_glass_renderer/nobody',
+    null,
+    (_) => answered.complete(),
+  );
+  await answered.future;
+  return run();
 });
 
 /// What the scene of [root] showed when it was built, under [transform], for
