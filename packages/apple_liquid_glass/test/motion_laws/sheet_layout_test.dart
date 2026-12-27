@@ -620,4 +620,72 @@ void main() {
       }
     }
   });
+
+  group("on iPhone Duo, short of the window's sides", () {
+    const detents = [
+      GlassSheetDetent.height(70),
+      GlassSheetDetent.medium,
+      GlassSheetDetent.large,
+    ];
+    SheetMotion shown(Size window, int detent) {
+      final frame = SheetLayout.insetFrame(
+        window,
+        const EdgeInsets.only(bottom: 34),
+      );
+      final motion = SheetMotion.presented();
+      motion.open(0);
+      motion.layout(
+        0,
+        SheetLayout(
+          size: Size(frame.width, window.height),
+          padding: EdgeInsets.only(top: frame.top, bottom: 34),
+          detents: detents,
+          selected: detents[detent],
+          stance: InsetSheetStance(frame),
+        ),
+      );
+      motion.advance(3);
+      return motion;
+    }
+
+    test('floats as wide as it docks, and scales only for a capsule its '
+        'frame does not hold clear of the sides', () {
+      for (final (window, scales) in [
+        (const Size(466, 678), const <double>[410 / 450, 1, 1]),
+        (const Size(951, 669), const <double>[1, 1, 1]),
+      ]) {
+        for (var i = 0; i < detents.length; i++) {
+          final motion = shown(window, i);
+          final rect = motion.visibleRect(window.height);
+          final reason = '$window at ${detents[i]}';
+          expect(motion.scale, moreOrLessEquals(scales[i]), reason: reason);
+          expect(
+            window.height - rect.bottom,
+            moreOrLessEquals(const <double>[28, 8, 0][i]),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test('docks as the bottom gap closes, its bottom corners turning square '
+        'in step', () {
+      const window = Size(951, 669);
+      final motion = shown(window, 1);
+      final from = motion.height;
+      motion.animateTo(3, 2);
+      var steps = 0;
+      for (var t = 3.0; t < 4; t += 1 / 60) {
+        motion.advance(t);
+        final way = (motion.height - from) / (661 - from);
+        if (way >= 0.999) break;
+        steps++;
+        final rect = motion.visibleRect(window.height);
+        expect(rect.width, 653);
+        expect(669 - rect.bottom, moreOrLessEquals(8 * (1 - way)));
+        expect(motion.bottomRadius, moreOrLessEquals(40 * (1 - way)));
+      }
+      expect(steps, greaterThan(10));
+    });
+  });
 }

@@ -1049,7 +1049,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   Color? background;
   WidgetStatesController? _states;
   late final List<Interaction> _interactions = [
-    TapInteraction(onTap: (_) => _open()),
+    TapInteraction(onTap: (_, _) => _open()),
     _ZoomPull(this),
   ];
 
