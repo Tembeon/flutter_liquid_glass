@@ -16,7 +16,7 @@ final class _Page(final String name) {
   String toString() => name;
 }
 
-PageCovers<_Page> _covers() => PageCovers(
+PageCovers<_Page, _Page> _covers() => PageCovers(
   isActive: (page) => page.active,
   isShown: (page) => page.shown,
   isInSight: (page) => page.inSight,
@@ -24,7 +24,7 @@ PageCovers<_Page> _covers() => PageCovers(
 
 void main() {
   final names = ['a', 'b', 'c', 'd'];
-  late PageCovers<_Page> covers;
+  late PageCovers<_Page, _Page> covers;
   late _Page a;
   late _Page b;
   late _Page c;

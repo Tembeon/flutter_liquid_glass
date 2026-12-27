@@ -596,7 +596,19 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     settle.muted = true;
     final opened = settle.start();
     super.didPush();
+    // After the frame: the page below moves in the tree for it, and one that
+    // does so as a barrier first covers it breaks Flutter's semantics. That
+    // frame has both pages where they start from, so nothing is late.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handOver());
     return opened;
+  }
+
+  // The page below, which the navigator told of this one after the push, waits
+  // for an animation that meets its own before it takes this one's
+  // [delegatedTransition]. A value that stays 1 meets none until it rests.
+  void _handOver() {
+    if (!_projection.isAnimating || delegatedTransition == null) return;
+    _projection.meet();
   }
 
   @override
@@ -609,7 +621,50 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       }
     }
     super.didPopNext(nextRoute);
+    _toldNext(nextRoute);
   }
+
+  @override
+  void didChangeNext(Route<Object?>? nextRoute) {
+    super.didChangeNext(nextRoute);
+    _toldNext(nextRoute);
+  }
+
+  // The presentation right over this one, as the navigator told of it last.
+  WeakReference<PresentationRouteMixin<Object?>>? _next;
+
+  void _toldNext(Route<Object?>? route) =>
+      _next = route is PresentationRouteMixin ? WeakReference(route) : null;
+
+  // The one that was right over the route below as this one came between.
+  WeakReference<PresentationRouteMixin<Object?>>? _replaced;
+
+  @override
+  void didChangePrevious(Route<Object?>? previousRoute) {
+    super.didChangePrevious(previousRoute);
+    final over = previousRoute is PresentationRouteMixin
+        ? previousRoute._next
+        : null;
+    _replaced = identical(over?.target, this) ? null : over;
+  }
+
+  // What that one still draws of the route below, until it has gone: the
+  // framework asks this one alone.
+  DelegatedTransitionBuilder? get _handedOn => switch (_replaced?.target) {
+    final replaced? when replaced._session.motion != null =>
+      replaced.delegatedTransition,
+    _ => null,
+  };
+
+  /// How this route moves the one below: by default not at all, but what leaves
+  /// from between the two moves that one until it has gone.
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => _handedOn;
+
+  @override
+  bool canTransitionTo(TransitionRoute<Object?> nextRoute) =>
+      super.canTransitionTo(nextRoute) ||
+      nextRoute is PresentationRouteMixin && nextRoute._handedOn != null;
 
   @override
   @nonVirtual
@@ -814,7 +869,8 @@ class PresentationRoute<T>({
 /// to its neighbours. Its [animation]'s value stays 1: a neighbour's
 /// secondary transition jumps to its end (a page below that should stay
 /// put returns false from `canTransitionTo` for it), and no `Hero` flies to it
-/// or from it as it comes and goes.
+/// or from it as it comes and goes. With a [delegatedTransition], the page
+/// below draws that from the first move on.
 ///
 /// A subclass describes its [presentation], as a [PageRoute] describes its
 /// page in `buildPage`: a page's motion often needs the route itself.
@@ -1002,8 +1058,19 @@ final class _StatusProjection()
     with AnimationLocalListenersMixin, AnimationLocalStatusListenersMixin {
   AnimationStatus _status = AnimationStatus.dismissed;
 
+  double _value = 1;
+
   @override
-  double get value => 1;
+  double get value => _value;
+
+  /// Passes by 0, for the animation of a route that has nothing over it yet to
+  /// go over to this one there.
+  void meet() {
+    _value = 0;
+    notifyListeners();
+    _value = 1;
+    notifyListeners();
+  }
 
   @override
   AnimationStatus get status => _status;

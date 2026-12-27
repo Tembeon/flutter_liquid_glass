@@ -92,13 +92,11 @@ class _SlideState() extends State<_Slide> {
         final transition? => _Posed(
           route: route,
           transition: transition,
-          incoming: true,
           child: below,
         ),
         null => _Card(
           presence: route._progress,
           fade: route._fade,
-          top: true,
           child: below,
         ),
       },

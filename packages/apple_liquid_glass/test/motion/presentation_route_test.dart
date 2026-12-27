@@ -483,6 +483,27 @@ void main() {
     expect(page.finished, ['back']);
   });
 
+  testWidgets('a page below draws the transition of the one that comes over it '
+      'from its first move to the end of the close', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(key: nav));
+    final page = _Handing();
+    unawaited(nav.currentState!.push(page));
+    await tester.pump();
+    await tester.pump();
+    final below = find.byKey(_Handing.below, skipOffstage: false);
+    expect(below, findsOneWidget);
+    page.log.motion!.rest();
+    await tester.pump();
+    expect(below, findsOneWidget);
+    nav.currentState!.pop();
+    await tester.pump();
+    expect(below, findsOneWidget);
+    page.log.motion!.end();
+    await tester.pumpAndSettle();
+    expect(below, findsNothing);
+  });
+
   testWidgets('a page popped before it is built goes and leaves the building '
       'tree alone', (tester) async {
     final nav = GlobalKey<NavigatorState>();
@@ -665,6 +686,16 @@ class _Page() extends PresentationPageRoute<String> {
 
   @override
   bool get maintainState => true;
+}
+
+/// A page that has the one below it stand in a [_Handing.below].
+class _Handing() extends _Page {
+  static const below = Key('below');
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (context, animation, secondaryAnimation, allowSnapshotting, child) =>
+          KeyedSubtree(key: below, child: child!);
 }
 
 class _ThemedRoute._(final _Seen _seen) extends PresentationRoute<void> {

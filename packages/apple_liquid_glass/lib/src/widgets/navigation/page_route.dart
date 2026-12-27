@@ -46,6 +46,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_pull.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_slide.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 
+// The pages of a navigator over the routes they cover.
+typedef _Covers = PageCovers<GlassPageRoute<Object?>, Route<Object?>>;
+
 /// An iOS 27 page pushed onto a navigator: it slides in over the page
 /// below, which moves aside and dims under it.
 ///
@@ -286,14 +289,22 @@ class GlassPageRoute<T>({
   late final ValueListenable<List<GlassPageRoute<Object?>>> _covers = _stack
       .over(this);
 
-  // Which page of the navigator lies over which: its pages share the record.
-  late final PageCovers<GlassPageRoute<Object?>> _stack =
-      _stacks[navigator!] ??= PageCovers(
-        isActive: (page) => page.isActive,
-        isShown: (page) => page._motion.isShown,
-        isInSight: (page) => page.isInSight,
-      );
-  static final _stacks = Expando<PageCovers<GlassPageRoute<Object?>>>();
+  // Which page of the navigator lies over which route: its pages share the
+  // record.
+  late final _Covers _stack = _stacks[navigator!] ??= PageCovers(
+    isActive: (route) => route.isActive,
+    isShown: (route) => switch (route) {
+      GlassPageRoute(:final _motion) => _motion.isShown,
+      PresentationRouteMixin(:final isDismissing) =>
+        route.isActive && !isDismissing,
+      _ => route.isActive,
+    },
+    isInSight: (route) => switch (route) {
+      PresentationRouteMixin(:final isInSight) => isInSight,
+      _ => route.isActive,
+    },
+  );
+  static final _stacks = Expando<_Covers>();
 
   // Null until the navigator installs the route: one that it adds below a
   // page still on its way in may go before that, and is only disposed of.
@@ -337,29 +348,26 @@ class GlassPageRoute<T>({
     _presenting = true;
   }
 
-  // Another glass page below follows this page's progress itself, from the
-  // push on; any other page below gets it from the navigator, which hands
-  // it over once this page rests.
+  // Another glass page below follows this page's progress itself; any other
+  // page below gets it from the navigator. Both have it from the first move on.
   @override
   DelegatedTransitionBuilder? get delegatedTransition => _zooms
       ? null
       : (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            switch ((ModalRoute.of(context), _transition)) {
-              (GlassPageRoute(), _) => null,
-              (final route, null) => _Card(
-                presence: _progress,
-                fade: _fade,
-                top: false,
-                around: route,
-                child: child,
-              ),
-              (_, final transition?) => _Posed(
-                route: this,
-                transition: transition,
-                incoming: false,
-                child: child ?? const SizedBox.shrink(),
-              ),
+            switch (ModalRoute.of(context)) {
+              null || GlassPageRoute() => null,
+              final route => _under(route, child),
             };
+
+  // The other [route] under this page, as the glass pages over it move it: more
+  // than this one may, as over a glass page.
+  Widget _under(Route<Object?> route, Widget? child) {
+    final covers = _stack.over(route);
+    final page = _Covered(covers: covers, around: route, child: child);
+    return covers.value.any((page) => page._transition != null)
+        ? _PosedUnder(covers: covers, clock: _motion.clock, child: page)
+        : page;
+  }
 
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
@@ -369,7 +377,7 @@ class GlassPageRoute<T>({
       if (_presenting) _comesBackOver(previousRoute);
       _stack.put(this, previousRoute);
     } else {
-      _stack.put(this, null);
+      _stack.put(this, _zooms ? null : previousRoute);
     }
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {

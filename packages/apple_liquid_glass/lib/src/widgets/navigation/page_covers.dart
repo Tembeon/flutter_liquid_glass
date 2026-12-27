@@ -12,18 +12,21 @@ import 'package:flutter/foundation.dart';
 /// More than one may: a page popped as another is pushed, or the one a page
 /// list replaces, still has the page below on its way while the next takes it
 /// over.
+///
+/// The pages [P] lie over one another and over other routes [R] of the
+/// navigator, which they move alike.
 @internal
-final class PageCovers<P extends Object>({
-  /// Whether the navigator has a page: false once it was popped or the app took
-  /// it out.
-  required final bool Function(P page) isActive,
+final class PageCovers<P extends R, R extends Object>({
+  /// Whether the navigator has a route: false once it was popped or the app
+  /// took it out.
+  required final bool Function(R route) isActive,
 
-  /// Whether a page is up or comes in: false once it leaves, but true of one
+  /// Whether a route is up or comes in: false once it leaves, but true of one
   /// that the app took out and that waits under another.
-  required final bool Function(P page) isShown,
+  required final bool Function(R route) isShown,
 
-  /// Whether a page is on the screen, where its motion moves it.
-  required final bool Function(P page) isInSight,
+  /// Whether a route is on the screen, where its motion moves it.
+  required final bool Function(R route) isInSight,
 }) {
   /// The record of a navigator with no pages yet.
   this;
@@ -31,21 +34,21 @@ final class PageCovers<P extends Object>({
   // Who lies over whom, the latest last. A page lies over the one that the
   // navigator told it of last, and over those the app took from there before,
   // which are drawn under it until it has come in.
-  List<({P over, P under})> _lies = const [];
+  List<({P over, R under})> _lies = const [];
 
-  // The page right under each as it was while that one was shown: one popped
+  // What is right under each as it was while that one was shown: one popped
   // since still stands there until it has gone.
-  final Map<P, P> _under = {};
+  final Map<P, R> _under = {};
 
-  final Map<P, ValueNotifier<List<P>>> _told = {};
+  final _told = Expando<ValueNotifier<List<P>>>();
 
-  /// The pages over [page], the latest last.
-  ValueListenable<List<P>> over(P page) =>
-      _told[page] ??= ValueNotifier(_over(page));
+  /// The pages over [route], the latest last.
+  ValueListenable<List<P>> over(R route) =>
+      _told[route] ??= ValueNotifier(_over(route));
 
-  List<P> _over(P page) => [
+  List<P> _over(R route) => [
     for (final lie in _lies)
-      if (identical(lie.under, page)) lie.over,
+      if (identical(lie.under, route)) lie.over,
   ];
 
   /// The navigator told [page] that [under] is right under it, or that no page
@@ -55,7 +58,7 @@ final class PageCovers<P extends Object>({
   /// out still shows between the two: after two pops in a row that one covers
   /// [under], and [page] never did. One that a pop to the first page drops
   /// unseen leaves [under] to it.
-  void put(P page, P? under) {
+  void put(P page, R? under) {
     final covers =
         under != null && (isShown(page) || !_leavingBetween(page, under));
     final was = _under[page];
@@ -69,7 +72,7 @@ final class PageCovers<P extends Object>({
     ]);
   }
 
-  bool _leavingBetween(P page, P under) {
+  bool _leavingBetween(P page, R under) {
     for (
       var between = _under[page];
       between != null && !identical(between, under);
@@ -97,18 +100,24 @@ final class PageCovers<P extends Object>({
       if (!identical(under, page)) continue;
       below == null ? _under.remove(above) : _under[above] = below;
     }
-    _told.remove(page)?.dispose();
+    _told[page]?.dispose();
+    _told[page] = null;
     _lies = [
       for (final lie in _lies)
         if (!identical(lie.under, page)) lie,
     ];
   }
 
-  void _write(List<({P over, P under})> lies) {
+  void _write(List<({P over, R under})> lies) {
+    final unders = {
+      for (final lie in _lies) lie.under,
+      for (final lie in lies) lie.under,
+    };
     _lies = lies;
-    for (final MapEntry(key: page, value: told) in _told.entries.toList()) {
-      final over = _over(page);
-      if (!listEquals(over, told.value)) told.value = over;
+    for (final under in unders) {
+      final over = _over(under);
+      final told = _told[under];
+      if (told != null && !listEquals(over, told.value)) told.value = over;
     }
   }
 }
