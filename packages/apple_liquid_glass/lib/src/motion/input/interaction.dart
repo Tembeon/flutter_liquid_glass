@@ -167,6 +167,19 @@ abstract base class Interaction({
   /// a drag does. A control ([InteractionRole.control]) waits for nothing.
   bool get goesBeforeDrags => false;
 
+  /// Whether this interaction, before it has recognized its gesture, goes
+  /// before the scroll views inside its region that scroll along [axis], now
+  /// that a finger on them moves along it.
+  ///
+  /// It hears such a move before they do, and takes the touch where the move
+  /// completes both gestures, as the first one of a flick does. Otherwise the
+  /// scroll view takes it, as it would from a recognizer around it.
+  ///
+  /// A page that a swipe down closes does while no scroll view under the
+  /// finger can bring on more for it
+  /// ([PointerDownInput.innerScrollDirections]).
+  bool goesBeforeScrolls(Axis axis) => false;
+
   /// The axes along which the interaction follows a dragging finger from its
   /// first move, as a slider's thumb, a switch's knob or a segmented
   /// control's lens does; none by default.

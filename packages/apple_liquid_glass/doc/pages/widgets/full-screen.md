@@ -127,11 +127,10 @@ source that isn't on screen as the page opens leaves it to the `transition` belo
 `GlassZoomTarget` marks the photo on the page, so that a single photo grows out of the grid and goes back.
 [Keep the photo in its place](widgets/page-route#keep-the-photo-in-its-place) says where it goes.
 
-A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. The list
-has to be the page's primary scroll view for that: one without a `controller`, and on a desktop with
-`primary: true`. Any other list keeps every drag along its axis. To hold the gesture back in other
-cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked as each one
-starts:
+A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. A row of
+photos turns page by page, and a swipe back from the first one moves the page too. To hold the gesture
+back in other cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked
+as each one starts:
 
 ```dart
 showGlassFullScreen<void>(

@@ -13,10 +13,7 @@ class const _Zoom({
 class _ZoomState() extends State<_Zoom> {
   late final _input = _ZoomDrag(this);
   late final _pinch = _ZoomPinch(this);
-  final _finger = _ZoomFinger();
-  late final List<Interaction> _interactions = [_input, _pinch, _finger];
-  late final _handoff = _ZoomHandoff(this);
-  late final _scroll = ScrollHandoffController(_handoff);
+  late final List<Interaction> _interactions = [_input, _pinch];
   bool _phone = true;
   double _portraitWidth = 402;
   late final _press = _SourcePress(host.source);
@@ -69,7 +66,6 @@ class _ZoomState() extends State<_Zoom> {
   void dispose() {
     _cancelStart?.call();
     motion.pageGone();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -143,14 +139,11 @@ class _ZoomState() extends State<_Zoom> {
           SlotPage(
             child: _ZoomTargets(
               motion: motion,
-              child: PrimaryScrollController(
-                controller: _scroll,
-                child: MatchedZoomScope(
-                  source: host.source,
-                  part: MatchedZoomPart.page,
-                  zoom: _shared,
-                  child: widget.child,
-                ),
+              child: MatchedZoomScope(
+                source: host.source,
+                part: MatchedZoomPart.page,
+                zoom: _shared,
+                child: widget.child,
               ),
             ),
           ),
@@ -665,6 +658,14 @@ class _RenderZoom({
 /// one on the leading edge that moves inward as the navigation's edge pan
 /// does ([NavigationPopMotion.edgeHysteresis], no cones); the page follows
 /// the finger and, on release, pops into its source or returns.
+///
+/// A scroll view under the finger keeps the swipes that scroll it from where
+/// it stands as the finger lands, and leaves the others to the page, as UIKit
+/// refuses the zoom's swipe only while a scroll view it tracks can still
+/// scroll toward its top, or toward its leading edge.
+//
+// NEAR: every scroll view under the finger counts; which of them UIKit tracks
+// is not measured.
 final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   this : super(role: InteractionRole.gesture);
 
@@ -675,10 +676,11 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   double _downTime = 0;
   bool _fromEdge = false;
   bool _dragging = false;
-  // The axes a scroll view under the finger takes a swipe along first; a
-  // vertical one that begins at its top it hands on to the page
-  // ([_ZoomHandoff]).
-  Set<Axis> _scrolls = const {};
+  // The ways a scroll view under the finger still scrolls.
+  Set<AxisDirection> _scrolls = const {};
+  // How far the finger goes before the page takes it: over a scroll view that
+  // starts sooner than UIKit's pan does, as on Android, no farther than that.
+  double _slop = ZoomPageTuning.panSlop;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
@@ -696,6 +698,16 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
     final inward = _textDirection == TextDirection.rtl ? -travel : travel;
     return inward > -InteractionSession.panHysteresis;
   }
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      _touching && !_dragging && !_scrolls.contains(_way(axis));
+
+  // The way a swipe along [axis] takes the page.
+  AxisDirection _way(Axis axis) => switch (axis) {
+    Axis.vertical => AxisDirection.down,
+    Axis.horizontal => textDirectionToAxisDirection(_textDirection),
+  };
 
   @override
   bool accepts(PointerDownInput down) => super.accepts(down) && _zoom._canPop;
@@ -722,7 +734,10 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         _start = input.position;
         _last = input.position;
         _downTime = input.time;
-        _scrolls = input.innerScrollAxes;
+        _scrolls = input.innerScrollDirections;
+        _slop = input.innerScrollAxes.isEmpty
+            ? ZoomPageTuning.panSlop
+            : math.min(ZoomPageTuning.panSlop, input.arenaSlop);
         final x = input.readingMirror.map(input).position.dx;
         _fromEdge =
             !input.isTrackpadPan &&
@@ -757,7 +772,11 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
             if (delta.dy.abs() > drift) {
               _fromEdge = false;
             } else if (delta.dy.abs() < delta.dx.abs() ||
-                motion.allowsDrag(delta, textDirection: _textDirection) !=
+                motion.allowsDrag(
+                      delta,
+                      textDirection: _textDirection,
+                      slop: _slop,
+                    ) !=
                     true) {
               // The edge pan still waits; a swipe down may take the touch.
               break;
@@ -766,12 +785,13 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
           final allowed = motion.allowsDrag(
             delta,
             textDirection: _textDirection,
+            slop: _slop,
           );
           if (allowed == null) break;
-          final scrolls = _scrolls.contains(
+          final way = _way(
             delta.dy.abs() >= delta.dx.abs() ? Axis.vertical : Axis.horizontal,
           );
-          if (!allowed || scrolls || !_mayBegin) return _fail();
+          if (!allowed || _scrolls.contains(way) || !_mayBegin) return _fail();
           _dragging = true;
           _zoom._dragStarted(input.time, _start);
           motion.dragUpdate(input.time, input.position);
@@ -839,12 +859,7 @@ final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
         if (_span <= 0 || span <= 0) break;
         final scale = span / _span;
         if (!pinching) {
-          if (scale >= 1 ||
-              _refused ||
-              _zoom._input.dragged ||
-              _zoom._handoff.holds) {
-            break;
-          }
+          if (scale >= 1 || _refused || _zoom._input.dragged) break;
           if (!_zoom._canPop || !_zoom.host.dismissShouldBegin()) {
             _refused = true;
             break;
@@ -869,107 +884,6 @@ final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
       default:
     }
     return InteractionUpdate.none;
-  }
-}
-
-/// Where the finger that touched the page first stands, and stood one
-/// input before, for a drag its scroll view hands on to the page.
-final class _ZoomFinger() extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  int? _pointer;
-
-  /// Whether a finger is down: a drag of a scroll view without one, as a
-  /// trackpad's pan, is no touch the page could follow.
-  bool get tracks => _pointer != null;
-
-  Offset at = Offset.zero;
-  double time = 0;
-  Offset before = Offset.zero;
-  double timeBefore = 0;
-
-  /// The velocity the finger lifted at; null while it is down and once its
-  /// touch was cancelled.
-  Offset? lifted;
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput(:final pointer, :final position)
-          when _pointer == null:
-        _pointer = pointer;
-        lifted = null;
-        before = at = position;
-        timeBefore = time = input.time;
-      case PointerMoveInput(:final pointer, :final position)
-          when pointer == _pointer:
-        before = at;
-        timeBefore = time;
-        at = position;
-        time = input.time;
-      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
-          when pointer == _pointer:
-        _pointer = null;
-        time = input.time;
-        lifted = input is PointerUpInput ? input.velocity : null;
-      default:
-    }
-    return InteractionUpdate.none;
-  }
-}
-
-/// The page's part in a drag of the scroll view inside it: a swipe down
-/// that begins with the scroll view at its top shrinks the page, as UIKit
-/// gives the zoom's swipe a tracked scroll view's drag when it cannot
-/// scroll toward its top; a drag that began anywhere else stays the scroll
-/// view's to its end.
-final class _ZoomHandoff(final _ZoomState _zoom) extends ScrollHandoff {
-  bool holds = false;
-
-  @override
-  bool get takesShortContent => false;
-
-  @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) {
-    if (!begins ||
-        !_zoom._finger.tracks ||
-        !_zoom._canPop ||
-        _zoom._pinch.pinching ||
-        !_zoom.host.dismissShouldBegin()) {
-      return false;
-    }
-    return position.axis == Axis.vertical &&
-        position.downward(delta) > 0 &&
-        position.fromTop <= 0;
-  }
-
-  @override
-  bool keeps(double delta) => true;
-
-  @override
-  bool dragBy(double delta) {
-    final finger = _zoom._finger;
-    final motion = _zoom.motion;
-    if (!holds) {
-      holds = true;
-      _zoom._dragStarted(finger.timeBefore, finger.before);
-      motion.dragUpdate(finger.timeBefore, finger.before, begin: true);
-    }
-    motion.dragUpdate(finger.time, finger.at);
-    return true;
-  }
-
-  @override
-  void release(double velocity) {
-    if (!holds) return;
-    holds = false;
-    if (!_zoom.mounted) return;
-    final finger = _zoom._finger;
-    if (finger.lifted case final velocity?) {
-      _zoom._released(finger.time, velocity: velocity);
-    } else {
-      _zoom._cancelled(finger.time);
-    }
   }
 }
 
