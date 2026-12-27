@@ -1875,6 +1875,9 @@ extension SheetMotionDrags on SheetMotion {
   void Function(SheetEvent event)? get host => followed(_host);
   set host(void Function(SheetEvent event)? host) => _host = host;
 
+  /// The spring the sheet comes in, leaves and goes between its places on.
+  Spring get ownSpring => _spring;
+
   /// What the sheet was shown from stands otherwise under it, which what draws
   /// its [dimming] over the page reads anew.
   void restacked() => _restacked();
