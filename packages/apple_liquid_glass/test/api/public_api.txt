@@ -9252,6 +9252,7 @@ final class MotionRect extends MotionPart
   RectVelocity velocityAt(double t)
   overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
+  bool get laysOutEveryFrame
   abstract void resolve()
   bool get resolvesEveryFrame
   void scheduleResolve()

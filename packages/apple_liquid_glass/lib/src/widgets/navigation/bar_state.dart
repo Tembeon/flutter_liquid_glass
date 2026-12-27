@@ -791,6 +791,21 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
+  /// Builds the view where [rebuild] left it to the items' resolve phase: that
+  /// phase does, and so does a page that declares while the framework still
+  /// builds, before the frame lays out.
+  ///
+  /// The view then builds in that layout, and the items' content is laid out
+  /// once a frame, which `OverlayPortal.overlayChildLayoutBuilder` asserts of
+  /// its overlay child. A page that builds in the frame's layout, as one in a
+  /// [LayoutBuilder], a [PageView] or a lazy list may, comes too late for it.
+  void buildNow() {
+    if (!_rebuildInResolve) return;
+    _rebuildInResolve = false;
+    final view = this.view;
+    if (view != null && view.mounted) view.markNeedsBuild();
+  }
+
   // What a page's bar put off to the coming resolve phase.
   List<VoidCallback> _inResolve = const [];
 
@@ -819,10 +834,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _islandsDirty = false;
       islandsView?.markNeedsBuild();
     }
-    if (!_rebuildInResolve) return;
-    _rebuildInResolve = false;
-    final view = this.view;
-    if (view != null && view.mounted) view.markNeedsBuild();
+    buildNow();
   }
 
   // A page's sides and runs, made once while what they are made of holds:

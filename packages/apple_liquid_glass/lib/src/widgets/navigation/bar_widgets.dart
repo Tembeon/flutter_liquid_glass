@@ -221,21 +221,79 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
       answersInText: false,
       child: _LinkScope(
         link: link,
-        child: OverlayPortal(
-          controller: _portal,
-          overlayChildBuilder: (_) => navigationBar,
-          child: _PageSemantics(
-            top: math.max(1, BarRoom.rowTopOf(context)),
-            child: OverlayPortal(
-              controller: _toolbarPortal,
-              overlayChildBuilder: (_) => toolbar,
-              child: _PageSemantics(end: 1, child: widget.child),
+        child: Stack(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            _PageLayoutMark(link),
+            OverlayPortal(
+              controller: _portal,
+              overlayChildBuilder: (_) => navigationBar,
+              child: _PageSemantics(
+                top: math.max(1, BarRoom.rowTopOf(context)),
+                child: OverlayPortal(
+                  controller: _toolbarPortal,
+                  overlayChildBuilder: (_) => toolbar,
+                  child: _PageSemantics(end: 1, child: widget.child),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Tells [link] when a frame's layout reaches its page, from ahead of the
+/// page's content: the shallowest box is laid out first, and of two in one
+/// parent the first is.
+///
+/// Flutter builds before a frame's layout and in it, and tells the two apart in
+/// debug mode alone.
+class const _PageLayoutMark(final GlassPageBarLink link)
+    extends LeafRenderObjectWidget {
+  @override
+  _RenderPageLayoutMark createRenderObject(BuildContext context) =>
+      _RenderPageLayoutMark(link);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderPageLayoutMark renderObject,
+  ) => renderObject.link = link;
+}
+
+class _RenderPageLayoutMark(var GlassPageBarLink link)
+    extends RenderBox
+    with MotionResolveHost {
+  @override
+  bool get laysOutEveryFrame => true;
+
+  @override
+  void resolve() {}
+
+  @override
+  void markNeedsLayout() {
+    link._laidOut = false;
+    super.markNeedsLayout();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+
+  @override
+  void performLayout() => link._laidOut = true;
+
+  // It draws and says nothing, so its layout has nothing drawn or told again.
+  @override
+  void markNeedsPaint() {}
+
+  @override
+  void markNeedsSemanticsUpdate() {}
 }
 
 /// The node of a page under its bars, [top] points short of its box's top
