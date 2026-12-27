@@ -234,6 +234,34 @@ void main() {
     );
   });
 
+  test('a thumb dragged off the way to a value the app sent it to under the '
+      'finger glides among its ticks, and is caught where it shows', () {
+    for (var frame = 1; frame <= 30; frame++) {
+      final motion = SliderMotion(
+        width: 300,
+        value: 0.3,
+        ticks: 5,
+        snapsToTicks: false,
+        clock: ManualMotionClock(frameRate: 120),
+      );
+      motion.advance(0);
+      var x = motion.thumbCenter;
+      motion
+        ..pointerDown(0, x)
+        ..setValue(0.1, 0.6, animated: true);
+      var t = 0.2;
+      for (var i = 0; i < 20; i++) {
+        motion.pointerMove(t += 1 / 120, x += 5);
+      }
+      motion
+        ..pointerUp(t, x)
+        ..advance(t += frame / 120);
+      final shown = motion.thumbCenter;
+      motion.pointerDown(t, shown);
+      expect(motion.thumbCenter, closeTo(shown, 1e-6), reason: '$frame');
+    }
+  });
+
   test('a value set without a drag does not accelerate the flex loop', () {
     final motion = SliderMotion(
       width: 300,
