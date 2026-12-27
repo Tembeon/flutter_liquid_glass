@@ -80,12 +80,13 @@ void main() {
     const FlatGlassRenderer(): 1,
   };
 
+  // The first of two draws what they run together into, the other is pressed.
   final pair = Row(
     mainAxisSize: MainAxisSize.min,
     spacing: 8,
     children: [
-      GlassButton(onPressed: () {}, child: const Text('Add')),
       GlassButton(onPressed: () {}, child: const Text('Remove')),
+      GlassButton(onPressed: () {}, child: const Text('Add')),
     ],
   );
   final buttons = <String, Widget>{
