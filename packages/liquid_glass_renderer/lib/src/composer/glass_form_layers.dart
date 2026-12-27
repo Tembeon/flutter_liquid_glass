@@ -157,12 +157,6 @@ final class AlphaNode extends OpenNode {
   StateChain? _chainParent;
   int? _chainAlpha;
   Offset _placed = Offset.zero;
-  bool _passChanged = false;
-
-  // The engine draws what a fade holds in a pass of its own, which starts
-  // and ends with the fade.
-  @override
-  bool get passChanged => _passChanged;
 
   // An opacity that is a repaint boundary paints a context of its own; one of
   // [PaintingContext.pushOpacity] paints in its parent's, which its pictures
@@ -202,7 +196,6 @@ final class AlphaNode extends OpenNode {
     final layer = this.layer as OpacityLayer;
     final alpha = layer.alpha ?? 255;
     final offset = layer.offset;
-    _passChanged = _chainAlpha != null && (_chainAlpha! < 255) != (alpha < 255);
     if (_chainAlpha != alpha || offset != _placed) {
       edited = true;
       _placed = offset;
@@ -244,13 +237,9 @@ final class FilterNode extends OpenNode {
   StateChain? _chain;
   StateChain? _chainParent;
   ui.ImageFilter? _drawn;
-  bool _passChanged = false;
   Offset? _placed;
 
   ui.ImageFilter? get _filter => _kept((layer as ImageFilterLayer).imageFilter);
-
-  @override
-  bool get passChanged => _passChanged;
 
   @override
   bool get paintsInPlace => false;
@@ -281,7 +270,6 @@ final class FilterNode extends OpenNode {
     final filter = _filter;
     final offset = moves;
     final sameFilter = identical(_drawn, filter);
-    _passChanged = _placed != null && (_drawn == null) != (filter == null);
     if (!sameFilter || offset != _placed) edited = true;
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
@@ -313,12 +301,8 @@ final class ColorNode extends OpenNode {
   StateChain? _chain;
   StateChain? _chainParent;
   ui.ColorFilter? _drawn;
-  bool _passChanged = false;
 
   ui.ColorFilter? get _filter => _kept((layer as ColorFilterLayer).colorFilter);
-
-  @override
-  bool get passChanged => _passChanged;
 
   @override
   int passes({required bool flat}) => _filter == null ? 0 : 1;
@@ -337,7 +321,6 @@ final class ColorNode extends OpenNode {
   bool updateWorld(FormWorld outside) {
     final filter = _filter;
     final sameFilter = filter == _drawn;
-    _passChanged = _chain != null && (_drawn == null) != (filter == null);
     if (!sameFilter) edited = true;
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
