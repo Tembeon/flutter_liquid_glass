@@ -694,6 +694,109 @@ void main() {
       expect(find.text('Second'), findsNothing);
     });
 
+    group('that stand beside something', () {
+      const names = ['Share', 'Flag', 'Mark', 'Sort', 'Print', 'Move'];
+      Widget page() => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          trailing: [for (final name in names.take(3)) item(name)],
+        ),
+        toolbar: GlassToolbar(
+          items: [for (final name in names.skip(3)) item(name)],
+        ),
+        child: const SizedBox.expand(),
+      );
+
+      Future<void> showsEach(
+        WidgetTester tester,
+        Map<String, Offset> places,
+      ) async {
+        for (final MapEntry(key: name, value: at) in places.entries) {
+          final finger = await _hold(tester, at);
+          expect(_shown(tester), name);
+          await finger.up();
+          await tester.settleMotion();
+          expect(_card, findsNothing);
+          expect(log, [name]);
+          log.clear();
+        }
+      }
+
+      for (final direction in TextDirection.values) {
+        final side = direction == TextDirection.ltr ? 'left' : 'right';
+        testWidgets('a sidebar on the $side show the card of the button under '
+            'the finger', (tester) async {
+          GlassTestWindows.iPadFull.apply(tester);
+          await tester.pumpWidget(
+            _app(
+              direction: direction,
+              GlassTabScaffold(
+                tabs: [
+                  for (final name in _names)
+                    GlassTab(
+                      id: name,
+                      icon: const SizedBox.square(dimension: 24),
+                      label: Text(name),
+                      builder: (context) => page(),
+                    ),
+                ],
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await showsEach(tester, {
+            for (final name in names) name: glyph(tester, name),
+          });
+        });
+
+        testWidgets('a primary column on the $side show the card of the button '
+            'under the finger', (tester) async {
+          GlassTestWindows.iPadFull.apply(tester);
+          await tester.pumpWidget(
+            _app(
+              direction: direction,
+              GlassSplitView(
+                primary: const SizedBox.expand(),
+                secondary: page(),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await showsEach(tester, {
+            for (final name in names) name: glyph(tester, name),
+          });
+        });
+      }
+
+      testWidgets('a column on the left show the card of the button under the '
+          'finger', (tester) async {
+        duoCoverCameraLeft.window.apply(tester);
+        tester.platformDispatcher.textScaleFactorTestValue = 53 / 17;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        GlassBarItem text(String name) =>
+            GlassBarItem(label: Text(name), onPressed: () => log.add(name));
+        await tester.pumpWidget(
+          duoApp(
+            GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                leading: [text('Cancel')],
+                trailing: [text('Done'), item('Share')],
+              ),
+              toolbar: GlassToolbar(items: [item('Flag'), item('Mark')]),
+              child: const SizedBox.expand(),
+            ),
+            duoCoverCameraLeft,
+          ),
+        );
+        await tester.settleMotion();
+        await showsEach(tester, {
+          for (final name in ['Cancel', 'Done'])
+            name: tester.getCenter(find.text(name)),
+          for (final name in ['Share', 'Flag', 'Mark'])
+            name: glyph(tester, name),
+        });
+      });
+    });
+
     testWidgets('a bar whose page goes while its card is up takes the card '
         'with it', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

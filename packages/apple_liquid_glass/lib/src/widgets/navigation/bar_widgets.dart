@@ -637,8 +637,9 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   };
 
   Object? _itemUnder(LargeContentTouch touch) {
-    final box = context.findRenderObject()! as RenderBox;
-    final id = _zones.zoneAt(box.globalToLocal(touch.globalPosition));
+    final items = bar.items;
+    if (items == null) return null;
+    final id = _zones.zoneAt(items.globalToLocal(touch.globalPosition));
     return id == null || bar.menuShows(id) ? null : id;
   }
 
