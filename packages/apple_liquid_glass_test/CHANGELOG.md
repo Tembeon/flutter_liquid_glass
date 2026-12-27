@@ -24,7 +24,8 @@
   drawing with nothing moving on it, and `watchFrameWork`, the widgets built and the layers
   painted again in a stretch of frames, as a `GlassFrameWork`.
 - `GlassContinuityProbe`: reads what each frame draws and names what jumped, as a `GlassJump`:
-  the frame, the widget, the value and how far; `cuts` says what the app cuts on purpose.
+  the frame, the widget, the value and how far; `cuts` says what the app cuts on purpose. It follows
+  islands that run together one by one, on flat glass too.
 - `GlassCostTester` on `WidgetTester`: `watchGlassCost`, the passes and reads the glass of a stretch
   of frames takes of the GPU, as a `GlassCost`.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(keyOrTitle)`, `find.glassTab(idOrTitle)`,

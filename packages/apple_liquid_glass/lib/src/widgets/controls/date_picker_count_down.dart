@@ -227,6 +227,7 @@ class _CountDownState()
       required bool looping,
       required String Function(int) text,
       required String label,
+      required Object rowsKey,
       required void Function(int row, int laps) onRowChanged,
       required _WheelPart part,
     }) => PositionedDirectional(
@@ -243,6 +244,7 @@ class _CountDownState()
         text: text,
         value: value,
         label: label,
+        rowsKey: rowsKey,
         alignment: AlignmentDirectional.centerEnd,
         padding: EdgeInsetsDirectional.only(end: end - digitsEnd),
         enabled: enabled,
@@ -302,6 +304,7 @@ class _CountDownState()
                           value: _hours,
                           text: loc.formatDigits,
                           label: loc.hourLabel,
+                          rowsKey: loc,
                           onRowChanged: (row, laps) =>
                               setState(() => _hours = row),
                           part: parts[0],
@@ -315,6 +318,7 @@ class _CountDownState()
                           value: _minutes ~/ _step,
                           text: (int i) => loc.formatDigits(i * _step),
                           label: loc.minuteLabel,
+                          rowsKey: (_step, loc),
                           onRowChanged: (row, laps) =>
                               setState(() => _minutes = row * _step),
                           part: parts[1],

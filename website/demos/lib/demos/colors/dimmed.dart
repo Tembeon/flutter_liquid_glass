@@ -21,7 +21,7 @@ class const PackingList({super.key}) extends StatelessWidget {
       message: const Text('Four things go.'),
       actions: const [
         GlassAlertCancel(child: Text('Keep')),
-        GlassAlertAction.destructive(value: true, child: Text('Clear')),
+        GlassAlertAction(value: true, destructive: true, child: Text('Clear')),
       ],
     ),
   );

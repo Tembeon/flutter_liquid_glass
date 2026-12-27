@@ -67,8 +67,9 @@ mixin MotionResolveHost on RenderObject {
   ///
   /// Everything stands where the frame draws it now, also what a round after
   /// this host's last [resolve], or a deeper host in the same one, moved. A
-  /// host that keeps where something stood for the next frame reads it here. It
-  /// moves nothing and marks nothing.
+  /// host that keeps where something stood for the next frame, or draws by
+  /// where others stand, reads it here. It moves nothing, and marks at most
+  /// paint.
   void didResolve() {}
 
   /// Asks for [resolve] in this frame's resolve phase; call it from layout.
