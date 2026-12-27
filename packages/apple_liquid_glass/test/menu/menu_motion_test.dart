@@ -125,4 +125,86 @@ void main() {
     }
     expect(motion.presence, PresenceStatus.hidden);
   });
+
+  group('as its page goes', () {
+    MenuMotion open(double until) {
+      final motion = _motion()..open(0);
+      for (var t = 0.0; t < until; t += 1 / 120) {
+        motion.advance(t);
+      }
+      return motion..advance(until);
+    }
+
+    test('an open menu fades where it stands, over the source that shows by '
+        'itself at once', () {
+      final motion = open(3);
+      expect(motion.hidesSource, isTrue);
+      final MenuBlob(:rect, :radius, :scale) = motion.menuBlob;
+      motion.leaveWithPage(3);
+      expect(motion.hidesSource, isFalse);
+      expect(motion.drawsSource, isFalse);
+      var before = motion.contentOpacity;
+      expect(before, moreOrLessEquals(1, epsilon: 1e-6));
+      for (var t = 3 + 1 / 120; motion.isPresented; t += 1 / 120) {
+        motion.advance(t);
+        expect(motion.fadesInPlace, isTrue);
+        final stands = motion.menuBlob;
+        expect(stands.rect, rectMoreOrLessEquals(rect, epsilon: 0.01));
+        expect(stands.radius, moreOrLessEquals(radius, epsilon: 0.01));
+        expect(stands.scale, moreOrLessEquals(scale, epsilon: 0.01));
+        expect(motion.contentOpacity, lessThanOrEqualTo(before));
+        expect(before - motion.contentOpacity, lessThan(0.1), reason: '$t');
+        before = motion.contentOpacity;
+      }
+      expect(motion.presence, PresenceStatus.hidden);
+    });
+
+    test('a menu still on its way in closes back into its source', () {
+      final motion = open(0.1);
+      final wide = motion.menuBlob.rect.width;
+      motion
+        ..leaveWithPage(0.1)
+        ..advance(0.2);
+      expect(motion.fadesInPlace, isFalse);
+      expect(motion.hidesSource, isTrue);
+      expect(motion.menuBlob.rect.width, lessThan(wide));
+    });
+
+    test('a menu brought back on its way out fades in again, and the next '
+        'one opens out of its source', () {
+      final motion = open(1)
+        ..leaveWithPage(1)
+        ..advance(1.1);
+      final opacity = motion.contentOpacity;
+      motion.open(1.1);
+      expect(motion.contentOpacity, moreOrLessEquals(opacity, epsilon: 1e-6));
+      expect(motion.hidesSource, isFalse);
+      motion.advance(3);
+      expect(motion.contentOpacity, moreOrLessEquals(1, epsilon: 1e-6));
+      motion
+        ..close(3)
+        ..advance(6);
+      expect(motion.presence, PresenceStatus.hidden);
+      motion
+        ..open(6)
+        ..advance(6.05);
+      expect(motion.fadesInPlace, isFalse);
+      expect(motion.hidesSource, isTrue);
+      expect(motion.drawsSource, isTrue);
+    });
+
+    test('a menu whose host answers that it is not to open does not', () {
+      final motion = _motion()
+        ..opens = (() => false)
+        ..pointerDown(0, _button.center)
+        ..pointerUp(0.05)
+        ..openAfterTap(0.05);
+      for (var t = 0.05; t < 2; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.progress, 0);
+      }
+      expect(motion.isOpenPending, isFalse);
+      expect(motion.presence, PresenceStatus.hidden);
+    });
+  });
 }

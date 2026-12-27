@@ -17,6 +17,8 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart'
+    show glassBarButtonWidth;
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
@@ -51,6 +53,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_contents.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_edits.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
@@ -289,6 +292,9 @@ final class const GlassBarDeclaration({
 
   /// The capsule that stands in the title's place, or null for none.
   final GlassBarItem? titleItem,
+
+  /// How wide [titleItem]'s capsule stands.
+  final GlassTitleItemWidth titleItemWidth = const GlassTitleItemWidth.fill(),
 
   /// The menu the page's inline title opens, or null for none; it heads
   /// the overflow menu once the title has no room left.
@@ -830,7 +836,11 @@ final class GlassBarHost {
   void finished(GlassPageBarLink link) => _drop(link);
 
   void _drop(GlassPageBarLink link) {
-    if (_pages.remove(link)) _settle();
+    if (!_pages.remove(link)) return;
+    _settle();
+    for (final bar in _bars.values) {
+      if (bar.coveredPages.contains(link)) bar.rebuild();
+    }
   }
 
   // What follows from the live pages and their order, where no push or pop

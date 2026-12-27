@@ -64,7 +64,7 @@ GlassSliverListSection(
   itemCount: today.length,
   itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
   drag: GlassListDrag<Task>(
-    label: 'Today',
+    semanticLabel: 'Today',
     onDrop: (drop) => setState(() {
       later = drop.outOf(later);
       today = drop.into(today);
@@ -198,7 +198,8 @@ A row that opens and a card with a button lift as well: a tap still presses them
 drags takes the touch. A control that follows a drag itself, such as a slider, a switch, a segmented control or a
 [dial of your own](/motion/gestures/), keeps it, so a finger on the slider of a card moves the slider, even one that
 rested there first. Where such a control is disabled it lifts the card. The
-[swipe actions](/widgets/swipe-actions/) of a row go to a quick finger and the lift to a still one.
+[swipe actions](/widgets/swipe-actions/) of a row go to a quick finger and the lift to a still one. In a text field a
+mouse selects: a row that holds one is lifted beside it.
 
 A thing can have a [context menu](/widgets/context-menu/) as well. Its hold opens the menu, and a finger that
 goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide
@@ -212,6 +213,9 @@ the touch, say.
 The lifted card is the widget itself, painted above everything in its view. It isn't built or laid out
 again, so a video goes on playing in it and a counter keeps counting. Dropped in another list, it turns into
 the row that list builds for it, which starts with a `State` of its own.
+
+A text field in it keeps the focus. What follows a part of the card over the app, as the handles of a selection
+do, is out of sight while the card is in the hand, and there again once it has landed.
 
 The gap is that row too, built and laid out but not painted. It has the right height before the drop, even
 if the other list draws its rows larger.
@@ -236,7 +240,7 @@ Under a `GlassScope` a drag wears `GlassDragLook`. For a place that shows its st
 
 ```dart
 MotionDropTarget<Message>(
-  label: 'Archive',
+  semanticLabel: 'Archive',
   onDrop: (drop) => archive(drop.items),
   builder: (context, phase, child) => MotionPosed(
     pose: MotionPose(scale: phase == MotionDropPhase.over ? 1.2 : 1),
@@ -302,9 +306,9 @@ built, which a test of the package holds.
   Space picks up the row the list's keys are at, with what `carries` adds. A list of your own that takes the
   keys for its rows does the same with `MotionDragScope.takesFocus`. When the focus goes elsewhere, as with an
   alert that opens, the thing goes home.
-- **Screen readers** offer an action for each place that has a `label`, takes the thing and can be reached:
+- **Screen readers** offer an action for each place that has a `semanticLabel`, takes the thing and can be reached:
   "Move to Done", or "Copy to Done". The items of a list also have "Move up" and "Move down". Give every place a
-  label, and nobody needs a finger to use your board. The reader says what happens: "Picked up", then each place as
+  name, and nobody needs a finger to use your board. The reader says what happens: "Picked up", then each place as
   "Done, position 2 of 5", then "Moved to Done, position 2 of 5" or "Put back". After an action it goes on from the
   thing where that is now.
 - **Haptics.** One at the lift, one at each new place and one at the drop. Keys and actions play none.
@@ -342,7 +346,7 @@ looks at what shows on the way.
 | A gap between rows | `dropDestination` on a `ForEach` in a `List` | write it yourself | `SliverMotionDragList`, `MotionDragLayout` |
 | In the hand | a picture of the view | `feedback`, built once more | the widget itself |
 | After the drop | the system's animation | `feedback` disappears | it flies to its place at the finger's speed |
-| Without a finger | write the actions yourself | write the actions yourself | from the `label` |
+| Without a finger | write the actions yourself | write the actions yourself | from the `semanticLabel` |
 | Other apps | yes | no | no |
 
 Flutter hands an app no drags from other apps and takes none to them without a plugin. A file from another app

@@ -165,7 +165,7 @@ transforms:
   - title: 'Rename to fadeColor and lineColor'
     date: 2026-12-15
     element:
-      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      uris: ['liquid_glass_renderer.dart', 'painting.dart', 'rendering.dart']
       constructor: 'hard'
       inClass: 'LiquidGlassFrostBand'
     changes:
@@ -179,7 +179,7 @@ transforms:
   - title: 'Rename to fadeColor'
     date: 2026-12-15
     element:
-      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      uris: ['liquid_glass_renderer.dart', 'painting.dart', 'rendering.dart']
       constructor: 'soft'
       inClass: 'LiquidGlassFrostBand'
     changes:
@@ -190,7 +190,7 @@ transforms:
   - title: 'Rename to fadeColor'
     date: 2026-12-15
     element:
-      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      uris: ['liquid_glass_renderer.dart', 'painting.dart', 'rendering.dart']
       field: 'fade'
       inClass: 'LiquidGlassFrostBand'
     changes:
@@ -200,7 +200,7 @@ transforms:
   - title: 'Rename to lineColor'
     date: 2026-12-15
     element:
-      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      uris: ['liquid_glass_renderer.dart', 'painting.dart', 'rendering.dart']
       field: 'line'
       inClass: 'LiquidGlassHardFrostBand'
     changes:
@@ -260,3 +260,113 @@ transforms:
           uris: ['liquid_glass_renderer.dart', 'painting.dart']
           field: 'capsule'
           inClass: 'LiquidShape'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassBackdropEffect'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassBackdropEffect'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassContentBend'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassContentBend'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassFrostFill'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassFrostFill'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassFrostTaper'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassFrostTaper'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassHardFrostBand'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassHardFrostBand'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassOutlineRings'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassOutlineRings'
+
+  - title: "Import 'rendering.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassSoftFrostBand'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['rendering.dart']
+          class: 'LiquidGlassSoftFrostBand'
+
+  - title: "Import 'composer.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      enum: 'LiquidGlassBackdropCause'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['composer.dart']
+          enum: 'LiquidGlassBackdropCause'
+
+  - title: "Import 'composer.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      enum: 'LiquidGlassPassKind'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['composer.dart']
+          enum: 'LiquidGlassPassKind'
+
+  - title: "Import 'composer.dart'"
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      class: 'LiquidGlassPassWork'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['composer.dart']
+          class: 'LiquidGlassPassWork'

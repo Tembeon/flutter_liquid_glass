@@ -433,8 +433,7 @@ final class MaskNode extends OpenNode {
 }
 
 /// A seeded mask ([LiquidGlassSeededMaskLayer]): a shader mask for each of
-/// its fades. A copy replays the masks, never the seed, which the frame's
-/// plan decides ([GlassForm.seedMasks]).
+/// its fades. A copy replays the masks, never the seed.
 @internal
 final class SeedMaskNode extends OpenNode {
   /// Creates the node.
@@ -447,12 +446,6 @@ final class SeedMaskNode extends OpenNode {
 
   @override
   Rect get extra => _extra;
-
-  @override
-  bool refreshIn(GlassForm form, FormWorld outside) {
-    form._seedMasks.add(this);
-    return super.refreshIn(form, outside);
-  }
 
   @override
   int passes({required bool flat}) =>
@@ -543,6 +536,24 @@ final class ClipNode extends OpenNode {
             rect,
           ).shift(Offset(-outside.dx, -outside.dy)),
         );
+  }
+
+  /// A rect inside [rect] on the screen it cuts nothing off, [inset] off its
+  /// edges and as large as it tells of, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    final shape = _shape;
+    if (shape == null || _behavior == Clip.none) return rect;
+    final outside = parent!.world;
+    if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
+      return null;
+    }
+    final back = outside.toLocal();
+    if (back == null) return null;
+    final held = shape.heldIn(
+      MatrixUtils.transformRect(back, rect),
+      inset * back.getMaxScaleOnAxis(),
+    );
+    return held == null ? null : outside.placing(held);
   }
 
   // Flutter's clips push their children's context with the clip's bounds,

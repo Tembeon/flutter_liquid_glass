@@ -674,7 +674,7 @@ void main() {
       ..devicePixelRatio = 1;
     final log = <String>[];
     Widget place(String name) => MotionDropTarget<String>(
-      label: name,
+      semanticLabel: name,
       onDrop: (_) => log.add(name),
       child: const SizedBox(width: 100, height: 60),
     );

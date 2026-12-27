@@ -46,7 +46,7 @@ void main() {
                 child: SizedBox(
                   width: 100,
                   height: 100,
-                  child: GlassSurface.written(
+                  child: GlassSurface.live(
                     frame: frame,
                     child: const ColoredBox(color: Color(0xFFFF0000)),
                   ),
