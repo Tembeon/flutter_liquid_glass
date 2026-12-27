@@ -30,7 +30,7 @@ class _SettingsPageState() extends State<SettingsPage> {
       title: const Text('Reset the settings?'),
       actions: const [
         GlassAlertCancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(value: true, child: Text('Reset')),
+        GlassAlertAction(value: true, destructive: true, child: Text('Reset')),
       ],
     );
     if (!mounted || !(reset ?? false)) return;
@@ -222,7 +222,7 @@ class _MailPageState() extends State<MailPage> {
       context: context,
       title: Text('Delete $mail?'),
       actions: const [
-        GlassAlertAction.destructive(value: true, child: Text('Delete')),
+        GlassAlertAction(value: true, destructive: true, child: Text('Delete')),
         GlassAlertCancel(child: Text('Cancel')),
       ],
     );

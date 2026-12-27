@@ -219,6 +219,7 @@ final class GlassAlertAction<T extends Object> {
     required T this.value,
     required this.child,
     this.onPressed,
+    this.destructive = false,
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
@@ -228,35 +229,17 @@ final class GlassAlertAction<T extends Object> {
          enabledListenable == null || enabled,
          'An alert action with an enabledListenable is on and off as it '
          'says: leave enabled out.',
-       ),
-       isDestructive = false;
-
-  /// Creates an action that destroys data: its label is red.
-  const GlassAlertAction.destructive({
-    required T this.value,
-    required this.child,
-    this.onPressed,
-    this.isDefaultAction = false,
-    this.enabled = true,
-    this.enabledListenable,
-    this.statesController,
-    this.focusNode,
-  }) : assert(
-         enabledListenable == null || enabled,
-         'An alert action with an enabledListenable is on and off as it '
-         'says: leave enabled out.',
-       ),
-       isDestructive = true;
+       );
 
   const GlassAlertAction._valueless({
     required this.child,
     this.onPressed,
+    this.destructive = false,
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
     this.statesController,
     this.focusNode,
-    this.isDestructive = false,
   }) : assert(
          enabledListenable == null || enabled,
          'An alert action with an enabledListenable is on and off as it '
@@ -284,6 +267,9 @@ final class GlassAlertAction<T extends Object> {
   /// The alert has answered with [value] by then: it answers as it starts to
   /// close.
   final VoidCallback? onPressed;
+
+  /// Whether the action destroys data: its label is red.
+  final bool destructive;
 
   /// Whether this is the preferred action: its button is filled with the
   /// accent color, its label semibold, and it takes the focus when the
@@ -323,9 +309,6 @@ final class GlassAlertAction<T extends Object> {
 
   /// Whether this action cancels: it is a [GlassAlertCancel].
   bool get isCancel => this is GlassAlertCancel;
-
-  /// Whether this action destroys data.
-  final bool isDestructive;
 }
 
 /// The way out of an alert or an action sheet, which answers null.
@@ -362,29 +345,18 @@ final class const GlassAlertCancel({
 ///  * [GlassAlertAction], an action with a value, for code that waits for the
 ///    answer.
 ///  * [GlassAlertCancel], the way out.
-final class GlassAlertCommand extends GlassAlertAction<Never> {
+final class const GlassAlertCommand({
+  required VoidCallback super.onPressed,
+  required super.child,
+  super.destructive,
+  super.isDefaultAction,
+  super.enabled,
+  super.enabledListenable,
+  super.statesController,
+  super.focusNode,
+}) extends GlassAlertAction<Never> {
   /// Creates an action that runs [onPressed].
-  const GlassAlertCommand({
-    required VoidCallback super.onPressed,
-    required super.child,
-    super.isDefaultAction,
-    super.enabled,
-    super.enabledListenable,
-    super.statesController,
-    super.focusNode,
-  }) : super._valueless();
-
-  /// Creates an action that runs [onPressed] and destroys data: its label is
-  /// red.
-  const GlassAlertCommand.destructive({
-    required VoidCallback super.onPressed,
-    required super.child,
-    super.isDefaultAction,
-    super.enabled,
-    super.enabledListenable,
-    super.statesController,
-    super.focusNode,
-  }) : super._valueless(isDestructive: true);
+  this : super._valueless();
 }
 
 /// A text field of an alert: one row of the group of fields under the
@@ -460,7 +432,7 @@ final class const GlassAlertTextField({
 ///
 /// Pass a [title], an optional [message] and the [actions]: a
 /// [GlassAlertAction] with its value for each answer,
-/// [GlassAlertAction.destructive] for one that destroys data,
+/// [GlassAlertAction.destructive] where it destroys data,
 /// [GlassAlertCancel] for the one that cancels, and [GlassAlertCommand] for a
 /// button that only acts. An action's `onPressed` runs once the alert has gone.
 /// [textFields] stand under the message as one group, a
@@ -480,8 +452,9 @@ final class const GlassAlertTextField({
 ///     title: const Text('Save the draft?'),
 ///     actions: const [
 ///       GlassAlertAction(value: Draft.save, child: Text('Save')),
-///       GlassAlertAction.destructive(
+///       GlassAlertAction(
 ///         value: Draft.discard,
+///         destructive: true,
 ///         child: Text('Discard'),
 ///       ),
 ///       GlassAlertCancel(child: Text('Cancel')),
@@ -593,7 +566,11 @@ Future<T?> showGlassAlert<T extends Object>({
 ///       title: const Text('Delete the note?'),
 ///       actions: const [
 ///         GlassAlertCancel(child: Text('Cancel')),
-///         GlassAlertAction.destructive(value: true, child: Text('Delete')),
+///         GlassAlertAction(
+///           value: true,
+///           destructive: true,
+///           child: Text('Delete'),
+///         ),
 ///       ],
 ///     );
 ///
@@ -699,14 +676,12 @@ Future<bool> showGlassConfirmation({
       child:
           cancelLabel ?? Text(GlassLocalizations.of(context).cancelButtonLabel),
     ),
-    if (destructive)
-      GlassAlertAction.destructive(value: true, child: confirmLabel)
-    else
-      GlassAlertAction(
-        value: true,
-        isDefaultAction: true,
-        child: confirmLabel,
-      ),
+    GlassAlertAction(
+      value: true,
+      destructive: destructive,
+      isDefaultAction: !destructive,
+      child: confirmLabel,
+    ),
   ];
   final agreed = anchor == null
       ? await showGlassAlert(
@@ -1041,7 +1016,11 @@ class const _AlertView({
 ///   title: const Text('Delete the note?'),
 ///   actions: const [
 ///     GlassAlertCancel(child: Text('Cancel')),
-///     GlassAlertAction.destructive(value: 'deleted', child: Text('Delete')),
+///     GlassAlertAction(
+///       value: 'deleted',
+///       destructive: true,
+///       child: Text('Delete'),
+///     ),
 ///   ],
 ///   onChosen: (action) => debugPrint(action.value ?? 'kept'),
 /// )

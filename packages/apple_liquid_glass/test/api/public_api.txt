@@ -417,20 +417,11 @@ class GlassAlert<T extends Object> extends StatefulWidget
   final Widget? title
   overrides: createState, debugFillProperties
 final class GlassAlertAction<T extends Object>
-  const GlassAlertAction.destructive({
-    required T value,
-    required Widget child,
-    void Function()? onPressed,
-    bool isDefaultAction = ...,
-    bool enabled = ...,
-    ValueListenable<bool>? enabledListenable,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
-  })
   const GlassAlertAction({
     required T value,
     required Widget child,
     void Function()? onPressed,
+    bool destructive = ...,
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
@@ -438,12 +429,12 @@ final class GlassAlertAction<T extends Object>
     FocusNode? focusNode,
   })
   final Widget child
+  final bool destructive
   final bool enabled
   final ValueListenable<bool>? enabledListenable
   final FocusNode? focusNode
   bool get isCancel
   final bool isDefaultAction
-  final bool isDestructive
   bool get isEnabled
   final void Function()? onPressed
   final WidgetStatesController? statesController
@@ -473,18 +464,10 @@ final class GlassAlertCancel extends GlassAlertAction<Never>
     FocusNode? focusNode,
   })
 final class GlassAlertCommand extends GlassAlertAction<Never>
-  const GlassAlertCommand.destructive({
-    required void Function() onPressed,
-    required Widget child,
-    bool isDefaultAction = ...,
-    bool enabled = ...,
-    ValueListenable<bool>? enabledListenable,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
-  })
   const GlassAlertCommand({
     required void Function() onPressed,
     required Widget child,
+    bool destructive = ...,
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
