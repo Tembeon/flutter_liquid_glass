@@ -225,6 +225,8 @@ final _unstyled = {
   'GlassMenuCheckmark': 'a mark, colored by its own parameter',
   'GlassListRowMark': 'a mark, colored by its own parameter',
   'GlassEditMenu': "the platform's own menu",
+  'GlassLargeContentViewer':
+      "iOS's card for the accessibility sizes, one look over every control",
   'GlassFloatingTabBar': "wears its tab bar's style",
   'GlassToastAction': 'its child is the button of the app',
   'GlassToaster': "wears the theme's GlassToastStyle, which its toasts share",

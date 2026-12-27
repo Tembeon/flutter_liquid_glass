@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart' show FlatGlassLook;
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -431,6 +432,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         for (final segment in segments)
           segment.semanticLabel ?? glassLabelTextOf(segment.label),
       ],
+      largeContentBuilder: (context, index) => LargeContentCard.of(
+        segments[index].label,
+        title: segments[index].semanticLabel,
+      ),
       itemBuilder: (context, item) => _SegmentLabel(
         segment: segments[item.index],
         look: look,
