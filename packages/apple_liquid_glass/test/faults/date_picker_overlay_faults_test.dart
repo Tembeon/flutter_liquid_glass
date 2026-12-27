@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('an open picker whose app takes its label away in onChanged '
-      'closes at a tap outside, and the next one opens', (tester) async {
+      'closes, and the next one opens', (tester) async {
     late StateSetter set;
     var shown = true;
     await tester.pumpWidget(
@@ -74,8 +74,6 @@ void main() {
     await tester.tap(find.text('15'));
     await tester.settleMotion();
     expect(find.byType(GlassCompactDatePicker), findsNothing);
-    await tester.tapAt(const Offset(5, 5));
-    await tester.settleMotion();
     expect(find.text('15'), findsNothing);
 
     set(() => shown = true);

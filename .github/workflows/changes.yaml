@@ -16,6 +16,12 @@ on:
         description: The calling workflow's file, whose last green run is the base; empty picks every package.
         type: string
         default: ""
+      together:
+        description: >-
+          Whether the tests run many files to a process, which takes a third
+          less; a file that leans on what another left shows only without.
+        type: boolean
+        default: true
     outputs:
       packages:
         description: The picked packages, comma-separated (empty when nothing changed).
@@ -87,6 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW: ${{ inputs.workflow }}
+          TOGETHER: ${{ inputs.together }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           TEST_TIMES: build/known_times.json
         run: |

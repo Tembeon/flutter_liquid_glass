@@ -504,7 +504,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // The hold takes the delay of the style it is built with; a touch held as
   // the delay changes keeps the hold it went down on.
   void _holdBy(GlassMenuStyle style) {
-    final duration = style.tuning(context: false).holdDuration;
+    final duration = LargeContentScope.holdOf(
+      context,
+      style.tuning(context: false).holdDuration,
+    );
     if (duration == _holdDuration || _held != null) return;
     _holdDuration = duration;
     _hold = _holdFor(duration);

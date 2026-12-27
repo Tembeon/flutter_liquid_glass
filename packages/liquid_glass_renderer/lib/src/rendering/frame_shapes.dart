@@ -192,7 +192,7 @@ List<Rect> fusedParts(Iterable<Rect> shapes, double blend) {
 }
 
 /// The shapes a glass layer's frame committed, and the ones it draws: those
-/// that show ([DrawnAppearance.shows]) through a transform that keeps them a
+/// that show ([ShapeGeometry.shows]) through a transform that keeps them a
 /// shape, a [LiquidPathShape] where its path encloses anything.
 @internal
 final class FrameShapes {
@@ -262,7 +262,7 @@ final class FrameShapes {
     _parts = null;
     for (final committed in geometries) {
       for (final shape in committed.cache.shapes) {
-        if (!shape.appearance.shows) continue;
+        if (!shape.shows) continue;
         final basis = _basis(shape, committed.toLayer);
         if (basis == null) continue;
         final drawn = FrameShape._(committed, shape, basis);

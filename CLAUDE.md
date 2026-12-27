@@ -25,10 +25,11 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   the measured laws on them are
   `motion_laws.dart` (`lib/src/motion_laws/`, tests in `test/motion_laws/`). The layer rules
   keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
-  their own bans; below them `motion/app_calls`, a source-only library with the one door to an
-  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over), and the
-  glass libraries reach them only through their public library files, so the widgets build on
-  the API an app's own controls do
+  their own bans; below them two source-only libraries, `motion/app_calls` with the one door to an
+  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over, and
+  `motion/list_order` with where each row of a list stands), and the
+  glass libraries reach the motion ones only through their public library files, so the widgets
+  build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
 - `apple_liquid_glass_lints`: rules about `apple_liquid_glass` for the analyzer, a prototype that is not published
 
@@ -306,6 +307,12 @@ screen.
 ### Test Structure
 - Tests are in `packages/*/test/` directories
 - Test config: `dart_test.yaml` at root and package level
+- CI and `test:changed` run many test files in one process, which takes a third less
+  (`TEST_TOGETHER`, `tool/ci/lib/src/bundles.dart`), so a file leaves no static state to the next: what
+  a test needs it sets in `setUp`, not in `main()` while the tests are declared, and puts back. CI
+  tests a file that failed there once more in a process of its own, and warns on the run's page where
+  that passes; the night (tier 3) runs every file so. A file that has to have one always takes the tag
+  `alone`
 - Uses `alchemist` for golden testing
 - Coverage reports generated with `whynotmake-it/dart-coverage-assistant`
 

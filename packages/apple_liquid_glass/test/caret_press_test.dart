@@ -494,6 +494,38 @@ void main() {
   );
 
   testWidgets(
+    'a hold on the space bar moves the caret of a field no finger selects in, '
+    'and goes on as the field is built anew',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      Future<void> pumpField() => tester.pumpWidget(
+        _app(
+          GlassTextField(
+            controller: controller,
+            enableInteractiveSelection: false,
+          ),
+        ),
+      );
+      await pumpField();
+      final text = tester.getRect(find.byType(EditableText));
+      await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+      controller.selection = const TextSelection.collapsed(offset: 2);
+      await tester.pump();
+      await _spaceBar(tester, 'start', Offset.zero);
+      await _spaceBar(tester, 'update', const Offset(30, 0));
+      await pumpField();
+      expect(_text(tester).renderEditable.floatingCursorOn, isTrue);
+      await _spaceBar(tester, 'update', const Offset(60, 0));
+      await tester.pump();
+      await _spaceBar(tester, 'end', Offset.zero);
+      await tester.pumpAndSettle();
+      expect(controller.selection.extentOffset, greaterThan(2));
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
     'what is typed or moved right after a press keeps its caret, and no edit '
     'menu comes over it',
     (tester) async {
