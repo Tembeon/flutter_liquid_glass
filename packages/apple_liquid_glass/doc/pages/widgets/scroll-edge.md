@@ -155,7 +155,6 @@ toward. The content itself fades out instead, and the glass shows through where 
 Widget build(BuildContext context) => GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Stops')),
   child: ListView(
-    controller: GlassSheet.scrollControllerOf(context),
     children: [
       for (final stop in _stops) GlassListRow(title: Text(stop)),
     ],

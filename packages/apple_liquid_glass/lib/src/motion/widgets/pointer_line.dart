@@ -607,9 +607,12 @@ abstract class PointerLine<P extends InputTarget>() {
       kind: kind,
       buttons: buttons,
       scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-      innerScrollAxes: () => {for (final scroll in scrolls) scroll.axis},
+      innerScrollAxes: () => {
+        for (final scroll in scrolls) scroll.position.axis,
+      },
       innerScrollDirections: () => {
-        for (final scroll in scrolls) ..._scrolledBy(scroll),
+        for (final (:position, :moves) in scrolls)
+          ..._scrolledBy(position, moves: moves),
       },
       selectsText: kind == PointerDeviceKind.mouse
           ? () => _selectsUnder(context, _touchedBy(origin, position))
@@ -1069,8 +1072,9 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
 }
 
 /// The scroll views under [context] that a drag of a [kind] of pointer on
-/// [touched] scrolls: they take it along their axes first.
-List<ScrollPosition> _scrollsUnder(
+/// [touched] scrolls: they take it along their axes first. One `moves` a
+/// container under [context], or keeps its drags from it.
+List<({ScrollPosition position, bool moves})> _scrollsUnder(
   BuildContext context,
   Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
@@ -1084,20 +1088,26 @@ List<ScrollPosition> _scrollsUnder(
         _ => target,
       },
   ]))
-    if (_scrollsWith(scrollable, kind)) scrollable.position,
+    if (_scrollsWith(scrollable, kind))
+      (
+        position: scrollable.position,
+        moves:
+            scrollable.position is HandoffScrollPosition ||
+            ScrollHandoffScope.around(scrollable, within: context) != null,
+      ),
 ];
 
 /// The ways a finger scrolls [position] from where it stands: the way its
 /// offset grows while something lies before it, the other one while something
-/// lies after it. One whose container goes along with a drag goes both ways.
-Iterable<AxisDirection> _scrolledBy(ScrollPosition position) {
-  final moves = position is HandoffScrollPosition;
-  return [
-    if (moves || position.extentBefore > 0) position.axisDirection,
-    if (moves || position.extentAfter > 0)
-      flipAxisDirection(position.axisDirection),
-  ];
-}
+/// lies after it. One that [moves] a container goes both ways.
+Iterable<AxisDirection> _scrolledBy(
+  ScrollPosition position, {
+  required bool moves,
+}) => [
+  if (moves || position.extentBefore > 0) position.axisDirection,
+  if (moves || position.extentAfter > 0)
+    flipAxisDirection(position.axisDirection),
+];
 
 // As the scroll view itself decides whether its gesture detector drags.
 bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {

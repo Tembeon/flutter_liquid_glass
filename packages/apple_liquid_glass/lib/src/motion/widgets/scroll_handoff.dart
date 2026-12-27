@@ -16,17 +16,42 @@ export 'package:apple_liquid_glass/motion/input.dart' show DragInteraction;
 /// A delta is positive where the finger moves toward the content's start, down
 /// on a list that starts at its top.
 ///
-/// Most containers need none of their own: [ScrollHandoffController.drag]
-/// hands the drag to the `DragInteraction` that moves the container elsewhere.
+/// Most containers need none of their own: [ScrollHandoff.drag] hands the drag
+/// to the `DragInteraction` that moves the container elsewhere.
 ///
 /// UIKit: what a sheet does with the scroll view inside it.
 ///
 /// See also:
 ///
-///  * [ScrollHandoffController], which asks it.
+///  * `ScrollHandoffRegion`, which asks it for every scroll view inside.
+///  * [ScrollHandoffController], which asks it for its own.
 abstract base class ScrollHandoff() {
   /// Creates a container that answers the drags of a scroll view.
   this;
+
+  /// Hands drags to [drag], whose callbacks hear them as they hear a finger
+  /// beside the scroll view.
+  ///
+  /// The content goes first. A finger that moves toward the content's start
+  /// once the content stands there pulls [drag] instead, until it has come
+  /// back to where the pull began; then the content scrolls again. While
+  /// [isAway] answers true, the container is away from its place, still flying
+  /// there for one, and a drag moves it wherever the content stands.
+  ///
+  /// The details hold the time of the frame, the translation since the pull
+  /// began, and on release the velocity, both along the scroll's axis. Their
+  /// positions stay zero. A pull that the scroll view takes back ends in
+  /// [DragInteraction.onEnd] with no velocity; one that ends without a release,
+  /// as the app scrolls the scroll view or takes it away under the finger, in
+  /// [DragInteraction.onCancel], or in [DragInteraction.onEnd] too where [drag]
+  /// has none.
+  factory ScrollHandoff.drag(
+    DragInteraction drag, {
+    bool Function()? isAway,
+  }) => _DragHandoff(drag, isAway);
+
+  /// Hands on nothing: every drag scrolls the content.
+  static final ScrollHandoff none = _NoHandoff();
 
   /// Whether a drag of the scroll view at [position] that the container
   /// does not hold yet moves the container by [delta] in place of the
@@ -87,6 +112,8 @@ abstract base class ScrollHandoff() {
 ///
 /// See also:
 ///
+///  * `ScrollHandoffRegion`, which needs no controller and hands on the drags
+///    of every scroll view inside.
 ///  * [ScrollHandoff], for a container that decides by itself which drags it
 ///    takes.
 ///  * `DragInteraction`, which moves the container where nothing scrolls.
@@ -97,26 +124,12 @@ base class ScrollHandoffController(
   /// Creates a controller whose scroll view asks [handoff] at every move.
   this;
 
-  /// Creates a controller that hands drags to [drag], whose callbacks hear
-  /// them as they hear a finger beside the scroll view.
-  ///
-  /// The content goes first. A finger that moves toward the content's start
-  /// once the content stands there pulls [drag] instead, until it has come
-  /// back to where the pull began; then the content scrolls again. While
-  /// [isAway] answers true, the container is away from its place, still flying
-  /// there for one, and a drag moves it wherever the content stands.
-  ///
-  /// The details hold the time of the frame, the translation since the pull
-  /// began, and on release the velocity, both along the scroll's axis. Their
-  /// positions stay zero. A pull that the scroll view takes back ends in
-  /// [DragInteraction.onEnd] with no velocity; one that ends without a release,
-  /// as the app scrolls the scroll view or takes it away under the finger, in
-  /// [DragInteraction.onCancel], or in [DragInteraction.onEnd] too where [drag]
-  /// has none.
+  /// Creates a controller that hands drags to [drag], as [ScrollHandoff.drag]
+  /// does.
   factory ScrollHandoffController.drag(
     DragInteraction drag, {
     bool Function()? isAway,
-  }) => ScrollHandoffController(_DragHandoff(drag, isAway));
+  }) => ScrollHandoffController(ScrollHandoff.drag(drag, isAway: isAway));
 
   @override
   ScrollPosition createScrollPosition(
@@ -132,6 +145,62 @@ base class ScrollHandoffController(
     context: context,
     oldPosition: oldPosition,
   );
+}
+
+/// Where a `ScrollHandoffRegion` stands, which has the drags along [axis] of
+/// the scroll views in [child].
+@internal
+class const ScrollHandoffScope({
+  /// The region.
+  required final Object region,
+
+  /// The axis of the scroll views whose drags it has.
+  required final Axis axis,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// The region that has the drags of [scrollable], the nearest around it along
+  /// its axis, or null where none stands [within] it.
+  static Object? around(ScrollableState scrollable, {BuildContext? within}) {
+    final axis = scrollable.position.axis;
+    Object? found;
+    scrollable.context.visitAncestorElements((element) {
+      if (identical(element, within)) return false;
+      if (element.widget
+          case ScrollHandoffScope(
+            :final region,
+            axis: final along,
+          )
+          when along == axis) {
+        found = region;
+        return false;
+      }
+      return true;
+    });
+    return found;
+  }
+
+  @override
+  bool updateShouldNotify(ScrollHandoffScope oldWidget) => false;
+}
+
+/// The handoff of content that keeps its drags.
+final class _NoHandoff() extends ScrollHandoff {
+  @override
+  bool get takesShortContent => false;
+
+  @override
+  bool takes(ScrollPosition position, double delta, {required bool begins}) =>
+      false;
+
+  @override
+  bool keeps(double delta) => false;
+
+  @override
+  bool dragBy(double delta) => false;
+
+  @override
+  void release(double velocity) {}
 }
 
 /// A handoff to the callbacks of a [DragInteraction].
@@ -220,6 +289,15 @@ final class _DragHandoff(
   Offset _alongScroll(double toStart) => offsetAlong(_direction, toStart);
 }
 
+/// Whether a drag of a scroll view that began with [details] is one of its
+/// content, which a container may take.
+///
+/// A gesture on the content says what kind of pointer it has. A scroll bar
+/// that drags the scroll view by its thumb says none: the thumb goes against
+/// the content, and is no way to pull what holds it.
+@internal
+bool isDragOfContent(DragStartDetails details) => details.kind != null;
+
 /// The position of a scroll view whose drags its container may take
 /// ([ScrollHandoff]).
 @internal
@@ -234,6 +312,7 @@ class HandoffScrollPosition({
   // Whether the container follows this position's drag.
   bool _holds = false;
   bool _begins = false;
+  bool _asks = false;
 
   // A scroll view makes its position anew when its physics or its scroll
   // behavior change, and the drag goes on in the new one.
@@ -245,12 +324,14 @@ class HandoffScrollPosition({
     }
     _holds = other._holds;
     _begins = other._begins;
+    _asks = other._asks;
     other._holds = false;
   }
 
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
     _begins = true;
+    _asks = isDragOfContent(details);
     return super.drag(details, dragCancelCallback);
   }
 
@@ -263,7 +344,7 @@ class HandoffScrollPosition({
       super.applyUserOffset(delta);
       return;
     }
-    if (_holds || handoff.takes(this, delta, begins: begins)) {
+    if (_holds || _asks && handoff.takes(this, delta, begins: begins)) {
       _holds = handoff.dragBy(delta);
       return;
     }
