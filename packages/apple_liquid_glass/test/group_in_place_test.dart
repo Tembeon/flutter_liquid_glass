@@ -120,6 +120,31 @@ final _scenes =
               ),
               _pushAndPop,
             ),
+      'two close pieces on a page with a ground': (
+        (glass) => _Pages(
+          still: false,
+          route: (start) => GlassPageRoute(
+            builder: (_) => _Page(
+              start: start,
+              ground: true,
+              child: _close(glass),
+            ),
+          ),
+        ),
+        _pushAndPop,
+      ),
+      'two close pieces in an overlay portal': (
+        (glass) => OverlayPortal(
+          controller: OverlayPortalController()..show(),
+          overlayChildBuilder: (_) => PositionedDirectional(
+            start: 60,
+            top: 70,
+            child: _close(glass),
+          ),
+          child: const SizedBox.square(dimension: 10),
+        ),
+        (tester, frame) => frame(),
+      ),
       'an overlay portal': (
         (glass) => OverlayPortal(
           controller: OverlayPortalController()..show(),
@@ -181,6 +206,12 @@ final _scenes =
         },
       ),
     };
+
+Widget _close(Widget glass) => Row(
+  mainAxisSize: MainAxisSize.min,
+  spacing: 10,
+  children: [glass, glass],
+);
 
 final _navigator = GlobalKey<NavigatorState>();
 

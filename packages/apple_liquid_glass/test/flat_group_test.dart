@@ -362,19 +362,22 @@ void main() {
           .push(
             GlassPageRoute<void>(
               source: zooms ? source : null,
-              builder: (_) => Stack(
-                children: [
-                  _at(100, top: 20, _surface(key: const Key('left'))),
-                  _at(208, top: 20, _surface(key: const Key('right'))),
-                  _at(
-                    154,
-                    top: 140,
-                    _surface(
-                      key: const Key('alone'),
-                      size: const Size(100, 40),
+              builder: (_) => GlassGroup(
+                merge: const GlassMerge.spacing(_spacing),
+                child: Stack(
+                  children: [
+                    _at(100, top: 20, _surface(key: const Key('left'))),
+                    _at(208, top: 20, _surface(key: const Key('right'))),
+                    _at(
+                      154,
+                      top: 140,
+                      _surface(
+                        key: const Key('alone'),
+                        size: const Size(100, 40),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           )

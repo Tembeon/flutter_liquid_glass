@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
@@ -75,7 +76,10 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
-      _FlatGroup(spacing: details.merge.spacing, child: details.child);
+      _FlatGroup(
+        spacing: details.merge.spacing,
+        child: _FlatGroupScope(child: details.child),
+      );
 
   @override
   bool operator ==(Object other) => other is FlatGlassRenderer;
@@ -125,7 +129,7 @@ class FlatGlassSurface extends StatelessWidget {
       underGlass: _underGlass,
     ),
     joins: _FlatJoins.of(details.role, details.glass),
-    child: details.child,
+    child: _FlatGroupScope.outside(child: details.child),
   );
 
   @override
@@ -352,6 +356,7 @@ class const _FlatSurface({
     frame: frame,
     look: look,
     joins: joins,
+    group: _FlatGroupScope.groupOf(context),
   )..following = followsMotion(context);
 
   @override
@@ -359,6 +364,7 @@ class const _FlatSurface({
     renderObject.frame = frame;
     renderObject.look = look;
     renderObject._joins = joins;
+    renderObject._moveTo(_FlatGroupScope.groupOf(context));
     renderObject.following = followsMotion(context);
   }
 }
@@ -369,6 +375,9 @@ class RenderFlatGlass({
   required var ValueListenable<GlassFrame> _frame,
   required var FlatGlassLook _look,
   required var _FlatJoins _joins,
+
+  // The group of surfaces it belongs to, or null for none.
+  required var _RenderFlatGroup? _group,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
   this
@@ -442,22 +451,33 @@ class RenderFlatGlass({
     }
   }
 
-  // The group of surfaces it belongs to, and the body it runs together into
-  // there with others, or null while it draws its own.
-  _RenderFlatGroup? _group;
+  // The body it runs together into with others of its group, or null while it
+  // draws its own.
   _SharedBody? _shared;
+
+  void _moveTo(_RenderFlatGroup? group) {
+    if (identical(group, _group)) return;
+    if (attached) _leave();
+    _group = group;
+    if (attached) _join();
+  }
+
+  void _join() => _group?.members.add(this);
+
+  void _leave() {
+    _group?.members.remove(this);
+    _share(null);
+  }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _group = _RenderFlatGroup.around(this)?..members.add(this);
+    _join();
   }
 
   @override
   void detach() {
-    _group?.members.remove(this);
-    _group = null;
-    _share(null);
+    _leave();
     super.detach();
   }
 

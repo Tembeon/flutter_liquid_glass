@@ -41,6 +41,25 @@ class const _FlatGroup({
   ) => renderObject.spacing = spacing;
 }
 
+/// Tells the surfaces below a [_FlatGroup] that they are in it, and those in a
+/// surface that they are not.
+class _FlatGroupScope extends InheritedWidget {
+  const _FlatGroupScope({required super.child}) : isGroup = true;
+
+  const _FlatGroupScope.outside({required super.child}) : isGroup = false;
+
+  final bool isGroup;
+
+  static _RenderFlatGroup? groupOf(BuildContext context) =>
+      dependOnInPlace<_FlatGroupScope>(context)?.isGroup ?? false
+      ? context.findAncestorRenderObjectOfType<_RenderFlatGroup>()
+      : null;
+
+  @override
+  bool updateShouldNotify(_FlatGroupScope oldWidget) =>
+      isGroup != oldWidget.isGroup;
+}
+
 /// Finds in each frame which flat bodies below it come closer to each other
 /// than its spacing, and has them drawn as one ([_SharedBody]), as liquid
 /// glass draws them.
@@ -52,14 +71,6 @@ class const _FlatGroup({
 class _RenderFlatGroup(var double? _spacing)
     extends RenderProxyBox
     with MotionResolveHost {
-  static _RenderFlatGroup? around(RenderFlatGlass member) {
-    for (var at = member.parent; at != null; at = at.parent) {
-      if (at is _RenderFlatGroup) return at;
-      if (at is RenderFlatGlass) return null;
-    }
-    return null;
-  }
-
   double? get spacing => _spacing;
   set spacing(double? value) {
     if (value == _spacing) return;
