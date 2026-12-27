@@ -1033,7 +1033,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// take their title rooms, and the view builds again if a change asked
   /// for it during the frame.
   void resolve() {
-    host._drainWithdrawals();
+    host._drainWithdrawals(by: this);
     final resolved = _inResolve;
     _inResolve = const [];
     for (final callback in resolved) {
