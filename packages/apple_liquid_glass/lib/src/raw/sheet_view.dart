@@ -1115,11 +1115,11 @@ class _SheetViewState()
     return insets;
   }
 
-  // The scale of the sheet floating on a screen of this width: the target
-  // keeps its 44 points on screen at the smallest scale the sheet rests at.
-  double _floatingScale(BuildContext context) => _place.frame != null
-      ? 1
-      : 1 - 2 * SheetMotion.floatingInset / MediaQuery.sizeOf(context).width;
+  // The scale of the sheet floating in this window: the target keeps its 44
+  // points on screen at the smallest scale the sheet rests at.
+  double get _floatingScale => _stance.edgeAttached
+      ? _stance.scaleIn(_place.room.width, SheetMotion.floatingInset)
+      : 1;
 
   // The band at the top where a tap cycles the detents, as a target the
   // keyboard and screen readers step the detents with: a box from the
@@ -1129,7 +1129,7 @@ class _SheetViewState()
   Widget _dragHandle(BuildContext context, Widget drawn) {
     final top =
         _SheetLook.dragHandleOffset - _SheetLook.dragHandleSize.height / 2;
-    final side = glassMinimumTargetExtent / _floatingScale(context);
+    final side = glassMinimumTargetExtent / _floatingScale;
     return Align(
       alignment: Alignment.topCenter,
       child: InputRegion(
@@ -1168,7 +1168,7 @@ class _SheetViewState()
     _stepKeyboard(keyboard - _keyboardCover);
     _keyboardCover = keyboard;
     _fitCard();
-    final frame = _place.frame;
+    final frame = _stance.frame;
     final inner = _sheetMedia(
       media,
       size: switch (frame) {
@@ -1179,18 +1179,18 @@ class _SheetViewState()
         ),
         final frame => Size(frame.width, media.size.height),
       },
-      padding: _place.detached
-          ? EdgeInsets.zero
-          : _besideFrame(media.padding).copyWith(
+      padding: _stance.edgeAttached
+          ? _besideFrame(media.padding).copyWith(
               top: 0,
               bottom: math.max(
                 0,
                 media.bottomPaddingWithoutKeyboard - keyboard,
               ),
-            ),
-      viewPadding: _place.detached
-          ? EdgeInsets.zero
-          : _besideFrame(media.viewPadding).copyWith(top: 0),
+            )
+          : EdgeInsets.zero,
+      viewPadding: _stance.edgeAttached
+          ? _besideFrame(media.viewPadding).copyWith(top: 0)
+          : EdgeInsets.zero,
       keyboard: keyboard,
       restKeyboard: motion.keyboardOverAtRest(_restKeyboard),
       compactWidth: switch (_stance) {

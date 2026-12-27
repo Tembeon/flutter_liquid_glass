@@ -1115,6 +1115,17 @@ transforms:
           constructor: 'of'
           inClass: 'SheetStance'
 
+  - title: "Rename to 'card'"
+    date: 2026-12-27
+    element:
+      uris: ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'of'
+      inClass: 'SheetStance'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'cardSize'
+        newName: 'card'
+
   - title: "Use SheetStance.formSize"
     date: 2026-12-15
     element:
