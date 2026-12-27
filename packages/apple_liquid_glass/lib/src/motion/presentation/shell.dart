@@ -15,8 +15,10 @@ import 'package:flutter/widgets.dart';
 /// blocks the semantics painted before it in its semantics container, which is
 /// the shell's to choose.
 ///
-/// With a [label] and a policy that lets an outside tap through, screen readers
-/// find it after the content as a dismiss target where the platform offers one.
+/// With a [label], or one of the presentation's own
+/// ([Presentation.barrierLabelOf]), and a policy that lets an outside tap
+/// through, screen readers find it after the content as a dismiss target where
+/// the platform offers one.
 @internal
 class const PresentationBarrier({
   /// The presentation's session.
@@ -37,7 +39,9 @@ class const PresentationBarrier({
     valueListenable: session.modal,
     builder: (context, modal, _) {
       if (!modal) return const SizedBox.shrink();
-      final dismissible = session.presentation.dismiss.allows(
+      final presentation = session.presentation;
+      final label = this.label ?? presentation.barrierLabelOf?.call(context);
+      final dismissible = presentation.dismiss.allows(
         DismissTrigger.outsideTap,
       );
       final Widget barrier = ModalBarrier(
@@ -89,7 +93,9 @@ class const PresentationRoot({
   @override
   Widget build(BuildContext context) {
     final presentation = session.presentation;
-    final label = presentation.semanticLabel;
+    final label =
+        presentation.semanticLabel ??
+        presentation.semanticLabelOf?.call(context);
     final root = Semantics(
       scopesRoute: true,
       namesRoute: label != null,
@@ -610,6 +616,17 @@ class _PresentedContentState() extends State<PresentedContent> {
   }
 }
 
+/// The route on top of [navigator], one that is popped left out.
+@internal
+Route<Object?>? topRouteOf(NavigatorState navigator) {
+  Route<Object?>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  return top;
+}
+
 /// Gives the focus to the route on top of [navigator], and in it to what had
 /// it there.
 ///
@@ -618,12 +635,7 @@ class _PresentedContentState() extends State<PresentedContent> {
 /// the scope turns focusable again only when the route rebuilds. This does
 /// now what the route would have done without the gesture.
 void focusTop(NavigatorState navigator) {
-  Route<Object?>? top;
-  navigator.popUntil((route) {
-    top = route;
-    return true;
-  });
-  if (top case ModalRoute(
+  if (topRouteOf(navigator) case ModalRoute(
     :final subtreeContext?,
     requestFocus: true,
   )) {

@@ -27,7 +27,7 @@ final class CaretDrag({
   required Offset start,
 
   /// How far the finger stood from the center of the caret it grabbed.
-  final Offset offset = Offset.zero,
+  var Offset _offset = Offset.zero,
   var double _startFromTop = 0,
 }) {
   /// A drag that starts at [start], [offset] from the caret it grabbed and
@@ -59,6 +59,18 @@ final class CaretDrag({
   /// Whether the finger has reached [dropShare] of [lineHold] below the
   /// start, which drops the loupe for the rest of the drag.
   bool get dropped => _dropped;
+
+  /// How far the finger stands from the center of the caret it holds, past the
+  /// line rule: from where it grabbed it, and what the text went since
+  /// ([carry]).
+  Offset get offset => _offset;
+
+  /// Hears that the finger stands [by] further in the text, which moved under
+  /// it: that is no travel of the finger, and the caret stays.
+  void carry(Offset by) {
+    _y0 += by.dy;
+    _offset += by;
+  }
 
   /// Where the caret goes for the finger at [finger]: its x less [offset],
   /// on the line the rule keeps, held 1 point inside the text's box from

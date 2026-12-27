@@ -3,3 +3,5 @@ tags:
     description: "Glass compared frame by frame within tolerances measured on macOS; the macOS pixel job runs them"
   no_coverage:
     description: "Tests whose process takes more memory than the coverage runner has; the test runs hold them"
+  alone:
+    description: "A test that takes a process of its own; the others share one (tool/ci/lib/src/bundles.dart)"

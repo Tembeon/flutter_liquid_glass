@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -19,7 +20,6 @@ import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
@@ -342,46 +342,23 @@ ShapeSet _encode(
   final lower = <double>[];
   final boxes = <double>[];
   for (final (index, shape) in shapes.indexed) {
-    final size = steadySize(shape.rect.size);
-    final outline = shape.outline;
-    if (outline.isPair) {
-      final halves = roundedSuperellipsePairParameters(
-        size,
-        outline.cornerRadius,
-        outline.bottomCornerRadius,
-        scale: dpr,
-      );
-      superellipses.addAll(halves.top.floats);
-      lower.addAll(halves.geometryBottomFloats);
-    } else {
-      superellipses.addAll(
-        roundedSuperellipseParameters(
-          size,
-          outline.cornerRadius,
-          scale: dpr,
-        ).floats,
-      );
-      lower.addAll(List<double>.filled(ShapeSet.squircleFloats, 0));
-    }
-    final center = steadyOffset(shape.rect.center) * dpr;
-    rows.addAll(
-      ShapeSet.row(
-        type: outline.rawType,
-        width: size.width * dpr,
-        height: size.height * dpr,
-        radius: outline.cornerRadius * dpr,
-        center: center,
-        blend: blend * dpr,
-        startsGroup: index == 0,
+    final row = ShapeRow.of(
+      shape.outline,
+      size: steadySize(shape.rect.size),
+      center: steadyOffset(shape.rect.center),
+      basis: (
+        axisX: const Offset(1, 0),
+        axisY: const Offset(0, 1),
+        determinant: 1,
       ),
+      devicePixelRatio: dpr,
+      blend: blend,
+      startsGroup: index == 0,
     );
-    final half = size.center(Offset.zero) * dpr;
-    boxes.addAll([
-      center.dx - half.dx,
-      center.dy - half.dy,
-      center.dx + half.dx,
-      center.dy + half.dy,
-    ]);
+    rows.addAll(row.shape);
+    superellipses.addAll(row.superellipse);
+    lower.addAll(row.superellipseLower);
+    boxes.addAll(row.box);
   }
   return ShapeSet.rows(
     shapes: rows,
@@ -430,10 +407,10 @@ AtlasPlan _atlasOf(
     shapes: count,
     reach: outward + shapes.smoothingOf(Iterable.generate(count)),
     block: {
-      'uShapeData': _padded(shapes.shapes, most * ShapeSet.rowFloats),
+      'uShapeData': _padded(shapes.shapes, most * ShapeRow.shapeFloats),
       'uRseData': [
-        ..._padded(shapes.superellipses, most * ShapeSet.squircleFloats),
-        ..._padded(shapes.superellipsesLower, most * ShapeSet.squircleFloats),
+        ..._padded(shapes.superellipses, most * ShapeRow.squircleFloats),
+        ..._padded(shapes.superellipsesLower, most * ShapeRow.squircleFloats),
       ],
       'uShapeBounds': _padded(shapes.boxes, most * 4),
       'uShapeLens': _padded([

@@ -15,6 +15,18 @@ LiquidGlassPassWork passOver(Size size, {int reads = 0}) {
   return LiquidGlassPassWork(passes: 1, pixels: pixels, reads: pixels * reads);
 }
 
+/// [work] of one pass that writes [pixels] fewer pixels, and reads as many
+/// fewer texels for each.
+@internal
+LiquidGlassPassWork lessPixels(LiquidGlassPassWork work, int pixels) {
+  final left = max(work.pixels - pixels, 0);
+  return LiquidGlassPassWork(
+    passes: work.passes,
+    pixels: left,
+    reads: work.pixels == 0 ? 0 : work.reads * left ~/ work.pixels,
+  );
+}
+
 /// What is drawn over [size] of a target that a pass of its own accounts for.
 @internal
 LiquidGlassPassWork contentOver(Size size) =>

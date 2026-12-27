@@ -869,6 +869,18 @@ final Map<String, Map<String, _Change>> _written = {
       data: on ? const MediaQueryData() : null,
     ),
   },
+  'GlassLargeContentViewer, child': {
+    'title': ({required on}) => GlassLargeContentViewer(
+      child: _child,
+      title: on ? 'other' : null,
+      icon: heldOther,
+    ),
+    'enabled': ({required on}) => GlassLargeContentViewer(
+      child: _child,
+      icon: heldOther,
+      enabled: on,
+    ),
+  },
   'GlassListBackground, child': {
     'color': ({required on}) => on
         ? GlassListBackground(
@@ -3550,47 +3562,47 @@ final Map<String, Map<String, _Change>> _written = {
   },
   'GlassSurface.live, child': {
     'role': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       role: on ? GlassRole.values.last : GlassRole.values.first,
     ),
     'glass': ({required on}) => on
         ? GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
             glass: const Glass.clear(),
           )
         : GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
           ),
     'lens': ({required on}) => on
         ? GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
             lens: const GlassLens.selection(),
           )
         : GlassSurface.live(
-            frame: MotionSelection(() => const GlassFrame()),
+            frame: heldFrame,
             child: _child,
           ),
     'statesListenable': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       statesListenable: on ? heldStates : null,
     ),
     'focusColor': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       focusColor: on ? heldColor : null,
     ),
     'hoverColor': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       hoverColor: on ? heldColor : null,
     ),
     'lensContent': ({required on}) => GlassSurface.live(
-      frame: MotionSelection(() => const GlassFrame()),
+      frame: heldFrame,
       child: _child,
       lensContent: on ? ValueNotifier(null) : null,
     ),
@@ -3640,23 +3652,6 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       hoverColor: on ? heldColor : null,
     ),
-  },
-  'GlassSurface.written, child': {
-    'role': ({required on}) => GlassSurface.written(
-      frame: heldFrame,
-      child: _child,
-      role: on ? GlassRole.values.last : GlassRole.values.first,
-    ),
-    'glass': ({required on}) => on
-        ? GlassSurface.written(
-            frame: heldFrame,
-            child: _child,
-            glass: const Glass.clear(),
-          )
-        : GlassSurface.written(
-            frame: heldFrame,
-            child: _child,
-          ),
   },
   'GlassSwipeActions, child': {
     'trailing': ({required on}) => on
@@ -4017,6 +4012,13 @@ final Map<String, Map<String, _Change>> _written = {
       header: _child,
       toggleSemanticLabel: on ? 'other' : null,
     ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      header: _child,
+      toggleFocusNode: on ? heldFocus : null,
+    ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
             destinations: heldDestinations,
@@ -4102,6 +4104,13 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       footer: _child,
       toggleSemanticLabel: on ? 'other' : null,
+    ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      footer: _child,
+      toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
@@ -4189,6 +4198,13 @@ final Map<String, Map<String, _Change>> _written = {
       topBackground: _child,
       toggleSemanticLabel: on ? 'other' : null,
     ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      topBackground: _child,
+      toggleFocusNode: on ? heldFocus : null,
+    ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
             destinations: heldDestinations,
@@ -4263,6 +4279,10 @@ final Map<String, Map<String, _Change>> _written = {
       clearButtonMode: on
           ? GlassClearButtonMode.values.last
           : GlassClearButtonMode.values.first,
+    ),
+    'clearSemanticLabel': ({required on}) => GlassTextField(
+      prefix: _child,
+      clearSemanticLabel: on ? 'other' : null,
     ),
     'obscureText': ({required on}) => GlassTextField(
       prefix: _child,
@@ -4491,6 +4511,10 @@ final Map<String, Map<String, _Change>> _written = {
       clearButtonMode: on
           ? GlassClearButtonMode.values.last
           : GlassClearButtonMode.values.first,
+    ),
+    'clearSemanticLabel': ({required on}) => GlassTextField(
+      suffix: _child,
+      clearSemanticLabel: on ? 'other' : null,
     ),
     'obscureText': ({required on}) => GlassTextField(
       suffix: _child,
@@ -4988,9 +5012,9 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       onDrop: on ? (_) {} : null,
     ),
-    'label': ({required on}) => MotionDropTarget(
+    'semanticLabel': ({required on}) => MotionDropTarget(
       child: _child,
-      label: on ? 'other' : null,
+      semanticLabel: on ? 'other' : null,
     ),
     'accepts': ({required on}) => MotionDropTarget(
       child: _child,
@@ -5465,6 +5489,14 @@ final Map<String, Map<String, _Change>> _written = {
     'enabled': ({required on}) => RawGlassReorderHandle(
       child: _child,
       enabled: on,
+    ),
+    'statesController': ({required on}) => RawGlassReorderHandle(
+      child: _child,
+      statesController: on ? heldStates : null,
+    ),
+    'focusNode': ({required on}) => RawGlassReorderHandle(
+      child: _child,
+      focusNode: on ? heldFocus : null,
     ),
   },
   'RawGlassSectionIndex, child': {

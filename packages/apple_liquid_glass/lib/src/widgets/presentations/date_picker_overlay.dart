@@ -9,6 +9,7 @@ class const _OverlayView({
   required final _Part part,
   required final GlassAnchor anchor,
   required final FocusNode days,
+  required final FocusNode wheels,
 }) extends StatefulWidget {
   @override
   State<_OverlayView> createState() => _OverlayViewState();
@@ -45,7 +46,9 @@ class _OverlayViewState() extends State<_OverlayView> {
   // The tree rebuilds only when this flips; every other frame reads the
   // motion through the overlay's render object.
   late final _switching = _motion.select((m) => m.switching);
-  late final _pose = _motion.select((m) => (m.progress, m.scale, m.swap));
+  late final _pose = _motion.select(
+    (m) => (m.progress, m.opacity, m.scale, m.swap),
+  );
   final _frame = ValueNotifier(
     const GlassFrame(shape: _DatePickerLook.shape, opacity: 0),
   );
@@ -76,7 +79,9 @@ class _OverlayViewState() extends State<_OverlayView> {
     widget.config.addListener(_hostChanged);
     _cancelReady = _motion.clock.schedulePublish(() {
       _cancelReady = null;
-      if (mounted) setState(() => _contentReady = true);
+      if (!mounted) return;
+      setState(() => _contentReady = true);
+      if (_part == _Part.time) widget.wheels.requestFocus();
     });
   }
 
@@ -190,6 +195,7 @@ class _OverlayViewState() extends State<_OverlayView> {
           minuteInterval: _picker.minuteInterval,
           use24HourFormat: _twentyFour,
           style: _picker.style,
+          focusNode: widget.wheels,
           onChanged: _pick,
         )
       : GlassDatePicker(
@@ -237,7 +243,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final from = _fromPart;
     // The menu's material: over black the native overlay reads 32 gray on an
     // iPhone 16 Pro film, as the native menu does.
-    final glass = GlassSurface.written(
+    final glass = GlassSurface.live(
       role: GlassRole.panel,
       glass: Glass.regular(tint: look.backgroundColor),
       frame: _frame,
@@ -616,6 +622,28 @@ class _RenderOverlayBox({
   // the same frame; otherwise it writes its glass's frame for this frame.
   @override
   void resolve() {
+    if (!motion.standsStill && _follow()) return markNeedsLayout();
+    final box = _box;
+    if (box == null) return;
+    // The glass rests at the platter's place and draws the box there,
+    // scaled about its own center to where the anchor's scale puts it.
+    final platter = _target!.rect;
+    frame.value = GlassFrame(
+      shape: _DatePickerLook.shape,
+      rect: Rect.fromCenter(
+        center: box.center - platter.topLeft,
+        width: box.box.width,
+        height: box.box.height,
+      ),
+      scaleX: box.scale,
+      scaleY: box.scale,
+      opacity: motion.opacity,
+    );
+  }
+
+  // Finds the labels; whether one is elsewhere than the overlay was laid out
+  // for.
+  bool _follow() {
     final origin = localToGlobal(Offset.zero);
     var moved = false;
     if (_anchor.whereabouts(found: _located != null) case final at?) {
@@ -633,26 +661,7 @@ class _RenderOverlayBox({
         moved = true;
       }
     }
-    if (moved) {
-      markNeedsLayout();
-      return;
-    }
-    final box = _box;
-    if (box == null) return;
-    // The glass rests at the platter's place and draws the box there,
-    // scaled about its own center to where the anchor's scale puts it.
-    final platter = _target!.rect;
-    frame.value = GlassFrame(
-      shape: _DatePickerLook.shape,
-      rect: Rect.fromCenter(
-        center: box.center - platter.topLeft,
-        width: box.box.width,
-        height: box.box.height,
-      ),
-      scaleX: box.scale,
-      scaleY: box.scale,
-      opacity: motion.opacity,
-    );
+    return moved;
   }
 
   // A content keeps its size and sits in the box's corner at the label's

@@ -1,5 +1,5 @@
 // Holds the whole library to motion: whatever happens to a screen, at any
-// moment of any animation, nothing it draws jumps (support/continuity.dart).
+// moment of any animation, nothing it draws jumps (`GlassContinuityProbe`).
 //
 // A failure names its scene, its seed, the frame and what was done before it.
 // The suite walks the seeds that found a jump since fixed. To walk others, when
@@ -8,33 +8,81 @@
 // CONTINUITY_SCENE. Not every jump such a
 // walk names is one to fix: a jump small beside what moves, or two changes in
 // the frames of one another, takes a look at what was drawn:
-// CONTINUITY_TRACE=240-250 prints that of those frames.
+// CONTINUITY_TRACE=240-250 prints that of those frames, and all that was done.
+// The environment takes the same names, where nothing is compiled again. The
+// tests of this folder share the walks among them: run them all.
+//
+// From seed 1000000 on, each step of a walk draws its own numbers, so that a
+// failure can be cut down: with CONTINUITY_CUT set, a walk that found a jump
+// is walked again and again with fewer steps, and prints those the jump needs.
+// Set to a part of what a jump prints, it cuts down to that jump, or else to
+// the first. CONTINUITY_ONLY=19,20 walks those steps alone.
 
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/widgets.dart' show GlassListRow;
+import 'package:apple_liquid_glass/motion.dart' show MotionClock;
+import 'package:apple_liquid_glass/widgets.dart'
+    show GlassListRow, GlassMenuRow, GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/continuity_scenes.dart';
-import 'support/device_time.dart';
-import 'support/screen_at_rest.dart';
+import '../conformance/harness.dart' show globalRect;
+import '../support/continuity_scenes.dart';
+import '../support/device_time.dart';
+import '../support/screen_at_rest.dart';
 
-const _seeds = int.fromEnvironment('CONTINUITY_SEEDS');
-const _from = int.fromEnvironment('CONTINUITY_FROM');
-const _list = String.fromEnvironment('CONTINUITY_LIST');
-const _only = String.fromEnvironment('CONTINUITY_SCENE');
-const _steps = int.fromEnvironment('CONTINUITY_STEPS', defaultValue: 40);
-const _out = String.fromEnvironment('CONTINUITY_OUT');
+String _set(String name, String defined) =>
+    Platform.environment[name] ?? defined;
+
+final int _seeds = int.parse(
+  _set(
+    'CONTINUITY_SEEDS',
+    const String.fromEnvironment('CONTINUITY_SEEDS', defaultValue: '0'),
+  ),
+);
+final int _from = int.parse(
+  _set(
+    'CONTINUITY_FROM',
+    const String.fromEnvironment('CONTINUITY_FROM', defaultValue: '0'),
+  ),
+);
+final String _list = _set(
+  'CONTINUITY_LIST',
+  const String.fromEnvironment('CONTINUITY_LIST'),
+);
+final String _only = _set(
+  'CONTINUITY_SCENE',
+  const String.fromEnvironment('CONTINUITY_SCENE'),
+);
+final int _steps = int.parse(
+  _set(
+    'CONTINUITY_STEPS',
+    const String.fromEnvironment('CONTINUITY_STEPS', defaultValue: '40'),
+  ),
+);
+final String _out = _set(
+  'CONTINUITY_OUT',
+  const String.fromEnvironment('CONTINUITY_OUT'),
+);
+final String _cut = _set(
+  'CONTINUITY_CUT',
+  const String.fromEnvironment('CONTINUITY_CUT'),
+);
+final String _alone = _set(
+  'CONTINUITY_ONLY',
+  const String.fromEnvironment('CONTINUITY_ONLY'),
+);
 final _trace = [
-  for (final frame in const String.fromEnvironment(
+  for (final frame in _set(
     'CONTINUITY_TRACE',
+    const String.fromEnvironment('CONTINUITY_TRACE'),
   ).split('-'))
     ?int.tryParse(frame),
 ];
@@ -63,7 +111,7 @@ const _walked = {
     210055,
   ],
   'tabs': [6],
-  'bars': [9],
+  'bars': [9, 5024],
   'a menu': [3, 8],
   'a sheet': [13],
   'a popover': [0],
@@ -77,8 +125,15 @@ const _walked = {
   'a form': [0, 99002, 130018],
   'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129, 130006],
-  'a resized split view': [6, 120037],
+  'a resized split view': [6, 120037, 1000023],
   'a page list': [1, 3, 7, 12],
+  'cards and their menus': [1000013],
+  'bars and their menus': [1000021, 1000044],
+  'a form in a sheet': [1000002],
+  'a form in a resized window': [1000057],
+  'zooms out of zooms': [1000043],
+  'tabs with a player': [1000027],
+  'tabs in a resized window': [1000000],
 };
 
 /// The scenes of what ends its way as it set out where Reduce Motion is
@@ -91,12 +146,26 @@ const _endAsTheyBegan = {
   'a map under a sheet',
 };
 
-class _Walk(final WidgetTester tester, final Scene scene, int seed) {
-  final random = math.Random(seed);
+// The first seed whose steps draw numbers of their own.
+const _stepped = 1000000;
+
+class _Walk(
+  final WidgetTester tester,
+  final Scene scene,
+  final int seed, {
+
+  /// The steps it takes, or null for all of them.
+  final Set<int>? only,
+
+  /// The frame after which it takes no more of them, nor comes to rest.
+  final int? until,
+}) {
+  late math.Random random = math.Random(seed);
   final stage = Stage();
   final keyboard = GlassTestKeyboard();
   final List<(int, String)> log = [];
   final List<String> found = [];
+  final List<int> steps = [];
   late final probe = GlassContinuityProbe(tester)
     // What a popover holds stands there at once under Reduce Motion
     // (`RawGlassPopover`).
@@ -141,6 +210,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
                 jump.value == 'appears' &&
                     jump.widget.contains('_CapsuleLook')) ||
+        // "Their menus go with it: one that shows fades out where it stands"
+        // (`_Bar.dropMenus`), over its button, which is back at once.
+        jump.frame < _menuDropped &&
+            jump.value == 'appears' &&
+            jump.widget.contains('_ItemSource') ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
@@ -195,12 +269,41 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         jump.frame == _refaded &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(RegExp('_BarIslands|_BarItem')) ||
-        // What a button shows fades into its menu in less than 100 ms, and so
-        // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`).
-        jump.frame == long &&
+        // A page pulled out of its source while the last one still lands there
+        // comes beside it.
+        jump.frame < overtaken &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('_ZoomBox|_CapsuleLook')) ||
+        // A button is drawn over its page until its menu is gone: one that the
+        // list took under a bar meanwhile, or that its sheet took along, shows
+        // no more.
+        jump.frame < _menuOut &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains('GlassSourceContent') ||
+        // A card low on the screen leaves for its menu in strides its fill is
+        // not known by: the words on it say whether it goes on.
+        scene.name == 'cards and their menus' &&
+            jump.value == 'vanishes' &&
+            jump.widget.startsWith('fill (_RenderColoredBox') &&
+            jump.widget.contains('GlassZoomSource < _Unclaimed') ||
+        // "At once where no change does" (`GlassInlineTitle.shown`): a title
+        // that a hand on the edge of its column leaves no room.
+        scene.name == 'a resized split view' &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains('_CrampedTitleDrops') ||
+        // What a button shows fades into its menu in less than 100 ms, and so
+        // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`)
+        // and the look of a page that comes out of a capsule. A page lands on
+        // its source in one, too.
+        jump.frame >= long - 1 &&
+            jump.frame <= long &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(
-              RegExp('GlassSourceContent|GlassMenuRow < _MenuElement'),
+              RegExp(
+                'GlassSourceContent|_ItemSource|_CapsuleLook|_ZoomBox|'
+                'GlassSourceScope < GlassZoomSource|'
+                'GlassMenuRow < _MenuElement',
+              ),
             ) ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
@@ -213,7 +316,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             (const {'appears', 'opacity'}.contains(jump.value) ||
                 jump.value == 'vanishes' && scene.name != 'bars') &&
             (jump.widget.contains('_BarIslands') ||
-                jump.widget.contains('_BarItem') ||
+                jump.widget.contains(RegExp('_BarItem|_ItemSource')) ||
                 jump.widget.contains('GlassSearchField'));
   late final TurnedIslands islands;
   int reducedUntil = 0;
@@ -221,7 +324,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int mixedUntil = 0;
   int switchedUntil = 0;
   int _pagesMoving = 0;
+  int _menuDropped = 0;
+  int _menuOut = 0;
+  Route<void>? _page;
   bool pushed = false;
+  bool _drawn = false;
   Object? top;
   List<String> _list = const [];
 
@@ -234,6 +341,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int keyed = 0;
   int ringed = 0;
   bool movedUnseen = false;
+  int _nested = 1;
   int rebarred = 0;
   int barred = -99;
   int anchored = 0;
@@ -251,6 +359,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   FocusNode? _focused;
   String _stacked = '';
   (String?, bool)? front;
+  int _previews = 0;
+  int overtaken = -1;
+  int _liftedUntil = -1;
+  double _lifted = 0;
+  late (bool?, bool) _room = (stage.tabs.sidebarShown, stage.on('pinned'));
   late final Duration Function() now = pinDeviceTime(tester);
   Size size = GlassTestWindows.iPhone.size;
   double raised = 0;
@@ -336,19 +449,48 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (front != this.front && scene.name.contains('tabs')) {
       uncut = probe.frame + 4;
     }
+    // A page takes the room of a sidebar at once (`GlassTabScaffold`), and the
+    // rows of an open menu that of the mark one of them gets.
+    final room = (stage.tabs.sidebarShown, stage.on('pinned'));
+    if (room != _room) {
+      _room = room;
+      uncut = probe.frame + 4;
+    }
+    // A preview tapped open takes its menu and the dim around it away at once,
+    // and the page leaves with a kick (`ZoomPageMotion.commits`).
+    if (stage.previews != _previews) {
+      _previews = stage.previews;
+      uncut = probe.frame + 3;
+    }
+    if (scene.name.startsWith('a form in a') &&
+        find.byType(GlassMenuRow, skipOffstage: false).evaluate().isNotEmpty) {
+      _menuOut = probe.frame + 4;
+    }
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
     if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
       uncut = probe.frame + 4;
     }
     this.front = front;
-    final pushed = stage.navigator.currentState?.canPop() ?? false;
+    // A finger that draws a page back starts the pop before the page is gone.
+    final navigator = stage.navigator.currentState;
+    final pushed = navigator?.canPop() ?? false;
+    final drawn = navigator?.userGestureInProgress ?? false;
+    Route<void>? page;
+    navigator?.popUntil((route) {
+      page = route;
+      return true;
+    });
+    if (page != _page && find.byType(GlassMenuRow).evaluate().isNotEmpty) {
+      _menuDropped = probe.frame + 4;
+    }
+    _page = page;
     Object? top = stage.pages;
     stage.nested.currentState?.popUntil((route) {
       top = (route, stage.pages);
       return true;
     });
-    if (this.pushed != pushed || top != this.top) {
+    if (this.pushed != pushed || drawn != _drawn || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
     // Of a list that changes by more than its last page the navigator moves
@@ -380,20 +522,29 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
     this
       ..pushed = pushed
+      .._drawn = drawn
       ..top = top;
     // What the app moves on under a page that covers it is where it would be
-    // two frames after it is back, as every muted animation is.
+    // two frames after it is back, as every muted animation is: on each page of
+    // those that zoom out of one another.
     final unseen = _movesUnseen;
-    if (movedUnseen && !unseen) uncut = probe.frame + 4;
+    final nested = stage.nestedSources.length;
+    if (movedUnseen && (!unseen || nested < _nested)) uncut = probe.frame + 4;
     movedUnseen = unseen;
+    _nested = nested;
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
-    final error = tester.takeException();
+    final Object? error = tester.takeException();
     if (error != null) {
-      log.add((probe.frame, 'ERROR $error'.split('\n').take(6).join(' ')));
-      found.add('$error at\n${_told(probe.frame)}');
+      log.add((probe.frame, 'ERROR $error'.split('\n').first));
+      found.add(
+        'frame ${probe.frame}: throws: $error\n${_thrownIn(error)}\n'
+        '${_told(probe.frame)}',
+      );
     }
-    probe.sample(step: step, cut: cut, driven: driven);
+    // What a finger drew past its end turns back as it lifts.
+    final let = probe.frame < _liftedUntil ? _lifted : 0.0;
+    probe.sample(step: step, cut: cut, driven: math.max(driven, let));
     cut = false;
     if (_trace case [final from, final to]
         when probe.frame >= from && probe.frame <= to) {
@@ -432,9 +583,22 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
 
   // What gives a bar other buttons.
   static final _changesBar = RegExp(
-    '^(push|pop|pages .*|no pages|extra item|swapped item|!?toolbar|count|'
+    '^(push|pop|pages .*|no pages|extra item|swapped item|'
+    'leading item|!?toolbar|count|'
     r'tool|!?search opens|!?search closes|secondary|primary|hide primary)$',
   );
+
+  static const _asksForSheet = {
+    'over',
+    'show',
+    'open medium',
+    'open fitted',
+    'open zoomed',
+    'low',
+    'half',
+    'medium',
+    'large',
+  };
 
   bool get _movesUnseen {
     // The app's own animation of an anchor, half a second long.
@@ -555,7 +719,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // The app is not on the screen as its user turns Reduce Motion on or
         // off: what was under way ends as it began, or at once.
         if (name == 'reduced') {
-          switchedUntil = math.max(probe.frame + 30, _pagesMoving);
+          switchedUntil = math.max(
+            // A menu that opened before goes as it came, once it is told to.
+            probe.frame + (scene.name == 'bars and their menus' ? 60 : 30),
+            _pagesMoving,
+          );
         }
         if (_changesBar.hasMatch(name)) {
           if (probe.frame - barred < 40) rebarred = probe.frame + 4;
@@ -578,7 +746,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // No hand asks for a sheet and for another over it in the next frame,
         // one where the other was, nor for a detent and for another before the
         // sheet has set out.
-        if (const {'over', 'low', 'half', 'medium', 'large'}.contains(name)) {
+        if (_asksForSheet.contains(name)) {
           if (probe.frame - sheetAskedAt < 3) uncut = probe.frame + 6;
           sheetAskedAt = probe.frame;
         }
@@ -590,6 +758,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           movedAt = probe.frame;
           anchored = probe.frame + 36;
         }
+        // The app's own animation of the anchor starts over in the page that
+        // comes.
+        if (name == 'into' && probe.frame < anchored) uncut = probe.frame + 4;
         action!();
         islands.turned(probe.frame + 1);
     }
@@ -682,6 +853,33 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
               : Offset(random.nextDouble() * 40 - 20, 0),
           moves: 6 + random.nextInt(16),
         );
+      case Deed.tap:
+        final target = _answering(SemanticsAction.tap);
+        if (target == null) return;
+        log.add((probe.frame, 'taps ${target.$1} at ${target.$2}'));
+        final finger = await _touch(target.$2);
+        ringed = probe.frame + 3;
+        await frames(1 + random.nextInt(5));
+        await finger.up(timeStamp: now());
+      case Deed.press:
+        await _press();
+      case Deed.back:
+        await _dragBack();
+      case Deed.pull:
+        final sources = find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is GlassZoomSource && widget.pullToOpen != null,
+            )
+            .hitTestable()
+            .evaluate();
+        if (sources.isEmpty) return;
+        if (probe.frame < poppedUntil + 40) overtaken = probe.frame + 60;
+        await _drag(
+          tester.getCenter(find.byWidget(sources.first.widget).first),
+          Offset(random.nextDouble() * 6 - 3, -2 - random.nextDouble() * 28),
+          moves: 4 + random.nextInt(22),
+        );
       case Deed.resize:
         uncut = probe.frame + 3;
         size = scene.sizes[random.nextInt(scene.sizes.length)];
@@ -708,6 +906,77 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     return texts.isEmpty ? null : texts[random.nextInt(texts.length)];
   }
 
+  // What on the screen answers [action]: what a reader calls it, and where a
+  // finger goes to it. In their order on the screen, which no node says.
+  (String, Offset)? _answering(SemanticsAction action) {
+    final window =
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    final targets =
+        [
+          for (final node in find.semantics.byAction(action).evaluate())
+            if (globalRect(tester, node).intersect(window) case final shown
+                when shown.width > 8 && shown.height > 8)
+              (node.label.replaceAll('\n', ' '), shown.center),
+        ]..sort((a, b) {
+          final down = a.$2.dy.compareTo(b.$2.dy);
+          if (down != 0) return down;
+          final across = a.$2.dx.compareTo(b.$2.dx);
+          return across != 0 ? across : a.$1.compareTo(b.$1);
+        });
+    return targets.isEmpty ? null : targets[random.nextInt(targets.length)];
+  }
+
+  // With the time stamp of the touch, as its moves and its end have theirs: a
+  // press whose down is stamped zero ends before it began.
+  Future<TestGesture> _touch(Offset at) async {
+    final finger = await tester.createGesture();
+    await finger.down(at, timeStamp: now());
+    return finger;
+  }
+
+  Future<void> _press() async {
+    final target =
+        (random.nextInt(4) == 0
+            ? null
+            : _answering(SemanticsAction.longPress)) ??
+        _answering(SemanticsAction.tap);
+    if (target == null) return;
+    at = target.$2;
+    log.add((probe.frame, 'holds ${target.$1} at $at'));
+    final finger = await _touch(at);
+    ringed = probe.frame + 3;
+    await frames(10 + random.nextInt(60));
+    for (var i = random.nextInt(4); i > 0; i--) {
+      final to = random.nextInt(4) == 0
+          ? _anywhere()
+          : _answering(SemanticsAction.tap)?.$2 ?? _anywhere();
+      await _glide(finger, to, 6 + random.nextInt(20));
+      log.add((probe.frame, 'rests at $at'));
+      // One that stands for up to three frames still flings what it holds.
+      final rest = random.nextInt(3) == 0 ? 50 : random.nextInt(10);
+      await frames(rest < 4 ? 0 : rest);
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'lifts'));
+  }
+
+  Future<void> _dragBack() async {
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final from = Offset(
+      stage.rtl ? window.width - 3 : 3,
+      window.height * (0.2 + 0.6 * random.nextDouble()),
+    );
+    final by = Offset(
+      4 + random.nextDouble() * 24,
+      random.nextDouble() * 4 - 2,
+    );
+    await _drag(
+      from,
+      stage.rtl ? by.scale(-1, 1) : by,
+      moves: 4 + random.nextInt(16),
+    );
+  }
+
   // In [count] frames to [to], each as far as the last but for the first ones.
   Future<void> _glide(TestGesture pointer, Offset to, int count) async {
     final step = (to - at) / count.toDouble();
@@ -723,7 +992,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (letter == null) return;
     at = tester.getCenter(letter);
     log.add((probe.frame, 'carries ${letter.evaluate().first.widget}'));
-    final finger = await tester.startGesture(at);
+    final finger = await _touch(at);
     await frames(40);
     for (var i = 0; i < 1 + random.nextInt(3); i++) {
       final to = _text();
@@ -826,7 +1095,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     int held = 0,
   }) async {
     log.add((probe.frame, 'at $from by $by'));
-    final gesture = await tester.startGesture(from);
+    final gesture = await _touch(from);
     ringed = probe.frame + 3;
     await frames(held);
     for (var i = 0; i < moves; i++) {
@@ -835,6 +1104,14 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
+    // "An uninterrupted fast flick also boosts the spring's starting speed by
+    // 4.25" (`NavigationPopMotion.settleVelocity`): a page flicked away.
+    _lift(by.distance * (pushed && by.dx.abs() > by.dy.abs() ? 4.25 : 1));
+  }
+
+  void _lift(double last) {
+    _lifted = last;
+    _liftedUntil = probe.frame + 2;
   }
 
   Future<void> _finger() async {
@@ -843,7 +1120,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       window.width * (0.05 + 0.9 * random.nextDouble()),
       window.height * (0.05 + 0.93 * random.nextDouble()),
     );
-    final gesture = await tester.startGesture(from);
+    final gesture = await _touch(from);
     ringed = probe.frame + 3;
     final by = switch (random.nextInt(4)) {
       0 || 1 => Offset.zero,
@@ -858,25 +1135,28 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
+    _lift(by.distance);
+  }
+
+  // The menu of a row, of a bar or of a pop-up button, which no controller of
+  // the app closes, after a card open on it, while it has the focus. With none
+  // open, Escape goes back a page on iOS.
+  Future<void> _dismissMenus() async {
+    for (var i = 0; i < 2; i++) {
+      if (scene.platform != TargetPlatform.macOS &&
+          find.semantics.byLabel('Dismiss menu').evaluate().isEmpty) {
+        break;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+    }
   }
 
   // Closes what the walk opened, and brings the app's scroll views to their
   // start, as those of an app built there are.
   Future<void> _close({bool again = false}) async {
     final pages = stage.pages;
-    // The menu of a row, of a bar or of a pop-up button, which no controller of
-    // the app closes, after a card open on it, while it has the focus. With
-    // none open, Escape goes back a page on iOS.
-    if (!again) {
-      for (var i = 0; i < 2; i++) {
-        if (scene.platform != TargetPlatform.macOS &&
-            find.semantics.byLabel('Dismiss menu').evaluate().isEmpty) {
-          break;
-        }
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.settleMotion();
-      }
-    }
+    if (!again) await _dismissMenus();
     FocusManager.instance.primaryFocus?.unfocus();
     if (stage.menu.isOpen) stage.menu.close();
     if (scene.window != null) stage.split.showsPrimary = null;
@@ -896,6 +1176,8 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
     stage.change(() => stage.pages = pages);
     await tester.settleMotion();
+    // One that a sheet covered.
+    if (!again) await _dismissMenus();
     // A page that goes gives the focus back.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.settleMotion();
@@ -964,8 +1246,18 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
 
   Future<void> run() async {
     final semantics = tester.ensureSemantics();
+    if (_trace.isNotEmpty) {
+      addTearDown(
+        () =>
+            debugPrint([for (final (at, what) in log) '$at: $what'].join('\n')),
+      );
+    }
     await start();
     for (var step = 0; step < _steps; step++) {
+      if (!(only?.contains(step) ?? true)) continue;
+      if (until case final until? when probe.frame > until) break;
+      if (seed >= _stepped) random = math.Random(seed * 100 + step);
+      steps.add(step);
       await act();
       await frames(1 + random.nextInt(24));
       if (random.nextInt(6) == 0) {
@@ -973,9 +1265,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         await frames(60);
       }
     }
-    await frames(90);
+    await frames(until == null ? 90 : 4);
     collect();
-    await _compare();
+    if (until == null) await _compare();
     await tester.pumpWidget(const SizedBox());
     await tester.settleMotion();
     await tester.pump(const Duration(seconds: 10));
@@ -983,28 +1275,108 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   }
 }
 
-void main() {
-  for (final scene in continuityScenes) {
-    if (_only.isNotEmpty && scene.name != _only) continue;
-    for (final seed
-        in _list.isNotEmpty
-            ? [for (final seed in _list.split(',')) int.parse(seed)]
-            : _seeds > 0
-            ? [for (var i = 0; i < _seeds; i++) _from + i]
-            : _walked[scene.name] ?? const <int>[]) {
-      testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
-        final walk = _Walk(tester, scene, seed);
-        await walk.run();
-        if (_out.isNotEmpty) {
-          File(_out).writeAsStringSync(
-            '==== ${scene.name} $seed\n${walk.found.join('\n')}\n',
-            mode: FileMode.append,
-          );
-        }
-        if (walk.found.isNotEmpty) {
-          fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
-        }
-      }, variant: TargetPlatformVariant.only(scene.platform));
+// What a line of [_Walk.found] names, whichever frame it was in.
+String _named(String found) => switch (found.split('\n').first.split(': ')) {
+  [_, final value, final widget, ...] => '$value: $widget',
+  final parts => parts.join(': '),
+}.replaceAll(RegExp(r'#[0-9a-f]{5}|\d+'), '#');
+
+// Where in the library [error] came from.
+String _thrownIn(Object error) => [
+  if (error is Error)
+    for (final line in '${error.stackTrace}'.split('\n'))
+      if (line.contains('package:') && !line.contains('package:flutter'))
+        '    $line',
+].take(8).join('\n');
+
+// The fewest steps of the walk of [seed] that still find what [_cut] names, or
+// what it found first: half of them go, then a quarter, down to each alone.
+Future<String> _cutDown(WidgetTester tester, Scene scene, _Walk whole) async {
+  final first = whole.found.firstWhere(
+    (found) => found.contains(_cut),
+    orElse: () => whole.found.first,
+  );
+  final jump = _named(first);
+  int? frameOf(_Walk walk) => switch (walk.found
+      .firstWhere((found) => _named(found) == jump)
+      .split(' ')) {
+    ['frame', final frame, ...] => int.parse(frame.replaceAll(':', '')),
+    _ => null,
+  };
+  Future<_Walk?> without(_Walk walk, Iterable<int> gone) async {
+    MotionClock.debugReset();
+    tester.platformDispatcher.clearAllTestValues();
+    tester.view.reset();
+    final less = _Walk(
+      tester,
+      scene,
+      whole.seed,
+      only: walk.steps.toSet().difference(gone.toSet()),
+      until: frameOf(walk),
+    );
+    await less.run();
+    return less.found.any((found) => _named(found) == jump) ? less : null;
+  }
+
+  var walk = await without(whole, const []) ?? whole;
+  for (var many = walk.steps.length ~/ 2; many > 0; many ~/= 2) {
+    for (var at = walk.steps.length - many; at > -many; at -= many) {
+      final gone = walk.steps
+          .skip(math.max(at, 0))
+          .take(many + math.min(at, 0));
+      if (gone.length == walk.steps.length) continue;
+      walk = await without(walk, gone) ?? walk;
     }
+  }
+  // What only two steps undo together, such as a setting turned on and off.
+  for (var i = 0; walk.steps.length < 12 && i < walk.steps.length; i++) {
+    for (var j = i + 1; j < walk.steps.length; j++) {
+      walk = await without(walk, [walk.steps[i], walk.steps[j]]) ?? walk;
+    }
+  }
+  return [
+    'steps ${walk.steps.join(',')} of $jump',
+    for (final (at, what) in walk.log) '  $at: $what',
+    ...walk.found.where((found) => _named(found) == jump),
+  ].join('\n');
+}
+
+/// Walks every scene, each on the seeds that the settings above name or else on
+/// those of [_walked]: of all of them, the walks whose turn is [part] of [of].
+void testContinuityWalks(int part, {required int of}) {
+  final walks = [
+    for (final scene in continuityScenes)
+      if (_only.isEmpty || scene.name == _only)
+        for (final seed
+            in _list.isNotEmpty
+                ? [for (final seed in _list.split(',')) int.parse(seed)]
+                : _seeds > 0
+                ? [for (var i = 0; i < _seeds; i++) _from + i]
+                : _walked[scene.name] ?? const <int>[])
+          (scene, seed),
+  ];
+  for (var i = part; i < walks.length; i += of) {
+    final (scene, seed) = walks[i];
+    testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
+      final walk = _Walk(
+        tester,
+        scene,
+        seed,
+        only: _alone.isEmpty ? null : _alone.split(',').map(int.parse).toSet(),
+      );
+      await walk.run();
+      if (_out.isNotEmpty) {
+        File(_out).writeAsStringSync(
+          '==== ${scene.name} $seed\n${walk.found.join('\n')}\n',
+          mode: FileMode.append,
+        );
+      }
+      if (walk.found.isNotEmpty) {
+        if (_cut.isNotEmpty && seed >= _stepped) {
+          debugPrint(await _cutDown(tester, scene, walk));
+        }
+        fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
+      }
+    }, variant: TargetPlatformVariant.only(scene.platform));
   }
 }

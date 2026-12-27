@@ -153,8 +153,12 @@ sealed class const GlassBarEntry();
 /// that is an [Icon], else the text of its label that is a [Text], else its
 /// place; items that repeat an identity are told apart by their order. A key,
 /// an icon or a label's text crosses a push too: an item the next page also has
-/// stays, or travels to its new place. Items known only by their place, and
-/// custom items without a key, belong to their page.
+/// stays, or travels to its new place, and dissolves into what that page shows
+/// in it. Items known only by their place, and custom items without a key,
+/// belong to their page.
+///
+/// NEAR: iOS moves the one item it matched; what becomes of a different look
+/// of it is not captured, so it takes the time the items of the change do.
 ///
 /// See also:
 ///
@@ -180,8 +184,9 @@ sealed class const GlassBarItem._({
   /// [menuRepresentation], else a row of its title (its semantic label, else
   /// its label's text, else its icon's) and its icon.
   ///
-  /// A custom item without a [menuRepresentation] shows in no row. A navigation
-  /// bar's leading items go together, and this orders their rows.
+  /// A custom item without a [menuRepresentation] shows in no row, and the
+  /// overflow button only while its menu has one. A navigation bar's leading
+  /// items go together, and this orders their rows.
   final GlassBarItemPriority visibilityPriority = GlassBarItemPriority.normal,
 
   /// The entry the item is in the bar's overflow menu, in place of the row
@@ -489,6 +494,11 @@ final class GlassBarButton extends GlassBarItem {
 /// Custom content in a bar's capsule, such as a segmented control (UIKit
 /// `customView`); its child handles its own input and speaks for itself.
 ///
+/// The [child]'s State lives as long as its page has the item, while another
+/// page covers it too, as the State of the page itself does. Items that two
+/// pages know by one [key] share it where both show the same kind of widget,
+/// and each keep their own where they do not.
+///
 /// See also:
 ///
 ///  * [GlassBarButton], a button the bar draws.
@@ -570,6 +580,68 @@ final class GlassBarSpacer extends GlassBarEntry {
   /// The room a fixed spacer leaves on top of the bar's gap; 0 for the
   /// others.
   final double width;
+}
+
+/// How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other
+/// capsules leave it.
+///
+/// The room comes first: it ends [GlassBarMetrics.groupGap] short of the
+/// leading and of the trailing capsules, and no title item is wider. A narrower
+/// one stands as near the middle of the bar as they let it, as the inline title
+/// does.
+///
+/// ```dart
+/// GlassNavigationBar(
+///   title: const Text('Chat'),
+///   titleItem: GlassBarItem.custom(
+///     key: const ValueKey('person'),
+///     child: const Text('Ines', maxLines: 1, overflow: TextOverflow.ellipsis),
+///   ),
+///   titleItemWidth: const GlassTitleItemWidth.fitted(max: 240),
+/// )
+/// ```
+///
+/// Fidelity. This package's: UIKit's `titleView` sizes itself, and its glass is
+/// the app's.
+@immutable
+final class GlassTitleItemWidth {
+  /// As wide as the room, up to [max] points.
+  const GlassTitleItemWidth.fill({this.max = double.infinity})
+    : isFitted = false,
+      assert(max > 0, 'A title item has a width');
+
+  /// As wide as its content, up to [max] points: the content is laid out in the
+  /// room and takes of it what it needs, so one that expands, as a field does,
+  /// stands [max] points wide or fills the room.
+  ///
+  /// The capsule follows its content at once, as the capsule of a button does
+  /// whose label changes; a content that animates its own size takes the
+  /// capsule along. The bar's buttons go into the overflow menu as they do
+  /// around one that fills its room, whatever the content's width.
+  const GlassTitleItemWidth.fitted({this.max = double.infinity})
+    : isFitted = true,
+      assert(max > 0, 'A title item has a width');
+
+  /// The widest the capsule stands, its [GlassBarMetrics.capsulePadding] at
+  /// both sides included; it is never narrower than it is tall.
+  final double max;
+
+  /// Whether it is as wide as its content, else as the room.
+  final bool isFitted;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassTitleItemWidth &&
+      other.max == max &&
+      other.isFitted == isFitted;
+
+  @override
+  int get hashCode => Object.hash(max, isFitted);
+
+  @override
+  String toString() =>
+      'GlassTitleItemWidth.${isFitted ? 'fitted' : 'fill'}'
+      '(${max.isFinite ? 'max: $max' : ''})';
 }
 
 /// How a back button names the page below.

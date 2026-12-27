@@ -5,7 +5,8 @@ part of 'date_picker.dart';
 /// smaller, at [_wheelFadedOpacity] and darkened toward the
 /// cylinder's edges. Focused from the keyboard or under a mouse, its
 /// selected row draws the focus ring and the hover wash, [highlightInset]
-/// inside the wheel's sides.
+/// inside the wheel's sides. Its rows are built again only where [rowsKey],
+/// what [text] reads, [count] or the style changes.
 Widget _wheel({
   required _WheelGeometry geometry,
   required GlassPickerStyle look,
@@ -14,6 +15,7 @@ Widget _wheel({
   required int value,
   required bool enabled,
   required String label,
+  required Object rowsKey,
   required BuildContext context,
   void Function(int row, int laps)? onRowChanged,
   _WheelPart? part,
@@ -22,7 +24,6 @@ Widget _wheel({
   AlignmentGeometry alignment = Alignment.center,
   EdgeInsetsGeometry padding = EdgeInsets.zero,
   double highlightInset = 0,
-  Object? rowsKey,
 }) {
   final scale = GlassTextScale.fixed(context).inRow;
   final style = scale.resolve(look.textStyle!);
@@ -40,7 +41,7 @@ Widget _wheel({
     decelerationRate: geometry.decelerationRate,
     magnification: WheelLook.selectedTitleSize / WheelLook.titleSize,
     overAndUnderCenterOpacity: _wheelFadedOpacity,
-    rowsKey: rowsKey == null ? null : (rowsKey, style, scale),
+    rowsKey: (rowsKey, style, scale),
     semanticLabel: label,
     rowLabel: text,
     selectionBuilder: (context, selection) => Padding(

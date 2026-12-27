@@ -618,10 +618,7 @@ void _cases() {
       );
       last = now;
     }
-    expect(
-      look(const ValueKey('pill')),
-      rectMoreOrLessEquals(last, epsilon: 0.01),
-    );
+    expect(look(const ValueKey('pill')), last);
     await tester.settleMotion();
     expect(tester.takeException(), isNull);
   });

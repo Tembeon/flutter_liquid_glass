@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionSelect;
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/list_order/list_order.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
@@ -203,18 +204,19 @@ typedef _RowMade = ({
 class _SliverMotionListState<T extends Object>()
     extends State<SliverMotionList<T>>
     with LayoutMotionOwner<SliverMotionList<T>> {
-  // The ids of the last build, and what follows from them alone: the rows in
-  // order, ghosts included, where each stands and its index for semantics. They
-  // are made anew only as the ids or the ghosts change, so a build that changes
-  // neither costs the rows in view, not all of them.
-  List<Object> _ids = const [];
-  List<Object> _order = const [];
-  List<int?> _semantics = const [];
-  Map<Object, int> _indexOf = {};
-  Set<Object> _arrived = const {};
+  // The rows in order but for those that leave, and where each stands: a build
+  // costs what it changed and the rows in view, not all of them.
+  final ListOrder<Object> _order = ListOrder(indexed: true);
 
-  // Where each row stood in the order before the last change of the ids.
-  Map<Object, int> _indexBefore = const {};
+  // Those that leave, and those that did before the last change of the order.
+  _Leaving _leaving = const _Leaving([]);
+  _Leaving _leavingBefore = const _Leaving([]);
+
+  // How often the list was built.
+  int _builds = 0;
+
+  // Whether the last build has rows that came and are not laid out yet.
+  bool _arrives = false;
 
   // Whether the build keeps the rows and lets go only of some that have left.
   bool _keeps = true;
@@ -244,95 +246,67 @@ class _SliverMotionListState<T extends Object>()
     }
   }
 
-  void _sort(List<Object> ids) {
-    final (last, now) = _changedBetween(_ids, ids);
-    _keeps = last.isEmpty && now.isEmpty;
-    updateGhosts(last, now);
-    _arrived = now.difference(last);
-    _order = _merge(ids, last, now);
-    _ids = ids;
-    if (_keeps) {
-      _indexOf.clear();
-    } else {
-      _changed = true;
-      _changedAt = motion.clock.now;
-      _indexBefore = _indexOf;
-      _indexOf = {};
-    }
-    final semantics = _semantics = <int?>[];
-    final leaves = ghosts.isNotEmpty;
-    var semantic = 0;
-    for (final (i, id) in _order.indexed) {
-      _indexOf[id] = i;
-      semantics.add(leaves && ghosts.contains(id) ? null : semantic++);
-    }
+  /// How many rows there are, those that leave among them.
+  int get rowCount => _order.length + _leaving.rows.length;
+
+  /// Where the row [id] stands among them, or null for one that is not there.
+  int? placeOf(Object id) => _leaving.placeOf(id, _order[id]);
+
+  // Where it did before the last change of the order.
+  int? _placeBefore(Object id) => _leavingBefore.placeOf(id, _order.before(id));
+
+  /// The row at [place], and how many of those that stay are before it, or null
+  /// for one that leaves itself.
+  (Object, int?) rowAt(int place) {
+    final (before, leaving) = _leaving.upTo(place);
+    if (leaving != null) return (leaving, null);
+    return (_order.things[place - before], place - before);
   }
 
-  // The ids of two orders between what they start alike with and what they end
-  // alike with: each that came, went or moved is among them, and in a list of
-  // thousands with one row changed hardly another.
-  static (Set<Object>, Set<Object>) _changedBetween(
-    List<Object> last,
-    List<Object> now,
-  ) {
-    final most = math.min(last.length, now.length);
-    var start = 0;
-    while (start < most && last[start] == now[start]) {
-      start++;
-    }
-    var end = 0;
-    while (end < most - start &&
-        last[last.length - 1 - end] == now[now.length - 1 - end]) {
-      end++;
-    }
-    return (
-      last.getRange(start, last.length - end).toSet(),
-      now.getRange(start, now.length - end).toSet(),
-    );
-  }
+  /// Whether the last build brought the row [id] and it is not laid out yet.
+  bool isNew(Object id) => _arrives && _order.isNew(id);
 
-  // [ids] with the ghosts, each after the row that preceded it in the last
-  // order, or at the order's start. [last] and [now] are the ids that
-  // [_changedBetween] tells.
-  List<Object> _merge(List<Object> ids, Set<Object> last, Set<Object> now) {
-    if (ghosts.isEmpty) return ids;
-    bool stays(int i) {
-      final id = _order[i];
-      return ghosts.contains(id) ||
-          now.contains(id) ||
-          _semantics[i] != null && !last.contains(id);
+  // Those that leave now, each after the row that stood before it in the last
+  // order, or the nearest one before that which is still there.
+  _Leaving _leave({required bool changed}) {
+    if (ghosts.isEmpty) return const _Leaving([]);
+    if (!changed) {
+      return _Leaving([
+        for (final row in _leaving.rows)
+          if (ghosts.contains(row.id)) row,
+      ]);
     }
-
-    final order = List.of(ids);
-    final leaving = [for (final id in ghosts) _indexOf[id]!]..sort();
-    for (final from in leaving) {
-      var before = from - 1;
-      while (before >= 0 && !stays(before)) {
-        before--;
-      }
-      order.insert(
-        before < 0 ? 0 : order.indexOf(_order[before]) + 1,
-        _order[from],
-      );
-    }
-    return order;
+    final last = [
+      for (final id in ghosts)
+        (
+          id: id,
+          place: _leaving.placeOf(id, _order.before(id))!,
+          after: _order.before(id) ?? _leaving.afterOf(id)!,
+        ),
+    ]..sort((a, b) => a.place.compareTo(b.place));
+    final now = _order.since([for (final row in last) row.after]);
+    // Several after one row stay in the order they had.
+    final order = [for (var i = 0; i < last.length; i++) i]
+      ..sort((a, b) => now[a] == now[b] ? a - b : now[a] - now[b]);
+    return _Leaving([
+      for (final i in order) (id: last[i].id, after: now[i]),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (ghosts.isEmpty &&
-        _order.length == _ids.length &&
-        listEquals(widget.ids, _ids)) {
-      updateGhosts(const [], const {});
-      _arrived = const {};
-      _keeps = true;
-      // As the app has them now: one that is equal may say something else.
-      _order = _ids = List.of(widget.ids);
-    } else {
-      _sort(List.of(widget.ids));
+    final changed = _order.take(widget.ids);
+    updateGhosts(changed ? _order.gone : const [], _order.has);
+    final leaving = _leave(changed: changed);
+    if (changed) {
+      _leavingBefore = _leaving;
+      _changed = true;
+      _changedAt = motion.clock.now;
     }
-    final order = _order;
-    final semantics = _semantics;
+    _leaving = leaving;
+    _keeps = !changed;
+    _arrives = changed;
+    _builds++;
     return MotionScope(
       motion: motion,
       child: _SliverHost(
@@ -343,12 +317,15 @@ class _SliverMotionListState<T extends Object>()
         sliver: _SliverRows(
           keeps: _keeps,
           delegate: SliverChildBuilderDelegate(
-            (context, i) => _probe(context, order[i], semantics[i]),
-            childCount: order.length,
+            (context, i) {
+              final (id, index) = rowAt(i);
+              return _probe(context, id, index);
+            },
+            childCount: rowCount,
             findChildIndexCallback: (key) => switch (key) {
               ObjectKey(value: final LayoutItemEntry entry)
                   when identical(entries[entry.id], entry) =>
-                _indexOf[entry.id],
+                placeOf(entry.id),
               _ => null,
             },
             // Each row brings its own ([_probe]).
@@ -407,7 +384,7 @@ class _SliverMotionListState<T extends Object>()
   final Expando<(_RowMade, Widget)> _made = Expando();
 
   // How many rows are before [probe], those that leave aside.
-  int _rankOf(_RenderProbe probe) => _semantics[probe._listIndex] ?? 0;
+  int _rankOf(_RenderProbe probe) => rowAt(probe._listIndex).$2 ?? 0;
 
   // How wide the list was as its rows were last placed.
   double? _across;
@@ -457,8 +434,16 @@ class _SliverMotionListState<T extends Object>()
     if (!moves) _aimPassing(host, rects, laid);
     _takeBack(host, rects);
     _seat(host, laid);
-    place(host, rects, arrived: _arrived, still: widget.still);
-    _arrived = const {};
+    place(
+      host,
+      rects,
+      arrived: {
+        for (final id in rects.keys)
+          if (isNew(id)) id,
+      },
+      still: widget.still,
+    );
+    _arrives = false;
     _laid = laid;
     _laidMoved = 0;
     _changed = false;
@@ -500,7 +485,7 @@ class _SliverMotionListState<T extends Object>()
         if ((going.contains(id) || laid.containsKey(id)) &&
             motion.hostLaidOut(id) != null)
           id,
-    ]..sort((a, b) => _indexOf[a]!.compareTo(_indexOf[b]!));
+    ]..sort((a, b) => placeOf(a)!.compareTo(placeOf(b)!));
     final first = rows.indexWhere((id) => !going.contains(id));
     // How far the row before has moved its end, or the row after its start.
     double? by;
@@ -539,58 +524,59 @@ class _SliverMotionListState<T extends Object>()
   // on their way out of the view.
   void _seat(_RenderSliverHost host, Map<Object, Rect> rects) {
     final motion = this.motion;
-    bool isNew(Object id) =>
-        motion.hostLaidOut(id) == null && !_arrived.contains(id);
+    bool comes(Object id) => motion.hostLaidOut(id) == null && !isNew(id);
     final changes =
         _changed && _changedAt == motion.clock.now && moves && host.wasInView;
     if (_laid.isEmpty || !changes && motion.isSettled) return;
-    if (!rects.keys.any(isNew)) return;
+    if (!rects.keys.any(comes)) return;
     final t = motion.clock.now;
     final sliver = host.constraints;
     // Where the scroll has jumped to rows that were all out of view, they are
     // there at once.
     if (!changes &&
-        !rects.entries.any((row) => !isNew(row.key) && host.shows(row.value))) {
+        !rects.entries.any((row) => !comes(row.key) && host.shows(row.value))) {
       return;
     }
     final rows = rects.keys.toList()
-      ..sort((a, b) => _indexOf[a]!.compareTo(_indexOf[b]!));
+      ..sort((a, b) => placeOf(a)!.compareTo(placeOf(b)!));
 
     // The rows that showed, by where they stood in the order then, and from
     // where to where new ones are out of the view: no further than those were
     // laid out, as the scroll may have come past them in the same frame.
-    var (firstShown, lastShown) = (_indexBefore.length, -1);
+    int? firstShown;
+    var lastShown = -1;
     var (outStart, outEnd) = (double.infinity, double.negativeInfinity);
-    if (changes) {
-      for (final id in _laid.keys) {
-        if (_indexBefore[id] case final at?) {
-          firstShown = math.min(firstShown, at);
-          lastShown = math.max(lastShown, at);
-        }
-        final (start, end) = host._wasAt(id)!;
-        outStart = math.min(outStart, start);
-        outEnd = math.max(outEnd, end);
+    for (final id in _laid.keys) {
+      if (_placeBefore(id) case final at?) {
+        firstShown = math.min(firstShown ?? at, at);
+        lastShown = math.max(lastShown, at);
       }
-      final view = sliver.scrollOffset;
-      outStart = math.max(outStart, view);
-      outEnd = math.min(outEnd, view + sliver.remainingPaintExtent);
+      final (start, end) = host._wasAt(id)!;
+      outStart = math.min(outStart, start);
+      outEnd = math.max(outEnd, end);
     }
+    final view = sliver.scrollOffset;
+    outStart = math.max(outStart, view);
+    outEnd = math.min(outEnd, view + sliver.remainingPaintExtent);
     // Whether the new row at [i] comes over the end of the view, or over its
     // start; null for one that does neither.
     bool? comesFromEnd(int i) {
-      if (!changes) return rows.take(i).any((id) => !isNew(id));
-      final at = _indexBefore[rows[i]];
-      if (at == null || at >= firstShown && at <= lastShown) return null;
+      if (!changes) return rows.take(i).any((id) => !comes(id));
+      final at = _placeBefore(rows[i]);
+      if (at == null) return null;
+      if (firstShown case final first? when at >= first && at <= lastShown) {
+        return null;
+      }
       return at > lastShown;
     }
 
     for (var i = 0; i < rows.length; i++) {
-      if (!isNew(rows[i])) continue;
+      if (!comes(rows[i])) continue;
       final fromEnd = comesFromEnd(i);
       if (fromEnd == null) continue;
       final start = i;
       while (i + 1 < rows.length &&
-          isNew(rows[i + 1]) &&
+          comes(rows[i + 1]) &&
           comesFromEnd(i + 1) == fromEnd) {
         i++;
       }
@@ -601,29 +587,32 @@ class _SliverMotionListState<T extends Object>()
           (fromEnd ? rows.take(start).toList().reversed : rows.skip(i + 1))
               .where(
                 (id) =>
+                    !comes(id) &&
                     !isNew(id) &&
-                    !_arrived.contains(id) &&
                     !widget.still.contains(id) &&
                     id != widget.raised,
               )
               .firstOrNull;
       // How far from its place the run starts to come in over the edge.
-      final way = !changes
-          ? 0.0
-          : fromEnd
+      final way = fromEnd
           ? outEnd - sliver.along(rects[run.first]!).$1
           : outStart - sliver.along(rects[run.last]!).$2;
       if (beside != null) {
         final followed = switch ((
-          _indexBefore[beside],
-          _indexBefore[fromEnd ? run.first : run.last],
+          _placeBefore(beside),
+          _placeBefore(fromEnd ? run.first : run.last),
         )) {
           (final at?, final row?) => row - at == (fromEnd ? 1 : -1),
           _ => false,
         };
         final to = edgeOf(rects[beside]!);
         final drawn = edgeOf(motion.hostItem(beside).rect) - to;
-        if (!changes || followed || (fromEnd ? drawn >= way : drawn <= way)) {
+        final isOut = fromEnd ? drawn >= way : drawn <= way;
+        if (!changes || followed || isOut) {
+          // Beside a row that is far from its place by now, one that shows only
+          // now would come into the midst of the view: it comes in over the
+          // edge, and is there as that row is.
+          final share = changes || isOut ? 1.0 : clampDouble(way / drawn, 0, 1);
           final by = sliver.offsetOf(
             edgeOf(motion.hostLaidOut(beside)!) - to,
           );
@@ -634,6 +623,7 @@ class _SliverMotionListState<T extends Object>()
               rects[id]!.shift(by),
               beside: beside,
               edge: sliver.edge(end: fromEnd),
+              share: share,
             );
           }
           continue;
@@ -645,6 +635,34 @@ class _SliverMotionListState<T extends Object>()
         motion.stood(t, id, rects[id]!.shift(by));
       }
     }
+  }
+}
+
+/// The rows of a list that leave, in order: each with how many of those that
+/// stay stand before it.
+final class const _Leaving(final List<({Object id, int after})> rows) {
+  /// How many of the others stand before the row [id], or null for one that is
+  /// not among these.
+  int? afterOf(Object id) =>
+      rows.where((row) => row.id == id).firstOrNull?.after;
+
+  /// Where the row [id] stands with these among the others: one that stays has
+  /// [at] of those before it.
+  int? placeOf(Object id, int? at) {
+    if (at != null) {
+      return at + rows.takeWhile((row) => row.after <= at).length;
+    }
+    final among = rows.indexWhere((row) => row.id == id);
+    return among < 0 ? null : rows[among].after + among;
+  }
+
+  /// How many of these stand before [place], and the one that stands there.
+  (int, Object?) upTo(int place) {
+    for (final (i, row) in rows.indexed) {
+      final at = row.after + i;
+      if (at >= place) return (i, at == place ? row.id : null);
+    }
+    return (rows.length, null);
   }
 }
 
@@ -966,9 +984,12 @@ class _RenderSliverRows({required super.childManager})
   @override
   bool get mayRest => held == null && _host.isAtRest;
 
+  @override
+  bool get keepsRows => !_host.state._changed && _host.isAtRest;
+
   // One that leaves takes no room.
   @override
-  int? get rowCount => _host.state._ids.length;
+  int? get rowCount => _host.state._order.length;
 
   @override
   void rowsGiven() {
@@ -981,11 +1002,7 @@ class _RenderSliverRows({required super.childManager})
   @override
   void performLayout() {
     _sift(lets: true);
-    if (_holdMoved() case final moved when moved != 0) {
-      shifted = moved;
-      geometry = SliverGeometry(scrollOffsetCorrection: moved);
-      return;
-    }
+    if (_holdMoved() case final moved when moved != 0) return goAlong(moved);
     super.performLayout();
     _sift(lets: false);
     if (geometry!.scrollOffsetCorrection == null) _layOutPassing();
@@ -1024,13 +1041,14 @@ class _RenderSliverRows({required super.childManager})
 
     final from = constraints.scrollOffset + constraints.cacheOrigin;
     var length = 0.0;
+    // Those that leave take no room, and say nothing of how tall a row is.
     var rows = 0;
     // Where the held row belongs: after the rows that took the place it keeps.
     var to = held.to;
     void count(RenderBox before) {
       final extent = paintExtentOf(before);
       length += extent;
-      rows++;
+      if (!(before as _RenderSemanticIndex).probe.ghost) rows++;
       if (indexOf(before) >= held.first) to += extent;
     }
 
@@ -1054,13 +1072,14 @@ class _RenderSliverRows({required super.childManager})
     }
     // As far back as the scroll stands, which is further on than the rows are
     // laid out for while the end of the list is on its way.
-    final moved = math.max(offset - to, -constraints.scrollOffset - ahead);
-    if (moved.abs() < precisionErrorTolerance) offset = to;
+    final by = math.max(offset - to, -constraints.scrollOffset - ahead);
+    if (by.abs() < precisionErrorTolerance) offset = to;
+    final moved = ScrollBack.takesAlong(_host, by);
     _placeOf(row).layoutOffset = offset;
     for (var at = childBefore(row); at != null; at = childBefore(at)) {
       _placeOf(at).layoutOffset = offset -= paintExtentOf(at);
     }
-    return moved.abs() < precisionErrorTolerance ? 0 : moved;
+    return moved;
   }
 }
 
@@ -1312,34 +1331,35 @@ class _RenderSliverHost(
     if (isPast && _reachesEnd) {
       // What follows the list stays where it is, and the rows that leave stay
       // before the view.
-      final moved = laid.scrollExtent - _length;
-      if (moved.abs() > precisionErrorTolerance) {
+      final moved = ScrollBack.takesAlong(this, laid.scrollExtent - _length);
+      if (moved != 0) {
         _goAlong(moved);
-        _ids = state._ids;
+        _build = state._builds;
         geometry = SliverGeometry(scrollOffsetCorrection: moved);
         return;
       }
     }
-    final (length, ended, ids, seen) = (_length, _ended, _ids, _seen);
+    final (length, ended, build, seen) = (_length, _ended, _build, _seen);
     _length = laid.scrollExtent;
-    _ids = state._ids;
+    _build = state._builds;
     _ended = _reachesEnd;
     final scroll = constraints.scrollOffset;
     _seen = scroll + constraints.cacheOrigin + constraints.remainingCacheExtent;
     // The length of a list whose end was not laid out is an estimate, which
     // changes as the list scrolls: only a change of its rows moves its end, and
-    // only from past what shows now.
-    final changed = !identical(ids, _ids);
+    // only from past what was laid out and what shows now: another list or the
+    // scroll on its way back may bring the end into view with the change. In a
+    // view that went altogether past what was laid out the end just is there.
+    final changed = build != _build;
     final moves = ended
-        ? _ended || changed
-        : _ended &&
-              changed &&
-              seen >= scroll + constraints.remainingPaintExtent;
-    if (length != _length && ids != null && moves && state.moves) {
+        ? changed || _ended
+        : changed && _ended && seen >= scroll;
+    if (length != _length && build != null && moves && state.moves) {
+      final past = math.max(seen, scroll + constraints.remainingPaintExtent);
       state.motion.holdEnd(
         state.motion.clock.now,
         constraints.offsetOf(
-          (ended ? length : math.min(length, seen)) - _length,
+          (ended ? length : math.min(length, past)) - _length,
         ),
       );
       _scrollBack = ScrollBack.start(this, drawn: length + lag);
@@ -1453,18 +1473,17 @@ class _RenderSliverHost(
       final (from, until) = _wasAt(id)!;
       if (until <= scroll || from >= start) continue;
       to = math.min(to, from);
-      final at = state._indexOf[id];
-      if (at == null || state.ghosts.contains(id)) left++;
+      if (!state._order.has(id)) left++;
     }
     // Where all that was in view has left, what follows starts at its edge.
     if (isBare) to = math.max(to, scroll);
     var first = row._listIndex;
     for (var i = first - 1; i >= 0; i--) {
-      final id = state._order[i];
-      if (state.ghosts.contains(id)) continue;
+      final (id, index) = state.rowAt(i);
+      if (index == null) continue;
       if (_wasAt(id) case (_, final until)) {
         if (until <= scroll) break;
-      } else if (!state._arrived.contains(id) || left-- <= 0) {
+      } else if (!state.isNew(id) || left-- <= 0) {
         break;
       }
       first = i;
@@ -1520,12 +1539,12 @@ class _RenderSliverHost(
   // The row this frame's last layout held.
   _RenderProbe? _settled;
 
-  // The list's length, whether its last row told it, its rows, and how far down
-  // they were laid out, as they last were.
+  // The list's length, whether its last row told it, the build its rows were
+  // of, and how far down they were laid out, as they last were.
   double _length = 0;
   bool _ended = false;
   double _seen = 0;
-  List<Object>? _ids;
+  int? _build;
 
   // The way back of the scroll over the list, where it has one, and how much
   // longer than its rows that holds the list.
@@ -1567,7 +1586,7 @@ class _RenderSliverHost(
     final last = (child! as RenderSliverMultiBoxAdaptor).lastChild;
     if (last == null) return !(child! as _RenderSliverRows).restsAhead;
     final at = (last.parentData! as SliverMultiBoxAdaptorParentData).index!;
-    return at == state._order.length - 1;
+    return at == state.rowCount - 1;
   }
 
   /// Whether every row stands where the list has it, and none is in the hand.
@@ -1602,6 +1621,11 @@ class _RenderSliverHost(
     (child! as _RenderSliverRows)
       ..held = held
       ..ahead = -_ahead;
+    if (child!.geometry?.scrollOffsetCorrection != null) {
+      // The scroll went as the rows asked, which they do not hear of where they
+      // are laid out for the same place again: they would ask for it anew.
+      invokeLayoutCallback<SliverConstraints>((_) => child!.markNeedsLayout());
+    }
     child!.layout(
       to == scroll
           ? constraints

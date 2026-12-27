@@ -155,6 +155,9 @@ give each its `autofillHints`, and call `TextInput.finishAutofillContext` once t
 Red text is hard to read on plain glass. The card's glass has a white tint in light and a black one in
 dark, so the error stands out in both.
 
+`TextCapitalization`, `FilteringTextInputFormatter` and the `TextInputAction` below come from
+`package:flutter/services.dart`. `widgets.dart` doesn't export them, so import that library too.
+
 The eye is a `suffix` that flips `obscureText`. An obscured field is one line, and the keyboard's
 smart dashes and quotes are off in it.
 
@@ -239,7 +242,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 ## Accessibility
 
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
-  placeholder is its hint, and the error is read after it.
+  placeholder is its hint, and the error is read after it. The clear button says "Clear text" unless
+  you set `clearSemanticLabel`.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
   ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
   shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.

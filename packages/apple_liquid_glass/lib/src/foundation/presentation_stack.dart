@@ -57,24 +57,25 @@ abstract interface class GlassStackedPresence() implements Listenable {
 /// A presentation places one for its content with
 /// `GlassPresentationBoundary.stackHost`; a presentation shown from inside
 /// it reads it with `GlassPresentationBoundary.maybeStackHostOf`, stacks its
-/// presence as it comes in and unstacks it as it goes. One presence is
-/// stacked at a time: a new one takes the place of the last.
+/// presence as it comes in and unstacks it once it is gone. The next one may
+/// come while the last one still leaves: a glass sheet draws under both, so
+/// that nothing of it jumps.
 ///
 /// A host draws what is stacked on it: it recedes and darkens under the
 /// presence as a sheet does, so a presentation stacked on a host adds no
 /// dimming over the page of its own. A glass sheet shown from inside a
-/// host takes no page dim, and one shown from inside no host dims the page
-/// as a first sheet.
+/// host takes no page dim, and one shown from inside no host, or on a
+/// navigator inside the host, dims the page as a first sheet.
 ///
 /// See also:
 ///
 ///  * [GlassStackedPresence], what it draws under.
 abstract interface class GlassStackHost() {
-  /// Stacks [presence] on this presentation, in place of any stacked
-  /// before.
+  /// Stacks [presence] on this presentation, over any stacked before it that
+  /// is not gone yet.
   void stack(GlassStackedPresence presence);
 
-  /// Takes [presence] off this presentation, if it is the one stacked.
+  /// Takes [presence] off this presentation, if it is stacked on it.
   void unstack(GlassStackedPresence presence);
 
   /// How far the presentation is docked, from 0 floating to 1 edge to edge

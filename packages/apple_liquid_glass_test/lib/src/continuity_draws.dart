@@ -14,7 +14,12 @@ class _State(
 /// What a repaint boundary drew as it was last painted, to draw again while its
 /// layer still holds that: the frame shows it, whatever the boundary would draw
 /// by now.
-class _Kept() {
+class _Kept({
+  /// The layers the boundary's own holds where that was marked once the frame
+  /// was over: no other boundary under it is in the frame, whatever it would
+  /// draw by now. Null where it is as it was painted.
+  final List<Layer>? _shown,
+}) {
   final List<VoidCallback> draws = [];
 
   /// The boundaries under it, which are painted by themselves.
@@ -67,6 +72,9 @@ class _Kept() {
     }
   }
 
+  /// Whether the frame shows [part], a boundary under this one.
+  bool shows(RenderObject part) => _shown?.contains(part.debugLayer) ?? true;
+
   /// Whether the layer of [boundary] still shows it: one that waits to be
   /// painted too, if it was marked once the frame was over ([_isLate]).
   bool isIn(RenderObject boundary) =>
@@ -114,6 +122,9 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   /// What [root] draws in a [window], the bottom of which lies under a
   /// [keyboard] of that height.
+  ///
+  /// Flat bodies that run together are read one by one: what they form comes
+  /// and goes with them, and jumps as little as they do.
   List<_Item> frame(
     RenderObject? root, {
     required Size window,
@@ -129,7 +140,14 @@ class _Draws() extends ClipContext implements PaintingContext {
       1,
       0,
     );
-    if (root != null) paintChild(root, Offset.zero);
+    if (root != null) {
+      debugPaintFlatGlassApart = true;
+      try {
+        paintChild(root, Offset.zero);
+      } finally {
+        debugPaintFlatGlassApart = false;
+      }
+    }
     _items.removeWhere((item) => item.lifted);
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
@@ -199,8 +217,20 @@ class _Draws() extends ClipContext implements PaintingContext {
           ..multiply(layer.transform ?? Matrix4.identity());
       case LeaderLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
-      case FollowerLayer():
-        by.multiply(layer.getLastTransform() ?? Matrix4.identity());
+      case FollowerLayer(:final unlinkedOffset):
+        // Without the layer it follows it shows nothing, or all in a place of
+        // its own (`FollowerLayer.addToScene`).
+        if (layer.link.leader == null && !(layer.showWhenUnlinked ?? true)) {
+          alpha = 0;
+        }
+        by.multiply(
+          layer.getLastTransform() ??
+              Matrix4.translationValues(
+                unlinkedOffset?.dx ?? 0,
+                unlinkedOffset?.dy ?? 0,
+                0,
+              ),
+        );
       case OffsetLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
     }
@@ -234,7 +264,11 @@ class _Draws() extends ClipContext implements PaintingContext {
         return;
       }
       final before = _kept[boundary];
-      final kept = _keeping = _kept[boundary] = _Kept();
+      final kept = _keeping = _kept[boundary] = _Kept(
+        shown: _Kept._isLate(boundary)
+            ? _Kept._heldBy(boundary.debugLayer!)
+            : null,
+      );
       // ignore: invalid_use_of_protected_member, as a repaint boundary paints
       boundary.paint(this, Offset.zero);
       _keeping = null;
@@ -284,6 +318,7 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   @override
   void paintChild(RenderObject child, Offset offset) {
+    if (child.isRepaintBoundary && !(_keeping?.shows(child) ?? true)) return;
     if (child.isRepaintBoundary && child.debugLayer != null) {
       _keeping?.parts.add(child);
       _do(() => _paintBoundary(child));
@@ -664,13 +699,21 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     ),
   );
 
+  // What the last draw was cut around with no antialiased edge.
+  Rect? _cutOut;
+
   @override
   void clipRect(
     Rect rect, {
     ui.ClipOp clipOp = ui.ClipOp.intersect,
     bool doAntiAlias = true,
   }) {
-    if (clipOp != ui.ClipOp.intersect) return;
+    if (clipOp != ui.ClipOp.intersect) {
+      if (!doAntiAlias) {
+        _cutOut = MatrixUtils.transformRect(_now.transform, rect);
+      }
+      return;
+    }
     if (doAntiAlias) return _clip(rect);
     _draws._do(() {
       final _State(:transform, :clip, :alpha, :blur) = _now;
@@ -738,10 +781,17 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   static bool _inPieces(Paint paint) =>
       !paint.isAntiAlias && paint.shader is ui.FragmentShader;
 
+  // Whether [paint] fills with one color what the draw before was cut around,
+  // as the middle of a body whose shader draws its edges.
+  bool _fillsCut(Rect rect, Paint paint) =>
+      !paint.isAntiAlias &&
+      _fills(paint) &&
+      _cutOut == MatrixUtils.transformRect(_now.transform, rect);
+
   @override
   void drawRect(Rect rect, Paint paint) {
-    // The piece between two bodies is no body.
-    if (_inPieces(paint)) return;
+    // The piece between two bodies is no body, nor is the middle of one.
+    if (_inPieces(paint) || _fillsCut(rect, paint)) return;
     _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
   }
 

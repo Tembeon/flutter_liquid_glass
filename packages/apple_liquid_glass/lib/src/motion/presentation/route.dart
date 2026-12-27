@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
@@ -66,7 +67,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// there is nothing to close, which ends the route at once.
   @protected
   @mustCallSuper
-  bool leave(DismissTrigger trigger) => _session.startLeave();
+  bool leave(DismissTrigger trigger) =>
+      _session.startLeave(withPage: _placeGoes);
+
+  /// Whether the route is dismissed as the place it was shown from goes, whose
+  /// context [showPresentation] was given.
+  @protected
+  bool get leavesWithPlace => false;
+
+  // Whether the place it was shown from goes, which dismisses it.
+  bool _placeGoes = false;
 
   // The dismissal is marked before [leave] runs, so an override reads it.
   bool _leave(DismissTrigger trigger, T? result) {
@@ -456,6 +466,22 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       traits: MotionTraitsOverride.of(from),
     );
     _session.followScrollable(Scrollable.maybeOf(from)?.position);
+    if (leavesWithPlace) _followPlace(from);
+  }
+
+  void _followPlace(BuildContext place) {
+    final page = PageWatch.around(place);
+    PlaceFollower(
+      shows: () => isActive && !isDismissing,
+      goes: () =>
+          !place.mounted ||
+          !TickerMode.getValuesNotifier(place).value.enabled ||
+          page.leaves,
+      leaves: () {
+        _placeGoes = true;
+        dismiss(DismissTrigger.programmatic);
+      },
+    ).follow();
   }
 
   // The captured themes are values of the frame the route was shown in, which a
@@ -509,7 +535,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   bool get barrierDismissible => false;
 
   /// What screen readers call the barrier: the [presentation]'s
-  /// [Presentation.barrierLabel] by default.
+  /// [Presentation.barrierLabel] by default. Where it is null the barrier asks
+  /// [Presentation.barrierLabelOf].
   @override
   String? get barrierLabel => presentation.barrierLabel;
 
@@ -758,6 +785,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 ///  * [showPresentation], which pushes it.
 class PresentationRoute<T>({
   @override required final Presentation<T, Presented> presentation,
+
+  /// Whether the presentation is dismissed as the place it was shown from goes:
+  /// what a control opens by itself, as its menu or its calendar, is of no use
+  /// without the control. False by default, as for what an app presents.
+  ///
+  /// The place is the context given to [showPresentation]. It goes as its page
+  /// starts to, popped or under another page that comes over it, as its tab is
+  /// left, and as it leaves the tree. The motion hears it as
+  /// [Presented.leaveWithPage]. A `PresentationPortal` always does this.
+  @override final bool leavesWithPlace = false,
   super.settings,
   super.requestFocus,
   super.traversalEdgeBehavior,

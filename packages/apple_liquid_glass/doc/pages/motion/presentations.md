@@ -177,7 +177,9 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 - `onDismissAttempt`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
 - `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the handler of the chosen action, or of its cancel action, here.
 - `semanticLabel`: `String?`. The name screen readers announce for the content.
+- `semanticLabelOf`: `String Function(BuildContext context)?`. Says the name of the content in place of `semanticLabel`, from the context the content stands in: a name out of the app's localizations, which follows its language while the presentation is up, as `WidgetsApp.onGenerateTitle` does for the app's title.
 - `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
+- `barrierLabelOf`: `String Function(BuildContext context)?`. Says what screen readers call the barrier in place of `barrierLabel`, from the context the barrier stands in, so it follows the app's language while the presentation is up.
 - `focusNode`: `FocusNode?`. The presentation's own node, which has the focus when nothing inside it does, so Escape reaches the presentation.
 - `initialFocus`: `FocusNode?`. The node that takes the focus when the presentation opens, keyboard or not, such as the field of a sheet that asks for a name.
 - `takesFocus`: `bool`, by default `true`. Whether the focus moves into the content as the presentation opens.
@@ -197,7 +199,9 @@ works again the moment it starts to leave. Give it for one the page can be used 
 height that does not dim.
 
 A screen reader says `semanticLabel` when the presentation opens, and `barrierLabel` for the area around it that
-closes it. Without them both stay silent, so pass strings in the reader's language.
+closes it. Without them both stay silent, so pass strings in the reader's language. `semanticLabelOf` and
+`barrierLabelOf` take them from the context instead, and then they follow an app that changes its language while the
+presentation is up.
 
 ## Show it
 
@@ -244,9 +248,18 @@ A portal hides nothing below it, modal or not: the page goes on drawing, and a s
 A `PresentationRoute` takes the page away from the screen reader and goes on drawing it. Where yours covers the page
 whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below then stops drawing.
 
+What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
+portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
+back into the source looks wrong while the source slides away: a menu fades where it stands.
+
+A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
+a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also
+when the control's tab is left or the control itself is removed.
+
 The route takes the presentation and what every Flutter route takes:
 
 - `presentation`: `Presentation<T, Presented>`. The presentation the route shows.
+- `leavesWithPlace`: `bool`, by default `false`. Whether the presentation is dismissed as the place it was shown from goes: what a control opens by itself, as its menu or its calendar, is of no use without the control. False by default, as for what an app presents.
 - `settings`: `RouteSettings?`. The settings for this route.
 - `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).

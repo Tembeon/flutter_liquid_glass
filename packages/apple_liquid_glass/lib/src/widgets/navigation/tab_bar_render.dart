@@ -25,6 +25,10 @@ class const _TabItem({
   /// Whether the badge moves to its place on the minimized circle as the
   /// bar turns into it: on the selected tab's copy, which travels there.
   final bool circleBadge = false,
+
+  /// Whether the tab is hardly wider than its glyph, as in iPhone Duo's column:
+  /// its title may take all its width, and its badge stays inside it.
+  final bool narrow = false,
 }) extends MultiChildRenderObjectWidget {
   @override
   _RenderTabItem createRenderObject(BuildContext context) => _RenderTabItem(
@@ -33,6 +37,7 @@ class const _TabItem({
     metrics,
     Directionality.of(context),
     circleBadge: circleBadge,
+    narrow: narrow,
   )..following = followsMotion(context);
 
   @override
@@ -41,6 +46,7 @@ class const _TabItem({
     renderObject.titleGoneAt = titleGoneAt;
     renderObject.circleBadge = circleBadge;
     renderObject.metrics = metrics;
+    renderObject.narrow = narrow;
     renderObject.direction = Directionality.of(context);
     renderObject.following = followsMotion(context);
   }
@@ -54,6 +60,7 @@ class _RenderTabItem(
   var GlassTabBarMetrics _metrics,
   var TextDirection _direction, {
   var bool _circleBadge = false,
+  var bool _narrow = false,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TabItemParentData>,
@@ -95,6 +102,13 @@ class _RenderTabItem(
   set metrics(GlassTabBarMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
+    markNeedsLayout();
+  }
+
+  bool get narrow => _narrow;
+  set narrow(bool value) {
+    if (value == _narrow) return;
+    _narrow = value;
     markNeedsLayout();
   }
 
@@ -176,7 +190,10 @@ class _RenderTabItem(
     );
     _title.layout(
       BoxConstraints(
-        maxWidth: math.max(0, size.width - TabBarLayout.titleMargin),
+        maxWidth: math.max(
+          0,
+          size.width - (_narrow ? 0 : TabBarLayout.titleMargin),
+        ),
       ),
       parentUsesSize: true,
     );
@@ -189,14 +206,20 @@ class _RenderTabItem(
     );
     final badge = _badge;
     if (badge == null) return;
-    badge.layout(const BoxConstraints(), parentUsesSize: true);
+    badge.layout(
+      BoxConstraints(maxWidth: _narrow ? size.width : double.infinity),
+      parentUsesSize: true,
+    );
     final at = _at(_glyph);
+    final left = _rtl
+        ? at.dx + _metrics.badgeInset - badge.size.width
+        : at.dx + glyph.width - _metrics.badgeInset;
     _place(
       badge,
       Offset(
-        _rtl
-            ? at.dx + _metrics.badgeInset - badge.size.width
-            : at.dx + glyph.width - _metrics.badgeInset,
+        _narrow
+            ? math.max(0, math.min(left, size.width - badge.size.width))
+            : left,
         TabBarLayout.buttonInset + _metrics.badgeDrop,
       ),
     );
@@ -307,7 +330,9 @@ class _RenderTabItem(
 /// A `Text` with a plain string tightens: it is built again in its room
 /// with the closer spacing; other titles stand as they are. The fit is kept
 /// while the text, its layout style, the room and the display hold, so a
-/// tab that rebuilds for a press or a selection measures nothing.
+/// tab that rebuilds for a press or a selection measures nothing. Where the
+/// title is the same widget too, as a constant one is, the bar and the page
+/// around it are left as they were laid out.
 ///
 /// Fidelity. NEAR: CoreText's kern also turns pair kerning off, which the
 /// tightening here leaves on.
@@ -336,6 +361,9 @@ class _TabTitleState() extends State<_TabTitle> {
   })?
   _fit;
 
+  Object? _shownFrom;
+  Widget? _shown;
+
   @override
   Widget build(BuildContext context) {
     final label = widget.child;
@@ -345,10 +373,13 @@ class _TabTitleState() extends State<_TabTitle> {
     final style = DefaultTextStyle.of(context).style.merge(label.style);
     final direction = Directionality.of(context);
     final pixelRatio = traits.viewPixelRatio;
+    final from = (label, style, direction, pixelRatio, widget.scale);
+    if (_shown case final shown? when from == _shownFrom) return shown;
+    _shownFrom = from;
     final measured = widget.scale
         .measure(data, style, textDirection: direction, maxLines: 1)
         .size;
-    return _TitleSize(
+    return _shown = _TitleSize(
       size: Size(upToDevicePixels(measured.width, pixelRatio), measured.height),
       child: LayoutBuilder(
         builder: (context, constraints) {

@@ -35,6 +35,15 @@ base mixin Presented on Motion {
   /// presentation at once.
   bool leave(double t);
 
+  /// Starts leaving at [t] as [leave] does, because the page it was shown from
+  /// goes, popped or under another page: what it grew out of moves away, or is
+  /// covered.
+  ///
+  /// A `PresentationPortal` tells it, and a `PresentationRoute` that
+  /// `leavesWithPlace`, which does also where what it was shown from leaves the
+  /// tree. It is the same [leave] unless a motion says otherwise.
+  bool leaveWithPage(double t) => leave(t);
+
   /// Whether the presentation's source hides while it shows: a motion that
   /// does not grow out of its source leaves it in place, one that does not go
   /// back into it shows it at once, and one that does hides it then.

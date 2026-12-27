@@ -3,15 +3,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:meta/meta.dart';
 
@@ -27,24 +28,26 @@ double _bandReach(FakeGlassLook look, WornAppearance appearance) =>
 
 final _noSuperellipse = List<double>.filled(SquircleLane.values.length, 0);
 
-/// The tint fake glass in [appearance] lays over its backdrop, faded by
-/// its visibility.
-Color fakeGlassSurfaceTint(WornAppearance appearance) {
-  final tint = appearance.colorModel.approximateSurfaceTint(appearance.tint);
+/// The tint fake glass in [look] and [appearance] lays over its backdrop,
+/// faded by its visibility.
+Color fakeGlassSurfaceTint(FakeGlassLook look, WornAppearance appearance) {
+  final tint = fakeGlassTint(look, appearance.colorModel, appearance.tint);
   return tint.withValues(
     alpha: tint.a * appearance.visibility,
   );
 }
 
-// Fake glass before its surface program loads: the tint it lays over its
-// backdrop, inside [outline], so its first frame already shows its color.
+// Fake glass without its surface program, as on the web until it has loaded:
+// the tint it lays over its backdrop, inside [outline], so its first frame
+// already shows its color.
 void _paintTint(
   Canvas canvas,
   Path outline,
+  FakeGlassLook look,
   WornAppearance appearance, {
   LeftOut leftOut = const [],
 }) {
-  final tint = fakeGlassSurfaceTint(appearance);
+  final tint = fakeGlassSurfaceTint(look, appearance);
   if (tint.a == 0) return;
   canvas
     ..save()
@@ -84,6 +87,7 @@ void paintFakeGlassSurfaceWithLight(
     _paintTint(
       canvas,
       shape.getOuterPath(Offset.zero & size),
+      look,
       appearance,
       leftOut: leftOut,
     );
@@ -174,17 +178,108 @@ void paintFakeGlassSurface(
     ],
   ]);
   final contourOutset = fakeGlassSurfaceOutset(look, appearance.colorModel);
-  _drawQuad(
-    canvas,
-    shaderQuad(
-      (Offset.zero & size).inflate(
-        pass == FakeSurfacePass.light ? 0 : contourOutset,
-      ),
-      canvas,
+  final quad = shaderQuad(
+    (Offset.zero & size).inflate(
+      pass == FakeSurfacePass.light ? 0 : contourOutset,
     ),
-    _surfacePaint(shader, pass),
-    leftOut: leftOut,
+    canvas,
   );
+  final paint = _surfacePaint(shader, pass);
+  final middle = leftOut.isEmpty && shape.rawType != RawShapeType.ellipse
+      ? _middleOf(
+          size,
+          corner: pair == null
+              ? math.min(cornerRadius, size.shortestSide / 2)
+              : math.max(pair.topRadius, pair.bottomRadius),
+          depth: _edgeDepth(look, appearance, pass) + 1 / devicePixelRatio,
+        )
+      : Rect.zero;
+  if (middle.width * middle.height * devicePixelRatio * devicePixelRatio <
+      _leastMiddle) {
+    _drawQuad(canvas, quad, paint, leftOut: leftOut);
+    return;
+  }
+  canvas
+    ..save()
+    ..clipRect(middle, clipOp: ui.ClipOp.difference, doAntiAlias: false);
+  _drawQuad(canvas, quad, paint, leftOut: const []);
+  canvas.restore();
+  if (pass == FakeSurfacePass.light) return;
+  final tint = fakeGlassSurfaceTint(look, appearance);
+  if (tint.a == 0) return;
+  final [r, g, b, a] = _color8(tint);
+  canvas.drawRect(
+    middle,
+    Paint()
+      ..color = Color.from(alpha: a, red: r, green: g, blue: b)
+      ..isAntiAlias = false,
+  );
+}
+
+// The fewest device pixels in the middle of a surface it is worth a clip and
+// a rect to keep its shader off.
+//
+// NEAR: a guess, a control of 44 points as wide as three such.
+const _leastMiddle = 16384;
+
+// Where the ring shadow's fall ends, in its sigmas (gaussianTail in
+// recipe_edges.glsl).
+const double _ringEnd = 2 / 0.7071;
+
+// How deep inside fake glass all that [pass] draws but the tint ends, in
+// logical pixels.
+double _edgeDepth(
+  FakeGlassLook look,
+  WornAppearance appearance,
+  FakeSurfacePass pass,
+) {
+  final light = pass == FakeSurfacePass.light;
+  final depth = switch (appearance.colorModel) {
+    WornDirect() when light =>
+      GlassRim.glintWidth * math.max(1, GlassGlint.bleedReach),
+    WornDirect() => GlassRim.bevelShadowDepth + GlassRim.bevelShadowOffset,
+    WornRecipe(look: final worn) => _recipeDepth(
+      recipeOf(worn, look.system),
+      light: light,
+    ),
+  };
+  return math.max(depth, fakeBoxDepth);
+}
+
+double _recipeDepth(GlassRecipe recipe, {required bool light}) {
+  if (light) {
+    final RimHighlightRecipe(:width, :diffuseWidth) = recipe.rimHighlight;
+    return math.max(width, diffuseWidth);
+  }
+  final ring = recipe.ringShadow;
+  return math.max(
+    ring.draws
+        ? ring.offset + ring.strokeWidth + _ringEnd * ring.blurRadius
+        : 0,
+    _specularOf(recipe)?.inset ?? 0,
+  );
+}
+
+// The largest of three rects whose points lie at least [depth] inside a box of
+// [size] with corners rounded by [corner], or an empty one: as near the sides
+// as they may be, the top and the bottom, or all four alike.
+Rect _middleOf(Size size, {required double corner, required double depth}) {
+  final room = math.max(corner - depth, 0);
+  var largest = Rect.zero;
+  for (final (double x, double y) in const <(double, double)>[
+    (1, 0),
+    (0, 1),
+    (math.sqrt1_2, math.sqrt1_2),
+  ]) {
+    final dx = math.max(corner - room * x, depth);
+    final dy = math.max(corner - room * y, depth);
+    if (2 * dx >= size.width || 2 * dy >= size.height) continue;
+    final rect = Rect.fromLTRB(dx, dy, size.width - dx, size.height - dy);
+    if (rect.width * rect.height > largest.width * largest.height) {
+      largest = rect;
+    }
+  }
+  return largest;
 }
 
 // Draws [quad] with [paint], but for what is [leftOut]. What covers that
@@ -230,7 +325,7 @@ void paintFakeGlassFieldBody(
 }) {
   final edge = field.edge;
   if (!shaders.ready()) {
-    _paintTint(canvas, edge, appearance, leftOut: leftOut);
+    _paintTint(canvas, edge, look, appearance, leftOut: leftOut);
     return;
   }
   final bounds = edge.getBounds();
@@ -302,7 +397,7 @@ void paintFakeGlassJoin(
     canvas
       ..save()
       ..clipRect(quad, doAntiAlias: false);
-    _paintTint(canvas, field.edge, looks.first.appearance);
+    _paintTint(canvas, field.edge, look, looks.first.appearance);
     canvas.restore();
     return;
   }
@@ -445,7 +540,7 @@ Map<FakeSurfaceLane, List<double>> _litLanes(
   }
 
   return {
-    FakeSurfaceLane.tint: _color8(fakeGlassSurfaceTint(appearance)),
+    FakeSurfaceLane.tint: _color8(fakeGlassSurfaceTint(look, appearance)),
     FakeSurfaceLane.glintStrength: [rim.glintStrength * directVisibility],
     FakeSurfaceLane.contourStrength: [rim.contourStrength * directVisibility],
     FakeSurfaceLane.contourWidth: [rim.contourWidth],

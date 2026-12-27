@@ -212,7 +212,7 @@ semibold, which is how iOS marks the button people are most likely to want. The 
 else: the tint is the constructor's.
 
 **There is no destructive role** On iOS a destructive button looks like any other, so this one has no such role. Red belongs to a
-`GlassMenuItem` with `destructive`, or to a `GlassAlertAction.destructive` in the alert that asks
+`GlassMenuItem` with `destructive`, or to a `GlassAlertAction` with it in the alert that asks
 first. To tint the button itself, pass `GlassColors.systemRed` as its `backgroundColor`.
 
 ## What a finger can do

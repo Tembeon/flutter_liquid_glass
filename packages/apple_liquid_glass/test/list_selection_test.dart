@@ -502,7 +502,7 @@ void main() {
               ),
             ),
             MotionDropTarget<String>(
-              label: 'Compost',
+              semanticLabel: 'Compost',
               onDrop: (drop) => dropped.addAll(drop.items),
               child: const SizedBox(height: 60, width: 200),
             ),

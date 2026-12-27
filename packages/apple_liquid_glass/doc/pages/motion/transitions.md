@@ -1,7 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
-names: MotionFadeHost, MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVeil, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -152,7 +152,8 @@ Widget _shoppingBag() => MotionReaction.keyframes(
 ```
 
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
-  `RotateSymbolEffect`, on any widget, not only an icon.
+  `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
+  `PulseSymbolEffect`, are for a [`MotionSymbol`](motion/text-and-symbols).
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
@@ -445,11 +446,12 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
 
-A render object that fades a child with an opacity layer of its own says so by `MotionFadeHost`:
-`MotionFadeHost.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where.
-What grew out of a source in that child then goes back into it as faint as the child is. The library's
-own transitions and pages answer it, and Flutter's `Opacity`, `FadeTransition` and their slivers are
-known without it.
+A render object that fades, blurs or clips a child with layers of its own says so by `MotionVeil`:
+`MotionVeil.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where, and
+`MotionVeil.blursOrClips` whether anything else comes between. What grew out of a source in that child
+then goes back into it as faint as the child is, and flat glass that fuses with its neighbors draws the
+common body in there. The library's own transitions and pages answer it, and Flutter's `Opacity`,
+`FadeTransition` and their slivers are known without it.
 
 ## Reference
 
@@ -468,7 +470,7 @@ known without it.
 ### MotionReaction
 
 - `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+- `effect`: `DiscreteSymbolEffect`. The ready movement played; null in a `MotionReaction.keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
@@ -511,7 +513,6 @@ known without it.
 - `blur`: `double`. The blur sigma, in logical pixels.
 - `isIdentity`: `bool`. Whether this pose changes nothing.
 
-- MotionFadeHost: A render object that draws a child fainter than the child is with an opacity layer of its own.
 - MotionHitPolicy: Where content that moves takes touches while it moves.
 - MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.
@@ -520,6 +521,7 @@ known without it.
 - MotionSemanticsPolicy: When accessibility reads content that moves.
 - MotionTransition: Moves, scales, rotates, fades, blurs, clips and sizes its child from listenable values without building, laying out or repainting the child.
 - MotionTransitionLayer: The composited layer of a box that draws its child where a motion puts it: one layer that adds a transform, a clip, an opacity and a blur to the scene, each only while it is not identity, and keeps each engine layer for retained rendering.
+- MotionVeil: A render object that draws a child through a fade, a blur or a clip of its own.
 - MotionVisibility: Shows or hides [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) as a listenable value changes, without building.
 - Presence: A progress from 0 (hidden) to 1 (shown) on an open animation and a leave animation, turning from where it stands, a spring with its velocity.
 - PresenceStatus: Where a `Presence` stands.

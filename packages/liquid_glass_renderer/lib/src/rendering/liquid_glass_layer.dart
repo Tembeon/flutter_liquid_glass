@@ -538,11 +538,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   Tiling? _atlasToPlace;
   int _encodes = 0;
 
-  void _placeAtlas() {
+  bool _placeAtlas() {
     final tiling = _atlasToPlace;
-    if (tiling == null) return;
+    if (tiling == null) return false;
     _atlasToPlace = null;
     _geometry = AtlasGeometry(_gpuGeometryRenderer.renderAtlas(tiling));
+    return true;
   }
 
   /// How many times the glass's geometry was encoded, as an atlas or as one
@@ -852,10 +853,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final _rig = BackdropRig();
 
-  @override
-  @protected
-  BackdropRig get backdropRig => _rig;
-
   /// The backdrop filter layer it last drew through.
   @visibleForTesting
   BackdropFilterLayer? get debugBackdropFilterLayer => _rig.filterLayer;
@@ -888,8 +885,20 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   void _bindFilter() {
     _placeAtlas();
     _rig.bindFilter(_backdropFilterNow());
-    // Glass that no plan groups shares its own group's backdrop.
-    if (!plannerReadsCopies) _rig.shareBackdrop(_backdropGroup);
+    _shareGroupBackdrop();
+  }
+
+  // Glass that no plan groups shares its own group's backdrop, unless it fades
+  // apart from the group: it reads the pass its fade is drawn in then.
+  void _shareGroupBackdrop() {
+    if (plannerReadsCopies) return;
+    _rig.shareBackdrop(insideOpacityPass ? null : _backdropGroup);
+  }
+
+  @override
+  void syncOpacityPass() {
+    super.syncOpacityPass();
+    _shareGroupBackdrop();
   }
 
   ImageFilter _backdropFilterNow() {
@@ -1341,8 +1350,9 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// Where the shader takes the glass's geometry from.
   GlassGeometry? get geometry => _geometry;
 
-  /// Places the glass's atlas on its page, if it has one.
-  void placeAtlas() => _placeAtlas();
+  /// Places the glass's atlas on its page, if it has one. Whether it did: an
+  /// atlas placed stands until the geometry is encoded again.
+  bool placeAtlas() => _placeAtlas();
 
   /// Equal while the glass paints the same wherever it lies: an atlas stands
   /// as the encode that placed it, so asking draws none.

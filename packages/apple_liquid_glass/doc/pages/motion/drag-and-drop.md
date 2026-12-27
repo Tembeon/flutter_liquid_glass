@@ -28,7 +28,7 @@ class _ChoresBoardState() extends State<ChoresBoard> {
   Widget _column(String name) => CustomScrollView(
     slivers: [
       SliverMotionDragList<String>(
-        label: name,
+        semanticLabel: name,
         items: _columns[name]!,
         margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
         borderRadius: BorderRadius.circular(16),
@@ -133,7 +133,7 @@ GlassSliverListSection(
   itemCount: today.length,
   itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
   drag: GlassListDrag<Task>(
-    label: 'Today',
+    semanticLabel: 'Today',
     onDrop: (drop) => setState(() {
       later = drop.outOf(later);
       today = drop.into(today);
@@ -173,7 +173,7 @@ Widget _message(String mail) => MotionDragSource<String>(
 );
 
 Widget _folder(String name) => MotionDropTarget<String>(
-  label: name,
+  semanticLabel: name,
   onDrop: (drop) => _change(() {
     _mail = drop.outOf(_mail);
     _folders[name] = drop.into(_folders[name]!);
@@ -219,7 +219,7 @@ Widget _shelf() => Wrap(
 );
 
 Widget _pot() => MotionDragLayout<String>(
-  label: 'the pot',
+  semanticLabel: 'the pot',
   items: _tea,
   borderRadius: BorderRadius.circular(20),
   itemBuilder: (context, herb) => HerbChip(herb),
@@ -257,7 +257,7 @@ keeps what it carries and goes on in what has opened:
 
 ```dart
 Widget _tab(String album) => MotionDropTarget<Photo>(
-  label: album,
+  semanticLabel: album,
   borderRadius: BorderRadius.circular(20),
   onSpringLoad: () => setState(() => _shown = album),
   onDrop: (drop) => _put(drop, album),
@@ -335,9 +335,11 @@ the others.
 ## Controls inside a thing
 
 A row that opens and a card with a button lift as well: a tap still presses them, and the hold or the mouse that
-drags takes the touch. A control that follows a drag itself, such as a slider or a switch, keeps it, so a finger on
-the slider of a card moves the slider. The [swipe actions](widgets/swipe-actions) of a row go to a quick finger and
-the lift to a still one.
+drags takes the touch. A control that follows a drag itself, such as a slider, a switch, a segmented control or a
+[dial of your own](motion/gestures), keeps it, so a finger on the slider of a card moves the slider, even one that
+rested there first. Where such a control is disabled it lifts the card. The
+[swipe actions](widgets/swipe-actions) of a row go to a quick finger and the lift to a still one. In a text field a
+mouse selects: a row that holds one is lifted beside it.
 
 A thing can have a [context menu](widgets/context-menu) as well. Its hold opens the menu, and a finger that
 goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide
@@ -351,6 +353,9 @@ the touch, say.
 The lifted card is the widget itself, painted above everything in its view. It isn't built or laid out
 again, so a video goes on playing in it and a counter keeps counting. Dropped in another list, it turns into
 the row that list builds for it, which starts with a `State` of its own.
+
+A text field in it keeps the focus. What follows a part of the card over the app, as the handles of a selection
+do, is out of sight while the card is in the hand, and there again once it has landed.
 
 The gap is that row too, built and laid out but not painted. It has the right height before the drop, even
 if the other list draws its rows larger.
@@ -375,7 +380,7 @@ Under a `GlassScope` a drag wears `GlassDragLook`. For a place that shows its st
 
 ```dart
 MotionDropTarget<Message>(
-  label: 'Archive',
+  semanticLabel: 'Archive',
   onDrop: (drop) => archive(drop.items),
   builder: (context, phase, child) => MotionPosed(
     pose: MotionPose(scale: phase == MotionDropPhase.over ? 1.2 : 1),
@@ -443,9 +448,9 @@ built, which a test of the package holds.
   Space picks up the row the list's keys are at, with what `carries` adds. A list of your own that takes the
   keys for its rows does the same with `MotionDragScope.takesFocus`. When the focus goes elsewhere, as with an
   alert that opens, the thing goes home.
-- **Screen readers** offer an action for each place that has a `label`, takes the thing and can be reached:
+- **Screen readers** offer an action for each place that has a `semanticLabel`, takes the thing and can be reached:
   "Move to Done", or "Copy to Done". The items of a list also have "Move up" and "Move down". Give every place a
-  label, and nobody needs a finger to use your board. The reader says what happens: "Picked up", then each place as
+  name, and nobody needs a finger to use your board. The reader says what happens: "Picked up", then each place as
   "Done, position 2 of 5", then "Moved to Done, position 2 of 5" or "Put back". After an action it goes on from the
   thing where that is now.
 - **Haptics.** One at the lift, one at each new place and one at the drop. Keys and actions play none.
@@ -486,7 +491,7 @@ looks at what shows on the way.
 | A gap between rows | `dropDestination` on a `ForEach` in a `List` | write it yourself | `SliverMotionDragList`, `MotionDragLayout` |
 | In the hand | a picture of the view | `feedback`, built once more | the widget itself |
 | After the drop | the system's animation | `feedback` disappears | it flies to its place at the finger's speed |
-| Without a finger | write the actions yourself | write the actions yourself | from the `label` |
+| Without a finger | write the actions yourself | write the actions yourself | from the `semanticLabel` |
 | Other apps | yes | no | no |
 
 Flutter hands an app no drags from other apps and takes none to them without a plugin. A file from another app
@@ -499,7 +504,7 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `items`: `List<T>`. The things of the list, in order.
 - `itemBuilder`: `Widget Function(BuildContext context, T item)`. Builds the row of a thing: also of one that is carried here from elsewhere and that `items` does not have.
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a list that gives and takes nothing.
-- `label`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
+- `semanticLabel`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
 - `carries`: `List<T> Function(T item)?`. Everything that is carried when an item is picked up, such as all that is selected if it is among them; the item alone when null.
 - `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do, as `MotionDragSource.operations` says.
@@ -507,14 +512,14 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `borderRadius`: `BorderRadiusGeometry?`. The corners of the rows, as `MotionDragSource.borderRadius` says.
 - `margin`: `EdgeInsetsGeometry`, by default `EdgeInsets.zero`. The room around each row: no part of what is lifted, as padding that `itemBuilder` puts around it would be.
 - `canLift`: `bool Function(T item)?`. Whether an item can be picked up; all can when null.
-- `planner`: `LayoutPlanner`, by default `const LayoutPlanner.flip()`. How a change of the items that no drag made animates, when the list keeps its own `motion`.
-- `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it, such as one that draws a card under the rows, and lays out on its own planner; one of the list's on `planner` when null.
+- `planner`: `LayoutPlanner?`. How a change of the items that no drag made animates when the list keeps its own motion, `LayoutPlanner.flip` when null.
+- `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it, such as one that draws a card under the rows; the list keeps one of its own on `planner` when null.
 - `rowsBuilder`: `Widget Function(BuildContext context, MotionDragRows rows)?`. Makes the sliver of the rows, in place of a `SliverMotionList` of them, for an owner that puts something around each.
 
 ### GlassListDrag
 
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped on the list; null for one that gives and takes nothing.
-- `label`: `String?`. The list's name, such as "Today": a screen reader offers "Move to Today" on everything that can be dropped here. Null offers nothing.
+- `semanticLabel`: `String?`. The list's name, such as "Today": a screen reader offers "Move to Today" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether the list takes these things; it takes every `T` when null.
 - `carries`: `List<T> Function(T item)?`. Everything that is carried when a row is picked up, such as all that is selected if it is among them; the row alone when null. Those of this list are dropped in the order it has them.
 - `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do; the first is what it does by itself.
@@ -526,7 +531,7 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `itemBuilder`: `Widget Function(BuildContext context, T item)`. Builds the child of a thing: also of one that is carried here from elsewhere and that `items` does not have.
 - `layoutBuilder`: `MotionLayoutBuilder`. Lays the children out.
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a layout that gives and takes nothing.
-- `label`: `String?`. Its name, such as "Favorites": a screen reader offers "Move to Favorites" on everything that can be dropped here. Null offers nothing.
+- `semanticLabel`: `String?`. Its name, such as "Favorites": a screen reader offers "Move to Favorites" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
 - `carries`: `List<T> Function(T item)?`. Everything that is carried when an item is picked up, such as all that is selected if it is among them; the item alone when null.
 - `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag from here may do, as `MotionDragSource.operations` says.
@@ -549,7 +554,7 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 - `child`: `Widget`, by default `const SizedBox.shrink()`. The place.
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a place that only opens (`onSpringLoad`).
-- `label`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
+- `semanticLabel`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
 - `onSpringLoad`: `VoidCallback?`. Called when a thing has been held over it for a moment, to open what it stands for, such as a folder's page or a tab: the finger goes on carrying it there.
 - `builder`: `Widget Function(BuildContext context, MotionDropPhase phase, Widget child)?`. Builds the place in each phase of a drag, in place of the highlight the `MotionDragScope` gives it.
@@ -566,7 +571,7 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 - `onDrop`: `ValueChanged<MotionDrop<T>>`. Called when something is dropped on the tab.
 - `accepts`: `bool Function(List<T> items)?`. Whether the tab takes these things; it takes every `T` when null.
-- `label`: `String?`. The name a screen reader offers the tab by, as in "Move to Favorites"; the tab's own by default.
+- `semanticLabel`: `String?`. The name a screen reader offers the tab by, as in "Move to Favorites"; the tab's own by default.
 
 ### MotionDrop
 

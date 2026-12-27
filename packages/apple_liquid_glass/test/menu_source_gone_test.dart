@@ -1,10 +1,11 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show hotReload;
-import 'support/no_scroll_cache.dart';
+import 'support/scroll_cache.dart';
 
 /// What a page puts around its rows, which the root overlay knows nothing of:
 /// reading it from there throws, as a provider's lookup does.
@@ -243,6 +244,59 @@ void main() {
       expect(FocusManager.instance.primaryFocus, before);
       await tester.settleMotion();
       expect(FocusManager.instance.primaryFocus, before);
+    });
+
+    testWidgets('$name whose source goes in an app with no pages leaves the '
+        'keys to what asks for the focus next', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final keys = <LogicalKeyboardKey>[];
+      final next = ValueNotifier(false);
+      addTearDown(next.dispose);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => GlassScope(
+            child: Overlay.wrap(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([_names, next]),
+                builder: (context, _) => Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_names.value.contains('Fig'))
+                      row(
+                        [
+                          GlassMenuItem(
+                            title: 'Delete',
+                            onPressed: () => _delete('Fig'),
+                          ),
+                        ],
+                        const Text('Fig'),
+                        () {},
+                      ),
+                    if (next.value)
+                      Focus(
+                        autofocus: true,
+                        onKeyEvent: (_, event) {
+                          if (event is KeyDownEvent) keys.add(event.logicalKey);
+                          return KeyEventResult.handled;
+                        },
+                        child: const Text('Next'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await show(tester);
+      _delete('Fig');
+      await tester.settleMotion();
+      expect(find.text('Delete'), findsNothing);
+      next.value = true;
+      await tester.pumpMotionFrames(1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      expect(keys, [LogicalKeyboardKey.keyA]);
     });
 
     testWidgets('a finger down on $name as its source goes chooses nothing', (
@@ -563,7 +617,7 @@ void main() {
     Widget page({required bool low}) {
       final rows = ListView(
         key: list,
-        scrollCacheExtent: noScrollCache,
+        scrollCacheExtent: scrollCache(0),
         children: [
           for (var i = 0; i < 5; i++)
             GlassContextMenu(

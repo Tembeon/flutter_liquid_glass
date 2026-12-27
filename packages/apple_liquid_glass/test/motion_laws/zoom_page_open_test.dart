@@ -80,9 +80,10 @@ void main() {
   });
 
   test('a page and a sheet that zoom back tell at once that their source has '
-      'moved, which moves them', () {
+      'scrolled, which moves them', () {
     final moved = SourceGeometry(
       rect: source.rect.shift(const Offset(0, 300)),
+      scrolled: const Offset(0, -300),
     );
     final page = opened(reduceMotion: false)
       ..start(0)
@@ -267,6 +268,36 @@ void main() {
         closeTo(before + 2 * speed, 0.002),
         reason: '$after: it goes on as fast',
       );
+    }
+  });
+
+  test('a page pushed again over one that zooms back turns around from where '
+      'it was last drawn, though its opening counts from the push', () {
+    for (final after in [0.0, 0.03, 0.1, 0.2]) {
+      final pushed = 2 + after;
+      final page = opened(reduceMotion: false)
+        ..start(0)
+        ..advance(2)
+        ..leave(2)
+        ..advance(pushed);
+      final again =
+          ZoomPageMotion(
+              page: Offset.zero & const Size(402, 874),
+              clock: page.clock,
+            )
+            ..landing = page
+            ..sourceMoved(pushed, source)
+            ..open(pushed)
+            ..advance(pushed + 0.016);
+      final before = (again.rect, again.fade, again.reach, again.dimming);
+      again.start(pushed);
+      expect(
+        (again.rect, again.fade, again.reach, again.dimming),
+        before,
+        reason: '$after',
+      );
+      again.advance(3);
+      expect(again.rect.height, closeTo(874, 1));
     }
   });
 
