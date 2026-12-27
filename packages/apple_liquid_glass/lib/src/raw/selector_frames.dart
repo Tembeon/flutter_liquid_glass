@@ -49,10 +49,11 @@ final class _SelectorFrames(
     );
   });
 
+  /// The bar's glass, on its way into a circle under [collapse].
   late final MotionSelection<GlassFrame> body = collapse == null
-      ? _body
-      : MotionSelection(clock: _body.clock, () {
-          final frame = _body.value;
+      ? bar
+      : MotionSelection(clock: bar.clock, () {
+          final frame = bar.value;
           final morph = collapse!.morph.value;
           if (morph == 0) return frame;
           final lifted = collapse!.press?.value ?? 0;
@@ -77,9 +78,11 @@ final class _SelectorFrames(
   double _lensX(SelectorMotion motion, LensMotion lens) =>
       mirrored ? motion.size.width - lens.center : lens.center;
 
-  // A bar narrower than its box (one that spans, or one given a wider box)
-  // draws where it stands in it.
-  late final MotionSelection<GlassFrame> _body = _motion.select((motion) {
+  /// The bar's glass as nothing collapses it.
+  ///
+  /// A bar narrower than its box (one that spans, or one given a wider box)
+  /// draws where it stands in it, on its way there as its items change.
+  late final MotionSelection<GlassFrame> bar = _motion.select((motion) {
     final bar = motion.bar;
     final fills = collapse == null && bar == Offset.zero & motion.size;
     final rect = motion.movingBounds ?? (fills ? null : bar);

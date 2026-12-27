@@ -131,4 +131,33 @@ void main() {
     expect(flown.left, inExclusiveRange(_own.left, next.left + 20));
     expect(flown.top, moreOrLessEquals(_own.top));
   });
+
+  testWidgets('one that turns into the only build keeps what is in it and says '
+      'where it is, but not in a copy around it', (tester) async {
+    final source = MotionSource();
+    final built = <Element>{};
+    Future<void> show({required bool enabled, bool within = false}) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MotionCopy(
+            enabled: within,
+            child: MotionCopy(
+              enabled: enabled,
+              child: MotionSourceBox(source: source, child: _green),
+            ),
+          ),
+        ),
+      );
+      built.add(tester.element(find.byType(MotionSourceBox)));
+    }
+
+    await show(enabled: true);
+    expect(source.geometry, isNull);
+    await show(enabled: false);
+    expect(source.geometry, isNotNull);
+    await show(enabled: false, within: true);
+    expect(source.geometry, isNull);
+    expect(built, hasLength(1));
+  });
 }

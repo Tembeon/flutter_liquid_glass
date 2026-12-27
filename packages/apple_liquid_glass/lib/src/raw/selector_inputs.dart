@@ -37,7 +37,7 @@ final class _SelectorInput(final _RawGlassSelectorState _owner)
       _owner.widget.itemCount > 0 && super.accepts(down);
 
   @override
-  Set<Axis> get dragAxes => {_owner._motion.axis};
+  Set<Axis> get dragAxes => {if (_owner._drags) _owner._motion.axis};
 
   @override
   bool get pressed => _pointer != null;

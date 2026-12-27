@@ -255,7 +255,7 @@ void main() {
           slivers: [
             SliverMotionDragList<int>(
               items: [for (var i = 0; i < 30; i++) i],
-              label: 'list',
+              semanticLabel: 'list',
               itemBuilder: (context, item) => Padding(
                 key: ValueKey(item),
                 padding: const EdgeInsets.all(16),

@@ -231,7 +231,7 @@ class _MotionDragSourceState<T extends Object>()
 ///
 /// ```dart
 /// MotionDropTarget<Message>(
-///   label: folder.name,
+///   semanticLabel: folder.name,
 ///   onDrop: (drop) => setState(() => folder.add(drop.items)),
 ///   child: FolderRow(folder),
 /// )
@@ -261,7 +261,7 @@ class const MotionDropTarget<T extends Object>({
 
   /// Its name, such as "Done": a screen reader offers "Move to Done" on
   /// everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether it takes these things; it takes all of its type when null.
   ///
@@ -300,7 +300,7 @@ class const MotionDropTarget<T extends Object>({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
       ..add(
         ObjectFlagProperty<ValueChanged<MotionDrop<T>>>.has('onDrop', onDrop),
       )
@@ -333,7 +333,7 @@ class _MotionDropTargetState<T extends Object>()
   ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
 
   @override
-  String? get label => widget.label;
+  String? get semanticLabel => widget.semanticLabel;
 
   @override
   bool Function(List<T> items)? get accepts => widget.accepts;
@@ -386,7 +386,7 @@ class _MotionDropTargetState<T extends Object>()
   @override
   void didUpdateWidget(MotionDropTarget<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.label != widget.label) places.changed();
+    if (oldWidget.semanticLabel != widget.semanticLabel) places.changed();
   }
 
   @override

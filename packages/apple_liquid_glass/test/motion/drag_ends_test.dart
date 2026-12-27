@@ -485,7 +485,7 @@ void main() {
                   children: [
                     for (final name in ['first', 'second'])
                       MotionDropTarget<String>(
-                        label: name,
+                        semanticLabel: name,
                         onDrop: (_) {},
                         child: dragTile(name),
                       ),
@@ -504,7 +504,7 @@ void main() {
       for (final name in ['first', 'second', 'first']) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle(dragFrame);
-        expect(dragPlaces(tester).held!.site!.label, name);
+        expect(dragPlaces(tester).held!.site!.semanticLabel, name);
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle(dragFrame);
@@ -604,7 +604,7 @@ void main() {
       left: left,
       top: top,
       child: MotionDropTarget<String>(
-        label: name,
+        semanticLabel: name,
         onDrop: (_) {},
         child: dragTile(name),
       ),
@@ -638,7 +638,7 @@ void main() {
     for (final name in ['right', 'left', 'low', 'right']) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle(dragFrame);
-      expect(dragPlaces(tester).held!.site!.label, name);
+      expect(dragPlaces(tester).held!.site!.semanticLabel, name);
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle(dragFrame);
@@ -656,7 +656,7 @@ void main() {
         MotionDragSource<String>(item: 'a', child: dragTile('a')),
         MotionDropTarget<String>(onDrop: (_) {}, child: dragTile('nameless')),
         MotionDropTarget<String>(
-          label: 'Done',
+          semanticLabel: 'Done',
           onDrop: (_) {},
           child: dragTile('named'),
         ),
@@ -696,7 +696,7 @@ void main() {
                   child: MotionDragSource<String>(item: 'a', child: Text('a')),
                 ),
                 MotionDropTarget<String>(
-                  label: target,
+                  semanticLabel: target,
                   onDrop: (_) {},
                   child: dragTile('target'),
                 ),
@@ -705,7 +705,7 @@ void main() {
                     slivers: [
                       SliverMotionDragList<String>(
                         items: const ['x'],
-                        label: list,
+                        semanticLabel: list,
                         itemBuilder: (context, item) => dragTile(item),
                         onDrop: (_) {},
                       ),
@@ -714,7 +714,7 @@ void main() {
                 ),
                 MotionDragLayout<String>(
                   items: const ['y'],
-                  label: grid,
+                  semanticLabel: grid,
                   itemBuilder: (context, item) => dragTile(item),
                   layoutBuilder: (context, children) =>
                       Wrap(children: children),

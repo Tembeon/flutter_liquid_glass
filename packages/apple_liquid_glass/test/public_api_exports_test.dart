@@ -1,109 +1,33 @@
 import 'dart:io';
 
+import 'package:api_listing/api_listing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/api_listing.dart';
-
 void main() {
-  final declarations = readApiListing(
-    File('test/api/public_api.txt').readAsStringSync(),
-  );
-  final rendererNames = File(
-    '../liquid_glass_renderer/test/api/public_names.txt',
-  ).readAsLinesSync().toSet();
-
-  bool isRendererBlock(ListedDeclaration declaration) =>
-      declaration.header.startsWith('re-exported from');
-
-  final full = {
-    for (final declaration in declarations)
-      if (!declaration.byReference && !isRendererBlock(declaration))
-        if (declaration.declares case final name?) name: declaration,
-  };
-  final types = {
-    ...rendererNames,
-    for (final declaration in full.values)
-      if (_typeKinds.contains(declaration.kind)) declaration.name!,
-  };
-  final exported = <String, Set<String>>{};
-  for (final declaration in declarations) {
-    final names = exported[declaration.library] ??= {};
-    if (isRendererBlock(declaration)) {
-      names.addAll(declaration.lines.map((line) => line.trim()));
-    } else if (declaration.declares case final name?) {
-      names.add(name);
-    }
-  }
-
-  final closed = <String>{};
-  final subtypes = <String, Set<String>>{};
-  for (final declaration in [
-    ...readApiListing(
+  final exports = ListedExports(
+    readApiListing(File('test/api/public_api.txt').readAsStringSync()),
+    dependency: readApiListing(
       File(
         '../liquid_glass_renderer/test/api/public_api.txt',
       ).readAsStringSync(),
     ),
-    ...declarations,
-  ]) {
-    final name = declaration.name;
-    if (declaration.byReference || name == null) continue;
-    if (_closed.hasMatch(declaration.header)) closed.add(name);
-    final supertypes = [
-      ?declaration.superclass,
-      ...?_implements
-          .firstMatch(declaration.header)
-          ?.group(1)
-          ?.split(',')
-          .map((type) => type.trim().split('<').first),
-    ];
-    for (final supertype in supertypes) {
-      (subtypes[supertype] ??= {}).add(name);
-    }
-  }
+  );
 
-  final word = RegExp(r'\b[A-Z]\w*');
-
-  // The types that the signatures of [owners] name and [names] lacks, each
-  // with who names it, and the subtypes of the closed ones.
   Map<String, Set<String>> missingFrom(
     Set<String> names, {
     required Set<String> owners,
-  }) {
-    final namedBy = <String, Set<String>>{};
-    for (final name in owners) {
-      final declaration = full[name];
-      if (declaration == null) continue;
-      for (final line in [declaration.header, ...declaration.lines]) {
-        if (line.trimLeft().startsWith('overrides:')) continue;
-        for (final match in word.allMatches(line)) {
-          final type = match.group(0)!;
-          if (types.contains(type) && !names.contains(type)) {
-            (namedBy[type] ??= {}).add(name);
-          }
-        }
-      }
-    }
-    final pending = [...names, ...namedBy.keys];
-    while (pending.isNotEmpty) {
-      final type = pending.removeLast();
-      if (!closed.contains(type)) continue;
-      for (final subtype in subtypes[type] ?? const <String>{}) {
-        if (names.contains(subtype) ||
-            namedBy.containsKey(subtype) ||
-            (full[subtype]?.library.endsWith('/testing.dart') ?? false)) {
-          continue;
-        }
-        namedBy[subtype] = {'$type, which nobody else extends'};
-        pending.add(subtype);
-      }
-    }
-    return namedBy;
-  }
+  }) => exports.missingFrom(
+    names,
+    owners: owners,
+    but: (subtype) =>
+        exports.libraryOf(subtype)?.endsWith('/testing.dart') ?? false,
+  );
 
   test('each library exports the types its own signatures name, and the '
       'subtypes of one that only this package extends', () {
     final missing = <String>[];
-    for (final MapEntry(key: library, value: names) in exported.entries) {
+    for (final MapEntry(key: library, value: names)
+        in exports.byLibrary.entries) {
       if (library == _umbrella) continue;
       final namedBy = missingFrom(
         names,
@@ -125,7 +49,7 @@ void main() {
 
   test('the main import exports the types its names take and give, but for '
       'the ones that stay with their layer', () {
-    final names = exported[_umbrella]!;
+    final names = exports.byLibrary[_umbrella]!;
     final namedBy = missingFrom(names, owners: names);
     final stay = {for (final types in _staysWithItsLayer.values) ...types};
     final missing = [
@@ -208,8 +132,6 @@ const _staysWithItsLayer = {
 /// library that declares it or re-exports it.
 const _umbrella = 'package:apple_liquid_glass/apple_liquid_glass.dart';
 
-const _typeKinds = {'class', 'mixin', 'enum', 'extension type', 'typedef'};
-
 /// The names the src files of [library] re-export from a public library:
 /// a type its signatures name that another library declares, which its own
 /// signatures, not this library's, answer for.
@@ -223,10 +145,6 @@ Set<String> _reexportedBy(String library) {
         for (final name in match.group(1)!.split(',')) name.trim(),
   };
 }
-
-final _closed = RegExp('^(?:sealed|abstract final) ');
-
-final _implements = RegExp(r'\bimplements ([^{]+)');
 
 final _reexport = RegExp(
   r"^export 'package:(?!apple_liquid_glass/src/)[^']+'\s+show\s+([^;]+);",
