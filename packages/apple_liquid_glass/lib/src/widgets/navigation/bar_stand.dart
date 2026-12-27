@@ -27,7 +27,8 @@ typedef _BarShift = ({double slide, double rise});
 /// over a page that differs from it in having a navigation bar, as one that is
 /// not a glass page does, or leaves it, the bar of the one that has a bar rides
 /// with it, a width aside where the other has come all the way in, as iOS
-/// slides the bar a page hides.
+/// slides the bar a page hides. Where the page cross-fades instead, its bar
+/// stands and fades with it ([BarTransition.crossFade]).
 ///
 /// Where the bars go to another page on a change, the bar goes from where it is
 /// drawn to where that page has it: a page with its search open has its bar out
@@ -87,7 +88,9 @@ final class _BarStand(final GlassBarHost _host) {
   /// them leave with it. A page that is not a glass page has no bar here.
   ({GlassPageBarLink shows, double slide})? get rule {
     final top = _host._painter.value;
-    if (top == null || !top._slides) return null;
+    if (top == null || !top._slides || (top._crossFades?.call() ?? false)) {
+      return null;
+    }
     final stands = identical(top, _host._shown);
     final below = stands ? top._below : _host._shown;
     final overForeign = below == null && top._previous != null;
