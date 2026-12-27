@@ -43,8 +43,19 @@ int putFloats(ui.FragmentShader shader, int at, List<double> floats) {
 /// Each is asked of the engine once a shader, and follows its uniform through
 /// a hot reload of the program.
 final class AppShaderUniforms {
-  /// The uniforms of [_shader].
-  AppShaderUniforms(this._shader);
+  /// The uniforms of [_shader], each 0 until [put] writes it.
+  ///
+  /// Flutter says as much of a float left unset ([ui.FragmentShader.setFloat]),
+  /// but up to Flutter 3.52 it is what the memory of a new shader held.
+  AppShaderUniforms(this._shader) {
+    try {
+      for (var at = 0; ; at++) {
+        _shader.setFloat(at, 0);
+      }
+    } on Object {
+      // The one way to learn how many there are.
+    }
+  }
 
   final ui.FragmentShader _shader;
 
@@ -108,7 +119,7 @@ int putLanes<L extends UniformLane>(
     assert(floats.length == lane.width, '$lane takes ${lane.width} floats');
     to = putFloats(shader, to, floats);
   }
-  // The floats that fill the last vec4 up are 0 in a shader never written.
+  // No shader reads the floats that fill the last vec4 up.
   return at + laneBlockFloats(lanes);
 }
 
