@@ -69,6 +69,9 @@ The [tab bar](widgets/tab-bar) of the scaffold is set up by parameters of the sa
 `minimizeBehavior`, `bottomAccessory`, `accessoryBuilder` and `style`. The circle beside the tabs is
 `search` or `action`, one of the two.
 
+A floating tab bar covers the toolbar of a page.
+[Toolbar](widgets/toolbar#use-it) says where the buttons of such a page can go.
+
 ## Open pages inside a tab
 
 *Recording: A tap on an album opens its photo over the list, under the same tab bar. A tap on the selected tab goes back to the list.*

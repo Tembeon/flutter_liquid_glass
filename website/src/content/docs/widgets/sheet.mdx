@@ -319,6 +319,10 @@ Widget build(BuildContext context) => PopScope(
 );
 ```
 
+`onDismissAttempt` stands where you open the sheet, away from the state of what is in it. To ask from inside,
+use `onPopInvokedWithResult` of the same `PopScope`: with `didPop` false it hears each try that `onDismissAttempt`
+does.
+
 | What closes it | By default | `isDismissible: false` | `PopScope(canPop: false)` |
 | --- | --- | --- | --- |
 | `Navigator.pop` | yes | yes | yes |

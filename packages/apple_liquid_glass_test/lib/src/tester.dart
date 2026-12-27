@@ -1773,7 +1773,9 @@ extension GlassTester on WidgetTester {
 
   /// Drags the content of the scroll view [scrollView] finds by [by]
   /// points toward its end, a positive [by] taking the content under the
-  /// top bar of its page, and waits for the bars to follow.
+  /// top bar of its page, and waits for the bars to follow. A list with
+  /// `reverse: true`, such as a chat, has its end at the top: a positive [by]
+  /// brings its older messages down.
   ///
   /// The finger starts at the middle of the scroll view, clear of the bars and
   /// of a picker's wheel there,

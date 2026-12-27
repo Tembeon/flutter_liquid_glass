@@ -250,6 +250,11 @@ testWidgets('the app opens on its beds', (tester) async {
 
 `GardenApp` stands for your app here. It has two tabs, Beds and Plants, under a plain `GlassScope`.
 
+What the shell takes for one page, your own app gets from a scope around it. To raise a
+[keyboard](testing/accessibility#the-keyboard) under the whole app, for one, pump
+`GlassScope(keyboardReader: keyboard, child: const GardenApp())`: of nested scopes the outermost reads the
+keyboard.
+
 Under `flutter test` a `GlassScope` reads none of the machine's settings. It takes the traits you give
 it and the defaults of a fresh phone for the rest.
 
