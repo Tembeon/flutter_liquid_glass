@@ -10,7 +10,8 @@ export TEST_RESULTS=$PWD/build/test_results
 rm -rf "$TEST_RESULTS"
 status=0
 while read -r run; do
-  MELOS_PACKAGES=$(jq -r .package <<<"$run") TEST_FILES=$(jq -r '.files | join("\n")' <<<"$run") \
+  MELOS_PACKAGES=$(jq -r .package <<<"$run") \
+    TEST_FILES=$(jq -r '.files | to_entries[] | [.key, (.value | values)] | @tsv' <<<"$run") \
     melos run test-without-goldens:select --no-select </dev/null || status=1
 done < <(jq -c '.runs[]' <<<"${TEST_JOB:?}")
 

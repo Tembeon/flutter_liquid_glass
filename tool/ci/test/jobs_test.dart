@@ -12,7 +12,7 @@ List<String> _files(int count) => [
 List<String> _dealt(List<Job> jobs, String package) => [
   for (final job in jobs)
     for (final run in job.runs)
-      if (run.package == package) ...run.files,
+      if (run.package == package) ...run.files.keys,
 ];
 
 void main() {
@@ -42,11 +42,11 @@ void main() {
     expect(jobs.first.name, 'glass 1/${jobs.length}');
     final lengths = [
       for (final job in jobs)
-        job.runs.single.files.map(seconds).reduce((a, b) => a + b),
+        job.runs.single.files.keys.map(seconds).reduce((a, b) => a + b),
     ]..sort();
     expect(lengths.last - lengths.first, lessThan(45));
     for (final job in jobs) {
-      final taken = job.runs.single.files.map(seconds).toList();
+      final taken = [...job.runs.single.files.values.nonNulls];
       expect(taken, [...taken]..sort((a, b) => b.compareTo(a)));
     }
   });
@@ -61,10 +61,23 @@ void main() {
       },
     );
     final long = jobs.singleWhere(
-      (it) => it.runs.single.files.contains('test/f7_test.dart'),
+      (it) => it.runs.single.files.containsKey('test/f7_test.dart'),
     );
-    expect(long.runs.single.files.first, 'test/f7_test.dart');
+    expect(long.runs.single.files.keys.first, 'test/f7_test.dart');
     expect(long.runs.single.files, hasLength(greaterThan(10)));
+  });
+
+  test('files that each start a process fill more jobs', () {
+    final files = _files(600);
+    final times = {
+      for (final file in files) 'packages/glass/$file': 4.0,
+    };
+    List<Job> dealt(Processes processes) =>
+        dealJobs({_glass: files}, times, processes: processes);
+    expect(
+      dealt(Processes.alone).length,
+      greaterThan(2 * dealt(Processes.together).length),
+    );
   });
 
   test('short packages share a job, and a package without tests has none', () {

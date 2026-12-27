@@ -596,8 +596,7 @@ void main() {
 /// only that a copy is drawn; a device compares the pixels.
 void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = _view.width.toInt()
-    ..captureHeight = _view.height.toInt();
+    ..captureEachAt(_view.width, _view.height);
   final onDevice = testBinding is LiveTestWidgetsFlutterBinding;
 
   Future<Uint8List> capture(

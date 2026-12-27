@@ -16,9 +16,7 @@ import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
 void main() {
-  final binding = SubmittedSceneBinding()
-    ..captureWidth = 420
-    ..captureHeight = 440;
+  final binding = SubmittedSceneBinding()..captureEachAt(420, 440);
   for (final fake in [true, false]) {
     testWidgets('submitted nested frame survives a later scroll fake=$fake', (
       tester,

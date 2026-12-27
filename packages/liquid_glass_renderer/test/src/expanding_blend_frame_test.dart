@@ -13,9 +13,7 @@ import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
 void main() {
-  final binding = SubmittedSceneBinding()
-    ..captureWidth = 400
-    ..captureHeight = 320;
+  final binding = SubmittedSceneBinding()..captureEachAt(400, 320);
   for (final fake in [true, false]) {
     for (final materials in [false, true]) {
       testWidgets(

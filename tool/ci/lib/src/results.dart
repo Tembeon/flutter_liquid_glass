@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:glass_ci/src/bundles.dart';
+
 /// A test that failed, and what it said.
 class const Failure(final String file, final String test, final String error);
 
@@ -9,6 +11,9 @@ class Results {
   factory Results.read(Iterable<String> lines, {required String path}) {
     final results = Results._();
     final suites = <int, String>{};
+    // The names of the groups in a bundle. The first group within its root is
+    // one of its files, by the path from the package's folder.
+    final bundled = <int, String>{};
     final tests = <int, ({String name, String file, int start, int groups})>{};
     final errors = <int, StringBuffer>{};
     for (final line in lines) {
@@ -22,6 +27,15 @@ class Results {
           final at = file.indexOf('/$path/');
           suites[id] = at < 0 ? '$path/$file' : file.substring(at + 1);
         case {
+          'type': 'group',
+          'group': {
+            'id': final int id,
+            'name': final String name,
+            'suiteID': final int suite,
+          },
+        }:
+          if (isBundle(suites[suite]!)) bundled[id] = name;
+        case {
           'type': 'testStart',
           'time': final int time,
           'test': {
@@ -31,9 +45,10 @@ class Results {
             'groupIDs': final List<Object?> groups,
           },
         }:
+          final file = groups.length > 1 ? bundled[groups[1]] : null;
           tests[id] = (
-            name: name,
-            file: suites[suite] ?? '',
+            name: file == null ? name : name.substring(file.length + 1),
+            file: file == null ? suites[suite] ?? '' : '$path/$file',
             start: time,
             groups: groups.length,
           );
@@ -51,12 +66,14 @@ class Results {
           'skipped': final bool skipped,
         }:
           final test = tests.remove(id)!;
-          final seconds = (time - test.start) / 1000;
-          results.seconds.update(
-            test.file,
-            (all) => all + seconds,
-            ifAbsent: () => seconds,
-          );
+          if (!isBundle(test.file)) {
+            final seconds = (time - test.start) / 1000;
+            results.seconds.update(
+              test.file,
+              (all) => all + seconds,
+              ifAbsent: () => seconds,
+            );
+          }
           // The runner opens a file as a test of no group.
           if (test.groups > 0) skipped ? results.skipped++ : results.ran++;
           if (result != 'success') {

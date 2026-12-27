@@ -185,8 +185,7 @@ void main() {
 /// scenes (see [SubmittedSceneCapture]).
 void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = _view.width.toInt()
-    ..captureHeight = _view.height.toInt();
+    ..captureEachAt(_view.width, _view.height);
 
   Future<void> expectFills(WidgetTester tester, {required String at}) async {
     final pixels = await binding.nextFramePixels(tester);

@@ -53,6 +53,13 @@ void main(List<String> arguments) {
           : '### ${failures.length} of $ran tests failed, $skipped skipped',
     )
     ..writeln();
+  if (failures.isNotEmpty && Platform.environment['TEST_TOGETHER'] == 'true') {
+    summary
+      ..writeln('Files share a process here. A test that passes with its file ')
+      ..writeln('alone leans on what another left there, or needs the tag ')
+      ..writeln('`alone` (CLAUDE.md, "Test Structure").')
+      ..writeln();
+  }
   for (final failure in failures) {
     summary
       ..writeln('<details open><summary><code>${_html(failure.file)}</code>: ')

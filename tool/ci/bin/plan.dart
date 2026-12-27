@@ -32,6 +32,7 @@ void main(List<String> arguments) {
   final since = base.length == 40 ? base.substring(0, 8) : base;
   final everything = {...workspace.packages};
   final changed = base.isEmpty ? null : workspace.changedSince(base, head);
+  final workflow = environment['WORKFLOW'] ?? 'main.yaml';
   final picked = switch (changed) {
     _ when base.isEmpty => Picked(
       everything,
@@ -45,7 +46,7 @@ void main(List<String> arguments) {
       workspace,
       changed,
       since: since,
-      workflow: environment['WORKFLOW'] ?? 'main.yaml',
+      workflow: workflow,
     ),
   };
 
@@ -69,10 +70,17 @@ void main(List<String> arguments) {
     return;
   }
 
-  final jobs = dealJobs({
-    for (final MapEntry(key: package, value: files) in tests.entries)
-      (path: package.path, name: package.name): files,
-  }, _timesIn(environment['TEST_TIMES']));
+  final jobs = dealJobs(
+    {
+      for (final MapEntry(key: package, value: files) in tests.entries)
+        (path: package.path, name: package.name): files,
+    },
+    _timesIn(environment['TEST_TIMES']),
+    processes: switch (workflow) {
+      'full.yaml' => Processes.alone,
+      _ => Processes.together,
+    },
+  );
   final pixels = [
     for (final package in tests.keys)
       if (_hasPixels(workspace, package)) package.name,

@@ -152,6 +152,7 @@ jobs:
       - name: Run the tests without goldens
         env:
           TEST_JOB: ${{ toJSON(matrix.job) }}
+          TEST_TOGETHER: "true"
         run: tool/ci/test_job.sh
 
       - name: Keep what each file took
