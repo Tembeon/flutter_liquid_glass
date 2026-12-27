@@ -535,7 +535,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
           edge: true,
         ),
         child: _read(
-          3,
+          context,
+          2,
           GlassColumnDivider(
             range: AdjustRange.of(
               _formWidth,
@@ -656,8 +657,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
           background: widget.background,
         ),
         tabBar: _hiding,
-        child: Stack(
-          fit: StackFit.expand,
+        child: _ChromeParts(
           children: [
             _SideInset(
               inset: _inset,
@@ -671,7 +671,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                     windowControls: _controls.value,
                     child: child!,
                   ),
-                  child: _read(2, widget.child),
+                  child: _read(context, 3, widget.child),
                 ),
               ),
             ),
@@ -679,6 +679,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
               Positioned.fill(
                 key: const ValueKey('dimming'),
                 child: _read(
+                  context,
                   1,
                   _leaving(
                     !shown || rail,
@@ -722,7 +723,11 @@ class _RegularChromeState() extends State<_RegularChrome> {
                         horizontal: _Regular.accessoryMargin,
                       ),
                       child: Center(
-                        child: _read(4, _RegularAccessory(child: accessory)),
+                        child: _read(
+                          context,
+                          4,
+                          _RegularAccessory(child: accessory),
+                        ),
                       ),
                     ),
                   ),
@@ -758,6 +763,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                 clipper: _FrameClip(_frame),
                 clipBehavior: _morphed && _sized ? Clip.none : Clip.hardEdge,
                 child: _read(
+                  context,
                   0,
                   Stack(
                     children: [
@@ -825,13 +831,61 @@ class _RegularChromeState() extends State<_RegularChrome> {
   }
 }
 
+// The parts of the chrome over one another, each in its [_read].
+class const _ChromeParts({required final List<Widget> children})
+    extends StatefulWidget {
+  @override
+  State<_ChromeParts> createState() => _ChromePartsState();
+}
+
+class _ChromePartsState() extends State<_ChromeParts> {
+  final _order = _ChromeOrder();
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalGroup(
+    policy: _order,
+    child: Stack(fit: StackFit.expand, children: widget.children),
+  );
+}
+
+// Tab goes through the parts by their places in the reading order. Each part
+// is one group, so no two nodes here have one place.
+class _ChromeOrder() extends ReadingOrderTraversalPolicy {
+  double _placeOf(FocusNode node) =>
+      node.context!.getInheritedWidgetOfExactType<_ChromePlace>()!.order;
+
+  @override
+  Iterable<FocusNode> sortDescendants(
+    Iterable<FocusNode> descendants,
+    FocusNode currentNode,
+  ) => [...descendants]..sort((a, b) => _placeOf(a).compareTo(_placeOf(b)));
+}
+
+// The place of a part, which is no [FocusTraversalOrder]: that would give a
+// place to everything in the part that has none in an order of the app's own.
+class const _ChromePlace({
+  required final double order,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_ChromePlace oldWidget) => false;
+}
+
 // A part of the chrome in its place in the reading order: the side, what
-// covers the content while the side lies over it, the content, the edge
-// between them, the accessory. They lie over one another, so where they stand
-// gives them no order.
-Widget _read(double order, Widget child) => Semantics(
+// covers the content while the side lies over it, the side's edge, the
+// content, the accessory. They lie over one another, so where they stand
+// gives them no order: Tab would go through them as they came. NEAR: that the
+// edge comes before the content, as in a split view. Within a part Tab goes on
+// by the policy around the chrome, whose [context] this is.
+Widget _read(BuildContext context, double order, Widget child) => Semantics(
   container: true,
   explicitChildNodes: true,
   sortKey: OrdinalSortKey(order),
-  child: child,
+  child: _ChromePlace(
+    order: order,
+    child: FocusTraversalGroup(
+      policy: FocusTraversalGroup.maybeOf(context),
+      child: child,
+    ),
+  ),
 );
