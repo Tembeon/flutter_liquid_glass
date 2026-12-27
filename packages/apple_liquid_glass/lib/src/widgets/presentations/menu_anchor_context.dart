@@ -794,15 +794,17 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     final builder = widget.previewBuilder;
     final accessory = widget.accessoryBuilder;
     // The preview is a picture of the anchor, which screen readers read
-    // in its place.
+    // in its place, and which has the focus back once the menu closes.
     return [
       IgnorePointer(
-        child: MotionVisibility(
-          visible: _previewStays,
-          child: ExcludeSemantics(
-            child: builder == null
-                ? _liftedChild(layer.frames)
-                : _builtPreview(layer.frames, builder),
+        child: ExcludeFocus(
+          child: MotionVisibility(
+            visible: _previewStays,
+            child: ExcludeSemantics(
+              child: builder == null
+                  ? _liftedChild(layer.frames)
+                  : _builtPreview(layer.frames, builder),
+            ),
           ),
         ),
       ),
