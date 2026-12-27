@@ -1,5 +1,5 @@
-// A placeholder that is wider than its field keeps its first words, whichever
-// way it and the app read.
+// A placeholder that is wider than its field keeps its first words and stands
+// where they start, whichever way it and the app read.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -27,41 +27,36 @@ void main() {
             ),
           ),
         );
-        Rect letter(int at) {
-          final line = tester.renderObject<RenderParagraph>(find.text(hint));
-          final box = line
-              .getBoxesForSelection(
-                TextSelection(baseOffset: at, extentOffset: at + 1),
-              )
-              .single;
-          return MatrixUtils.transformRect(
-            line.getTransformTo(null),
-            box.toRect(),
-          );
-        }
-
         await pump(240);
         await tester.settleMotion();
         final field = tester.getRect(find.byType(GlassSearchField));
-        final hebrew = language == 'Hebrew';
-        final glyphs = (left: field.left + 32, right: field.right - 32);
-        final first = letter(0);
-        final last = letter(hint.length - 1);
-        expect(first.left, greaterThan(field.left));
-        expect(first.right, lessThan(field.right));
+        final line = tester.renderObject<RenderParagraph>(find.text(hint));
+        expect(line.didExceedMaxLines, isTrue);
+        List<TextBox> boxesOf(int at) => line.getBoxesForSelection(
+          TextSelection(baseOffset: at, extentOffset: at + 1),
+        );
+        expect(boxesOf(hint.length - 1), isEmpty, reason: 'its end is cut');
+        final first = MatrixUtils.transformRect(
+          line.getTransformTo(null),
+          boxesOf(0).single.toRect(),
+        );
+        final (left, right) = app == TextDirection.ltr
+            ? (40.67, 13.33)
+            : (13.33, 40.67);
         expect(
-          hebrew ? last.left < glyphs.left : last.right > glyphs.right,
-          isTrue,
-          reason: 'its end is past the end of the field',
+          language == 'Hebrew'
+              ? field.right - first.right
+              : first.left - field.left,
+          moreOrLessEquals(language == 'Hebrew' ? right : left, epsilon: 0.01),
         );
 
         await pump(700);
         await tester.settleMotion();
         final wide = tester.getRect(find.byType(GlassSearchField));
-        final line = tester.getRect(find.text(hint));
+        final whole = tester.getRect(find.text(hint));
         final (from, to) = app == TextDirection.ltr
-            ? (line.left - wide.left, wide.right - line.right)
-            : (wide.right - line.right, line.left - wide.left);
+            ? (whole.left - wide.left, wide.right - whole.right)
+            : (wide.right - whole.right, whole.left - wide.left);
         expect(from, lessThan(to), reason: 'it starts where the app does');
       });
     }

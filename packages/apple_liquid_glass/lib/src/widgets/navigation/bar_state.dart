@@ -158,6 +158,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         );
   }
 
+  /// How much wider the search field [item] comes to rest in the layout than it
+  /// is drawn now.
+  double growthOf(Object item) => switch (_fillSizes[item]) {
+    final rest? => rest.width - fillSizeOf(item).width,
+    null => 0,
+  };
+
   final Map<(String?, TextStyle?, bool, {bool built}), double> _backWidths = {};
 
   // A back button is as wide as its page's bar draws it: by its title, and by
