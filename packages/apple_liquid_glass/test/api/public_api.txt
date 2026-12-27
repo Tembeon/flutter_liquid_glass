@@ -7146,9 +7146,10 @@ final class MenuPlaced
   final double titleStart
   overrides: ==, hashCode, toString
 final class MenuSource
-  MenuSource(Rect rect, {double? height, double? radius})
+  MenuSource(Rect rect, {double? height, double? radius, Size? laidOutSize})
   final Rect body
   final double height
+  final Size laidOutSize
   final Offset origin
   final double? radius
   final Rect shape
@@ -11491,6 +11492,7 @@ final class MenuCapsuleSource extends MenuSource
     required Rect item,
     required double height,
     required bool alone,
+    Size? laidOutSize,
   })
   final bool alone
 final class MenuCard

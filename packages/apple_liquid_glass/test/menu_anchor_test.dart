@@ -321,6 +321,31 @@ void main() {
     }
   });
 
+  testWidgets('a button is lifted as far whatever size its page draws it at', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final lifts = <double>[];
+    for (final scale in [1.0, 0.4]) {
+      await tester.pumpWidget(
+        _app(Transform.scale(scale: scale, child: _button(<String>[]))),
+      );
+      await tester.settleMotion();
+      final label = find.descendant(of: _source, matching: find.text('More'));
+      final rest = tester.getRect(label).width;
+      final touch = await tester.startGesture(tester.getCenter(_source));
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(find.text(_titles.first), findsNothing);
+      lifts.add(tester.getRect(label).width / rest);
+      await touch.cancel();
+      await tester.settleMotion();
+    }
+    expect(lifts.first, greaterThan(1.1));
+    expect(lifts.last, moreOrLessEquals(lifts.first, epsilon: 0.001));
+  });
+
   testWidgets('a title that takes the chosen item rides the closing menu '
       'live and lands where the control stands with it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
