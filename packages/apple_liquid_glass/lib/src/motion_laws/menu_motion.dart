@@ -895,6 +895,19 @@ final class MenuMotion._({
               _tuning.contentKickBlur * _relativeKick,
         );
 
+  /// The blur radius of the last of [cards], in logical pixels on screen.
+  ///
+  /// The card of a submenu takes the title of its row over and gives it back,
+  /// so it is as blurred as the row ([contentBlur]) while it lies on it. One
+  /// that stands open is sharp, also while the whole menu closes, as UIKit's.
+  /// NEAR: the way between the two. With no submenu open it is the root list's
+  /// [contentBlur].
+  double get cardBlur {
+    final cards = this.cards;
+    if (cards.length < 2) return contentBlur;
+    return contentBlur * (1 - cards.last.progress.clamp(0.0, 1.0));
+  }
+
   /// The scale of the menu content relative to its final size.
   ///
   /// Closing cards use their measured container; a context menu's content
