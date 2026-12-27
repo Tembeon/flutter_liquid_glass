@@ -2837,6 +2837,42 @@ void main() {
     expect(probe.drawn, isEmpty);
   });
 
+  testWidgets('reads what shows once a frame is over in the next one, also '
+      'where it was drawn elsewhere', (tester) async {
+    final shows = ValueNotifier(false);
+    addTearDown(shows.dispose);
+    final field = GlobalKey();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RepaintBoundary(child: _Copy(field, shows: shows)),
+            RepaintBoundary(
+              child: _Shown(
+                shows,
+                child: RepaintBoundary(
+                  key: field,
+                  child: const Text('field'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester)..sample();
+    expect(probe.drawn.single, contains(': 30.0, 0.0, '));
+    tester.binding
+      ..addPostFrameCallback((_) => shows.value = true)
+      ..scheduleFrame();
+    await probe.pump(1);
+    expect(probe.drawn, isEmpty, reason: 'the copy says that it draws no more');
+    await probe.pump(1);
+    expect(probe.drawn.single, contains(': 0.0, 40.0, '));
+  });
+
   testWidgets('leaves alone what a clip uncovers as it opens, and names what '
       'appears in one that stands', (tester) async {
     Widget hole(double radius, {bool shown = true}) => Directionality(
@@ -2871,6 +2907,65 @@ void main() {
     await probe.pump(3);
     expect(probe.takeJumps().single.value, 'appears');
   });
+}
+
+/// Draws its child while [shows] says so.
+class const _Shown(
+  final ValueNotifier<bool> shows, {
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderShown(shows);
+}
+
+class _RenderShown(final ValueNotifier<bool> shows) extends RenderProxyBox {
+  this {
+    shows.addListener(markNeedsPaint);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shows.value) super.paint(context, offset);
+  }
+}
+
+/// Draws the box of [of], 30 points in, while [shows] says that it does not
+/// show in its place.
+class const _Copy(
+  final GlobalKey of, {
+  required final ValueNotifier<bool> shows,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCopy(of, shows);
+}
+
+class _RenderCopy(final GlobalKey of, final ValueNotifier<bool> shows)
+    extends RenderBox {
+  this {
+    shows.addListener(markNeedsPaint);
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => const Size(300, 40);
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shows.value) return;
+    context.pushTransform(
+      true,
+      offset,
+      Matrix4.translationValues(30, 0, 0),
+      (context, offset) =>
+          context.paintChild(of.currentContext!.findRenderObject()!, offset),
+    );
+  }
 }
 
 /// Adds a white of [level] to what is under it.
