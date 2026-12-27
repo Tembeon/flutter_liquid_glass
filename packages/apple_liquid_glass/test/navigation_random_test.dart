@@ -13,11 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect, semanticsNodes;
 import 'support/bar_items.dart';
+import 'support/walk_from.dart';
 
 // To run more of them: --dart-define=WALKS=200, from another one with
-// WALKS_FROM.
+// FROM.
 const _runs = int.fromEnvironment('WALKS', defaultValue: 14);
-const _from = int.fromEnvironment('WALKS_FROM');
 const _steps = 24;
 
 // The lists that found something since fixed, past the first [_runs].
@@ -155,7 +155,7 @@ List<String> _screen(WidgetTester tester) {
 }
 
 void main() {
-  for (var run = _from; run < _from + _runs; run++) {
+  for (var run = walkFrom; run < walkFrom + _runs; run++) {
     testWidgets('random walk $run of a navigator ends as one built where it '
         'ended', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
@@ -254,7 +254,7 @@ void main() {
     });
   }
 
-  for (final run in {for (var i = 0; i < _runs; i++) _from + i, ..._found}) {
+  for (final run in {for (var i = 0; i < _runs; i++) walkFrom + i, ..._found}) {
     testWidgets('random lists of pages $run leave a navigator as one built '
         'with the last', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
