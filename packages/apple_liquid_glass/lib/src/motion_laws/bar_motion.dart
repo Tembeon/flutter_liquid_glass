@@ -204,6 +204,10 @@ final class BarItemMotion({
   // before ([turn]).
   final Map<Object, MotionValue<double>> _turned = {};
 
+  // Those of them that keep what they showed while they fade out where they
+  // were, and have turned once nothing of them shows.
+  final Set<Object> _unseen = {};
+
   // The items on their way out that a menu drew which is gone ([takeBack]).
   final Set<Object> _keptBack = {};
 
@@ -248,10 +252,11 @@ final class BarItemMotion({
   void didAdvance(double t) {
     // Before a dip that is over is forgotten: what it hid has turned by then.
     _turned.removeWhere((id, shown) {
-      final dip = _stands(id) ? _dipOf(_known[id]!) : null;
-      if (dip == null ? _stands(id) && !shown.settledAt(t) : dip < 0.5) {
+      if (_stands(id) &&
+          (_unseen.contains(id) ? _fadesOut(id) : !shown.settledAt(t))) {
         return false;
       }
+      _unseen.remove(id);
       disown(shown);
       return true;
     });
@@ -863,15 +868,19 @@ final class BarItemMotion({
 
   // Has every item go on from how it was [drawn].
   void _goOn(double t, Map<Object, BarItemFrame> drawn) {
+    _itemsGoOn(t, drawn);
+    for (final id in _turned.keys) {
+      if (_unseen.contains(id) != _fadesOut(id)) _turnOn(t, id);
+    }
+  }
+
+  void _itemsGoOn(double t, Map<Object, BarItemFrame> drawn) {
     for (final MapEntry(key: id, value: was) in drawn.entries) {
       if (_stood.contains(id)) continue;
       final item = _known[id];
       if (item == null) continue;
       final still = item.rest?.still ?? false;
       final dipped = item.dip != null || still;
-      // One that has yet to fade out where it was shows nothing of what it
-      // brings, which comes in with this change then.
-      if (item.dip != null && _turned.containsKey(id)) turn(t, id);
       item.dip = null;
       // One that goes in a place of its own takes it along when it turns back.
       if (_frameOf(id) case final now?
@@ -983,15 +992,29 @@ final class BarItemMotion({
   /// takes the one along and brings the other.
   void turn(double t, Object item) {
     if (_turned.remove(item) case final shown?) disown(shown);
-    _turned[item] =
-        own(
-          MotionValue<double>(0, converter: MotionConverter.opacity),
-        )..animate(
-          t,
-          1,
-          animation: _spec.contentAnimation,
-          delay: _spec.contentDelay,
-        );
+    _turned[item] = own(
+      MotionValue<double>(0, converter: MotionConverter.opacity),
+    );
+    _turnOn(t, item);
+  }
+
+  // Has [item] go over from as far as it is ([turn]) with the change at [t].
+  // One that fades out where it was keeps that until nothing of it shows, and
+  // goes on from there with a change that has it stay.
+  void _turnOn(double t, Object item) {
+    final shown = _turned[item]!;
+    if (_fadesOut(item)) {
+      _unseen.add(item);
+      shown.snap(t, shown.valueAt(t));
+      return;
+    }
+    _unseen.remove(item);
+    shown.animate(
+      t,
+      1,
+      animation: _spec.contentAnimation,
+      delay: _spec.contentDelay,
+    );
   }
 
   /// How much of what [item] shows now has come in ([turn]), or null once all
@@ -1000,9 +1023,9 @@ final class BarItemMotion({
     final t = now;
     final shown = _turned[item];
     if (shown == null) return null;
-    final dip = _dipOf(_known[item]!);
-    if (dip != null) return dip < 0.5 ? 0 : 1;
-    return shown.valueAt(t).clamp(0.0, 1.0);
+    return _unseen.contains(item) && !_fadesOut(item)
+        ? 1
+        : shown.valueAt(t).clamp(0.0, 1.0);
   }
 
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
@@ -1449,6 +1472,12 @@ final class BarItemMotion({
     final presence = _capsules.presence(capsule).clamp(0.0, 1.0);
     return ((presence - dip.from) / (1 - dip.from)).clamp(0.0, 1.0);
   }
+
+  // Whether [id] still fades out where it was.
+  bool _fadesOut(Object id) => switch (_known[id]) {
+    final item? => (_dipOf(item) ?? 1) < 0.5,
+    null => false,
+  };
 
   BarItemFrame _wearing(BarItemFrame frame, _Rest rest) {
     final left = rest.left.valueAt(now);

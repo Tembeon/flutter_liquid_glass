@@ -1,8 +1,9 @@
 part of 'bar.dart';
 
 /// How a page has its navigation bar out of the way while one of its searches
-/// is open: one value, that of the page's bar, so that what one bar gives and
-/// another takes back is never a half of it.
+/// is open, or its content has taken it away: one value, that of the page's
+/// bar, so that what one bar gives and another takes back is never a half of
+/// it.
 @internal
 final class const GlassBarAside({
   /// The opacity the bar fades by.
@@ -10,9 +11,15 @@ final class const GlassBarAside({
 
   /// How far the bar stands above its place, in points, up negative.
   required final ValueListenable<double> rise,
+
+  /// How much of the bar a scroll leaves of [opacity], told in the frame that
+  /// tells [rise].
+  required final ValueListenable<double> shown,
 }) {
   /// Creates the value a page's bar gives.
   this;
+
+  double get _opacity => opacity.value * shown.value;
 }
 
 /// How far the navigation bar is drawn from its place: widths of it toward the
@@ -22,13 +29,14 @@ typedef _BarShift = ({double slide, double rise});
 /// Where the navigation bar the pages share is drawn, out of its place or in
 /// it: the one writer of its opacity and its shift.
 ///
-/// Two things have it out of its place. A page with a search open has it out
-/// of the way ([GlassPageBarLink._aside]). And while the topmost page moves
-/// over a page that differs from it in having a navigation bar, as one that is
-/// not a glass page does, or leaves it, the bar of the one that has a bar rides
-/// with it, a width aside where the other has come all the way in, as iOS
-/// slides the bar a page hides. Where the page cross-fades instead, its bar
-/// stands and fades with it ([BarTransition.crossFade]).
+/// Two things have it out of its place. A page with a search open, or with its
+/// row scrolled away, has it out of the way ([GlassPageBarLink._aside]). And
+/// while the topmost page moves over a page that differs from it in having a
+/// navigation bar, as one that is not a glass page does, or leaves it, the bar
+/// of the one that has a bar rides with it, a width aside where the other has
+/// come all the way in, as iOS slides the bar a page hides. Where the page
+/// cross-fades instead, its bar stands and fades with it
+/// ([BarTransition.crossFade]).
 ///
 /// Where the bars go to another page on a change, the bar goes from where it is
 /// drawn to where that page has it: a page with its search open has its bar out
@@ -159,7 +167,7 @@ final class _BarStand(final GlassBarHost _host) {
   // it was drawn to where that page has it.
   void _turn(BarTransition change) {
     final to = (
-      opacity: _aside?.opacity.value ?? 1,
+      opacity: _aside?._opacity ?? 1,
       rise: _aside?.rise.value ?? 0,
     );
     final from = (opacity: _drawn.opacity, rise: _drawn.shift.rise);
@@ -212,9 +220,11 @@ final class _BarStand(final GlassBarHost _host) {
   void _hear(GlassBarAside? aside) {
     _aside?.opacity.removeListener(_moved);
     _aside?.rise.removeListener(_moved);
+    _aside?.shown.removeListener(_moved);
     _aside = aside
       ?..opacity.addListener(_moved)
-      ..rise.addListener(_moved);
+      ..rise.addListener(_moved)
+      ..shown.addListener(_moved);
   }
 
   // The bar moves by itself, with a search or with the page over the others.
@@ -233,7 +243,7 @@ final class _BarStand(final GlassBarHost _host) {
       _bar.rebuild();
     }
     if (page?._declaration == null) return;
-    final toOpacity = _aside?.opacity.value ?? 1;
+    final toOpacity = _aside?._opacity ?? 1;
     final toRise = _aside?.rise.value ?? 0;
     final p = _way.value;
     _shift.value = (

@@ -51,6 +51,8 @@ _Edit _editOf(
     // A window of another width class lays the bar out anew at once, as one of
     // another width does.
     _ when previous.regularWidth != declaration.regularWidth => _Edit.glass,
+    // The items make room for a search field as they do for one another.
+    _ when previous.searchRoom != declaration.searchRoom => _Edit.items,
     _Edit.none || _Edit.callbacks
         when previous.backButtonTooltip != declaration.backButtonTooltip ||
             titleFolds &&

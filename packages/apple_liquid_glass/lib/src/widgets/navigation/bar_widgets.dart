@@ -1789,12 +1789,13 @@ class _CapsuleItems(
 }) extends FlowDelegate {
   this : super(repaint: Listenable.merge([bar.frames.inFrame, source]));
 
+  // As wide as the bar lays it out: a column's button is narrower than the
+  // chevron with the space around it.
   @override
   BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
-      switch (bar.itemFrames[ids[i]]) {
-        final frame? => BoxConstraints.loose(frame.size),
-        null => constraints.loosen(),
-      };
+      BoxConstraints(
+        maxHeight: bar.itemFrames[ids[i]]?.size.height ?? constraints.maxHeight,
+      );
 
   @override
   void paintChildren(FlowPaintingContext context) {
