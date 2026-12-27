@@ -124,6 +124,18 @@ class RenderSliverJumpList({required super.childManager})
   /// Whether the list holds no row and lies after what the scroll view keeps.
   bool get restsAhead => _rests && !_passed;
 
+  /// How much longer the list gets by rows that came or left while it holds
+  /// none and lies before the view: what shows stays where it is once the
+  /// scroll has gone as far.
+  double takeRowsBefore() {
+    final (length, known) = (_length, _known);
+    if (!_rests || !_passed || length == null || known == null) return 0;
+    if (constraints.scrollOffset < length) return 0;
+    _length = known;
+    _rows = rowCount!;
+    return known - length;
+  }
+
   @override
   void performLayout() {
     shifted = 0;
