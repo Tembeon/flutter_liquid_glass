@@ -205,8 +205,10 @@ mixin RenderMotionDrawnMixin on RenderProxyBox implements MotionVeil {
   }
 
   @override
-  bool get veiled =>
-      drawnClip != null || drawnBlur > 0 || _alphaOf(drawnOpacity) != 255;
+  double fadeOf(RenderObject child) => drawnOpacity;
+
+  @override
+  bool blursOrClips(RenderObject child) => drawnBlur > 0 || drawnClip != null;
 
   @override
   bool paintsChild(RenderBox child) => _alphaOf(drawnOpacity) != 0;

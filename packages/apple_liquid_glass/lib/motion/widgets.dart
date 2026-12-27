@@ -70,6 +70,7 @@ export '../src/motion/widgets/content_transition.dart'
         MotionPose;
 export '../src/motion/widgets/control_states.dart' show ControlStates;
 export '../src/motion/widgets/controlled_value.dart' show ControlledValue;
+export '../src/motion/widgets/copy.dart' show MotionCopy;
 export '../src/motion/widgets/drag.dart'
     show
         MotionCarried,
