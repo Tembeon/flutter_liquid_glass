@@ -365,9 +365,8 @@ class RenderFadedTop extends RenderProxyBox {
 ```
 
 Putting the page in takes a read of the screen. It happens only in frames in which something inside
-reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether the last one did. In such
-frames everything the layer holds is cut to `LiquidGlassSeededMaskLayer.seedClip`, so give it the
-viewport and not less.
+reads its backdrop. In such frames everything the layer holds is cut to
+`LiquidGlassSeededMaskLayer.seedClip`, so give it the viewport and not less.
 
 ## Without the composer
 
