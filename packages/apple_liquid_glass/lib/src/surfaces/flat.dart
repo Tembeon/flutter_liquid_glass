@@ -352,7 +352,7 @@ class RenderFlatGlass({
   required var FlatGlassLook _look,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
-  this : _moved = _moves(_frame.value) {
+  this {
     _hear();
   }
 
@@ -392,7 +392,7 @@ class RenderFlatGlass({
 
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
-  bool _moved;
+  bool _moved = false;
 
   // Whether [frame] moves, fades or blurs the body from how it fills its box.
   static bool _moves(GlassFrame frame) =>
@@ -404,13 +404,24 @@ class RenderFlatGlass({
       GlassFrame.visibleBlur(frame.contentBlur) > 0;
 
   void _framed() {
-    final moved = _moves(_frame.value);
-    if (moved != _moved) {
-      _moved = moved;
-      markNeedsCompositingBitsUpdate();
-    }
+    _takeLayer();
     markNeedsPaint();
     bodyFramed();
+  }
+
+  void _takeLayer() {
+    final moved = _moves(_frame.value);
+    if (moved == _moved) return;
+    _moved = moved;
+    markNeedsCompositingBitsUpdate();
+  }
+
+  // Not as it is made: a box that starts as a repaint boundary has to be one
+  // in its first paint still.
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _takeLayer();
   }
 
   // A moved body draws in a layer of its own, so its frames leave the page
