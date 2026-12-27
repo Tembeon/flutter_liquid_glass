@@ -90,10 +90,14 @@ void main() {
           await tester.pump();
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-          final image = await layerImage(
-            boundary.debugLayer! as OffsetLayer,
-            Offset.zero & boundary.size,
-          );
+          final image = (await tester.runAsync(
+            () => afterTasks(
+              () => layerImage(
+                boundary.debugLayer! as OffsetLayer,
+                Offset.zero & boundary.size,
+              ),
+            ),
+          ))!;
           // Rasterize while the layer still owns its Flutter-GPU textures.
           // Read a deferred image before unmounting the layer.
           final png = await tester.runAsync(

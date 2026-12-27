@@ -71,10 +71,10 @@ void main() {
     targetFormat: ui.TargetPixelFormat.rgbaFloat32,
   );
   final image = await given.future;
-  final shader = program.fragmentShader()
-    ..setFloat(0, inputs.length.toDouble())
-    ..setFloat(1, rows.toDouble())
-    ..setImageSampler(0, image);
+  final shader = program.fragmentShader()..setImageSampler(0, image);
+  shader
+      .getUniformVec2('uProbeSize')
+      .set(inputs.length.toDouble(), rows.toDouble());
   for (var i = 1; i <= samplers; i++) {
     shader.setImageSampler(i, image);
   }

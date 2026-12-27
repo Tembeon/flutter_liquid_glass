@@ -307,6 +307,12 @@ screen.
 ### Test Structure
 - Tests are in `packages/*/test/` directories
 - Test config: `dart_test.yaml` at root and package level
+- CI and `test:changed` run many test files in one process, which takes a third less
+  (`TEST_TOGETHER`, `tool/ci/lib/src/bundles.dart`), so a file leaves no static state to the next: what
+  a test needs it sets in `setUp`, not in `main()` while the tests are declared, and puts back. CI
+  tests a file that failed there once more in a process of its own, and warns on the run's page where
+  that passes; the night (tier 3) runs every file so. A file that has to have one always takes the tag
+  `alone`
 - Uses `alchemist` for golden testing
 - Coverage reports generated with `whynotmake-it/dart-coverage-assistant`
 
