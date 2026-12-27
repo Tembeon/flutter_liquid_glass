@@ -157,4 +157,22 @@ void main() {
     expect(press.restsAt(0.01), isTrue);
     expect(press.isSettled, isFalse, reason: 'the activation is pending');
   });
+
+  test('a press taken over goes home as it would have on its own surface', () {
+    final press = GlassPressMotion(size: _size)..pointerDown(0, _center);
+    _run(press, 0.3);
+    press
+      ..pointerUp(0.3, _center)
+      ..advance(0.35);
+    final other = GlassPressMotion()
+      ..advance(0.35)
+      ..takeOver(0.35, press);
+    for (var t = 0.35; t < 1.5; t += 1 / 120) {
+      press.advance(t);
+      other.advance(t);
+      expect(other.scaleX, moreOrLessEquals(press.scaleX, epsilon: 1e-6));
+      expect(other.scaleY, moreOrLessEquals(press.scaleY, epsilon: 1e-6));
+    }
+    expect(other.isAtRest, isTrue);
+  });
 }

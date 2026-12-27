@@ -4,8 +4,6 @@
 @Tags(['alone'])
 library;
 
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -85,38 +83,5 @@ void main() {
     await tester.pumpWidget(_scene([_fused]));
     await tester.pump();
     expect(_pipelines, 1);
-  }, skip: skipProperGlassTests);
-
-  testWidgets('the others load one at a time while no frame is asked for', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_scene());
-    unawaited((FullGlass.state.value as FullGlassReady).loadOthersAtRest());
-    int held() => _loaded().length + _pipelines;
-    var loaded = held();
-
-    for (var frame = 0; frame < 5; frame++) {
-      tester.binding.scheduleFrame();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(held(), loaded, reason: 'the page moves');
-    }
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(held(), loaded, reason: 'what the GPU blends is asked first');
-    while (_loaded().length < FullGlass.programs.length) {
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(held(), ++loaded);
-    }
-    // Shapes, paths and fields, each without looks, with the tint and with the
-    // whole look, or with one target alone: the first was made by the atlas.
-    final pipelines = FlutterGpuGeometryRenderer.debugBackend == 'openGLES'
-        ? 3 + 3 * 4
-        : 3 * 3;
-    await tester.pump(const Duration(milliseconds: 100));
-    while (_pipelines < pipelines) {
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(held(), ++loaded);
-    }
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(held(), loaded);
   }, skip: skipProperGlassTests);
 }

@@ -18,8 +18,9 @@ class const TrashButton({super.key}) extends StatelessWidget {
           value: Removal.download,
           child: Text('Remove download'),
         ),
-        GlassAlertAction.destructive(
+        GlassAlertAction(
           value: Removal.song,
+          destructive: true,
           child: Text('Delete from library'),
         ),
         GlassAlertCancel(child: Text('Cancel')),

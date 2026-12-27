@@ -330,7 +330,9 @@ class _RenderTabItem(
 /// A `Text` with a plain string tightens: it is built again in its room
 /// with the closer spacing; other titles stand as they are. The fit is kept
 /// while the text, its layout style, the room and the display hold, so a
-/// tab that rebuilds for a press or a selection measures nothing.
+/// tab that rebuilds for a press or a selection measures nothing. Where the
+/// title is the same widget too, as a constant one is, the bar and the page
+/// around it are left as they were laid out.
 ///
 /// Fidelity. NEAR: CoreText's kern also turns pair kerning off, which the
 /// tightening here leaves on.
@@ -359,6 +361,9 @@ class _TabTitleState() extends State<_TabTitle> {
   })?
   _fit;
 
+  Object? _shownFrom;
+  Widget? _shown;
+
   @override
   Widget build(BuildContext context) {
     final label = widget.child;
@@ -368,10 +373,13 @@ class _TabTitleState() extends State<_TabTitle> {
     final style = DefaultTextStyle.of(context).style.merge(label.style);
     final direction = Directionality.of(context);
     final pixelRatio = traits.viewPixelRatio;
+    final from = (label, style, direction, pixelRatio, widget.scale);
+    if (_shown case final shown? when from == _shownFrom) return shown;
+    _shownFrom = from;
     final measured = widget.scale
         .measure(data, style, textDirection: direction, maxLines: 1)
         .size;
-    return _TitleSize(
+    return _shown = _TitleSize(
       size: Size(upToDevicePixels(measured.width, pixelRatio), measured.height),
       child: LayoutBuilder(
         builder: (context, constraints) {
