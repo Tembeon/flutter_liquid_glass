@@ -845,7 +845,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     Widget place(String name, {bool accepts = true, bool receives = true}) =>
         MotionDropTarget<String>(
-          label: name,
+          semanticLabel: name,
           accepts: (_) => accepts,
           onDrop: receives ? (_) {} : null,
           onSpringLoad: () {},

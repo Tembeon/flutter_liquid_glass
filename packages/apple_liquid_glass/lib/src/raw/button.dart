@@ -264,7 +264,7 @@ class _RawGlassButtonState()
     with
         ControlStates<RawGlassButton>,
         RowActionsClaim<RawGlassButton>,
-        RawTooltipClaim<RawGlassButton> {
+        RawGlassTooltipClaim<RawGlassButton> {
   late final GlassPressMotion _press = GlassPressMotion(
     clock: MotionClockScope.of(context),
   );

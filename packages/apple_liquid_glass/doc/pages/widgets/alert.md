@@ -478,6 +478,7 @@ testWidgets('a trip can be deleted', (tester) async {
 - `destructive`: `bool`, by default `false`
 - `anchor`: `GlassAnchor?`
 - `style`: `GlassAlertStyle?`
+- `routeSettings`: `RouteSettings?`
 
 ### showGlassAlert
 
