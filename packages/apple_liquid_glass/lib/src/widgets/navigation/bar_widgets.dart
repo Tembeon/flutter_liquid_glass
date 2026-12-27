@@ -238,6 +238,80 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
   }
 }
 
+/// Builds [bar] in the layout of the frame a page changes it in, once
+/// ([_RenderBarBuild.buildAfter]).
+class const _BarBuild({required final _Bar bar, required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderBarBuild createRenderObject(BuildContext context) =>
+      _RenderBarBuild(bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBarBuild renderObject) =>
+      renderObject.bar = bar;
+}
+
+class _RenderBarBuild(var _Bar _bar)
+    extends RenderProxyBox
+    with RenderObjectWithLayoutCallbackMixin {
+  _Bar get bar => _bar;
+  set bar(_Bar value) {
+    if (identical(value, _bar)) return;
+    if (attached) _leave();
+    _bar = value;
+    if (attached) value.build = this;
+  }
+
+  void _leave() {
+    if (identical(_bar.build, this)) _bar.build = null;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _bar.build = this;
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  /// Has each frame's layout reach the bar after [other]: the page, which may
+  /// build in that layout, as in a [LayoutBuilder] or a lazy list, and stands
+  /// elsewhere in the tree, or another bar.
+  ///
+  /// The bar is laid out after its page as an overlay child is after its
+  /// [OverlayPortal]: by its depth, and with the page for what it is laid out
+  /// from ([debugLayoutParent]).
+  void standAfter(RenderObject other) {
+    if (identical(other.owner, owner)) other.redepthChild(this);
+  }
+
+  // The page that changes the bar, while it does.
+  RenderObject? _page;
+
+  /// Has the bar build in this frame's layout, which [page] has changed.
+  void buildAfter(RenderObject page) {
+    _page = page;
+    scheduleLayoutCallback();
+    _page = null;
+  }
+
+  @override
+  RenderObject? get debugLayoutParent => _page ?? super.debugLayoutParent;
+
+  @override
+  void layoutCallback() => _bar.buildInLayout();
+
+  @override
+  void performLayout() {
+    runLayoutCallback();
+    super.performLayout();
+  }
+}
+
 /// The node of a page under its bars, [top] points short of its box's top
 /// and [end] short of the edge its lines end at.
 class const _PageSemantics({
@@ -289,86 +363,87 @@ class _RenderPageSemantics(var EdgeInsets _insets) extends RenderProxyBox {
   }
 }
 
-/// The bars of [host]: the navigation bar's row under the status bar and
-/// the toolbar's row 28 points above the screen's bottom (24 in a window
-/// compact in height), under a keyboard as a [GlassToolbar] stands, each
-/// with its capsules and their buttons; with [only], that bar alone,
-/// filling the box it is given.
+/// A bar of [host]: the navigation bar's row under the status bar or the
+/// toolbar's row 28 points above the screen's bottom (24 in a window compact in
+/// height), under a keyboard as a [GlassToolbar] stands, with its capsules and
+/// their buttons; with [sides], filling the box it is given.
 ///
-/// Each bar builds in a [LayoutBuilder], so a page that declares while it
-/// builds reaches it in the same frame.
+/// It builds in a layout, so a page that declares while it builds reaches it in
+/// the same frame.
 @internal
 class const GlassBarView({
   /// The bars.
   required final GlassBarHost host,
 
-  /// The one bar to draw in the given box, or null for both in their
-  /// places on the screen.
-  final GlassBarKind? only,
+  /// The one to draw.
+  required final GlassBarKind kind,
 
-  /// Where [only]'s items stand from the box's sides ([BarRoom.sidesOf]).
+  /// Where its items stand from the sides of the box it is given
+  /// ([BarRoom.sidesOf]), or null in its place on the screen.
   final BarSides? sides,
 
-  /// The one bar to draw in its place on the screen, or null for both.
-  final GlassBarKind? kind,
-
-  /// The space between a toolbar drawn alone ([only]) and the bottom of its
-  /// box.
+  /// The space between a toolbar drawn in a box and the bottom of that box.
   final double bottom = 0,
   super.key,
 }) extends StatelessWidget {
-  /// Creates the view of [host].
-  this : assert(only == null || sides != null, 'One bar needs its sides');
+  /// Creates the view of [host]'s bar of [kind].
+  this;
 
   @override
   Widget build(BuildContext context) {
-    final only = this.only;
-    if (only != null) {
-      final bar = host._bars[only]!;
-      final sides = this.sides!;
-      final inset = glassBarSideInsetOf(context, bar.kind);
+    final bar = host._bars[kind]!;
+    return _BarBuild(bar: bar, child: _placed(context, bar));
+  }
+
+  Widget _placed(BuildContext context, _Bar bar) {
+    final inset = glassBarSideInsetOf(context, kind);
+    if (sides case final sides?) {
       return Padding(
         padding: EdgeInsets.only(
           left: sides.left - inset,
           right: sides.right - inset,
         ),
-        child: _Band(bar: bar, bottom: this.bottom),
+        child: _Band(bar: bar, bottom: bottom),
       );
     }
-    final navigation = host._bars[GlassBarKind.navigation]!;
-    final toolbar = host._bars[GlassBarKind.toolbar]!;
-    final (:top, sides: row) = BarRoom.navigationRowOf(context);
-    final inset = glassBarSideInsetOf(context, toolbar.kind);
-    final bottom = BarRoom.sidesOf(context, inset: inset);
-    final kind = this.kind;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        if (kind != GlassBarKind.toolbar)
-          Positioned(
-            top: top,
-            left: row.left - BarRoom.navigationInsetOf(context),
-            right: row.right - BarRoom.navigationInsetOf(context),
-            height: GlassNavigationBar.heightOf(context),
-            child: _Aside(
-              shift: host._stand.shift,
-              child: _Band(bar: navigation),
-            ),
-          ),
-        if (kind != GlassBarKind.navigation)
-          Positioned(
-            bottom: 0,
-            left: bottom.left - inset,
-            right: bottom.right - inset,
-            child: _Band(
-              bar: toolbar,
-              bottom: BarRoom.bottomOf(
-                context,
-                inset: GlassToolbar.bottomInsetOf(context),
-              ),
-            ),
-          ),
+        switch (kind) {
+          GlassBarKind.navigation => _navigation(context, bar, inset),
+          GlassBarKind.toolbar => _toolbar(context, bar, inset),
+        },
       ],
+    );
+  }
+
+  Widget _navigation(BuildContext context, _Bar bar, double inset) {
+    final (:top, :sides) = BarRoom.navigationRowOf(context);
+    return Positioned(
+      top: top,
+      left: sides.left - inset,
+      right: sides.right - inset,
+      height: GlassNavigationBar.heightOf(context),
+      child: _Aside(
+        shift: host._stand.shift,
+        child: _Band(bar: bar),
+      ),
+    );
+  }
+
+  Widget _toolbar(BuildContext context, _Bar bar, double inset) {
+    final sides = BarRoom.sidesOf(context, inset: inset);
+    return Positioned(
+      bottom: 0,
+      left: sides.left - inset,
+      right: sides.right - inset,
+      child: _Band(
+        bar: bar,
+        bottom: BarRoom.bottomOf(
+          context,
+          inset: GlassToolbar.bottomInsetOf(context),
+        ),
+      ),
     );
   }
 }
@@ -741,15 +816,10 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
   GlassPageBarLink get link => _link;
   set link(GlassPageBarLink value) {
     if (identical(value, _link)) return;
-    if (attached) _leave();
+    if (attached) _link.inlineTitle._leave(this);
     _link = value;
     if (attached) value.inlineTitle._node = this;
     markNeedsSemanticsUpdate();
-  }
-
-  void _leave() {
-    final title = _link.inlineTitle;
-    if (identical(title._node, this)) title._node = null;
   }
 
   @override
@@ -763,7 +833,7 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
 
   @override
   void detach() {
-    _leave();
+    _link.inlineTitle._leave(this);
     super.detach();
   }
 
@@ -1113,7 +1183,7 @@ class const _BarItem({
   Widget build(BuildContext context) {
     switch (button.item) {
       case GlassBarCustomItem(:final child):
-        return _ItemBox(id: id, child: child);
+        return _ItemBox(bar: bar, id: id, child: child);
       case final GlassBarSearchItem item:
         return _FieldBox(
           bar: bar,
@@ -1153,11 +1223,12 @@ class const _BarItem({
     }
     final action = _actionOf(button);
     final menu = action.menu;
-    if (menu == null) return _ItemBox(id: id, child: glyph);
+    if (menu == null) return _ItemBox(bar: bar, id: id, child: glyph);
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
     // menu lies in its semantics, so they are read while it shows.
     return _ItemBox(
+      bar: bar,
       id: id,
       child: _OpenMenuSemantics(
         bar: bar,

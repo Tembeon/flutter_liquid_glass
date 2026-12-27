@@ -400,6 +400,9 @@ Windows and Linux, with fake glass on the web.
   middle through whole turns, and has the speed around it at the release.
 - **Where a finger is:** `FollowInteraction.callbacks` says it from the moment
   the finger lands, for a chart or a grid of an app's own.
+- **A drag that goes one way alone:** `DragInteraction.canStart` says whether
+  the finger that passed the slop starts it, and leaves the finger to what lies
+  around the region where it does not.
 - **Where a drag is:** `DragInteractionDetails` has where the finger touched
   (`startPosition`) and where it is (`position`).
 - **For controls of your own:** `GlassDynamicColor.resolveStates` reads a color

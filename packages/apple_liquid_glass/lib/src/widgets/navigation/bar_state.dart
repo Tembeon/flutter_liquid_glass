@@ -174,6 +174,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
+
+  /// The page that gives each of [buttons].
+  final Map<Object, GlassPageBarLink> pageOf = {};
   // Whether each prominent capsule's button has an action, by the
   // capsule's layout identity.
   final Map<Object, bool> prominent = {};
@@ -815,6 +818,37 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
+  /// What builds the bar in a frame's layout, or null while no view shows it.
+  _RenderBarBuild? build;
+
+  // Whether the view builds again in this frame's layout.
+  bool _rebuildInLayout = false;
+
+  /// Builds the view in this frame's layout where [rebuild] left it to the
+  /// items' resolve phase, once what builds in [page] has changed the bar.
+  ///
+  /// So the items' content is laid out once a frame, which
+  /// `OverlayPortal.overlayChildLayoutBuilder` asserts of its overlay child.
+  void buildInLayoutAfter(RenderObject page) {
+    final build = this.build;
+    if (!_rebuildInResolve || build == null) return;
+    _rebuildInResolve = false;
+    _rebuildInLayout = true;
+    build.buildAfter(page);
+  }
+
+  /// Builds the view again as the bar is laid out, where [buildInLayoutAfter]
+  /// asked.
+  void buildInLayout() {
+    if (!_rebuildInLayout) return;
+    _rebuildInLayout = false;
+    _markView();
+  }
+
+  void _markView() {
+    if (view case final view? when view.mounted) view.markNeedsBuild();
+  }
+
   // What a page's bar put off to the coming resolve phase.
   List<VoidCallback> _inResolve = const [];
 
@@ -845,8 +879,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     if (!_rebuildInResolve) return;
     _rebuildInResolve = false;
-    final view = this.view;
-    if (view != null && view.mounted) view.markNeedsBuild();
+    _markView();
   }
 
   // A page's sides and runs, made once while what they are made of holds:
@@ -912,6 +945,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final rooms = <(GlassPageBarLink, GlassTitleRoom, BarTransition?)>[];
     prominent.clear();
     bare.clear();
+    // The pages may have one item: the content is that of the first of them
+    // ([roster]), and stands as wide as its capsule does there.
+    final filled = <Object>{};
     var overflowChanged = false;
     for (final page in pages) {
       final runs = this.runs(page);
@@ -920,7 +956,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       page._layouts[kind] = layout;
       for (final capsule in layout) {
         for (final item in capsule.items) {
-          if (buttons[item.id]?.fills ?? false) {
+          if ((buttons[item.id]?.fills ?? false) && filled.add(item.id)) {
             _fillSizes[item.id] = item.rect.size;
           }
         }
@@ -1301,6 +1337,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     (epoch, item) => math.min(epoch, epochOf(item.id)),
   );
 
+  /// When the bar's change of this frame started, or null where it has none.
+  double? changedAt;
+
   // The items and the islands head to [layout] on [change], or stand there at
   // once with no spec; the islands stood in [before], at [slicesBefore]. A
   // change that moves no island cuts what it does change, a capsule's tint
@@ -1330,7 +1369,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       leans: _navigation && host._swiped != null,
     );
     final spec = change.spec;
-    if (spec != null) _handOver(time);
+    if (spec != null) {
+      _handOver(time);
+      changedAt = time;
+      // After the frame: a flag reset, the items' content turned in its layout.
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => changedAt = null,
+        debugLabel: 'GlassBar.changedAt',
+      );
+    }
     if (fromEmpty && spec != null) {
       // What the bar shows comes in anew: the glass of a page that one which
       // is not a glass page covers stood under that.
