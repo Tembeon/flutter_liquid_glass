@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,6 +34,33 @@ Widget _rows(List<_Id> ids) => listHost(
   ),
 );
 
+Widget _section(List<_Id> ids) => listHost(
+  CustomScrollView(
+    slivers: [
+      GlassSliverListSection(
+        ids: ids,
+        itemCount: ids.length,
+        itemBuilder: (context, i) =>
+            GlassListRow(title: Text('${ids[i].value}')),
+      ),
+    ],
+  ),
+);
+
+/// How often [ids] are asked for their hash codes as a section of others is
+/// given them inside `withSpring`, but for the check of a debug build that no
+/// two of them are the same.
+Future<int> _askedToBuild(WidgetTester tester, List<_Id> ids) async {
+  _Id.asked = 0;
+  debugCheckDistinct(ids, owner: '', whose: '', called: '', because: '');
+  final checked = _Id.asked;
+  _Id.asked = 0;
+  late final Future<void> built;
+  withSpring(Spring.smooth, () => built = tester.pumpWidget(_section(ids)));
+  await built;
+  return _Id.asked - checked;
+}
+
 void main() {
   testWidgets('a rebuild that changes no row looks up the rows in view, not '
       'the thousands out of it', (tester) async {
@@ -45,6 +74,33 @@ void main() {
     _Id.asked = 0;
     await tester.pumpWidget(_rows(List.of(ids)));
     expect(_Id.asked, lessThan(1000), reason: 'an equal list');
+  });
+
+  testWidgets('a section that changes no row looks up the rows in view, not '
+      'the thousands out of it', (tester) async {
+    final ids = [for (var i = 0; i < 5000; i++) _Id(i)];
+    await tester.pumpWidget(_section(ids));
+    expect(await _askedToBuild(tester, ids), lessThan(1000));
+    expect(await _askedToBuild(tester, List.of(ids)), lessThan(1000));
+  });
+
+  testWidgets('a row that comes or goes asks each of the thousands out of view '
+      'a few times', (tester) async {
+    final ids = [for (var i = 0; i < 5000; i++) _Id(i)];
+    final moved = List.of(ids)
+      ..insert(3, ids[1])
+      ..removeAt(1);
+    await tester.pumpWidget(_section(ids));
+    for (final (change, next) in [
+      ('comes', List.of(ids)..insert(1, const _Id(-1))),
+      ('goes', ids),
+      ('moves', moved),
+      ('leaves the end', moved.sublist(0, 4999)),
+    ]) {
+      final asked = await _askedToBuild(tester, next);
+      await tester.settleMotion();
+      expect(asked, lessThan(10 * 5000), reason: 'a row that $change');
+    }
   });
 
   testWidgets('a jump across thousands of rows builds those it lands on', (
