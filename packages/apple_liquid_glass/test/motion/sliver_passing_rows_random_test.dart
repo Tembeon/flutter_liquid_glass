@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scroll_cache.dart';
 import 'fixtures/frames.dart';
 
 // Changes far longer than the view, one into the other, in lists that scroll,
@@ -68,7 +68,7 @@ Future<void> _run(WidgetTester tester, int seed) async {
                   controller: scroll,
                   scrollDirection: axis,
                   reverse: axisDirectionIsReversed(direction),
-                  scrollCacheExtent: ScrollCacheExtent.pixels(cache),
+                  scrollCacheExtent: scrollCache(cache),
                   slivers: [
                     SliverMotionList<int>(
                       ids: ids,

@@ -29,8 +29,9 @@
 /// `GlassPopUpButton` and `GlassContextMenu`, with their entries;
 /// `showGlassAlert`, `showGlassActionSheet`, `showGlassSheet`,
 /// `showGlassPopover`, `showGlassFullScreen`, `GlassCompactDatePicker`,
-/// `GlassEditMenu`, `GlassTooltip`, a mouse's hint, and `showGlassToast`,
-/// which shows a `GlassToast` on a `GlassToaster`.
+/// `GlassEditMenu`, `GlassTooltip`, a mouse's hint, `GlassLargeContentViewer`,
+/// which shows a held control large at the accessibility text sizes, and
+/// `showGlassToast`, which shows a `GlassToast` on a `GlassToaster`.
 ///
 /// For the app developer: put one in and it works. A widget with a look of its
 /// own has a `*Style` beside it, shaped like Flutter's `ButtonStyle`, and
@@ -377,6 +378,8 @@ export 'src/widgets/presentations/full_screen.dart'
         MotionAnimation,
         glassFullScreenRoute,
         showGlassFullScreen;
+export 'src/widgets/presentations/large_content.dart'
+    show GlassLargeContentViewer;
 export 'src/widgets/presentations/menu_anchor.dart'
     show
         GlassContextMenu,

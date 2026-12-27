@@ -318,6 +318,7 @@ final class DatePickerMotion({
     ),
   );
   late final _fade = own(MotionValue<double>(0));
+  late final _left = own(MotionValue<double>(1));
   late final _swap = own(
     MotionValue<double>(
       1,
@@ -338,14 +339,24 @@ final class DatePickerMotion({
   // or close starts, so a setting turned on meanwhile changes only the next.
   bool _reduced = false;
 
+  bool _standsStill = false;
+
+  /// Whether the overlay fades out where it stands ([leaveWithPage]), and no
+  /// longer follows its label.
+  bool get standsStill => followed(_standsStill);
+
   /// Whether the overlay is open or opening.
   bool get isOpen => followed(_open);
 
   /// Whether the overlay has closed and nothing of it moves.
   bool get isClosed => followed(
     !_open &&
-        _pendingAt == null &&
-        (_reduced ? _fade.restsAt(now) : _progress.restsAt(now, _closedRest)),
+        (_standsStill
+            ? _left.restsAt(now)
+            : _pendingAt == null &&
+                  (_reduced
+                      ? _fade.restsAt(now)
+                      : _progress.restsAt(now, _closedRest))),
   );
 
   bool get _overlayRests {
@@ -387,6 +398,32 @@ final class DatePickerMotion({
     advance(t);
     if (!_open && isClosed) return false;
     close(t);
+    return true;
+  }
+
+  /// Closes the overlay at time [t] as its label goes, with its page or by
+  /// itself: there is no label to close into, so it fades out where it stands
+  /// over 0.3 s, whatever course its open is on.
+  ///
+  /// NEAR: what UIKit does with the overlay of a date picker that goes is not
+  /// measured; the fade is the measured one under Reduce Motion.
+  @override
+  bool leaveWithPage(double t) {
+    advance(t);
+    if (!_open) return leave(t);
+    _open = false;
+    _standsStill = true;
+    if (opacity == 0) {
+      _left.snap(t, 0);
+      return false;
+    }
+    _left.animate(
+      t,
+      0,
+      animation: const TimingCurve(
+        duration: DatePickerTuning.reducedMotionDuration,
+      ),
+    );
     return true;
   }
 
@@ -454,7 +491,7 @@ final class DatePickerMotion({
   );
 
   /// The overlay's opacity.
-  double get opacity => progress.clamp(0.0, 1.0);
+  double get opacity => progress.clamp(0.0, 1.0) * _left.valueAt(now);
 
   /// The height of the overlay's box before the scale, for an overlay
   /// [full] points tall.

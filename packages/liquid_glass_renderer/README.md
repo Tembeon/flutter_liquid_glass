@@ -159,8 +159,7 @@ layer of glass.
   one of three looks to a layer. Debug builds say when you pass either.
 - The child of a glass is painted on top of it, never refracted by it.
 - Without the composer, glass leaves out the wide soft color of its
-  surroundings, and glass under a fade that paints more than that glass has
-  nothing to read. [Glass that moves](https://tembeon.github.io/flutter_liquid_glass/renderer/live/#let-glass-appear) tells how to fade it.
+  surroundings.
 - In a Linux virtual machine under Parallels Desktop, whose OpenGL is virgl
   (the Mac's GPU, passed through), some glass draws only in a few
   rectangles and shows nothing elsewhere: after a pass into a texture of

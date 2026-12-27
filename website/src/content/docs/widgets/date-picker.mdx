@@ -47,7 +47,8 @@ above.
 The overlay grows out of the label the finger tapped. It hangs below, or above where there is no room
 below, and follows the label when the page moves. `onChanged` runs for every day tapped and each time
 a wheel comes to rest, and the overlay stays open. A tap outside or Escape closes it. With two
-labels, a tap on the other one turns the open overlay into that label's picker.
+labels, a tap on the other one turns the open overlay into that label's picker. When the picker goes, with
+its page, its tab or on its own, the overlay fades out with it.
 
 The overlay goes on the app's outermost navigator, and without a `Navigator` above the picker a tap
 throws. Its glass comes from a `GlassScope` [above that navigator](/guide/scope/#put-it-above-the-navigator);
