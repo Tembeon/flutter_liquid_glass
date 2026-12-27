@@ -99,6 +99,15 @@ final class LiquidGlassContentBend
   )
   overrides: ==, hashCode, toString
 final class LiquidGlassCustomSettings extends LiquidGlassSettings
+  const LiquidGlassCustomSettings({
+    required LiquidGlassColorModel colorModel,
+    double refractionHeight = ...,
+    double refractionAmount = ...,
+    bool refractionFitsShape = ...,
+    LiquidGlassLens lens = ...,
+    double? blur,
+    List<LiquidGlassShadow> shadows = ...,
+  })
   final double? blur
   final LiquidGlassColorModel colorModel
   LiquidGlassCustomSettings copyWith({
@@ -121,9 +130,27 @@ enum LiquidGlassDeviceClass
   gles,
   appleBeforeA13,
 final class LiquidGlassDirectColorModel extends LiquidGlassColorModel
+  const LiquidGlassDirectColorModel({
+    double saturation = ...,
+    double transmissionGamma = ...,
+    double vibrancy = ...,
+    double? glintStrength,
+    double? contourStrength,
+    double? contourDirectionality,
+    double? bevelShadowStrength,
+  })
   final double? bevelShadowStrength
   final double? contourDirectionality
   final double? contourStrength
+  LiquidGlassDirectColorModel copyWith({
+    double? saturation,
+    double? transmissionGamma,
+    double? vibrancy,
+    double? glintStrength,
+    double? contourStrength,
+    double? contourDirectionality,
+    double? bevelShadowStrength,
+  })
   final double? glintStrength
   final double saturation
   final double transmissionGamma
