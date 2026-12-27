@@ -122,7 +122,7 @@ void _fail(BuildContext context) => showGlassToast(
 ```
 
 The time stops while a mouse rests on the toast or a finger holds it, and starts from the beginning
-once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
+once the last of them leaves. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
 16 points or ends faster than 300 points a second. A shorter drag springs back, and a drag down resists.
 
 Other code takes a toast back through the entry `showGlassToast` returned. `dismiss` is safe to
@@ -181,7 +181,8 @@ class _DeliveryState() extends State<Delivery> {
 
 New toasts land on top and move the others down. The toaster shows three at most, and a fourth sends
 one away: the oldest that would have left on its own. If none of the three would, the oldest goes,
-though its `duration` is null.
+though its `duration` is null. A toast under a finger or the mouse is passed over, so an Undo doesn't
+leave as it's pressed.
 
 `GlassToaster.maxShown` changes the number and `alignment` the place. At the bottom of the screen a
 toast stands above the keyboard but still leaves upward, so keep it near the top.
