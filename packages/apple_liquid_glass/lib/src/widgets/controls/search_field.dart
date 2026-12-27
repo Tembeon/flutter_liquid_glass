@@ -804,21 +804,18 @@ class _RenderRestingRoom({
   Offset _startOf(Size child, Size size) =>
       Offset(_rtl ? size.width - child.width : 0, 0);
 
-  // A line that is cut fills the room, and starts where its words do; a whole
-  // one is the bar's to place, which may read the other way.
-  Size _sizeFor(BoxConstraints constraints, BoxConstraints room, Size line) {
-    final cut = child!.getMaxIntrinsicWidth(double.infinity) > room.maxWidth;
-    return constraints.constrain(
-      cut ? Size(constraints.maxWidth, line.height) : line,
-    );
-  }
+  // As wide as the whole line, where it is cut too: the bar places what fits by
+  // the way the app reads, and the first word, which may read the other way,
+  // stands still as letters go.
+  Size _sizeFor(BoxConstraints constraints, Size line) => constraints.constrain(
+    Size(child!.getMaxIntrinsicWidth(double.infinity), line.height),
+  );
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
     final child = this.child;
     if (child == null) return constraints.smallest;
-    final room = _atRest(constraints);
-    return _sizeFor(constraints, room, child.getDryLayout(room));
+    return _sizeFor(constraints, child.getDryLayout(_atRest(constraints)));
   }
 
   @override
@@ -837,7 +834,7 @@ class _RenderRestingRoom({
     final room = _atRest(constraints);
     _room = room.maxWidth;
     child.layout(room, parentUsesSize: true);
-    size = _sizeFor(constraints, room, child.size);
+    size = _sizeFor(constraints, child.size);
     (child.parentData! as BoxParentData).offset = _startOf(child.size, size);
   }
 
