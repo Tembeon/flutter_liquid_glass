@@ -249,19 +249,28 @@ final class const GlassWayBack(
   /// The page it leaves, whose page below names the back button; null for a
   /// route that is no glass page.
   required final GlassPageBarLink? from,
+
+  /// Whether its back button stands beside the page's own leading items, where
+  /// one a page below gives goes for them: a page written for a column beside
+  /// another has no button of its own back to that one.
+  final bool stays = false,
 }) {
   /// Goes back by [go], from the page [from].
   this;
 
   /// Pops [page] off the glass page below it.
-  new of(GlassPageBarLink page) : this(page.goBack, from: page);
+  new of(GlassPageBarLink page, {bool stays = false})
+    : this(page.goBack, from: page, stays: stays);
 
   @override
   bool operator ==(Object other) =>
-      other is GlassWayBack && other.go == go && identical(other.from, from);
+      other is GlassWayBack &&
+      other.go == go &&
+      identical(other.from, from) &&
+      other.stays == stays;
 
   @override
-  int get hashCode => Object.hash(go, from);
+  int get hashCode => Object.hash(go, from, stays);
 }
 
 /// What a page declares to its navigator's bar.
