@@ -105,7 +105,7 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
   bool _seeded = false;
 
   ui.Picture? _erase;
-  List<HeldClip> _held = const [];
+  final _held = HeldClips();
 
   @override
   void updateSubtreeNeedsAddToScene() {
@@ -113,13 +113,10 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     // here what it reads.
     super.updateSubtreeNeedsAddToScene();
     final seeded = _fades.isNotEmpty && readsBackdropUnder(this);
-    final held = seeded ? heldClipsAround(this, parent) : const <HeldClip>[];
-    if (seeded != _seeded || !listEquals(held, _held)) {
-      _seeded = seeded;
-      _held = held;
-      markNeedsAddToScene();
-    }
-    if (held.isNotEmpty) HeldClipsLayer.standAfter(this);
+    final clipped = _held.update(this, reads: seeded);
+    if (seeded == _seeded && !clipped) return;
+    _seeded = seeded;
+    markNeedsAddToScene();
   }
 
   @override
@@ -146,17 +143,16 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
       engineLayer = outermost;
       return;
     }
-    final (:pushed, :outermost) = pushHeldClips(builder, _held);
-    final clip = builder.pushClipRect(_seedClip);
-    builder.pushBackdropFilter(passSeedFilter);
-    addChildrenToScene(builder);
-    builder
-      ..addPicture(Offset.zero, _erase ??= _recordErase())
-      ..pop()
-      ..pop();
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
+    late final ui.EngineLayer clip;
+    final outermost = _held.addAround(builder, () {
+      clip = builder.pushClipRect(_seedClip);
+      builder.pushBackdropFilter(passSeedFilter);
+      addChildrenToScene(builder);
+      builder
+        ..addPicture(Offset.zero, _erase ??= _recordErase())
+        ..pop()
+        ..pop();
+    });
     engineLayer = outermost ?? clip;
   }
 

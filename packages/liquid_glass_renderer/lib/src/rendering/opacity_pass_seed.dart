@@ -93,7 +93,7 @@ class OpacityPassSeed {
   ///
   /// Where the glass reads its backdrop in a pass it does not seed, it has the
   /// pass begin where [passOriginAt] says it does; where it seeds one, that the
-  /// engine opens the pass around it ([passCornerIn]).
+  /// engine opens the pass around it ([PassCorner]).
   void syncOpacityPass(double devicePixelRatio) {
     final layer = _layer.layer;
     if (layer == null) return;
@@ -196,74 +196,56 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     markNeedsAddToScene();
   }
 
-  // The pixel this layer adds to the pass the glass reads its backdrop in.
-  PassCorner? _passCorner;
-  final _pin = PassCornerPin();
+  final _corner = PassCorner();
 
   /// Has the pass [around] the glass be there and, where the glass
-  /// [countsFromPass], begin where it has to ([passCornerIn], [PassCornerPin]).
-  /// Null where it reads no backdrop, or reads it in the screen's own pass.
+  /// [countsFromPass], begin where it has to ([PassCorner]). Null where it
+  /// reads no backdrop, or reads it in the screen's own pass.
   void placeCorner(
     PassAround? around,
     double devicePixelRatio, {
     required bool countsFromPass,
   }) {
-    _pin.pin(around, this, devicePixelRatio, countsFromPass: countsFromPass);
-    final corner = around == null
-        ? null
-        : passCornerIn(
-            around,
-            this,
-            devicePixelRatio,
-            countsFromPass: countsFromPass,
-          );
-    if (corner == _passCorner) return;
-    _passCorner = corner;
-    markNeedsAddToScene();
+    final changed = _corner.place(
+      around,
+      this,
+      devicePixelRatio,
+      countsFromPass: countsFromPass,
+    );
+    if (changed) markNeedsAddToScene();
   }
 
   /// Whether the pass was painted again since [placeCorner] had it begin there.
-  bool get lostPin => _pin.isLost;
+  bool get lostPin => _corner.isLost;
 
   @override
   void detach() {
-    _pin.leave();
+    _corner.leave();
     super.detach();
   }
 
-  List<HeldClip> _held = const [];
+  final _held = HeldClips();
 
   @override
   void updateSubtreeNeedsAddToScene() {
-    final held = _holdsClips
-        ? heldClipsAround(this, parent)
-        : const <HeldClip>[];
-    if (!listEquals(held, _held)) {
-      _held = held;
-      markNeedsAddToScene();
-    }
-    if (held.isNotEmpty) HeldClipsLayer.standAfter(this);
+    if (_held.update(this, reads: _holdsClips)) markNeedsAddToScene();
     super.updateSubtreeNeedsAddToScene();
   }
 
   @override
   void addToScene(ui.SceneBuilder builder) {
-    if (_passCorner case final corner?) {
-      builder.addPicture(corner.at, corner.picture);
-    }
-    final (:pushed, :outermost) = pushHeldClips(builder, _held);
-    if (_seeded) {
-      // The filter's add takes the engine layer as its own to update.
-      if (engineLayer is! ui.BackdropFilterEngineLayer?) engineLayer = null;
-      super.addToScene(builder);
-    } else {
-      // Drop the native pass, but keep the retained children.
-      engineLayer = null;
-      addChildrenToScene(builder);
-    }
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
+    _corner.addTo(builder);
+    final outermost = _held.addAround(builder, () {
+      if (_seeded) {
+        // The filter's add takes the engine layer as its own to update.
+        if (engineLayer is! ui.BackdropFilterEngineLayer?) engineLayer = null;
+        super.addToScene(builder);
+      } else {
+        // Drop the native pass, but keep the retained children.
+        engineLayer = null;
+        addChildrenToScene(builder);
+      }
+    });
     if (outermost != null) engineLayer = outermost;
   }
 }

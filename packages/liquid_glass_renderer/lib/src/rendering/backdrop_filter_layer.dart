@@ -316,9 +316,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   // Whether the layer was in its view's scene in the last frame.
   bool _inScene = false;
 
-  // The clips other than rects that the layers above add, outermost first,
-  // which the backdrop read adds again around itself (see [HeldClip]).
-  List<HeldClip> _heldClips = const [];
+  final _held = HeldClips();
 
   // Whether the layer is in a scene no plan covers, so that it reads its own
   // backdrop whatever a plan last had it draw.
@@ -338,13 +336,6 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       if (_band != null && _resolve()) markNeedsAddToScene();
     }
     _placeShift();
-    final held = _leavesBackdrop || _shifts
-        ? const <HeldClip>[]
-        : heldClipsAround(this, parent);
-    if (!listEquals(held, _heldClips)) {
-      _heldClips = held;
-      markNeedsAddToScene();
-    }
     _placeShaderRect(walk);
     _placeMatrix(walk);
     _placePassCorner();
@@ -364,38 +355,31 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     markNeedsAddToScene();
   }
 
-  // The pixel the read adds to the pass it runs in ([passCornerIn]).
-  PassCorner? _passCorner;
-  final _pin = PassCornerPin();
+  final _corner = PassCorner();
 
   void _placePassCorner() {
     final counts = _effect is LiquidGlassShaderFilterEffect;
     final around = counts || drawsInOwnPass ? passAround(this) : null;
-    _pin.pin(around, this, _devicePixelRatio, countsFromPass: counts);
-    final corner = around == null
-        ? null
-        : passCornerIn(
-            around,
-            this,
-            _devicePixelRatio,
-            countsFromPass: counts,
-          );
-    if (corner == _passCorner) return;
-    _passCorner = corner;
-    markNeedsAddToScene();
+    final changed = _corner.place(
+      around,
+      this,
+      _devicePixelRatio,
+      countsFromPass: counts,
+    );
+    if (changed) markNeedsAddToScene();
   }
 
   @override
   void detach() {
-    _pin.release();
+    _corner.leave();
     super.detach();
   }
 
   @override
   void updateSubtreeNeedsAddToScene() {
     planUnlessPlanned(this);
-    if (drawsInOwnPass && _heldClips.isNotEmpty) {
-      HeldClipsLayer.standAfter(this);
+    if (_held.update(this, reads: _filters, restartsPass: drawsInOwnPass)) {
+      markNeedsAddToScene();
     }
     super.updateSubtreeNeedsAddToScene();
   }
@@ -435,10 +419,11 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       addChildrenToScene(builder);
       return;
     }
-    if (_passCorner case final corner?) {
-      builder.addPicture(corner.at, corner.picture);
-    }
-    final (:pushed, outermost: _) = pushHeldClips(builder, _heldClips);
+    _corner.addTo(builder);
+    _held.addAround(builder, () => _addReads(builder, standIn));
+  }
+
+  void _addReads(ui.SceneBuilder builder, SceneStandIn? standIn) {
     builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
     final planned = standIn == null ? _backdropKey : _plannedKey;
     final reads = _bandReadsNow;
@@ -470,9 +455,6 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       ..backdropKey = key
       ..addToScene(builder);
     builder.pop();
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
   }
 
   // The reads of one backdrop a band is drawn from where it draws its law
