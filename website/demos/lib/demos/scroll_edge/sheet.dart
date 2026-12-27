@@ -40,7 +40,6 @@ class const StopsSheet({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Stops')),
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
       children: [
         for (final stop in _stops) GlassListRow(title: Text(stop)),
       ],

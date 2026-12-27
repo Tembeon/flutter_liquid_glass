@@ -57,7 +57,6 @@ class const StopKinds({required final VoidCallback onClose, super.key})
       ],
     ),
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
       children: [
         GlassListSection(
           children: [
@@ -87,7 +86,6 @@ class const Stops(final String kind, final List<String> stops, {super.key})
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(kind)),
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
       children: [
         GlassListSection(
           children: [
