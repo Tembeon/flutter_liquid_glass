@@ -123,6 +123,12 @@ abstract base class GlassLook extends GlassColorModel {
   /// [greyTint].
   TintLaw tintLaw({required bool greyTint});
 
+  /// The luma of the page glass of this look stands on most, 0 to 1.
+  ///
+  /// Full glass tints its face by what lies under it. Fake glass cannot read
+  /// that where it lays its tint, so it tints the face it has over this page.
+  double get pageLuma;
+
   /// The one blur, in logical pixels, by which glass of this look blurs
   /// what it shows under [system] where a single blur stands in for its
   /// recipe's: at the shorter side [side] of its smallest shape (a
@@ -170,6 +176,9 @@ final class FixedLook extends GlassLook {
 
   @override
   TintLaw tintLaw({required bool greyTint}) => tint;
+
+  @override
+  double get pageLuma => 0.5;
 
   @override
   double blurSigmaAt(
