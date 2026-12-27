@@ -493,6 +493,11 @@ final class GlassBarButton extends GlassBarItem {
 /// Custom content in a bar's capsule, such as a segmented control (UIKit
 /// `customView`); its child handles its own input and speaks for itself.
 ///
+/// The [child]'s State lives as long as its page has the item, while another
+/// page covers it too, as the State of the page itself does. Items that two
+/// pages know by one [key] share it where both show the same kind of widget,
+/// and each keep their own where they do not.
+///
 /// See also:
 ///
 ///  * [GlassBarButton], a button the bar draws.
