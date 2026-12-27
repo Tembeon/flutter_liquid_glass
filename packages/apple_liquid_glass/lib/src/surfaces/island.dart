@@ -2777,10 +2777,11 @@ class _GlassContainerState()
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
       _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
     }
+    final lifted = {
+      for (final members in _frame.unions.values) ...members.keys,
+    };
     for (final island in wasIn.keys) {
-      if (_islands.contains(island) && island._union == null) {
-        island._dropLift();
-      }
+      if (!lifted.contains(island)) island._dropLift();
     }
     for (final MapEntry(key: union, value: members) in freed.entries) {
       final rect = stood[union];
