@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
 import 'scene_oracle.dart';
@@ -174,6 +176,34 @@ void main() {
     'constant tiles and shape lists hold for shapes that clips cut',
     () => holdsTiles(paths: true, scenes: 160, cuts: true),
   );
+
+  test('a tiling holds a cut as far as its slack, and no other cut', () {
+    const reach = GlassReach(inward: 12, outward: 2);
+    ShapeSet cutTo(Rect? box) => encodeOracle([
+      OracleShape(
+        type: RawShapeType.squircle,
+        width: 120,
+        height: 80,
+        radius: 20,
+        centerX: 80,
+        centerY: 60,
+        cut: box == null ? null : RRect.fromRectXY(box, 6, 6),
+      ),
+    ]);
+    const box = Rect.fromLTWH(0, 0, 90, 200);
+    final tiled = Tiling.shapes(
+      cutTo(box),
+      width: 160,
+      height: 120,
+      reach: reach,
+      slack: 2,
+    );
+    Tiling? held(Rect? box) => tiled.held(cutTo(box), reach: reach);
+    expect(held(box.translate(1.9, 0)), isNotNull);
+    expect(held(box.translate(2.1, 0)), isNull);
+    expect(held(const Rect.fromLTWH(0, 0, 91, 200)), isNull);
+    expect(held(null), isNull);
+  });
 
   test(
     'shapes that clips cut are drawn as the scene has them, and nothing past '

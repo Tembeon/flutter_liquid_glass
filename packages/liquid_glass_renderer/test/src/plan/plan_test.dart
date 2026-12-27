@@ -1770,6 +1770,7 @@ void main() {
         ShapeCensus(shapes: 3),
         ShapeCensus(shapes: 1, field: true),
         ShapeCensus(shapes: 2, looks: true),
+        ShapeCensus(shapes: 1, cut: true),
       ];
       for (var seed = 0; seed < seeds; seed++) {
         final scene = _generated(seed);

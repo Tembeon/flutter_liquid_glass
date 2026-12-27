@@ -100,29 +100,16 @@ Widget _seenThrough(
   return _at(_listRect, apart ? RepaintBoundary(child: rows) : rows);
 }
 
-/// Two panes of one blend group, of which [clip] leaves of the upper one what
-/// lies left of 100.
-Widget _pair({required Clip clip, bool upper = true}) => LiquidGlassBlendGroup(
+/// Two panes of one blend group, the upper as far as [seen] shows it, if any.
+Widget _pair(ValueNotifier<Rect>? seen) => LiquidGlassBlendGroup(
   blend: 24,
   child: Stack(
-    clipBehavior: Clip.none,
     children: [
-      if (upper)
-        _at(
-          const Rect.fromLTWH(0, 60, 100, 60),
-          ClipRect(
-            clipBehavior: clip,
-            child: OverflowBox(
-              alignment: Alignment.topLeft,
-              maxWidth: 200,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 30),
-                child: SizedBox.fromSize(
-                  size: const Size(120, 60),
-                  child: _rounded,
-                ),
-              ),
-            ),
+      if (seen != null)
+        ClipRRect(
+          clipper: _Window(seen, BorderRadius.zero),
+          child: Stack(
+            children: [_at(const Rect.fromLTWH(30, 60, 120, 60), _rounded)],
           ),
         ),
       _at(const Rect.fromLTWH(40, 128, 120, 60), _rounded),
@@ -301,23 +288,23 @@ void main() {
         expectAlike(lit, cutTo(_listRect, lit, dark), 'beside the list');
       });
 
-      testWidgets(
-        'a clip around one glass of a blend group cuts that one alone',
-        (tester) async {
-          useView(tester, _window);
-          expectAlike(
-            await drawn(tester, [_pair(clip: Clip.hardEdge)], fake: fake),
-            cutTo(
-              const Rect.fromLTWH(0, 60, 100, 60),
-              await drawn(tester, [_pair(clip: Clip.none)], fake: fake),
-              await drawn(tester, [
-                _pair(clip: Clip.none, upper: false),
-              ], fake: fake),
-            ),
-            'pair',
-          );
-        },
-      );
+      testWidgets('a clip around one glass of a blend group cuts that one '
+          'alone', (tester) async {
+        useView(tester, _window);
+        const seen = Rect.fromLTWH(0, 60, 100, 60);
+        Future<Uint8List> pairIn(Rect? seen) => drawn(tester, [
+          _pair(seen == null ? null : ValueNotifier(seen)),
+        ], fake: fake);
+        expectAlike(
+          await pairIn(seen),
+          cutTo(
+            seen,
+            await pairIn(Offset.zero & _window),
+            await pairIn(null),
+          ),
+          'pair',
+        );
+      });
 
       // Shows [page] at every step in turn, and each step on a page of its own,
       // whose copies may lie on other pixels than those the glass kept.
@@ -400,6 +387,22 @@ void main() {
           );
         });
       }
+
+      testWidgets('a clip that moves over one glass of a blend group cuts it '
+          'in every frame', (tester) async {
+        final seen = ValueNotifier(Offset.zero & _window);
+        addTearDown(seen.dispose);
+        List<Widget> page() => [_pair(seen)];
+        await expectKeptAsAnew(
+          tester,
+          steps: [
+            for (final right in <double>[100, 104, 40, 0, 150])
+              () => seen.value = Rect.fromLTRB(0, 0, right, _window.height),
+          ],
+          page: page,
+          anew: page,
+        );
+      });
 
       testWidgets('glass and its clip that move as one stay cut alike', (
         tester,
