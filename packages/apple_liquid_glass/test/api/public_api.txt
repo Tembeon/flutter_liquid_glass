@@ -12892,6 +12892,7 @@ GlassNavigationBarOverflow overflowGlassNavigationBar({
   GlassBarTitleKind titleKind = ...,
   bool regularWidth = ...,
   Set<Object> apart = ...,
+  Set<Object> unlisted = ...,
 })
 GlassToolbarOverflow overflowGlassToolbar({
   required List<GlassBarCapsuleSpec> leading,
@@ -12904,6 +12905,7 @@ GlassToolbarOverflow overflowGlassToolbar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   Set<Object> apart = ...,
+  Set<Object> unlisted = ...,
 })
 DatePickerPlacement placeDatePicker({
   required Size size,
