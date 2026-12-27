@@ -56,30 +56,32 @@ class _CompactLabelState()
     });
     Widget text(String text) =>
         _LabelText(text, style: style, live: live, scale: scale);
-    final shown = glassPickerHighlight(
-      look.highlightsAt(context),
-      states: widget.statesController,
-      child: Container(
-        constraints: BoxConstraints(minHeight: widget.minHeight),
-        padding: const EdgeInsets.symmetric(
-          horizontal: _DatePickerLook.labelPadding,
-          vertical: _DatePickerLook.labelVerticalPadding,
-        ),
-        decoration: widget.enabled
-            ? ShapeDecoration(
-                color: look.labelFillColor,
-                shape: const StadiumBorder(),
-              )
-            : null,
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: switch (widget.fallback) {
-            final fallback? => _FirstThatFits(
-              children: [text(widget.text), text(fallback)],
-            ),
-            null => text(widget.text),
-          },
+    final shown = RepaintBoundary(
+      child: glassPickerHighlight(
+        look.highlightsAt(context),
+        states: widget.statesController,
+        child: Container(
+          constraints: BoxConstraints(minHeight: widget.minHeight),
+          padding: const EdgeInsets.symmetric(
+            horizontal: _DatePickerLook.labelPadding,
+            vertical: _DatePickerLook.labelVerticalPadding,
+          ),
+          decoration: widget.enabled
+              ? ShapeDecoration(
+                  color: look.labelFillColor,
+                  shape: const StadiumBorder(),
+                )
+              : null,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: switch (widget.fallback) {
+              final fallback? => _FirstThatFits(
+                children: [text(widget.text), text(fallback)],
+              ),
+              null => text(widget.text),
+            },
+          ),
         ),
       ),
     );
