@@ -575,6 +575,33 @@ final class GlassForm implements PlanScenery {
   }
 
   @override
+  Rect? coverOf(SiteFacts site) {
+    final node = _siteNodes[site.index];
+    if (!site.ask.covers || site.ask.clip != null || !site.state.keepsOpaque) {
+      return null;
+    }
+    final pixel = 1 / _dpr;
+    Rect? cover = site.ask.drawn.deflate(pixel);
+    for (var at = node.parent; at != null && cover != null; at = at.parent) {
+      if (at is ClipNode) cover = at.heldIn(cover, pixel);
+    }
+    return cover;
+  }
+
+  @override
+  bool readsScreenBetween(int after, int before) {
+    for (var i = 0; i < _volatileCount; i++) {
+      final zone = _volatile[i];
+      if (zone.kind.limit == ReadLimit.backdropOnly &&
+          zone.order > after &&
+          zone.order < before) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
   ReadSight sightOver(PlanGround ground, int order, Rect seen) =>
       _SightWalk(ground.order, order, seen, _glassShown).from(_top!);
 

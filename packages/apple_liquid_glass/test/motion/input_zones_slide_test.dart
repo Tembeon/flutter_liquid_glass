@@ -440,4 +440,50 @@ void main() {
     await finger.up();
     expect(taps, [0]);
   });
+
+  for (final slides in [true, false]) {
+    testWidgets(
+      'the host hears the end of a touch whose row goes under it, and '
+      'the rows left take the next one${slides ? ', sliding' : ''}',
+      (
+        tester,
+      ) async {
+        final host = _Host();
+        Widget rows(int count) => _app(
+          InputZones<int>(
+            zones: [
+              for (var i = 0; i < count; i++)
+                InputZone(
+                  id: i,
+                  interactions: [PressInteraction(onTap: (t) => taps.add(i))],
+                ),
+            ],
+            frameOf: (id) => InputZoneFrame(Rect.fromLTWH(0, id * 40, 100, 40)),
+            frames: const AlwaysStoppedAnimation(0),
+            controller: zones,
+            slides: slides,
+            interactions: [host],
+            child: const SizedBox(width: 100, height: 120),
+          ),
+        );
+        await tester.pumpWidget(rows(3));
+        final finger = await tester.startGesture(const Offset(50, 100));
+        await tester.pumpWidget(rows(2));
+        expect(host.heard, ['down']);
+        await finger.up();
+        expect(host.heard, ['down', 'up']);
+        expect(taps, isEmpty);
+
+        final next = await tester.startGesture(
+          const Offset(50, 20),
+          pointer: 9,
+        );
+        await tester.pump();
+        expect(pressed(0), isTrue);
+        await next.up();
+        expect(host.heard, ['down', 'up', 'down', 'up']);
+        expect(taps, [0]);
+      },
+    );
+  }
 }
