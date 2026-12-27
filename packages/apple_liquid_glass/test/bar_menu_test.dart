@@ -1865,6 +1865,80 @@ void main() {
         );
       }
     }
+
+    for (final toolbar in [false, true]) {
+      for (final direction in TextDirection.values) {
+        for (final reduced in [false, true]) {
+          testWidgets('one that was still growing or narrowing as the menu '
+              'opened out of it, ${direction.name}'
+              '${toolbar ? ', in a toolbar' : ''}'
+              '${reduced ? ', under Reduce Motion' : ''}', (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            const word = GlassBarItem(
+              key: ValueKey('word'),
+              label: Text('Edit'),
+            );
+            final turned = ValueNotifier<GlassBarItem?>(null);
+            addTearDown(turned.dispose);
+            await tester.pumpWidget(
+              _app(
+                Directionality(
+                  textDirection: direction,
+                  child: MotionTraitsOverride(
+                    reduceMotion: reduced,
+                    child: ValueListenableBuilder(
+                      valueListenable: turned,
+                      builder: (context, first, _) {
+                        final items = [
+                          ?first,
+                          item('second', second),
+                          item('menu', menu, onChosen: () {}),
+                        ];
+                        return GlassPageScaffold(
+                          navigationBar: GlassNavigationBar(
+                            title: const Text('Page'),
+                            trailing: toolbar ? const [] : items,
+                          ),
+                          toolbar: toolbar ? GlassToolbar(items: items) : null,
+                          child: const SizedBox.expand(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            );
+            for (final (from, to) in [
+              (null, item('extra', extra)),
+              (item('extra', extra), null),
+              (null, word),
+              (word, null),
+            ]) {
+              // Before the tap, and until the menu is dismissed: on its way in
+              // and open in full.
+              for (final (before, open) in [(3, 18), (3, 60), (12, 10)]) {
+                turned.value = from;
+                await tester.settleMotion();
+                final probe = GlassContinuityProbe(tester)..sample();
+                turned.value = to;
+                await probe.pump(before);
+                await tester.tap(find.byKey(const Key('menu icon')));
+                await probe.pump(open);
+                expect(find.text('First'), findsOneWidget);
+                await tester.tapAt(const Offset(200, 400));
+                await probe.pump(90);
+                expect(
+                  probe.takeJumps(),
+                  isEmpty,
+                  reason: '${from?.key} to ${to?.key}, $before, $open',
+                );
+                expect(find.text('First'), findsNothing);
+              }
+            }
+          });
+        }
+      }
+    }
   });
   group('a menu opened while its button fades over to its place on the next '
       'page', () {

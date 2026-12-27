@@ -517,26 +517,33 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// Whether the menu of [item] shows.
   bool menuShows(Object item) => zones?.isSourceHidden(item) ?? false;
 
-  // Where each item stood from the middle of its capsule as its menu last
-  // took the capsule ([menuSource]).
-  final Map<Object, Offset> _takenAt = {};
-
   /// Where in the capsule of [item] the middle of the look lies that the
-  /// item's menu draws of it. The menu keeps the capsule it took, and carries
-  /// it along with the item, until it closes into the one that is there by
-  /// then: an item that changed capsules under the menu, or whose capsule
-  /// took or lost another, stays where it stands in the look.
-  Offset menuLookMiddle(Object item, BarCapsuleFrame capsule) {
-    final middle = capsule.rect.size.center(Offset.zero);
+  /// item's menu draws of it, which has [source] of the capsule. The menu keeps
+  /// the capsule it took, and carries it along with the item, until it closes
+  /// into the one that is there by then: an item that changed capsules under
+  /// the menu, or whose capsule took or lost another, stays where it stands in
+  /// the look.
+  Offset menuLookMiddle(
+    Object item,
+    BarCapsuleFrame capsule,
+    MenuSource source,
+  ) {
     final frame = itemFrames[item];
-    final taken = _takenAt[item];
-    if (frame == null || taken == null) return middle;
-    return frame.center - capsule.rect.topLeft - taken;
+    final zone = zoneRectOf(item);
+    if (frame == null || zone == null || source.body.isEmpty) {
+      return capsule.rect.size.center(Offset.zero);
+    }
+    // The zone is as thick as every other, however long its item is by now.
+    final scale = _column
+        ? zone.width / source.body.width
+        : zone.height / source.body.height;
+    return frame.center -
+        capsule.rect.topLeft -
+        (source.body.center - source.shape.center) * scale;
   }
 
   /// What a menu of [item] grows out of, in [overlay]'s coordinates: the
-  /// item's zone where the bar paints it, and the capsule around it. The
-  /// menu takes it ([menuLookMiddle]).
+  /// item's zone where the bar paints it, and the capsule around it.
   MenuSource? menuSource(Object item, RenderBox overlay) {
     final capsule = _capsuleOf(item);
     final zone = zoneRectOf(item);
@@ -557,9 +564,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       );
     }
 
-    if (itemFrames[item] case final frame?) {
-      _takenAt[item] = frame.center - capsule.rect.center;
-    }
     return MenuCapsuleSource(
       capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
@@ -2091,7 +2095,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
                   .wornUnder(motion.traits),
             );
     }
-    _takenAt.removeWhere((item, _) => !itemFrames.containsKey(item));
     items?.moved();
     frames.notify();
     if (letGo) {
