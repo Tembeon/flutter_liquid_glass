@@ -16,6 +16,10 @@ final libraryCalls = <(Object, Object)>[
     (native.GeometryBundle bundle) => bundle.deviceClass,
   ),
   (
+    (web.GeometryBundle bundle) => bundle.pipelines,
+    (native.GeometryBundle bundle) => bundle.pipelines,
+  ),
+  (
     web.FlutterGpuGeometryRenderer.new,
     native.FlutterGpuGeometryRenderer.new,
   ),
