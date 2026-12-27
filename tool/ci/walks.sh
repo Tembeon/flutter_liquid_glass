@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Random walks of apple_liquid_glass on seeds nobody has walked yet: every test there that takes the
-# first of its seeds as a define, from one that the day names. A test run walks the same few seeds
-# each time, which hold what was fixed; these look for what was not.
+# Random walks of apple_liquid_glass on seeds nobody has walked yet: every test there that starts at
+# walkFrom (test/support/walk_from.dart), from a seed that the day names. A test run walks the same
+# few seeds each time, which hold what was fixed; these look for what was not.
 #
 #   tool/ci/walks.sh [<shard> [<first seed>]]
 #
@@ -15,16 +15,12 @@ shard=${1:-1}
 first=${2:-$(date -u +%y%m%d)${shard}000}
 
 cd packages/apple_liquid_glass
-seeded="fromEnvironment\('[A-Z_]*(FROM|FIRST|SEED)'"
-defines=("--dart-define=CONTINUITY_SEEDS=${CONTINUITY_SEEDS:-4}")
-while read -r name; do
-  defines+=("--dart-define=$name=$first")
-done < <(grep -rhoE "$seeded" test | cut -d"'" -f2 | LC_ALL=C sort -u)
+defines=("--dart-define=CONTINUITY_SEEDS=${CONTINUITY_SEEDS:-4}" "--dart-define=FROM=$first")
 
 # The longest first, so that nothing waits for them at the end.
 TEST_FILES=$(
   ls test/continuity_walks/*_test.dart
-  grep -rlE "$seeded" --include='*_test.dart' test | LC_ALL=C sort
+  grep -rlw walkFrom --include='*_test.dart' test | LC_ALL=C sort
 )
 export TEST_FILES MELOS_ROOT_PATH=$root TEST_RESULTS=$root/build/test_results
 rm -rf "$TEST_RESULTS"
