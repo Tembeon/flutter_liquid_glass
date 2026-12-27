@@ -8044,10 +8044,11 @@ mixin WheelScrollPhysics on ScrollPhysics
   @protected void fingerMoves(ScrollMetrics position)
   @protected double stopFor(
     ScrollMetrics position, {
-    required double nearest,
+    required double Function(double) nearest,
     required double extent,
     double origin = ...,
   })
+  overrides: shouldAcceptUserOffset
 enum WiggleDirection
   horizontal,
   vertical,
