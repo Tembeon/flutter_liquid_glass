@@ -314,6 +314,53 @@ void main() {
     expect(motion.lookOpacity, closeTo(1, 1e-3));
   });
 
+  test('a page that sets off back with nothing at its source fades out alone, '
+      'and takes the look in where the source comes back', () {
+    ZoomPageMotion left() => opened(reduceMotion: false)
+      ..start(0)
+      ..advance(1.5)
+      ..sourceMoved(1.5, null)
+      ..advance(2)
+      ..leave(2);
+
+    final alone = left();
+    var faded = 0;
+    for (var t = 2 + 1 / 120; t < 3; t += 1 / 120) {
+      alone.advance(t);
+      expect(alone.lookOpacity, 0, reason: '$t');
+      if (alone.fade > 0.05 && alone.fade < 0.95) faded++;
+    }
+    expect(alone.fade, closeTo(0, 1e-3));
+    expect(faded, greaterThan(5));
+
+    for (final back in [2.02, 2.1, 2.2]) {
+      final met = left()
+        ..advance(back)
+        ..sourceMoved(back, source);
+      expect(met.lookOpacity, 0, reason: '$back');
+      var last = 0.0;
+      for (var t = back + 1 / 120; t < 3.5; t += 1 / 120) {
+        met.advance(t);
+        expect(met.lookOpacity, lessThan(last + 0.2), reason: '$back, $t');
+        last = met.lookOpacity;
+      }
+      expect(last, closeTo(1, 1e-3), reason: '$back');
+    }
+
+    final page = left()..advance(2.1);
+    final again =
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: page.clock,
+          )
+          ..landing = page
+          ..sourceMoved(2.1, source)
+          ..open(2.1);
+    expect(again.lookOpacity, closeTo(0, 1e-3));
+    again.advance(3);
+    expect(again.lookOpacity, closeTo(1, 0.01));
+  });
+
   test('a page whose source has gone fades out with the look over it', () {
     final motion = opened(reduceMotion: false)
       ..start(0)

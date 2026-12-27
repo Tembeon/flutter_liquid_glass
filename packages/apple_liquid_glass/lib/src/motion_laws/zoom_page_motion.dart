@@ -404,6 +404,9 @@ final class ZoomPageMotion({
   // Whether the content stays whole over the look until that fills the
   // container.
   bool _coversLook = false;
+  // Whether the page goes back with no look over it, as nothing showed its
+  // source when it set off.
+  bool _goesBare = false;
   // Where the source stood as the pull began: it recedes with the page below
   // while the page comes, and the finger measures from where it was.
   Rect? _pullSource;
@@ -488,7 +491,13 @@ final class ZoomPageMotion({
     if (left != Offset.zero) _closeSource = _closeSource?.shift(left);
     if (_hasSource != (geometry != null)) {
       _hasSource = geometry != null;
-      if (_started && !_shown && !_leavesAfterPush && !_inPlace) _fadeOut(t);
+      if (_started && !_shown && !_leavesAfterPush && !_inPlace) {
+        _fadeOut(t);
+        if (_goesBare) {
+          _goesBare = false;
+          _fadeBack(t);
+        }
+      }
     }
     if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
@@ -626,6 +635,7 @@ final class ZoomPageMotion({
     _lookOver = from._lookOver;
     _landsFrom = from._landsFrom;
     _coversLook = from._coversLook;
+    _goesBare = from._goesBare && !_hasSource;
     _look
       ..snap(t, from._look.valueAt(t))
       ..setVelocity(t, from._look.velocityAt(t));
@@ -905,10 +915,12 @@ final class ZoomPageMotion({
     _closeSource = _source;
     _fadeOut(t);
     if (covers && (!_lookOver || _look.valueAt(t) < MotionRest.opacity)) {
-      _coversLook = _outgrowsPage(t);
+      _coversLook = _hasSource && _outgrowsPage(t);
       _lookOver = !_coversLook;
       _look.snap(t, _lookOver ? 0 : 1);
     }
+    _goesBare =
+        !_hasSource && _lookOver && _look.valueAt(t) < MotionRest.opacity;
     if (_lookOver || _coversLook) {
       _landsFrom = math.min(ZoomPageTuning.landingReach, reach);
     }
@@ -998,6 +1010,7 @@ final class ZoomPageMotion({
       page: _size,
       frame: rect.size,
       reach: _reach.valueAt(t).clamp(0.0, 1.0),
+      look: 1,
     );
     return part.expandToInclude(shown.deflate(MotionRest.length)) == part;
   }
@@ -1012,8 +1025,11 @@ final class ZoomPageMotion({
   // The one of the look and the content that is over the other says how much of
   // which shows; the one under it stays whole. A look that is larger than the
   // page is under it, and the page goes once the look alone fills the
-  // container.
+  // container. A source that nothing shows as the page sets off has none: what
+  // it was last shown as may be another thing, as where a photo viewer turned
+  // to a photo whose card its grid has not built.
   void _fadeBack(double t) {
+    if (_goesBare) return;
     if (_coversLook) {
       if (!_lookFills(t)) return;
       _coversLook = false;
@@ -1433,6 +1449,7 @@ final class ZoomPageMotion({
       page: _size,
       frame: frame.size,
       reach: reach,
+      look: _look.valueAt(now).clamp(0.0, 1.0),
     );
     final scale = frame.width / shown.width;
     return (
