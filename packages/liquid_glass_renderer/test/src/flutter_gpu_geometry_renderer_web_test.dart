@@ -43,6 +43,6 @@ final libraryCalls = <(Object, Object)>[
 
 void main() {
   test('the web stub loads no bundle', () async {
-    await expectLater(web.GeometryBundle.load('any'), throwsUnsupportedError);
+    await expectLater(web.GeometryBundle.load(), throwsUnsupportedError);
   });
 }
