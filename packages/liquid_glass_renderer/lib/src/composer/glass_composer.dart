@@ -177,6 +177,16 @@ final class GlassComposer implements GlassPlanner {
     scheduler.scheduleFrame();
   }
 
+  // Glass that left its scene emptied its slots, so its plan stands for no
+  // frame that holds it again.
+  @override
+  void leftScene() {
+    if (_last == null) return;
+    _last = null;
+    PlanLedgerEdits().applyTo(_ledger, _form.frame);
+    _emit.leftScene();
+  }
+
   @override
   void dispose() => _emit.dispose();
 }
