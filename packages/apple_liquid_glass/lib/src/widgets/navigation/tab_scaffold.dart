@@ -21,6 +21,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -478,7 +479,8 @@ const _barDefaults = GlassTabBarStyle(
 );
 
 /// Gives the bars of [child] what the bar around the scaffold supplements,
-/// and the back button of the route the scaffold stands on.
+/// and the back button of the route the scaffold stands on, unless a container
+/// on that route gives the way back of it already.
 ///
 /// It alone depends on the route: whatever is pushed over the scaffold
 /// changes the route's status, which builds this again and not the tabs.
@@ -489,12 +491,17 @@ class const _RouteBack({
   @override
   Widget build(BuildContext context) {
     final outer = GlassBarSupplement.maybeOf(context);
-    final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    final route = ModalRoute.of(context);
+    final own =
+        (route?.impliesAppBarDismissal ?? false) &&
+        !identical(outer?.back?.from?.route, route);
     return GlassBarSupplement(
-      leading: outer?.leading,
       trailing: outer?.trailing,
       beforeBack: outer?.beforeBack,
-      back: pushed ? onLeave : outer?.back,
+      back: own
+          ? GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context))
+          : outer?.back,
+      backStays: !own && (outer?.backStays ?? false),
       child: child,
     );
   }
