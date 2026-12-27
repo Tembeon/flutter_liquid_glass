@@ -21,64 +21,85 @@ GlassBarItem _icon(String name) => GlassBarItem(
 );
 
 void main() {
-  for (final (what, before, after) in [
-    ('comes beside them', ['a'], ['a', 'b', 'c']),
-    ('goes from beside them', ['a', 'b', 'c'], ['a']),
+  for (final (what, below, before, after) in [
+    ('items that come', 'a d e f', 'a', 'a b c'),
+    ('items that go', 'a d e f', 'a b c', 'a'),
+    ('a capsule that parts', 'c g', 'd g b a', 'd | g'),
+    ('capsules that become one', 'c g', 'd | g', 'd g b a'),
+    ('an item that comes below', 'a b -> a b c', 'a', 'a'),
+    ('capsules that part below', 'g b d -> f d | a | g | b', 'f', 'f'),
+    ('a bar below that empties', 'a b ->', 'a', 'a'),
+    ('a bar below that fills', '-> a b', 'a', 'a'),
+    ('a change of both bars', 'c g -> g | d', 'd g b a', 'd | g'),
   ]) {
-    testWidgets('an item that $what as the finger moves moves them on from '
-        'where they lean, glyphs and glass', (tester) async {
-      final now = pinDeviceTime(tester);
-      GlassTestWindows.iPhone.apply(tester);
-      final navigator = GlobalKey<NavigatorState>();
-      final items = ValueNotifier(before);
-      addTearDown(items.dispose);
-      Widget page(List<String> trailing) => GlassPageScaffold(
-        navigationBar: GlassNavigationBar(
-          trailing: [for (final name in trailing) _icon(name)],
-        ),
-        child: const SizedBox.expand(),
-      );
-      await tester.pumpWidget(
-        GlassTestApp(
-          navigatorKey: navigator,
-          home: page(['a', 'd', 'e', 'f']),
-        ),
-      );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => ValueListenableBuilder(
-              valueListenable: items,
-              builder: (_, items, _) => page(items),
+    for (final direction in TextDirection.values) {
+      testWidgets('$what as the finger moves: they move on from where they '
+          'lean, glyphs and glass, ${direction.name}', (tester) async {
+        final now = pinDeviceTime(tester);
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        final changed = ValueNotifier(false);
+        addTearDown(changed.dispose);
+        Widget page(String before, String after) => ValueListenableBuilder(
+          valueListenable: changed,
+          builder: (_, changed, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                for (final name in (changed ? after : before).split(' '))
+                  if (name == '|')
+                    const GlassBarSpacer()
+                  else if (name.isNotEmpty)
+                    _icon(name),
+              ],
             ),
+            child: const SizedBox.expand(),
           ),
-        ),
-      );
-      await tester.settleMotion();
-      final finger = await tester.startGesture(const Offset(2, 400));
-      Future<void> move(double by) async {
-        await finger.moveBy(Offset(by, 0), timeStamp: now());
-        await tester.pump(glassPumpStep);
-      }
-
-      for (var i = 0; i < 14; i++) {
-        await move(14);
-      }
-      final probe = GlassContinuityProbe(tester)..sample();
-      Future<void> frames(int count) async {
-        for (var i = 0; i < count; i++) {
-          await move(1);
-          probe.sample(driven: 1);
+        );
+        final [belowBefore, ...rest] = [
+          for (final names in below.split('->')) names.trim(),
+        ];
+        await tester.pumpWidget(
+          GlassTestApp(
+            navigatorKey: navigator,
+            textDirection: direction,
+            home: page(belowBefore, rest.firstOrNull ?? belowBefore),
+          ),
+        );
+        unawaited(
+          navigator.currentState!.push(
+            GlassPageRoute<void>(builder: (_) => page(before, after)),
+          ),
+        );
+        await tester.settleMotion();
+        final (edge, inward) = switch (direction) {
+          .ltr => (2.0, 1.0),
+          .rtl => (GlassTestWindows.iPhone.size.width - 2, -1.0),
+        };
+        final finger = await tester.startGesture(Offset(edge, 400));
+        Future<void> move(double by) async {
+          await finger.moveBy(Offset(by * inward, 0), timeStamp: now());
+          await tester.pump(glassPumpStep);
         }
-      }
 
-      await frames(4);
-      items.value = after;
-      await frames(40);
-      expect(probe.takeJumps(), isEmpty);
-      await finger.up(timeStamp: now());
-      await tester.settleMotion();
-    });
+        for (var i = 0; i < 14; i++) {
+          await move(14);
+        }
+        final probe = GlassContinuityProbe(tester)..sample();
+        Future<void> frames(int count) async {
+          for (var i = 0; i < count; i++) {
+            await move(1);
+            probe.sample(driven: 1);
+          }
+        }
+
+        await frames(4);
+        changed.value = true;
+        await frames(40);
+        expect(probe.takeJumps(), isEmpty);
+        await finger.up(timeStamp: now());
+        await tester.settleMotion();
+      });
+    }
   }
 
   testWidgets('a page caught on its way in after the window turned leans them '

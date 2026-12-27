@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show
         GlassBodyPart,
@@ -69,6 +70,11 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// cuts. Under Reduce Motion the container's spring is critically damped,
 /// nothing swells, an island slides from its neighbour at full size and
 /// materializes by its opacity alone.
+///
+/// A window that takes another size is no change of the app's: whatever its new
+/// layout moves, brings in or takes out is there in the same frame, unless the
+/// app changes it in a transaction of its own. An island on its way goes on
+/// from as far from its new place.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
 /// implicit animation does, carries it along after the first frame rather than
@@ -1211,6 +1217,8 @@ class _GlassContainerState()
   // container's motion moved since the last resolve, or had not come to rest
   // as that ended.
   _Frame _frame = _Frame(const _Ledger());
+
+  final WindowStep _window = WindowStep();
   _Asks _asks = _Asks();
   bool _recordArmed = false;
   bool _motionMoved = false;
@@ -1258,6 +1266,7 @@ class _GlassContainerState()
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _window.read(context);
     _takeTurns();
   }
 
@@ -2482,7 +2491,8 @@ class _GlassContainerState()
   // withGlassContainerAnimation, or with no animation of its own, runs the
   // container's own animation on its variant, the one the change names
   // first; one inside withAnimation or withSpring moves the glass on that
-  // animation alone; and one inside withoutAnimation cuts. Under Reduce
+  // animation alone; and one inside withoutAnimation cuts, as one with no
+  // animation of its own does in the frame of a [WindowStep]. Under Reduce
   // Motion the container's own animation runs critically damped, with no
   // swell and no stagger. An island that layout moved slides as layout
   // does, on the animation of the enclosing transaction, or on the
@@ -2521,11 +2531,12 @@ class _GlassContainerState()
         wait: change._wait,
       );
     }
-    return _changeOf(
-      MotionTransaction.layoutValue(_changeKey),
-      MotionTransaction.layoutAnimation,
-      MotionTransaction.layoutWait(_clock),
-    );
+    final asked = MotionTransaction.layoutValue(_changeKey);
+    final given = MotionTransaction.layoutAnimation;
+    if (_window.taken && asked == null && given == null) {
+      return _FrameChange(animation: null, variant: widget.variant);
+    }
+    return _changeOf(asked, given, MotionTransaction.layoutWait(_clock));
   }
 
   // The change [asked] makes where layout moves on [given], [wait] seconds
@@ -3727,7 +3738,7 @@ class _GlassContainerState()
 
   // How far of the way [from] where layout had [island] [to] where it has it
   // now the glass goes along with it: a change that is one for sure slides it
-  // all the way.
+  // all the way, a step of the window none of it.
   Rect _goAlong(
     _GlassIslandState island, {
     required Rect from,
@@ -3739,7 +3750,7 @@ class _GlassContainerState()
     final step = _farthest(from, to);
     final went = changed
         ? 0.0
-        : island._motion.flies
+        : island._motion.flies || _window.taken
         ? step
         : last.along(step, now);
     _frame.moved[island] = changed ? last.past(now) : last.went(went, now);

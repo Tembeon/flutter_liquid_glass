@@ -13,11 +13,12 @@ import 'package:flutter/gestures.dart';
 /// It reports the press as it happens, where a context menu opens on
 /// iPadOS and macOS, and holds the touch until the button lifts. Other
 /// interactions take primary presses only, so a region adds this one beside
-/// its press without either hearing the other's button. A click on text that
-/// the mouse selects in the region ([PointerDownInput.selectsText]) is the
-/// text's, which has a menu of its own. It also takes
-/// [InputKind.contextMenu]: the keys of `ContextMenuIntent.defaultShortcuts` on
-/// the focused region report a click at the region's centre.
+/// its press without either hearing the other's button. Of two regions inside
+/// each other the inner one has the click, and a click on text that the mouse
+/// selects in the region ([PointerDownInput.selectsText]) is the text's, which
+/// has a menu of its own. It also takes [InputKind.contextMenu]: the keys of
+/// `ContextMenuIntent.defaultShortcuts` on the focused region report a click at
+/// the region's centre.
 ///
 /// See also:
 ///
@@ -34,6 +35,10 @@ base class SecondaryClickInteraction({
   this;
 
   int? _pointer;
+
+  // The press, until the arena says whose it is: a region inside or a gesture
+  // of Flutter's may take it.
+  PointerDownInput? _press;
 
   @override
   Set<InputKind> get takes => const {
@@ -53,17 +58,28 @@ base class SecondaryClickInteraction({
       case PointerDownInput():
         if (!accepts(input)) return InteractionUpdate.none;
         _pointer = input.pointer;
-        tellApp(() => onClick?.call(input.time, input.position));
+        _press = input;
         return const InteractionUpdate(verdict: .recognized);
+      case PointerAcceptedInput(:final pointer) when pointer == _pointer:
+        _report();
       case ContextMenuInput():
         tellApp(() => onClick?.call(input.time, input.position));
-        return InteractionUpdate.none;
-      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
-          when pointer == _pointer:
+      // A touch that comes to its release was the region's.
+      case PointerUpInput(:final pointer) when pointer == _pointer:
+        _report();
         _pointer = null;
-        return InteractionUpdate.none;
+      case PointerCancelInput(:final pointer) when pointer == _pointer:
+        _pointer = null;
+        _press = null;
       default:
-        return InteractionUpdate.none;
     }
+    return InteractionUpdate.none;
+  }
+
+  void _report() {
+    final press = _press;
+    if (press == null) return;
+    _press = null;
+    tellApp(() => onClick?.call(press.time, press.position));
   }
 }
