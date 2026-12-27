@@ -175,6 +175,44 @@ void main() {
     });
   }
 
+  for (final (window, lower, upper) in const [
+    (GlassTestWindows.iPhone, _page, _column),
+    (GlassTestWindows.iPhone, _column, _column),
+    (GlassTestWindows.iPadPro11, _column, _column),
+  ]) {
+    for (final frames in [2, 8]) {
+      testWidgets('a sheet that goes dims no page as the next takes its place, '
+          'a ${upper.sizing.name} sheet over a ${lower.sizing.name} one, '
+          '$frames frames after the pop, ${window.name}', (tester) async {
+        window.apply(tester);
+        final (below, above) = await _stack(
+          tester,
+          lower: lower,
+          upper: upper,
+          detent: GlassSheetDetent.medium,
+        );
+        await tester.settleMotion();
+        void expectOneDim(int frame) => expect(
+          pageDimOpacities(tester).where((dim) => dim > 0),
+          [_dim],
+          reason: 'frame $frame',
+        );
+        Navigator.of(above.context).pop();
+        for (var frame = 0; frame < frames; frame++) {
+          await tester.pump(glassPumpStep);
+          expectOneDim(frame);
+        }
+        final next = _Sheet()
+          ..show(below.context, upper, GlassSheetDetent.medium);
+        for (var frame = 0; frame < 60; frame++) {
+          await tester.pump(glassPumpStep);
+          expectOneDim(frames + frame);
+        }
+        expect(next.isDrawn(tester), isTrue);
+      });
+    }
+  }
+
   testWidgets('a column over a page sheet stacks on it once the window is too '
       'narrow for a column, and stands over it again in a wide one', (
     tester,

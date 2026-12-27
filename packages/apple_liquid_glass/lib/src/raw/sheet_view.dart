@@ -393,10 +393,7 @@ class _SheetViewState()
   bool get _stacks =>
       _stacked &&
       switch (_stackedOn) {
-        GlassSheetStackHost(:final _sheet?) => identical(
-          _sheet._stack._top,
-          _presence,
-        ),
+        GlassSheetStackHost(:final _sheet?) => _sheet._stack._takes(this),
         _ => true,
       };
 

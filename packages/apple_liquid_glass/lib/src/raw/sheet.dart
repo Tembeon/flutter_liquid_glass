@@ -766,10 +766,14 @@ final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
   // The presentation stacked on the sheet.
   GlassStackedPresence? get _top => switch (_shown) {
     _ when _sheet._stance is FormSheetStance => null,
-    _SheetPresence(_sheet: final above) when above._stance != _sheet._stance =>
-      null,
+    _SheetPresence(_sheet: final above) when !_takes(above) => null,
     final shown => shown,
   };
+
+  // Whether [above], shown from the sheet, stands in its place. One that goes
+  // as the next is shown is no longer [_top] and stands there still.
+  bool _takes(_SheetViewState above) =>
+      _sheet._stance is! FormSheetStance && above._stance == _sheet._stance;
 
   void _moved() => notifyListeners();
 
