@@ -699,10 +699,6 @@ PresentationRoute<T> _sheetRoute<T>(
         ),
         null => false,
       };
-  final alwaysStacks =
-      below != null &&
-      glassSheetAlwaysStacks(below, spec.sizing) &&
-      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -753,11 +749,9 @@ PresentationRoute<T> _sheetRoute<T>(
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: alwaysStacks
-          ? null
-          : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
-                ? motion.dimOpacity * motion.dimming
-                : 0,
+      dim: (motion) => motion.isLaidOut && !glassSheetStacks(stack)
+          ? motion.dimOpacity * motion.dimming
+          : 0,
       dimBuilder: (context) => dimmingFill(
         context,
         GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
