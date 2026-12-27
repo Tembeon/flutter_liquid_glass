@@ -98,7 +98,7 @@ class MaterialSections extends StatelessWidget {
                     max: 2,
                     format: (v) => v.toStringAsFixed(2),
                     onChanged: (v) => material.value = value.withColorModel(
-                      _rimOf(direct, glint: v),
+                      direct.copyWith(glintStrength: v),
                     ),
                   ),
                   SliderRow(
@@ -110,7 +110,7 @@ class MaterialSections extends StatelessWidget {
                     max: 1,
                     format: (v) => v.toStringAsFixed(2),
                     onChanged: (v) => material.value = value.withColorModel(
-                      _rimOf(direct, contour: v),
+                      direct.copyWith(contourStrength: v),
                     ),
                   ),
                   SliderRow(
@@ -121,7 +121,7 @@ class MaterialSections extends StatelessWidget {
                     max: 1,
                     format: (v) => v.toStringAsFixed(2),
                     onChanged: (v) => material.value = value.withColorModel(
-                      _rimOf(direct, bevelShadow: v),
+                      direct.copyWith(bevelShadowStrength: v),
                     ),
                   ),
                 ],
@@ -147,22 +147,6 @@ const _regularRim = (
 
 double _regularContour(Brightness brightness) =>
     brightness == Brightness.dark ? 0.88 : 0.43;
-
-// [direct] with the rim strengths given in place of its own.
-LiquidGlassColorModel _rimOf(
-  LiquidGlassDirectColorModel direct, {
-  double? glint,
-  double? contour,
-  double? bevelShadow,
-}) => LiquidGlassColorModel.direct(
-  saturation: direct.saturation,
-  transmissionGamma: direct.transmissionGamma,
-  vibrancy: direct.vibrancy,
-  glintStrength: glint ?? direct.glintStrength,
-  contourStrength: contour ?? direct.contourStrength,
-  contourDirectionality: direct.contourDirectionality,
-  bevelShadowStrength: bevelShadow ?? direct.bevelShadowStrength,
-);
 
 /// Largest dispersion on the slider. At ±2 one channel no longer refracts and
 /// the other refracts twice as far; beyond it the channels cross over.

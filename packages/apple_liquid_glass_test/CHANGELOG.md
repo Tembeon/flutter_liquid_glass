@@ -15,7 +15,8 @@
   `glassPumpStep`, the step of its pumps; `pumpMotionFrames`, a count of frames;
   `expectGlassGolden`, a golden of a widget once its glass has loaded and its motion rested;
   `glassPointer`, the pointer the actions use, a finger or a mouse. An action on a control that is
-  disabled, covered or scrolled away fails, and says which it is.
+  disabled, covered or scrolled away fails, and says which it is, and one on a tab or a bar item
+  that does not show names those that do.
 - `raiseGlassKeyboard` and `lowerGlassKeyboard` ease the inset of the view frame by frame, as a device
   does, so a caret under the keyboard scrolls into view in a test too.
 - `setUpGlassGoldens`: the fonts, glass, clock, window and locale of a file of goldens in one line.
@@ -26,7 +27,7 @@
   the frame, the widget, the value and how far; `cuts` says what the app cuts on purpose.
 - `GlassCostTester` on `WidgetTester`: `watchGlassCost`, the passes and reads the glass of a stretch
   of frames takes of the GPU, as a `GlassCost`.
-- `GlassFinders` on `CommonFinders`: `find.glassBarItem(keyOrTitle)`, `find.glassTab(tab)`,
+- `GlassFinders` on `CommonFinders`: `find.glassBarItem(keyOrTitle)`, `find.glassTab(idOrTitle)`,
   `find.glassListRow(row)`, `find.glassSidebarButton()`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
 - `MotionClockTester` on `WidgetTester`: `runMotionClock`, `expectOnMotionClock` and

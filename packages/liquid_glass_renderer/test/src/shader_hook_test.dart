@@ -13,7 +13,8 @@ import '../../hook/build.dart' as hook;
 const _compiled = {
   'dot.iplr',
   'line.iplr',
-  '$geometryBundleName.shaderbundle',
+  'tiles.shaderbundle',
+  'more_tiles.shaderbundle',
 };
 
 String _shader(String color) =>
@@ -64,10 +65,18 @@ void main() {
     });
     write('pubspec.yaml', 'name: liquid_glass_renderer\n');
     write('hook/build.dart', '');
-    write('$geometryBundleName.shaderbundle.json', '''
-{"Tile": {"type": "fragment", "file": "${shaderSources}gpu/tile.glsl"}}
+    write(shaderBundleManifest, '''
+{
+  "tiles": {
+    "Tile": {"type": "fragment", "file": "${shaderSources}gpu/tile.glsl"}
+  },
+  "more_tiles": {
+    "Other": {"type": "fragment", "file": "${shaderSources}gpu/other.glsl"}
+  }
+}
 ''');
     write('${shaderSources}gpu/tile.glsl', _shader('vec4(1.0)'));
+    write('${shaderSources}gpu/other.glsl', _shader('vec4(0.0)'));
     write('${shaderSources}color.glsl', 'const vec4 kColor = vec4(1.0);\n');
     write(
       '${shaderSources}dot.frag',
