@@ -898,8 +898,8 @@ void main() {
         semantics.dispose();
       });
 
-      testWidgets('the barrier hides what is below in a route and, '
-          'labelled, offers the dismissal after the content', (tester) async {
+      testWidgets('the barrier hides what is below and, labelled, offers the '
+          'dismissal after the content', (tester) async {
         final semantics = tester.ensureSemantics();
         final shell = make();
         final made = <_Card>[];
@@ -917,9 +917,7 @@ void main() {
         );
         await tester.pump();
         await untilRest(tester);
-        // A portal's content reads after its anchor, the page below.
         expect(semanticLabels(tester, traversalOrder: true), [
-          if (shell is _PortalShell) 'Page below',
           'Panel',
           'Dismiss panel',
         ]);
@@ -995,7 +993,6 @@ void main() {
           await tester.pump();
           await untilRest(tester);
           expect(semanticLabels(tester, traversalOrder: true), [
-            if (shell is _PortalShell) 'Page below',
             'Panel',
           ], reason: '$platform');
           await tester.pumpWidget(const SizedBox());
@@ -1506,32 +1503,33 @@ void main() {
         late BuildContext from;
         await tester.pumpWidget(
           _app(
-            Listener(
-              onPointerDown: (_) => onBelow(),
-              child: ListView(
-                controller: scroll,
-                children: [
-                  const SizedBox(height: 40),
-                  Builder(
-                    builder: (context) {
-                      from = context;
-                      const anchor = ColoredBox(
-                        key: ValueKey('anchor'),
-                        color: Color(0xFF00FF00),
-                        child: SizedBox(height: 50),
-                      );
-                      return portal
-                          ? PresentationPortal(
-                              controller: controller,
-                              presentation: presentation,
-                              child: anchor,
-                            )
-                          : anchor;
-                    },
-                  ),
-                  const SizedBox(height: 2000),
-                ],
-              ),
+            ListView(
+              controller: scroll,
+              children: [
+                const SizedBox(height: 40),
+                Builder(
+                  builder: (context) {
+                    from = context;
+                    const anchor = ColoredBox(
+                      key: ValueKey('anchor'),
+                      color: Color(0xFF00FF00),
+                      child: SizedBox(height: 50),
+                    );
+                    return portal
+                        ? PresentationPortal(
+                            controller: controller,
+                            presentation: presentation,
+                            child: anchor,
+                          )
+                        : anchor;
+                  },
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onBelow,
+                  child: const SizedBox(height: 2000),
+                ),
+              ],
             ),
           ),
         );
@@ -1566,6 +1564,45 @@ void main() {
           );
           await tester.pump();
           expect(made.single.leaves, asks ? 1 : 0, reason: 'asks $asks');
+          await untilRest(tester);
+          await tester.pumpWidget(const SizedBox());
+          scroll.dispose();
+        }
+      });
+
+      testWidgets('$name: a finger that scrolls the live page goes on with it '
+          'as the presentation goes', (tester) async {
+        for (final trigger in [DismissTrigger.scroll, null]) {
+          final made = <_Card>[];
+          final scroll = ScrollController();
+          final present = await pumpList(
+            tester,
+            _presentation(
+              made,
+              modal: false,
+              onScroll: trigger == DismissTrigger.scroll,
+            ),
+            scroll: scroll,
+            onBelow: () {},
+          );
+          present();
+          await tester.pump();
+          await untilRest(tester);
+          final finger = await tester.startGesture(const Offset(5, 500));
+          await finger.moveBy(const Offset(0, -30));
+          expect(made.single.leaves, trigger == null ? 0 : 1);
+          for (var i = 1; i <= 6; i++) {
+            if (i == 3 && trigger == null) {
+              PresentationHandle.of(
+                tester.element(find.byKey(_contentKey)),
+              ).dismiss(DismissTrigger.programmatic);
+            }
+            await finger.moveBy(const Offset(0, -20));
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(scroll.offset, 20.0 * i, reason: '$trigger');
+          }
+          await finger.up();
+          expect(made.single.leaves, 1, reason: '$trigger');
           await untilRest(tester);
           await tester.pumpWidget(const SizedBox());
           scroll.dispose();
@@ -2381,8 +2418,8 @@ void main() {
       outside.dispose();
     });
 
-    testWidgets('a screen reader reaches it right after a source whose name '
-        'sits in a node of its own', (tester) async {
+    testWidgets('a screen reader reaches one that is not modal right after a '
+        'source whose name sits in a node of its own', (tester) async {
       final semantics = tester.ensureSemantics();
       final shell = _PortalShell();
       final made = <_Card>[];
@@ -2400,16 +2437,12 @@ void main() {
           ),
         ),
       );
-      await shell.present(
-        tester,
-        _presentation(made, barrierLabel: 'Dismiss panel'),
-      );
+      await shell.present(tester, _presentation(made, modal: false));
       await tester.pump();
       await untilRest(tester);
       expect(semanticLabels(tester, traversalOrder: true), [
         'Source',
         'Panel',
-        'Dismiss panel',
       ]);
       semantics.dispose();
     });

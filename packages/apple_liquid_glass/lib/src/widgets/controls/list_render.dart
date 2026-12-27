@@ -270,6 +270,9 @@ class _RenderTitles({required super.textDirection})
   @override
   double free = 0;
 
+  double get titleWidth =>
+      firstChild?.getMaxIntrinsicWidth(double.infinity) ?? 0;
+
   @override
   void performLayout() {
     super.performLayout();
@@ -283,6 +286,10 @@ class _RenderTitles({required super.textDirection})
 /// A row's text and its detail: side by side when each fits beside the
 /// other on one line, the detail at the trailing edge, and the detail under
 /// the text otherwise, or always while [stacked].
+///
+/// A subtitle that fits on no line there wraps beside the detail, so the rows
+/// of a list look alike whatever theirs say, where that leaves it half of the
+/// row. NEAR: a row of iOS with all three is not captured.
 class const _ValueRow._({
   required final bool stacked,
   required super.children,
@@ -343,12 +350,20 @@ class _RenderValueRow({
     }
   }
 
-  bool _stacks(double width) =>
-      _stacked ||
-      _text.getMaxIntrinsicWidth(double.infinity) +
-              _Metrics.gap +
-              _detail.getMaxIntrinsicWidth(double.infinity) >
-          width + _fitTolerance;
+  bool _stacks(double width) {
+    if (_stacked) return true;
+    final room =
+        width -
+        _Metrics.gap -
+        _detail.getMaxIntrinsicWidth(double.infinity) +
+        _fitTolerance;
+    if (_text.getMaxIntrinsicWidth(double.infinity) <= room) return false;
+    return switch (_text) {
+      final _RenderTitles titles =>
+        titles.titleWidth > room || room < width / 2,
+      _ => true,
+    };
+  }
 
   double _widthOf(BoxConstraints constraints) => constraints.hasBoundedWidth
       ? constraints.maxWidth
@@ -455,11 +470,11 @@ class _RenderValueRow({
   @override
   double? free;
 
-  // How far the detail stands from where it lies beside the text, in the
+  // How far the detail stands from where it lies beside the text, across in the
   // reading direction.
-  double get detailTravel => _detailTravel;
-  double _detailTravel = 0;
-  set detailTravel(double value) {
+  Offset get detailTravel => _detailTravel;
+  Offset _detailTravel = Offset.zero;
+  set detailTravel(Offset value) {
     if (value == _detailTravel) return;
     _detailTravel = value;
     _placeDetail();
@@ -470,14 +485,11 @@ class _RenderValueRow({
   // Under the text the detail goes with it.
   void _placeDetail() {
     final travel = !_trails
-        ? 0.0
+        ? Offset.zero
         : _direction == TextDirection.ltr
         ? _detailTravel
-        : -_detailTravel;
-    (_detail.parentData! as _ValueRowParentData).offset = _detailRest.translate(
-      travel,
-      0,
-    );
+        : Offset(-_detailTravel.dx, _detailTravel.dy);
+    (_detail.parentData! as _ValueRowParentData).offset = _detailRest + travel;
   }
 
   @override
@@ -490,7 +502,7 @@ class _RenderValueRow({
 }
 
 /// A row's text and its trailing accessories, [_Metrics.gap] before each,
-/// centered across the row.
+/// centered across the row, which is [minHeight] tall at least.
 ///
 /// The accessories take their room first, from the trailing end inwards,
 /// each at most what is left of the row, and the text takes the rest, as
@@ -504,6 +516,7 @@ class _RenderValueRow({
 /// between the insets of the way like that, and an app's own, whose width is
 /// all there is, lays out between the insets of each frame.
 class const _AccessoryRow({
+  required final double minHeight,
   required final _EditInsets insets,
 
   // The width of the leading slot and the gap after it, or zero without one.
@@ -517,6 +530,7 @@ class const _AccessoryRow({
   _RenderAccessoryRow createRenderObject(BuildContext context) =>
       _RenderAccessoryRow(
         Directionality.of(context),
+        minHeight,
         insets,
         leading,
         textSize,
@@ -528,6 +542,7 @@ class const _AccessoryRow({
     _RenderAccessoryRow renderObject,
   ) => renderObject
     ..direction = Directionality.of(context)
+    ..minHeight = minHeight
     ..insets = insets
     ..leading = leading
     ..textSize = textSize
@@ -544,6 +559,7 @@ class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {
 
 class _RenderAccessoryRow(
   var TextDirection _direction,
+  var double _minHeight,
   var _EditInsets _insets,
   var double _leading,
   var double _textSize,
@@ -554,6 +570,13 @@ class _RenderAccessoryRow(
         RenderMotionFollowMixin {
   this {
     _hear();
+  }
+
+  double get minHeight => _minHeight;
+  set minHeight(double value) {
+    if (value == _minHeight) return;
+    _minHeight = value;
+    markNeedsLayout();
   }
 
   _EditInsets get insets => _insets;
@@ -616,7 +639,7 @@ class _RenderAccessoryRow(
       );
     }
     if (_words case final _RenderValueRow row) {
-      row.detailTravel = end - start;
+      row.detailTravel = Offset(end - start, _besideText);
     }
     markNeedsPaint();
     markNeedsSemanticsUpdate();
@@ -748,7 +771,10 @@ class _RenderAccessoryRow(
           math.min(child.getMaxIntrinsicWidth(double.infinity), room),
     );
     final accessories = _accessories;
-    var height = of(_text, _laidWidth(_textWidth(width, widths)));
+    var height = math.max(
+      minHeight,
+      of(_text, _laidWidth(_textWidth(width, widths))),
+    );
     for (var i = 0; i < accessories.length; i++) {
       height = math.max(height, of(accessories[i], widths[i]));
     }
@@ -763,15 +789,15 @@ class _RenderAccessoryRow(
   double computeMaxIntrinsicHeight(double width) =>
       _height(width, (child, width) => child.getMaxIntrinsicHeight(width));
 
-  // Lays the children out with [layout] and gives this row's size and
-  // where each child goes in it, the text first.
-  (Size, List<Offset>) _place(
+  // Lays the children out with [layout] and gives the size of the content and
+  // where each child goes across it, the text first.
+  (Size, List<double>) _place(
     BoxConstraints constraints,
     ChildLayouter layout,
   ) {
-    final extent = _widthOf(constraints);
+    final extent = constraints.constrainWidth(_widthOf(constraints));
     final width = math.max<double>(0, extent - _inset);
-    final maxHeight = constraints.maxHeight;
+    final maxHeight = _stretches ? double.infinity : constraints.maxHeight;
     final laid = <RenderBox, Size>{};
     final widths = _fit(
       width,
@@ -789,27 +815,28 @@ class _RenderAccessoryRow(
     );
     var text = layText(laidWidth);
     if (_slotWidth > laidWidth) text = layText(_slotWidth);
-    final height = sizes.fold(text.height, (h, s) => math.max(h, s.height));
-    final size = constraints.constrain(Size(extent, height));
+    final height = [
+      text,
+      ...sizes,
+    ].fold(minHeight, (height, size) => math.max(height, size.height));
     final ltr = _direction == TextDirection.ltr;
-    Offset at(double start, Size child) => Offset(
-      ltr ? start : size.width - start - child.width,
-      (size.height - child.height) / 2,
-    );
+    double at(double start, Size child) =>
+        ltr ? start : extent - start - child.width;
     var start = _insets.startAt(_laidAt);
-    final offsets = [at(start, text)];
+    final lefts = [at(start, text)];
     start += textWidth;
     for (final child in sizes) {
       start += _Metrics.gap;
-      offsets.add(at(start, child));
+      lefts.add(at(start, child));
       start += child.width;
     }
-    return (size, offsets);
+    return (Size(extent, height), lefts);
   }
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _place(constraints, ChildLayoutHelper.dryLayoutChild).$1;
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    _place(constraints, ChildLayoutHelper.dryLayoutChild).$1,
+  );
 
   @override
   void performLayout() {
@@ -819,23 +846,45 @@ class _RenderAccessoryRow(
       _moves = false;
       placed = _place(constraints, ChildLayoutHelper.layoutChild);
     }
-    final (laid, offsets) = placed;
-    final off = _offFor((
-      height: laid.height,
-      top: offsets.first.dy + _contentTop,
-    ));
-    size = constraints.constrain(Size(laid.width, laid.height + off.height));
-    final down = (size.height - laid.height) / 2;
-    _slot?.drop = down - off.top;
+    final (content, lefts) = placed;
+    if (!_stretches) _standAt(constraints.constrainHeight(content.height));
+    size = constraints.constrain(Size(content.width, _own.height));
+    final top = _hangText();
     var child = firstChild;
-    for (final offset in offsets) {
-      (child!.parentData! as _AccessoryRowParentData).rest = offset.translate(
-        0,
-        child == firstChild ? off.top : down,
+    for (final left in lefts) {
+      (child!.parentData! as _AccessoryRowParentData).rest = Offset(
+        left,
+        child == _text ? top : _centered(child),
       );
       child = childAfter(child);
     }
+    _besideText = _centered(_text) - top;
+    _slot?.drop = _besideText;
     _move();
+  }
+
+  double _centered(RenderBox child) => (size.height - child.size.height) / 2;
+
+  // The row, whose card may be drawn at another height on the way than it asks
+  // for.
+  _RenderRowStack? _around;
+
+  bool get _stretches => _around?.stretches ?? false;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    var around = parent;
+    while (around != null && around is! _RenderRowStack) {
+      around = around.parent;
+    }
+    _around = around as _RenderRowStack?;
+  }
+
+  @override
+  void detach() {
+    _around = null;
+    super.detach();
   }
 
   // Where the content lies in the row's text.
@@ -845,6 +894,54 @@ class _RenderAccessoryRow(
   }
 
   static const _RowHeight _still = (height: 0, top: 0);
+
+  // How the row asks to stand, how it stood as that last changed, and how it is
+  // drawn.
+  _RowHeight _own = _still;
+  _RowHeight? _from;
+  _RowHeight? _drawn;
+
+  // Takes the height the row asks for once its content rests in one [height]
+  // tall.
+  void _standAt(double height) {
+    final rests = (
+      height: height,
+      top: (height - _text.size.height) / 2 + _contentTop,
+    );
+    final off = _offFor(rests);
+    final own = (
+      height: constraints.constrainHeight(height + off.height),
+      top: rests.top + off.top,
+    );
+    if (own == _own) return;
+    _own = own;
+    _from = _drawn;
+  }
+
+  // The top of the text's box in the row as tall as its card draws it. The
+  // content goes from where it stood to its place with the height, and all else
+  // in the row stays in its middle.
+  //
+  // NEAR: what UIKit does with a row that takes another height is not measured.
+  double _hangText() {
+    final (height: to, top: own) = _own;
+    final height = size.height;
+    final top = switch (_from) {
+      null => own + (height - to) / 2,
+      final from when from.height == to => own,
+      final from => lerpDouble(
+        from.top,
+        own,
+        clampDouble((height - from.height) / (to - from.height), 0, 1),
+      )!,
+    };
+    _drawn = (height: height, top: top);
+    return top - _contentTop;
+  }
+
+  // How far down from the text's box what stands beside the content is centered
+  // in the row.
+  double _besideText = 0;
 
   // How the content was last laid out to rest, how far from that the row stood,
   // and where the insets were then.
@@ -891,13 +988,201 @@ class _RenderAccessoryRow(
       hitTest: (result, local) => child.hitTest(result, position: local),
     );
     if (_words case final _RenderValueRow row
-        when row.detailTravel != 0 && hit(row._detail)) {
+        when row.detailTravel != Offset.zero && hit(row._detail)) {
       return true;
     }
     return switch (_slot) {
       _RenderLeadingSlot(:final child?, :final drop) => drop != 0 && hit(child),
       _ => false,
     };
+  }
+}
+
+/// A row on its piece of the card, over the fill, as tall as the row's place in
+/// the list is drawn, which goes to the row's own height with the rows
+/// around it.
+///
+/// The row is laid out once, at its own height, from the top of the piece, and
+/// what the piece is short of does not show. A [_RowStack] that is all of the
+/// row is drawn at the height of the piece.
+class const _CardRow._({required super.children})
+    extends MultiChildRenderObjectWidget {
+  factory _CardRow({required Widget fill, required Widget row}) =>
+      _CardRow._(children: [fill, row]);
+
+  @override
+  _RenderCardRow createRenderObject(BuildContext context) => _RenderCardRow();
+}
+
+class _CardRowParentData() extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderCardRow()
+    extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _CardRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _CardRowParentData> {
+  final List<_RenderRowStack> _stacks = [];
+
+  RenderBox get _row => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _CardRowParentData) {
+      child.parentData = _CardRowParentData();
+    }
+  }
+
+  // The stack that has been all of the row since it last stood at its own
+  // height. One that was a part of a row of an app's keeps its height as the
+  // rest of the row goes.
+  _RenderRowStack? _whole;
+
+  // Whether the last layout gave the row its own height.
+  bool _stood = false;
+
+  bool _isWhole(_RenderRowStack stack) =>
+      _row.hasSize && stack.own == _row.size;
+
+  @override
+  void performLayout() {
+    final row = _row;
+    final own = constraints.widthConstraints();
+    final stands = !constraints.hasBoundedHeight;
+    if (stands && _stood) _whole = _stacks.where(_isWhole).firstOrNull;
+    _stood = stands;
+    row.layout(own, parentUsesSize: true);
+    size = constraints.constrain(row.size);
+    firstChild!.layout(BoxConstraints.tight(size));
+    if (!stands && _whole?.own != row.size) _whole = null;
+    final height = size.height == row.size.height ? null : size.height;
+    double? heightOf(_RenderRowStack stack) => stack == _whole ? height : null;
+    if (_stacks.every((stack) => stack.height == heightOf(stack))) return;
+    invokeLayoutCallback<BoxConstraints>((_) {
+      for (final stack in _stacks) {
+        stack.height = heightOf(stack);
+      }
+    });
+    row.layout(own, parentUsesSize: true);
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      constraints.constrain(
+        _row.getDryLayout(constraints.widthConstraints()),
+      );
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  bool get _cuts => _row.size.height > size.height;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_cuts) {
+      layer = null;
+      return defaultPaint(context, offset);
+    }
+    layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      defaultPaint,
+      oldLayer: layer as ClipRectLayer?,
+    );
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      _cuts ? Offset.zero & size : null;
+}
+
+/// What a row draws, its marks over the rest: as large as the rest asks for,
+/// and drawn as tall as the [_CardRow] around it.
+class const _RowStack({required super.children}) extends Stack {
+  this : super(fit: StackFit.passthrough);
+
+  @override
+  _RenderRowStack createRenderObject(BuildContext context) => _RenderRowStack(
+    textDirection: Directionality.of(context),
+  );
+}
+
+class _RenderRowStack({required super.textDirection}) extends RenderStack {
+  this : super(fit: StackFit.passthrough);
+
+  _RenderCardRow? _card;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    var around = parent;
+    while (around != null && around is! _RenderCardRow) {
+      around = around.parent;
+    }
+    _card = around as _RenderCardRow?;
+    _card?._stacks.add(this);
+  }
+
+  @override
+  void detach() {
+    if (_card case final card?) {
+      card._stacks.remove(this);
+      if (card._whole == this) card._whole = null;
+    }
+    _card = null;
+    super.detach();
+  }
+
+  /// The size of the row.
+  Size? own;
+
+  /// The height the row is drawn at, or null where that is its own.
+  double? get height => _height;
+  double? _height;
+  set height(double? value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  /// Whether the children are being laid out at the height of the card.
+  bool stretches = false;
+
+  // What the children's constraints leave them to be smaller or larger by,
+  // which nobody sees: held to one size to the last digit, they would keep to
+  // themselves that what is in them has changed.
+  static const double _slack = 1e-10;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    own = size;
+    final height = _height;
+    if (height == null) return;
+    stretches = true;
+    final drawn = BoxConstraints(
+      minWidth: size.width,
+      maxWidth: size.width,
+      minHeight: math.max(0, height - _slack),
+      maxHeight: height + _slack,
+    );
+    var child = firstChild;
+    while (child != null) {
+      final data = child.parentData! as StackParentData;
+      if (data.isPositioned) {
+        RenderStack.layoutPositionedChild(
+          child,
+          data,
+          Size(size.width, height),
+          alignment.resolve(textDirection),
+        );
+      } else {
+        child.layout(drawn, parentUsesSize: true);
+      }
+      child = data.nextSibling;
+    }
+    stretches = false;
   }
 }
 

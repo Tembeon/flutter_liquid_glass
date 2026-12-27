@@ -481,6 +481,29 @@ void main() {
     expect(_barUnions(tester), [const Rect.fromLTRB(16, 62, 60, 106)]);
   });
 
+  testWidgets('pages pushed at once bring in what the page below has not as '
+      'one page does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator, _page('Home')));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    for (final title in ['Middle', 'Top']) {
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => _page(title)),
+        ),
+      );
+    }
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      probe.sample();
+    }
+    expect(probe.takeJumps(), isEmpty);
+    expect(find.text('Top'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
+  });
+
   testWidgets('an item that joins a bar as its page is popped off one without '
       'a bar leaves with it, though the page under goes too', (tester) async {
     const size = Size(320, 700);

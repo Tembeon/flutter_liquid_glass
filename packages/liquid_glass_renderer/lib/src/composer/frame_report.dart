@@ -260,20 +260,29 @@ abstract final class LiquidGlassFrameReports {
       await action();
       return reports;
     }
-    final copies = debugLiquidGlassReadsCopies;
-    final waits = FlutterGpuGeometryRenderer.debugPassesWait;
     addListener(reports.add);
-    debugLiquidGlassReadsCopies = true;
-    FlutterGpuGeometryRenderer.debugPassesWait = false;
+    final stop = countAsOnDevice();
     try {
       await action();
     } finally {
-      FlutterGpuGeometryRenderer.debugPassesWait = waits;
-      debugLiquidGlassReadsCopies = copies;
+      stop();
       removeListener(reports.add);
     }
     return reports;
   }
+}
+
+/// Has glass be planned and counted as on a device
+/// ([LiquidGlassFrameReports.asOnDevice]) until what it returns is called.
+VoidCallback countAsOnDevice() {
+  final copies = debugLiquidGlassReadsCopies;
+  final waits = FlutterGpuGeometryRenderer.debugPassesWait;
+  debugLiquidGlassReadsCopies = true;
+  FlutterGpuGeometryRenderer.debugPassesWait = false;
+  return () {
+    debugLiquidGlassReadsCopies = copies;
+    FlutterGpuGeometryRenderer.debugPassesWait = waits;
+  };
 }
 
 /// Whether every frame with glass prints its [LiquidGlassFrameReport], in debug

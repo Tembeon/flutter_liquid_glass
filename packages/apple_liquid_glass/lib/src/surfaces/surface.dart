@@ -163,7 +163,7 @@ class GlassSurface extends StatefulWidget {
   /// Whether a touch lifts the body ([GlassSurface.interactive]).
   final bool interactive;
 
-  /// The frames of a live surface, or null for a still one.
+  /// The frames a [GlassSurface.live] draws; null in the other surfaces.
   final ValueListenable<GlassFrame>? frame;
 
   /// The glass family of the surface.

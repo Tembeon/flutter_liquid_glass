@@ -718,19 +718,21 @@ void main() {
     await tester.pumpWidget(const _List());
     final finger = await tester.startGesture(tester.getCenter(_grip('Four')));
     await tester.pump(glassPumpStep);
-    final held = tester.getCenter(_row('Four')).dy;
+    // Of the row as tall as it is drawn.
+    double middle() => tester.getCenter(_shadowOf('Four')).dy;
+    final held = middle();
     tester.platformDispatcher.textScaleFactorTestValue = 3;
     await tester.pumpMotionFrames(3);
-    expect(tester.getCenter(_row('Four')).dy, held);
+    expect(middle(), moreOrLessEquals(held));
     await finger.moveBy(const Offset(0, 5));
     await tester.pump(glassPumpStep);
-    expect(tester.getCenter(_row('Four')).dy, moreOrLessEquals(held + 5));
+    expect(middle(), moreOrLessEquals(held + 5));
     await finger.cancel();
     var last = held + 5;
     var most = 0.0;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
-      final now = tester.getCenter(_row('Four')).dy;
+      final now = middle();
       most = math.max(most, (now - last).abs());
       last = now;
     }

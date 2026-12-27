@@ -54,12 +54,19 @@ class _OverlayViewState() extends State<_OverlayView> {
   );
 
   // Safe one frame late: the overlay stays transparent for at least the
-  // reopen delay after the lift.
-  bool _contentReady = false;
+  // reopen delay after the lift. A screen reader goes in at the first frame,
+  // to what it finds there.
+  late bool _contentReady =
+      context
+          .getInheritedWidgetOfExactType<MediaQuery>()
+          ?.data
+          .accessibleNavigation ??
+      false;
   VoidCallback? _cancelReady;
   VoidCallback? _cancelReconcile;
   GlassCompactDatePicker? _shown;
   bool? _shownTwentyFour;
+  _PickerLanguage? _shownLanguage;
 
   DatePickerMotion get _motion => widget.motion;
 
@@ -122,9 +129,10 @@ class _OverlayViewState() extends State<_OverlayView> {
   }
 
   void _switchTo(_Part part) {
-    final anchor = widget.anchorOf(part)?.opening;
+    final back = _switching.value && part == _fromPart;
+    final anchor = back ? _fromAnchor : widget.anchorOf(part)?.opening;
     if (anchor == null || !_motion.isOpen) return;
-    _motion.switchPicker(_now, back: _switching.value && part == _fromPart);
+    _motion.switchPicker(_now, back: back);
     setState(() {
       _fromPart = _part;
       _fromAnchor = _anchor;
@@ -167,6 +175,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final shown = _shown;
     if (_value == value &&
         _twentyFour == _shownTwentyFour &&
+        _config.language == _shownLanguage &&
         shown != null &&
         _showsAlike(shown, _picker)) {
       return;
@@ -214,6 +223,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   Widget build(BuildContext context) {
     _shown = _picker;
     _shownTwentyFour = _twentyFour;
+    final language = _shownLanguage = _config.language;
     final look = GlassDatePickerStyleInternal.resolve(context, _picker.style);
     final text = GlassTextScale.of(
       context,
@@ -252,8 +262,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final shown = content(part);
     final padding = GlassInsets.paddingAboveKeyboardOf(context);
     final displayFeatures = MediaQuery.displayFeaturesOf(context);
-    final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
-    return Stack(
+    final overlay = Stack(
       children: [
         Positioned.fill(
           child: ExcludeSemantics(
@@ -276,7 +285,7 @@ class _OverlayViewState() extends State<_OverlayView> {
               frame: _frame,
               padding: padding,
               displayFeatures: displayFeatures,
-              direction: direction,
+              direction: language.direction,
               glass: glass,
               content: shown,
               leaving: from != null && _switching.value ? content(from) : null,
@@ -285,6 +294,7 @@ class _OverlayViewState() extends State<_OverlayView> {
         ),
       ],
     );
+    return language.around(overlay);
   }
 }
 
@@ -418,9 +428,58 @@ class const _OverlayBox._({
 
 class _OverlayParentData() extends ContainerBoxParentData<RenderBox> {}
 
+/// A label as the overlay follows it.
+class _FollowedLabel(final GlassAnchor anchor) {
+  /// Where it was found last, in the overlay's coordinates.
+  Rect? rect;
+
+  /// Its center in global coordinates, which a hinge's parts are measured in.
+  Offset? center;
+
+  /// The point the overlay hangs from, in the overlay's coordinates: the
+  /// label's center as it was found first, moved as the label moved since.
+  ///
+  /// A label that takes another width, as its date does with each day picked,
+  /// takes no overlay along: that one stays under the finger that picks.
+  ///
+  /// NEAR: what UIKit does with the overlay then is not captured.
+  Offset? hangsFrom;
+
+  /// Finds it; whether it is elsewhere than it was.
+  bool follow(Offset origin) {
+    final at = anchor.whereabouts(found: rect != null);
+    if (at == null) return false;
+    final now = at.shift(-origin);
+    final was = rect;
+    if (now == was) return false;
+    rect = now;
+    center = at.center;
+    hangsFrom = was == null
+        ? now.center
+        : hangsFrom! +
+              Offset(
+                _moved((was.left, was.right), (now.left, now.right)),
+                _moved((was.top, was.bottom), (now.top, now.bottom)),
+              );
+    return true;
+  }
+
+  // How far the side or the center went that went least: a label that grows
+  // from one of them has that one where it was.
+  static double _moved(
+    (double start, double end) was,
+    (double start, double end) now,
+  ) {
+    final start = now.$1 - was.$1;
+    final end = now.$2 - was.$2;
+    if (start.sign != end.sign) return 0;
+    return start.abs() < end.abs() ? start : end;
+  }
+}
+
 class _RenderOverlayBox({
-  required var GlassAnchor _anchor,
-  required var GlassAnchor? _source,
+  required GlassAnchor anchor,
+  required GlassAnchor? source,
   required var Size _platterSize,
   required var Size? _sourceSize,
   // The overlay state's, which live as long as the state.
@@ -436,9 +495,16 @@ class _RenderOverlayBox({
         RenderBoxContainerDefaultsMixin<RenderBox, _OverlayParentData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
-  this {
+  this
+    : _label = _FollowedLabel(anchor),
+      _source = source == null ? null : _FollowedLabel(source) {
     motionFollow.hear([(pose, _moved)]);
   }
+
+  _FollowedLabel _label;
+
+  /// The label a switch leaves.
+  _FollowedLabel? _source;
 
   void update({
     required GlassAnchor anchor,
@@ -449,15 +515,15 @@ class _RenderOverlayBox({
     required List<DisplayFeature> displayFeatures,
     required TextDirection direction,
   }) {
-    if (anchor != _anchor) {
-      _anchor = anchor;
-      _located = null;
-      _center = null;
-      markNeedsLayout();
-    }
-    if (source != _source) {
-      _source = source;
-      _sourceLocated = null;
+    if (anchor != _label.anchor || source != _source?.anchor) {
+      // A switch leaves the label the overlay hangs from, or turns back to it.
+      final followed = [_label, ?_source];
+      _FollowedLabel of(GlassAnchor anchor) => followed.firstWhere(
+        (label) => label.anchor == anchor,
+        orElse: () => _FollowedLabel(anchor),
+      );
+      _label = of(anchor);
+      _source = source == null ? null : of(source);
       markNeedsLayout();
     }
     if (platterSize == _platterSize &&
@@ -474,13 +540,6 @@ class _RenderOverlayBox({
     _direction = direction;
     markNeedsLayout();
   }
-
-  // Where the label, and the label a switch leaves, were found, in the
-  // overlay's coordinates, and the label's center in global ones, which a
-  // hinge's parts are measured in.
-  Rect? _located;
-  Rect? _sourceLocated;
-  Offset? _center;
 
   DatePickerPlacement? _target;
   DatePickerPlacement? _from;
@@ -550,7 +609,7 @@ class _RenderOverlayBox({
           insets,
           size: size,
           displayFeatures: _displayFeatures,
-          anchorPoint: _center,
+          anchorPoint: _label.center,
         );
     final overlay = onPart(_padding);
     final hinge = onPart(EdgeInsets.zero);
@@ -575,14 +634,21 @@ class _RenderOverlayBox({
         : platter * (math.max(0, room) / platter.width);
   }
 
-  DatePickerPlacement _place(Size platter, Rect label, EdgeInsets padding) =>
-      placeDatePicker(
-        size: platter,
-        label: label,
-        screen: size,
-        padding: padding,
-        textDirection: _direction,
-      );
+  DatePickerPlacement? _place(
+    Size? platter,
+    _FollowedLabel? label,
+    EdgeInsets padding,
+  ) => switch ((platter, label?.rect)) {
+    (final platter?, final rect?) => placeDatePicker(
+      size: platter,
+      label: rect,
+      about: label!.hangsFrom,
+      screen: size,
+      padding: padding,
+      textDirection: _direction,
+    ),
+    _ => null,
+  };
 
   @override
   void performLayout() {
@@ -590,20 +656,14 @@ class _RenderOverlayBox({
     // Locating the labels reads their ancestors' sizes, which layout may
     // not: the first layout places nothing, and the resolve phase after it
     // finds the labels and lays the overlay out again in the same frame.
-    final label = _located;
-    final from = _sourceLocated;
     final padding = _insets;
     final platterSize = _fitted(_platterSize, padding);
     final fromSize = switch (_sourceSize) {
       final size? => _fitted(size, padding),
       null => null,
     };
-    final target = _target = label == null
-        ? null
-        : _place(platterSize, label, padding);
-    _from = from == null || fromSize == null
-        ? null
-        : _place(fromSize, from, padding);
+    final target = _target = _place(platterSize, _label, padding);
+    _from = _place(fromSize, _source, padding);
     _content.layout(BoxConstraints.tight(platterSize), parentUsesSize: true);
     _leaving?.layout(
       BoxConstraints.loose(fromSize ?? platterSize),
@@ -645,23 +705,8 @@ class _RenderOverlayBox({
   // for.
   bool _follow() {
     final origin = localToGlobal(Offset.zero);
-    var moved = false;
-    if (_anchor.whereabouts(found: _located != null) case final at?) {
-      final local = at.shift(-origin);
-      if (local != _located) {
-        _located = local;
-        _center = at.center;
-        moved = true;
-      }
-    }
-    if (_source?.whereabouts(found: _sourceLocated != null) case final at?) {
-      final local = at.shift(-origin);
-      if (local != _sourceLocated) {
-        _sourceLocated = local;
-        moved = true;
-      }
-    }
-    return moved;
+    final moved = _label.follow(origin);
+    return (_source?.follow(origin) ?? false) || moved;
   }
 
   // A content keeps its size and sits in the box's corner at the label's
@@ -796,11 +841,24 @@ class _RenderOverlayBox({
         : MatrixUtils.transformRect(box.transform, box.box);
   }
 
+  // A screen reader finds the whole picker from its first frame on, where it
+  // goes in: what the box has yet to reveal is no less there. NEAR: when
+  // VoiceOver goes into UIKit's popover is not measured.
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) {
+    final box = _box;
+    if (box == null || !identical(child, _content)) return null;
+    return MatrixUtils.transformRect(
+      box.transform,
+      _cornerOf(_content, box.box) & _content.size,
+    );
+  }
+
   @override
   bool paintsChild(RenderBox child) => _shown;
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (_shown) visitor(_content);
+    if (_target != null) visitor(_content);
   }
 }

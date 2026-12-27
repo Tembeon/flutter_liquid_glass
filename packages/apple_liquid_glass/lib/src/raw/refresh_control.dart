@@ -279,6 +279,12 @@ class const RawGlassSliverRefreshControl({
   }
 }
 
+final Expando<_RawGlassSliverRefreshControlState> _controlOf = Expando();
+
+/// Whether a refresh control stands in the scroll view of [position], whose
+/// drags are then its own in a container that moves with its content's.
+bool hasRefreshControl(ScrollPosition position) => _controlOf[position] != null;
+
 class _RawGlassSliverRefreshControlState()
     extends State<RawGlassSliverRefreshControl> {
   late final _motion = RefreshMotion(clock: MotionClockScope.of(context));
@@ -315,7 +321,7 @@ class _RawGlassSliverRefreshControlState()
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _position = Scrollable.maybeOf(context)?.position;
+    _stands(Scrollable.maybeOf(context)?.position);
     if (kDebugMode && !_debugAsked) _debugAskPhysics();
     (_capture ??= InputCapture(
       context: context,
@@ -327,6 +333,14 @@ class _RawGlassSliverRefreshControlState()
   void activate() {
     super.activate();
     widget.controller?._control = this;
+  }
+
+  void _stands(ScrollPosition? position) {
+    if (_position case final last? when identical(_controlOf[last], this)) {
+      _controlOf[last] = null;
+    }
+    if (position != null) _controlOf[position] = this;
+    _position = position;
   }
 
   bool _debugAsked = false;
@@ -372,6 +386,7 @@ class _RawGlassSliverRefreshControlState()
 
   @override
   void dispose() {
+    _stands(null);
     _capture?.dispose();
     super.dispose();
   }

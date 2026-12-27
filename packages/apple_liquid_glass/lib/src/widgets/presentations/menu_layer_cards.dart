@@ -37,6 +37,15 @@ class MenuLayerCards(
 
   MenuMotion get _motion => _layer.motion;
 
+  // Of the card on top alone: those under it and those that leave lie in the
+  // menu's content, which is blurred as one.
+  late final _topBlur = MotionSelection<double>(() {
+    final motion = _layer.frames.value;
+    return GlassFrame.visibleBlur(
+      motion.cardBlur / (motion.contentScale * motion.cards.last.scale),
+    );
+  }, clock: _layer.frames.clock);
+
   double get _width => _motion.menuWidth;
 
   // The rows of [card], or of one that leaves beside the open one, null.
@@ -151,6 +160,7 @@ class MenuLayerCards(
       index: index,
       identity: _motion.cardIdentity(index),
       hidden: _layer.built.hidden[index],
+      blur: index == _layer.built.layouts.length - 1 ? _topBlur : null,
       height: scrolls ? _motion.cardHeight(index) : layout.height,
       now: () {
         final cards = _motion.cards;
@@ -177,6 +187,7 @@ class MenuLayerCards(
       index: null,
       identity: identity,
       hidden: hidden,
+      blur: null,
       height: layout.height,
       now: () => _motion.leavingCard(identity),
       flex: () => _motion.leavingFlex(identity),
@@ -204,6 +215,7 @@ class MenuLayerCards(
     required int? index,
     required Object identity,
     required Set<int> hidden,
+    required ValueListenable<double>? blur,
     required double height,
     required ({MenuCard card, MenuCard parent})? Function() now,
     required ValueGetter<MenuFlexShape> flex,
@@ -273,69 +285,72 @@ class MenuLayerCards(
               ),
             ),
           ),
-          _driven(
-            (_) => ClipRRect(
-              clipper: MenuClip(
-                RRect.fromRectAndRadius(
-                  Offset.zero & card().rect.size,
-                  Radius.circular(radius()),
+          MotionTransition(
+            blur: blur,
+            child: _driven(
+              (_) => ClipRRect(
+                clipper: MenuClip(
+                  RRect.fromRectAndRadius(
+                    Offset.zero & card().rect.size,
+                    Radius.circular(radius()),
+                  ),
                 ),
               ),
-            ),
-            child: OverflowBox(
-              alignment: Alignment.topLeft,
-              minWidth: width,
-              maxWidth: width,
-              minHeight: height,
-              maxHeight: height,
-              child: _driven(
-                (_) => Transform.translate(
-                  offset: Offset(-card().rect.left, card().contentTop),
-                ),
-                child: SizedBox(
-                  width: width,
-                  height: height,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      _driven(
-                        (_) => Opacity(opacity: card().shownRowsOpacity),
-                        child: rowsIn?.call(top, rows) ?? rows,
-                      ),
-                      if (header != null)
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: width,
+                maxWidth: width,
+                minHeight: height,
+                maxHeight: height,
+                child: _driven(
+                  (_) => Transform.translate(
+                    offset: Offset(-card().rect.left, card().contentTop),
+                  ),
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
                         _driven(
-                          (_) => Opacity(opacity: card().shownHeaderOpacity),
-                          child: DefaultTextStyle(
-                            style: GlassTextScale.of(
-                              _layer.context,
-                              role: MenuLook.titleRole,
-                            ).resolve(style.textStyle!),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                MenuCardHeader(
-                                  frames: _layer.frames,
-                                  header: header,
-                                  row: _menuCardRow(shown()) ?? header,
-                                  columns: () =>
-                                      _menuCardHeaderAt(shown(), header!),
-                                  values: () {
-                                    final now = card();
-                                    return (
-                                      bold: now.shownHeaderBold,
-                                      turn: now.shownChevronTurn,
-                                      separator: now.shownPlatterOpacity,
-                                    );
-                                  },
-                                  style: style,
-                                  width: layout.width,
-                                  content: _layer.content,
-                                ),
-                              ],
+                          (_) => Opacity(opacity: card().shownRowsOpacity),
+                          child: rowsIn?.call(top, rows) ?? rows,
+                        ),
+                        if (header != null)
+                          _driven(
+                            (_) => Opacity(opacity: card().shownHeaderOpacity),
+                            child: DefaultTextStyle(
+                              style: GlassTextScale.of(
+                                _layer.context,
+                                role: MenuLook.titleRole,
+                              ).resolve(style.textStyle!),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  MenuCardHeader(
+                                    frames: _layer.frames,
+                                    header: header,
+                                    row: _menuCardRow(shown()) ?? header,
+                                    columns: () =>
+                                        _menuCardHeaderAt(shown(), header!),
+                                    values: () {
+                                      final now = card();
+                                      return (
+                                        bold: now.shownHeaderBold,
+                                        turn: now.shownChevronTurn,
+                                        separator: now.shownPlatterOpacity,
+                                      );
+                                    },
+                                    style: style,
+                                    width: layout.width,
+                                    content: _layer.content,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

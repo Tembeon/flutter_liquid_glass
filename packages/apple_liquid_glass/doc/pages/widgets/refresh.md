@@ -98,6 +98,8 @@ lower until your future completes.
 - **Only a pull starts it.** One finger on the screen or two on a trackpad have to hold the content down. A
   flick that bounces past the top does not count, and neither does a mouse wheel, so an app that runs on a
   desktop needs a reload button as well.
+- **In a sheet the pull is the list's.** The list keeps its drags, as on iOS, and the band at the top of the
+  sheet moves the sheet.
 - **Holding on is fine.** Work that ends before the finger lifts gives the space back at once, and
   the ticks turn until they are out of sight.
 

@@ -8,7 +8,7 @@
 // one sheet stacks on another follows the window too.
 //
 // A failure names its seed and lists the changes. To run more of them:
-// --dart-define=SHEET_SEEDS=200, from another seed with SHEET_FROM.
+// --dart-define=SHEET_SEEDS=200, from another seed with FROM.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -18,10 +18,10 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
 import 'support.dart' show pageDimOpacities;
 
 const _seeds = int.fromEnvironment('SHEET_SEEDS', defaultValue: 16);
-const _from = int.fromEnvironment('SHEET_FROM');
 const _steps = 24;
 
 const _windows = [
@@ -103,7 +103,7 @@ final class _Sheet(
 }
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('random walk $seed of sheets in their window rests as sheets '
         'opened there', (tester) async {
       final random = math.Random(seed);

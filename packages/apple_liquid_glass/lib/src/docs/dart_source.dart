@@ -103,12 +103,15 @@ String summaryOf(String doc) =>
     doc.split('\n\n').first.replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
 
 /// The files that [source] exports, each with the names it shows, null for
-/// all of them.
-List<(String, Set<String>?)> exportsOf(String source) => [
+/// all of them, and those it hides.
+List<({String uri, Set<String>? shown, Set<String> hidden})> exportsOf(
+  String source,
+) => [
   for (final match in _export.allMatches(source))
     (
-      match.group(1)!,
-      match.group(2)?.split(',').map((name) => name.trim()).toSet(),
+      uri: match.group(1)!,
+      shown: match.group(2)?.split(_comma).toSet(),
+      hidden: {...?match.group(3)?.split(_comma)},
     ),
 ];
 
@@ -118,9 +121,10 @@ List<String> partsOf(String source) => [
 ];
 
 final _export = RegExp(
-  r"^export\s+'([^']+)'(?:\s+show\s+([^;]+))?\s*;",
+  r"^export\s+'([^']+)'(?:\s+show\s+([^;]+?))?(?:\s+hide\s+([^;]+?))?\s*;",
   multiLine: true,
 );
+final _comma = RegExp(r'\s*,\s*');
 final _part = RegExp("^part '([^']+)';", multiLine: true);
 
 /// The declarations of the file that holds [source].

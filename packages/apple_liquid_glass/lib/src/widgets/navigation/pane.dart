@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:flutter/foundation.dart';
@@ -32,8 +33,8 @@ import 'package:flutter/widgets.dart';
 /// - The keyboard: a pane that does not reach the bottom gives its child
 ///   none ([GlassKeyboard.heightOf] and [GlassKeyboard.of] read 0).
 /// - The window ([GlassEnvironment]): the window buttons at a side it reaches
-///   along a top it reaches, and iPhone Duo's bar column at a side it
-///   reaches.
+///   along a top it reaches, iPhone Duo's bar column at a side it reaches, and
+///   nothing that the hardware covers at another side.
 /// - Its bars: their rows start past [covered] and the window buttons, and
 ///   they keep the navigation bar of the window around the pane, as a split
 ///   view's columns keep the window's whatever their own width: its size, and
@@ -173,6 +174,11 @@ class const GlassBandPane({
   /// gives it up or takes it along the way, so its content does not jump.
   /// Null for all of it where [frame] reaches that side, and none elsewhere.
   final double? leading,
+
+  /// Whether the pane starts under the window's column of bars, which has the
+  /// items of the pane beside it: this one's bars keep theirs in their rows,
+  /// past the part of the leading side [covered] has the column on.
+  final bool underColumn = false,
   super.key,
 }) extends StatelessWidget {
   /// A pane at [frame] in a box [within] big, without the display feature
@@ -205,6 +211,7 @@ class const GlassBandPane({
     covered: covered,
     frame: frame,
     band: band,
+    underColumn: underColumn,
     child: child,
   );
 }
@@ -228,6 +235,23 @@ GlassBarColumn _columnBy(double share, GlassBarColumn column) => share == 1
         reservedWidth: column.reservedWidth * share,
       );
 
+// Where a pane given its sides alone has [occlusion] of a box [width] wide: one
+// at a side it does not reach lies past the pane, as one a frame moves does, so
+// it takes nothing of the pane's row and still says that the row has its line.
+Rect _besidePane(
+  Rect occlusion,
+  double width, {
+  required double left,
+  required double right,
+}) {
+  final leading = occlusion.center.dx < width / 2;
+  if ((leading ? left : right) > 0) return occlusion;
+  return occlusion.translate(
+    leading ? -occlusion.right : width - occlusion.left,
+    0,
+  );
+}
+
 Widget _writePane(
   BuildContext context, {
   required _Sides sides,
@@ -236,6 +260,7 @@ Widget _writePane(
   double? leading,
   Rect? frame,
   Rect? band,
+  bool underColumn = false,
 }) {
   final (:top, :bottom, left: _, right: _) = sides;
   final media = MediaQuery.of(context);
@@ -284,6 +309,12 @@ Widget _writePane(
     occlusions = [
       for (final occlusion in environment.occlusions) occlusion.shift(shift),
     ];
+  } else if (left == 0 || right == 0 || !top || !bottom) {
+    occlusions = [
+      for (final occlusion in environment.occlusions)
+        if (occlusion.center.dy < media.size.height / 2 ? top : bottom)
+          _besidePane(occlusion, media.size.width, left: left, right: right),
+    ];
   }
   final buttons = environment.windowControls;
   final controls = GlassWindowControls(
@@ -292,32 +323,44 @@ Widget _writePane(
     lineCenter: buttons.lineCenter,
   );
   final column = environment.barColumn;
+  final scope = GlassBarColumnScope.maybeOf(context);
+  final reached = switch (scope?.box?.column.side ?? column.side) {
+    _ when underColumn => 0.0,
+    GlassBarColumnSide.left => left,
+    GlassBarColumnSide.right => right,
+    null => 0.0,
+  };
   final barInset = GlassBarInset.of(context);
   final barLeft = math.max(barInset.left * left, cover.left);
   final barRight = math.max(barInset.right * right, cover.right);
   final window = context
       .dependOnInheritedWidgetOfExactType<NavigationBarWindow>();
+  final size = BarRoom.navigationSizeOf(context);
   // A phone with nothing across its top is told by what it has at its sides
   // ([BarRoom.rowTopOf]), which a pane at neither side has nothing of.
-  final rowTop =
-      window?.rowTop ??
-      (top && data.padding.top <= 0 ? BarRoom.rowTopOf(context) : null);
+  final rowTop = !top && size == NavigationBarSize.tall
+      ? NavigationBarWindow.lowerRowTop
+      : window?.rowTop ??
+            (top && data.padding.top <= 0 ? BarRoom.rowTopOf(context) : null);
   final carriers = NavigationBarWindow(
-    size: BarRoom.navigationSizeOf(context),
+    size: size,
     rowTop: rowTop,
     sheet: window?.sheet ?? false,
     child: GlassEnvironmentOverride(
       windowControls: controls.isEmpty ? GlassWindowControls.none : controls,
-      barColumn: switch (column.side) {
-        GlassBarColumnSide.left when left > 0 => _columnBy(left, column),
-        GlassBarColumnSide.right when right > 0 => _columnBy(right, column),
-        _ => GlassBarColumn.none,
-      },
+      barColumn: reached > 0 && column.side != null
+          ? _columnBy(reached, column)
+          : GlassBarColumn.none,
       occlusions: occlusions,
-      child: GlassBarInset(
-        leading: ltr ? barLeft : barRight,
-        trailing: ltr ? barRight : barLeft,
-        child: child,
+      child: GlassBarColumnScope(
+        owner: scope?.owner,
+        box: reached > 0 ? scope?.box : null,
+        child: GlassBarInset(
+          leading: ltr ? barLeft : barRight,
+          trailing: ltr ? barRight : barLeft,
+          leadingIsColumn: underColumn,
+          child: child,
+        ),
       ),
     ),
   );

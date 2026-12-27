@@ -478,18 +478,15 @@ ResolvedBackdropFilter? resolveBackdropEffect(
 };
 
 /// Whether [effect], composited with [ui.BlendMode.srcOver], leaves what
-/// lies under it as it was: a band that does not blur and whose color
-/// matrix only fades it, as a scroll edge under Reduce Transparency is, or
-/// the identity matrix, as a fill at none of its strength is.
+/// lies under it as it was: a color matrix that only fades it, as that of a
+/// fill at none of its strength is, or a band that does not blur and has one,
+/// as a scroll edge under Reduce Transparency is.
 @internal
 bool backdropEffectLeavesBackdrop(LiquidGlassBackdropEffect effect) =>
     switch (effect) {
       final LiquidGlassFrostBand band =>
         !band.blurs && _onlyFades(band.colorMatrix ?? identityColorMatrix),
-      LiquidGlassColorMatrixFilterEffect(:final matrix) => listEquals(
-        matrix,
-        identityColorMatrix,
-      ),
+      LiquidGlassColorMatrixFilterEffect(:final matrix) => _onlyFades(matrix),
       _ => false,
     };
 

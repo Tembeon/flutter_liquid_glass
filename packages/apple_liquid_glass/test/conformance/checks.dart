@@ -33,6 +33,7 @@ final class const Check(
 const List<Check> checks = [
   Check('zero-size', _all, _zeroSize),
   Check('rtl-text-scale-2', _all, _rtlTextScale),
+  Check('text-of-its-own', _ownLook, _textOfItsOwn),
   Check('semantics-label', _all, _label),
   Check('semantics-role', _all, _role),
   Check('semantics-disabled', _disables, _disabled),
@@ -254,6 +255,75 @@ Future<void> _rtlTextScale(WidgetTester tester, Entry entry) async {
   );
   if (entry.presents) await present(tester, entry, probe);
 }
+
+// What a MaterialApp lays around its navigator and a Scaffold around its body,
+// and what else a page may set for its own text.
+const _foreignText = TextStyle(
+  inherit: false,
+  color: Color(0xFFFF00FF),
+  fontFamily: 'monospace',
+  fontSize: 48,
+  fontWeight: FontWeight.w900,
+  fontStyle: FontStyle.italic,
+  letterSpacing: 0.25,
+  wordSpacing: 0.5,
+  height: 1.5,
+  leadingDistribution: TextLeadingDistribution.even,
+  decoration: TextDecoration.underline,
+  decorationColor: Color(0xFFFFFF00),
+);
+
+// Text of a control looks and lies as it does on a glass page, whatever text
+// the app and the page around it set for their own.
+Future<void> _textOfItsOwn(WidgetTester tester, Entry entry) async {
+  Future<List<_DrawnText>> texts({TextStyle? around}) async {
+    await tester.pumpWidget(const SizedBox());
+    final probe = await pumpEntry(tester, entry, around: around);
+    if (entry.presents) await present(tester, entry, probe);
+    if (entry.kind == Kind.actions) {
+      await tester.drag(subject, const Offset(-120, 0));
+      await tester.pumpMotionFrames(entryFrames);
+    }
+    return [
+      for (final box in tester.allRenderObjects.whereType<RenderBox>())
+        if (box.hasSize)
+          ...switch (box) {
+            RenderParagraph(:final text) => [_drawnText(box, text)],
+            RenderEditable(:final text?) => [_drawnText(box, text)],
+            _ => const <_DrawnText>[],
+          },
+    ]..removeWhere((drawn) => drawn.text == openerLabel);
+  }
+
+  final own = await texts();
+  final foreign = await texts(around: _foreignText);
+  expect(foreign, hasLength(own.length));
+  for (final (index, drawn) in own.indexed) {
+    final there = foreign[index];
+    if (there.style != drawn.style) {
+      throw TestFailure(
+        '"${drawn.text}" takes the text style of the page around it',
+      );
+    }
+    if (there.rect != drawn.rect) {
+      throw TestFailure(
+        '"${drawn.text}" lies at ${there.rect} on a page with a text style '
+        'of its own, not at ${drawn.rect}',
+      );
+    }
+  }
+}
+
+typedef _DrawnText = ({String text, TextStyle style, Rect rect});
+
+_DrawnText _drawnText(RenderBox box, InlineSpan text) => (
+  text: text.toPlainText(),
+  style: text.style!.copyWith(inherit: true),
+  rect: MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  ),
+);
 
 // Labels hold at the default text size and again at the largest one,
 // right to left, where a label that follows the layout could drop out.
@@ -1531,86 +1601,20 @@ Future<void> _overlayFocusReturn(WidgetTester tester, Entry entry) async {
   }
 }
 
-// A menu in an overlay portal is read right after its anchor and leaves
-// the page readable, as Flutter's RawMenuAnchor does; for such a menu the
-// check holds that order instead of hiding.
 Future<void> _barrierHides(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   if (!semanticsNodes(tester).any((node) => node.label == behindLabel)) {
     throw TestFailure('the content behind is not in the tree to begin with');
   }
   await present(tester, entry, probe);
-  final marker = entry.marker!.evaluate().firstOrNull;
-  if (entry.kind == Kind.opener &&
-      marker != null &&
-      isInside(marker, find.byWidgetPredicate((w) => w is OverlayPortal))) {
-    _readAfterAnchor(tester, entry);
-    return;
-  }
   final behind = semanticsNodes(
     tester,
   ).where((node) => node.label == behindLabel && !node.isInvisible);
   if (behind.isNotEmpty) {
     throw TestFailure('assistive technology still reaches what is behind it');
   }
-}
-
-void _readAfterAnchor(WidgetTester tester, Entry entry) {
-  // A part drawn under a sibling node (a zone of an input host) is named by
-  // the node at its centre, not by its own render object's ancestors.
-  final anchor =
-      _nodeAt(tester, _aim(tester, entry)) ??
-      tester.getSemantics((entry.part ?? subject).first);
-  final item = tester.getSemantics(entry.marker!.first);
-  final anchorLine = <SemanticsNode>{};
-  for (SemanticsNode? node = anchor; node != null; node = node.parent) {
-    anchorLine.add(node);
-  }
-  var menu = item;
-  while (menu.parent != null && !anchorLine.contains(menu.parent)) {
-    menu = menu.parent!;
-  }
-  bool under(SemanticsNode node, SemanticsNode root) {
-    for (SemanticsNode? at = node; at != null; at = at.parent) {
-      if (at == root) return true;
-    }
-    return false;
-  }
-
-  final read = <SemanticsNode>[];
-  void visit(SemanticsNode node) {
-    final data = node.getSemanticsData();
-    if (!node.isInvisible &&
-        !node.isMergedIntoParent &&
-        (data.label.isNotEmpty || data.value.isNotEmpty)) {
-      read.add(node);
-    }
-    for (final child in node.debugListChildrenInOrder(
-      DebugSemanticsDumpOrder.traversalOrder,
-    )) {
-      visit(child);
-    }
-  }
-
-  final root =
-      tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode;
-  if (root != null) visit(root);
-  final last = read.lastIndexWhere(
-    (node) => under(node, anchor) && !under(node, menu),
-  );
-  final first = read.indexWhere((node) => under(node, menu));
-  if (last < 0) {
-    throw TestFailure('assistive technology does not read its anchor');
-  }
-  if (first < 0) throw TestFailure('assistive technology does not read it');
-  if (first < last) {
-    throw TestFailure('assistive technology reads it before its anchor');
-  }
-  if (first != last + 1) {
-    throw TestFailure(
-      'assistive technology reads "${read[last + 1].label}" between its '
-      'anchor and it',
-    );
+  if (tester.semantics.simulatedAccessibilityTraversal().isEmpty) {
+    throw TestFailure('assistive technology does not reach it');
   }
 }
 

@@ -7,8 +7,9 @@ import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:meta/meta.dart';
 
 /// Paints the glow of each of [shapes] that glows, cut to its own
-/// silhouette, or to [body], the edge of the one body the shapes form, with
-/// the layer's origin at [offset].
+/// silhouette, or to [body], the edge of the one body the shapes form, and to
+/// what its own clips leave of it ([FrameShape.cut]), with the layer's origin
+/// at [offset].
 @internal
 void paintShapeGlows(
   Canvas canvas,
@@ -24,6 +25,7 @@ void paintShapeGlows(
       ..save()
       ..translate(offset.dx, offset.dy);
     if (body != null) canvas.clipPath(body);
+    if (drawn.cut case final cut?) canvas.clipRRect(cut);
     canvas.transform(drawn.toLayer.storage);
     if (body == null) {
       canvas.clipPath(

@@ -17,6 +17,111 @@ const _height = 160;
 /// Where the offstage shape would be.
 const _offstageSpot = (x: 180, y: 80);
 
+/// The ways Flutter keeps a child it does not paint.
+final _hiders = <String, Widget Function(bool hidden, Widget child)>{
+  'an Offstage': (hidden, child) => Offstage(offstage: hidden, child: child),
+  'an indexed stack': (hidden, child) =>
+      IndexedStack(index: hidden ? 0 : 1, children: [const SizedBox(), child]),
+  'an indexed stack that shows none': (hidden, child) =>
+      IndexedStack(index: hidden ? null : 0, children: [child]),
+  'an overlay with an opaque entry': (hidden, child) =>
+      _Covered(covered: hidden, child: child),
+  'a visibility that keeps its size': (hidden, child) => Visibility(
+    visible: !hidden,
+    maintainState: true,
+    maintainAnimation: true,
+    maintainSize: true,
+    child: child,
+  ),
+  'a visibility that keeps everything': (hidden, child) =>
+      Visibility.maintain(visible: !hidden, child: child),
+  'a sliver offstage': (hidden, child) => _scrolled(
+    SliverOffstage(
+      offstage: hidden,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver of no opacity': (hidden, child) => _scrolled(
+    SliverOpacity(
+      opacity: hidden ? 0 : 1,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility that keeps its state': (hidden, child) => _scrolled(
+    SliverVisibility(
+      visible: !hidden,
+      maintainState: true,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility that keeps its size': (hidden, child) => _scrolled(
+    SliverVisibility(
+      visible: !hidden,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility that keeps everything': (hidden, child) => _scrolled(
+    SliverVisibility.maintain(
+      visible: !hidden,
+      sliver: SliverToBoxAdapter(child: child),
+    ),
+  ),
+  'a sliver visibility around a group of its own': (hidden, child) => _scrolled(
+    SliverVisibility.maintain(
+      visible: !hidden,
+      sliver: SliverToBoxAdapter(
+        child: LiquidGlassBlendGroup(child: child),
+      ),
+    ),
+  ),
+};
+
+Widget _scrolled(Widget sliver) => CustomScrollView(slivers: [sliver]);
+
+class _Covered extends StatefulWidget {
+  const _Covered({required this.covered, required this.child});
+
+  final bool covered;
+  final Widget child;
+
+  @override
+  State<_Covered> createState() => _CoveredState();
+}
+
+class _CoveredState extends State<_Covered> {
+  late final _page = OverlayEntry(
+    maintainState: true,
+    builder: (_) => widget.child,
+  );
+  late final _cover = OverlayEntry(
+    opaque: widget.covered,
+    builder: (_) => const SizedBox(),
+  );
+
+  @override
+  void didUpdateWidget(_Covered oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _cover.opaque = widget.covered;
+  }
+
+  @override
+  void dispose() {
+    for (final entry in [_page, _cover]) {
+      entry
+        ..remove()
+        ..dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Overlay(initialEntries: [_page, _cover]);
+}
+
 void main() {
   final binding = SubmittedSceneBinding()..captureEachAt(_width, _height);
   int differingBytes(RgbaImage a, RgbaImage b) {
@@ -27,9 +132,12 @@ void main() {
     return count;
   }
 
-  for (final fake in [false, true]) {
-    for (final grouped in [false, true]) {
-      final variant = '${fake ? 'fake' : 'real'} grouped=$grouped';
+  for (final MapEntry(key: hider, value: hide) in _hiders.entries) {
+    for (final (fake, grouped) in [
+      for (final fake in [false, true])
+        for (final grouped in [false, true]) (fake, grouped),
+    ]) {
+      final variant = 'in $hider, ${fake ? 'fake' : 'real'} grouped=$grouped';
 
       Widget shape() => const RawGlass(
         shape: LiquidOval(),
@@ -37,7 +145,7 @@ void main() {
       );
 
       /// A layer with one onstage shape, unless [alone], and, unless [second]
-      /// is null, a second shape whose [Offstage] follows [second], behind a
+      /// is null, a second shape that is hidden as [second] says, behind a
       /// [RepaintBoundary] of a fixed size so toggling it neither lays out
       /// nor repaints the layer.
       Widget scene(ValueNotifier<bool>? second, {bool alone = false}) {
@@ -53,8 +161,7 @@ void main() {
                   child: RepaintBoundary(
                     child: ValueListenableBuilder<bool>(
                       valueListenable: second,
-                      builder: (_, offstage, child) =>
-                          Offstage(offstage: offstage, child: child),
+                      builder: (_, hidden, child) => hide(hidden, child!),
                       child: shape(),
                     ),
                   ),
@@ -168,4 +275,55 @@ void main() {
       }
     }
   }
+
+  testWidgets('glass a visibility shows in place of its child draws, also as '
+      'one around it hides it and shows it', (tester) async {
+    useView(tester, Size(_width.toDouble(), _height.toDouble()));
+    final around = ValueNotifier(true);
+    addTearDown(around.dispose);
+    const glass = RawGlass(
+      shape: LiquidOval(),
+      child: SizedBox.square(dimension: 80),
+    );
+    // Its child is built once: what is around it reaches the glass alone.
+    const replaced = Visibility(
+      visible: false,
+      replacement: glass,
+      child: SizedBox(),
+    );
+    Widget scene(Widget child) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Colors.white,
+        child: RawGlassLayer(
+          defaultAppearance: const GlassAppearance(
+            colorModel: GlassColorModel.direct(brightness: Brightness.light),
+            tint: Color(0x80FF0000),
+          ),
+          child: Align(alignment: Alignment.centerRight, child: child),
+        ),
+      ),
+    );
+    await tester.pumpWidget(scene(glass));
+    final drawn = await binding.nextFramePixels(tester);
+    await tester.pumpWidget(scene(const SizedBox()));
+    final empty = await binding.nextFramePixels(tester);
+    expect(differingBytes(drawn, empty), isPositive);
+
+    await tester.pumpWidget(
+      scene(
+        ValueListenableBuilder(
+          valueListenable: around,
+          builder: (_, visible, child) =>
+              Visibility.maintain(visible: visible, child: child!),
+          child: replaced,
+        ),
+      ),
+    );
+    expect(differingBytes(await binding.nextFramePixels(tester), drawn), 0);
+    around.value = false;
+    expect(differingBytes(await binding.nextFramePixels(tester), empty), 0);
+    around.value = true;
+    expect(differingBytes(await binding.nextFramePixels(tester), drawn), 0);
+  });
 }

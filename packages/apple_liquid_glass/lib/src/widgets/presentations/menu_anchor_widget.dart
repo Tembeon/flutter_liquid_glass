@@ -59,14 +59,15 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// semantics; the anchor watches the same touch, presses the control by
 /// the menu's press, takes the touch once a hold opens the menu, and lets
 /// the finger keep sliding over the open menu to choose the row it lifts
-/// from. The control reads as expanded while the menu shows and a long
-/// press opens it; focus returns to the control when the menu closes. The
-/// menu shows on the root overlay without a route; Escape, Back and a tap
-/// outside close it, and the tap outside reaches nothing under it. With
-/// the keyboard in the menu, typing a row's first letters moves the focus
-/// to it, as UIKit's type select does (`allowsTypeSelect`). The
-/// menu grows out of the control on UIKit's liquid morph springs, the
-/// control's glass and the menu one body joined by a neck while they part.
+/// from. The control reads as collapsed, and a long press opens the menu,
+/// which a screen reader then finds alone; focus returns to the control when
+/// the menu closes. The menu shows on the root overlay without a route;
+/// Escape, Back and a tap outside close it, and the tap outside reaches
+/// nothing under it. With the keyboard in the menu, typing a row's first
+/// letters moves the focus to it, as UIKit's type select does
+/// (`allowsTypeSelect`). The menu grows out of the control on UIKit's liquid
+/// morph springs, the control's glass and the menu one body joined by a neck
+/// while they part.
 ///
 /// The control leaves the screen while the menu shows, and the menu draws
 /// it live in its place: what the control shows in a frame, such as a
@@ -98,7 +99,8 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// button passport, "Progress and shapes"). Measured: the fade's spring under
 /// Reduce Motion (context menu passport, "Dismiss without Reduce Motion,
 /// preview tap, accessory"). NEAR: under Reduce Motion the open
-/// starts at once, where iOS starts it about 0.15 s after the call.
+/// starts at once, where iOS starts it about 0.15 s after the call; and a
+/// finger that stops rows gliding by chooses none of them, as in a list.
 ///
 /// See also:
 ///
@@ -558,7 +560,6 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       actions: {MenuItemIntent: _keys},
       child: _host(
         MenuControlSemantics(
-          expanded: _showing,
           read: MenuControlRead.of(context, widget.controller),
           child: InputRegion(
             interactions: [_watch, _hold],
@@ -567,13 +568,16 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
             // The control leaves the screen while the presentation holds
             // the source, and the menu draws it live from its own layer. The
             // source is where the control is laid out, without the press
-            // the menu gives it.
+            // the menu gives it, which moves the control in a layer of its
+            // own: the page around it stays as it was painted.
             child: MotionSourceBox(
               source: _source,
               child: MotionDriven(
-                template: () => Transform(
-                  transform: _pressTransform(),
-                  alignment: Alignment.center,
+                template: () => RepaintBoundary(
+                  child: Transform(
+                    transform: _pressTransform(),
+                    alignment: Alignment.center,
+                  ),
                 ),
                 child: RepaintBoundary(
                   key: _control,

@@ -147,6 +147,8 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   anything else stands in a `GlassZoomSource`, a card with its color as
   `backgroundColor`. Its `openRoute` opens the page or the sheet as a button
   does, and `pullToOpen` lets a finger pull it open.
+  Where the page shows the same photo as the source, wrap the page's in a
+  `GlassZoomTarget`, inside what crops it, or the zoom shows two photos.
   A popover or an action sheet points at a bar item by that source too:
   `anchor: GlassAnchor.source(source)`.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button

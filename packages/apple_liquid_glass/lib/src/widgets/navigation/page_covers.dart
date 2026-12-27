@@ -46,10 +46,25 @@ final class PageCovers<P extends R, R extends Object>({
   ValueListenable<List<P>> over(R page) =>
       _told[page] ??= ValueNotifier(_over(page));
 
-  List<P> _over(R page) => [
-    for (final lie in _lies)
-      if (identical(lie.under, page)) lie.over,
-  ];
+  List<P> _over(R page) {
+    final over = [
+      for (final lie in _lies)
+        if (identical(lie.under, page)) lie.over,
+    ];
+    return [
+      for (final cover in over)
+        if (!over.any((between) => _holds(between, under: cover))) cover,
+    ];
+  }
+
+  // Whether [page], which the app took from under [under], stays there until
+  // that one has come in, and moves what is below both by itself meanwhile.
+  bool _holds(P page, {required P under}) =>
+      !isActive(page) &&
+      isShown(page) &&
+      _lies.any(
+        (lie) => identical(lie.over, under) && identical(lie.under, page),
+      );
 
   /// The navigator told [page] that [under] is right under it, or that no page
   /// is.

@@ -6,7 +6,7 @@
 // back, and no frame is asked for.
 //
 // To run more of them: --dart-define=SHEET_SEEDS=200, from another seed with
-// SHEET_FROM.
+// FROM.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -17,10 +17,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/device_time.dart';
+import '../support/walk_from.dart';
 import 'support.dart';
 
 const _seeds = int.fromEnvironment('SHEET_SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('SHEET_FROM');
 
 const _frame = Duration(microseconds: 8333);
 
@@ -283,7 +283,7 @@ class _Run(final WidgetTester tester, int seed) {
 }
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('a sheet comes to rest whatever moved it, seed $seed', (
       tester,
     ) async {

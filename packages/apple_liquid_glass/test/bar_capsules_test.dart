@@ -123,4 +123,37 @@ void main() {
     expect(capsules.last.right, moreOrLessEquals(386, epsilon: 0.01));
     expect(find.bySemanticsLabel('More'), findsOneWidget);
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('under Reduce Motion the capsule of two buttons that goes into '
+        'one of a single button stays in the bar and fades there '
+        '(${direction.name})', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final items = ValueNotifier<List<GlassBarEntry>>([
+        barIcon('a'),
+        barIcon('b'),
+        const GlassBarSpacer(),
+        barIcon('c'),
+      ]);
+      addTearDown(items.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          traits: const GlassTraitsOverrideData(reduceMotion: true),
+          home: ValueListenableBuilder(
+            valueListenable: items,
+            builder: (context, items, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(trailing: items),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester)..sample(cut: true);
+      items.value = [barIcon('b')];
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
 }

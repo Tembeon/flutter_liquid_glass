@@ -55,9 +55,13 @@ List<String> _describe(MenuLayout layout) => [
     ].join(' ').trimRight(),
 ];
 
-MenuLayout _card(GlassSubmenu submenu) => MenuContent(
-  onChanged: ({required animate}) {},
-).submenu(MenuTarget(rect: Rect.zero, entry: submenu))!;
+MenuLayout _card(GlassSubmenu submenu) =>
+    MenuContent(
+      onChanged: ({required animate}) {},
+    ).submenu(
+      MenuTarget(rect: Rect.zero, entry: submenu),
+      tallest: GlassMenuMetrics.ios.maxHeight,
+    )!;
 
 void main() {
   test('a submenu holds its options in sections: one section per run lays '

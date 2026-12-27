@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+part 'package:apple_liquid_glass/src/foundation/alert_metrics.style.g.dart';
+
 /// The geometry of an iOS 27 alert and action sheet: the platter, its text,
 /// its text fields and its buttons; iOS's by default.
 ///
@@ -107,51 +109,12 @@ final class const GlassAlertMetrics({
   /// The space between the last text field and the buttons, 20 by default
   /// (alerts passport, 27.2).
   final double buttonsBelowFields = 20,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassAlertMetrics {
   /// Describes an alert's geometry; a field left out takes iOS's.
   this;
 
   /// iOS 27's `UIAlertController`.
   static const ios = GlassAlertMetrics();
-
-  /// These metrics with the given fields replaced.
-  GlassAlertMetrics copyWith({
-    double? width,
-    double? popoverWidth,
-    double? cornerRadius,
-    double? screenMargin,
-    double? safeAreaInset,
-    double? headerTop,
-    double? textInset,
-    double? titleGap,
-    double? headerBottom,
-    double? singleHeaderBottom,
-    double? buttonInset,
-    double? buttonHeight,
-    double? buttonGap,
-    double? buttonTextInset,
-    double? fieldInset,
-    double? fieldsTop,
-    double? buttonsBelowFields,
-  }) => GlassAlertMetrics(
-    width: width ?? this.width,
-    popoverWidth: popoverWidth ?? this.popoverWidth,
-    cornerRadius: cornerRadius ?? this.cornerRadius,
-    screenMargin: screenMargin ?? this.screenMargin,
-    safeAreaInset: safeAreaInset ?? this.safeAreaInset,
-    headerTop: headerTop ?? this.headerTop,
-    textInset: textInset ?? this.textInset,
-    titleGap: titleGap ?? this.titleGap,
-    headerBottom: headerBottom ?? this.headerBottom,
-    singleHeaderBottom: singleHeaderBottom ?? this.singleHeaderBottom,
-    buttonInset: buttonInset ?? this.buttonInset,
-    buttonHeight: buttonHeight ?? this.buttonHeight,
-    buttonGap: buttonGap ?? this.buttonGap,
-    buttonTextInset: buttonTextInset ?? this.buttonTextInset,
-    fieldInset: fieldInset ?? this.fieldInset,
-    fieldsTop: fieldsTop ?? this.fieldsTop,
-    buttonsBelowFields: buttonsBelowFields ?? this.buttonsBelowFields,
-  );
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
@@ -159,79 +122,5 @@ final class const GlassAlertMetrics({
     GlassAlertMetrics? a,
     GlassAlertMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    double at(double Function(GlassAlertMetrics m) field) =>
-        lerpDouble(field(a), field(b), t)!;
-    return GlassAlertMetrics(
-      width: at((m) => m.width),
-      popoverWidth: at((m) => m.popoverWidth),
-      cornerRadius: at((m) => m.cornerRadius),
-      screenMargin: at((m) => m.screenMargin),
-      safeAreaInset: at((m) => m.safeAreaInset),
-      headerTop: at((m) => m.headerTop),
-      textInset: at((m) => m.textInset),
-      titleGap: at((m) => m.titleGap),
-      headerBottom: at((m) => m.headerBottom),
-      singleHeaderBottom: at((m) => m.singleHeaderBottom),
-      buttonInset: at((m) => m.buttonInset),
-      buttonHeight: at((m) => m.buttonHeight),
-      buttonGap: at((m) => m.buttonGap),
-      buttonTextInset: at((m) => m.buttonTextInset),
-      fieldInset: at((m) => m.fieldInset),
-      fieldsTop: at((m) => m.fieldsTop),
-      buttonsBelowFields: at((m) => m.buttonsBelowFields),
-    );
-  }
-
-  List<double> get _fields => [
-    width,
-    popoverWidth,
-    cornerRadius,
-    screenMargin,
-    safeAreaInset,
-    headerTop,
-    textInset,
-    titleGap,
-    headerBottom,
-    singleHeaderBottom,
-    buttonInset,
-    buttonHeight,
-    buttonGap,
-    buttonTextInset,
-    fieldInset,
-    fieldsTop,
-    buttonsBelowFields,
-  ];
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassAlertMetrics && listEquals(other._fields, _fields);
-
-  @override
-  int get hashCode => Object.hashAll(_fields);
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('width', width))
-      ..add(DoubleProperty('popoverWidth', popoverWidth))
-      ..add(DoubleProperty('cornerRadius', cornerRadius))
-      ..add(DoubleProperty('screenMargin', screenMargin))
-      ..add(DoubleProperty('safeAreaInset', safeAreaInset))
-      ..add(DoubleProperty('headerTop', headerTop))
-      ..add(DoubleProperty('textInset', textInset))
-      ..add(DoubleProperty('titleGap', titleGap))
-      ..add(DoubleProperty('headerBottom', headerBottom))
-      ..add(DoubleProperty('singleHeaderBottom', singleHeaderBottom))
-      ..add(DoubleProperty('buttonInset', buttonInset))
-      ..add(DoubleProperty('buttonHeight', buttonHeight))
-      ..add(DoubleProperty('buttonGap', buttonGap))
-      ..add(DoubleProperty('buttonTextInset', buttonTextInset))
-      ..add(DoubleProperty('fieldInset', fieldInset))
-      ..add(DoubleProperty('fieldsTop', fieldsTop))
-      ..add(DoubleProperty('buttonsBelowFields', buttonsBelowFields));
-  }
+  ) => _$lerpGlassAlertMetrics(a, b, t);
 }

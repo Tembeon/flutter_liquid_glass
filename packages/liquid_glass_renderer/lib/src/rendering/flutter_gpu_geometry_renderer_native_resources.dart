@@ -64,6 +64,8 @@ typedef _GeometryUniformOffsets = ({
   int rseData,
   int shapeBounds,
   int shapeLens,
+  int shapeCuts,
+  int shapeCutCorners,
   int lookTints,
   int lookResponses,
 });
@@ -114,6 +116,8 @@ final class GeometryBundle {
       rseData: member('uRseData'),
       shapeBounds: member('uShapeBounds'),
       shapeLens: member('uShapeLens'),
+      shapeCuts: member('uShapeCuts'),
+      shapeCutCorners: member('uShapeCutCorners'),
       lookTints: member('uLookTints'),
       lookResponses: member('uLookResponses'),
     );
@@ -216,7 +220,7 @@ final class _AtlasShaders {
   final Map<AtlasBundle, gpu.ShaderLibrary> _libraries = {};
 
   gpu.ShaderLibrary _load(AtlasBundle bundle) {
-    final library = inPlace(() => gpu.ShaderLibrary.fromAsset(bundle.key));
+    final library = completedNow(() => gpu.ShaderLibrary.fromAsset(bundle.key));
     return library is gpu.ShaderLibrary
         ? library
         : throw StateError('${bundle.key} did not load.');

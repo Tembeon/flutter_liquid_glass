@@ -106,12 +106,55 @@ class _InOverlayState() extends State<_InOverlay> {
   Widget build(BuildContext context) => Overlay(initialEntries: [_entry]);
 }
 
-/// Shows [inner] in a region that drags up and down, and gives what the drag
-/// says.
+/// Takes a touch that has gone 10 points down over scroll views that have
+/// nothing above to bring on, or, with [first] false, does not go before them.
+final class _PullsDown(final List<String> log, {final bool first = true})
+    extends Interaction {
+  this : super(role: InteractionRole.gesture);
+
+  Offset? _from;
+  Set<AxisDirection> scrolls = const {};
+
+  @override
+  Set<Axis> get dragAxes => const {Axis.vertical};
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      first &&
+      _from != null &&
+      axis == Axis.vertical &&
+      !scrolls.contains(AxisDirection.down);
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput():
+        _from = input.position;
+        scrolls = input.innerScrollDirections;
+      case PointerMoveInput(:final position):
+        final from = _from;
+        if (from == null || position.dy - from.dy < 10) break;
+        _from = null;
+        if (scrolls.contains(AxisDirection.down)) {
+          return const InteractionUpdate(fails: true);
+        }
+        log.add('pulled');
+        return const InteractionUpdate(verdict: .recognized);
+      case PointerUpInput() || PointerCancelInput():
+        _from = null;
+      default:
+    }
+    return InteractionUpdate.none;
+  }
+}
+
+/// Shows [inner] in a region that drags along [axis], and gives what the drag
+/// says; or in one with the interaction [make] gives for that log.
 Future<List<String>> _show(
   WidgetTester tester,
   Widget inner, {
   Axis axis = Axis.vertical,
+  Interaction Function(List<String> log)? make,
 }) async {
   final log = <String>[];
   await tester.pumpWidget(
@@ -123,11 +166,12 @@ Future<List<String>> _show(
           alignment: Alignment.topLeft,
           child: InputRegion(
             interactions: [
-              DragInteraction(
-                axis: axis,
-                onStart: (_) => log.add('start'),
-                onEnd: (_) => log.add('end'),
-              ),
+              make?.call(log) ??
+                  DragInteraction(
+                    axis: axis,
+                    onStart: (_) => log.add('start'),
+                    onEnd: (_) => log.add('end'),
+                  ),
             ],
             child: SizedBox(width: 300, height: 300, child: inner),
           ),
@@ -237,5 +281,189 @@ void main() {
     await _swipe(tester, const Offset(0, -80), kind: PointerDeviceKind.mouse);
     expect(log, ['start', 'end']);
     expect(scroll.offset, 0);
+  });
+
+  testWidgets('a down says which ways the scroll views under it still go', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final beside = ScrollController();
+    addTearDown(beside.dispose);
+    const up = AxisDirection.up;
+    const down = AxisDirection.down;
+    const left = AxisDirection.left;
+    const right = AxisDirection.right;
+    Widget box(
+      ScrollController scroll, {
+      Axis axis = Axis.vertical,
+      bool reverse = false,
+      double extent = 2000,
+    }) => SingleChildScrollView(
+      controller: scroll,
+      scrollDirection: axis,
+      reverse: reverse,
+      child: SizedBox(
+        width: axis == Axis.horizontal ? extent : 300,
+        height: axis == Axis.vertical ? extent : 300,
+      ),
+    );
+    final pulled = ScrollHandoffController.drag(
+      DragInteraction(axis: Axis.vertical),
+    );
+    addTearDown(pulled.dispose);
+
+    for (final (what, inner, at, ways)
+        in <(String, Widget, double?, Set<AxisDirection>)>[
+          ('nothing', const SizedBox.expand(), null, {}),
+          ('its start', box(scroll), 0, {up}),
+          ('its middle', box(scroll), 500, {up, down}),
+          ('its end', box(scroll), 1700, {down}),
+          ('from the bottom, its start', box(scroll, reverse: true), 0, {down}),
+          ('from the bottom, its end', box(scroll, reverse: true), 1700, {up}),
+          (
+            'sideways, its start',
+            box(scroll, axis: Axis.horizontal),
+            0,
+            {left},
+          ),
+          (
+            'sideways, its end',
+            box(scroll, axis: Axis.horizontal),
+            1700,
+            {right},
+          ),
+          (
+            'one in the other',
+            SingleChildScrollView(
+              controller: scroll,
+              child: SizedBox(
+                height: 400,
+                child: box(beside, axis: Axis.horizontal),
+              ),
+            ),
+            40,
+            {up, down, left},
+          ),
+          ('one that pulls its container', box(pulled), null, {up, down}),
+          (
+            'one in a region that has its drags',
+            ScrollHandoffRegion(
+              handoff: ScrollHandoff.none,
+              child: box(scroll),
+            ),
+            0,
+            {up, down},
+          ),
+          (
+            'one in a region that has the drags across it',
+            ScrollHandoffRegion(
+              handoff: ScrollHandoff.none,
+              axis: Axis.horizontal,
+              child: box(scroll),
+            ),
+            0,
+            {up},
+          ),
+        ]) {
+      late _PullsDown pulls;
+      await _show(tester, inner, make: (log) => pulls = _PullsDown(log));
+      if (at != null) scroll.jumpTo(at);
+      await tester.pump();
+      final finger = await tester.startGesture(const Offset(150, 150));
+      expect(pulls.scrolls, ways, reason: what);
+      await finger.cancel();
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a region around the box says nothing of the ways a down in it '
+      'goes', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final pulls = _PullsDown([]);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData.fromView(tester.view),
+          child: ScrollHandoffRegion(
+            handoff: ScrollHandoff.none,
+            child: InputRegion(
+              interactions: [pulls],
+              child: _oneBox(scroll),
+            ),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(150, 150));
+    expect(pulls.scrolls, {AxisDirection.up});
+    await finger.cancel();
+  });
+
+  for (final step in [4.0, 40.0]) {
+    testWidgets('an interaction that goes before the scroll views inside takes '
+        'a swipe they cannot scroll along, $step points a move', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      for (final (first, at, by, pulls) in [
+        (true, 0.0, 1, true),
+        (true, 500.0, 1, false),
+        (true, 0.0, -1, false),
+        // Without it a scroll view that completes its drag on the same move
+        // has the touch.
+        (false, 0.0, 1, step < 10),
+      ]) {
+        final log = await _show(
+          tester,
+          SingleChildScrollView(
+            controller: scroll,
+            physics: const BouncingScrollPhysics(),
+            child: const SizedBox(width: 300, height: 2000),
+          ),
+          make: (log) => _PullsDown(log, first: first),
+        );
+        scroll.jumpTo(at);
+        await tester.pump();
+        final finger = await tester.startGesture(const Offset(150, 150));
+        for (var moved = 0.0; moved < 80; moved += step) {
+          await finger.moveBy(Offset(0, step * by));
+          await tester.pump(_step);
+        }
+        final reason = 'first $first, at $at, by $by';
+        expect(log, [if (pulls) 'pulled'], reason: reason);
+        expect(scroll.offset, pulls ? at : isNot(at), reason: reason);
+        await finger.up();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  testWidgets('interactions in a relation go before the scroll views inside '
+      'as the ones they are made of do', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    for (final (how, relate)
+        in <(String, Interaction Function(Interaction, Interaction))>[
+          ('exclusively', (a, b) => a.exclusively(b)),
+          ('sequenced', (a, b) => a.sequenced(b)),
+        ]) {
+      final log = await _show(
+        tester,
+        _oneBox(scroll),
+        make: (log) => relate(_PullsDown(log), TapInteraction()),
+      );
+      final finger = await tester.startGesture(const Offset(150, 150));
+      await finger.moveBy(const Offset(0, 40));
+      await tester.pump(_step);
+      expect(log, ['pulled'], reason: how);
+      expect(scroll.offset, 0, reason: how);
+      await finger.cancel();
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

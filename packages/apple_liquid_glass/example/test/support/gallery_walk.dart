@@ -177,6 +177,10 @@ class _Walk(final WidgetTester tester, final WalkedPage page, int seed) {
         // A spinner that was out of sight goes on from the spoke that the time
         // has come to.
         item.contains('GlassActivityIndicator') && what == 'opacity' ||
+        // The highlight of a menu "stands there at once" on the row a finger
+        // comes to, and is gone as it leaves the rows (`MenuLayerHighlight`).
+        item.contains('GlassMenuHighlight') &&
+            const {'appears', 'vanishes'}.contains(what) ||
         // The wheels in the header of a calendar give it another month as they
         // turn, and "a calendar marks the day that is picked at once".
         item.contains('_ScopedRepaintBoundary < _PageClip');

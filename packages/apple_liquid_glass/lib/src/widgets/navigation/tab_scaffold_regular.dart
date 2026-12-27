@@ -625,7 +625,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
           );
     final action = widget.action;
     final rtl = context.isRightToLeft;
-    final (top: rowTop, :sides) = BarRoom.navigationRowOf(context);
+    final (top: rowTop, :sides, titles: _) = BarRoom.navigationRowOf(context);
     final button = Rect.fromLTWH(
       rtl ? size.width - sides.right - _Regular.circle : sides.left,
       rowTop,

@@ -52,7 +52,8 @@ its page, its tab or on its own, the overlay fades out with it.
 
 The overlay goes on the app's outermost navigator, and without a `Navigator` above the picker a tap
 throws. Its glass comes from a `GlassScope` [above that navigator](/guide/scope/#put-it-above-the-navigator);
-with none there it draws flat.
+with none there it draws flat. The language and the reading direction are those of the label, also where
+that navigator has others.
 
 Pass a `semanticLabel` that says what the date is for. The text beside the label is not part of it,
 and a screen reader would read the bare date.

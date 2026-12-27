@@ -111,6 +111,15 @@ window short in height, such as a phone on its side, it stands 24 points from th
 up where the system keeps a strip for itself, as Android's navigation buttons do. The scaffold keeps
 the last row clear of it. When the keyboard comes up, it covers the toolbar.
 
+A floating [tab bar](widgets/tab-bar) stands at the same place and draws over the toolbar. On a page under
+tabs, choose one of three:
+
+- Set [`hidesTabBar`](widgets/page-scaffold#hide-the-tab-bar) on a page the toolbar belongs to, such as an
+  opened photo or a list that is selecting.
+- Put the buttons in a [`GlassSafeAreaBar`](widgets/safe-area-bar), which stands above the tabs.
+- Give what is there under every tab, such as a player, to the
+  [`bottomAccessory`](widgets/tab-bar#keep-a-player-above-it) of the tab bar.
+
 Pages pushed as a [`GlassPageRoute`](widgets/page-route) share one toolbar, as they share one
 [navigation bar](widgets/navigation-bar#move-between-pages): its capsules turn into the next page's
 during the push. So a page has one toolbar. With two scaffolds on one route, the items of one
@@ -165,8 +174,9 @@ the leading ones. Within each of the three, an item's `visibilityPriority` decid
 in a [navigation bar](widgets/bar-items#when-the-room-runs-out). A search field never goes.
 
 On an iPhone Duo [with its column](guide/environment#the-iphone-duos-bar-column) the icons stand in it,
-each on a circle of its own, up from the tabs. Labels, controls of your own and the search field stay at
-the bottom of the page.
+each on a circle of its own, up from the tabs. Beside many buttons of the navigation bar they go together
+into the menu behind that bar's ellipsis. Labels, controls of your own and the search field stay at the
+bottom of the page.
 
 ## Switch to selecting
 

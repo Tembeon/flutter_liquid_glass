@@ -7,7 +7,8 @@ name: Full CI
 # hand; and on a PR while it carries the `full-ci` label.
 #
 # A schedule runs on the default branch alone, so the branch beta has its
-# night at its first push after 01:00 UTC.
+# night at its first push after 01:00 UTC, or at the last of several that come
+# in a row.
 
 # A label other than `full-ci` runs in a group of its own, so adding it
 # does not cancel a run in progress. A push to beta waits for the night it
@@ -80,6 +81,9 @@ jobs:
             if [[ "$last" > "$night" ]]; then
               nightly=false
               echo "$GITHUB_REF_NAME had its night at $last." >>"$GITHUB_STEP_SUMMARY"
+            elif tool/ci/later_push.sh full.yaml; then
+              nightly=false
+              echo "A later push of $GITHUB_REF_NAME holds the night." >>"$GITHUB_STEP_SUMMARY"
             fi
           fi
           if [ "$nightly" = false ] && [ "$SCHEDULE" != "0 4 * * 1" ]; then versions='[]'; fi

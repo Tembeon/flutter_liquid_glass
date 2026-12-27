@@ -9,7 +9,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// Nothing tells that a bar moves: a page slides, a sheet is dragged, a tab
 /// goes out of sight without a build. The toaster asks [clearOf] after each
-/// frame it shows a toast in, and no bar costs anything while it shows none.
+/// frame it shows a toast in, and in the frame of a step of the window once the
+/// bars are laid out in it. No bar costs anything while it shows none.
 @internal
 final class ToastBars() {
   final _bars = <_ClearOfToastsState>{};
