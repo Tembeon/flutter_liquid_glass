@@ -140,7 +140,12 @@ const _walked = {
   'a form in a resized window': [1000057],
   'zooms out of zooms': [1000043],
   'tabs with a player': [1000027],
-  'tabs in a resized window': [1000000],
+  'tabs in a resized window': [1000000, 1000040],
+  'a list put in order by hand': [1000001],
+  'words chosen by hand': [1000001],
+  'columns made wider by hand': [1000006],
+  'bars in a column': [1000001],
+  'tabs in a column': [1000507],
 };
 
 /// The scenes of what ends its way as it set out where Reduce Motion is
