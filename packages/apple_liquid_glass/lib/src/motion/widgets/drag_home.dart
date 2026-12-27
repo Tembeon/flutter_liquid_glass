@@ -334,7 +334,11 @@ class DragHomeState()
           .firstOrNull;
 
   // Whether a touch that lands at [at] is that of a control in the thing which
-  // a drag moves, such as a slider.
+  // a drag moves, such as a slider or a segmented control.
+  //
+  // NEAR: UIKit's segmented control owns a finger after 0.15 s and its page
+  // control scrubs by then, before a hold lifts; neither is measured in a thing
+  // that can be dragged.
   bool _isTaken(Offset at) {
     final box = this.box;
     if (box == null || !box.isLaidOut) return true;
@@ -342,7 +346,8 @@ class DragHomeState()
     box.hitTest(hits, position: box.globalToLocal(at));
     return hits.path.any(
       (entry) => switch (entry.target) {
-        final MouseTarget target => target.mouseTarget?.followsDrag ?? false,
+        MouseTarget(:final mouseTarget?) =>
+          mouseTarget.enabled && mouseTarget.followsDrag,
         _ => false,
       },
     );

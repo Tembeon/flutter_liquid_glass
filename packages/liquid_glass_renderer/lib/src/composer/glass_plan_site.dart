@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
+import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
 import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
@@ -35,7 +36,6 @@ import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 
 /// A [RenderLiquidGlassLayer] as the frame's composer draws it: the site the
@@ -292,7 +292,7 @@ final class GlassPlanSite extends TrackedPlanSite {
   }
 
   @override
-  void beginAttached(SiteFate fate) {
+  bool beginAttached(SiteFate fate) {
     final glass = this.glass;
     if (!kReleaseMode) {
       _debugImageCopy = null;
@@ -303,7 +303,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       LeadFate(:final read) ||
       FollowFate(:final read) => read.geometryKind is! SharedAtlas,
     };
-    if (drawsOwnGeometry) glass.placeAtlas();
+    var draws = drawsOwnGeometry && glass.placeAtlas();
     glass.placeGlows(
       besideBand: switch (fate) {
         FollowFate(:final read) => _bandOf(read) != null,
@@ -315,7 +315,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       _painter.releaseShared();
       _rigFill.hide();
       glass.placeShadows(under: false);
-      return;
+      return draws;
     }
     switch (fate) {
       case HiddenFate():
@@ -323,7 +323,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         _rigFill.hide();
         glass.placeShadows(under: false);
       case LeadFate(:final read) when read.source is! BackdropRead:
-        _painter.beginRead(read);
+        draws |= _painter.beginRead(read);
         glass.placeShadows(under: !glass.glassShadowsFade);
       case LeadFate():
         _painter.releaseShared();
@@ -332,7 +332,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         if (read.bandPainter?.ask.role
             case PainterRole(painter: GlassPainter(:final owner))
             when identical(owner, this)) {
-          _painter.beginRead(read);
+          draws |= _painter.beginRead(read);
         } else {
           _painter.releaseShared();
         }
@@ -347,6 +347,7 @@ final class GlassPlanSite extends TrackedPlanSite {
           glass.placeShadows(under: false);
         }
     }
+    return draws;
   }
 
   @override
@@ -535,15 +536,15 @@ final class GlassPainter implements ReadPainter {
 
   /// Gathers the shapes of every glass [read] holds into one atlas, where
   /// the read draws them all from one, and lets go of the last one where it
-  /// does not.
-  void beginRead(GlassRead read) {
+  /// does not. Whether it drew that atlas again.
+  bool beginRead(GlassRead read) {
     if (read.geometryKind is! SharedAtlas) {
       releaseShared();
-      return;
+      return false;
     }
     final members = _glassIn(read);
     final (first, _, _) = members.first;
-    (_groupAtlas ??= GroupAtlas(_glass.newGeometryRenderer())).gather(
+    return (_groupAtlas ??= GroupAtlas(_glass.newGeometryRenderer())).gather(
       [
         for (final (site, role, drawn) in members)
           (
@@ -917,6 +918,7 @@ final class GlassPainter implements ReadPainter {
       ]),
     );
     final rig = owner._rigFill;
+    final painted = copy.place.paintedOver(quad);
     final shaded = rig.imagePicture(
       key,
       bounds,
@@ -927,31 +929,62 @@ final class GlassPainter implements ReadPainter {
       finisher,
       key,
       stillSince: stillSince,
-      device: copy.place.paintedOver(quad),
+      device: painted,
       bounds: bounds,
       draw: (canvas) => glass.shading.paintRect(canvas, drawn.$2, drawn.$1),
       show: (image) {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder)..transform(toCanvas.storage);
         image(canvas);
-        if (filtered) _holdOpen(canvas, drawn.$2);
+        if (filtered) FinishedGlass.holdOpen(canvas, drawn.$2);
         return _overShadows(under, recorder.endRecording());
       },
     );
-    rig.show(finished ?? shaded, under: owner._shadowsUnder);
+    rig.show(
+      finished ?? shaded,
+      under: owner._shadowsUnder,
+      cut: _cutOf(
+        read,
+        frame,
+        drawn.$2.shift(screen.pixels),
+        // Its shader paints nothing beside its glass. The shadows of others lie
+        // there, and a filter above takes all the quad covers.
+        painted: finished == null && under.isEmpty && !filtered
+            ? painted.rect.shift(screen.pixels)
+            : null,
+      ),
+    );
   }
 
-  // Has a filter above take all of [device], as it does where the shader paints
-  // that: a blur halves what it takes from where that begins, and what is
-  // drawn over less of it comes out blurred otherwise. A pixel that shows
-  // nothing at two corners does, as in [passCornerPicture].
-  static void _holdOpen(Canvas canvas, Rect device) {
-    for (final corner in [
-      device.topLeft,
-      device.bottomRight - const Offset(1, 1),
-    ]) {
-      canvas.drawImage(transparentPixel, corner, Paint());
-    }
+  // What the screen shows of the glass of [read] drawn over an image, whose
+  // quad lies at [quad] in the screen's device pixels: not what a site painted
+  // over it hides, nor, where the picture holds the glass alone, what lies
+  // beside [painted], the pixels that takes.
+  PictureCut? _cutOf(
+    GlassRead read,
+    _Frame frame,
+    Rect quad, {
+    required Rect? painted,
+  }) {
+    double area(Rect rect) => rect.width * rect.height;
+    final glass = painted?.intersect(quad) ?? quad;
+    final beside = glass.isEmpty ? 0.0 : area(quad) - area(glass);
+    final within = beside >= PlanPolicy.leastLeftOut ? glass : null;
+    final covered = [
+      for (final box in read.covered)
+        if (meets(box.rect, quad)) box.rect.intersect(quad),
+    ];
+    if (within == null && covered.isEmpty) return null;
+    final toCanvas = _screenToCanvas(frame);
+    Rect onCanvas(Rect rect) => MatrixUtils.transformRect(toCanvas, rect);
+    return (
+      within: within == null ? null : onCanvas(within),
+      covered: [for (final rect in covered) onCanvas(rect)],
+      pixels:
+          ((within == null ? 0.0 : beside) +
+                  covered.fold(0.0, (sum, rect) => sum + area(rect)))
+              .round(),
+    );
   }
 
   /// Adds [read] to [out], inside a copy of what lies under glass over it.

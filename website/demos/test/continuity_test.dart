@@ -118,6 +118,7 @@ const Map<String, String> _cuts = {
       'GlassBarTitleNode|_BarIslands|RenderImage|RenderParagraph',
   'split_view/window':
       'GlassBarTitleNode|_BarIslands|_BarItem|RenderImage|RenderParagraph',
+  'tab_bar/search': '^vanishes: "[^"]+, [^"]+" .*_InVerticalScroll',
   'testing_accessibility/settings': '.',
   'toolbar/search': 'GlassListRow|_ScrollAway',
   // What is chosen, held or lit is marked at once.
@@ -136,7 +137,7 @@ const Map<String, String> _cuts = {
   'motion_keyboard/player': '_Cap',
   'motion_keyboard/scenes': '_Cap|RenderDecoratedBox',
   'page_control/timer': 'GlassPageControlIndicators',
-  'section_index/raw': 'RawGlassSectionIndex',
+  'section_index/raw': '_SectionsScope',
   'segmented_control/momentary': 'GlassSelectorLens',
   'switch/on_off_labels': 'GlassSwitchLabels',
   'traits/appearance': 'GlassSelectorLens',

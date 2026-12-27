@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart' hide Image;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 /// A label [left] from the view's left edge at [opacity].
 Widget _label(double left, {double opacity = 1}) => Directionality(
@@ -529,6 +529,30 @@ void main() {
     expect(dropped.map((jump) => (jump.frame, jump.value)).toSet(), {
       (3, 'reveal'),
     });
+
+    // Taken in two parts, the frames before the second still tell the speed.
+    Future<Set<(int, String)>> taken(
+      List<double> first,
+      List<double> then,
+    ) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final part in [first, then]) {
+        for (final at in part) {
+          await tester.pumpWidget(cut(at), duration: glassPumpStep);
+          probe.sample();
+        }
+        if (part == first) expect(probe.takeJumps(), isEmpty);
+      }
+      return {
+        for (final jump in probe.takeJumps()) (jump.frame, jump.value),
+      };
+    }
+
+    expect(
+      await taken([500, 500, 480, 435, 375], [305, 245, 200, 180, 175]),
+      isEmpty,
+    );
+    expect(await taken([500, 498, 496], [220, 218, 216, 216]), {(3, 'reveal')});
   });
 
   testWidgets('leaves alone what a clip lets go of under something solid', (
@@ -986,6 +1010,59 @@ void main() {
     // Where the other one was as it went.
     expect(await way([118, 114, 110, 105, 100, 96]), isEmpty);
     expect(await way([118, 118, 118, 58, 58, 58]), {'left', 'right'});
+  });
+
+  testWidgets('leaves alone a look that dissolves from an image of the one '
+      'before it, turned back on its way too, and names one that goes at '
+      'once', (tester) async {
+    Image image() {
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawPaint(Paint());
+      final picture = recorder.endRecording();
+      addTearDown(picture.dispose);
+      final image = picture.toImageSync(80, 20);
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    final (first, second) = (image(), image());
+    Widget look(double opacity, {Image? over, double left = 0}) => Align(
+      alignment: Alignment.topLeft,
+      child: CustomPaint(
+        foregroundPainter: _Images([
+          if (over != null) (over, left, 1 - opacity),
+        ]),
+        child: _label(0, opacity: opacity),
+      ),
+    );
+    Future<Iterable<String>> way(List<Widget> frames) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) look(1),
+        ...frames,
+      ]))
+        jump.value,
+    ];
+    final goes = [
+      for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i, over: first),
+    ];
+    expect(await way(goes), isEmpty);
+    expect(
+      await way([
+        ...goes,
+        for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i, over: second),
+      ]),
+      isEmpty,
+    );
+    expect(await way([for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i)]), [
+      'opacity',
+    ]);
+    expect(
+      await way([
+        for (var i = 0; i < 6; i++)
+          look(0.05 + 0.1 * i, over: first, left: 200),
+      ]),
+      contains('opacity'),
+    );
   });
 
   testWidgets('leaves alone what an island that turns to leave shows at its '
@@ -1561,6 +1638,44 @@ void main() {
       probe.sample();
       await probe.pump(3);
       expect(probe.takeJumps().single.value, 'vanishes');
+    },
+  );
+
+  testWidgets(
+    'leaves alone the last row of a list that sets off over the edge with it, '
+    'and names one that goes from a list that stays',
+    (tester) async {
+      Widget list(double top, {int rows = 5}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 432 + top,
+              height: 168 - top,
+              child: ListView(
+                itemExtent: 40,
+                padding: EdgeInsets.zero,
+                children: [for (var i = 0; i < rows; i++) Text('row $i')],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        await run(tester, [
+          for (final top in [0.0, 0.0, 0.0, 24.0, 60.0, 96.0, 130.0, 160.0])
+            list(top),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (final rows in [5, 5, 5, 4, 4, 4]) list(0, rows: rows),
+        ]),
+        isNotEmpty,
+      );
     },
   );
 
@@ -2497,6 +2612,103 @@ void main() {
     );
   });
 
+  testWidgets('leaves alone shapes of fake glass that run together and part, '
+      'and names one that jumps out of the other', (tester) async {
+    Widget glass(double left) => GlassTestApp(
+      home: LiquidGlassTheme(
+        data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: LiquidGlassLayer(
+          child: LiquidGlassBlendGroup(
+            blend: 36,
+            child: Stack(
+              children: [
+                for (final (place, tint) in [
+                  (Offset(left, 103.4), const Color(0xFFFF2D55)),
+                  (const Offset(230, 100), const Color(0xFF0A84FF)),
+                ])
+                  Positioned(
+                    left: place.dx,
+                    top: place.dy,
+                    child: LiquidGlass(
+                      tint: tint,
+                      shape: const LiquidOval(),
+                      child: const SizedBox.square(dimension: 116),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(glass(20));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    Future<void> go(double from, double to, double step) async {
+      final steps = ((to - from) / step).abs().round();
+      for (var i = 1; i <= steps; i++) {
+        await tester.pumpWidget(
+          glass(from + (to - from) * i / steps),
+          duration: glassPumpStep,
+        );
+        probe.sample();
+      }
+    }
+
+    await go(20, 190, 1.3);
+    await go(190, 20, 3.1);
+    expect(probe.takeJumps(), isEmpty);
+
+    await go(20, 150, 2);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(glass(110), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value).toSet(),
+      {'left', 'right'},
+    );
+  });
+
+  testWidgets('leaves alone fake glass that grows until its middle is drawn '
+      'apart, and names one that grows at once', (tester) async {
+    Widget glass(double side) => GlassTestApp(
+      home: LiquidGlassTheme(
+        data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: Center(
+          child: LiquidGlassLayer(
+            child: LiquidGlass(
+              tint: const Color(0xFF0A84FF),
+              shape: const LiquidRoundedSuperellipse(radius: 24),
+              child: SizedBox.square(dimension: side),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(glass(60));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    for (final side in [
+      for (var side = 62.0; side <= 200; side += 2) side,
+      for (var side = 198.0; side >= 60; side -= 2) side,
+    ]) {
+      await tester.pumpWidget(glass(side), duration: glassPumpStep);
+      probe.sample();
+    }
+    await probe.pump(4);
+    expect(probe.takeJumps(), isEmpty);
+
+    await probe.pump(4);
+    await tester.pumpWidget(glass(200), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value).toSet(),
+      {'left', 'top', 'right', 'bottom'},
+    );
+  });
+
   testWidgets('takes a light for as much of it as is bright', (tester) async {
     Future<Set<String>> lit(List<double> levels) async => {
       for (final jump in await run(tester, [
@@ -2681,6 +2893,49 @@ void main() {
       probe.drawn.singleWhere((line) => line.contains('field')),
       contains(': 70.0, 50.0, '),
     );
+  });
+
+  testWidgets('reads nothing of a follower whose target is not painted', (
+    tester,
+  ) async {
+    final link = LayerLink();
+    Widget field({required bool shown, bool alone = false}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 70,
+            top: 50,
+            child: Offstage(
+              offstage: !shown,
+              child: CompositedTransformTarget(
+                link: link,
+                child: const Text('field'),
+              ),
+            ),
+          ),
+          CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: alone,
+            offset: const Offset(0, -20),
+            child: const RepaintBoundary(child: Text('handle')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(field(shown: true));
+    final probe = GlassContinuityProbe(tester)..sample();
+    String handle() =>
+        probe.drawn.singleWhere((line) => line.contains('handle'));
+    expect(handle(), contains(': 70.0, 30.0, '));
+
+    await tester.pumpWidget(field(shown: false));
+    probe.sample();
+    expect(probe.drawn, isEmpty);
+
+    await tester.pumpWidget(field(shown: false, alone: true));
+    probe.sample();
+    expect(handle(), contains(': 0.0, 0.0, '));
   });
 
   testWidgets('reads what changes once a frame is over in the next one', (

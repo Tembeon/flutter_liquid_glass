@@ -271,7 +271,7 @@ Values of `LiquidGlassPassKind`:
 - `blur`: Impeller's blur of a copy that has no room for its levels, or of an image.
 - `halving`: A layer that halves a copy into a coarser one.
 - `glass`: The glass shader, or a filter's own pass, drawing what a read holds: a copy, an image or the backdrop.
-- `finished`: Glass that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
+- `finished`: Glass, a scroll edge's band or a frost that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
 - `backdrop`: A read of the backdrop: Impeller ends the pass the glass draws into and starts it again over what it drew, once for each backdrop the reads of a frame share. Counted over the view.
 
 Each kind maps to a `LiquidGlassPassWork`, and two of those add up with `+`:
@@ -284,23 +284,20 @@ Fields of `LiquidGlassPassWork`:
 
 ## Hold it in a test
 
-Once a screen is cheap, a test can keep it so. `flutter test` reads the screen by default, so the test asks for
-copies first:
+Once a screen is cheap, a test can keep it so. `LiquidGlassFrameReports.asOnDevice` runs a part of the test and
+returns the reports of its frames, with the glass planned as a device plans it. `flutter test` on its own reads
+the screen for each glass, and draws some images twice:
 
 ```dart
 testWidgets('the list scrolls under one read', (tester) async {
-  debugLiquidGlassReadsCopies = true;
-  addTearDown(() => debugLiquidGlassReadsCopies = false);
   installLiquidGlassComposer();
   await tester.runAsync(precacheLiquidGlass);
-
-  final reports = <LiquidGlassFrameReport>[];
-  LiquidGlassFrameReports.addListener(reports.add);
-  addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
-
   await tester.pumpWidget(const MyApp());
-  await tester.drag(find.byType(ListView), const Offset(0, -200));
-  await tester.pump();
+
+  final reports = await LiquidGlassFrameReports.asOnDevice(() async {
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pump();
+  });
 
   expect(reports.last.reads, hasLength(1));
   expect(reports.last.backdropReads, 0);

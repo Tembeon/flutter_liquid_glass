@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 
 part 'continuity_app_scenes.dart';
+part 'continuity_touch_scenes.dart';
 
 /// What a scene of the continuity walk shows and what its actions change.
 class Stage() extends ChangeNotifier {
@@ -33,6 +33,13 @@ class Stage() extends ChangeNotifier {
   /// Whether a full screen stands over the page, whose controls nobody sees
   /// then to open anything from.
   bool covered = false;
+
+  /// The sources of the pages that zoom out of one another, one on each page,
+  /// the last on the page on top.
+  late final List<MotionSource> nestedSources = [source];
+
+  /// How many previews of a context menu were tapped open.
+  int previews = 0;
 
   /// The rows deleted from a list.
   final Set<int> gone = {};
@@ -152,6 +159,18 @@ enum Deed() {
 
   /// Keys that a list, a menu or a page answers.
   keys,
+
+  /// A finger taps something that answers a tap.
+  tap,
+
+  /// A finger holds what answers a hold, or a tap, and slides on from there.
+  press,
+
+  /// A finger drags a page back from its edge, or lets it go on the way.
+  back,
+
+  /// A finger pulls a page or a sheet out of its source.
+  pull,
 
   /// The window gets another of [Scene.sizes], as an iPad app's does.
   resize,
@@ -391,6 +410,7 @@ final Map<String, void Function(Stage)> _unitedChanges = {
 /// Every scene of the walk.
 final List<Scene> continuityScenes = [
   ..._appScenes,
+  ..._touchScenes,
   Scene(
     'tabs',
     (s) => GlassToaster(

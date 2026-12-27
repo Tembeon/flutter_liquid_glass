@@ -153,8 +153,12 @@ sealed class const GlassBarEntry();
 /// that is an [Icon], else the text of its label that is a [Text], else its
 /// place; items that repeat an identity are told apart by their order. A key,
 /// an icon or a label's text crosses a push too: an item the next page also has
-/// stays, or travels to its new place. Items known only by their place, and
-/// custom items without a key, belong to their page.
+/// stays, or travels to its new place, and dissolves into what that page shows
+/// in it. Items known only by their place, and custom items without a key,
+/// belong to their page.
+///
+/// NEAR: iOS moves the one item it matched; what becomes of a different look
+/// of it is not captured, so it takes the time the items of the change do.
 ///
 /// See also:
 ///
@@ -282,8 +286,11 @@ typedef GlassBarItemBuilder = Widget Function(
 
 /// What a bar's item builder builds a button's content from.
 ///
-/// The bar keeps the capsule, the input, the menu and what screen readers
-/// hear; the builder draws what stands in the capsule.
+/// The bar keeps the capsule, the input, the menu, the hint and what screen
+/// readers hear; the builder draws what stands in the capsule. A `GlassTooltip`
+/// in there would hang from the content, over the capsule's edge: the hint is
+/// the item's [GlassBarButton.tooltip], and for the back button
+/// `GlassNavigationBar.backButtonTooltip`.
 ///
 /// See also:
 ///

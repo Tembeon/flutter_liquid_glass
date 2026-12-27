@@ -50,6 +50,35 @@ void main() {
     },
   );
 
+  test('a zoom is as faint as its source is there, and whole on the page', () {
+    SourceGeometry faint(double opacity) =>
+        SourceGeometry(rect: source.rect, opacity: opacity);
+    final motion = opened(reduceMotion: false);
+    expect(motion.opacity, 1);
+    motion.sourceMoved(0, faint(0.4));
+    expect(motion.opacity, 0.4);
+    motion
+      ..start(0)
+      ..advance(0.1);
+    expect(motion.opacity, closeTo(0.4 + 0.6 * motion.reach, 1e-9));
+    motion.advance(2);
+    expect(motion.opacity, closeTo(1, 1e-9));
+    motion.leave(2);
+    expect(motion.opacity, closeTo(1, 1e-9));
+    motion
+      ..advance(2.1)
+      ..sourceMoved(2.1, faint(0));
+    expect(motion.opacity, motion.reach);
+    motion.advance(5);
+    expect(motion.opacity, 0);
+
+    final inPlace = opened(reduceMotion: true)
+      ..start(0)
+      ..sourceMoved(0, faint(0))
+      ..advance(0.1);
+    expect(inPlace.opacity, 1);
+  });
+
   test('a page and a sheet that zoom back tell at once that their source has '
       'moved, which moves them', () {
     final moved = SourceGeometry(
@@ -172,6 +201,45 @@ void main() {
     expect(again.lookOpacity, closeTo(left, 0.05));
     again.advance(3);
     expect(again.lookOpacity, closeTo(1, 0.01));
+  });
+
+  test('a page pushed again over one that a finger pulled out and let go shows '
+      'as much of its content as that did', () {
+    double seen(ZoomPageMotion page) =>
+        page.fade * (page.isLookOnTop ? 1 - page.lookOpacity : 1);
+
+    for (final after in [0.0, 0.03, 0.06, 0.1, 0.15]) {
+      final t = 1 + after;
+      final page = opened(reduceMotion: false);
+      page
+        ..pullStarted(0, AxisDirection.up)
+        ..open(0)
+        ..pullMoved(0, 0)
+        ..pullMoved(0.01, 140)
+        ..advance(1)
+        ..leave(1)
+        ..advance(t);
+      expect(page.isLookOnTop, isTrue);
+      final before = seen(page);
+      page.advance(t + 0.001);
+      final speed = seen(page) - before;
+      final again =
+          ZoomPageMotion(
+              page: Offset.zero & const Size(402, 874),
+              clock: page.clock,
+            )
+            ..landing = page
+            ..sourceMoved(t + 0.001, source)
+            ..open(t + 0.001);
+      expect(again.isLookOnTop, isFalse);
+      expect(seen(again), closeTo(before + speed, 1e-6), reason: '$after');
+      again.advance(t + 0.002);
+      expect(
+        seen(again),
+        closeTo(before + 2 * speed, 0.002),
+        reason: '$after: it goes on as fast',
+      );
+    }
   });
 
   test('a sheet that leaves on its way out of its source goes back into it '

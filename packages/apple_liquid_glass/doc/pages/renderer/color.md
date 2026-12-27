@@ -116,6 +116,17 @@ appearance.
 | `contourDirectionality` | how far that line fades at the top and the bottom: at 0 it runs all around, at 1 it stays only at the sides | 0.77 light, 1 dark |
 | `bevelShadowStrength` | the shadow the rim casts on the face, below the top edge | 0.036 |
 
+`LiquidGlassDirectColorModel` is the same model under its own type. Its `copyWith` changes one value
+and keeps the rest:
+
+```dart
+const face = LiquidGlassDirectColorModel(saturation: 1.3, contourStrength: 0.3);
+
+final bright = face.copyWith(glintStrength: 1);
+```
+
+It cannot set a strength back to null.
+
 The glint takes the color of the page instead of adding white. The rim is fitted to captures of
 iOS 27; the iOS faces draw the light of iOS itself and have none of these values.
 

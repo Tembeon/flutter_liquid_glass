@@ -85,8 +85,8 @@ withSpring(
 );
 ```
 
-Fusing needs real liquid glass. On fake or flat glass the petals overlap in the heart as separate
-bodies, and the menu works the same.
+Flat glass doesn't fuse. There the petals overlap in the heart as separate bodies, and the menu works
+the same.
 
 [`moves/brand_blossom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/moves/brand_blossom.dart)
 

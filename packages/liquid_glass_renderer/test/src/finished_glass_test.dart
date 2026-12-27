@@ -1,9 +1,10 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`.
 //
 // Glass that draws the same frame after frame over a held image is drawn once
-// into an image of its own (composer/finished_glass.dart). Each scene is drawn
-// frame by frame with and without that, and every frame must show the same
-// pixels, the frame of a change after the glass was finished included.
+// into an image of its own (composer/finished_glass.dart), as are a scroll
+// edge's band, with the glass it holds, a frost and fake glass. Each scene is
+// drawn frame by frame with and without that, and every frame must show the
+// same pixels, the frame of a change after the glass was finished included.
 @Tags(['composer'])
 library;
 
@@ -16,8 +17,10 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
+import 'hosted_band.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
+import 'test_part.dart';
 
 const _view = Size(780, 1040);
 
@@ -60,7 +63,28 @@ class const _Look({
   final double shift = 0,
   final double softened = 0,
   final bool shown = true,
+  final LiquidGlassBackdropEffect? filter,
+  final double filterHeight = 90,
+  final bool button = false,
+  final bool fake = false,
 });
+
+const _band = LiquidGlassFrostBand.hard(
+  sigma: 3.835,
+  edge: AxisDirection.up,
+  fadeColor: Color(0x80FFFFFF),
+  lineColor: Color(0x1A000000),
+  saturation: 1.25,
+  lighten: 0.03,
+  frostStart: 0.2,
+  frostFloor: 0.25,
+  fill: LiquidGlassFrostFill(
+    sigma: 30.2,
+    lighten: 0.6,
+    darken: 0.4,
+    cover: 0.25,
+  ),
+);
 
 Widget _shape(Rect rect, Color? tint) => Positioned.fromRect(
   rect: rect,
@@ -84,6 +108,39 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
         height: 8,
         child: RepaintBoundary(child: CustomPaint(painter: _Tick(frame))),
       ),
+      if (look.filter case final filter?)
+        ImageFiltered(
+          enabled: look.softened > 0,
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: look.softened,
+            sigmaY: look.softened,
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: look.filterHeight,
+                child: HostedBand(filter),
+              ),
+              if (look.button)
+                Positioned(
+                  left: 300,
+                  top: 20,
+                  width: 52,
+                  height: 52,
+                  child: LiquidGlassLayer(
+                    child: LiquidGlass(
+                      shape: const LiquidRoundedSuperellipse(radius: 26),
+                      tint: look.tint,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       if (look.shown)
         Transform.translate(
           offset: Offset(0, look.shift),
@@ -95,13 +152,28 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
                 sigmaX: look.softened,
                 sigmaY: look.softened,
               ),
-              child: LiquidGlassLayer(
-                child: LiquidGlassBlendGroup(
-                  child: Stack(
-                    children: [
-                      _shape(Rect.fromLTWH(20, 30, look.width, 150), look.tint),
-                      _shape(Rect.fromLTWH(20, 180 + look.gap, 90, 44), null),
-                    ],
+              child: LiquidGlassTheme(
+                data: LiquidGlassThemeData(
+                  fallback: look.fake
+                      ? LiquidGlassFallback.always
+                      : LiquidGlassFallback.whereUnavailable,
+                ),
+                child: LiquidGlassLayer(
+                  child: LiquidGlassBlendGroup(
+                    child: Stack(
+                      children: [
+                        _shape(
+                          Rect.fromLTWH(20, 30, look.width, 150),
+                          look.tint,
+                        ),
+                        // Fake glass of two looks filters each by itself.
+                        if (!look.fake)
+                          _shape(
+                            Rect.fromLTWH(20, 180 + look.gap, 90, 44),
+                            null,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -112,10 +184,17 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
   ),
 );
 
-void main() => runFinishedGlassTests(SubmittedSceneBinding());
+/// How many files the host splits them into (finished_glass_1_test.dart).
+const finishedGlassParts = 2;
+
+void main() => runFinishedGlassTests(
+  SubmittedSceneBinding(),
+  part: TestPart(0, of: finishedGlassParts),
+);
 
 /// Shared host/device workload: Metal keeps images in a format of its own.
-void runFinishedGlassTests(SubmittedSceneCapture binding) {
+void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
+  final testWidgets = (part ?? TestPart.all()).testWidgets;
   final reports = <LiquidGlassFrameReport>[];
   setUp(() {
     debugLiquidGlassReadsCopies = true;
@@ -164,6 +243,8 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
       List.filled(frames, look);
 
   const rest = 40;
+  const edge = _Look(shown: false, filter: _band);
+  const fake = _Look(fake: true);
 
   for (final (name, looks) in [
     ('at rest', still(rest)),
@@ -202,6 +283,87 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
         ...still(rest, const _Look(width: 180)),
       ],
     ),
+    ('of a scroll edge at rest', still(rest, edge)),
+    (
+      'on a scroll edge, both under a blur, once it is finished',
+      [
+        ...still(rest, const _Look(shown: false, filter: _band, button: true)),
+        ...still(
+          rest,
+          const _Look(
+            shown: false,
+            filter: _band,
+            button: true,
+            softened: 4,
+          ),
+        ),
+      ],
+    ),
+    (
+      'of a scroll edge that grows once it is finished',
+      [
+        ...still(rest, edge),
+        for (var i = 1; i < 4; i++)
+          _Look(shown: false, filter: _band, filterHeight: 90 + i * 7),
+      ],
+    ),
+    (
+      'on a scroll edge at rest',
+      still(rest, const _Look(shown: false, filter: _band, button: true)),
+    ),
+    (
+      'on a scroll edge, tinted once it is finished',
+      [
+        ...still(rest, const _Look(shown: false, filter: _band, button: true)),
+        ...still(
+          3,
+          const _Look(
+            shown: false,
+            filter: _band,
+            button: true,
+            tint: Color(0x8000A0FF),
+          ),
+        ),
+      ],
+    ),
+    (
+      'that leaves a scroll edge once it is finished',
+      [
+        ...still(rest, const _Look(shown: false, filter: _band, button: true)),
+        ...still(rest, edge),
+      ],
+    ),
+    (
+      'of a frost at rest',
+      still(
+        rest,
+        const _Look(
+          shown: false,
+          filter: LiquidGlassFilterEffect.frost(sigma: 6),
+        ),
+      ),
+    ),
+    ('of fake glass at rest', still(rest, fake)),
+    (
+      'of fake glass, scaled',
+      still(rest, const _Look(fake: true, scale: 0.964)),
+    ),
+    (
+      'of fake glass, blurred once it is finished',
+      [
+        ...still(rest, fake),
+        ...still(rest, const _Look(fake: true, softened: 4)),
+      ],
+    ),
+    (
+      'of fake glass that grows and moves once it is finished',
+      [
+        ...still(rest, fake),
+        for (var i = 1; i < 4; i++)
+          _Look(fake: true, width: 220 + i * 7, shift: i * 1.7),
+        ...still(3, const _Look(fake: true, width: 241, shift: 5.1)),
+      ],
+    ),
   ]) {
     testWidgets('glass $name shows what its shader draws in every frame', (
       tester,
@@ -226,9 +388,15 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
       // pixels of the frame come out up to 10 levels apart there, and 99 % of
       // it at most 3.
       final onMetal = looks.last.softened > 0 ? 10 : 8;
+      // NEAR: whole rows of the stripes under fake glass round a level apart,
+      // and the engine's blur, which rounds in each of its passes, takes a
+      // few of their pixels to two.
+      final onHost = looks.last.fake && looks.last.softened > 0 ? 2 : 1;
       expect(
         apart,
-        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : onMetal)),
+        everyElement(
+          lessThanOrEqualTo(binding.isFlutterTester ? onHost : onMetal),
+        ),
         reason: '$apart',
       );
     }, skip: skipProperGlassTests);

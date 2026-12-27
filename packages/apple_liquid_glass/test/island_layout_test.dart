@@ -2,6 +2,8 @@
 // change's springs, and one whose MotionLayout keeps it built as it leaves
 // draws its own leave, its content live.
 
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -223,6 +225,284 @@ void main() {
         lessThanOrEqualTo(6),
         reason: 'frame $i',
       );
+    }
+  });
+
+  testWidgets('a scroll inside the container takes the glass of a union that '
+      "still grows with it at once, as it takes an island's", (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final height = ValueNotifier<double>(44);
+    addTearDown(height.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassContainer(
+          child: ListView(
+            controller: scroll,
+            children: [
+              ValueListenableBuilder(
+                valueListenable: height,
+                builder: (context, height, _) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (id, union) in [('alone', null), ('one', 'u')])
+                      GlassIsland(
+                        id: id,
+                        union: union,
+                        child: SizedBox(width: 100, height: height),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    height.value = 200;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(glassPumpStep);
+      final [one, other] = [
+        for (final body in tester.probeGlassContainer().bodies)
+          if (body.isShown) body.rect,
+      ];
+      expect(
+        [one.top, other.top],
+        everyElement(moreOrLessEquals(-scroll.offset)),
+        reason: 'frame $i',
+      );
+      expect(one.bottom, moreOrLessEquals(other.bottom), reason: 'frame $i');
+      scroll.jumpTo(scroll.offset + 7);
+    }
+  });
+
+  for (final (first, change) in <(String, void Function(VoidCallback))>[
+    ('a bare one', (change) => change()),
+    ('one inside withSpring', (change) => withSpring(Spring.smooth, change)),
+    ("one of the container's", withGlassContainerAnimation),
+  ]) {
+    testWidgets('bare changes of layout in the frames after $first, however '
+        'many in a row, jump no glass: of an island they resize, of one they '
+        'move and of a union', (tester) async {
+      final height = ValueNotifier<double>(44);
+      addTearDown(height.dispose);
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: height,
+              builder: (context, height, _) => Column(
+                children: [
+                  for (final (id, union) in [('alone', null), ('one', 'u')])
+                    GlassIsland(
+                      id: id,
+                      union: union,
+                      child: SizedBox(width: 200, height: height),
+                    ),
+                  const GlassIsland(
+                    id: 'below',
+                    child: SizedBox(width: 200, height: 44),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = GlassContinuityProbe(tester);
+      for (final more in [1, 2, 5]) {
+        height.value = 44;
+        await tester.pumpAndSettle();
+        await probe.pump(4, cut: true);
+        change(() => height.value = 100);
+        for (var i = 0; i < more; i++) {
+          await probe.pump(1);
+          height.value += 28;
+        }
+        await probe.pump(90);
+        expect(probe.takeJumps(), isEmpty, reason: '$more more');
+        expect(
+          [
+            for (final body in tester.probeGlassContainer().bodies)
+              if (body.isShown) body.rect.bottom,
+          ]..sort(),
+          [
+            for (final bottom in [
+              height.value,
+              2 * height.value,
+              2 * height.value + 44,
+            ])
+              moreOrLessEquals(bottom),
+          ],
+        );
+      }
+    });
+  }
+
+  for (final step in const [
+    Duration(microseconds: 16667),
+    Duration(microseconds: 8333),
+  ]) {
+    testWidgets('the glass of an island that one bare change resizes, two or '
+        'five in frames ${step.inMicroseconds} us apart, grows into its box '
+        "with no step back, no later than its container's spring takes from "
+        'the last change, and after two no faster than by one slide all the '
+        'way', (tester) async {
+      final spring = GlassContainerVariant.standard.spring;
+      final frame = step.inMicroseconds / Duration.microsecondsPerSecond;
+      var arrives = 0;
+      var fastest = 0.0;
+      for (var at = 0.0; at < 1; arrives++) {
+        final next = springProgress(spring, (arrives + 1) * frame);
+        fastest = math.max(fastest, next - at);
+        at = next;
+      }
+      for (final changes in [1, 2, 5]) {
+        final height = ValueNotifier<double>(44);
+        addTearDown(height.dispose);
+        MotionClock.debugReset();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _app(
+            GlassContainer(
+              child: ValueListenableBuilder(
+                valueListenable: height,
+                builder: (context, height, _) => Align(
+                  alignment: Alignment.topCenter,
+                  child: GlassIsland(
+                    key: const ValueKey('grows'),
+                    id: 'grows',
+                    child: SizedBox(width: 200, height: height),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        var drawn = 44.0;
+        for (var i = 0; i < changes + arrives; i++) {
+          if (i < changes) height.value += i == 0 ? 120 : 44;
+          await tester.pump(step);
+          final now = _drawnOf(tester, 'grows').height;
+          expect(
+            now,
+            greaterThanOrEqualTo(drawn),
+            reason: '$changes changes, frame $i',
+          );
+          if (changes <= 2) {
+            expect(
+              now - drawn,
+              lessThan(fastest * (120 + 44 * (changes - 1)) + 1e-6),
+              reason: 'as fast as one slide all the way, frame $i',
+            );
+          }
+          drawn = now;
+          if (i >= changes && drawn >= height.value) break;
+        }
+        expect(
+          drawn,
+          greaterThanOrEqualTo(height.value - 1e-3),
+          reason: '$changes changes',
+        );
+      }
+    });
+  }
+
+  for (final (glass, union) in [('an island', null), ('a union', 'u')]) {
+    testWidgets('the glass of $glass picks up the speed of a layout that '
+        'animates by itself within a few frames, and comes into its box while '
+        'that goes on', (tester) async {
+      final height = ValueNotifier<double>(0);
+      addTearDown(height.dispose);
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: height,
+              builder: (context, height, _) => Column(
+                children: [
+                  SizedBox(height: height / 2),
+                  GlassIsland(
+                    key: const ValueKey('moving'),
+                    id: 'moving',
+                    union: union,
+                    child: SizedBox(width: 44, height: 44 + height / 2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final (step, behind) in [(3.0, 3.0), (6.0, 6.0), (12.0, 18.0)]) {
+        height.value = 0;
+        await tester.pumpAndSettle();
+        for (var i = 1; i <= 40; i++) {
+          height.value = i * step;
+          await tester.pump(glassPumpStep);
+          final body = tester.probeGlassContainer().bodies.singleWhere(
+            (body) => body.isShown,
+          );
+          expect(
+            (_boxOf(tester, 'moving').bottom - body.rect.bottom).abs(),
+            lessThanOrEqualTo(i > 30 ? 0.5 : behind),
+            reason: '$step a frame, frame $i',
+          );
+        }
+      }
+    });
+  }
+
+  testWidgets('a bare change after a rest slides the glass from where it '
+      'stands, however long the rest and whatever moved the island before '
+      'it', (tester) async {
+    final height = ValueNotifier<double>(44);
+    addTearDown(height.dispose);
+    for (final (rest, spring) in [
+      (
+        const Duration(milliseconds: 200),
+        GlassContainerVariant.standard.spring,
+      ),
+      (const Duration(seconds: 20), GlassContainerVariant.standard.spring),
+      (const Duration(seconds: 20), Spring.immediate),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      height.value = 44;
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            variant: GlassContainerVariant(spring: spring),
+            child: ValueListenableBuilder(
+              valueListenable: height,
+              builder: (context, height, _) => Align(
+                alignment: Alignment.topCenter,
+                child: GlassIsland(
+                  key: const ValueKey('grows'),
+                  id: 'grows',
+                  child: SizedBox(width: 200, height: height),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      withoutAnimation(() => height.value = 164);
+      await tester.pump(glassPumpStep);
+      expect(_drawnOf(tester, 'grows'), _boxOf(tester, 'grows'));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      height.value = 300;
+      await tester.pump(rest);
+      expect(
+        _drawnOf(tester, 'grows').height,
+        moreOrLessEquals(spring.isImmediate ? 300 : 164),
+        reason: '$rest, $spring',
+      );
+      await tester.pumpAndSettle();
+      expect(_drawnOf(tester, 'grows'), _boxOf(tester, 'grows'));
     }
   });
 

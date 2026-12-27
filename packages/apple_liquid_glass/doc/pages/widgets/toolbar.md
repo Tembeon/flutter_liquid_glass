@@ -166,6 +166,10 @@ flexible spacer go into a menu behind an ellipsis at the end of the bar, then th
 the leading ones. Within each of the three, an item's `visibilityPriority` decides who goes first, as
 in a [navigation bar](widgets/bar-items#when-the-room-runs-out). A search field never goes.
 
+On an iPhone Duo [with its column](guide/environment#the-iphone-duos-bar-column) the icons stand in it,
+each on a circle of its own, up from the tabs. Labels, controls of your own and the search field stay at
+the bottom of the page.
+
 ## Switch to selecting
 
 *Recording: A tap on Select tints a Done button in the bar above and turns the record button into Share, a count and Delete. Taps on rows raise the count.*

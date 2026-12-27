@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show keyboardSpring;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
 import 'package:apple_liquid_glass/src/raw/text_place.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -199,14 +200,7 @@ class _KeyboardSeatState() extends State<KeyboardSeat> {
         listenable: _ride.shown,
         builder: (context, _) {
           if (!_ride.shown.value) return const SizedBox.shrink();
-          final leaving = widget.panel == null;
-          return ExcludeFocus(
-            excluding: leaving,
-            child: ExcludeSemantics(
-              excluding: leaving,
-              child: IgnorePointer(ignoring: leaving, child: _panel),
-            ),
-          );
+          return Leaving(leaving: widget.panel == null, child: _panel);
         },
       ),
       content: content == null

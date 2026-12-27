@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -147,6 +148,9 @@ final class const GlassSectionIndexMetrics({
 /// the last the last; past the strip's ends it picks nothing until it comes
 /// back, and lifting picks nothing more. The keys that change a value and a
 /// screen reader's increase and decrease step from title to title.
+///
+/// The mouse wheel and two fingers on a trackpad scroll [child] over the strip
+/// as they do beside it.
 ///
 /// Each pick calls [onSelected] and jumps to the section [sectionForTitle]
 /// names, at once, putting its top at the strip's top, as UIKit puts the
@@ -437,7 +441,7 @@ class _RawGlassSectionIndexState()
     final background = widget.backgroundBuilder;
     return _SectionsScope(
       sections: _sections,
-      child: Stack(
+      child: _StripOverList(
         children: [
           ScrollConfiguration(
             behavior: _behaviorFor(context),
@@ -480,6 +484,52 @@ class _RawGlassSectionIndexState()
         ],
       ),
     );
+  }
+}
+
+/// The list, its first child, under the strip, its last, which leaves the
+/// wheel and two fingers on a trackpad to the list, as UIKit's index lies
+/// inside the table it scrolls.
+class const _StripOverList({super.children}) extends Stack {
+  @override
+  RenderStack createRenderObject(BuildContext context) =>
+      _RenderStripOverList(textDirection: Directionality.of(context));
+}
+
+class _RenderStripOverList({super.textDirection}) extends RenderStack {
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    bool hits(RenderBox child, BoxHitTestResult result) =>
+        result.addWithPaintOffset(
+          offset: (child.parentData! as StackParentData).offset,
+          position: position,
+          hitTest: (result, at) => child.hitTest(result, position: at),
+        );
+    if (!hits(lastChild!, result)) return hits(firstChild!, result);
+    final under = BoxHitTestResult();
+    hits(firstChild!, under);
+    for (final entry in under.path) {
+      result.add(HitTestEntry(_ScrollTarget(entry)));
+    }
+    return true;
+  }
+}
+
+/// What lies under the strip at [under], which hears only what scrolls.
+class _ScrollTarget(final HitTestEntry under) implements HitTestTarget {
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    switch (event) {
+      case PointerSignalEvent() ||
+          PointerPanZoomStartEvent() ||
+          PointerPanZoomUpdateEvent() ||
+          PointerPanZoomEndEvent():
+        under.target.handleEvent(
+          event.transformed(under.transform!.multiplied(entry.transform!)),
+          under,
+        );
+      default:
+    }
   }
 }
 
@@ -652,18 +702,10 @@ class const GlassSectionIndexTarget({
 
 class _RenderSectionTarget({required var _Sections? _sections})
     extends RenderProxySliver {
-  // At most this many corrections in a jump's frame, well under the
-  // viewport's own limit on layout cycles.
-  static const int _maxCorrections = 4;
-
   double offset = 0;
 
   /// Where the section started at its last layout, or null before one.
   double? start;
-
-  double? _expected;
-  double _past = 0;
-  int _corrections = 0;
 
   _Sections? get sections => _sections;
   set sections(_Sections? value) {
@@ -674,8 +716,8 @@ class _RenderSectionTarget({required var _Sections? _sections})
   }
 
   /// Scrolls the viewport so that the section's [offset] stands at the top
-  /// of [strip], and corrects the scroll offset in the next layout if the
-  /// section starts elsewhere then.
+  /// of [strip], and keeps it there through the next layout, wherever the
+  /// section starts then.
   void jumpBelow(RenderBox strip) {
     final viewport = RenderAbstractViewport.maybeOf(this);
     final at = start;
@@ -685,40 +727,28 @@ class _RenderSectionTarget({required var _Sections? _sections})
     final position = viewport.offset;
     final top = viewport.globalToLocal(strip.localToGlobal(Offset.zero)).dy;
     var to = viewport.getOffsetToReveal(this, 0).offset + offset - top;
-    var past = 0.0;
-    if (position is ScrollMetrics) {
-      final metrics = position as ScrollMetrics;
-      if (metrics.hasContentDimensions) {
-        to = math.max(to, metrics.minScrollExtent);
-        // The end is an estimate until the jump's frame lays it out: the
-        // jump goes as far as it allows, the rest with the correction.
-        past = math.max(0, to - metrics.maxScrollExtent);
-        to -= past;
-      }
+    var end = double.infinity;
+    if (position case final ScrollMetrics metrics
+        when metrics.hasContentDimensions) {
+      to = math.max(to, metrics.minScrollExtent);
+      end = metrics.maxScrollExtent;
     }
-    _expected = at;
-    _past = past;
-    _corrections = 0;
-    _sections?.land();
+    _sections?.land(_Landing(this, position, past: to - at));
     markNeedsLayout();
-    position.jumpTo(to);
+    // The end is an estimate until the jump's frame lays it out: the jump goes
+    // as far as it allows, the rest in that layout.
+    position.jumpTo(math.min(to, end));
   }
 
   @override
   void performLayout() {
-    final expected = _expected;
     final now = constraints.precedingScrollExtent;
-    if (expected != null) {
-      final correction = now - expected + _past;
-      _past = 0;
-      if (correction.abs() > precisionErrorTolerance &&
-          _corrections < _maxCorrections) {
-        _expected = now;
-        _corrections += 1;
-        geometry = SliverGeometry(scrollOffsetCorrection: correction);
+    if (_sections?.landing case final landing? when landing.section == this) {
+      final by = landing.correctionFrom(now);
+      if (by != 0) {
+        geometry = SliverGeometry(scrollOffsetCorrection: by);
         return;
       }
-      _expected = null;
     }
     if (start == null) _sections?.add(this);
     start = now;
@@ -735,7 +765,6 @@ class _RenderSectionTarget({required var _Sections? _sections})
   @override
   void detach() {
     _sections?.remove(this);
-    _expected = null;
     super.detach();
   }
 }
@@ -745,14 +774,16 @@ class _RenderSectionTarget({required var _Sections? _sections})
 final class _Sections() {
   final Set<_RenderSectionTarget> _all = {};
 
-  /// Whether a jump lands in this frame.
-  bool landing = false;
+  /// The jump that lands in this frame.
+  _Landing? get landing => _landing;
+  _Landing? _landing;
 
-  void land() {
-    if (landing) return;
-    landing = true;
-    // After the frame: a flag reset, the jump landed in the frame's layout.
-    SchedulerBinding.instance.addPostFrameCallback((_) => landing = false);
+  void land(_Landing landing) {
+    if (_landing == null) {
+      // After the frame: a flag reset, the jump landed in the frame's layout.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _landing = null);
+    }
+    _landing = landing;
   }
 
   void add(_RenderSectionTarget section) => _all.add(section);
@@ -763,6 +794,48 @@ final class _Sections() {
     if (index < 0 || index >= _all.length) return null;
     final order = [..._all]..sort((a, b) => a.start!.compareTo(b.start!));
     return order[index];
+  }
+}
+
+/// A jump to [section], through the layout it lands in.
+///
+/// The lists laid out there turn out longer or shorter than reckoned, and some
+/// scroll along with their rows by a correction of their own, of which nobody
+/// tells. So the section is held to its place in the view, whoever moved it.
+final class _Landing(
+  final _RenderSectionTarget section,
+  final ViewportOffset _scroll, {
+
+  /// How far past the section's start the scroll stands.
+  required final double past,
+}) {
+  // At most this many corrections in a jump's frame, well under the viewport's
+  // own limit on layout cycles.
+  static const int _maxCorrections = 4;
+  int _corrections = 0;
+
+  // Whether a layout went on past the section with it in its place.
+  bool _stood = false;
+
+  // Too little to see, enough to tell two places apart.
+  static const double _nudge = 1e-6;
+
+  /// How far the scroll has to go for the section, which starts at [start], to
+  /// come to its place.
+  double correctionFrom(double start) {
+    final by = start + past - _scroll.pixels;
+    if (by.abs() <= _maxCorrections * _nudge) {
+      _stood = true;
+      return 0;
+    }
+    // Once in its place it is held back by the end of the content alone.
+    if (_corrections == _maxCorrections || _stood && by > 0) return 0;
+    _corrections++;
+    // A sliver below took the scroll along with its rows. With the constraints
+    // it had then it would not be laid out again, and the viewport would take
+    // the same correction from it once more: the scroll goes back to a place a
+    // little off.
+    return _stood ? by + _corrections * _nudge : by;
   }
 }
 
@@ -790,7 +863,9 @@ class const _LandingPhysics(final _Sections sections, {super.parent})
       isScrolling: isScrolling,
       velocity: velocity,
     );
-    if (!sections.landing || newPosition.axis != Axis.vertical) return pixels;
+    if (sections.landing == null || newPosition.axis != Axis.vertical) {
+      return pixels;
+    }
     return clampDouble(
       pixels,
       newPosition.minScrollExtent,
@@ -814,11 +889,17 @@ class const _SectionsScope({
 /// The strip's touch: a press picks at once and a slide picks on, held
 /// against the list's scroll; each new title reaches the region as a
 /// [ScrubChangeEvent], for its haptic.
+///
+/// A finger that slides along the strip keeps the touch from a pan around it
+/// that takes one from a control, such as a sheet's. NEAR: UIKit's slider does
+/// so along its track; an index on a sheet is not measured.
 final class _IndexInput(final _RawGlassSectionIndexState state)
     extends Interaction {
   this : super(role: InteractionRole.control);
 
   bool _touching = false;
+  bool _slides = false;
+  double _from = 0;
   int? _picked;
 
   @override
@@ -857,6 +938,8 @@ final class _IndexInput(final _RawGlassSectionIndexState state)
         state._command(command);
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _slides = false;
+        _from = input.position.dy;
         _picked = null;
         return _pick(
           input.time,
@@ -865,11 +948,17 @@ final class _IndexInput(final _RawGlassSectionIndexState state)
           const InteractionUpdate(verdict: .claimed),
         );
       case PointerMoveInput(:final position, :final regionBox) when _touching:
+        final began =
+            !_slides &&
+            (position.dy - _from).abs() >= InteractionSession.panHysteresis;
+        if (began) _slides = true;
         return _pick(
           input.time,
           position.dy - regionBox.top,
           regionBox.height,
-          InteractionUpdate.none,
+          began
+              ? const InteractionUpdate(verdict: .recognized)
+              : InteractionUpdate.none,
         );
       case PointerUpInput() when _touching:
         _touching = false;

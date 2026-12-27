@@ -339,6 +339,72 @@ void main() {
     expect(motion.isSettled, isTrue);
   });
 
+  test('a lens a finger holds stays up when an earlier tap or press would land '
+      'it, and lands once let go of', () {
+    const slots = [
+      LensSlot(center: 50, width: 96),
+      LensSlot(center: 150, width: 96),
+      LensSlot(center: 250, width: 96),
+    ];
+    for (final tuning in [LensTuning.segmented, LensTuning.tabBar]) {
+      for (final first in [150.0, 50.0]) {
+        final lens = LensMotionInternal.create(
+          tuning: tuning,
+          clock: ManualMotionClock(),
+          slots: slots,
+          selected: 0,
+          height: 28,
+        );
+        final how = '$tuning, first at $first';
+        lens
+          ..pointerDown(0, first)
+          ..pointerUp(0.05, first)
+          ..pointerDown(0.15, first)
+          ..advance(0.4);
+        expect(lens.lift, greaterThan(0.9), reason: how);
+        for (var t = 0.4; t < 2; t += 1 / 60) {
+          lens.advance(t);
+          expect(lens.lift, greaterThan(0.9), reason: '$how, $t');
+        }
+        lens
+          ..pointerMove(2, first + 60)
+          ..advance(2.4);
+        expect(lens.lift, greaterThan(0.9), reason: how);
+        lens
+          ..pointerUp(2.4, first + 60)
+          ..advance(4);
+        expect(lens.lift, moreOrLessEquals(0, epsilon: 0.01), reason: how);
+        expect(lens.isSettled, isTrue, reason: how);
+      }
+    }
+  });
+
+  test('a lens whose second press is taken lands with it', () {
+    for (final tuning in [LensTuning.segmented, LensTuning.tabBar]) {
+      for (final second in [0.06, 0.08, 0.15, 0.25]) {
+        final lens =
+            LensMotionInternal.create(
+                tuning: tuning,
+                clock: ManualMotionClock(),
+                slots: const [
+                  LensSlot(center: 50, width: 96),
+                  LensSlot(center: 150, width: 96),
+                ],
+                selected: 0,
+                height: 28,
+              )
+              ..pointerDown(0, 150)
+              ..pointerUp(0.05, 150)
+              ..pointerDown(second, 150)
+              ..pointerCancel(second + 0.01)
+              ..advance(3);
+        expect(lens.lift, moreOrLessEquals(0, epsilon: 0.01));
+        expect(lens.center, moreOrLessEquals(150, epsilon: 0.5));
+        expect(lens.isSettled, isTrue);
+      }
+    }
+  });
+
   test(
     'a pending travel ends on the selected item where the items changed '
     'around it: at a tap, at a release, and at a selection made meanwhile',

@@ -9,8 +9,7 @@ Wait for springs, stop them half way, find what jumps, run them on a clock of yo
 
 Under `flutter test` time stands still until the test pumps a frame. A pump with a duration moves the
 clock on by that much and draws once. So a test decides which moments of a motion exist, and this page
-is about choosing them. `TimingCurve` and `MotionHaptic` in the samples below come from
-`package:apple_liquid_glass/motion.dart`, everything else from the two main imports.
+is about choosing them.
 
 ## Wait for the springs
 

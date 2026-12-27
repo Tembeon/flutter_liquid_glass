@@ -989,6 +989,7 @@ final Map<String, ChangedControl> changedControls = {
       'leadingSupplementsBackButton',
       'previousPageTitle',
       'backButtonDisplayMode',
+      'backButtonTooltip',
     },
   ),
   'GlassNavigationBar, a large title': ChangedControl(
@@ -1404,6 +1405,14 @@ editedBuilders = {
     const GlassContextMenu(
       menuChildren: _menuItems,
       previewBuilder: _code,
+      child: SizedBox(width: 120, height: 80, child: Text('Hold')),
+    ),
+    (tester) => tester.longPress(find.text('Hold')),
+  ),
+  'GlassContextMenu.accessoryBuilder': (
+    const GlassContextMenu(
+      menuChildren: _menuItems,
+      accessoryBuilder: _code,
       child: SizedBox(width: 120, height: 80, child: Text('Hold')),
     ),
     (tester) => tester.longPress(find.text('Hold')),

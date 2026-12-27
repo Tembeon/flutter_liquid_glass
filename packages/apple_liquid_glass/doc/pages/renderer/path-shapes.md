@@ -211,7 +211,7 @@ The whole demo: [`renderer_path_shapes/fuse.dart`](https://github.com/Tembeon/fl
 It keeps fusing while its outline changes, as in a morph, and a shape may turn into a path or back
 in the middle of it.
 
-Fake glass fuses nothing, paths included. There the shapes overlap as separate bodies.
+Fake glass fuses paths too, by the same law.
 
 ## Know what it costs
 

@@ -1,6 +1,6 @@
 ---
 title: Menus, sheets and alerts
-names: AlertMotion, ContextHoldMotion, EdgeAttachedSheetStance, FloatingSheetStance, FormSheetStance, FullScreenMotion, FullScreenSheetStance, MenuActivated, MenuArea, MenuAttachment, MenuBlob, MenuBody, MenuCapsuleSource, MenuCard, MenuDividerSpec, MenuEvent, MenuFlexShape, MenuHighlightChanged, MenuLayout, MenuLoadingSpec, MenuMotion, MenuPlaced, MenuPlacedKind, MenuPlacement, MenuRowSpec, MenuSectionSpec, MenuSource, MenuSpec, MenuSpecSize, MenuTarget, MenuTargetKind, MenuWidgetSpec, PopoverMotion, PopoverPlacement, PopoverShape, SheetDetentChanged, SheetDetentHeights, SheetDismissRefused, SheetDismissed, SheetEvent, SheetLayout, SheetMotion, SheetRecede, SheetStance, SheetZoom, ToastMotion, placePopover
+names: AlertMotion, ContextHoldMotion, EdgeAttachedSheetStance, FloatingSheetStance, FormSheetStance, FullScreenMotion, FullScreenSheetStance, InsetSheetStance, MenuActivated, MenuArea, MenuAttachment, MenuBlob, MenuBody, MenuCapsuleSource, MenuCard, MenuDividerSpec, MenuEvent, MenuFlexShape, MenuHighlightChanged, MenuLayout, MenuLoadingSpec, MenuMotion, MenuPlaced, MenuPlacedKind, MenuPlacement, MenuRowSpec, MenuSectionSpec, MenuSource, MenuSpec, MenuSpecSize, MenuTarget, MenuTargetKind, MenuWidgetSpec, PopoverMotion, PopoverPlacement, PopoverShape, SheetDetentChanged, SheetDetentHeights, SheetDismissRefused, SheetDismissed, SheetEvent, SheetLayout, SheetMotion, SheetRecede, SheetStance, SheetZoom, ToastMotion, placePopover
 ---
 
 # Menus, sheets and alerts
@@ -234,7 +234,7 @@ class _BareSheetState() extends State<BareSheet> {
   late final _glass = widget.motion.select(
     (sheet) => GlassFrame(
       shape: LiquidRoundedSuperellipse(
-        radius: sheet.topRadiusFor(28) * sheet.scale,
+        radius: sheet.topRadius * sheet.scale,
       ),
       rect: sheet.visibleRect(_height),
     ),
@@ -320,7 +320,7 @@ class const SheetDemo({super.key}) extends StatefulWidget {
 }
 
 class _SheetDemoState() extends State<SheetDemo> {
-  final _motion = SheetMotion.presented();
+  final _motion = SheetMotion.presented()..preferredRadius = 28;
 
   @override
   Widget build(BuildContext context) => LawStage(
@@ -362,7 +362,7 @@ over it. Then draw what the motion says:
 late final _glass = widget.motion.select(
   (sheet) => GlassFrame(
     shape: LiquidRoundedSuperellipse(
-      radius: sheet.topRadiusFor(28) * sheet.scale,
+      radius: sheet.topRadius * sheet.scale,
     ),
     rect: sheet.visibleRect(_height),
   ),
@@ -381,7 +381,7 @@ late final _top = widget.motion.select(
 | `dimming` | The shade on the page behind, 0 to 1, to multiply with the opacity of your color |
 | `recede` | How far a docked sheet beneath steps back |
 | `scale` | How much smaller than the page it is drawn while it floats, with the swell under a finger |
-| `bottomRadius`, `topRadiusFor` | Its corners at full size, so multiply them by `scale` |
+| `bottomRadius`, `topRadius` | Its corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
 the top back to the smallest. `onEvent` tells you what happened:
@@ -403,6 +403,7 @@ A window decides the form of a sheet, and `SheetStance.of` says which. It gives 
 | Stance | How the sheet stands |
 | --- | --- |
 | `EdgeAttachedSheetStance` | On the bottom edge and as wide as the window: a phone held upright, a narrow tablet window |
+| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo |
 | `FloatingSheetStance` | Clear of the edges at every height, all corners 32 points: a wide tablet window |
 | `FormSheetStance` | A card in the middle that stays put under a finger. It leaves when the drag ends 450 points down or faster than 1000 a second |
 | `FullScreenSheetStance` | Over everything: a window too low for more, such as a phone on its side |
@@ -482,8 +483,8 @@ final menu = MenuMotion(
 ```
 
 It is `reversed` for a menu that opens upward, so that the first row stays next to the button. `MenuLayout.build`
-measures no text: each title gets one line unless you give it `titleLines`. A row with a `submenu` opens nothing until
-you set `submenuLayout` on the motion.
+measures no text: each title gets one line unless you give it `titleLines`, and the title in a card's `header` unless
+you give it `headerText`. A row with a `submenu` opens nothing until you set `submenuLayout` on the motion.
 
 Subtypes of `MenuSpec`:
 
@@ -702,11 +703,12 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 
 - AlertMotion: The motion of an iOS 27 alert: the dimming, the alert's opacity and its scale.
 - ContextHoldMotion: A finger resting on a context menu's view before its menu opens, as UIKit's `UIContextMenuInteraction` runs it: the view grows by `growthAfter` while the finger rests, and keeps its size under Reduce Motion, as UIKit does.
-- EdgeAttachedSheetStance: A sheet that hangs from the window's bottom edge across it, as every sheet on a phone in portrait does (UIKit's edge-attached sheet).
+- EdgeAttachedSheetStance: A sheet that hangs from the window's bottom edge across it, as an iPhone's does in portrait (UIKit's edge-attached sheet).
 - FloatingSheetStance: A sheet with detents that stands clear of the window's edges at `frame`, every corner `SheetLayout.detachedRadius`, as a page sheet does in a tablet's wide window and a form sheet with detents in a regular one.
 - FormSheetStance: A form sheet's card at `frame` (`SheetStance.formFrame`): it stands clear of the window's edges, never follows a finger and leaves on `SheetLayout.formReleaseDismisses`.
 - FullScreenMotion: A full-screen presentation's slide: `progress` runs from 0, the page below the screen, to 1, the page covering it.
 - FullScreenSheetStance: A sheet that covers the window at every detent, as UIKit's sheet does where the window is compact in height (a phone in landscape).
+- InsetSheetStance: A sheet that hangs from the window's bottom edge as an `EdgeAttachedSheetStance`'s does, at its detents and docked at the large one, short of the window's sides, as every sheet on iPhone Duo does.
 - MenuActivated: The action of `target` runs, before the menu starts closing.
 - MenuArea: Where a point lies on an open menu, as a touch that lands there finds it (`MenuMotion.areaAt`).
 - MenuAttachment: Where a context menu stands and what it grows out of: UIKit's context menu attaches to the lifted preview of the held view and grows out of the held view's center, on glass of its own.

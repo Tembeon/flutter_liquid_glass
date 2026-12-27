@@ -149,6 +149,10 @@ class GlassPageRoute<T>({
   /// The page's name: what screen readers announce as it opens, and what they
   /// read for the back button of a page above when this page's navigation bar
   /// has no text title (Flutter: `CupertinoPageRoute.title`).
+  ///
+  /// A page that others cover from the start, as below one a deep link opens,
+  /// is built and not laid out until it shows: a bar it builds in a
+  /// `LayoutBuilder` has no title to give until then, and this names the page.
   final String? title,
 
   /// The source the page zooms out of and back into, shown by a
@@ -608,11 +612,19 @@ class _ShownSource() implements Listenable {
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
+  // The look's background, as it is where [state] stands.
+  Color? background;
+
   // The first control that showed it so.
   Object? by;
 
-  // The state of the GlassZoomSource that built it, null for a look a control
-  // gave ([giveZoomLook]).
+  // The GlassZoomSources in the tree that show it, in the order they came, as
+  // the source's views stand: the last one is where the source is
+  // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
+  final _sources = <_GlassZoomSourceState>[];
+
+  // The one of them that shows it; null for a look a control gave
+  // ([giveZoomLook]), and once none is left.
   _GlassZoomSourceState? state;
 
   // What a presentation draws of it a second time, so without the key by which
@@ -622,12 +634,34 @@ class _ShownSource() implements Listenable {
     final child => child,
   };
 
+  // A [source] in the tree shows it, or shows another look. One that a later
+  // one covers, as the held view under a context menu's copy of it, waits for
+  // that one to go.
+  void showIn(_GlassZoomSourceState source) {
+    if (!_sources.contains(source)) _sources.add(source);
+    if (state != null && !identical(source, _sources.last)) return;
+    _show(source.widget, source, source);
+  }
+
+  // [source] no longer shows it: the one that came before it does, and where
+  // none is left the look stays as the last one had it.
+  void leave(_GlassZoomSourceState source) {
+    _sources.remove(source);
+    if (!identical(source, state)) return;
+    state = null;
+    if (_sources.lastOrNull case final left?) showIn(left);
+  }
+
+  // A control gave [look] ([giveZoomLook]).
+  void give(GlassZoomSource look, Object by) => _show(look, by, null);
+
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
-  void show(GlassZoomSource look, Object by, [_GlassZoomSourceState? state]) {
+  void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
     final before = picture;
     this
       ..look = look
+      ..background = state?.background
       ..state = state;
     if (this.by == by || identical(picture, before)) return;
     this.by = by;
@@ -671,15 +705,17 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
-    return ListenableBuilder(
-      listenable: shown,
-      builder: (context, _) => switch (shown.picture) {
-        final picture? => MotionContentTransition(
-          transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-        ),
-        null => const SizedBox.shrink(),
-      },
+    return MotionCopy(
+      child: ListenableBuilder(
+        listenable: shown,
+        builder: (context, _) => switch (shown.picture) {
+          final picture? => MotionContentTransition(
+            transition: const ContentTransition.fade(),
+            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
+          ),
+          null => const SizedBox.shrink(),
+        },
+      ),
     );
   }
 }
@@ -691,19 +727,9 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
 /// `GlassBarButton.zoomSource`. A build gives it, as a [GlassZoomSource] does.
 @internal
 void giveZoomLook(MotionSource source, Widget look, {required Object by}) =>
-    _shownAs(source).show(GlassZoomSource(source: source, child: look), by);
+    _shownAs(source).give(GlassZoomSource(source: source, child: look), by);
 
-// What the page of the [GlassZoomSource] of [source] scales it by on the
-// screen now, as a page that recedes does; 1 where none shows it.
-double _scaleOf(MotionSource source) {
-  final state = _zoomSources[source]?.state;
-  if (state == null || !state.mounted) return 1;
-  final box = state.context.findRenderObject();
-  if (box == null || !box.attached) return 1;
-  final across = box.getTransformTo(null).getColumn(0);
-  final scale = Offset(across.x, across.y).distance;
-  return scale > 0 ? scale : 1;
-}
+Color? _backgroundOf(MotionSource source) => _zoomSources[source]?.background;
 
 /// Whether [source] shows a glass control that is the source itself, as a
 /// `GlassButton` given as one is: a presentation zooming out of [source]
@@ -733,7 +759,7 @@ _GlassBody? _glassBodyOf(
 ) {
   final state = _zoomSources[source]?.state;
   final outer = source.geometry?.rect;
-  if (state == null || !state.mounted || outer == null) return null;
+  if (state == null || outer == null) return null;
   return _glassBodyIn(state._body, outer);
 }
 
@@ -815,7 +841,7 @@ class _SourcePress(final MotionSource source) {
 
   _GlassBody? _look({required bool shown}) {
     final state = _zoomSources[source]?.state;
-    if (state == null || !state.mounted) return null;
+    if (state == null) return null;
     final body = describedUnder(state._body);
     if (body == null) return null;
     if (shown == _shown &&
@@ -926,6 +952,17 @@ class const GlassZoomSource({
   /// display's; a glass control as [child] gives its own in their place.
   final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
+  /// The color [child] stands on, as a card's; null for a source with none, as
+  /// glass or a photo.
+  ///
+  /// A page grows taller than the stretched [child], which the zoom draws at
+  /// its top. This color fills the rest of the growing page until the page's
+  /// own content has faded in there, and again as the page goes back; without
+  /// one, what lies below the zoom shows through there meanwhile.
+  ///
+  /// UIKit: the `backgroundColor` of the source view.
+  final Color? backgroundColor,
+
   /// Whether [child] is a context menu's lifted preview, which a page
   /// pushed with [source] commits out of as UIKit commits a tapped preview:
   /// the preview fills the growing container and fades out over its first
@@ -982,6 +1019,9 @@ class const GlassZoomSource({
         ),
       )
       ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
         DiagnosticsProperty<bool>('isPreview', isPreview, defaultValue: false),
       )
       ..add(
@@ -1006,9 +1046,12 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   // Keeps the child as the source turns into a button and back.
   final _kept = GlobalKey(debugLabel: 'GlassZoomSource.child');
+
+  // [GlassZoomSource.backgroundColor] as it resolves where this stands.
+  Color? background;
   WidgetStatesController? _states;
   late final List<Interaction> _interactions = [
-    TapInteraction(onTap: (_) => _open()),
+    TapInteraction(onTap: (_, _) => _open()),
     _ZoomPull(this),
   ];
 
@@ -1044,6 +1087,19 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   }
 
   @override
+  void didUpdateWidget(GlassZoomSource old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.source, widget.source)) _shownAs(old.source).leave(this);
+  }
+
+  // One moved elsewhere by its key builds again there.
+  @override
+  void deactivate() {
+    _shownAs(widget.source).leave(this);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _states?.dispose();
     super.dispose();
@@ -1066,7 +1122,15 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   @override
   Widget build(BuildContext context) {
-    _shownAs(widget.source).show(widget, this, this);
+    background = GlassDynamicColor.maybeResolve(
+      widget.backgroundColor,
+      context,
+    );
+    if (MotionCopy.of(context)) {
+      _shownAs(widget.source).leave(this);
+    } else {
+      _shownAs(widget.source).showIn(this);
+    }
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,

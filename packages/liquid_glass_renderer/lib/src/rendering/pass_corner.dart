@@ -8,13 +8,14 @@ import 'package:meta/meta.dart';
 
 /// Has the pass that a layer reads its backdrop in begin where
 /// [passOriginAround] says it does, where a clip inside the pass keeps the
-/// layer from drawing at its corner itself ([passCornerAround]).
+/// layer from drawing at its corner itself ([passCornerIn]).
 ///
 /// The engine begins a pass at what is drawn in it. Cut off by the clip, the
 /// layer's own pixel at the corner held nothing there: glass in a clip under a
 /// color filter, a mask or a blur read its backdrop as far off as the pass
-/// began further in, up to 163 levels off (clip_under_filter_test). So the
-/// pass itself is given that pixel, as long as a layer in it asks.
+/// began further in, up to 163 levels off (clip_under_filter_test). A layer
+/// faded into the pass ([PassAround]) draws no pixel at all. So the pass
+/// itself is given it, as long as a layer in it asks.
 @internal
 final class PassCornerPin {
   static final _corners = Expando<_PassCorner>();
@@ -32,10 +33,32 @@ final class PassCornerPin {
 
   _PassCorner? _pinned;
 
-  /// Pins the pass that [layer] reads its backdrop in where it needs it, or
-  /// lets go of it. Runs between paint and the scene.
-  void pin(Layer layer, double devicePixelRatio) {
-    final pass = _cutPassAround(layer, devicePixelRatio);
+  /// Whether the layer left the tree with its pass pinned ([leave]) and has
+  /// not asked for the pin again.
+  bool get isLost => _isLost;
+  bool _isLost = false;
+
+  /// Pins the pass [around] a backdrop read of [layer] where the read needs it,
+  /// or lets go of it. Runs between paint and the scene.
+  ///
+  /// Without [countsFromPass] the read needs the pass, wherever it begins, and
+  /// the engine might leave it out ([passCornerIn]).
+  void pin(
+    PassAround? around,
+    Layer layer,
+    double devicePixelRatio, {
+    required bool countsFromPass,
+  }) {
+    _isLost = false;
+    final pass = switch (around) {
+      (layer: final pass, faded: true)
+          when countsFromPass || layerDraws(pass).savesClip =>
+        pass,
+      (layer: final pass, faded: false)
+          when countsFromPass && _isCut(pass, layer, devicePixelRatio) =>
+        pass,
+      _ => null,
+    };
     if (!identical(pass, _pinned?.pass)) release();
     _sweep();
     if (pass == null) return;
@@ -49,6 +72,7 @@ final class PassCornerPin {
   /// A layer may leave while a list it is in is walked, so the corner goes as
   /// the next layer asks for one, or once the frame is over.
   void release() {
+    _isLost = false;
     final pinned = _pinned;
     if (pinned == null) return;
     _pinned = null;
@@ -64,32 +88,42 @@ final class PassCornerPin {
     _idle.add(pinned);
   }
 
-  // The pass [layer] reads its backdrop in, where a layer between the two cuts
-  // off the corner the pass begins at.
-  static ContainerLayer? _cutPassAround(Layer layer, double devicePixelRatio) {
-    List<ContainerLayer>? clips;
-    for (var above = layer.parent; above != null; above = above.parent) {
-      final draws = layerDraws(above);
-      if (draws.opensPass) {
-        if (clips == null) return null;
-        final corner =
-            passOriginIn(above, devicePixelRatio) &
-            Size.square(1 / devicePixelRatio);
-        final cuts = clips.any((clip) {
-          final kept = MatrixUtils.transformRect(
-            layerToScreenNow(clip, devicePixelRatio),
-            layerDraws(clip).cutsTo!,
-          );
-          return kept.left > corner.left ||
-              kept.top > corner.top ||
-              kept.right < corner.right ||
-              kept.bottom < corner.bottom;
-        });
-        return cuts ? above : null;
+  /// Lets go of the pass as the layer leaves the tree.
+  ///
+  /// It leaves also where the pass is painted again around it, which throws
+  /// the corner out, and is then back with nothing in it changed: it has to
+  /// ask again all the same ([isLost]).
+  void leave() {
+    final lost = _isLost || _pinned != null;
+    release();
+    _isLost = lost;
+  }
+
+  // Whether a layer between [pass] and [layer] cuts off the corner the pass
+  // begins at.
+  static bool _isCut(
+    ContainerLayer pass,
+    Layer layer,
+    double devicePixelRatio,
+  ) {
+    late final corner =
+        passOriginIn(pass, devicePixelRatio) &
+        Size.square(1 / devicePixelRatio);
+    for (var above = layer.parent!; above != pass; above = above.parent!) {
+      final cutsTo = layerDraws(above).cutsTo;
+      if (cutsTo == null) continue;
+      final kept = MatrixUtils.transformRect(
+        layerToScreenNow(above, devicePixelRatio),
+        cutsTo,
+      );
+      if (kept.left > corner.left ||
+          kept.top > corner.top ||
+          kept.right < corner.right ||
+          kept.bottom < corner.bottom) {
+        return true;
       }
-      if (draws.cutsTo != null) (clips ??= []).add(above);
     }
-    return null;
+    return false;
   }
 }
 
@@ -111,14 +145,11 @@ final class _PassCorner {
       toPass,
       passOriginIn(pass, devicePixelRatio),
     );
-    final bounds = at & const Size.square(1);
     final held = _layer.layer;
     // A pass painted again holds what it painted alone.
-    if (held?.parent == pass && held!.canvasBounds == bounds) return;
+    if (held?.parent == pass && held!.canvasBounds.topLeft == at) return;
     held?.remove();
-    pass.append(
-      _layer.layer = PictureLayer(bounds)..picture = drawPassCorner(at),
-    );
+    pass.append(_layer.layer = passCornerLayer(pass, at));
   }
 
   void leave() {

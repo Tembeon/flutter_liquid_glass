@@ -75,15 +75,16 @@ its outline and tint.
 - `tintAmount` becomes the theme's `sliderPosition`, and `brightness` the
   theme's `brightness`. Set both with `LiquidGlassTheme.merge(...)` above the
   glass.
-- `LiquidGlassSettings` has no getters and no `copyWith`. Custom glass has them
-  once cast, in a `const` too:
-  `LiquidGlassSettings.custom(...) as LiquidGlassCustomSettings`.
+- `LiquidGlassSettings` has no getters and no `copyWith`. Custom glass has
+  them where it is written as `LiquidGlassCustomSettings(...)`, and
+  `LiquidGlassDirectColorModel(...)` has them for its color model.
   `LiquidGlassSettings.ios27Regular().copyWith(frost: 0)` becomes
   `LiquidGlassSettings.custom(colorModel: LiquidGlassColorModel.ios27Regular(), blur: 0)`.
 - `LiquidGlassAppearance`, `LiquidGlassLayer.defaultAppearance` and
   `LiquidGlass.appearance` are gone:
   - A tint is `LiquidGlass(tint: ...)`, a brightness the theme's above the
-    layer. A theme between a layer and its shape does nothing, with no error.
+    layer. A theme between a layer and its shape does nothing, which debug builds
+    print.
   - The color model goes into the layer's settings.
   - Shapes that wore another color model or brightness go on a layer of their
     own, under their own theme. Shapes of two layers do not fuse.

@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
@@ -307,7 +308,11 @@ final class _ZoneSource<T extends Object>(
   SourceGeometry? get geometry {
     final host = controller._host;
     final box = host?._box;
-    if (host == null || box == null || !box.attached || !box.hasSize) {
+    if (host == null ||
+        host._isCopy ||
+        box == null ||
+        !box.attached ||
+        !box.hasSize) {
       return null;
     }
     final frame = host._frameOf(zone);
@@ -706,6 +711,10 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   // zone in one on its way out.
   bool _leaving = false;
 
+  // Whether the host is in a copy, whose zones say nothing of where a source
+  // is.
+  bool _isCopy = false;
+
   InputZonesController<T> get controller =>
       widget.controller ?? (_ownController ??= InputZonesController<T>());
 
@@ -724,6 +733,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _isCopy = MotionCopy.of(context);
     final leaving = LayoutItemScope.leavingOf(context);
     if (leaving != _leaving) {
       _leaving = leaving;
@@ -946,8 +956,8 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
     return zone != null && zone.takesInput ? zone : null;
   }
 
-  void _pointer(PointerEvent event) {
-    if (event is! PointerHoverEvent) return _line.pointer(event);
+  void _pointer(PointerEvent event, LineHitTestEntry hit) {
+    if (event is! PointerHoverEvent) return _line.pointer(event, hit);
     if (_base.takes.contains(InputKind.pointer)) {
       _base.hover(
         event.localPosition,
@@ -971,7 +981,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         excludeChildSemantics: widget.excludeChildSemantics,
         children: [
           ContestScope(
-            contested: _base.contestsBelow,
+            contest: _base.contest,
             goesFirst: _base.goesFirst,
             child: widget.child,
           ),

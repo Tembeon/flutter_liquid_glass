@@ -157,16 +157,14 @@ across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 
 
 ### Read and copy it
 
-`LiquidGlassSettings.custom` hands you a `LiquidGlassSettings`, which has no fields to read. Cast it to a
-`LiquidGlassCustomSettings` and it has them, along with a `copyWith`:
+`LiquidGlassSettings.custom` hands you a `LiquidGlassSettings`, which has no fields to read. Its own
+type is `LiquidGlassCustomSettings`: written so, the same glass has its fields and a `copyWith`:
 
 ```dart
-const panel =
-    LiquidGlassSettings.custom(
-          colorModel: LiquidGlassColorModel.ios27Regular(),
-          refractionHeight: 12,
-        )
-        as LiquidGlassCustomSettings;
+const panel = LiquidGlassCustomSettings(
+  colorModel: LiquidGlassColorModel.ios27Regular(),
+  refractionHeight: 12,
+);
 
 final sharp = panel.copyWith(blur: 0);
 ```

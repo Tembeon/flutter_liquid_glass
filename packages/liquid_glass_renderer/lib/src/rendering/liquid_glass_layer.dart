@@ -49,7 +49,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     required super.link,
     super.defaultShadows,
   }) : _glass = glass,
-       finalShaders = glass.finalShaders(),
+       _shading = glass.shading(),
        _gpuGeometryRenderer = glass.geometryRenderer();
 
   @override
@@ -57,11 +57,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final FullGlassReady _glass;
 
-  /// The final shaders, one per [FinalShaderVariant.all]; each draw takes
-  /// the cheapest that shades it ([debugBackdropShader]).
-  final List<FragmentShader> finalShaders;
-
-  late final GlassShading _shading = GlassShading(finalShaders);
+  /// The final shaders; each draw takes the cheapest that shades it
+  /// ([debugBackdropShader]).
+  final GlassShading _shading;
 
   final Set<String> _debugWarnings = {};
 
@@ -146,7 +144,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   /// The shader the backdrop filter draws with.
   @visibleForTesting
   FragmentShader get debugBackdropShader =>
-      finalShaders[debugBackdropDraw.variant];
+      _shading.shaderOf(debugBackdropDraw.variant);
 
   // Whether the glass blurs what it shows anywhere.
   bool get _blurs => settings.blurBy.blursWearing(_blurModel);
@@ -540,11 +538,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   Tiling? _atlasToPlace;
   int _encodes = 0;
 
-  void _placeAtlas() {
+  bool _placeAtlas() {
     final tiling = _atlasToPlace;
-    if (tiling == null) return;
+    if (tiling == null) return false;
     _atlasToPlace = null;
     _geometry = AtlasGeometry(_gpuGeometryRenderer.renderAtlas(tiling));
+    return true;
   }
 
   /// How many times the glass's geometry was encoded, as an atlas or as one
@@ -1066,11 +1065,11 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   // shape under the glass's own repaint boundary changes nothing around it.
   // Hidden glass paints nothing that clears either mark, and has nothing a
   // poll could move. Glass back in a scene that is as it was has its filter to
-  // bind.
+  // bind, and glass in a pass painted again around it has that pass to pin.
   @override
   bool get mayRest =>
       frameState == GlassFrameState.idle ||
-      (!_geometryStale && !_filterLacksAtlas);
+      (!_geometryStale && !_filterLacksAtlas && !lostFilterPass);
 
   // How far the encoded shapes moved since their encode, uniformly.
   Offset _encodedShift = Offset.zero;
@@ -1168,9 +1167,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     _rig.clear();
     _clearGeometry();
     _gpuGeometryRenderer.dispose();
-    for (final shader in finalShaders) {
-      shader.dispose();
-    }
+    _shading.dispose();
     super.dispose();
   }
 
@@ -1345,8 +1342,9 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// Where the shader takes the glass's geometry from.
   GlassGeometry? get geometry => _geometry;
 
-  /// Places the glass's atlas on its page, if it has one.
-  void placeAtlas() => _placeAtlas();
+  /// Places the glass's atlas on its page, if it has one. Whether it did: an
+  /// atlas placed stands until the geometry is encoded again.
+  bool placeAtlas() => _placeAtlas();
 
   /// Equal while the glass paints the same wherever it lies: an atlas stands
   /// as the encode that placed it, so asking draws none.

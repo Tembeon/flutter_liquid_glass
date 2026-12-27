@@ -327,7 +327,7 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   bool get needsFullFrameRate => true;
 
   /// How far the page has come in, 0 hidden to 1 shown: a slide's
-  /// progress, a zoom's reach.
+  /// progress, a zoom's reach and what a finger that drags it leaves of that.
   double get progress;
 
   /// The page's opacity and the opacity of the page below it while the page
@@ -367,15 +367,13 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   /// period before that frame, so a slow first frame delays the motion and
   /// skips none of it.
   ///
-  /// Without a frame period yet, the call.
-  ///
   /// Measured on an iPhone 16 Pro (navigation-pages passport, "Spec - a
   /// push whose first frame is slow").
   static double transitionOrigin({
     required double call,
     required double firstFrame,
-    required double? framePeriod,
-  }) => framePeriod == null ? call : math.max(call, firstFrame - framePeriod);
+    required double framePeriod,
+  }) => math.max(call, firstFrame - framePeriod);
 
   /// Starts at [t] the open that [open] committed: the first frame after
   /// the push picks [t] ([transitionOrigin]).

@@ -63,7 +63,8 @@ lists the changes that need a hand.
 - **What is missing is named.** Where Flutter GPU is off, the error and
   `LiquidGlassUnavailableSupport.reason` say so, with the line that turns it
   on for the platform the app runs on. The warnings about costly glass name
-  the widget the app wrote, such as a button.
+  the widget the app wrote, such as a button, and so does the one about a
+  `LiquidGlassTheme` between a layer and its glass, which changes nothing.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel, drawn from the same
   copies as glass.
@@ -78,6 +79,11 @@ lists the changes that need a hand.
   `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
   parameter takes a `LiquidShape`.
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
+- **`LiquidGlassCustomSettings` and `LiquidGlassDirectColorModel`** are the
+  types behind `LiquidGlassSettings.custom` and
+  `LiquidGlassColorModel.direct`, with their fields and a `copyWith`.
+- **Fake glass fuses** the shapes of a `LiquidGlassBlendGroup` as full glass
+  does, with the neck between them and their tints mixed across it.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.
 - **A geometry atlas on Flutter GPU:** a layer renders any number of shapes,

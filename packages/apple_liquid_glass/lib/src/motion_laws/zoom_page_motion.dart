@@ -26,8 +26,9 @@ export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 /// [ZoomPageMotion.dragFrame] says and the page follows it on
 /// [ZoomTuning.dragSpring]. The page's content is drawn
 /// at its own size scaled by the container's width, from the container's
-/// top; the source's look crossfades into it; the page underneath dims
-/// and the container casts a shadow on it.
+/// top; it fades in over the source's look, which stays whole under it, and
+/// out over it again; the page underneath dims and the container casts a
+/// shadow on it.
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
@@ -82,6 +83,14 @@ abstract final class ZoomPageTuning() {
   /// The spring the page's content crossfades back into the source's look
   /// on, critically damped.
   static const Spring closeFadeSpring = Spring.response(0.191);
+
+  /// Seconds the page stays as it is under a look that comes back over it
+  /// ([ZoomPageMotion.isLookOnTop]): gone sooner, it would leave both half
+  /// clear at once.
+  ///
+  /// NEAR: with it at most 2 percent of what lies below shows through. iOS
+  /// keeps the page whole until it has landed.
+  static const double closeFadeHold = 0.1;
 
   /// The spring the dimming rises on: UIKit's zoom-in spring.
   ///
@@ -232,7 +241,7 @@ final class ZoomPageMotion({
   /// Creates a motion for a page filling [page], in global coordinates.
   this : _origin = page.topLeft, _size = page.size;
 
-  static const _commitSize = Spring.mass(stiffness: 387.2746, damping: 27.551);
+  static final _commitSize = Spring.settling(duration: 0.5, dampingRatio: 0.7);
   static final _commitMove = Spring.settling(duration: 0.35, dampingRatio: 1);
   static const double _commitKick = 15;
   static const _commitLook = TimingCurve(duration: 0.14, curve: Curves.linear);
@@ -243,12 +252,12 @@ final class ZoomPageMotion({
   static const double _commitBackdropDelay = 0.105;
 
   // Whether the page is in its commit: from the start until it is in, or gone.
-  bool get _committing => commits && !_committed;
-  bool _committed = false;
+  bool get _committing => commits && !_arrived;
+  bool _arrived = false;
 
-  // The page moves again: a commit that came to rest is over.
-  void _endCommit() {
-    if (presence == PresenceStatus.shown) _committed = true;
+  // The page moves again: a commit or a pull that came to rest is over.
+  void _endArrival() {
+    if (_pull == null && presence == PresenceStatus.shown) _arrived = true;
   }
 
   /// The radius of the display's corners, which the container's corners
@@ -297,8 +306,24 @@ final class ZoomPageMotion({
       converter: MotionConverter.opacity,
     ),
   );
+  late final _reach = own(
+    MotionValue<double>(
+      1,
+      spring: ZoomPageTuning.openDimmingSpring,
+      converter: MotionConverter.opacity,
+    ),
+  );
   late final _look = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
+  // How much of the way out the fingers that drag the page have it: what a
+  // drag shrinks the page by, in parts of what it does over its reach.
+  late final _drawnOut = own(
+    MotionValue<double>(
+      0,
+      spring: ZoomTuning.dragSpring,
+      converter: MotionConverter.opacity,
+    ),
   );
   // How much is left to see of a page that goes back while nothing shows its
   // source any more, or whose look has yet to come, or null while neither was.
@@ -326,6 +351,8 @@ final class ZoomPageMotion({
   bool _reduced = false;
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
+  Size _lookSize = Size.zero;
+  double _sourceOpacity = 1;
   // Where the fingers touched the page, null while none drags it.
   Offset? _dragFrom;
   Offset _finger = Offset.zero;
@@ -352,8 +379,7 @@ final class ZoomPageMotion({
   // Where the source stood as the pull began: it recedes with the page below
   // while the page comes, and the finger measures from where it was.
   Rect? _pullSource;
-  // Whether a finger opened the page: the source's look then fades on a value
-  // of its own.
+  // Whether a finger opened the page.
   bool _pulled = false;
   // The velocity UIKit's pan releases at, from each move that changes the
   // finger's place.
@@ -366,6 +392,10 @@ final class ZoomPageMotion({
 
   /// The source frame the motion zooms out of and back into.
   Rect get source => followed(_source);
+
+  /// The size the source's look is laid out at: the source's own, however large
+  /// it shows ([SourceGeometry.laidOutSize]).
+  Size get lookSize => followed(_lookSize);
 
   @override
   bool get isShown => followed(_shown);
@@ -398,8 +428,18 @@ final class ZoomPageMotion({
   PresenceStatus get presence =>
       followed(PresenceStatus.of(shown: _shown, settled: isSettled));
 
+  /// The zoom's [reach], and while a finger drags the page what that leaves of
+  /// it, by which the shared bar goes.
+  ///
+  /// Measured on iOS: the bar goes by the finger, while the dimming and the
+  /// page below stay as they are until it lifts. NEAR: a pinch counts as the
+  /// drag that shows the page as small.
   @override
-  double get progress => followed(_inPlace ? fade : reach);
+  double get progress => followed(
+    _inPlace
+        ? fade
+        : math.min(reach, 1 - _drawnOut.valueAt(now).clamp(0.0, 1.0)),
+  );
 
   @override
   bool get hidesSource =>
@@ -422,9 +462,15 @@ final class ZoomPageMotion({
     if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
-    if (source != _source || radius != _sourceRadius) {
+    final lookSize = geometry.laidOutSize;
+    if (source != _source ||
+        radius != _sourceRadius ||
+        lookSize != _lookSize ||
+        geometry.opacity != _sourceOpacity) {
       _source = source;
       _sourceRadius = radius;
+      _lookSize = lookSize;
+      _sourceOpacity = geometry.opacity;
       // No spring says so where only the place is new: the frame is moved along
       // with it.
       changed();
@@ -491,10 +537,12 @@ final class ZoomPageMotion({
     advance(t);
     _reduced = traits.reduceMotion;
     _shown = true;
+    _arrived = false;
     _started = _pull != null;
     _closeSource = null;
     changed();
     _look.snap(t, 1);
+    _drawnOut.snap(t, 0);
     _remains?.snap(t, 1);
     final landing = _landing;
     _landing = null;
@@ -502,6 +550,7 @@ final class ZoomPageMotion({
     if (_started) _set(t, _source);
     _fade.snap(t, 0);
     _dim.snap(t, 0);
+    _reach.snap(t, 0);
   }
 
   bool _takes(ZoomPageMotion from) =>
@@ -524,14 +573,18 @@ final class ZoomPageMotion({
     velocities[0] += carried.dx;
     velocities[1] += carried.dy;
     _set(t, from.rect);
-    _fade.snap(t, from._fade.valueAt(t));
+    final (seen, change) = from._seenOfPage(t);
+    _fade.snap(t, seen);
     _dim.snap(t, from._dim.valueAt(t));
+    _reach.snap(t, from._reach.valueAt(t));
     for (final (i, part) in _zoomed.indexed) {
       part.setVelocity(t, velocities[i]);
     }
+    _fade.setVelocity(t, change);
     _zoomTo(t, _source, ZoomPageTuning.closeSpring);
     _fade.retarget(t, 0, spring: ZoomPageTuning.closeFadeSpring);
     _dim.retarget(t, 0, spring: ZoomPageTuning.closeDimmingSpring);
+    _reach.retarget(t, 0, spring: ZoomPageTuning.closeDimmingSpring);
     if (from._remains case final left?) {
       _left
         ..snap(t, left.valueAt(t))
@@ -541,7 +594,24 @@ final class ZoomPageMotion({
     from._give(t);
   }
 
-  List<MotionValue<double>> get _zoomed => [_cx, _cy, _w, _h, _fade, _dim];
+  // How much of the page shows and how fast that changes: of one under its
+  // look, what the look leaves of it.
+  (double, double) _seenOfPage(double t) {
+    final (fade, speed) = (_fade.valueAt(t), _fade.velocityAt(t));
+    if (!isLookOnTop) return (fade, speed);
+    final look = _look.valueAt(t);
+    return (fade * (1 - look), speed * (1 - look) - fade * _look.velocityAt(t));
+  }
+
+  List<MotionValue<double>> get _zoomed => [
+    _cx,
+    _cy,
+    _w,
+    _h,
+    _fade,
+    _dim,
+    _reach,
+  ];
 
   void _give(double t) {
     _given = true;
@@ -549,6 +619,7 @@ final class ZoomPageMotion({
     _look.snap(t, 0);
     _fade.snap(t, 0);
     _dim.snap(t, 0);
+    _reach.snap(t, 0);
     changed();
   }
 
@@ -591,6 +662,7 @@ final class ZoomPageMotion({
       (_fade, ZoomPull.contentAt(_pulledBy)),
       (_look, ZoomPull.lookAt(_pulledBy)),
       (_dim, law.shareAt(_pulledBy)),
+      (_reach, law.shareAt(_pulledBy)),
     ]) {
       value.retarget(
         t,
@@ -615,6 +687,7 @@ final class ZoomPageMotion({
     _fade.retarget(t, 1, spring: ZoomTuning.returnSpring);
     _look.retarget(t, 0, spring: ZoomTuning.returnSpring);
     _dim.retarget(t, 1, spring: ZoomTuning.returnSpring);
+    _reach.retarget(t, 1, spring: ZoomTuning.returnSpring);
     changed();
   }
 
@@ -634,6 +707,7 @@ final class ZoomPageMotion({
     if (_reduced) {
       _inPlace = true;
       _set(t, _page);
+      _reach.snap(t, 1);
       _fade.retarget(t, 1, spring: ZoomPageTuning.reducedOpenSpring);
       return;
     }
@@ -644,6 +718,7 @@ final class ZoomPageMotion({
       height: ZoomPageTuning.openHeightSpring,
     );
     _dim.retarget(t, 1, spring: ZoomPageTuning.openDimmingSpring);
+    _reach.retarget(t, 1, spring: ZoomPageTuning.openDimmingSpring);
     _fade.retarget(
       t,
       1,
@@ -656,7 +731,11 @@ final class ZoomPageMotion({
     final page = _page;
     _cx.retarget(t, page.center.dx, spring: _commitMove);
     _cy.retarget(t, page.center.dy, spring: _commitMove);
-    for (final (value, to) in [(_w, page.width), (_h, page.height)]) {
+    for (final (value, to) in [
+      (_w, page.width),
+      (_h, page.height),
+      (_reach, 1.0),
+    ]) {
       value.setVelocity(t, _commitKick * (to - value.valueAt(t)));
       value.retarget(t, to, spring: _commitSize);
     }
@@ -677,6 +756,7 @@ final class ZoomPageMotion({
     _set(t, _page);
     _fade.snap(t, 1);
     _dim.snap(t, 1);
+    _reach.snap(t, 1);
     _leaveIfQueued(t);
   }
 
@@ -698,7 +778,7 @@ final class ZoomPageMotion({
       return;
     }
     var end = double.negativeInfinity;
-    for (final part in [_cx, _cy, _w, _h, _fade, _dim, _look]) {
+    for (final part in [..._zoomed, _look]) {
       // Read, a part takes the delayed change that came due.
       part.valueAt(now);
       final rest = part.restTime();
@@ -735,22 +815,27 @@ final class ZoomPageMotion({
       changed();
       return true;
     }
-    _endCommit();
+    _endArrival();
+    final lookOnTop = isLookOnTop;
     final held = _dragFrom != null || _pull != null;
     if (held) {
       _set(t, rect);
+      _drawnOut.snap(t, _drawnOut.valueAt(t));
       _dragFrom = null;
       _pull = null;
     }
     // A page a finger opened under Reduce Motion goes in place without one,
-    // as it would have come.
+    // as it would have come, and the page below with it. NEAR: whether that one
+    // dims and draws back under the finger there is not captured on iOS.
     if (_pulled && _reduced && !held && presence == PresenceStatus.shown) {
       _inPlace = true;
     }
     _shown = false;
     _started = true;
     if (_inPlace && !held) {
-      _fade.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
+      for (final part in [_fade, _dim]) {
+        part.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
+      }
       return true;
     }
     // A page in its place shows nothing of its source's look: taken on its way
@@ -759,7 +844,7 @@ final class ZoomPageMotion({
     _inPlace = false;
     _closeSource = _source;
     _fadeOut(t);
-    if (_pulled || _committing) {
+    if (lookOnTop) {
       _look.retarget(t, 1, spring: ZoomPageTuning.closeFadeSpring);
     }
     if (!held) {
@@ -772,14 +857,21 @@ final class ZoomPageMotion({
         height: ZoomPageTuning.dismissHeightSpring,
       );
     }
-    _fade.retarget(t, 0, spring: ZoomPageTuning.closeFadeSpring);
-    _dim.retarget(
+    _fade.retarget(
       t,
       0,
-      spring: held
-          ? ZoomPageTuning.dismissDimmingSpring
-          : ZoomPageTuning.closeDimmingSpring,
+      spring: ZoomPageTuning.closeFadeSpring,
+      delay: lookOnTop ? ZoomPageTuning.closeFadeHold : 0,
     );
+    for (final part in [_dim, _reach]) {
+      part.retarget(
+        t,
+        0,
+        spring: held
+            ? ZoomPageTuning.dismissDimmingSpring
+            : ZoomPageTuning.closeDimmingSpring,
+      );
+    }
     return true;
   }
 
@@ -794,7 +886,7 @@ final class ZoomPageMotion({
   /// once [dragUpdate] carries it past [ZoomPageTuning.panSlop].
   void dragStart(double t, Offset position) {
     advance(t);
-    _endCommit();
+    _endArrival();
     _dragFrom = position;
     _finger = position;
     _began = false;
@@ -850,7 +942,7 @@ final class ZoomPageMotion({
       _began = true;
       return;
     }
-    _follow(t, pinchFrame(_page, from, scale, focal - from));
+    _drawOut(t, pinchFrame(_page, from, scale, focal - from));
   }
 
   /// The dragging finger is at [position] at time [t].
@@ -872,7 +964,7 @@ final class ZoomPageMotion({
       _begin(position - from, begin: begin);
       return;
     }
-    _follow(t, dragFrame(_page, _anchor, _translation, direction: _direction));
+    _drawOut(t, dragFrame(_page, _anchor, _translation, direction: _direction));
   }
 
   void _begin(Offset travel, {required bool begin}) {
@@ -910,6 +1002,19 @@ final class ZoomPageMotion({
     AxisDirection.right => v.dx,
     _ => v.dy,
   };
+
+  // The fingers that drag the page have it at [to].
+  void _drawOut(double t, Rect to) {
+    final tracking = _followed;
+    _follow(t, to);
+    final shrunk = _size.width > 0 ? 1 - to.width / _size.width : 0.0;
+    _drawnOut.retarget(
+      t,
+      math.max(0, shrunk / (1 - ZoomTuning.dragMinimumScale)),
+      spring: ZoomTuning.dragSpring,
+      tracking: tracking,
+    );
+  }
 
   void _follow(double t, Rect to) {
     final tracking = _followed;
@@ -979,6 +1084,7 @@ final class ZoomPageMotion({
     _pinch = null;
     _edgeFrom = null;
     _zoomTo(t, _page, ZoomTuning.returnSpring);
+    _drawnOut.retarget(t, 0, spring: ZoomTuning.returnSpring);
     changed();
   }
 
@@ -1069,11 +1175,10 @@ final class ZoomPageMotion({
   // How fast the container moves along with its source, beside its springs.
   Offset _carriedVelocity(double t) => switch (_closeSource) {
     final from? => ZoomFrame.carriedVelocity(
-      _sprung,
-      Size(_w.velocityAt(t), _h.velocityAt(t)),
       from,
       _source,
-      _size,
+      _reach.valueAt(t),
+      _reach.velocityAt(t),
     ),
     null => Offset.zero,
   };
@@ -1084,22 +1189,36 @@ final class ZoomPageMotion({
     if (_standsOnSource) return _source;
     final at = _sprung;
     return switch (_closeSource) {
-      final from? => at.shift(ZoomFrame.carried(at, from, _source, _size)),
+      final from? => at.shift(
+        ZoomFrame.carried(from, _source, _reach.valueAt(now)),
+      ),
       null => at,
     };
   }
 
-  /// How far the container's frame has come from the source toward the
-  /// page: the mean of its width's and its height's share, 0
-  /// at the source and 1 at the page.
-  double get reach => followed(ZoomFrame.reach(rect, _source.size, _page.size));
+  /// How far the page has come out of its source, 0 there and 1 in: the zoom's
+  /// own course, which a finger that holds the page small leaves at 1.
+  double get reach => _reach.valueAt(now).clamp(0.0, 1.0);
 
   /// The container's corner radius, from the source's to [displayRadius]
-  /// by [reach].
+  /// by [reach], as the page's own corners are at the scale it is drawn at;
+  /// between the two as they are while the page commits, which fills the
+  /// container.
   ///
-  /// NEAR: 0.6 points off the device along its pushes.
-  double get radius =>
-      followed(ZoomFrame.radius(_sourceRadius, displayRadius, reach));
+  /// NEAR: out of a card within 1.4 points of the mean of the width's and the
+  /// height's shares of the way, which is 0.6 points off the device along its
+  /// pushes; out of a round source it is not captured.
+  double get radius => followed(
+    _committing || _size.width <= 0
+        ? lerpDouble(_sourceRadius, displayRadius, reach)!
+        : ZoomFrame.radius(
+            _sourceRadius,
+            displayRadius,
+            reach,
+            scale: rect.width / _size.width,
+            sourceScale: _source.width / _size.width,
+          ),
+  );
 
   /// Where the page's content is drawn in the container, as a uniform
   /// scale and the shift of its top left: the container's width over the
@@ -1107,9 +1226,9 @@ final class ZoomPageMotion({
   /// while the page commits.
   ZoomPlacement get contentPlacement => followed(_placed(_size));
 
-  /// Where the source's look is drawn in the container, as
-  /// [contentPlacement] is.
-  ZoomPlacement get lookPlacement => followed(_placed(_source.size));
+  /// Where the source's look, laid out at [lookSize], is drawn in the
+  /// container, as [contentPlacement] is.
+  ZoomPlacement get lookPlacement => followed(_placed(_lookSize));
 
   ZoomPlacement _placed(Size size, [Rect? at]) {
     final r = at ?? rect;
@@ -1129,17 +1248,42 @@ final class ZoomPageMotion({
   /// The opacity of the page's content.
   double get fade => _fade.valueAt(now).clamp(0.0, 1.0);
 
-  /// The opacity of the source's look: one minus [fade], its own fade while the
-  /// page commits and on a page a finger opened, and none under Reduce Motion,
-  /// where the source shows itself. It fades out with a source nothing shows.
+  /// The opacity of the source's look, which is whole under the page's content
+  /// until that covers it, so that nothing below the zoom shows through the
+  /// two.
+  ///
+  /// It has a fade of its own where it is drawn over the content
+  /// ([isLookOnTop]), and none is drawn under Reduce Motion, where the source
+  /// shows itself. It fades out with a source nothing shows.
+  ///
+  /// Measured on iOS: of the source and the page, the one that comes fades in
+  /// over the other, which stays whole.
   double get lookOpacity {
     final _ = now;
     if (_inPlace || _given || _reduced && !_started) return 0;
-    final look = _committing || _pulled
+    final look = isLookOnTop
         ? _look.valueAt(now).clamp(0.0, 1.0)
-        : 1 - fade;
+        : fade < 1
+        ? 1.0
+        : 0.0;
     return look * (_remains?.valueAt(now).clamp(0.0, 1.0) ?? 1);
   }
+
+  /// The opacity of the whole zoom, the container with its shadow and the
+  /// dimming: the source's own at the source, and full on the page.
+  ///
+  /// A page that goes back into one on its way out itself lands in what is
+  /// gone by then, and goes with it.
+  ///
+  /// NEAR: two zooms back at once are not captured on iOS.
+  double get opacity => followed(
+    _inPlace || _committing ? 1 : lerpDouble(_sourceOpacity, 1, reach)!,
+  );
+
+  /// Whether the source's look is drawn over the page's content rather than
+  /// under it: while the page commits, and on a page a finger pulls open, from
+  /// the start until it is in, or gone.
+  bool get isLookOnTop => followed((commits || _pulled) && !_arrived);
 
   /// Whether what lies under the container is the screen giving way to the
   /// page's background, as while the page commits, rather than a dimming.
@@ -1179,7 +1323,7 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
       rect: drawn.rect,
       radius: drawn.radius,
       content: _placed(_size, drawn.rect),
-      look: _placed(_source.size, drawn.rect),
+      look: _placed(_lookSize, drawn.rect),
     );
   }
 

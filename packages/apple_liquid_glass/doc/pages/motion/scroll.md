@@ -445,8 +445,9 @@ step.
 
 - It answers a throw. The way past an end and back is still that of the physics it stands over, the platform's own
   unless you give a `parent`.
-- A mouse wheel goes to the next item with a step of any length, and steps that come while it is on its way there add
-  nothing. Physics of your own that rest on something get this from `WheelScrollPhysics`.
+- A mouse wheel goes to the next item with a step of any length. Steps close after each other, as two fingers on a
+  trackpad make on the web, go to the item nearest to where they add up to. Physics of your own that rest on something
+  get this from `WheelScrollPhysics`.
 
 ## Scroll by whole pixels
 

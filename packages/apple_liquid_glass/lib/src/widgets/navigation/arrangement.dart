@@ -12,9 +12,13 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/motion_laws.dart'
     show
         GlassArrangementLayout,
+        GlassArrangementPlacement,
         GlassArrangementState,
+        GlassDimension,
+        GlassDimensionRange,
         GlassOverlayArrangement,
-        GlassSplitArrangement;
+        GlassSplitArrangement,
+        GlassSplitProperties;
 
 /// Two children laid out by an arrangement: side by side, stacked, one
 /// alone, or one over the other.
@@ -126,15 +130,13 @@ class const GlassArrangement({
 }
 
 class _GlassArrangementState() extends State<GlassArrangement> {
-  // A bar that comes or goes tells of it as the children build: the other's
-  // hears in the next frame.
-  late final _row = GlassBarRow(() {
-    _clock.schedulePublish(() {
-      if (mounted) setState(() => _turn++);
-    });
-  });
+  late final _row = GlassBarRow(
+    schedule: (callback) => _clock.schedulePublish(callback),
+    onTurned: () {
+      if (mounted) setState(() {});
+    },
+  );
   late final MotionClock _clock;
-  int _turn = 0;
 
   @override
   void initState() {
@@ -159,21 +161,23 @@ class _GlassArrangementState() extends State<GlassArrangement> {
     final ends =
         state.shown &&
         (stacked || state.placement == GlassArrangementPlacement.secondary);
+    final place = GlassBarPlace(
+      _row,
+      at: state.placement.index,
+      alone: !own,
+      turn: _row.turn,
+      stacked: stacked,
+    );
+    final back = pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back;
     return GlassOwnBars(
       own: own,
       child: GlassBarSupplement(
-        leading: own && pops ? null : around?.leading,
-        trailing: own && (pops || !ends) ? null : around?.trailing,
-        beforeBack: around?.beforeBack,
-        back: own && pops ? page.goBack : around?.back,
-        child: GlassBarPlace(
-          row: _row,
-          at: state.placement.index,
-          alone: !own,
-          stacked: stacked,
-          turn: _turn,
-          child: child,
-        ),
+        trailing: pops || own && !ends ? null : around?.trailing?.at(place),
+        beforeBack: around?.beforeBack?.at(place),
+        back: back?.at(place),
+        backStays: !pops && (around?.backStays ?? false),
+        places: [...?around?.places, place],
+        child: child,
       ),
     );
   }

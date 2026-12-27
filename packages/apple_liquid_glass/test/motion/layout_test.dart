@@ -50,6 +50,12 @@ class _RowsState() extends State<_Rows> {
   );
 }
 
+class const _Alignment({required super.notifier, required super.child})
+    extends InheritedNotifier<ValueNotifier<Alignment>> {
+  static Alignment of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Alignment>()!.notifier!.value;
+}
+
 // What the next resolve phase runs once.
 VoidCallback? _inResolve;
 
@@ -229,6 +235,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(_top(tester, 'c'), 20);
     expect(find.byKey(const ValueKey('b')), findsNothing);
+  });
+
+  testWidgets('children moved by what the layout wraps them in slide, though '
+      'none of them is laid out again', (tester) async {
+    final alignment = ValueNotifier<Alignment>(Alignment.topLeft);
+    addTearDown(alignment.dispose);
+    Widget layout(EdgeInsets padding) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: _Alignment(
+        notifier: alignment,
+        child: MotionLayout(
+          layoutBuilder: (context, children) => Padding(
+            padding: padding,
+            child: Align(
+              alignment: _Alignment.of(context),
+              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            ),
+          ),
+          children: [_row('a'), _row('b')],
+        ),
+      ),
+    );
+    await tester.pumpWidget(layout(EdgeInsets.zero));
+    final last = _top(tester, 'b');
+
+    // The layout is built again, and what it gives is another wrapping.
+    withSpring(_spring, () {});
+    await tester.pumpWidget(layout(const EdgeInsets.only(top: 100)));
+    expect(_top(tester, 'b'), moreOrLessEquals(last, epsilon: 1));
+    await tester.pump(frame * 3);
+    expect(_top(tester, 'b'), inExclusiveRange(last + 5, last + 95));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), last + 100);
+
+    // What the wrapping reads changes, and only the wrapping is built again.
+    withSpring(_spring, () => alignment.value = Alignment.bottomLeft);
+    await tester.pump();
+    expect(_top(tester, 'b'), moreOrLessEquals(last + 100, epsilon: 1));
+    await tester.pump(frame * 3);
+    expect(_top(tester, 'b'), inExclusiveRange(last + 105, 575));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), 580);
   });
 
   testWidgets('withoutAnimation stops a slide in flight', (tester) async {
@@ -1149,6 +1197,61 @@ void main() {
     await tester.pump();
     inPlace('gone in the frame of the change');
   });
+
+  testWidgets('a child settles as it comes to rest, whatever still moves '
+      'around it', (tester) async {
+    final items = <String, MotionSelection<LayoutItem>>{};
+    Widget rows(List<String> ids) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        planner: const _Each({
+          'quick': Spring.response(0.1),
+          'slow': Spring.response(2),
+        }),
+        layoutBuilder: (context, children) => Column(children: children),
+        children: [
+          for (final id in ids)
+            Builder(
+              key: ValueKey(id),
+              builder: (context) {
+                items[id] =
+                    MotionLayout.maybeItemOf(context)!
+                        as MotionSelection<LayoutItem>;
+                return const SizedBox(width: 100, height: 20);
+              },
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(rows(['quick', 'slow']));
+    expect(items['quick']!.isSettled, isTrue);
+
+    await tester.pumpWidget(rows(['new', 'quick', 'slow']));
+    expect(items['quick']!.isSettled, isFalse);
+    expect(items['slow']!.isSettled, isFalse);
+    await pumpFrames(tester, 40);
+    expect(items['quick']!.isSettled, isTrue);
+    expect(items['slow']!.isSettled, isFalse);
+    await untilRest(tester);
+    expect(items['slow']!.isSettled, isTrue);
+  });
+}
+
+final class const _Each(final Map<Object, Spring> springs)
+    extends LayoutPlanner {
+  @override
+  MotionAnimation? get animation => const Spring.response(0.1);
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) => {
+    for (final key in change.entries.keys)
+      key: LayoutPlan(
+        animation: springs[(key as ValueKey<String>).value] ?? animation,
+      ),
+  };
+
+  @override
+  String toString() => '_Each($springs)';
 }
 
 class const _LabeledRows({

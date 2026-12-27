@@ -6,11 +6,11 @@ part of 'menu_anchor.dart';
 /// It accepts a touch only while the menu waits and follows no finger, and
 /// claims it at contact, so a scroll view under it never takes one that may
 /// choose from the menu. Once the menu shows under the finger, asked at each
-/// move and at the release, it recognizes the touch, whose rest goes on to
-/// the menu's layer from that input on: no interaction recognizes
-/// on a condition of its host. A release before the menu shows ends here,
-/// as the port drops a touch that ends before a layer hears it, and the
-/// menu keeps that release for its opening ([MenuMotion.releaseBeforeOpen]).
+/// move, it recognizes the touch, whose rest goes on to the menu's layer from
+/// that input on: no interaction recognizes on a condition of its host. A
+/// release with no move after the menu shows, or before a layer hears it, ends
+/// here, as the port drops a touch that ends before then, and the motion
+/// answers it ([MenuMotion.releaseBeforeOpen]).
 final class _EarlyTouch(final _MenuHost<StatefulWidget> _host)
     extends Interaction {
   int? _pointer;
@@ -45,11 +45,7 @@ final class _EarlyTouch(final _MenuHost<StatefulWidget> _host)
         }
       case PointerUpInput(:final pointer) when pointer == _pointer:
         _pointer = null;
-        if (_handOn(pointer)) {
-          verdict = .recognized;
-        } else {
-          _host._sourceUp(pointer, input.time, input.globalPosition);
-        }
+        _host._sourceUp(pointer, input.time, input.globalPosition);
       case PointerCancelInput(:final pointer) when pointer == _pointer:
         _pointer = null;
         _host._sourceCancel(pointer, input.time);
@@ -180,7 +176,8 @@ final class _OffClick(final _MenuHost<StatefulWidget> _host)
     final motion = _host._motion!;
     return down.buttons == kSecondaryButton &&
         motion.areaAt(at) == MenuArea.off &&
-        !motion.onPreview(at);
+        !motion.onPreview(at) &&
+        !_host._isBeside(at);
   }
 
   @override
@@ -252,8 +249,8 @@ class _MenuKey(final _MenuHost<StatefulWidget> _host)
 
   @override
   void invoke(MenuItemIntent intent) {
-    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
     if (_host._isOpen && !intent.item.keepsMenuOpen) _host._close();
+    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
   }
 }
 

@@ -252,7 +252,7 @@ final class FilterNode extends OpenNode {
   // nothing of a filter.
   @override
   int passes({required bool flat}) =>
-      (layer as ImageFilterLayer).imageFilter == null ? 0 : 1;
+      engineKeeps((layer as ImageFilterLayer).imageFilter) ? 1 : 0;
 
   @override
   void enter(SceneOut out, Rect footprint) {
@@ -311,7 +311,7 @@ final class ColorNode extends OpenNode {
 
   @override
   int passes({required bool flat}) =>
-      (layer as ColorFilterLayer).colorFilter == null ? 0 : 1;
+      engineKeeps((layer as ColorFilterLayer).colorFilter) ? 1 : 0;
 
   @override
   void enter(SceneOut out, Rect footprint) {
@@ -543,6 +543,24 @@ final class ClipNode extends OpenNode {
             rect,
           ).shift(Offset(-outside.dx, -outside.dy)),
         );
+  }
+
+  /// A rect inside [rect] on the screen it cuts nothing off, [inset] off its
+  /// edges and as large as it tells of, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    final shape = _shape;
+    if (shape == null || _behavior == Clip.none) return rect;
+    final outside = parent!.world;
+    if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
+      return null;
+    }
+    final back = outside.toLocal();
+    if (back == null) return null;
+    final held = shape.heldIn(
+      MatrixUtils.transformRect(back, rect),
+      inset * back.getMaxScaleOnAxis(),
+    );
+    return held == null ? null : outside.placing(held);
   }
 
   // Flutter's clips push their children's context with the clip's bounds,

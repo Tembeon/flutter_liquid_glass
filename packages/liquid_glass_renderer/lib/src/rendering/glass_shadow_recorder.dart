@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
 /// The exterior shadows of the shapes a glass layer's committed frame draws,
@@ -17,12 +18,30 @@ final class GlassShadowRecorder {
   /// Creates a recorder of the shadows of the shapes [_frame] draws, each
   /// kept inside the individual ancestor clips [_clips] hold for its render
   /// object, cast by the edge of the field [_field] gives where it gives
-  /// one.
-  GlassShadowRecorder(this._frame, this._clips, this._field);
+  /// one, and out of the glass between them where they run together: in the
+  /// joins [_drawnJoins] gives, or where it gives none, for glass that draws
+  /// its shapes as one body, in those it finds itself.
+  GlassShadowRecorder(
+    this._frame,
+    this._clips,
+    this._field,
+    this._drawnJoins,
+  );
 
   final FrameShapes _frame;
   final RetainedGlassClip _clips;
   final LiquidGlassField? Function() _field;
+  final List<GlassJoin>? Function() _drawnJoins;
+
+  // The joins no one drew by. Finding them samples the shapes, so they are
+  // found only where a cut asks.
+  final _foundJoins = GlassJoins();
+
+  List<GlassJoin> _joins() =>
+      _drawnJoins() ?? (_foundJoins..update(_frame.drawn, outset: 0)).all;
+
+  /// The joins the last draw found to cut its shadows by.
+  List<GlassJoin> get foundJoins => _foundJoins.all;
 
   final _slot = LayerHandle<ContainerLayer>();
   final _picture = LayerHandle<PictureLayer>();
@@ -96,8 +115,10 @@ final class GlassShadowRecorder {
       under: under,
     )) {
       case GlassShadowCut.outer:
+        _foundJoins.clear();
         _cast(canvas, translation, bodies, outer: true);
       case GlassShadowCut.none:
+        _foundJoins.clear();
         _cast(canvas, translation, bodies, outer: false);
       case GlassShadowCut.fraction:
         _castCutOffscreen(
@@ -109,7 +130,9 @@ final class GlassShadowRecorder {
           devicePixelRatio,
         );
       case GlassShadowCut.clip:
-        final silhouettes = _currentSilhouettes(field);
+        final silhouettes = field != null
+            ? _edgeSilhouette(field)
+            : _shapeSilhouettes(_joins());
         for (final (:bounds, :group) in _shadowGroups(bodies)) {
           canvas.save();
           _clipOutsideSilhouettes(canvas, bounds, silhouettes);
@@ -169,8 +192,30 @@ final class GlassShadowRecorder {
         ).cutOut(canvas, shape.appearance.visibility);
         canvas.restore();
       }
+      _cutOutJoins(canvas, bounds);
     }
     canvas.restore();
+  }
+
+  // Takes the glass between shapes that run together out of the shadows: what
+  // lies in the shapes themselves is out already.
+  void _cutOutJoins(Canvas canvas, Rect bounds) {
+    final joins = _joins();
+    if (joins.isEmpty) return;
+    final silhouettes = _shapeSilhouettes(joins);
+    for (final join in joins) {
+      canvas.save();
+      for (final member in join.members) {
+        canvas.clipPath(silhouettes[member].outside(bounds));
+      }
+      for (final look in join.looks) {
+        LiquidGlassSilhouette.path(look.cell).cutOut(
+          canvas,
+          _frame.drawn[look.members.first].shape.appearance.visibility,
+        );
+      }
+      canvas.restore();
+    }
   }
 
   List<({Rect bounds, List<_Body> group})> _shadowGroups(List<_Body> bodies) {
@@ -195,25 +240,31 @@ final class GlassShadowRecorder {
   // reused while its shape, size and transform stay the same, and only
   // re-mapped when just the transform changed. A size within a hair of the
   // last counts as the same: a moving shape's size, taken as the difference
-  // of its moved edges, changes in its last bits from frame to frame.
+  // of its moved edges, changes in its last bits from frame to frame. Those of
+  // the joins follow the shapes'.
   List<_Silhouette> _silhouettes = const [];
 
   static const double _sameSize = 1e-6;
 
-  /// Forgets the silhouettes of the last draw: a hot reload changes what a
-  /// [LiquidPathShape] draws, and not the shape.
-  void debugForget() => _silhouettes = const [];
+  /// Forgets the silhouettes and the joins of the last draw: a hot reload
+  /// changes what a [LiquidPathShape] draws, and not the shape.
+  void debugForget() {
+    _silhouettes = const [];
+    _foundJoins.clear();
+  }
 
-  List<_Silhouette> _currentSilhouettes(LiquidGlassField? field) {
-    if (field != null) {
-      if (_silhouettes.singleOrNull case final _EdgeSilhouette old
-          when identical(old.cut, field.edge)) {
-        return _silhouettes;
-      }
-      return _silhouettes = [
-        _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
-      ];
+  List<_Silhouette> _edgeSilhouette(LiquidGlassField field) {
+    if (_silhouettes.singleOrNull case final _EdgeSilhouette old
+        when identical(old.cut, field.edge)) {
+      return _silhouettes;
     }
+    return _silhouettes = [
+      _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
+    ];
+  }
+
+  // Those of the drawn shapes, then those of [joins].
+  List<_Silhouette> _shapeSilhouettes(List<GlassJoin> joins) {
     final previous = _silhouettes;
     final next = <_Silhouette>[];
     for (final drawn in _frame.drawn) {
@@ -237,6 +288,14 @@ final class GlassShadowRecorder {
           transform,
           cut: sameOutline ? old.cut : null,
         ),
+      );
+    }
+    for (final GlassJoin(:field) in joins) {
+      final old = next.length < previous.length ? previous[next.length] : null;
+      next.add(
+        old is _EdgeSilhouette && identical(old.cut, field.edge)
+            ? old
+            : _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
       );
     }
     return _silhouettes = next;
@@ -319,6 +378,7 @@ final class GlassShadowRecorder {
   void clear() {
     _slot.layer = null;
     _picture.layer = null;
+    _foundJoins.clear();
   }
 
   /// Drops the recorded layer and the silhouettes it kept.

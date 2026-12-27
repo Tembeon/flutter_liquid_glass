@@ -145,8 +145,9 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   Ask from `onDismissAttempt`.
 - **Growing out of a control.** Give the control and `showGlassSheet` or
   `GlassPage` the same `MotionSource`: a bar item takes it as `zoomSource`,
-  anything else stands in a `GlassZoomSource`. Its `openRoute` opens the page or
-  the sheet as a button does, and `pullToOpen` lets a finger pull it open.
+  anything else stands in a `GlassZoomSource`, a card with its color as
+  `backgroundColor`. Its `openRoute` opens the page or the sheet as a button
+  does, and `pullToOpen` lets a finger pull it open.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button
   that shows only an icon needs a `semanticLabel`.
 - **The same style at many call sites** belongs in the theme: for all buttons or
@@ -166,6 +167,7 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   `LiquidGlassLayer`, which ignores the renderer the app picked and the system's
   settings. To show that it is disabled, dim what stands on it. An `Opacity`
   that stays over glass costs a new image in every frame that moves below.
+  Put a list on it in a `GlassContentScroll`, so its rows dissolve at the rim.
 - **Glass in list rows** is drawn again in every frame of a scroll. In content,
   use the flat kinds, such as `GlassButton.gray` and `.plain`
   (`guide/performance`).

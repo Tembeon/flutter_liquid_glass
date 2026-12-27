@@ -463,6 +463,8 @@ The whole demo: [`alert/inline.dart`](https://github.com/Tembeon/flutter_liquid_
   action has the focus from the start, unless there is a text field, which takes it first.
 - **Reduce Motion.** The alert fades in place, without settling from a larger size. An action sheet
   doesn't grow out of its button.
+- **Text size.** The text and the buttons grow up to 2.4 times. A label too wide for its button then
+  draws smaller, down to its default size, so that it stays whole.
 - **Right to left.** Side by side, cancel stands on the right.
 
 ## Test it

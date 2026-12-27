@@ -188,6 +188,7 @@ policies are ready to use, `GlassTabLayoutPolicy.automatic` and `GlassTabLayoutP
 | --- | --- | --- |
 | Under 668 points wide | bar at the bottom | bar at the bottom |
 | A phone held sideways | bar at the bottom | sidebar beside the content |
+| An iPhone Duo with its [column](#in-the-column-of-an-iphone-duo) | in the column | in the column, unfolded a sidebar beside the content |
 | 668 points and wider | wide bar at the bottom | sidebar beside the content |
 | 1024 and wider, and not taller than wide | sidebar beside the content | sidebar beside the content |
 
@@ -198,9 +199,9 @@ The two also treat the sidebar differently:
 - Under `GlassTabLayoutPolicy.desktop` it folds into a rail of icons, and a saved layout keeps the
   choice.
 
-`GlassTabLayoutPolicy.automatic` is the default and follows iOS and iPadOS, except in two places.
-Where iPadOS moves the tabs to the top of the window, and where an iPhone Duo stands them at its
-side, they stay at the bottom. Take `GlassTabLayoutPolicy.desktop` for an app that lives in windows.
+`GlassTabLayoutPolicy.automatic` is the default and follows iOS and iPadOS, except where iPadOS moves
+the tabs to the top of the window: there they stay at the bottom. Take `GlassTabLayoutPolicy.desktop`
+for an app that lives in windows.
 
 `GlassTabLayoutPolicy.custom` takes a function that returns a `GlassTabLayout`:
 
@@ -216,9 +217,9 @@ GlassTabScaffold(
 )
 ```
 
-`GlassTabLayout.bottom` is the bar. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or
-over it. Over the content it dims what it covers, and a tap there hides it. The rest are sizes and
-what a hand may do:
+`GlassTabLayout.bottom` is the bar. `GlassTabLayout.column` is the column of an iPhone Duo, and the bar
+in a window without one. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or over it. Over
+the content it dims what it covers, and a tap there hides it. The rest are sizes and what a hand may do:
 
 Fields of `GlassTabLayout`:
 
@@ -239,11 +240,24 @@ Fields of `GlassTabLayout`:
 Values of `GlassTabPlacement`:
 
 - `bottom`: A tab bar floating over the bottom of the content, each tab one stack or a list beside its pages, as on an iPhone.
+- `column`: The foot of iPhone Duo's column of bars, the tabs one under another in a glass of their own at the side of the window the column runs along (`GlassEnvironment.barColumn`), under the items of the page's bars.
 - `sidebar`: A tab sidebar, which folds into a rail of icons and hides into its button alone, as its `GlassTabLayout` allows, as on an iPad.
 
 A page that wants to know reads `GlassTabScaffold.maybeLayoutOf`. For a policy of your own that is
 constant or compares by value, extend `GlassTabLayoutPolicy` and override
 `GlassTabLayoutPolicy.resolve`.
+
+### In the column of an iPhone Duo
+
+With [the column asked for](guide/environment#the-iphone-duos-bar-column), the tabs stand one under
+another at its foot, below the buttons of the page. The outer display shows their icons alone, and the
+inner one the labels too. A screen reader reads the labels on both.
+
+- The search tab is one tab more, and its page's navigation bar holds the field.
+- The circle of the `action` stands above the tabs.
+- The `bottomAccessory` lies at the bottom of the content, beside the column.
+- `minimizeBehavior` does nothing: the tabs take no height from the content.
+- A page with `hidesTabBar` gives their place to its toolbar.
 
 ### Keep rows clear of the sidebar
 
@@ -261,6 +275,9 @@ CustomScrollView(
 ```
 
 It also keeps them clear of the bars at the top and the bottom.
+
+While the sidebar's edge moves, the padding changes in every frame. The photo under the glass stands
+still, and only what reads the padding builds again, so read it low in the tree, as `SafeArea` does.
 
 ## Let the user size the sidebar
 
@@ -383,10 +400,10 @@ Fields of `GlassTabSidebarStyle`:
 - `backgroundColor`: `Color?`. What the sidebar's panel is filled with: the opaque fill of a `GlassTabSidebarPanel.flush` panel, the scaffold's background by default, and a tint over a glass one, which the button's glass crosses into as it morphs into the sidebar, none by default.
 - `separatorColor`: `Color?`. The hairline a `GlassTabSidebarPanel.flush` panel draws on the content's side; `GlassColors.separator` by default.
 - `indicatorColor`: `Color?`. The pill of the selected row; the accent by default.
-- `quietIndicatorColor`: `Color?`. The pill of the selected row while the selection is quiet (`GlassTabSidebar.quietSelection`); UIKit's gray by default.
+- `quietIndicatorColor`: `Color?`. The pill of the selected row while the selection is quiet (`GlassTabSidebar.quietSelection`); `GlassColors.quaternarySystemFill`, UIKit's gray, by default.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a row's title: the label of `GlassTheme.colorsOf` by default, and on an opaque pill of the selected row the color that reads on it.
 - `iconColor`: `WidgetStateProperty<Color?>?`. The color of a row's glyph: the accent by default, and on an opaque pill of the selected row the color that reads on it.
-- `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is: UIKit's quiet gray by default, which reads on the page's ground; a row drawn on a fill of its own, such as an action on a capsule of the accent, gives one that reads there.
+- `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is: the gray of `quietIndicatorColor` by default, which reads on the page's ground, and on the pill of a prominent action (`GlassTabBarAction.prominent`) a quarter of the color that reads there. A row drawn on a fill of an app's own gives one that reads on it.
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a row's title: the theme's body style, 17 points, medium on the selected row, by default.
 - `iconSize`: `double?`. The size of a row's glyph: 24 by default.
 - `rowHeight`: `double?`. The height of a row at the default text size, which a `GlassTabSidebarRow` grows past with its text, and the width of its circle on the rail: 44 by default.
@@ -405,9 +422,11 @@ Fields of `GlassTabSidebarRowDetails`:
 - `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minWidth` up, and between them while a fold springs the sidebar's width.
 - `openWidth`: `double`. The row's width at the narrowest sidebar with titles: content laid out at it and clipped by the row folds into the rail without reflowing, as the default row's title does.
 - `style`: `GlassTabSidebarStyle`. The sidebar's style, its own over the theme's and the defaults, which a `GlassTabSidebarRow` draws the row in.
+- `action`: `GlassTabBarAction?`. The action the row runs (`GlassTabSidebar.action`), or null on a tab's row.
 
 `open` goes from 0 on the rail to 1, so fade and shrink by it what the rail has no room for. The
 stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or stack something over it.
+A row of the scaffold's `action` has that action in `action` and no `index`.
 
 ### A sidebar without the scaffold
 
@@ -457,7 +476,8 @@ GlassTabScaffold(
 - **The edge.** The sidebar's edge takes the focus, and the arrows step its width.
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
-- **Text size.** The rows of the sidebar grow with the text size setting. The bar does not.
+- **Text size.** The rows of the sidebar grow with the text size setting, and a title too wide for its row
+  shrinks to fit. The bar does not grow.
 
 ## Test it
 
@@ -501,7 +521,7 @@ Parameters of `GlassTabScaffold`:
 - `sidebarFooter`: `Widget?`. What stands at the bottom of the tab sidebar, such as the account (`GlassTabSidebar.footer`), or null.
 - `sidebarRowBuilder`: `GlassTabSidebarRowBuilder?`. Draws the rows of the tab sidebar an app's own way (`GlassTabSidebar.rowBuilder`), or null for `GlassTabSidebarRow`s.
 - `sidebarStyle`: `GlassTabSidebarStyle?`. The look of the tab sidebar's rows (`GlassTabSidebar.style`), over the theme's `GlassTabSidebarStyle`.
-- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls (`GlassTabBar.minimizeBehavior`).
+- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls (`GlassTabBar.minimizeBehavior`); tabs in iPhone Duo's column never do.
 - `style`: `GlassTabBarStyle?`. The bar's look, over the theme's and the bar's defaults.
 - `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
 - `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own (`GlassTabBar.statesController`).

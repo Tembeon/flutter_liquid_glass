@@ -1,7 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
-names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+names: MotionFadeHost, MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -101,6 +101,9 @@ where the child is, at the speed it has, which `AnimatedScale` and its kin don't
 - `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
 - `delay` holds a change back, for the second and third of a few that enter together. For the children of
   a list, let [the layout](motion/layout#bring-the-first-ones-in-one-after-another) do it.
+- `onEnd` says that the child has come to rest in its pose, the entrance included. Take what has faded
+  out of the tree there: `onEnd: () => setState(() => _there = _shown)`. A change turned around on the
+  way has no end of its own, so what comes back in the middle of its fade stays.
 - A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
 - Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
   chevron that turned still points down.
@@ -456,6 +459,12 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
 
+A render object that fades a child with an opacity layer of its own says so by `MotionFadeHost`:
+`MotionFadeHost.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where.
+What grew out of a source in that child then goes back into it as faint as the child is. The library's
+own transitions and pages answer it, and Flutter's `Opacity`, `FadeTransition` and their slivers are
+known without it.
+
 ## Reference
 
 ### MotionPosed
@@ -469,6 +478,7 @@ Parameters of `MotionPosed`:
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
+- `onEnd`: `VoidCallback?`. Called each time `child` has come to rest in `pose`, the entrance included, at the end of that frame.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionReaction
@@ -525,6 +535,7 @@ Fields of `MotionPose`:
 - `blur`: `double`. The blur sigma, in logical pixels.
 - `isIdentity`: `bool`. Whether this pose changes nothing.
 
+- MotionFadeHost: A render object that draws a child fainter than the child is with an opacity layer of its own.
 - MotionHitPolicy: Where content that moves takes touches while it moves.
 - MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.

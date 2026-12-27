@@ -874,7 +874,7 @@ class _RenderAccessoryRow(
     if (row is! _RenderValueRow || row.detailTravel == 0) return false;
     final detail = row._detail;
     return result.addWithPaintTransform(
-      transform: detail.getTransformTo(this),
+      transform: transformBetween(detail, this),
       position: position,
       hitTest: (result, local) => detail.hitTest(result, position: local),
     );
@@ -1336,7 +1336,7 @@ class _RenderSliverCardFill(
   // The whole card where the sliver paints, the part scrolled away included.
   Rect get _card {
     final shown = geometry!.paintExtent;
-    final length = _rows!.geometry!.scrollExtent;
+    final length = _rows!.geometry!.maxPaintExtent;
     final scrolled = constraints.scrollOffset;
     final direction = applyGrowthDirectionToAxisDirection(
       constraints.axisDirection,

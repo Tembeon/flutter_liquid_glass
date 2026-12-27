@@ -239,6 +239,23 @@ const _libBans = [
     reason: 'A release velocity comes from InputRegion.',
   ),
   Ban(
+    'transform-to-a-target',
+    r'\bgetTransformTo\((?!null\))',
+    reason:
+        'RenderObject.getTransformTo multiplies the ways to a target that is '
+        'no ancestor in the wrong order, which only plain offsets survive: '
+        'the way to another render object is transformBetween '
+        '(foundation/transform_between.dart). The files of the motion '
+        'libraries, which stay below foundation, ask for ancestors alone.',
+    allowedIn: {
+      'lib/src/foundation/transform_between.dart',
+      'lib/src/motion/presentation/shell.dart',
+      'lib/src/motion/widgets/scroll_posed.dart',
+      'lib/src/motion/widgets/sliver_layout.dart',
+      'lib/src/motion/widgets/visible_ticker_mode.dart',
+    },
+  ),
+  Ban(
     'pan-velocity',
     r'\b0\.2\s*\*[^;]*\+\s*0\.8\s*\*|\*\s*0\.2\s*\+[^;]*\*\s*0\.8\b|'
         r'\bclass _?PanSpeed\b',
@@ -819,7 +836,7 @@ const _glassBans = [
     r'(?=(?:\w+\.)?on[A-Z]\w*(?:\?\.call|!)?\()'
     r'(?<!\b(?:tellApp|notifyChanged|runOutsideBuild|tell|_ask)\(\s*\(\)\s*=>\s*'
     r'(?:ListReorder\.giveWay\(\s*\(\)\s*=>\s*)?\(?)'
-    r'(?<!\bon[A-Z]\w*:\s*\(\w*\)\s*=>\s*)'
+    r'(?<!\bon[A-Z]\w*:\s*\((?:\w+(?:,\s*\w+)*)?\)\s*=>\s*)'
     r'(?:\bwidget\.on[A-Z]\w*(?:\?\.call|!)?\(|'
     r'(?<![.\w])(?:(?!super\.|widget\.)\w+\.)?on[A-Z]\w*(?:\?\.call|!)\(|'
     r'\b(?:action|entry|item|_spec|_owner)\.on[A-Z]\w*\()',
