@@ -959,6 +959,60 @@ void main() {
   }
 
   for (final direction in TextDirection.values) {
+    testWidgets('the tabs of a bar on its way out of its circle stay on its '
+        'glass as an accessory widens it, ${direction.name}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final song = ValueNotifier(false);
+      addTearDown(song.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: ValueListenableBuilder(
+            valueListenable: song,
+            builder: (context, plays, _) => GlassTabScaffold(
+              minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+              bottomAccessory: plays
+                  ? const SizedBox(
+                      height: 48,
+                      child: Center(child: Text('Song')),
+                    )
+                  : null,
+              tabs: [
+                for (final name in ['One', 'Two', 'Six'])
+                  GlassTab(
+                    id: name,
+                    icon: const SizedBox.square(
+                      dimension: 20,
+                      child: ColoredBox(color: Color(0xFF102030)),
+                    ),
+                    label: Text(name),
+                    builder: (_) => GlassPageScaffold(
+                      child: GlassContentScroll(
+                        child: ListView(
+                          children: const [SizedBox(height: 2000)],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await dragContentUp(tester, 200);
+      expect(tabBarBody(tester).width, lessThan(60));
+      final probe = await _atRest(tester);
+      await tester.tapAt(tabBarBody(tester).center);
+      await _frames(tester, probe, 12);
+      song.value = true;
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty);
+      expect(tabBarBody(tester).width, 360);
+    });
+  }
+
+  for (final direction in TextDirection.values) {
     testWidgets('the selected tab stays in sight as the bar goes into its '
         'circle or out of it under a finger, ${direction.name}', (
       tester,
