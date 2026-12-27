@@ -41,7 +41,7 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   var below = layer;
   for (var above = from; above != null; below = above, above = above.parent) {
     final draws = layerDraws(above);
-    if (draws.opensPass && !draws.fades) break;
+    if (_startsPass(draws)) break;
     if (!_isHeld(draws)) continue;
     final toClip = layerToAncestorNow(layer, below);
     final toLayer = invertPlane(toClip);
@@ -55,6 +55,8 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   }
   return held?.reversed.toList() ?? const [];
 }
+
+bool _startsPass(LayerDraws draws) => draws.opensPass && !draws.fades;
 
 bool _isHeld(LayerDraws draws) =>
     draws.shape != null && draws.shape is! RectClip;
@@ -91,19 +93,24 @@ bool _isHeld(LayerDraws draws) =>
 final class HeldClipsLayer extends ContainerLayer {
   List<HeldClip> _held = const [];
 
-  /// Has all that follows [read] inside the clips [held] around it lie in such
+  /// Has all that follows [read] inside the clips held around it lie in such
   /// layers: one in each layer from [read]'s parent up to the outermost clip.
   ///
   /// Runs in the update pass, as it comes to [read] and has yet to come to what
-  /// follows.
-  static void standAfter(Layer read, List<HeldClip> held) {
+  /// follows, and asks the layers as they are then: the clips a filter adds
+  /// around its read are of the last frame whose plan had it, and a plan
+  /// leaves out what lies in a layer of no opacity.
+  static void standAfter(Layer read) {
     if (!FullGlass.shaderFilters) return;
-    var at = read;
-    for (var clips = held.length; clips > 0;) {
-      final parent = at.parent!;
-      _gatherAfter(at, parent);
-      if (_isHeld(layerDraws(parent))) clips--;
-      at = parent;
+    ContainerLayer? outermost;
+    for (var above = read.parent; above != null; above = above.parent) {
+      final draws = layerDraws(above);
+      if (_startsPass(draws)) break;
+      if (_isHeld(draws)) outermost = above;
+    }
+    if (outermost == null) return;
+    for (var at = read; at != outermost; at = at.parent!) {
+      _gatherAfter(at, at.parent!);
     }
   }
 
