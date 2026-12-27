@@ -414,6 +414,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       radius: shape == LiquidShape.capsule
           ? null
           : glassCornerRadii(shape, glass.size).top * scale,
+      laidOutSize: glass.size,
     );
   }
 
