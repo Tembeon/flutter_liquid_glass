@@ -272,8 +272,9 @@ Three smaller settings, each a field of `GlassTraits`:
   far as its parent leaves that room.
 - **Screen reader.** Controls announce their role, value and state. A menu, a popover, a sheet or an
   alert keeps the reader inside while it is open. What lies around the first three is a button that
-  dismisses them, and an alert waits for one of its actions. The words come from `GlassLocalizations`, in English
-  until you [add your language](guide/localization).
+  dismisses them, and an alert waits for one of its actions. As one of them goes, a toast with an
+  action or a pushed page too, the reader is back on the control that opened it. The words come from
+  `GlassLocalizations`, in English until you [add your language](guide/localization).
 
 ## What is left to you
 

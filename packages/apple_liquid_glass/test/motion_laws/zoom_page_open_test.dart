@@ -276,6 +276,19 @@ void main() {
     }
   });
 
+  test('a page that a finger lets go where it took it shows nothing beneath '
+      'the look', () {
+    final motion = opened(reduceMotion: false)
+      ..pullStarted(0, AxisDirection.up)
+      ..open(0)
+      ..pullMoved(0, 0)
+      ..leave(0.1);
+    for (var t = 0.1; t < 0.5; t += 0.016) {
+      motion.advance(t);
+      expect((motion.fade, motion.lookOpacity), (0, 1), reason: '$t');
+    }
+  });
+
   test('a page goes back whole beneath the look that comes over it, and is '
       'gone once it has landed', () {
     final motion = opened(reduceMotion: false)

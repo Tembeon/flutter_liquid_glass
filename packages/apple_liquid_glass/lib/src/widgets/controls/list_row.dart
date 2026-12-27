@@ -870,6 +870,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     // and one that has just gone out of the list still fades.
     final highlights =
         acts ||
+        states.contains(WidgetState.focused) ||
         widget.onPressed != null ||
         widget.isSelected ||
         details.highlight.value > 0;
@@ -929,52 +930,48 @@ class _GlassListRowState() extends State<GlassListRow> {
         ],
       ),
     );
-    final row = ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: widget.header
-            ? _Metrics.headerRowHeight
-            : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+    final row = _AccessoryRow(
+      minHeight: widget.header
+          ? _Metrics.headerRowHeight
+          : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+      insets: _EditInsets(
+        progress: _progress,
+        editing: _editing ?? false,
+        start: start,
+        end: restEnd,
+        editStart: editStart,
+        editEnd: editEnd,
       ),
-      child: _AccessoryRow(
-        insets: _EditInsets(
-          progress: _progress,
-          editing: _editing ?? false,
-          start: start,
-          end: restEnd,
-          editStart: editStart,
-          editEnd: editEnd,
-        ),
-        leading: leading == null
-            ? 0
-            : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
-        textSize: body,
-        children: [
-          text,
-          for (final accessory in shown)
-            switch (accessory._kind) {
-              _AccessoryKind.custom => GlassSolidBackdrop(
-                color: card,
-                child: accessory.child!,
-              ),
-              _AccessoryKind.checkmark => _Glyph.checkmark(
-                look.iconColor!.resolve(_enabledLook(states))!,
-                size: glyphs.checkmark,
-              ),
-              _AccessoryKind.detail => const SizedBox.square(
-                dimension: _Metrics.infoSize,
-              ),
-              _AccessoryKind.outlineDisclosure => const SizedBox.square(
-                dimension: _Metrics.outlineSize,
-              ),
-              _ => _Chevron(
-                color: color(look.disclosureColor),
-                size: glyphs.chevron,
-              ),
-            },
-        ],
-      ),
+      leading: leading == null
+          ? 0
+          : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
+      textSize: body,
+      children: [
+        text,
+        for (final accessory in shown)
+          switch (accessory._kind) {
+            _AccessoryKind.custom => GlassSolidBackdrop(
+              color: card,
+              child: accessory.child!,
+            ),
+            _AccessoryKind.checkmark => _Glyph.checkmark(
+              look.iconColor!.resolve(_enabledLook(states))!,
+              size: glyphs.checkmark,
+            ),
+            _AccessoryKind.detail => const SizedBox.square(
+              dimension: _Metrics.infoSize,
+            ),
+            _AccessoryKind.outlineDisclosure => const SizedBox.square(
+              dimension: _Metrics.outlineSize,
+            ),
+            _ => _Chevron(
+              color: color(look.disclosureColor),
+              size: glyphs.chevron,
+            ),
+          },
+      ],
     );
-    final lift = MotionDragSource.liftOf(context);
+    final lift = HeldLift.maybeOf(context) ?? MotionDragSource.liftOf(context);
     final separated =
         place != null &&
         (!place.last || place.endSeparator) &&
@@ -999,7 +996,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final shownEdit = _shownEdit;
     final rtl = context.isRightToLeft;
     final slide = _Metrics.editingInset - start;
-    final marked = Stack(
+    final marked = _RowStack(
       children: [
         surface,
         if (shownEdit != null)
@@ -1137,7 +1134,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
     final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
-    final corners = _RowCorners.of(context);
+    final corners = HeldGround.cornersOf(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
       statesListenable: details.statesListenable,
@@ -1255,7 +1252,7 @@ class _SectionLabel extends StatelessWidget {
       child: Semantics(
         container: true,
         header: _header,
-        child: DefaultTextStyle.merge(
+        child: GlassTextOfRole(
           style: style,
           child: scale.apply(_LabelHeight(child: label)),
         ),

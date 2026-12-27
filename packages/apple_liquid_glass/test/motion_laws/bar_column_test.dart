@@ -30,18 +30,42 @@ List<GlassBarCapsuleLayout> _lay(
           GlassBarButtonSpec(next++, 23, GlassBarButtonKind.icon),
       ]),
   ];
-  return layoutGlassColumn(
-    top: run(navigation),
-    bottom: run(toolbar),
-    room: GlassColumnRoom(
-      left: pose.left,
-      top: pose.top,
-      bottom:
-          pose.height - glassColumnInset - (platter == 0 ? 0 : platter + 12),
-    ),
-    metrics: GlassBarMetrics.toolbar,
-  );
+  return _layoutOf(
+    fixed: run(navigation),
+    toolbar: run(toolbar),
+    room: _roomOf(pose, platter),
+  ).groups;
 }
+
+GlassColumnRoom _roomOf(_Pose pose, double platter) => GlassColumnRoom(
+  left: pose.left,
+  top: pose.top,
+  bottom: pose.height - glassColumnInset - (platter == 0 ? 0 : platter + 12),
+);
+
+int _countOf(List<GlassBarCapsuleSpec> run) =>
+    run.fold(0, (sum, group) => sum + group.buttons.length);
+
+GlassColumnLayout _layoutOf({
+  required GlassColumnRoom room,
+  List<GlassBarCapsuleSpec> fixed = const [],
+  List<GlassBarCapsuleSpec> leading = const [],
+  List<GlassBarCapsuleSpec> trailing = const [],
+  List<GlassBarCapsuleSpec> toolbar = const [],
+  List<int>? trailingPriorities,
+  Set<Object> apart = const {},
+}) => layoutGlassColumn(
+  fixed: fixed,
+  leading: leading,
+  trailing: trailing,
+  toolbar: toolbar,
+  leadingPriorities: List.filled(_countOf(leading), 0),
+  trailingPriorities: trailingPriorities ?? List.filled(_countOf(trailing), 0),
+  more: const GlassBarButtonSpec(#more, 18, GlassBarButtonKind.icon),
+  room: room,
+  metrics: GlassBarMetrics.toolbar,
+  apart: apart,
+);
 
 List<Rect> _groups(List<GlassBarCapsuleLayout> layout) =>
     [for (final group in layout) group.rect]
@@ -157,8 +181,8 @@ void main() {
   });
 
   test('a back button is as round as the others', () {
-    final [back, item] = layoutGlassColumn(
-      top: const [
+    final [back, item] = _layoutOf(
+      fixed: const [
         GlassBarCapsuleSpec([
           GlassBarButtonSpec(#back, 60, GlassBarButtonKind.back),
         ]),
@@ -166,10 +190,8 @@ void main() {
           GlassBarButtonSpec(#item, 23, GlassBarButtonKind.icon),
         ], spaceBefore: 40),
       ],
-      bottom: const [],
       room: const GlassColumnRoom(left: 394, top: 174, bottom: 480),
-      metrics: GlassBarMetrics.toolbar,
-    );
+    ).groups;
     expect(back.rect, const Rect.fromLTWH(394, 174, 48, 48));
     expect(item.rect, const Rect.fromLTWH(394, 234, 48, 48));
   });
@@ -188,6 +210,157 @@ void main() {
         (GlassBarSegment.trailing, true),
         (GlassBarSegment.trailing, true),
       ],
+    );
+  });
+
+  group('the ellipsis takes', () {
+    // [groups] is the top and the height of each.
+    void frames(
+      String name,
+      _Pose pose, {
+      required List<(double, double)> groups,
+      required List<Object> menu,
+      List<int> fixed = const [],
+      List<int> leading = const [],
+      List<int> trailing = const [],
+      List<int> toolbar = const [],
+      double platter = 0,
+      List<int>? priorities,
+      Set<Object> apart = const {},
+    }) => test(name, () {
+      List<GlassBarCapsuleSpec> run(String name, List<int> groups) {
+        var next = 0;
+        return [
+          for (final count in groups)
+            GlassBarCapsuleSpec([
+              for (var i = 0; i < count; i++)
+                GlassBarButtonSpec(
+                  '$name ${next++}',
+                  23,
+                  GlassBarButtonKind.icon,
+                ),
+            ]),
+        ];
+      }
+
+      final layout = _layoutOf(
+        fixed: run('back', fixed),
+        leading: run('leading', leading),
+        trailing: run('trailing', trailing),
+        toolbar: run('toolbar', toolbar),
+        trailingPriorities: priorities,
+        room: _roomOf(pose, platter),
+        apart: apart,
+      );
+      expect([
+        for (final rect in _groups(layout.groups)) (rect.top, rect.height),
+      ], groups);
+      expect(layout.overflowed, menu);
+      final items = [
+        for (final group in layout.groups)
+          for (final item in group.items) item.id,
+      ];
+      expect(items.last, menu.isEmpty ? isNot(#more) : #more);
+    });
+
+    frames(
+      'the toolbar and two of five trailing items on the cover',
+      _cover,
+      leading: const [1],
+      trailing: const [5],
+      toolbar: const [1, 1],
+      platter: _platter(3),
+      groups: const [(174, 48), (234, 204)],
+      menu: const ['trailing 3', 'trailing 4', 'toolbar 0', 'toolbar 1'],
+    );
+    frames(
+      'the toolbar and one of them inside',
+      _inner,
+      leading: const [1],
+      trailing: const [5],
+      toolbar: const [1, 1],
+      platter: _platter(3),
+      groups: const [(124, 48), (184, 256)],
+      menu: const ['trailing 4', 'toolbar 0', 'toolbar 1'],
+    );
+    frames(
+      'the toolbar alone in landscape, under the status cluster',
+      _coverCameraLeft,
+      leading: const [1],
+      trailing: const [1],
+      toolbar: const [1, 1],
+      platter: _platter(3),
+      groups: const [(82, 48), (142, 100)],
+      menu: const ['toolbar 0', 'toolbar 1'],
+    );
+    frames(
+      'the toolbar alone in landscape, over the status cluster',
+      (height: 384 + glassColumnInset, left: 606, top: 24),
+      leading: const [1],
+      trailing: const [1],
+      toolbar: const [1, 1],
+      platter: _platter(3),
+      groups: const [(24, 48), (84, 100)],
+      menu: const ['toolbar 0', 'toolbar 1'],
+    );
+
+    const fourGroups = 174.0 + 4 * 48 + 3 * 12 + glassColumnInset;
+    frames(
+      'nothing where all have room',
+      (height: fourGroups, left: 394, top: 174),
+      leading: const [1],
+      trailing: const [1],
+      toolbar: const [1, 1],
+      groups: const [(174, 48), (234, 48), (294, 48), (354, 48)],
+      menu: const [],
+    );
+    frames(
+      'the whole toolbar where one point lacks',
+      (height: fourGroups - 1, left: 394, top: 174),
+      leading: const [1],
+      trailing: const [1],
+      toolbar: const [1, 1],
+      groups: const [(174, 48), (234, 100)],
+      menu: const ['toolbar 0', 'toolbar 1'],
+    );
+
+    const twoGroups = 174.0 + 48 + 12 + 48 + glassColumnInset;
+    frames(
+      'the trailing items of the least priority, the first of them last',
+      (height: twoGroups + 2 * 52, left: 394, top: 174),
+      leading: const [1],
+      trailing: const [4],
+      priorities: const [0, 0, 1, 0],
+      groups: const [(174, 48), (234, 152)],
+      menu: const ['trailing 1', 'trailing 3'],
+    );
+    frames(
+      'the leading items where it has no room beside them, the back button '
+      'never',
+      (height: twoGroups, left: 394, top: 174),
+      fixed: const [1],
+      leading: const [2],
+      trailing: const [2],
+      groups: const [(174, 48), (234, 48)],
+      menu: const ['leading 0', 'leading 1', 'trailing 0', 'trailing 1'],
+    );
+    frames(
+      'its place alone under an item that shares no glass',
+      _coverCameraLeft,
+      trailing: const [1],
+      toolbar: const [1, 1, 1],
+      platter: _platter(3),
+      apart: const {'trailing 0'},
+      groups: const [(82, 48), (142, 48)],
+      menu: const ['toolbar 0', 'toolbar 1', 'toolbar 2'],
+    );
+    frames(
+      'a toolbar that stands alone in the column and has no room',
+      _coverCameraLeft,
+      toolbar: const [1, 1, 1, 1],
+      platter: _platter(3),
+      groups: const [(82, 48)],
+      menu: const ['toolbar 0', 'toolbar 1', 'toolbar 2', 'toolbar 3'],
     );
   });
 }

@@ -950,9 +950,13 @@ class const _AlertFieldLook({
                               forceStrutHeight: true,
                             ),
                             textScaler: scale.scaler,
-                            style: text.copyWith(
-                              color: GlassTheme.colorsOf(context).tertiaryLabel,
-                            ),
+                            style: text
+                                .copyWith(
+                                  color: GlassTheme.colorsOf(
+                                    context,
+                                  ).tertiaryLabel,
+                                )
+                                .alone,
                           ),
                         ),
                       ),

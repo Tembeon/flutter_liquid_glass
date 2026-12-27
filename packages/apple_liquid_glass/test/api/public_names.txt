@@ -18,6 +18,7 @@ ContentTransition
 ContextHoldMotion
 ContextMenuInput
 ContextMenuIntent
+ControlFocus
 ControlStates
 ControlledValue
 DatePickerCalendarMotion
@@ -896,6 +897,7 @@ debugDrawnClocks
 debugIsGlassBarItem
 debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
+debugSetGlassOcclusions
 debugWarnWastedFrames
 followsMotion
 glassActionSheetRoute

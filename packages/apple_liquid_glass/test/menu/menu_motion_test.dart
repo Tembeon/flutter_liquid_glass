@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/painting.dart';
@@ -110,6 +111,50 @@ void main() {
     }
   });
 
+  test('a menu closes into its capsule as that is by then, one closed on its '
+      'way in goes there on the way back, and one that fades in place is there '
+      'at once', () {
+    MenuCapsuleSource capsule(double left) => MenuCapsuleSource(
+      capsule: Rect.fromLTRB(left, 62, 386, 106),
+      item: const Rect.fromLTWH(342, 62, 44, 44),
+      height: 44,
+      alone: false,
+    );
+    const step = 1 / 120;
+    for (final (reduced, opened) in [
+      for (final reduced in [false, true])
+        for (final opened in [0.02, 0.1, 0.2, 2.0]) (reduced, opened),
+    ]) {
+      final reason = '${reduced ? 'reduced, ' : ''}$opened';
+      final motion = MenuMotion(
+        source: capsule(238),
+        bounds: const Size(402, 874),
+        itemCount: 3,
+      )..traits = MotionTraits(reduceMotion: reduced);
+      motion.open(0);
+      for (var t = 0.0; t < opened; t += step) {
+        motion.advance(t);
+      }
+      final open = motion.isOpenInFull;
+      motion
+        ..advance(opened)
+        ..close(opened);
+      var left = motion.source.shape.left;
+      expect(left, 238, reason: reason);
+      var most = 0.0;
+      for (var t = opened; motion.isPresented; t += step) {
+        motion
+          ..advance(t)
+          ..sourceChanged(t, capsule(290));
+        final now = motion.source.shape.left;
+        most = math.max(most, (now - left).abs());
+        left = now;
+      }
+      expect(left, moreOrLessEquals(290, epsilon: 0.5), reason: reason);
+      expect(most, open || reduced ? 52 : lessThan(6), reason: reason);
+    }
+  });
+
   test('a menu asked to leave while a tap still waits to open it does not '
       'open', () {
     final motion = _motion()
@@ -135,16 +180,18 @@ void main() {
       return motion..advance(until);
     }
 
-    test('an open menu fades where it stands, over the source that shows by '
-        'itself at once', () {
+    test('an open menu fades where it stands, and its source comes back in its '
+        'place by as much', () {
       final motion = open(3);
       expect(motion.hidesSource, isTrue);
       final MenuBlob(:rect, :radius, :scale) = motion.menuBlob;
       motion.leaveWithPage(3);
-      expect(motion.hidesSource, isFalse);
+      expect(motion.hidesSource, isTrue);
       expect(motion.drawsSource, isFalse);
       var before = motion.contentOpacity;
       expect(before, moreOrLessEquals(1, epsilon: 1e-6));
+      var back = motion.sourceShown;
+      expect(back, moreOrLessEquals(0, epsilon: 1e-3));
       for (var t = 3 + 1 / 120; motion.isPresented; t += 1 / 120) {
         motion.advance(t);
         expect(motion.fadesInPlace, isTrue);
@@ -155,7 +202,11 @@ void main() {
         expect(motion.contentOpacity, lessThanOrEqualTo(before));
         expect(before - motion.contentOpacity, lessThan(0.1), reason: '$t');
         before = motion.contentOpacity;
+        expect(motion.sourceShown, greaterThanOrEqualTo(back));
+        expect(motion.sourceShown - back, lessThan(0.1), reason: '$t');
+        back = motion.sourceShown;
       }
+      expect(back, moreOrLessEquals(1, epsilon: 0.01));
       expect(motion.presence, PresenceStatus.hidden);
     });
 
@@ -167,6 +218,7 @@ void main() {
         ..advance(0.2);
       expect(motion.fadesInPlace, isFalse);
       expect(motion.hidesSource, isTrue);
+      expect(motion.sourceShown, 0);
       expect(motion.menuBlob.rect.width, lessThan(wide));
     });
 
@@ -176,11 +228,14 @@ void main() {
         ..leaveWithPage(1)
         ..advance(1.1);
       final opacity = motion.contentOpacity;
+      final back = motion.sourceShown;
+      expect(back, inExclusiveRange(0, 1));
       motion.open(1.1);
       expect(motion.contentOpacity, moreOrLessEquals(opacity, epsilon: 1e-6));
-      expect(motion.hidesSource, isFalse);
+      expect(motion.sourceShown, moreOrLessEquals(back, epsilon: 1e-6));
       motion.advance(3);
       expect(motion.contentOpacity, moreOrLessEquals(1, epsilon: 1e-6));
+      expect(motion.sourceShown, moreOrLessEquals(0, epsilon: 1e-3));
       motion
         ..close(3)
         ..advance(6);
@@ -191,6 +246,7 @@ void main() {
       expect(motion.fadesInPlace, isFalse);
       expect(motion.hidesSource, isTrue);
       expect(motion.drawsSource, isTrue);
+      expect(motion.sourceShown, 0);
     });
 
     test('a menu whose host answers that it is not to open does not', () {

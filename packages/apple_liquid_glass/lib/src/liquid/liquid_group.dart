@@ -245,7 +245,7 @@ class _LiquidGroupScope extends InheritedWidget {
   final LiquidGlassPlace? regularPlace;
 
   static _LiquidGroupState? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_LiquidGroupScope>()?.group;
+      dependOnInPlace<_LiquidGroupScope>(context)?.group;
 
   @override
   bool updateShouldNotify(_LiquidGroupScope oldWidget) =>

@@ -1,7 +1,7 @@
 ---
 title: Keys, commands and zones
 words: keyboard shortcuts, Shortcuts, FocusNode
-names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyShortcut, KeyboardUse, ScopeCommands, TypeSelectFocus
+names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlFocus, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyShortcut, KeyboardUse, ScopeCommands, TypeSelectFocus
 ---
 
 # Keys, commands and zones
@@ -371,11 +371,34 @@ A region that leaves the tree under a finger takes its press off the controller.
 are zones, and that writes their states into controllers its app gave it, does the same as it goes
 with `ControlStates.release`.
 
+## A focus node from the app
+
+A region and a zone take a `focusNode`, and make one if they get none. A control that builds a `Focus` itself, or
+listens to its node, has the `ControlFocus` mixin for the same:
+
+```dart
+class _FanDialState extends State<FanDial> with ControlFocus<FanDial> {
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: focusNode,
+    child: const FanIcon(lit: false),
+  );
+}
+```
+
+`ControlFocus.focusNode` is the app's node, or the control's own. It is also the control's own in a
+[second build of the control](motion/matched#draw-something-a-second-time), as in the preview of a context menu: a
+node is in one place, and it stays with the first. Move your listeners in `ControlFocus.focusNodeChanged`.
+
 ## All names
 
 - AdjustRange: Which ways an adjustable value can move now: a value at its maximum cannot increase, one at its minimum cannot decrease.
 - AdjustValueIntent: Asks the focused region to step its value, through `defaultShortcuts` or an app's own keys, on a slider, a stepper or a page control.
 - ContextMenuIntent: Asks the focused control for its context menu, through `defaultShortcuts` or an app's own keys.
+- ControlFocus: Holds a control's focus in one node (`focusNode`): the one its widget gives (`givenFocusNode`), or one of the state's own.
 - ControlStates: Holds a control's [`WidgetState`](https://api.flutter.dev/flutter/widgets/WidgetState.html) set in one [`WidgetStatesController`](https://api.flutter.dev/flutter/widgets/WidgetStatesController-class.html) of the state's own (`widgetStates`), in step with the one the control's widget gives (`statesController`), if any.
 - InputCommands: The commands of a part of the screen while the focus is in it, such as a shell's key to show its sidebar.
 - InputZone: One interactive part of a control that paints many parts in one render object: a bar item, an alert action, a segment, a menu row, a day.

@@ -1047,7 +1047,8 @@ final class ZoomPageMotion({
     final (fade, change) = (_fade.valueAt(t), _fade.velocityAt(t));
     final from = _landsFrom;
     if (from == null) return (fade, change);
-    final way = _reach.valueAt(t) / from;
+    // One let go where it set out has no way to land on.
+    final way = from > 0 ? _reach.valueAt(t) / from : 0.0;
     final (landing, lands) = way >= 1
         ? (1.0, 0.0)
         : way <= 0

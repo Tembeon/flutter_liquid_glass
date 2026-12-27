@@ -155,24 +155,30 @@ final class GlassComposer implements GlassPlanner {
   int _asked = 0;
   Duration _askedFrom = Duration.zero;
 
+  // The frame in which the glass of a view last asked for the next one, which
+  // every view draws.
+  static Duration? _askedIn;
+
   // Asks for the frames the glass of [plan] settles in while a texture shows.
   // The engine draws the last scene again for each frame of a video or a
   // camera, and tells the app of none: glass that waits for its image as the
   // app comes to rest would be read and shaded in all of them. Each rest after
   // the app's own motion may take [PlanPolicy.settleFrames], and so may each
-  // [PlanPolicy.settleWindow] of changes one by one.
+  // [PlanPolicy.settleWindow] of changes one by one. The glass of several views
+  // settles in the same frames.
   void _settle(GlassForm form, GlassPlan plan) {
     final scheduler = SchedulerBinding.instance;
-    if (scheduler.hasScheduledFrame) {
+    final now = scheduler.currentSystemFrameTimeStamp;
+    if (scheduler.hasScheduledFrame && _askedIn != now) {
       _asked = 0;
       return;
     }
     if (!(plan.settles || _emit.settles(_clock)) || !form.showsTexture) return;
-    final now = scheduler.currentSystemFrameTimeStamp;
     if (now - _askedFrom >= PlanPolicy.settleWindow) _asked = 0;
     if (_asked == PlanPolicy.settleFrames) return;
     if (_asked == 0) _askedFrom = now;
     _asked++;
+    _askedIn = now;
     scheduler.scheduleFrame();
   }
 
