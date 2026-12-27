@@ -76,6 +76,18 @@ typedef _Place = ({
   Color? tint,
 });
 
+// How far from the edge the side's button stands at the content's bars start:
+// past the [button], and past the window's [own] buttons once the content has
+// made room for the side; the reach of the window's buttons at the [other]
+// edge, and the [line] of them all.
+typedef _Reserve = ({
+  double button,
+  double own,
+  double? other,
+  double line,
+  bool rtl,
+});
+
 // The corner radius of a side [margin] from the window's edges: concentric
 // with the window's where they are known, the button's elsewhere.
 double _floatingRadius(BuildContext context, double margin) {
@@ -244,53 +256,47 @@ class const _SideInset({
   bool updateShouldNotify(_SideInset oldWidget) => inset != oldWidget.inset;
 }
 
-// A tab beside the side: its safe area takes the [settled] inset, and the
-// tab shown is laid out as far toward the trailing side again as the
-// side's live edge has gone past it, so its content follows the edge
-// without a rebuild while a hand or a fold moves it.
+// The leading inset of a tab, by a build in every frame that moves it, as the
+// window's own safe area reaches what reads it: the tab stands still, what it
+// fills the window with included, and what keeps clear of the side follows the
+// side's edge. A tab out of sight has the [settled] one.
 class const _TabInset({
   required final double settled,
-  required final bool live,
-  required final Widget child,
+  required final Widget Function(double inset, Widget? child) builder,
+  final Widget? child,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => CustomSingleChildLayout(
-    delegate: _InsetShift(
-      live ? _SideInset.maybeOf(context) : null,
-      settled: settled,
-      rtl: context.isRightToLeft,
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final live = GlassTabShown.of(context) ? _SideInset.maybeOf(context) : null;
+    return ListenableBuilder(
+      listenable: live ?? const AlwaysStoppedAnimation<double>(0),
+      builder: (context, child) => builder(live?.value ?? settled, child),
+      child: child,
+    );
+  }
 }
 
-// Lays a child out as far toward the trailing side as [live] stands past
-// [settled], and that much narrower.
-class _InsetShift(
-  final ValueListenable<double>? live, {
-  required final double settled,
+// Lays a child out [shift] toward the trailing side, and that much narrower.
+class _Shifted(
+  final ValueListenable<double> shift, {
   required final bool rtl,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: live?.inFrame);
-
-  double get _shift => (live?.value ?? settled) - settled;
+  this : super(relayout: shift.inFrame);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints.tightFor(
-        width: math.max(0, constraints.maxWidth - _shift),
+        width: math.max(0, constraints.maxWidth - shift.value),
         height: constraints.maxHeight,
       );
 
   @override
   Offset getPositionForChild(Size size, Size childSize) =>
-      Offset(rtl ? 0 : _shift, 0);
+      Offset(rtl ? 0 : shift.value, 0);
 
   @override
-  bool shouldRelayout(_InsetShift oldDelegate) =>
-      oldDelegate.live != live ||
-      oldDelegate.settled != settled ||
-      oldDelegate.rtl != rtl;
+  bool shouldRelayout(_Shifted oldDelegate) =>
+      oldDelegate.shift != shift || oldDelegate.rtl != rtl;
 }
 
 // A plain tab beside the sidebar: its leading safe area and its bars start
@@ -299,8 +305,12 @@ class _InsetShift(
 class const _Beside({required final double inset, required final Widget child})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassPane(
-    covered: EdgeInsetsDirectional.only(start: inset),
+  Widget build(BuildContext context) => _TabInset(
+    settled: inset,
+    builder: (inset, child) => GlassPane(
+      covered: EdgeInsetsDirectional.only(start: inset),
+      child: child!,
+    ),
     child: child,
   );
 }

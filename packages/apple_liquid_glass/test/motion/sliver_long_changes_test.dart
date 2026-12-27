@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scroll_cache.dart';
 import 'fixtures/frames.dart';
 
 /// Changes longer than what a list lays out: a row that shows goes out over the
@@ -53,23 +54,33 @@ void main() {
       await walk.watch();
     });
     for (final speed in [-1500.0, -300.0, 300.0, 1500.0, 6000.0]) {
-      // Scrolled up fast into rows that slide up from under the view, the list
-      // comes to where the ones before them would be, which it lays out as they
-      // come near their own places.
-      if (speed == -1500 && name == 'the list turns round') continue;
-      testWidgets('$name as the list scrolls at $speed', (tester) async {
-        final walk = _Walk(tester, AxisDirection.down);
-        await walk.start(all, scrolled: speed < 0 ? 600 : 0);
-        walk.change(to);
-        await walk.watch(speed: speed);
-      });
+      for (final cache in _caches) {
+        // Scrolled past them faster than they go down, rows are where they
+        // belong before those that stand after them have left the view.
+        if (speed == 6000 && name.endsWith('rows come') && cache != 250) {
+          continue;
+        }
+        testWidgets(
+          '$name as the list scrolls at $speed, laid out $cache past the view',
+          (tester) async {
+            final walk = _Walk(tester, AxisDirection.down, cache: cache);
+            await walk.start(all, scrolled: speed < 0 ? 600 : 0);
+            walk.change(to);
+            await walk.watch(speed: speed);
+          },
+        );
+      }
     }
   }
 
   for (var seed = _from; seed < _from + _seeds; seed++) {
     testWidgets('changes one after another ($seed)', (tester) async {
       final random = math.Random(seed);
-      final walk = _Walk(tester, AxisDirection.values[random.nextInt(4)]);
+      final walk = _Walk(
+        tester,
+        AxisDirection.values[random.nextInt(4)],
+        cache: _caches[seed % _caches.length],
+      );
       var next = 100;
       await walk.start(all, scrolled: random.nextInt(4) * 200);
       for (var i = 0; i < 4; i++) {
@@ -105,13 +116,22 @@ void main() {
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
 const _from = int.fromEnvironment('FROM');
 
+// How far past the view a list lays its rows out: not at all, by the pixels
+// that are the default of Flutter before 3.52, and by the part of the view that
+// is the default since then.
+const _caches = [0.0, 250.0, 0.8 * _view];
+
 const _view = 400.0;
 
 double _heightOf(int id) => 40 + id % 5 * 6;
 
 typedef _Drawn = ({double start, double end});
 
-class _Walk(final WidgetTester tester, final AxisDirection direction) {
+class _Walk(
+  final WidgetTester tester,
+  final AxisDirection direction, {
+  final double cache = 250,
+}) {
   final ScrollController scroll = ScrollController();
   List<int> ids = [];
   Set<int> _stays = {};
@@ -138,6 +158,7 @@ class _Walk(final WidgetTester tester, final AxisDirection direction) {
                   controller: scroll,
                   scrollDirection: axisDirectionToAxis(direction),
                   reverse: axisDirectionIsReversed(direction),
+                  scrollCacheExtent: scrollCache(cache),
                   slivers: [
                     SliverMotionList<int>(
                       ids: ids,
@@ -203,7 +224,8 @@ class _Walk(final WidgetTester tester, final AxisDirection direction) {
     required int frame,
   }) {
     // What a row may move in a frame on the way of a view and more.
-    final step = 0.3 * _view + scrolled.abs();
+    final step =
+        0.3 * _view * math.max(1, (_view + cache) / 650) + scrolled.abs();
     final say =
         'frame $frame, $direction\nbefore ${_say(before)}'
         '\nnow    ${_say(now)}';

@@ -163,24 +163,23 @@ extension _MenuShapes on MenuMotion {
     final scale = from + (_tuning.sourceEndScale - from) * p;
     final start = _source.shape.center;
     final grows = _source.origin;
-    final end = grows + (frame.rect.center - grows) * _tuning.sourceTravel;
+    final goal = grows + (frame.rect.center - grows) * _tuning.sourceTravel;
     final center =
-        start + (end - start) * p + Offset(0, _side * frame.buttonKick);
-    final size = _source.shape.size * scale;
-    final endWidth =
+        start + (goal - start) * p + Offset(0, _side * frame.buttonKick);
+    final whole = _source.shape.size;
+    final end =
         (_source is MenuCapsuleSource
-            ? _source.shape.height
-            : _source.shape.width) *
+            ? Size.square(whole.shortestSide)
+            : whole) *
         _tuning.sourceEndScale;
-    final startWidth = _source.shape.width * from;
     return MenuBlob(
       rect: Rect.fromCenter(
         center: center,
-        width: startWidth + (endWidth - startWidth) * p,
-        height: size.height,
+        width: whole.width * from + (end.width - whole.width * from) * p,
+        height: whole.height * from + (end.height - whole.height * from) * p,
       ),
       radius: math.min(
-        math.min(size.width, size.height) / 2,
+        whole.shortestSide * scale / 2,
         (_source.radius ?? double.infinity) * scale,
       ),
       scale: scale,

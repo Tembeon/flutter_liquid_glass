@@ -14,6 +14,9 @@ import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:meta/meta.dart';
 
+export 'package:liquid_glass_renderer/painting.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
+
 /// Where shapes of one blend group run together, for glass that draws each
 /// shape by itself: in [rect] the shapes of [members] are one body, which
 /// [field] measures, and everywhere else each of them is as it is alone.

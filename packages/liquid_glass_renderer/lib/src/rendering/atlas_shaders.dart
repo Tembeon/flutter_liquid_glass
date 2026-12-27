@@ -64,8 +64,9 @@ enum AtlasBody {
 ///
 /// The compiler takes the shaders of a bundle one after another and most of a
 /// minute for them all, so the build hook compiles the bundles side by side.
-/// An app reads those its backend draws with: [plain] first, whose
-/// [AtlasShader.backend] says which, then [looks] or every one of [only].
+/// An app reads [plain] as glass loads, whose [AtlasShader.backend] says
+/// whether its backend writes several targets in a pass, and as an atlas first
+/// has looks [looks] or, where it does not, those that write one alone.
 @internal
 enum AtlasBundle {
   /// The passes without looks, and what each backend's passes share.
@@ -84,9 +85,6 @@ enum AtlasBundle {
   fieldOnly('atlas_field_only');
 
   const AtlasBundle(this.stem);
-
-  /// The bundles of the passes that write one target alone.
-  static const List<AtlasBundle> only = [shapesOnly, pathsOnly, fieldOnly];
 
   /// Its name in the manifest, and its file's without the extension.
   final String stem;

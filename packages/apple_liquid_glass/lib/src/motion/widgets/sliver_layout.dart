@@ -561,20 +561,18 @@ class _SliverMotionListState<T extends Object>()
     // laid out, as the scroll may have come past them in the same frame.
     var (firstShown, lastShown) = (_indexBefore.length, -1);
     var (outStart, outEnd) = (double.infinity, double.negativeInfinity);
-    if (changes) {
-      for (final id in _laid.keys) {
-        if (_indexBefore[id] case final at?) {
-          firstShown = math.min(firstShown, at);
-          lastShown = math.max(lastShown, at);
-        }
-        final (start, end) = host._wasAt(id)!;
-        outStart = math.min(outStart, start);
-        outEnd = math.max(outEnd, end);
+    for (final id in _laid.keys) {
+      if (_indexBefore[id] case final at?) {
+        firstShown = math.min(firstShown, at);
+        lastShown = math.max(lastShown, at);
       }
-      final view = sliver.scrollOffset;
-      outStart = math.max(outStart, view);
-      outEnd = math.min(outEnd, view + sliver.remainingPaintExtent);
+      final (start, end) = host._wasAt(id)!;
+      outStart = math.min(outStart, start);
+      outEnd = math.max(outEnd, end);
     }
+    final view = sliver.scrollOffset;
+    outStart = math.max(outStart, view);
+    outEnd = math.min(outEnd, view + sliver.remainingPaintExtent);
     // Whether the new row at [i] comes over the end of the view, or over its
     // start; null for one that does neither.
     bool? comesFromEnd(int i) {
@@ -608,9 +606,7 @@ class _SliverMotionListState<T extends Object>()
               )
               .firstOrNull;
       // How far from its place the run starts to come in over the edge.
-      final way = !changes
-          ? 0.0
-          : fromEnd
+      final way = fromEnd
           ? outEnd - sliver.along(rects[run.first]!).$1
           : outStart - sliver.along(rects[run.last]!).$2;
       if (beside != null) {
@@ -623,7 +619,12 @@ class _SliverMotionListState<T extends Object>()
         };
         final to = edgeOf(rects[beside]!);
         final drawn = edgeOf(motion.hostItem(beside).rect) - to;
-        if (!changes || followed || (fromEnd ? drawn >= way : drawn <= way)) {
+        final isOut = fromEnd ? drawn >= way : drawn <= way;
+        if (!changes || followed || isOut) {
+          // Beside a row that is far from its place by now, one that shows only
+          // now would come into the midst of the view: it comes in over the
+          // edge, and is there as that row is.
+          final share = changes || isOut ? 1.0 : clampDouble(way / drawn, 0, 1);
           final by = sliver.offsetOf(
             edgeOf(motion.hostLaidOut(beside)!) - to,
           );
@@ -634,6 +635,7 @@ class _SliverMotionListState<T extends Object>()
               rects[id]!.shift(by),
               beside: beside,
               edge: sliver.edge(end: fromEnd),
+              share: share,
             );
           }
           continue;
@@ -966,6 +968,9 @@ class _RenderSliverRows({required super.childManager})
   @override
   bool get mayRest => held == null && _host.isAtRest;
 
+  @override
+  bool get keepsRows => !_host.state._changed && _host.isAtRest;
+
   // One that leaves takes no room.
   @override
   int? get rowCount => _host.state._ids.length;
@@ -981,11 +986,7 @@ class _RenderSliverRows({required super.childManager})
   @override
   void performLayout() {
     _sift(lets: true);
-    if (_holdMoved() case final moved when moved != 0) {
-      shifted = moved;
-      geometry = SliverGeometry(scrollOffsetCorrection: moved);
-      return;
-    }
+    if (_holdMoved() case final moved when moved != 0) return goAlong(moved);
     super.performLayout();
     _sift(lets: false);
     if (geometry!.scrollOffsetCorrection == null) _layOutPassing();
@@ -1024,13 +1025,14 @@ class _RenderSliverRows({required super.childManager})
 
     final from = constraints.scrollOffset + constraints.cacheOrigin;
     var length = 0.0;
+    // Those that leave take no room, and say nothing of how tall a row is.
     var rows = 0;
     // Where the held row belongs: after the rows that took the place it keeps.
     var to = held.to;
     void count(RenderBox before) {
       final extent = paintExtentOf(before);
       length += extent;
-      rows++;
+      if (!(before as _RenderSemanticIndex).probe.ghost) rows++;
       if (indexOf(before) >= held.first) to += extent;
     }
 
@@ -1054,13 +1056,14 @@ class _RenderSliverRows({required super.childManager})
     }
     // As far back as the scroll stands, which is further on than the rows are
     // laid out for while the end of the list is on its way.
-    final moved = math.max(offset - to, -constraints.scrollOffset - ahead);
-    if (moved.abs() < precisionErrorTolerance) offset = to;
+    final by = math.max(offset - to, -constraints.scrollOffset - ahead);
+    if (by.abs() < precisionErrorTolerance) offset = to;
+    final moved = ScrollBack.takesAlong(_host, by);
     _placeOf(row).layoutOffset = offset;
     for (var at = childBefore(row); at != null; at = childBefore(at)) {
       _placeOf(at).layoutOffset = offset -= paintExtentOf(at);
     }
-    return moved.abs() < precisionErrorTolerance ? 0 : moved;
+    return moved;
   }
 }
 
@@ -1312,8 +1315,8 @@ class _RenderSliverHost(
     if (isPast && _reachesEnd) {
       // What follows the list stays where it is, and the rows that leave stay
       // before the view.
-      final moved = laid.scrollExtent - _length;
-      if (moved.abs() > precisionErrorTolerance) {
+      final moved = ScrollBack.takesAlong(this, laid.scrollExtent - _length);
+      if (moved != 0) {
         _goAlong(moved);
         _ids = state._ids;
         geometry = SliverGeometry(scrollOffsetCorrection: moved);

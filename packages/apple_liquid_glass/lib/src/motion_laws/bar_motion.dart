@@ -200,11 +200,18 @@ final class BarItemMotion({
   // ([handOver]).
   final Map<Object, MotionValue<double>> _handed = {};
 
+  // How much of what an item shows now has come in the place of what it showed
+  // before ([turn]).
+  final Map<Object, MotionValue<double>> _turned = {};
+
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
+
+  // The layout the capsules lean toward ([setDrift]), the box in it of each
+  // that has one there, and how much of the way they lean.
+  List<GlassBarCapsuleLayout>? _toward;
   Map<_Capsule, Rect> _driftTo = const {};
-  List<GlassBarCapsuleLayout>? _driftPaired;
   double _drift = 0;
 
   // The change under way: the planners run inside its two layout calls, and
@@ -236,6 +243,15 @@ final class BarItemMotion({
 
   @override
   void didAdvance(double t) {
+    // Before a dip that is over is forgotten: what it hid has turned by then.
+    _turned.removeWhere((id, shown) {
+      final dip = _stands(id) ? _dipOf(_known[id]!) : null;
+      if (dip == null ? _stands(id) && !shown.settledAt(t) : dip < 0.5) {
+        return false;
+      }
+      disown(shown);
+      return true;
+    });
     for (final c in _all) {
       if (c.apart && !_capsules.isLeaving(c) && _capsules.presenceRests(c)) {
         c.part = _Part.rides;
@@ -448,37 +464,107 @@ final class BarItemMotion({
 
   /// Leans every capsule that [toward] also has (paired as [setLayout]
   /// pairs them) [amount] of the way from where it is toward its box there,
-  /// its items riding along; null or 0 removes the lean at once.
+  /// its items riding along; null removes the lean at once.
   ///
   /// The lean is drawn on top of the motion, a pure function of [amount];
   /// a [setLayout] while leaning starts from the leaning capsules. The
-  /// pairing is kept while [toward] is the same list and the layout has
-  /// not changed, so a lean that follows a gesture pairs once.
-  void setDrift(List<GlassBarCapsuleLayout>? toward, double amount) {
-    if (toward == null || amount == 0) {
-      _driftTo = const {};
-      _driftPaired = null;
-      _drift = 0;
-      changed();
-      return;
+  /// pairing is kept while [toward] is the same list, so a lean that follows a
+  /// gesture pairs once. Another list while they lean, as of a page whose bar
+  /// changes under the one a finger drags, moves them on from where they are
+  /// drawn at [t], on the spring they last moved on. Returns whether it moves
+  /// any.
+  bool setDrift(
+    double t,
+    List<GlassBarCapsuleLayout>? toward,
+    double amount,
+  ) {
+    assert(amount < 1, 'A bar leans part of the way: $amount.');
+    if (toward == null) {
+      _dropDrift();
+      return false;
     }
-    if (!identical(toward, _driftPaired)) {
-      _driftPaired = toward;
-      final live = [
+    var moves = false;
+    if (!identical(toward, _toward)) {
+      final rests = {
         for (final c in _all)
-          if (!_capsules.isLeaving(c)) c,
-      ];
-      _driftTo = {
-        for (final MapEntry(key: k, value: c) in _pair(
-          toward,
-          live,
-          (c) => _capsules.laidOut(c)!,
-        ).entries)
-          c: toward[k].rect,
+          if (!_capsules.isLeaving(c)) c: _capsules.laidOut(c)!,
       };
+      if (_toward == null) {
+        _driftTo = _boxesIn(toward, rests);
+      } else {
+        advance(t);
+        moves = _leanOn(t, toward, rests, {
+          for (final id in _items.ids)
+            if (_known[id]?.capsule case final c?) id: c,
+        }, commit: false);
+      }
+      _toward = toward;
     }
     _drift = amount;
     changed();
+    return moves;
+  }
+
+  void _dropDrift() {
+    _toward = null;
+    _driftTo = const {};
+    _drift = 0;
+    changed();
+  }
+
+  // The box in [toward] of each capsule of [rests] that has one there.
+  Map<_Capsule, Rect> _boxesIn(
+    List<GlassBarCapsuleLayout> toward,
+    Map<_Capsule, Rect> rests,
+  ) => {
+    for (final MapEntry(key: k, value: c) in _pair(
+      toward,
+      [...rests.keys],
+      (c) => rests[c]!,
+    ).entries)
+      c: toward[k].rect,
+  };
+
+  // Leans the capsules of [rests] toward their boxes in [toward] instead, and
+  // the items of [capsuleOf] with them: each goes on from where it is drawn at
+  // [t]. Returns whether any of them has another way to go.
+  bool _leanOn(
+    double t,
+    List<GlassBarCapsuleLayout> toward,
+    Map<_Capsule, Rect> rests,
+    Map<Object, _Capsule> capsuleOf, {
+    required bool commit,
+  }) {
+    bool stays(LayoutMotion motion, Object id) =>
+        motion.contains(id) && !motion.isLeaving(id);
+    final leans = {
+      for (final MapEntry(key: id, value: c) in capsuleOf.entries)
+        if (stays(_items, id) && stays(_capsules, c))
+          if (_known[id]?.capsule case final was?) id: _driftOf(was),
+    };
+    final before = _driftTo;
+    final after = _driftTo = _boxesIn(toward, rests);
+    var moves = false;
+    for (final c in rests.keys) {
+      final (was, to) = (before[c], after[c]);
+      if (was == to || !stays(_capsules, c)) continue;
+      final rect = _capsules.item(c).rect;
+      final leaned = was == null ? rect : Rect.lerp(rect, was, _drift)!;
+      _capsules.placeItem(
+        t,
+        c,
+        to == null ? leaned : Rect.lerp(to, leaned, 1 / (1 - _drift))!,
+        snap: commit,
+      );
+      moves = true;
+    }
+    for (final MapEntry(key: id, value: lean) in leans.entries) {
+      final by = lean - _driftOf(capsuleOf[id]!);
+      if (by == Offset.zero) continue;
+      _items.placeItem(t, id, _items.item(id).rect.shift(by), snap: commit);
+      moves = true;
+    }
+    return moves;
   }
 
   /// Whether capsules lean toward a [setDrift] layout.
@@ -501,6 +587,7 @@ final class BarItemMotion({
   void endDrift(double t) {
     advance(t);
     _keepDrift(t, commit: false);
+    _dropDrift();
   }
 
   // Has what leans go on from where it is drawn; of [staying] items and
@@ -510,30 +597,23 @@ final class BarItemMotion({
     required bool commit,
     Set<Object> staying = const {},
   }) {
-    _driftPaired = null;
-    if (isDrifting) {
-      final riding = <Object, Rect>{
-        for (final id in _items.ids)
-          if (!_items.isLeaving(id) && !staying.contains(id))
-            if (_known[id]?.capsule case final c?)
-              if (_driftOf(c) case final d when d != Offset.zero)
-                id: _items.item(id).rect.shift(d),
-      };
-      for (final MapEntry(key: id, value: rect) in riding.entries) {
-        _items.placeItem(t, id, rect, snap: commit);
-      }
-      for (final MapEntry(key: c, value: to) in _driftTo.entries) {
-        if (!_capsules.contains(c) || _capsules.isLeaving(c)) continue;
-        if (staying.contains(c)) continue;
-        final drawn = Rect.lerp(_capsules.item(c).rect, to, _drift)!;
-        _capsules.placeItem(t, c, drawn, snap: commit);
-      }
+    if (!isDrifting) return;
+    final riding = <Object, Rect>{
+      for (final id in _items.ids)
+        if (!_items.isLeaving(id) && !staying.contains(id))
+          if (_known[id]?.capsule case final c?)
+            if (_driftOf(c) case final d when d != Offset.zero)
+              id: _items.item(id).rect.shift(d),
+    };
+    for (final MapEntry(key: id, value: rect) in riding.entries) {
+      _items.placeItem(t, id, rect, snap: commit);
     }
-    if (staying.isEmpty) {
-      _driftTo = const {};
-      _drift = 0;
+    for (final MapEntry(key: c, value: to) in _driftTo.entries) {
+      if (!_capsules.contains(c) || _capsules.isLeaving(c)) continue;
+      if (staying.contains(c)) continue;
+      final drawn = Rect.lerp(_capsules.item(c).rect, to, _drift)!;
+      _capsules.placeItem(t, c, drawn, snap: commit);
     }
-    changed();
   }
 
   /// Moves [items] and the capsules they stand in by [offset] at [t], each
@@ -583,16 +663,17 @@ final class BarItemMotion({
   /// capsule of the same id there, its items from theirs, when [from] has
   /// it.
   ///
-  /// What leans ([setDrift]) sets out from where it is drawn. Where it [leans]
-  /// on, as under a finger that still holds the page, what stays keeps its lean
-  /// on top of its new way, and the next [setDrift] pairs it anew.
-  void setLayout(
+  /// What leans ([setDrift]) sets out from where it is drawn. Where it leans on
+  /// [toward] a layout, as under a finger that still holds the page, what stays
+  /// has its lean there on top of its new way. Returns whether anything leans
+  /// to another place now.
+  bool setLayout(
     double t,
     List<GlassBarCapsuleLayout> layout, {
     bool animated = true,
     BarTransition? transition,
     List<GlassBarCapsuleLayout> from = const [],
-    bool leans = false,
+    List<GlassBarCapsuleLayout>? toward,
   }) {
     if (transition != null) spec = transition;
     _spec = traits.reduceMotion ? spec.reduced : spec;
@@ -608,9 +689,12 @@ final class BarItemMotion({
     if (!_hasLayout || !animated) {
       _hasLayout = true;
       _snap(t, layout);
-      return;
+      return false;
     }
-    if (!leans) _keepDrift(t, commit: true);
+    if (toward == null) {
+      _keepDrift(t, commit: true);
+      _dropDrift();
+    }
     final live = [
       for (final c in _all)
         if (!_capsules.isLeaving(c)) c,
@@ -675,8 +759,19 @@ final class BarItemMotion({
       for (var k = 0; k < layout.length; k++)
         for (final item in layout[k].items) item.id: resolved[k],
     };
-    if (leans) {
+    var turns = false;
+    if (toward != null) {
       _keepDrift(t, commit: true, staying: {...resolved, ...capsuleOf.keys});
+      turns = _leanOn(
+        t,
+        toward,
+        {
+          for (var k = 0; k < layout.length; k++) resolved[k]: layout[k].rect,
+        },
+        capsuleOf,
+        commit: true,
+      );
+      _toward = toward;
     }
     for (final c in {..._all, ...resolved}) {
       if (!_capsules.contains(c) || _there(_capsules, c)) c.look = _spec;
@@ -719,6 +814,7 @@ final class BarItemMotion({
         ..comes = !_items.isLeaving(id);
     }
     _goOn(t, drawn);
+    return turns;
   }
 
   // Whether [id] shows whole, so that another look of its coming or going
@@ -826,6 +922,34 @@ final class BarItemMotion({
     return true;
   });
 
+  /// Has [item] go over, with the change at [t], to what another page shows in
+  /// it: that comes in as the items of the change do, and what the item showed
+  /// goes by the rest. An item that fades out where it was and in where it goes
+  /// takes the one along and brings the other.
+  void turn(double t, Object item) {
+    if (_turned.remove(item) case final shown?) disown(shown);
+    _turned[item] =
+        own(
+          MotionValue<double>(0, converter: MotionConverter.opacity),
+        )..animate(
+          t,
+          1,
+          animation: _spec.contentAnimation,
+          delay: _spec.contentDelay,
+        );
+  }
+
+  /// How much of what [item] shows now has come in ([turn]), or null once all
+  /// of it has.
+  double? turnOf(Object item) {
+    final t = now;
+    final shown = _turned[item];
+    if (shown == null) return null;
+    final dip = _dipOf(_known[item]!);
+    if (dip != null) return dip < 0.5 ? 0 : 1;
+    return shown.valueAt(t).clamp(0.0, 1.0);
+  }
+
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
       (a.center - b.center).distance < MotionRest.length &&
       (a.presence - b.presence).abs() < 1e-3 &&
@@ -835,6 +959,13 @@ final class BarItemMotion({
   void _dropRest(_Item item) {
     if (item.rest?.left case final left?) disown(left);
     item.rest = null;
+  }
+
+  // Which of two items comes first along their capsule, across a bar's row or
+  // down a column.
+  static int _along((Object, Rect) a, (Object, Rect) b) {
+    final across = a.$2.left.compareTo(b.$2.left);
+    return across != 0 ? across : a.$2.top.compareTo(b.$2.top);
   }
 
   /// Where the items that change in place meet: in a capsule that
@@ -852,10 +983,10 @@ final class BarItemMotion({
       final before = [
         for (final MapEntry(key: id, value: item) in _known.entries)
           if (item.capsule == capsule && !_goes(id)) (id, _items.laidOut(id)!),
-      ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
+      ]..sort(_along);
       final after = [
         for (final item in layout[k].items) (item.id, item.rect),
-      ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
+      ]..sort(_along);
       if (before.length != after.length) continue;
       final was = {for (final (id, _) in before) id};
       final now = {for (final (id, _) in after) id};
@@ -1094,7 +1225,7 @@ final class BarItemMotion({
   }
 
   void _snap(double t, List<GlassBarCapsuleLayout> layout) {
-    setDrift(null, 0);
+    _dropDrift();
     for (final MapEntry(key: c, value: pulse) in _pulses.entries) {
       disown(pulse.w);
       disown(pulse.h);
@@ -1229,10 +1360,8 @@ final class BarItemMotion({
         if (!leaving || !riding) presence *= q.clamp(0.0, 1.0);
         blur = math.max(blur, capsule.look.appearBlur * (1 - q));
       }
-      if (item.dip case (:final was, :final from)?) {
-        final way = from >= 1
-            ? 1.0
-            : ((q.clamp(0.0, 1.0) - from) / (1 - from)).clamp(0.0, 1.0);
+      if (item.dip case (:final was, from: _)?) {
+        final way = _dipOf(item)!;
         if (way < 0.5) center = was.center;
         presence = way < 0.5 ? was.presence * (1 - 2 * way) : 2 * way - 1;
       }
@@ -1249,6 +1378,16 @@ final class BarItemMotion({
       way: _wayOf(item, id),
     );
     return rest == null ? frame : _wearing(frame, rest);
+  }
+
+  // How far [item] is on its way out of where it was and into where it goes,
+  // gone at the half, or null where it does not change its place so.
+  double? _dipOf(_Item item) {
+    final _Item(:capsule, :dip) = item;
+    if (dip == null || !capsule.apart) return null;
+    if (dip.from >= 1) return 1;
+    final presence = _capsules.presence(capsule).clamp(0.0, 1.0);
+    return ((presence - dip.from) / (1 - dip.from)).clamp(0.0, 1.0);
   }
 
   BarItemFrame _wearing(BarItemFrame frame, _Rest rest) {

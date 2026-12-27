@@ -550,6 +550,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   void _click(PointerDownInput press) {
     if (!mounted || !_enabled || _isOpen || _roomLeft) return;
     if (widget.accessoryBuilder == null) _clicked = press.position;
+    _pageGoes = null;
     _prepare(at: press.time);
     _clicked = null;
     _finger = press.globalPosition;
@@ -752,6 +753,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         (_motion?.isPresented ?? false)) {
       return;
     }
+    _pageGoes = _portal.watchPage();
     _held = pointer;
     _finger = global;
     _liftsFrom = null;
@@ -774,7 +776,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     if (motion == null) return _home;
     return Rect.lerp(
       _home,
-      _previewRect,
+      _previewRect.shift(motion.previewCarry),
       motion.progress,
     )!.shift(motion.previewPull);
   }
@@ -804,10 +806,14 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       IgnorePointer(
         child: MotionVisibility(
           visible: _previewStays,
-          child: ExcludeSemantics(
-            child: builder == null
-                ? _liftedChild(layer.frames)
-                : _builtPreview(layer.frames, builder),
+          child: menuDriven(
+            layer.frames,
+            (motion) => Opacity(opacity: motion.previewOpacity),
+            child: ExcludeSemantics(
+              child: builder == null
+                  ? _liftedChild(layer.frames)
+                  : _builtPreview(layer.frames, builder),
+            ),
           ),
         ),
       ),
@@ -821,7 +827,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   _AccessoryPlace get _accessoryPlace => _AccessoryPlace(
     preview: _previewNow(),
-    room: _room,
+    room: _room.shift(_motion?.previewCarry ?? Offset.zero),
     toward: switch (widget.accessoryAlignment) {
       GlassMenuAccessoryAlignment.start => _said.rtl ? 1 : -1,
       GlassMenuAccessoryAlignment.center => 0,
@@ -837,7 +843,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     (motion) {
       final place = _accessoryPlace;
       final shown = motion.progress;
-      final scale = motion.traits.reduceMotion
+      final scale = motion.traits.reduceMotion || motion.fadesInPlace
           ? 1.0
           : math.max<double>(0, ui.lerpDouble(_accessoryFrom, 1, shown)!);
       return CustomSingleChildLayout(
@@ -1214,34 +1220,24 @@ bool _holdsStop(FocusNode node) =>
     node.descendants.any((node) => node.canRequestFocus && !node.skipTraversal);
 
 /// What the ring and the hover wash around a context menu's anchor follow:
-/// its region's states, focused only while the anchor itself has the focus,
-/// and not hovered while it holds a Tab stop, whose control answers the
-/// pointer itself.
+/// its region's states, not hovered while it holds a Tab stop, whose control
+/// answers the pointer itself.
 class _AnchorStates(
   final ValueListenable<Set<WidgetState>> _states,
   final FocusNode _focus,
 ) extends ChangeNotifier implements ValueListenable<Set<WidgetState>> {
   this {
     _states.addListener(notifyListeners);
-    _focus.addListener(notifyListeners);
   }
 
   @override
-  Set<WidgetState> get value {
-    final focused = _focus.hasPrimaryFocus;
-    final hovered = !_holdsStop(_focus);
-    return {
-      for (final state in _states.value)
-        if ((state != WidgetState.focused || focused) &&
-            (state != WidgetState.hovered || hovered))
-          state,
-    };
-  }
+  Set<WidgetState> get value => _holdsStop(_focus)
+      ? _states.value.difference(const {WidgetState.hovered})
+      : _states.value;
 
   @override
   void dispose() {
     _states.removeListener(notifyListeners);
-    _focus.removeListener(notifyListeners);
     super.dispose();
   }
 }
@@ -1251,11 +1247,18 @@ class _AnchorStates(
 /// here where no layer took it; a key opens it beside the preview.
 final class _SecondaryClick(final _ContextMenuState _host)
     extends SecondaryClickInteraction {
+  PointerDownInput? _press;
+
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput() when accepts(input):
-        _host._click(input);
+        _press = input;
+      case PointerAcceptedInput(:final pointer):
+        if (_press case final press? when press.pointer == pointer) {
+          _press = null;
+          _host._click(press);
+        }
       case PointerMoveInput(:final pointer, :final time, :final globalPosition):
         _host._sourceMove(pointer, time, globalPosition);
       case PointerUpInput(:final pointer, :final time, :final globalPosition):

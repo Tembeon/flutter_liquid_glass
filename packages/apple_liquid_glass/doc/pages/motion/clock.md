@@ -1,6 +1,6 @@
 ---
 title: The clock
-names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionCarrier, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, MotionVeil, VisibleTickerMode, debugWarnWastedFrames
+names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionCarrier, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, VisibleTickerMode, debugWarnWastedFrames
 ---
 
 # The clock
@@ -219,9 +219,8 @@ Some parents take what they hold along by themselves: a child of a `MotionLayout
 Such a parent is a `MotionCarrier`, so look for the nearest one among your ancestors and measure your
 place from its `carriedCenter`.
 
-One that draws what it holds see-through or blurred part of the way, as a fade does, is a `MotionVeil`:
-its `veiled` tells those that draw something of it elsewhere, as flat glass does where it fuses with its
-neighbors, to leave that to it for the while.
+One that draws what it holds see-through, blurred or clipped part of the way is a
+[`MotionVeil`](motion/transitions#drive-more-than-a-layer).
 
 ## Reference
 
@@ -240,6 +239,5 @@ neighbors, to leave that to it for the while.
 - MotionResolveHost: A render object that places its presentation from this frame's layout, in the frame's resolve phase: after the whole view is laid out, before paint.
 - MotionScope: Holds `motion` on its clock while this widget is in the tree, so the clock steps it whenever it moves, and gives it the motion preferences of its place (`MotionTraitsOverride.of`).
 - MotionTraitsOverride: Gives the motions under it these motion preferences instead of the platform's.
-- MotionVeil: A render object that a motion has draw what it holds through a fade, a blur or a clip.
 - VisibleTickerMode: A [`TickerMode`](https://api.flutter.dev/flutter/widgets/TickerMode-class.html) that mutes `child`'s animations while no part of it is on the screen, and lets them run again when it comes back.
 - debugWarnWastedFrames: Whether a debug build prints, once for each control and each motion, that its frames do work that shows nothing, with what to change.

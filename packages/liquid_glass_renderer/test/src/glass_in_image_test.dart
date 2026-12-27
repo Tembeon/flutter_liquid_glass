@@ -204,7 +204,7 @@ void main() {
                   height: 40,
                   child: LiquidGlassBackdropFilter(
                     effect: LiquidGlassFilterEffect.shader(
-                      GlassShaderPrograms.cached(
+                      GlassShaderPrograms.load(
                         ShaderProgram.backdropFrost.key,
                       )!,
                       reach: 6,

@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll_through.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -346,13 +347,12 @@ abstract class PointerLine<P extends InputTarget>() {
     }
   }
 
-  // The target that takes a [kind] of input without a touch at [position].
-  InputTarget? _takerAt(Offset position, InputKind kind) =>
-      switch (partAt(position)) {
-        final part? when part.takes.contains(kind) => part,
-        _ when base.enabled && base.takes.contains(kind) => base,
-        _ => null,
-      };
+  // The target that takes a pinch without a touch at [position].
+  InputTarget? _pinchedAt(Offset position) => switch (partAt(position)) {
+    final part? when part.takes.contains(InputKind.pinch) => part,
+    _ when base.enabled && base.takes.contains(InputKind.pinch) => base,
+    _ => null,
+  };
 
   static bool get _wheelZooms {
     final keys = HardwareKeyboard.instance;
@@ -364,10 +364,10 @@ abstract class PointerLine<P extends InputTarget>() {
             };
   }
 
-  bool _zooms(Offset position) => _takerAt(position, InputKind.pinch) != null;
+  bool _zooms(Offset position) => _pinchedAt(position) != null;
 
   void _zoom(PointerSignalEvent event, double scale) {
-    final target = _takerAt(event.localPosition, InputKind.pinch);
+    final target = _pinchedAt(event.localPosition);
     if (target == null) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
       if (!target.mounted) return;
@@ -384,19 +384,21 @@ abstract class PointerLine<P extends InputTarget>() {
   }
 
   void _wheel(PointerScrollEvent event) {
-    final target = _takerAt(event.localPosition, InputKind.wheel);
+    final scroll = PointerScrollInput(
+      time: clock.stamp(event.timeStamp),
+      position: event.localPosition,
+      scrollDelta: event.scrollDelta,
+      globalPosition: event.position,
+      kind: event.kind,
+    );
+    final target = switch (partAt(event.localPosition)) {
+      final part? when part.hearsScroll(scroll) => part,
+      _ when base.hearsScroll(scroll) => base,
+      _ => null,
+    };
     if (target == null) return;
-    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
-      if (!target.mounted || event is! PointerScrollEvent) return;
-      target.input(
-        PointerScrollInput(
-          time: clock.stamp(event.timeStamp),
-          position: event.localPosition,
-          scrollDelta: event.scrollDelta,
-          globalPosition: event.position,
-          kind: event.kind,
-        ),
-      );
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      if (target.mounted) target.input(scroll);
     });
   }
 
@@ -584,11 +586,11 @@ abstract class PointerLine<P extends InputTarget>() {
     kind: kind,
     buttons: buttons,
     scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-    innerScrollAxes: () => _scrollAxesUnder(context, switch (origin) {
-      _Landed(:final inside) => inside,
-      _HandedOn() => _targetsAt(position),
-      _Captured() => const [],
-    }, kind),
+    innerScrollAxes: () =>
+        _scrollAxesUnder(context, _touchedBy(origin, position), kind),
+    selectsText: kind == PointerDeviceKind.mouse
+        ? () => _selectsUnder(context, _touchedBy(origin, position))
+        : null,
     contestedAxes: origin is _Captured
         ? null
         : () => mounted
@@ -603,11 +605,19 @@ abstract class PointerLine<P extends InputTarget>() {
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
   );
 
-  // What a touch handed on, which landed elsewhere, comes onto in the box.
-  Iterable<HitTestTarget> _targetsAt(Offset position) {
-    final result = BoxHitTestResult();
-    box?.hitTest(result, position: position);
-    return result.path.map((entry) => entry.target);
+  // What a touch from [origin] lies on in the box: one handed on landed
+  // elsewhere.
+  Iterable<HitTestTarget> _touchedBy(_Origin origin, Offset position) {
+    switch (origin) {
+      case _Landed(:final inside):
+        return inside;
+      case _HandedOn():
+        final result = BoxHitTestResult();
+        box?.hitTest(result, position: position);
+        return result.path.map((entry) => entry.target);
+      case _Captured():
+        return const [];
+    }
   }
 
   // The box as it is now, in the coordinates [toLocal] maps global ones
@@ -681,6 +691,8 @@ abstract class PointerLine<P extends InputTarget>() {
       part.answer(partAsked.observed);
       _settle(touch, part, partAsked.tracked);
     }
+    // No arena says whose a captured touch is: nothing else has it.
+    if (origin is _Captured) _tellAccepted(touch, down.time);
   }
 
   static ({SessionOutput observed, SessionOutput tracked}) _ask(
@@ -836,15 +848,17 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _touches[pointer];
     if (touch == null || touch.member == null) return;
     final time = clock.now;
-    final input = PointerAcceptedInput(time: time, pointer: pointer);
-    clock.input(time, () {
-      if (touch.base case final base?) {
-        _settle(touch, base, base.session.handle(input));
-      }
-      if (touch.part case final part?) {
-        _settle(touch, part, part.session.handle(input));
-      }
-    });
+    clock.input(time, () => _tellAccepted(touch, time));
+  }
+
+  void _tellAccepted(_Touch<P> touch, double time) {
+    final input = PointerAcceptedInput(time: time, pointer: touch.pointer);
+    if (touch.base case final base?) {
+      _settle(touch, base, base.session.handle(input));
+    }
+    if (touch.part case final part?) {
+      _settle(touch, part, part.session.handle(input));
+    }
   }
 
   void _lost(int pointer) {
@@ -987,7 +1001,15 @@ Set<Axis> _scrollAxesUnder(
   Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
 ) => {
-  for (final scrollable in _scrollablesUnder(context, touched))
+  for (final scrollable in _scrollablesUnder(context, [
+    for (final target in touched)
+      switch (target) {
+        ScrollThroughTarget(:final scrolled)
+            when kind == PointerDeviceKind.trackpad =>
+          scrolled,
+        _ => target,
+      },
+  ]))
     if (_scrollsWith(scrollable, kind)) scrollable.position.axis,
 };
 
@@ -1012,6 +1034,46 @@ bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
 List<ScrollableState> _scrollablesUnder(
   BuildContext context,
   Iterable<HitTestTarget> touched,
+) => [
+  for (final element in _elementsUnder(
+    context,
+    touched,
+    (element) => switch (element) {
+      StatefulElement(state: final ScrollableState scrollable) =>
+        scrollable.notificationContext?.findRenderObject(),
+      _ => null,
+    },
+  ))
+    (element as StatefulElement).state as ScrollableState,
+];
+
+/// Whether [touched] holds text under [context] that a mouse selects as it
+/// drags.
+///
+/// The text itself does not say: what Flutter selects with, in a field and in a
+/// `SelectionArea`, is a gesture detector that hears a tap go on into a drag. A
+/// field has one too where its text cannot be selected, and says so.
+bool _selectsUnder(BuildContext context, Iterable<HitTestTarget> touched) =>
+    !touched.any(
+      (target) => target is RenderEditable && !target.selectionEnabled,
+    ) &&
+    _elementsUnder(
+      context,
+      touched,
+      (element) => switch (element.widget) {
+        RawGestureDetector(:final gestures)
+            when gestures.containsKey(TapAndPanGestureRecognizer) ||
+                gestures.containsKey(TapAndHorizontalDragGestureRecognizer) =>
+          element.findRenderObject(),
+        _ => null,
+      },
+    ).isNotEmpty;
+
+/// The elements under [context] whose [boxOf] is among [touched].
+List<Element> _elementsUnder(
+  BuildContext context,
+  Iterable<HitTestTarget> touched,
+  RenderObject? Function(Element element) boxOf,
 ) {
   final targets = Set<Object?>.identity()..addAll(touched);
   final top = context.findRenderObject();
@@ -1024,18 +1086,15 @@ List<ScrollableState> _scrollablesUnder(
       at = at.parent;
     }
   }
-  final found = <ScrollableState>[];
+  final found = <Element>[];
   final missed = Set.of(way);
   void look(Element element, {required bool everywhere}) {
     if (element case RenderObjectElement(:final renderObject)) {
       missed.remove(renderObject);
       if (!everywhere && !way.contains(renderObject)) return;
     }
-    if (element case StatefulElement(state: final ScrollableState scrollable)
-        when targets.contains(
-          scrollable.notificationContext?.findRenderObject(),
-        )) {
-      found.add(scrollable);
+    if (boxOf(element) case final box? when targets.contains(box)) {
+      found.add(element);
     }
     element.visitChildren((child) => look(child, everywhere: everywhere));
   }

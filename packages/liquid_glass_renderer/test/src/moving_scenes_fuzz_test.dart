@@ -12,7 +12,8 @@
 // Seeds from [_wide] on hold more: textures, followers, color filters over
 // glass, a second view beside the first, a device pixel ratio that changes and
 // an app that pauses and is back. Seeds from [_filled] on hold fills that add
-// their color in place too.
+// their color in place too, from [_covered] on fills that hide the glass under
+// them, and from [_darkened] on fills that take a color in place.
 //
 // A frame that differs is told by its seed: SEEDS=104 runs that one alone, and
 // SEEDS=10000-10200 all of those.
@@ -103,6 +104,8 @@ enum _Kind {
 
 const _wide = 10000;
 const _filled = 20000;
+const _covered = 30000;
+const _darkened = 40000;
 
 // Where a thing stands in a frame, what it paints and how much of it shows.
 typedef _State = ({Rect at, int paint, double amount, bool shown});
@@ -353,16 +356,29 @@ final class _Scene {
         child: held,
       ),
       _Kind.fill => LiquidGlassBackdropFilter(
-        effect: LiquidGlassFilterEffect.colorMatrix([
-          ...[1, 0, 0, 0, amount * 60],
-          ...[0, 1, 0, 0, amount * 60],
-          ...[0, 0, 1, 0, amount * 60],
-          ...[0, 0, 0, 1, 0],
-        ]),
+        effect: LiquidGlassFilterEffect.colorMatrix(
+          seed >= _covered && variant.isOdd
+              ? [
+                  ...[0.8, 0, 0, 0, amount * -20],
+                  ...[0, 0.8, 0, 0, amount * -20],
+                  ...[0, 0, 0.8, 0, amount * -20],
+                  ...[0, 0, 0, 1, 0],
+                ]
+              : [
+                  ...[1, 0, 0, 0, amount * _shiftAt(variant)],
+                  ...[0, 1, 0, 0, amount * _shiftAt(variant)],
+                  ...[0, 0, 1, 0, amount * _shiftAt(variant)],
+                  ...[0, 0, 0, 1, 0],
+                ],
+        ),
         child: const SizedBox.expand(),
       ),
     };
   }
+
+  // How far a fill moves the colors at its whole amount.
+  double _shiftAt(int variant) =>
+      seed >= _darkened && variant % 4 == 0 ? -60 : 60;
 
   @override
   String toString() =>

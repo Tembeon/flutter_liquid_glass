@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
+import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
@@ -41,6 +42,11 @@ abstract interface class GlassPlanner {
     required Iterable<FrameSite> sites,
     bool inImage = false,
   });
+
+  /// The view's scene holds none of its glass, as where a page without any
+  /// covers it: lets go of what the last plan drew. The plan of the frame
+  /// glass is back in shows it anew.
+  void leftScene();
 
   /// Lets go of what it holds.
   void dispose();
@@ -79,6 +85,9 @@ final class DirectReads implements GlassPlanner {
   }
 
   @override
+  void leftScene() {}
+
+  @override
   void dispose() {}
 }
 
@@ -87,7 +96,11 @@ final class DirectReads implements GlassPlanner {
 @internal
 final class GlassPlanning {
   /// Creates a planning.
-  const GlassPlanning({required this.newPlanner, this.warmUp});
+  const GlassPlanning({
+    required this.newPlanner,
+    this.programs = const [],
+    this.warmUp,
+  });
 
   /// The planning where none is installed: each glass reads its own
   /// backdrop ([DirectReads]), and the warm-up draws full glass alone.
@@ -95,6 +108,9 @@ final class GlassPlanning {
 
   /// Makes the planner of one view's glass.
   final GlassPlanner Function() newPlanner;
+
+  /// The programs the reads it plans draw with, beside those of the glass.
+  final List<ShaderProgram> programs;
 
   /// What the planner adds to the warm-up, if anything.
   final CopyWarmUp? warmUp;
@@ -535,6 +551,7 @@ final class GlassFrames extends PipelineOwner {
       _putStandIns();
       _planFrame(root);
     } else {
+      _held?.leftScene();
       // The glass painted, and what stands around it then left it out: its
       // atlases are drawn all the same.
       FlutterGpuGeometryRenderer.flush();

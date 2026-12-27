@@ -140,13 +140,15 @@ final class const GlassSheetStyle({
   /// The sheet keeps the band around what it draws: its place, its 44
   /// point target, its semantics and the steps through the detents a tap,
   /// a key or a screen reader takes. Screen readers read the band, not what
-  /// the builder draws. What it returns lays out loosely
-  /// below the band's top 6 points, centered, in at most 60 by 38 points;
-  /// a little taller on a sheet that hangs from the bottom edge, whose band
-  /// grows to stay 44 points tall on screen as the sheet scales down at its
-  /// smaller detents. It runs where the band shows:
-  /// a sheet with a drag handle or more than one detent, never a form
-  /// sheet's card or a sheet that covers the window; and again only when
+  /// the builder draws. That the keyboard is on the band is the builder's to
+  /// show, from [GlassSheetDragHandleDetails.statesListenable].
+  ///
+  /// What it returns lays out loosely below the band's top 6 points,
+  /// centered, in at most 60 by 38 points; a little taller on a sheet that
+  /// hangs from the bottom edge, whose band grows to stay 44 points tall on
+  /// screen as the sheet scales down at its smaller detents. It runs where the
+  /// band shows: a sheet with a drag handle or more than one detent, never a
+  /// form sheet's card or a sheet that covers the window; and again only when
   /// the detent, the detents, the drag handle or the look change.
   ///
   /// Null leaves it to the theme's builder, then [GlassSheetDragHandle].
@@ -382,6 +384,15 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// (`GlassPresentationBoundary.stackHost`). A form sheet's card takes
 /// nothing on it: a presentation shown from a card leaves it drawn, with no
 /// dim under the presentation (not measured on UIKit).
+///
+/// Only a sheet that stands in the lower one's place stacks on it. In a
+/// tablet's window a column ([GlassSheetSizing.form] with detents) over a page
+/// sheet, or at another [GlassSheetPlacement], leaves the lower sheet as it is
+/// and dims the whole page, as the first one does.
+/// NEAR: UIKit's rule as we know it; the two sheets have not been measured on
+/// an iPad.
+/// So does, in any window, a sheet pushed on a navigator inside the lower one
+/// ([PresentationLevel.page]): it stands in that sheet's content and dims it.
 ///
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
@@ -679,6 +690,21 @@ PresentationRoute<T> _sheetRoute<T>(
   bool scalesOnTouch = true,
 }) {
   final below = GlassPresentationBoundary.maybeStackHostOf(context);
+  // A sheet of a navigator inside what it is shown from stands in that one's
+  // content, not on it. The navigator tells: the route carries the stack of
+  // where it was shown to its own content.
+  bool standsInside(BuildContext context) =>
+      switch (Navigator.maybeOf(context)) {
+        final navigator? => identical(
+          GlassPresentationBoundary.maybeStackHostOf(navigator.context),
+          below,
+        ),
+        null => false,
+      };
+  final alwaysStacks =
+      below != null &&
+      glassSheetAlwaysStacks(below, spec.sizing) &&
+      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -714,14 +740,14 @@ PresentationRoute<T> _sheetRoute<T>(
               motion: motion,
               spec: spec,
               stack: stack,
-              stackedOn: below,
+              stackedOn: standsInside(context) ? null : below,
             ),
           ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: below != null && glassSheetAlwaysStacks(below, spec.sizing)
+      dim: alwaysStacks
           ? null
           : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
                 ? motion.dimOpacity * motion.dimming
@@ -852,6 +878,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         shown: details.shown,
         detent: details.detent,
         detents: details.detents,
+        statesListenable: details.statesListenable,
         style: look,
       );
       return GlassMaterialScope(

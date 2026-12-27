@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
@@ -52,9 +54,14 @@ sealed class FullGlass {
   static bool _overriddenSince(int generation) =>
       generation != _overrideGeneration;
 
-  /// Loads the fake glass programs everywhere and, where the engine draws
-  /// shader filters, every full-glass program and the Flutter GPU geometry
-  /// bundle, then settles [state].
+  /// Loads the Flutter GPU geometry bundle where the engine draws shader
+  /// filters, then settles [state].
+  ///
+  /// Glass loads each of its [programs] as it first draws with it, and the
+  /// others follow at rest ([FullGlassReady.loadOthersAtRest]), once
+  /// [precache] or full glass has asked for them and a frame has shown. On the
+  /// web, where a program loads later than it is asked for, those of fake glass
+  /// load here.
   static Future<FullGlass> load() {
     if (_loading case final loading? when identical(_loadingIn, Zone.current)) {
       return loading;
@@ -89,8 +96,15 @@ sealed class FullGlass {
   /// once offscreen, and says what it found.
   static Future<LiquidGlassSupport> precache({bool warmUp = false}) async {
     final glass = await load();
-    if (warmUp && glass is FullGlassReady) {
-      await (_warmUp ??= Zone.root.run(() => _warm(glass)));
+    if (glass is FullGlassReady) {
+      // The tests of a run draw alike, those before the answer too.
+      if (runningUnderFlutterTest) await ColorShift.learn();
+      if (warmUp) await (_warmUp ??= Zone.root.run(() => _warm(glass)));
+      // On a weaker GPU the glass to come may well be fake: there the others
+      // wait until full glass draws.
+      if (glass._bundle.deviceClass == LiquidGlassDeviceClass.capable) {
+        glass._loadOthers();
+      }
     }
     return glass.support;
   }
@@ -98,6 +112,7 @@ sealed class FullGlass {
   static Future<void>? _warmUp;
 
   static Future<void> _warm(FullGlassReady glass) => _guard(() async {
+    await GlassShaderPrograms.precacheShaders(programs);
     final renderer = glass.geometryRenderer();
     try {
       await warmLiquidGlassPipelines(renderer);
@@ -119,33 +134,49 @@ sealed class FullGlass {
     });
   }
 
-  /// The programs [load] loads, each of which the warm-up draws: those the
-  /// Flutter tool builds, drawn on any engine, and where the engine draws
-  /// shader filters the hook's too, every final shader among them.
-  static final List<String> programs = [
+  /// The programs glass may draw with, each of which the warm-up draws: where
+  /// the engine draws shader filters every final shader and what the reads of
+  /// the installed planning draw with, and on any engine those the Flutter tool
+  /// builds.
+  static List<String> get programs => [
+    if (shaderFilters) ...[
+      ...FinalShaderVariant.assetKeys,
+      for (final program in GlassFrames.planning.programs) program.key,
+    ],
     for (final program in ShaderProgram.values)
-      if (shaderFilters || program.compiler == ShaderCompiler.flutterTool)
-        program.key,
-    if (shaderFilters) ...FinalShaderVariant.assetKeys,
+      if (program.compiler == ShaderCompiler.flutterTool) program.key,
   ];
+
+  // What glass of one shape draws with, as most glass is.
+  static final FinalShaderVariant _commonest =
+      FinalShaderVariant.all[FinalShaderVariant.indexOf(
+        FinalShaderKind.single,
+        FinalShaderModels.all,
+        shape: true,
+      )];
 
   static Future<FullGlass> _load() async {
     final generation = _overrideGeneration;
-    final finals = FinalShaderVariant.assetKeys;
     // A run of `flutter test` without it asks for no full glass, and an error
     // reported there would fail the test.
     final noGpu =
         shaderFilters && runningUnderFlutterTest && !GeometryBundle.hasContext;
+    // Where the engine does not load a program as it is asked for, no glass
+    // can ask for its own as it draws: all of them load ahead of it.
+    var loaded =
+        shaderFilters && GlassShaderPrograms.load(_commonest.assetKey) != null;
     GeometryBundle? bundle;
     Object? failed;
     await Future.wait<void>([
-      GlassShaderPrograms.precacheShaders(programs),
+      if (!loaded) GlassShaderPrograms.precacheShaders(programs),
       if (shaderFilters && !noGpu)
         _guard(() async {
           bundle = await GeometryBundle.load();
         }).then((error) => failed = error),
     ]);
-    final loaded = finals.map(GlassShaderPrograms.cached).nonNulls.toList();
+    loaded = FinalShaderVariant.assetKeys.every(
+      (key) => loaded || GlassShaderPrograms.cached(key) != null,
+    );
     final FullGlass found;
     if (!shaderFilters) {
       found = _first;
@@ -156,8 +187,8 @@ sealed class FullGlass {
     } else if (_found case final FullGlassReady ready) {
       // Another load, started in another zone, was done first.
       found = ready;
-    } else if (bundle case final bundle? when loaded.length == finals.length) {
-      found = FullGlassReady._(loaded, bundle);
+    } else if (bundle case final bundle? when loaded) {
+      found = FullGlassReady._(bundle);
     } else {
       found = FullGlassUnavailable._(
         switch (failed) {
@@ -222,17 +253,15 @@ final class FullGlassPending extends FullGlass {
   LiquidGlassSupport get support => const LiquidGlassSupport.pending();
 }
 
-/// Full glass draws: every final program and the geometry bundle loaded.
+/// Full glass draws: the geometry bundle loaded, and the engine loads the
+/// final programs.
 @internal
 final class FullGlassReady extends FullGlass {
-  FullGlassReady._(List<ui.FragmentProgram> programs, this._bundle)
+  FullGlassReady._(this._bundle)
     : support = LiquidGlassSupport.available(
         deviceClass: _bundle.deviceClass,
       ),
-      _programs = FinalPrograms(programs),
       super._();
-
-  final FinalPrograms _programs;
 
   final GeometryBundle _bundle;
 
@@ -240,11 +269,81 @@ final class FullGlassReady extends FullGlass {
   final LiquidGlassSupport support;
 
   /// A new shading with the final shaders, which the caller disposes.
-  GlassShading shading() => GlassShading(_programs);
+  GlassShading shading() {
+    _loadOthers();
+    return GlassShading();
+  }
 
   /// A new geometry renderer, which the caller disposes.
   FlutterGpuGeometryRenderer geometryRenderer() =>
       FlutterGpuGeometryRenderer(_bundle);
+
+  static bool _othersFollow = false;
+
+  // Has the others follow the app's next frame, once the thread that draws is
+  // through with it, which can take it seconds after an install. Under a test,
+  // whose clock they would load by, none do.
+  void _loadOthers() {
+    if (_othersFollow || runningUnderFlutterTest) return;
+    final SchedulerBinding scheduler;
+    try {
+      scheduler = SchedulerBinding.instance;
+    } on Object {
+      // Glass readied before the app has its binding: they follow the first
+      // glass.
+      return;
+    }
+    _othersFollow = true;
+    Zone.root.run(() {
+      late final TimingsCallback drawn;
+      drawn = (_) {
+        scheduler.removeTimingsCallback(drawn);
+        unawaited(_guard(loadOthersAtRest));
+      };
+      scheduler.addTimingsCallback(drawn);
+    });
+  }
+
+  /// Loads the [FullGlass.programs] and makes the pipelines of the geometry
+  /// that nothing has drawn with yet, one at a time, each in a moment in which
+  /// no frame is asked for.
+  ///
+  /// The engine compiles a program as it loads it, on the thread that draws or
+  /// ahead of what that thread waits for: 4 to 16 ms each on a desktop that has
+  /// compiled them before. A pipeline of the geometry it makes on the UI
+  /// thread, where Metal compiles its shaders and Android unpacks megabytes of
+  /// them. Loaded before the first frame, every one of them held it up; loaded
+  /// as glass first draws with it, one holds up the frame a menu opens in.
+  ///
+  /// Before them comes what [ColorShift] asks the GPU, which the cards of a
+  /// sheet draw by.
+  @visibleForTesting
+  Future<void> loadOthersAtRest() async {
+    await _rest();
+    unawaited(ColorShift.learn());
+    for (final program in FullGlass.programs) {
+      if (GlassShaderPrograms.cached(program) != null) continue;
+      await _rest();
+      await GlassShaderPrograms.precacheShader(program);
+    }
+    final pipelines = _bundle.pipelines.iterator;
+    do {
+      await _rest();
+    } while (pipelines.moveNext());
+  }
+
+  /// How long the app has the engine to itself between two of what
+  /// [loadOthersAtRest] loads: several times what one takes.
+  static const Duration _between = Duration(milliseconds: 100);
+
+  static Future<void> _rest() async {
+    final scheduler = SchedulerBinding.instance;
+    await Future<void>.delayed(_between);
+    while (scheduler.hasScheduledFrame) {
+      await scheduler.endOfFrame;
+      await Future<void>.delayed(_between);
+    }
+  }
 }
 
 /// Full glass does not draw, for [reason]: layers draw fake glass.
