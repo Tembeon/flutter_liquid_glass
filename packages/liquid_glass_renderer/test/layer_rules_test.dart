@@ -18,12 +18,7 @@ const _rules = LayerRules(
   umbrella: 'liquid_glass_renderer',
   umbrellaLibraries: {'painting', 'widgets'},
   otherLibrariesThroughSource: true,
-  packages: {
-    'flutter',
-    'flutter_gpu',
-    'vector_math',
-    'meta',
-  },
+  packages: {'flutter', 'flutter_gpu', 'vector_math', 'meta'},
   forbidden: {
     everyLibrary: [
       'package:material_ui/material_ui.dart',
@@ -94,12 +89,13 @@ const _rules = LayerRules(
           'table (layerDraws): each list of layer types beside it came to '
           'lack one the others had. The rest names one type for one thing of '
           'its own: where a follower lies, which glass a layer tracks, the '
-          'opacity a layer stands in for, an old layer of the same kind to '
-          'use again.',
+          'layer another stands in for, an old layer of the same kind to use '
+          'again.',
       allowedIn: {
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
         'lib/src/rendering/held_clips.dart',
+        'lib/src/rendering/idle_backdrop_filter_layer.dart',
         'lib/src/rendering/layer_draws.dart',
         'lib/src/rendering/liquid_glass.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
@@ -322,9 +318,7 @@ const _rules = LayerRules(
           "How iOS 27 glass looks at a size is its law's to say, behind the "
           'look the glass wears (GlassLook): rendering '
           'draws what a look answers and names no platform.',
-      bannedIn: {
-        'lib/src/rendering/',
-      },
+      bannedIn: {'lib/src/rendering/'},
     ),
   ],
 );
