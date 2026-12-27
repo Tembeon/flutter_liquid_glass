@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
@@ -151,8 +152,9 @@ GlassToastEntry showGlassToast({
 /// The stack stands clear of the bars in sight at its edge: a page's
 /// navigation bar (its row, not the large title that scrolls away) or toolbar,
 /// a `GlassSafeAreaBar`, a tab bar and a `GlassKeyboardBar`, on a page as in a
-/// sheet. As pages, tabs and sheets come and go it moves on its spring. A bar
-/// of the app's own counts in a `GlassPageScaffold`, a `GlassSafeAreaBar` or a
+/// sheet. As pages, tabs and sheets come and go it moves on its spring; with
+/// the window's size and the keyboard it goes along at once. A bar of the app's
+/// own counts in a `GlassPageScaffold`, a `GlassSafeAreaBar` or a
 /// `GlassFloatingTabBar`.
 ///
 /// The stack keeps the theme's [GlassToastMetrics.margin] from the safe
@@ -215,6 +217,7 @@ class const GlassToaster({
 class _GlassToasterState() extends State<GlassToaster> {
   final _entries = <GlassToastEntry>[];
   final _bars = ToastBars();
+  final _window = WindowStep();
   FocusScopeNode? _routesScope;
   bool _rebuildQueued = false;
 
@@ -303,6 +306,11 @@ class _GlassToasterState() extends State<GlassToaster> {
     );
   }
 
+  EdgeInsets _clearNow() {
+    _readBars();
+    return _clear;
+  }
+
   GlassToastMetrics get _metrics =>
       GlassTheme.styleOf<GlassToastStyle>(context)?.metrics ??
       const GlassToastMetrics();
@@ -317,6 +325,7 @@ class _GlassToasterState() extends State<GlassToaster> {
 
   @override
   Widget build(BuildContext context) {
+    assert(debugCheckToasterInApp(context), 'a place for the toasts');
     final routes = _routesScope;
     return _ToasterScope(
       state: this,
@@ -335,6 +344,8 @@ class _GlassToasterState() extends State<GlassToaster> {
                 alignment: widget.alignment,
                 metrics: _metrics,
                 clear: _clear,
+                clearNow: _clearNow,
+                window: _window,
                 motion: GlassTheme.styleOf<GlassToastStyle>(context)?.motion,
               ),
             ),
@@ -396,6 +407,73 @@ final class const _ToastPlanner(
   int get hashCode => Object.hash(style, direction);
 }
 
+/// [planner] for toasts that stand in [window]: a step of it takes those that
+/// stay along at once, each on the course it is on.
+@immutable
+final class const _InWindow(
+  final WindowStep window,
+  final LayoutPlanner planner,
+) extends LayoutPlanner {
+  @override
+  MotionAnimation? get animation => planner.animation;
+
+  @override
+  bool get appears => planner.appears;
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) {
+    final plans = planner.plan(change);
+    if (!window.taken) return plans;
+    return {
+      ...plans,
+      for (final MapEntry(:key, :value) in change.entries.entries)
+        if (value is LayoutStaying) key: const LayoutPlan(),
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _InWindow &&
+      identical(other.window, window) &&
+      other.planner == planner;
+
+  @override
+  int get hashCode => Object.hash(window, planner);
+}
+
+/// Keeps [child] by [clear] away from the bars, and in the frame of a step of
+/// [window] by [clearNow], where that step has the bars.
+class const _ClearOfBars({
+  required final EdgeInsets clear,
+  required final ValueGetter<EdgeInsets> clearNow,
+  required final WindowStep window,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderClearOfBars createRenderObject(BuildContext context) =>
+      _RenderClearOfBars(clearNow, window, padding: clear);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderClearOfBars renderObject,
+  ) => renderObject
+    ..clearNow = clearNow
+    ..padding = clear;
+}
+
+class _RenderClearOfBars(
+  var ValueGetter<EdgeInsets> clearNow,
+  final WindowStep _window, {
+  required super.padding,
+}) extends RenderPadding with MotionResolveHost {
+  @override
+  bool get resolvesEveryFrame => _window.taken;
+
+  @override
+  void resolve() => padding = clearNow();
+}
+
 // The insets of the box the toasts of the toaster at [context] stand in.
 EdgeInsets _roomOf(BuildContext context, double margin) =>
     GlassInsets.overlayPaddingOf(context) + EdgeInsets.all(margin);
@@ -406,12 +484,16 @@ class const _ToastStack({
   required final AlignmentGeometry alignment,
   required final GlassToastMetrics metrics,
   required final EdgeInsets clear,
+  required final ValueGetter<EdgeInsets> clearNow,
+  required final WindowStep window,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GlassToastMetrics(:margin, :gap, :maxWidth) = metrics;
+    final room = _roomOf(context, margin);
+    window.read(context, insets: room);
     return Padding(
-      padding: _roomOf(context, margin),
+      padding: room,
       child: Align(
         alignment: alignment,
         child: ConstrainedBox(
@@ -420,19 +502,21 @@ class const _ToastStack({
           // that leaves and the toasts that stay move in it, not with it.
           child: SizedBox.expand(
             child: MotionLayout(
-              planner: switch (motion) {
+              planner: _InWindow(window, switch (motion) {
                 final motion? => _ToastPlanner(
                   motion,
                   Directionality.of(context),
                 ),
                 null => ToastMotion.planner,
-              },
+              }),
               // The oldest toasts run past a room too low for them all, as
               // a keyboard leaves on a phone in landscape, until newer ones
               // leave. The bars push the toasts in from inside it, so they
               // move there on their spring.
-              layoutBuilder: (context, children) => Padding(
-                padding: clear,
+              layoutBuilder: (context, children) => _ClearOfBars(
+                clear: clear,
+                clearNow: clearNow,
+                window: window,
                 child: Align(
                   alignment: alignment,
                   child: OverflowBox(

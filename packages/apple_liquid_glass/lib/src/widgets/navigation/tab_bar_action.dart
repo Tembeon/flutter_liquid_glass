@@ -354,26 +354,31 @@ class const _ActionCircle({
   required final GlassTabBarMetrics metrics,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => RawGlassButton(
-    onPressed: action.onPressed,
-    semanticLabel: action.semanticLabel,
-    statesController: action.statesController,
-    focusNode: action.focusNode,
-    builder: (context, details) => GlassIsland.live(
-      id: _BarIsland.circle,
-      glass: Glass.regular(tint: action.fillIn(context)),
-      frame: details.body,
-      statesListenable: details.statesListenable,
-      child: details.label,
-    ),
-    child: Builder(
-      builder: (context) => IconTheme.merge(
-        data: IconThemeData(
-          size: metrics.glyphSize,
-          color:
-              action.contentIn(context) ?? GlassTheme.colorsOf(context).label,
+  Widget build(BuildContext context) => GlassLargeContentViewer(
+    title: action.semanticLabel,
+    icon: action.icon,
+    enabled: action.onPressed != null,
+    child: RawGlassButton(
+      onPressed: action.onPressed,
+      semanticLabel: action.semanticLabel,
+      statesController: action.statesController,
+      focusNode: action.focusNode,
+      builder: (context, details) => GlassIsland.live(
+        id: _BarIsland.circle,
+        glass: Glass.regular(tint: action.fillIn(context)),
+        frame: details.body,
+        statesListenable: details.statesListenable,
+        child: details.label,
+      ),
+      child: Builder(
+        builder: (context) => IconTheme.merge(
+          data: IconThemeData(
+            size: metrics.glyphSize,
+            color:
+                action.contentIn(context) ?? GlassTheme.colorsOf(context).label,
+          ),
+          child: Center(child: action.icon),
         ),
-        child: Center(child: action.icon),
       ),
     ),
   );
@@ -393,44 +398,46 @@ class const _ProminentCircle({
   @override
   Widget build(BuildContext context) {
     final badge = destination.badge;
-    return MergeSemantics(
-      child: Semantics(
-        selected: selected,
-        value: destination.valueAt(context),
-        child: RawGlassButton(
-          onPressed: destination.enabled ? onPressed : null,
-          semanticLabel: destination.reading,
-          builder: (context, details) => GlassIsland.live(
-            id: _BarIsland.circle,
-            role: GlassRole.bar,
-            frame: details.body,
-            statesListenable: details.statesListenable,
-            child: details.label,
-          ),
-          child: Builder(
-            builder: (context) => IconTheme.merge(
-              data: IconThemeData(
-                size: metrics.glyphSize,
-                color: selected
-                    ? GlassTheme.tintOf(context)
-                    : GlassTheme.colorsOf(context).label,
-              ),
-              child: CustomMultiChildLayout(
-                delegate: _CircleBadgeLayout(
-                  metrics: metrics,
-                  rtl: Directionality.of(context) == TextDirection.rtl,
+    return destination._held(
+      MergeSemantics(
+        child: Semantics(
+          selected: selected,
+          value: destination.valueAt(context),
+          child: RawGlassButton(
+            onPressed: destination.enabled ? onPressed : null,
+            semanticLabel: destination.reading,
+            builder: (context, details) => GlassIsland.live(
+              id: _BarIsland.circle,
+              role: GlassRole.bar,
+              frame: details.body,
+              statesListenable: details.statesListenable,
+              child: details.label,
+            ),
+            child: Builder(
+              builder: (context) => IconTheme.merge(
+                data: IconThemeData(
+                  size: metrics.glyphSize,
+                  color: selected
+                      ? GlassTheme.tintOf(context)
+                      : GlassTheme.colorsOf(context).label,
                 ),
-                children: [
-                  LayoutId(
-                    id: _CirclePart.glyph,
-                    child: destination.glyphOf(selected: selected),
+                child: CustomMultiChildLayout(
+                  delegate: _CircleBadgeLayout(
+                    metrics: metrics,
+                    rtl: Directionality.of(context) == TextDirection.rtl,
                   ),
-                  if (badge != null)
+                  children: [
                     LayoutId(
-                      id: _CirclePart.badge,
-                      child: ExcludeSemantics(child: badge),
+                      id: _CirclePart.glyph,
+                      child: destination.glyphOf(selected: selected),
                     ),
-                ],
+                    if (badge != null)
+                      LayoutId(
+                        id: _CirclePart.badge,
+                        child: ExcludeSemantics(child: badge),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -244,7 +244,9 @@ that comes from another package of yours counts as missing.
 | Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on. The error ends in the line this platform needs |
 | The same, with nothing in the log | The device: the iOS Simulator, an iPhone or iPad before the A13, OpenGL ES on Android, or the web. `GlassScope` picks fake glass there by itself |
 | Buttons and bars are plain fills with no blur, and the log of a debug build says that glass draws flat | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
+| Plain text on a glass page of a `MaterialApp` is red, in a monospaced font | The `GlassScope` stands around the app. Put it [in the app's `builder`](/guide/existing-app/#put-the-scope-in-the-builder) |
 | "showGlassToast found no GlassToaster." | A `GlassToaster` under the scope and above the navigator |
+| "GlassToaster found no Directionality." | The `GlassToaster` stands around the app. It goes in the app's `builder` too |
 | Icons are boxes with a cross | `cupertino_icons` is not in your `pubspec.yaml` |
 | `GlassScope` is undefined after `pub add` | The package came from pub.dev. Take it [from Git](#add-the-packages) |
 | The build stops in `package:liquid_glass_renderer` with "Read-only file system" or "Permission denied" | A pub cache you may write to. The renderer compiles its shaders into its folder there, for the Flutter you build with: point `PUB_CACHE` at a folder of your own |

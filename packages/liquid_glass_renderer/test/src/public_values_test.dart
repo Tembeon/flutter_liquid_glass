@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
@@ -332,24 +333,44 @@ void main() {
     );
   });
 
-  test('a shader of the app compares and prints by program, reach, floats '
-      'and images', () {
-    final program = GlassShaderPrograms.cached(
+  test('a shader of the app compares and prints by program, reach, '
+      'uniforms and images', () {
+    final program = GlassShaderPrograms.load(
       ShaderProgram.backdropFrost.key,
     )!;
-    final other = GlassShaderPrograms.cached(ShaderProgram.copyLevels.key)!;
+    final other = GlassShaderPrograms.load(ShaderProgram.copyLevels.key)!;
     expectValue(
       () => LiquidGlassFilterEffect.shader(
         program,
         reach: n(4),
-        floats: [n(1), n(2)],
+        uniforms: {
+          'uAt': [n(1), n(2)],
+        },
       ),
       [
-        LiquidGlassFilterEffect.shader(program, reach: 5, floats: const [1, 2]),
-        LiquidGlassFilterEffect.shader(program, reach: 4, floats: const [1, 3]),
+        LiquidGlassFilterEffect.shader(
+          program,
+          reach: 5,
+          uniforms: const {
+            'uAt': [1, 2],
+          },
+        ),
+        LiquidGlassFilterEffect.shader(
+          program,
+          reach: 4,
+          uniforms: const {
+            'uAt': [1, 3],
+          },
+        ),
       ],
       unprinted: [
-        LiquidGlassFilterEffect.shader(other, reach: 4, floats: const [1, 2]),
+        LiquidGlassFilterEffect.shader(
+          other,
+          reach: 4,
+          uniforms: const {
+            'uAt': [1, 2],
+          },
+        ),
       ],
     );
   }, skip: skipProperGlassTests);

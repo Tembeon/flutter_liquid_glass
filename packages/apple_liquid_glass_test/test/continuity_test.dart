@@ -529,6 +529,30 @@ void main() {
     expect(dropped.map((jump) => (jump.frame, jump.value)).toSet(), {
       (3, 'reveal'),
     });
+
+    // Taken in two parts, the frames before the second still tell the speed.
+    Future<Set<(int, String)>> taken(
+      List<double> first,
+      List<double> then,
+    ) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final part in [first, then]) {
+        for (final at in part) {
+          await tester.pumpWidget(cut(at), duration: glassPumpStep);
+          probe.sample();
+        }
+        if (part == first) expect(probe.takeJumps(), isEmpty);
+      }
+      return {
+        for (final jump in probe.takeJumps()) (jump.frame, jump.value),
+      };
+    }
+
+    expect(
+      await taken([500, 500, 480, 435, 375], [305, 245, 200, 180, 175]),
+      isEmpty,
+    );
+    expect(await taken([500, 498, 496], [220, 218, 216, 216]), {(3, 'reveal')});
   });
 
   testWidgets('leaves alone what a clip lets go of under something solid', (
@@ -986,6 +1010,59 @@ void main() {
     // Where the other one was as it went.
     expect(await way([118, 114, 110, 105, 100, 96]), isEmpty);
     expect(await way([118, 118, 118, 58, 58, 58]), {'left', 'right'});
+  });
+
+  testWidgets('leaves alone a look that dissolves from an image of the one '
+      'before it, turned back on its way too, and names one that goes at '
+      'once', (tester) async {
+    Image image() {
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawPaint(Paint());
+      final picture = recorder.endRecording();
+      addTearDown(picture.dispose);
+      final image = picture.toImageSync(80, 20);
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    final (first, second) = (image(), image());
+    Widget look(double opacity, {Image? over, double left = 0}) => Align(
+      alignment: Alignment.topLeft,
+      child: CustomPaint(
+        foregroundPainter: _Images([
+          if (over != null) (over, left, 1 - opacity),
+        ]),
+        child: _label(0, opacity: opacity),
+      ),
+    );
+    Future<Iterable<String>> way(List<Widget> frames) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) look(1),
+        ...frames,
+      ]))
+        jump.value,
+    ];
+    final goes = [
+      for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i, over: first),
+    ];
+    expect(await way(goes), isEmpty);
+    expect(
+      await way([
+        ...goes,
+        for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i, over: second),
+      ]),
+      isEmpty,
+    );
+    expect(await way([for (var i = 0; i < 6; i++) look(0.05 + 0.1 * i)]), [
+      'opacity',
+    ]);
+    expect(
+      await way([
+        for (var i = 0; i < 6; i++)
+          look(0.05 + 0.1 * i, over: first, left: 200),
+      ]),
+      contains('opacity'),
+    );
   });
 
   testWidgets('leaves alone what an island that turns to leave shows at its '
@@ -1565,6 +1642,44 @@ void main() {
   );
 
   testWidgets(
+    'leaves alone the last row of a list that sets off over the edge with it, '
+    'and names one that goes from a list that stays',
+    (tester) async {
+      Widget list(double top, {int rows = 5}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 432 + top,
+              height: 168 - top,
+              child: ListView(
+                itemExtent: 40,
+                padding: EdgeInsets.zero,
+                children: [for (var i = 0; i < rows; i++) Text('row $i')],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        await run(tester, [
+          for (final top in [0.0, 0.0, 0.0, 24.0, 60.0, 96.0, 130.0, 160.0])
+            list(top),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (final rows in [5, 5, 5, 4, 4, 4]) list(0, rows: rows),
+        ]),
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
     'leaves alone a zoom that rides on a scroll that stands for a frame '
     'as a finger lets go, and names it where the scroll does not',
     (tester) async {
@@ -2007,6 +2122,71 @@ void main() {
     );
   });
 
+  testWidgets('leaves alone a look that sets off as it grows out of a row that '
+      'a scroll carries, and names one that jumps', (tester) async {
+    Future<Set<String>> way(List<Rect> looks) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final probe = GlassContinuityProbe(tester);
+      Future<void> frame(double offset, {Rect? look}) async {
+        const box = ColoredBox(color: Color(0xFF204060));
+        if (scroll.hasClients) scroll.jumpTo(offset);
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Stack(
+              children: [
+                ListView(
+                  controller: scroll,
+                  children: [
+                    const SizedBox(height: 259),
+                    Container(
+                      height: 89,
+                      padding: const EdgeInsets.only(left: 10, right: 632),
+                      child: look == null ? box : null,
+                    ),
+                    const SizedBox(height: 3000),
+                  ],
+                ),
+                if (look != null) Positioned.fromRect(rect: look, child: box),
+              ],
+            ),
+          ),
+          duration: glassPumpStep,
+        );
+        probe.sample();
+      }
+
+      await frame(0);
+      await frame(15);
+      await frame(30);
+      for (final (i, look) in looks.indexed) {
+        await frame(45 + i * 15, look: look);
+      }
+      await tester.pumpWidget(const SizedBox());
+      return {for (final jump in probe.takeJumps()) jump.value};
+    }
+
+    // It goes with the row for one frame more, and then it zooms as a photo of
+    // a row does.
+    const taken = Rect.fromLTRB(10, 214, 168, 303);
+    expect(
+      await way(const [
+        taken,
+        Rect.fromLTWH(8.8, 202.3, 190.7, 107.3),
+        Rect.fromLTWH(7.6, 189.1, 218.3, 122.8),
+        Rect.fromLTWH(6.5, 172.7, 246.5, 138.6),
+        Rect.fromLTWH(5.4, 154.6, 272.9, 153.5),
+      ]),
+      isEmpty,
+    );
+    const jumped = Rect.fromLTRB(10, 199, 168, 320);
+    expect(
+      await way(const [taken, jumped, jumped, jumped, jumped]),
+      contains('bottom'),
+    );
+  });
+
   testWidgets('names what leaps out of its clip, and not what slides out of '
       'it', (tester) async {
     Future<Set<String>> way(List<double> course) async => {
@@ -2384,6 +2564,78 @@ void main() {
     );
   });
 
+  testWidgets('leaves alone draws that fly over and shrink as one, and names '
+      'one that goes as another comes to its place', (tester) async {
+    // As the items of a bar in a window that turned to the other direction: on
+    // the way each stands about where the one before it was going, and one that
+    // grows comes after them.
+    const leaving = [
+      (21.4, 1.0),
+      (20.4, 0.9),
+      (18.9, 0.79),
+      (17.2, 0.67),
+      (15.4, 0.56),
+      (13.7, 0.45),
+      (12.1, 0.37),
+      (10.7, 0.29),
+      (9.5, 0.24),
+    ];
+    const coming = [
+      (5.0, 0.04),
+      (6.8, 0.13),
+      (9.0, 0.24),
+      (11.4, 0.36),
+      (13.7, 0.47),
+      (15.8, 0.56),
+      (17.6, 0.65),
+      (19.0, 0.71),
+      (20.2, 0.77),
+    ];
+    const ways = [
+      (
+        coming,
+        [625.9, 571.0, 503.7, 434.6, 369.6, 311.5, 261.3, 219.0, 184.0],
+      ),
+      (
+        leaving,
+        [575.4, 500.5, 428.3, 362.7, 305.6, 257.1, 216.7, 183.6, 156.8],
+      ),
+      (
+        leaving,
+        [599.3, 518.1, 441.2, 372.3, 312.6, 262.2, 220.5, 186.4, 158.8],
+      ),
+      (
+        leaving,
+        [551.4, 482.9, 415.3, 353.2, 298.6, 251.9, 212.9, 180.8, 154.8],
+      ),
+    ];
+    Future<List<GlassJump>> fly({double astray = 0}) => run(tester, [
+      for (var i = 0; i < leaving.length; i++)
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (at, (looks, way)) in ways.indexed)
+                Positioned(
+                  key: ValueKey(at),
+                  left: way[i] + (at == 2 && i > 3 ? astray : 0),
+                  top: 46 - looks[i].$1 / 2,
+                  child: Opacity(
+                    opacity: looks[i].$2,
+                    child: ColoredBox(
+                      color: const Color(0xFF70B060),
+                      child: SizedBox.square(dimension: looks[i].$1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ]);
+    expect(await fly(), isEmpty);
+    expect(await fly(astray: 200), isNotEmpty);
+  });
+
   testWidgets('leaves alone a line pressed flat that goes, and names a whole '
       'one', (tester) async {
     Future<Set<String>> goes(double tall) async => {
@@ -2552,6 +2804,45 @@ void main() {
     expect(
       probe.takeJumps().map((jump) => jump.value).toSet(),
       {'left', 'right'},
+    );
+  });
+
+  testWidgets('leaves alone fake glass that grows until its middle is drawn '
+      'apart, and names one that grows at once', (tester) async {
+    Widget glass(double side) => GlassTestApp(
+      home: LiquidGlassTheme(
+        data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: Center(
+          child: LiquidGlassLayer(
+            child: LiquidGlass(
+              tint: const Color(0xFF0A84FF),
+              shape: const LiquidRoundedSuperellipse(radius: 24),
+              child: SizedBox.square(dimension: side),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(glass(60));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    for (final side in [
+      for (var side = 62.0; side <= 200; side += 2) side,
+      for (var side = 198.0; side >= 60; side -= 2) side,
+    ]) {
+      await tester.pumpWidget(glass(side), duration: glassPumpStep);
+      probe.sample();
+    }
+    await probe.pump(4);
+    expect(probe.takeJumps(), isEmpty);
+
+    await probe.pump(4);
+    await tester.pumpWidget(glass(200), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value).toSet(),
+      {'left', 'top', 'right', 'bottom'},
     );
   });
 
@@ -2741,6 +3032,49 @@ void main() {
     );
   });
 
+  testWidgets('reads nothing of a follower whose target is not painted', (
+    tester,
+  ) async {
+    final link = LayerLink();
+    Widget field({required bool shown, bool alone = false}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 70,
+            top: 50,
+            child: Offstage(
+              offstage: !shown,
+              child: CompositedTransformTarget(
+                link: link,
+                child: const Text('field'),
+              ),
+            ),
+          ),
+          CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: alone,
+            offset: const Offset(0, -20),
+            child: const RepaintBoundary(child: Text('handle')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(field(shown: true));
+    final probe = GlassContinuityProbe(tester)..sample();
+    String handle() =>
+        probe.drawn.singleWhere((line) => line.contains('handle'));
+    expect(handle(), contains(': 70.0, 30.0, '));
+
+    await tester.pumpWidget(field(shown: false));
+    probe.sample();
+    expect(probe.drawn, isEmpty);
+
+    await tester.pumpWidget(field(shown: false, alone: true));
+    probe.sample();
+    expect(handle(), contains(': 0.0, 0.0, '));
+  });
+
   testWidgets('reads what changes once a frame is over in the next one', (
     tester,
   ) async {
@@ -2784,6 +3118,42 @@ void main() {
     expect(probe.drawn, isEmpty);
   });
 
+  testWidgets('reads what shows once a frame is over in the next one, also '
+      'where it was drawn elsewhere', (tester) async {
+    final shows = ValueNotifier(false);
+    addTearDown(shows.dispose);
+    final field = GlobalKey();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RepaintBoundary(child: _Copy(field, shows: shows)),
+            RepaintBoundary(
+              child: _Shown(
+                shows,
+                child: RepaintBoundary(
+                  key: field,
+                  child: const Text('field'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester)..sample();
+    expect(probe.drawn.single, contains(': 30.0, 0.0, '));
+    tester.binding
+      ..addPostFrameCallback((_) => shows.value = true)
+      ..scheduleFrame();
+    await probe.pump(1);
+    expect(probe.drawn, isEmpty, reason: 'the copy says that it draws no more');
+    await probe.pump(1);
+    expect(probe.drawn.single, contains(': 0.0, 40.0, '));
+  });
+
   testWidgets('leaves alone what a clip uncovers as it opens, and names what '
       'appears in one that stands', (tester) async {
     Widget hole(double radius, {bool shown = true}) => Directionality(
@@ -2818,6 +3188,65 @@ void main() {
     await probe.pump(3);
     expect(probe.takeJumps().single.value, 'appears');
   });
+}
+
+/// Draws its child while [shows] says so.
+class const _Shown(
+  final ValueNotifier<bool> shows, {
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderShown(shows);
+}
+
+class _RenderShown(final ValueNotifier<bool> shows) extends RenderProxyBox {
+  this {
+    shows.addListener(markNeedsPaint);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shows.value) super.paint(context, offset);
+  }
+}
+
+/// Draws the box of [of], 30 points in, while [shows] says that it does not
+/// show in its place.
+class const _Copy(
+  final GlobalKey of, {
+  required final ValueNotifier<bool> shows,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCopy(of, shows);
+}
+
+class _RenderCopy(final GlobalKey of, final ValueNotifier<bool> shows)
+    extends RenderBox {
+  this {
+    shows.addListener(markNeedsPaint);
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => const Size(300, 40);
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shows.value) return;
+    context.pushTransform(
+      true,
+      offset,
+      Matrix4.translationValues(30, 0, 0),
+      (context, offset) =>
+          context.paintChild(of.currentContext!.findRenderObject()!, offset),
+    );
+  }
 }
 
 /// Adds a white of [level] to what is under it.

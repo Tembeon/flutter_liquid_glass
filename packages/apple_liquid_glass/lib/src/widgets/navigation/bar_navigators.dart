@@ -82,30 +82,95 @@ class const GlassNestedNavigator({
 
   /// How changed pages come and go.
   final TransitionDelegate<Object?> transitionDelegate =
-      const DefaultTransitionDelegate<Object?>(),
+      const GlassStackTransitions(),
 
   /// Whether the back goes to the stack while its tab shows.
   final bool active = true,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Shows [pages] in a navigator of their own.
   this;
+
+  @override
+  State<GlassNestedNavigator> createState() => _GlassNestedNavigatorState();
+}
+
+class _GlassNestedNavigatorState() extends State<GlassNestedNavigator> {
+  @override
+  void initState() {
+    super.initState();
+    if (FocusManager.instance.primaryFocus case final held?) {
+      // After the frame: what this stack shows has moved into it by then, and
+      // the focus manager has not yet given the focus to the page it is built
+      // with, empty until that move.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepFocus(held));
+    }
+  }
+
+  // What [held] the focus and moved into the page on top of this stack as the
+  // window changed its layout goes on holding it, unless something else was
+  // asked to take it: a field keeps its keyboard.
+  void _keepFocus(FocusNode held) {
+    final stack = widget.navigator.currentState?.focusNode;
+    if (stack == null || !held.ancestors.contains(stack)) return;
+    var node = held;
+    while (node.enclosingScope != null) {
+      final scope = node.enclosingScope!;
+      if (!identical(scope.focusedChild, node)) return;
+      node = scope;
+    }
+    held.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
     final around = Navigator.maybeOf(context)?.widget;
     return GlassNestedPop(
-      navigator: navigator,
-      active: active,
+      navigator: widget.navigator,
+      active: widget.active,
       child: Navigator(
-        key: navigator,
-        restorationScopeId: restorationScopeId,
+        key: widget.navigator,
+        restorationScopeId: widget.restorationScopeId,
         onGenerateRoute: around?.onGenerateRoute,
         onUnknownRoute: around?.onUnknownRoute,
-        pages: pages,
-        transitionDelegate: transitionDelegate,
-        onDidRemovePage: onDidRemovePage,
+        pages: widget.pages,
+        transitionDelegate: widget.transitionDelegate,
+        onDidRemovePage: widget.onDidRemovePage,
       ),
+    );
+  }
+}
+
+/// How changed pages of a stack come and go: of those taken off its top the
+/// last one goes out, over the page that stays, and the others are gone.
+///
+/// [DefaultTransitionDelegate] counts a route that is on its way out already as
+/// that last one, so a page taken from under it stands where it is until that
+/// route is gone, and is then gone in one frame (flutter/flutter#111137). Here
+/// it goes out after the other, as with [Navigator.pop] twice.
+@internal
+class const GlassStackTransitions() extends DefaultTransitionDelegate<Object?> {
+  @override
+  Iterable<RouteTransitionRecord> resolve({
+    required List<RouteTransitionRecord> newPageRouteHistory,
+    required Map<RouteTransitionRecord?, RouteTransitionRecord>
+    locationToExitingPageRoute,
+    required Map<RouteTransitionRecord?, List<RouteTransitionRecord>>
+    pageRouteToPagelessRoutes,
+  }) {
+    RouteTransitionRecord? last;
+    var page = locationToExitingPageRoute[newPageRouteHistory.lastOrNull];
+    while (page != null) {
+      for (final route in [page, ...?pageRouteToPagelessRoutes[page]]) {
+        if (route.isWaitingForExitingDecision) last = route;
+      }
+      page = locationToExitingPageRoute[page];
+    }
+    last?.markForPop(last.route.currentResult);
+    return super.resolve(
+      newPageRouteHistory: newPageRouteHistory,
+      locationToExitingPageRoute: locationToExitingPageRoute,
+      pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,
     );
   }
 }

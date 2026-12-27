@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/src/rendering/level_outline.dart';
+import 'package:liquid_glass_renderer/src/painting/level_outline.dart';
 
 const _columns = 60;
 const _rows = 50;

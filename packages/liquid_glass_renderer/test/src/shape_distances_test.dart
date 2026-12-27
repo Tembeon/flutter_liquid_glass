@@ -8,7 +8,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_distances.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'scene_oracle.dart';
@@ -57,8 +57,8 @@ void main() {
           paths: paths,
         );
         types.addAll(shapes.map((shape) => shape.type));
-        final boxed = ShapeDistances(encodeOracle(shapes));
-        final distances = ShapeDistances(_unboxed(shapes));
+        final boxed = ShapeDistances(encodeOracle(shapes).rows);
+        final distances = ShapeDistances(_unboxed(shapes).rows);
         for (final group in _groupsOf(shapes)) {
           final blend = shapes[group.first].blend;
           // A shape that is turned or scaled may measure nearer than its box:
@@ -127,7 +127,7 @@ void main() {
       startsGroup: x == 60,
     );
     final distances = ShapeDistances(
-      encodeOracle([circle(60), circle(128), circle(196)]),
+      encodeOracle([circle(60), circle(128), circle(196)]).rows,
     );
     List<double> sharesAt(double x) {
       final shares = Float64List(4);

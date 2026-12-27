@@ -33,7 +33,7 @@ class _SortMailState() extends State<SortMail> {
   );
 
   Widget _folder(String name) => MotionDropTarget<String>(
-    label: name,
+    semanticLabel: name,
     onDrop: (drop) => _change(() {
       _mail = drop.outOf(_mail);
       _folders[name] = drop.into(_folders[name]!);

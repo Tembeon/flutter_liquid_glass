@@ -305,6 +305,11 @@ final double frostTapReach = [
     sqrt(x * x + y * y),
 ].reduce(max);
 
+/// How deep inside fake glass, in logical pixels, a superellipse takes its
+/// depth from its rounded box.
+@internal
+const double fakeBoxDepth = 6;
+
 /// How deep inside and how far outside its edge fake glass reads the
 /// distance of a field body, in logical pixels: the range its 8-bit node
 /// image holds, an eighth of a point a level. The bevel reaches about 22
@@ -440,6 +445,10 @@ const lumaWeights = (0.2126, 0.7152, 0.0722);
 /// as it rolls the colour's luma off: `1 + faceChromaLift * (1 - kept)`.
 @internal
 const double faceChromaLift = 0.3;
+
+/// The brightest a recipe lets a channel of its tint or rim highlight get.
+@internal
+const double recipeHeadroom = 1.2;
 
 /// The mirror that turns an edge's outward normal into the way glass parts
 /// colors along, as the rows (x, y) and (y, z): the reflection across the
@@ -1276,6 +1285,7 @@ const float kFrostEightMost = ${_float(frostEightMost)};
 #define LATTICE_SQUARE_PAIRS $latticeSquarePairs
 #define FROST_EIGHT_TAPS(TAP) ${_taps(frostEightTaps)}
 #define FROST_SIXTEEN_TAPS(TAP) ${_taps(frostSixteenTaps)}
+const float kFakeBoxDepth = ${_float(fakeBoxDepth)};
 const float kFakeFieldInside = ${_float(fakeFieldInside)};
 const float kFakeFieldOutside = ${_float(fakeFieldOutside)};
 #define LEVEL_MOST_PAIRS $levelMostPairs
@@ -1293,6 +1303,7 @@ const vec3 kFrostEase = ${_vec3(frostEase)};
 const float kBandFadeMask = ${_float(bandFadeMask)};
 const vec3 LUMA_WEIGHTS = ${_vec3(lumaWeights)};
 const float kFaceChromaLift = ${_float(faceChromaLift)};
+const float kRecipeHeadroom = ${_float(recipeHeadroom)};
 const vec3 kPartingMirror = ${_vec3(partingMirror)};
 const vec3 kPartingSide = ${_vec3(partingSideWeights)};
 const vec3 kPartingMiddle = ${_vec3(partingMiddleWeights)};

@@ -16,9 +16,7 @@ import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
 void main() {
-  final binding = SubmittedSceneBinding()
-    ..captureWidth = 420
-    ..captureHeight = 440;
+  final binding = SubmittedSceneBinding()..captureEachAt(420, 440);
   for (final fake in [true, false]) {
     testWidgets('submitted nested frame survives a later scroll fake=$fake', (
       tester,
@@ -54,11 +52,9 @@ void main() {
       }
       final reference = await binding.nextFramePixels(tester);
 
-      final pendingBuilder = ui.SceneBuilder()
-        ..addRetained(
-          tester.binding.renderViews.single.debugLayer!.engineLayer!,
-        );
-      final pending = pendingBuilder.build();
+      final pending = sceneAgain(
+        tester.binding.renderViews.single.debugLayer!.engineLayer!,
+      );
       controller.jumpTo(75);
       await tester.pump(const Duration(milliseconds: 16));
       final submitted = await tester.runAsync(() => pending.toImage(420, 440));

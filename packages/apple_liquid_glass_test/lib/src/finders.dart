@@ -13,6 +13,29 @@ bool isGlassMenuItem(SemanticsNode node) => const {
   SemanticsRole.menuItemRadio,
 }.contains(node.role);
 
+// The text of [label], built under [owner]: what a widget of the app's own
+// says shows only in what it builds. An icon builds its glyph, which is no
+// text.
+String? _textIn(Element owner, Widget? label) {
+  if (label == null) return null;
+  if (glassLabelTextOf(label) case final text?) return text;
+  String? textFrom(Element element) {
+    var found = glassLabelTextOf(element.widget);
+    if (element.widget is Icon) return found;
+    element.visitChildren((child) => found ??= textFrom(child));
+    return found;
+  }
+
+  String? textAt(Element element) {
+    if (identical(element.widget, label)) return textFrom(element);
+    String? found;
+    element.visitChildren((child) => found ??= textAt(child));
+    return found;
+  }
+
+  return textAt(owner);
+}
+
 String? _readingOf(GlassTabDestination destination) =>
     destination.semanticLabel ?? glassLabelTextOf(destination.label);
 
@@ -65,17 +88,17 @@ Set<String> glassTabsShown() => {
 };
 
 /// The bar items [GlassFinders.glassBarItem] finds now, each as it takes it,
-/// by its key and by what it reads, for a failure that looked for another.
+/// by its key and by what it reads, for a failure that looked for another: the
+/// button of a bar's overflow menu last.
 Set<String> glassBarItemsShown() {
   bool shows(Object item) => find.glassBarItem(item).evaluate().isNotEmpty;
+  final bars = find
+      .byWidgetPredicate(
+        (widget) => widget is GlassNavigationBar || widget is GlassToolbar,
+      )
+      .evaluate();
   final entries = [
-    for (final bar
-        in find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget is GlassNavigationBar || widget is GlassToolbar,
-            )
-            .evaluate())
+    for (final bar in bars)
       ...switch (bar.widget) {
         GlassNavigationBar(:final leading, :final trailing) => [
           ...leading,
@@ -108,6 +131,9 @@ Set<String> glassBarItemsShown() {
           _ => null,
         },
       ),
+    for (final bar in bars)
+      if (GlassLocalizations.of(bar).moreLabel case final more when shows(more))
+        '"$more"',
   };
 }
 
@@ -122,6 +148,11 @@ extension GlassFinders on CommonFinders {
   /// Finds [item] of a navigation bar or toolbar, as the bar draws it: its
   /// `GlassBarItem.key`, or the title a screen reader reads for it, its
   /// `semanticLabel` or else the text of its label.
+  ///
+  /// An item the bar has no room for is not found: it is a row in the menu of
+  /// the bar's overflow button, titled More in English.
+  /// `tester.pickGlassMenuItem(find.glassBarItem('More'), 'Delete')` picks it
+  /// there.
   Finder glassBarItem(Object item, {bool skipOffstage = true}) =>
       byWidgetPredicate(
         (widget) => debugIsGlassBarItem(widget, item),
@@ -178,13 +209,14 @@ extension GlassFinders on CommonFinders {
 
   /// Finds the list row of [row]: its id (its section's, else its own
   /// `GlassListRow.id`), or the text of its title (of its child for a row
-  /// without one). An id equal to another row's title finds both rows.
+  /// without one), which is the first text the widget there shows. An id equal
+  /// to another row's title finds both rows.
   Finder glassListRow(Object row, {bool skipOffstage = true}) =>
       byElementPredicate(
         (element) => switch (element.widget) {
           final GlassListRow widget =>
             (RawGlassList.maybeIdOf(element) ?? widget.id) == row ||
-                glassLabelTextOf(widget.title ?? widget.child) == row,
+                _textIn(element, widget.title ?? widget.child) == row,
           _ => false,
         },
         description: 'the list row $row',

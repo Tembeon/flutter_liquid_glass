@@ -491,12 +491,13 @@ final class _PressFlex(
 extension GlassPressInternal on GlassPressMotion {
   /// Goes on at [t] from where [other] deforms and lights its surface, whose
   /// touch ended with it, for the surface that takes its place: it returns to
-  /// rest from there.
+  /// rest from there, tuned as [other] is.
   void takeOver(double t, GlassPressMotion other) {
     if (other.isAtRest) return;
+    size = other._size;
     _flex
-      ..channels.startFrom(t, other._flex.channels)
-      ..chase(t, FlexInteraction.rest, tracking: false);
+      ..goAlong(t, other._flex)
+      ..release(t);
     if (law.glows && other.law.glows) _glow.fadeFrom(t, other._glow);
   }
 

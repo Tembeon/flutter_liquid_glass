@@ -137,7 +137,7 @@ const Map<String, String> _cuts = {
   'motion_keyboard/player': '_Cap',
   'motion_keyboard/scenes': '_Cap|RenderDecoratedBox',
   'page_control/timer': 'GlassPageControlIndicators',
-  'section_index/raw': 'RawGlassSectionIndex',
+  'section_index/raw': '_SectionsScope',
   'segmented_control/momentary': 'GlassSelectorLens',
   'switch/on_off_labels': 'GlassSwitchLabels',
   'traits/appearance': 'GlassSelectorLens',

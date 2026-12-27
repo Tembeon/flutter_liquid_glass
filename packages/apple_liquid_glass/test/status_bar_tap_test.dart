@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -58,6 +60,63 @@ Future<void> _tap(WidgetTester tester) =>
       ),
       (_) {},
     );
+
+// A page of three thousand rows of many heights, all in one list or in sections
+// of sixty, scrolled by hand from where it begins until row [down] stands at
+// the edge; gives how far down its content the top of the screen is.
+Future<double Function()> _longPage(
+  WidgetTester tester, {
+  required bool reverse,
+  required int rowsEach,
+  required int down,
+}) async {
+  GlassTestWindows.iPhone.apply(tester);
+  final random = math.Random(down);
+  final heights = [
+    for (var i = 0; i < 3000; i++) 44 + random.nextInt(57).toDouble(),
+  ];
+  final ends = <double>[];
+  for (final height in heights) {
+    ends.add((ends.lastOrNull ?? 0) + height);
+  }
+  final list = _controller();
+  await tester.pumpWidget(
+    _app(
+      (context) => GlassPageScaffold(
+        child: GlassContentScroll(
+          child: CustomScrollView(
+            controller: list,
+            reverse: reverse,
+            slivers: [
+              for (var first = 0; first < heights.length; first += rowsEach)
+                SliverMotionList<int>(
+                  ids: [for (var i = 0; i < rowsEach; i++) first + i],
+                  itemBuilder: (context, row) => SizedBox(
+                    key: ValueKey(row),
+                    height: heights[row],
+                    child: Text('$row'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.settleMotion();
+  while (list.offset < ends[down]) {
+    list.jumpTo(list.offset + 290);
+    await tester.pump();
+  }
+  return () {
+    final row = find.byType(Text).evaluate().first.widget as Text;
+    final index = int.parse(row.data!);
+    final above = reverse
+        ? ends.last - ends[index]
+        : ends[index] - heights[index];
+    return above - tester.getTopLeft(find.byKey(ValueKey(index))).dy;
+  };
+}
 
 // An app's own bar: it reads the scroll the content follows and the
 // status bar's taps through the public doors.
@@ -419,4 +478,30 @@ void main() {
     await tester.pump();
     expect(bar.heard, [600]);
   });
+
+  for (final reverse in [false, true]) {
+    for (final rowsEach in [3000, 60]) {
+      for (final down in [300, 1000]) {
+        testWidgets('a tap takes a ${reverse ? 'reversed ' : ''}page of lists '
+            'of $rowsEach rows from row $down to its top, and never '
+            'back', (tester) async {
+          final place = await _longPage(
+            tester,
+            reverse: reverse,
+            rowsEach: rowsEach,
+            down: down,
+          );
+          var last = place();
+          await _tap(tester);
+          for (var i = 0; i < 120; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            final now = place();
+            expect(now, lessThan(last + 0.01), reason: 'frame $i');
+            last = now;
+          }
+          expect(last, moreOrLessEquals(0, epsilon: 0.1));
+        });
+      }
+    }
+  }
 }

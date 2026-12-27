@@ -17,9 +17,12 @@ dependencies:
   cupertino_ui: ^1.1.6
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   go_router: ^18.2.1
+  intl: any
   liquid_glass_renderer:
     path: ../../packages/liquid_glass_renderer
   material_ui: ^1.1.0

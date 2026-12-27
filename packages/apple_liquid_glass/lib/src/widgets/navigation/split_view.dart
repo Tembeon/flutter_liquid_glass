@@ -19,6 +19,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplem
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -968,6 +969,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   final _placed = RoutePlaces<GlobalKey>();
   final _primaryFocus = FocusNode(debugLabel: 'GlassSplitView primary');
   final _secondaryFocus = FocusNode(debugLabel: 'GlassSplitView secondary');
+  // The sidebar button in the primary column's bar, and in the secondary's.
+  final _hideFocus = FocusNode(debugLabel: 'GlassSplitView hide sidebar');
+  final _showFocus = FocusNode(debugLabel: 'GlassSplitView show sidebar');
 
   GlassSplitViewController get _controller =>
       widget.controller ?? (_own ??= GlassSplitViewController());
@@ -1010,8 +1014,11 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     _own?.dispose();
     _drag.dispose();
     _secondaryPlace.dispose();
+    _awaitButton(null);
     _primaryFocus.dispose();
     _secondaryFocus.dispose();
+    _hideFocus.dispose();
+    _showFocus.dispose();
     super.dispose();
   }
 
@@ -1019,16 +1026,35 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   // Moves the focus out of the primary column that hides to the secondary,
   // where the view's keys still reach it, as UIKit moves it to the
-  // content.
+  // content. The sidebar button takes it along to the other column's bar.
   void _keepFocus() {
-    if (_shows || !_primaryFocus.hasFocus) return;
+    final shows = _shows;
+    final button = (shows ? _showFocus : _hideFocus).hasFocus;
+    if (!button && (shows || !_primaryFocus.hasFocus)) return;
     // After the frame: the frame that hides the column takes the focus out
     // of it, and where the focus lies draws nothing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_shows && !_secondaryFocus.hasFocus) {
-        _secondaryFocus.requestFocus();
-      }
+      if (!mounted || _shows != shows) return;
+      if (button || !_secondaryFocus.hasFocus) _secondaryFocus.requestFocus();
+      if (button) _awaitButton(shows ? _hideFocus : _showFocus);
     });
+  }
+
+  // The sidebar button that takes the focus from the secondary column once its
+  // bar shows it, unless something else has taken it by then.
+  FocusNode? _awaited;
+
+  void _awaitButton(FocusNode? button) {
+    _awaited?.removeListener(_giveFocus);
+    _awaited = button?..addListener(_giveFocus);
+    _giveFocus();
+  }
+
+  void _giveFocus() {
+    final button = _awaited;
+    if (button == null || !button.canRequestFocus) return;
+    _awaitButton(null);
+    if (_secondaryFocus.hasPrimaryFocus) button.requestFocus();
   }
 
   // The last page beside the primary column gives the focus back to the column,
@@ -1242,6 +1268,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       icon: const GlassSidebarGlyph(),
       semanticLabel: label,
       tint: look.sidebarButtonStyle?.foregroundColor?.resolve(const {}),
+      focusNode: _shows ? _hideFocus : _showFocus,
       onPressed: _toggle,
     );
   }
@@ -1724,28 +1751,14 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   ),
                 )
               : null;
-          // Each column is a semantics container of its own: a modal route
-          // in the primary column's navigator blocks the semantics painted
-          // before it in its container, which would be the secondary column.
-          //
-          // And a group of its own for Tab, which reads the other column once
-          // this one ends, not row by row across both.
-          Widget column(Widget child) => FocusTraversalGroup(
-            policy: FocusTraversalGroup.maybeOf(context),
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              child: child,
-            ),
-          );
           final columns = ClipRect(
             child: _SplitLayout(
               state: this,
               direction: direction,
               clipsSecondary: background.a == 1,
               children: [
-                column(secondary),
-                column(primary),
+                ReadingPart(child: secondary),
+                ReadingPart(child: primary),
                 ?divider,
               ],
             ),
@@ -1768,9 +1781,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 // The secondary column of a view in page form swaps the page standing first
 // in it in place, as UIKit's split view replaces its secondary column; a page
 // pushed on that page slides in and goes back as in any stack.
-class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
-  static const _slides = DefaultTransitionDelegate<Object?>();
-
+class const _SecondaryTransitions() extends GlassStackTransitions {
   @override
   Iterable<RouteTransitionRecord> resolve({
     required List<RouteTransitionRecord> newPageRouteHistory,
@@ -1783,7 +1794,7 @@ class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
         newPageRouteHistory.isEmpty ||
         newPageRouteHistory.first.isWaitingForEnteringDecision;
     if (!swaps) {
-      return _slides.resolve(
+      return super.resolve(
         newPageRouteHistory: newPageRouteHistory,
         locationToExitingPageRoute: locationToExitingPageRoute,
         pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,

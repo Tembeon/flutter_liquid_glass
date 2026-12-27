@@ -261,6 +261,20 @@ Widget build(BuildContext context) => PopScope(
 );
 ```
 
+In a list of pages, `GlassPage` takes the same answer itself, as `canPop` and `onPopInvoked`. The one who
+owns the list then decides, and the page need not know:
+
+```dart
+GlassPage<void>(
+  key: const ValueKey('draft'),
+  canPop: saved,
+  onPopInvoked: (didPop, result) {
+    if (!didPop) askToDiscard();
+  },
+  child: const DraftPage(),
+)
+```
+
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
@@ -564,6 +578,8 @@ in place. `context.push` slides a new one over it.
 - `name`: `String?`. The name of the route (e.g., "/settings").
 - `arguments`: `Object?`. The arguments passed to this route.
 - `restorationId`: `String?`. Restoration ID to save and restore the state of the [`Route`](https://api.flutter.dev/flutter/widgets/Route-class.html) configured by this page.
+- `canPop`: `bool`, by default `true`. When false, blocks the associated route from being popped.
+- `onPopInvoked`: `PopInvokedWithResultCallback<T>`. Called after a pop on the associated route was handled.
 
 ## In a tab, or over the tabs
 
@@ -587,7 +603,9 @@ Navigator.of(context, rootNavigator: true).push(
 - **Keys.** Escape pops. `traversalEdgeBehavior` says what Tab does past the page's last widget,
   `directionalTraversalEdgeBehavior` the same for the arrow keys, and `requestFocus` whether the page
   takes the focus as it opens. Null follows the navigator.
-- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is.
+- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is. A push and
+  a pop each go by the setting as it is then, so a page that zoomed in fades out if the reader has turned
+  it on meanwhile.
 - **Prefer Cross-Fade Transitions.** iOS offers this setting under Reduce Motion. Pages then
   cross-fade over half a second in place of sliding. A swipe back still slides the page, since a
   finger is moving it. No other platform reports the setting, so there every sliding page cross-fades

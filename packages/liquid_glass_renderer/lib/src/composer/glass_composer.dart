@@ -121,7 +121,6 @@ final class GlassComposer implements GlassPlanner {
     }
     final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
     if (!inImage) _settle(form, _last!);
-    form.seedMasks();
     for (final node in form.siteNodes) {
       node.frameSite.endFrame();
     }

@@ -339,8 +339,8 @@ PresentationRoute<T> glassPopoverRoute<T>({
           : const DismissPolicy({DismissTrigger.back}),
       semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
-      barrierLabel: isDismissible
-          ? GlassLocalizations.of(context).popoverDismissLabel
+      barrierLabelOf: isDismissible
+          ? (context) => GlassLocalizations.of(context).popoverDismissLabel
           : null,
       modal: modal ? null : (_) => false,
       takesFocus: takesFocus,

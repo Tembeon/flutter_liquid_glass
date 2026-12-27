@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
@@ -113,6 +114,10 @@ final class const LayerDraws({
   /// Whether the layer itself reads the backdrop.
   final bool readsBackdrop = false,
 
+  /// Whether the pass it draws what it holds in starts on what lies under it
+  /// once something in it reads the backdrop, by the time the scene is built.
+  final bool seedsReads = false,
+
   /// How it moves its children and [clip], or null where it adds the clip in
   /// the coordinates it lies in.
   final Matrix4? moves,
@@ -128,6 +133,11 @@ final class const LayerDraws({
 
   /// Whether it draws what it holds in a pass of its own to cut that to [clip].
   bool get savesClip => clip != null && behavior == Clip.antiAliasWithSaveLayer;
+
+  /// Whether nothing but its opacity has it draw what it holds in a pass of its
+  /// own: the engine opens none where what it holds can take that opacity
+  /// itself, as a backdrop read can, and nothing in it lies over anything else.
+  bool get fades => alpha != 255 && !isolates && !savesClip;
 
   /// The bounds it cuts what it holds to, in the coordinates it lies in, or
   /// null where it cuts nothing.
@@ -148,6 +158,11 @@ final class const LayerDraws({
 @internal
 LayerDraws layerDraws(Layer layer) => switch (layer) {
   OpacityLayer(:final alpha) => LayerDraws(alpha: alpha ?? 255),
+  FadeSeedLayer(:final fades, :final seeded) => LayerDraws(
+    isolates: fades,
+    readsBackdrop: seeded,
+    seedsReads: fades,
+  ),
   OpacitySeedLayer(:final seeded) => LayerDraws(
     isolates: seeded,
     readsBackdrop: seeded,
@@ -159,12 +174,11 @@ LayerDraws layerDraws(Layer layer) => switch (layer) {
       isolates: true,
       readsBackdrop: true,
     ),
-  // What reads its backdrop inside has it seed, by the time the scene is
-  // built.
   LiquidGlassSeededMaskLayer(:final seedClip, fades: [_, ...]) => LayerDraws(
     clip: seedClip,
     behavior: Clip.hardEdge,
     isolates: true,
+    seedsReads: true,
   ),
   ImageFilterLayer(imageFilter: final filter) ||
   ColorFilterLayer(

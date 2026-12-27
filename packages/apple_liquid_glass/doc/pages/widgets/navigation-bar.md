@@ -291,6 +291,27 @@ navigationBar: GlassNavigationBar(
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
 
+`titleItemWidth` says how much of that room the capsule takes. By default it takes all of it, which
+suits a field. A name or a status looks better in a capsule of its own width:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: const Text('Mira', maxLines: 1, overflow: TextOverflow.ellipsis),
+  ),
+  titleItemWidth: const GlassTitleItemWidth.fitted(),
+)
+```
+
+`GlassTitleItemWidth.fitted` follows the content as it changes. The capsule stands in the middle of the
+bar, or beside the buttons that reach past its place there. `GlassTitleItemWidth.fill` and
+`GlassTitleItemWidth.fitted` both take a `max`, so a search field that fills a phone's bar doesn't
+cross a whole iPad.
+
+Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
+takes the new width and the content dissolves.
+
 ## Search in the bar
 
 *Recording: A tap on the search field under a large title moves the field to the top of the page. Typing filters the list, and the close button brings the title back.*
@@ -603,6 +624,16 @@ with the bar, ask the bar for its measures instead of copying numbers:
   where they do.
 - `GlassNavigationBar.metricsOf` gives the metrics in use.
 
+## In the column of an iPhone Duo
+
+With [the column asked for](guide/environment#the-iphone-duos-bar-column), the items with an icon
+leave the row and stand down the side of the screen, under the clock: the back button, then `leading`
+and `trailing`, each in a capsule of its own. The title takes the leading side of the row, and a large one
+stands in it too, 28 points tall. Items with a label and no icon, and controls of your own, stay in the
+row, before the column.
+
+The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
+
 ## Accessibility
 
 - **Screen reader.** The title is a heading. Each item is one node over its 44 point target, and the
@@ -613,7 +644,10 @@ with the bar, ask the bar for its measures instead of copying numbers:
   that isn't a `GlassPageRoute`, the key does nothing.
 - **Larger text.** The title and the labels grow with the system's text size until 17 point text is
   21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
+  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most. At the
+  accessibility sizes a held item [shows large](guide/accessibility#what-stays-small) in the middle of
+  the window, and the finger can slide on to another. The menu of an item then opens after a hold of 1.5
+  seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.
@@ -643,6 +677,7 @@ golden of two bars in between.
 - `subtitle`: `Widget?`. The line under the inline title, or null for none (UIKit `UINavigationItem.subtitle`): the title turns 15 points semibold over the subtitle in 12 points regular secondary label, the two lines touching and centered as one block where the title alone stands.
 - `titleMenu`: `List<GlassMenuEntry>?`. The menu the inline title opens, or null for none (UIKit `titleMenuProvider`, SwiftUI `toolbarTitleMenu`).
 - `titleItem`: `GlassBarItem?`. A capsule in the row in place of the inline title, or null for none: a `GlassBarItem.custom` for content of the app's own, such as a portrait beside a name or a field, or a button with a label, a tap and a menu, whose press lifts the capsule.
+- `titleItemWidth`: `GlassTitleItemWidth`, by default `const GlassTitleItemWidth.fill()`. How wide the capsule of the `titleItem` stands: the room between the bar's other capsules by default, or what its content needs, each up to a width of the app's.
 - `largeTitle`: `Widget?`. The large title under the row, or null for an inline title only.
 - `largeTitleInBar`: `bool`, by default `false`. Whether the `largeTitle` stands in the row itself, as UIKit's `largeTitleDisplayMode = .inline` draws it: 34 points bold from the leading side, past the leading items, its top 11.67 below the row's, with no large title area under the row and nothing that scrolls away; at the accessibility text sizes it grows to 38 points at most.
 - `largeSubtitle`: `Widget?`. The line under the `largeTitle`, or null for none (UIKit `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label color, its top 38.33 below the large title's; the bar grows by 19.33 points more. Approximate at another text size: the two lines grow and keep their gaps.
@@ -660,4 +695,4 @@ golden of two bars in between.
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
-- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
+- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.

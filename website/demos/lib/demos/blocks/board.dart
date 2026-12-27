@@ -98,7 +98,7 @@ class _BoardPageState() extends State<BoardPage> {
             child: CustomScrollView(
               slivers: [
                 SliverMotionDragList<Chore>(
-                  label: column.name,
+                  semanticLabel: column.name,
                   items: column.chores,
                   margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                   borderRadius: BorderRadius.circular(18),
@@ -135,7 +135,7 @@ class _BoardPageState() extends State<BoardPage> {
   // #docregion bin
   /// Glass that swells while a card is held over it.
   Widget _bin() => MotionDropTarget<Chore>(
-    label: 'Compost',
+    semanticLabel: 'Compost',
     reach: const EdgeInsets.all(16),
     onDrop: (drop) => _drop(drop, null),
     builder: (context, phase, child) => MotionPosed(

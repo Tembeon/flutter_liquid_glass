@@ -6,6 +6,10 @@ packages:
   - "packages/**/example/"
 
 command:
+  bootstrap:
+    # Two `pub get` that install one package at a time read each other's
+    # half-written hash and fail ("Cached version ... has wrong hash").
+    runPubGetInParallel: false
   version:
     updateGitTagRefs: true
     workspaceChangelog: false
@@ -127,7 +131,7 @@ scripts:
       base=$(git merge-base "$base" HEAD) || exit 1
       packages=$(dart tool/ci/bin/plan.dart --print tests "$base") || exit 1
       if [ -z "$packages" ]; then echo "No package changed since $base."; exit 0; fi
-      MELOS_PACKAGES=$packages melos run test-without-goldens:select --no-select
+      TEST_TOGETHER=true MELOS_PACKAGES=$packages melos run test-without-goldens:select --no-select
     description: Run the tests of the packages changed since the upstream branch, as CI does.
 
   analyze:changed:
