@@ -43,8 +43,9 @@ its outline and tint.
 - `tintAmount` becomes the theme's `sliderPosition`, and `brightness` the
   theme's `brightness`. Set both with `LiquidGlassTheme.merge(...)` above the
   glass.
-- `LiquidGlassSettings` has no getters and no `copyWith`. Read and copy custom
-  glass through `LiquidGlassCustomSettings`.
+- `LiquidGlassSettings` has no getters and no `copyWith`. Custom glass has
+  them where it is written as `LiquidGlassCustomSettings(...)`, and
+  `LiquidGlassDirectColorModel(...)` has them for its color model.
 - `LiquidGlassAppearance`, `LiquidGlassLayer.defaultAppearance` and
   `LiquidGlass.appearance` are gone:
   - A tint is `LiquidGlass(tint: ...)`.
