@@ -2729,6 +2729,39 @@ void main() {
     expect(await fly(astray: 200), isNotEmpty);
   });
 
+  testWidgets('leaves alone one of two draws at a place that sets off faster '
+      'than the other, and names it where it leaps', (tester) async {
+    // As the glyph of a tab bar that goes into its circle, drawn over the look
+    // it leaves with the other tabs.
+    const ahead = [0.0, 0.0, 0.0, 9.3, 28.7, 50.2, 69.5, 85.0, 96.8, 105.2];
+    const behind = [-0.1, -0.1, -0.1, 1.7, 5.8, 10.2, 14.2, 17.4, 19.8, 21.6];
+    Future<List<GlassJump>> part({double leap = 0}) => run(tester, [
+      for (var i = 0; i < ahead.length; i++)
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (at, left) in [
+                behind[i],
+                ahead[i] + (i > 5 ? leap : 0),
+              ].indexed)
+                Positioned(
+                  key: ValueKey(at),
+                  left: 300 + left,
+                  top: 46,
+                  child: const ColoredBox(
+                    color: Color(0xFF70B060),
+                    child: SizedBox.square(dimension: 20),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ]);
+    expect(await part(), isEmpty);
+    expect(await part(leap: 80), isNotEmpty);
+  });
+
   testWidgets('leaves alone a line pressed flat that goes, and names a whole '
       'one', (tester) async {
     Future<Set<String>> goes(double tall) async => {

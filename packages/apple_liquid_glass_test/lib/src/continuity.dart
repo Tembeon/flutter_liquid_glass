@@ -751,7 +751,8 @@ class _Frame(
   });
 
   // Whether another object goes on from where [old] was, and not from where it
-  // was itself.
+  // was itself: of two that stood at one place, a hair apart, each goes on from
+  // its own.
   bool _takenOver(
     _Item old,
     _Item made,
@@ -765,7 +766,7 @@ class _Frame(
         item.apart(old) < 8 &&
         !_alongWith(made, old, item, before) &&
         !(before[(item.owner, item.kind, item.picture)] ?? const []).any(
-          (own) => item.apart(own) <= item.apart(old),
+          (own) => item.apart(own) <= item.apart(old) + 1,
         ),
   );
 
