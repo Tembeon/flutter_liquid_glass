@@ -224,6 +224,11 @@ class _Walk(
             scene.types &&
             const {'left', 'right'}.contains(jump.value) &&
             jump.widget.contains('_Editable <') ||
+        // One whose line the list draws no more, as behind the keyboard, has
+        // nothing to stand by.
+        jump.value == 'opacity' &&
+            (jump.from == 0 || jump.to == 0) &&
+            jump.widget.contains('_SelectionHandleOverlay') ||
         // They stand by whatever is selected.
         jump.frame < _chosen &&
             jump.widget.contains('_SelectionHandleOverlay') ||
@@ -256,7 +261,9 @@ class _Walk(
         // (`_Bar.dropMenus`), over its button or title, back at once.
         jump.frame < _menuDropped &&
             jump.value == 'appears' &&
-            jump.widget.contains(RegExp('_ItemSource|_CutTitleMenu')) ||
+            jump.widget.contains(
+              RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
+            ) ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
@@ -552,6 +559,9 @@ class _Walk(
       top = (route, stage.pages);
       return true;
     });
+    if (stage.tabs.selectedTab case final tab? when scene.name == 'tabs') {
+      top = (top, tab, stage.tabs.pagesOf(tab).length);
+    }
     if (this.pushed != pushed || drawn != _drawn || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
@@ -838,7 +848,11 @@ class _Walk(
         if (name == 'reduced') {
           switchedUntil = math.max(
             // A menu that opened before goes as it came, once it is told to.
-            probe.frame + (scene.name == 'bars and their menus' ? 60 : 30),
+            probe.frame +
+                (scene.name == 'bars and their menus' ||
+                        scene.name.startsWith('a form in a')
+                    ? 60
+                    : 30),
             _pagesMoving,
           );
         }
