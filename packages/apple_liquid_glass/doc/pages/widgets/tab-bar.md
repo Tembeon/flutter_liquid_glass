@@ -111,7 +111,9 @@ scaffold's too, under the same name unless a section says otherwise. The scaffol
 [Tabs and sidebar](widgets/tab-scaffold).
 
 On its own, `GlassTabBar` holds no state. You pass the selected index and set it again when the bar
-calls you:
+calls you. It knows a tab by its place in `destinations`, as `CupertinoTabBar` does. A scaffold goes
+by the `id` of each `GlassTab` instead (`GlassTabController.selectedTab`): the tab's pages and what
+restoration brings back belong to the id, and stay with the tab when your list of tabs changes.
 
 ```dart
 GlassTabBar(
