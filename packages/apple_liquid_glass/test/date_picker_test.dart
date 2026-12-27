@@ -1983,6 +1983,7 @@ void main() {
       WidgetStatesController? statesController,
       bool autofocus = false,
       bool enabled = true,
+      ValueChanged<DateTime>? onChanged,
     }) => _App(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -1995,7 +1996,7 @@ void main() {
           focusNode: focusNode,
           autofocus: autofocus,
           statesController: statesController,
-          onChanged: enabled ? (_) {} : null,
+          onChanged: enabled ? onChanged ?? (_) {} : null,
         ),
       ),
     );
@@ -2038,6 +2039,33 @@ void main() {
       await tester.pump();
       expect(focus.hasFocus, isFalse);
       expect(states.value, {WidgetState.error});
+    });
+
+    testWidgets('from the keyboard the time opens with its hour focused, which '
+        'the arrows turn, and closes back to its label', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final heard = <DateTime>[];
+      await tester.pumpWidget(picker(onChanged: heard.add));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      final label = FocusManager.instance.primaryFocus;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settlePicker(tester);
+      expect(
+        tester.getSemantics(
+          find.byElementPredicate(
+            (e) => identical(e, FocusManager.instance.primaryFocus!.context),
+          ),
+        ),
+        isSemantics(label: 'Hour', value: '09', isFocused: true),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await settlePicker(tester);
+      expect(heard, [DateTime(2026, 10, 3, 8, 41)]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settlePicker(tester);
+      expect(FocusManager.instance.primaryFocus, label);
+      semantics.dispose();
     });
 
     testWidgets('autofocus focuses the date', (tester) async {

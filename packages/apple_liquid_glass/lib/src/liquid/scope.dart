@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -137,7 +138,12 @@ class const GlassScope({
   this;
 
   @override
-  Widget build(BuildContext context) => FrameCadenceScope(
+  Widget build(BuildContext context) {
+    debugTellScopeAboveApp(context, isScope: (widget) => widget is GlassScope);
+    return _placed();
+  }
+
+  Widget _placed() => FrameCadenceScope(
     child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: barColumnBehavior,
       keyboardReader: keyboardReader,

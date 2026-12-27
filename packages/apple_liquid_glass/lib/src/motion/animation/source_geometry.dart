@@ -29,6 +29,12 @@ final class const SourceGeometry({
   /// How much of the place shows, from 0 to 1: less than 1 in what fades, such
   /// as a page on its way out.
   final double opacity = 1,
+
+  /// How far the scroll views around the place have scrolled their content, in
+  /// the coordinates of [rect]: of two places in a row, as much of the way
+  /// between them as this changed by the other way was a scroll, and layout
+  /// moved the place the rest.
+  final Offset scrolled = Offset.zero,
 }) {
   /// Creates the geometry of [rect] with [borderRadius], moving at
   /// [velocity].
@@ -49,6 +55,7 @@ final class const SourceGeometry({
           velocity: velocity,
           laidOutSize: _laidOutSize,
           opacity: opacity,
+          scrolled: scrolled,
         );
 
   @override
@@ -58,16 +65,17 @@ final class const SourceGeometry({
       other.borderRadius == borderRadius &&
       other.velocity == velocity &&
       other.laidOutSize == laidOutSize &&
-      other.opacity == opacity;
+      other.opacity == opacity &&
+      other.scrolled == scrolled;
 
   @override
   int get hashCode =>
-      Object.hash(rect, borderRadius, velocity, laidOutSize, opacity);
+      Object.hash(rect, borderRadius, velocity, laidOutSize, opacity, scrolled);
 
   @override
   String toString() =>
       'SourceGeometry($rect, $borderRadius, $velocity, laid out at '
-      '$laidOutSize, opacity $opacity)';
+      '$laidOutSize, opacity $opacity, scrolled $scrolled)';
 }
 
 /// A motion that grows out of a source and back into it: the shell tells

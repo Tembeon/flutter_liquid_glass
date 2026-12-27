@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../paint_probe.dart';
 import '../support/capturing_view.dart';
 import '../support/windows.dart';
 
@@ -91,6 +92,17 @@ base class Probe() {
     }
   }
 }
+
+/// The [Entry.bounded] of a subject that fills its page: nothing lies around
+/// it.
+const pageBounds = {
+  Axis.horizontal:
+      "a page fills its route, as Flutter's Scaffold needs bounded "
+      "constraints",
+  Axis.vertical:
+      "a page fills its route, as Flutter's Scaffold needs bounded "
+      "constraints",
+};
 
 /// One public interactive widget under the conformance checks.
 final class const Entry(
@@ -193,6 +205,9 @@ final class const Entry(
   /// Whether the subject has a disabled form.
   bool get canDisable => noDisabledForm == null;
 
+  /// Whether the subject fills its page.
+  bool get fillsPage => identical(bounded, pageBounds);
+
   /// Whether the subject presents an overlay.
   bool get presents => kind == Kind.overlay || kind == Kind.opener;
 
@@ -275,6 +290,8 @@ const phone = iPhoneWithoutSafeArea;
 /// lies in a row or a column that leaves it unbounded along that axis.
 /// [around] is the text style of an app and a page of another library, set
 /// above the root and on the home page.
+/// [rebuild] builds the subject again each time it notifies, and
+/// [onGroundPaint] hears each paint of the layer around the subject.
 Widget app(
   Entry entry,
   Probe probe, {
@@ -289,8 +306,15 @@ Widget app(
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
   TextStyle? around,
+  Listenable? rebuild,
+  VoidCallback? onGroundPaint,
 }) {
-  final built = entry.build(probe, enabled: enabled);
+  final built = rebuild == null
+      ? entry.build(probe, enabled: enabled)
+      : ListenableBuilder(
+          listenable: rebuild,
+          builder: (context, child) => entry.build(probe, enabled: enabled),
+        );
   final body = KeyedSubtree(
     key: subjectKey,
     child: unbounded != null || (entry.width == null && entry.height == null)
@@ -344,7 +368,16 @@ Widget app(
                   child: const SizedBox(width: 4, height: 4),
                 ),
               ),
-              Positioned.fill(child: Center(child: placed)),
+              Positioned.fill(
+                child: Center(
+                  child: onGroundPaint == null
+                      ? placed
+                      : CustomPaint(
+                          painter: PaintProbe(onGroundPaint),
+                          child: placed,
+                        ),
+                ),
+              ),
             ],
           ),
         ),

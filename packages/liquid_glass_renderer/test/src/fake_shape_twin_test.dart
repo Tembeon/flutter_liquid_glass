@@ -9,9 +9,9 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 
 import 'shader_probe.dart';
 
@@ -65,7 +65,7 @@ _shapes(
     source: realShapeSource,
     inputs: inputs,
     uniforms: {
-      'uShapeData': ShapeSet.row(
+      'uShapeData': ShapeRow.floatsOf(
         type: type,
         width: size.width,
         height: size.height,

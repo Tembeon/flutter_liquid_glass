@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -111,6 +112,7 @@ final List<Entry> references = [
     'reference.bad.restless',
     covers: const [],
     fails: const {
+      'language-switch': 'stays in the old language: "More"',
       'rests': 'it draws 20 frames in 2 s at rest',
       'rests-unseen':
           'a timer of reference.dart wakes the app in the background',
@@ -171,6 +173,8 @@ final List<Entry> references = [
           'SystemMouseCursor(basic)',
       'mouse-hover': 'hover draws nothing',
       'mouse-wheel': 'the wheel steps it, but it does not declare that',
+      'rebuild-paints':
+          'a rebuild that changes nothing paints the page around it again',
       'semantics-actions': 'nothing offers increase',
       'semantics-disabled': 'nothing is announced as disabled',
       'semantics-label':
@@ -717,11 +721,13 @@ class const _BadSlider({
             child: SizedBox(
               width: double.infinity,
               height: 20,
-              child: Align(
-                alignment: AlignmentDirectional(value * 2 - 1, 0),
-                child: SizedBox.square(
-                  dimension: 20,
-                  child: ColoredBox(color: _faint(context)),
+              child: LayoutBuilder(
+                builder: (context, constraints) => Align(
+                  alignment: AlignmentDirectional(value * 2 - 1, 0),
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: _faint(context)),
+                  ),
                 ),
               ),
             ),
@@ -924,7 +930,8 @@ class const _GoodBadge() extends StatelessWidget {
   );
 }
 
-// Builds itself again ten times a second.
+// Builds itself again ten times a second, and keeps a word in the language it
+// was first built in.
 class const _Restless({required final Widget child}) extends StatefulWidget {
   @override
   State<_Restless> createState() => _RestlessState();
@@ -932,6 +939,7 @@ class const _Restless({required final Widget child}) extends StatefulWidget {
 
 class _RestlessState() extends State<_Restless> {
   late final Timer _timer;
+  late final String _more = GlassLocalizations.of(context).moreLabel;
 
   @override
   void initState() {
@@ -949,7 +957,8 @@ class _RestlessState() extends State<_Restless> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      Semantics(hint: _more, child: widget.child);
 }
 
 // A badge that answers a tap: it takes focus, plays a haptic and offers a
