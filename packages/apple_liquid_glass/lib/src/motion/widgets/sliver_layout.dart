@@ -1331,10 +1331,13 @@ class _RenderSliverHost(
     _seen = scroll + constraints.cacheOrigin + constraints.remainingCacheExtent;
     // The length of a list whose end was not laid out is an estimate, which
     // changes as the list scrolls: only a change of its rows moves its end, and
-    // only from past what was laid out and what shows now, which another list
-    // or the scroll on its way back may have moved.
+    // only from past what was laid out and what shows now: another list or the
+    // scroll on its way back may bring the end into view with the change. In a
+    // view that went altogether past what was laid out the end just is there.
     final changed = !identical(ids, _ids);
-    final moves = changed ? ended || _ended : ended && _ended;
+    final moves = ended
+        ? changed || _ended
+        : changed && _ended && seen >= scroll;
     if (length != _length && ids != null && moves && state.moves) {
       final past = math.max(seen, scroll + constraints.remainingPaintExtent);
       state.motion.holdEnd(
