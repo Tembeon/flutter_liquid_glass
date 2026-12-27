@@ -239,7 +239,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 ## Accessibility
 
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
-  placeholder is its hint, and the error is read after it.
+  placeholder is its hint, and the error is read after it. The clear button says "Clear text" unless
+  you set `clearSemanticLabel`.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
   ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
   shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.

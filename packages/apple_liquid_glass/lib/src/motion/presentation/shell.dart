@@ -610,6 +610,17 @@ class _PresentedContentState() extends State<PresentedContent> {
   }
 }
 
+/// The route on top of [navigator], one that is popped left out.
+@internal
+Route<Object?>? topRouteOf(NavigatorState navigator) {
+  Route<Object?>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  return top;
+}
+
 /// Gives the focus to the route on top of [navigator], and in it to what had
 /// it there.
 ///
@@ -618,12 +629,7 @@ class _PresentedContentState() extends State<PresentedContent> {
 /// the scope turns focusable again only when the route rebuilds. This does
 /// now what the route would have done without the gesture.
 void focusTop(NavigatorState navigator) {
-  Route<Object?>? top;
-  navigator.popUntil((route) {
-    top = route;
-    return true;
-  });
-  if (top case ModalRoute(
+  if (topRouteOf(navigator) case ModalRoute(
     :final subtreeContext?,
     requestFocus: true,
   )) {

@@ -14,6 +14,8 @@ late Photograph photo;
 late VoidCallback open;
 late MotionSource source;
 late bool cropping;
+bool saved = false;
+void askToDiscard() {}
 
 class PhotoPage extends StatelessWidget {
   const PhotoPage(this.photo, {super.key});
@@ -42,6 +44,13 @@ class PlayerPage extends StatelessWidget {
 
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class DraftPage extends StatelessWidget {
+  const DraftPage({super.key});
 
   @override
   Widget build(BuildContext context) => child;

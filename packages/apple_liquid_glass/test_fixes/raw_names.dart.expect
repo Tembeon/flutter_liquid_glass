@@ -33,3 +33,9 @@ Widget row({required bool on}) => RawGlassListRow(
 );
 
 bool stands(RawGlassListRow row) => row.isSelected || row.isHighlighted;
+
+Widget oneOpen(Widget list) => RawGlassSwipeGroup(child: list);
+
+String? told(BuildContext context) => RawGlassTooltipScope.maybeOf(context)?.message;
+
+abstract class Dial extends State<StatefulWidget> with RawGlassTooltipClaim {}

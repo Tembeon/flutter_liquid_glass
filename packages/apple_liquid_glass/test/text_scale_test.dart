@@ -883,10 +883,8 @@ void main() {
     }, variant: _ios);
   });
 
-  // Localizations.maybeLocaleOf, which the scale reads, is what a Text draws
-  // in on every Flutter up to 3.51. From 3.52 on a Text in an app that chose no
-  // locale draws in the platform's: this then fails, and the scale has to ask
-  // as `textLocaleOf` of the motion widgets does.
+  // A Text in an app that chose no locale draws in English up to Flutter 3.51
+  // and in the platform's language from 3.52 on.
   for (final (name, supported) in [
     ('that chose no locale', null),
     ('in Urdu', const [Locale('ur')]),

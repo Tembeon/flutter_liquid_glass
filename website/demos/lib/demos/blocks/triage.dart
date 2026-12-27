@@ -104,7 +104,7 @@ class _TriageState() extends State<Triage> {
     children: [
       for (final MapEntry(key: folder, value: icon) in _folders.entries)
         MotionDropTarget<Letter>(
-          label: folder,
+          semanticLabel: folder,
           accepts: (_) => folder != _open,
           onDrop: (drop) => _move(drop.items, folder),
           child: GlassListRow(
