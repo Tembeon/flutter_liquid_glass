@@ -1764,10 +1764,33 @@ void main() {
       }
     }
 
+    final ways = <String, List<GlassBarItem> Function(bool)>{
+      'grows': (on) => [
+        if (on) item('extra', extra),
+        item('second', second),
+        item('menu', menu, onChosen: () {}),
+      ],
+      'gets shorter': (on) => [
+        if (!on) item('extra', extra),
+        item('second', second),
+        item('menu', menu, onChosen: () {}),
+      ],
+      'moves aside': (on) => [
+        item('menu', menu, onChosen: () {}),
+        if (on)
+          GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
+      ],
+      'moves back': (on) => [
+        item('menu', menu, onChosen: () {}),
+        if (!on)
+          GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
+      ],
+    };
+
     for (final reduced in [false, true]) {
-      for (final grows in [true, false]) {
+      for (final MapEntry(key: way, value: items) in ways.entries) {
         testWidgets(
-          'also as that ${grows ? 'grows' : 'gets shorter'} once the menu closes'
+          'also as that $way once the menu closes'
           '${reduced ? ', under Reduce Motion' : ''}',
           (tester) async {
             GlassTestWindows.iPhone.apply(tester);
@@ -1783,11 +1806,7 @@ void main() {
                     builder: (context, on, _) => GlassPageScaffold(
                       navigationBar: GlassNavigationBar(
                         title: const Text('Page'),
-                        trailing: [
-                          if (on == grows) item('extra', extra),
-                          item('second', second),
-                          item('menu', menu, onChosen: () {}),
-                        ],
+                        trailing: items(on),
                       ),
                       child: const SizedBox(),
                     ),
