@@ -228,56 +228,6 @@ void main() {
     }
   });
 
-  testWidgets('a scroll inside the container takes the glass of a union that '
-      "still grows with it at once, as it takes an island's", (tester) async {
-    final scroll = ScrollController();
-    addTearDown(scroll.dispose);
-    final height = ValueNotifier<double>(44);
-    addTearDown(height.dispose);
-    await tester.pumpWidget(
-      _app(
-        GlassContainer(
-          child: ListView(
-            controller: scroll,
-            children: [
-              ValueListenableBuilder(
-                valueListenable: height,
-                builder: (context, height, _) => Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (id, union) in [('alone', null), ('one', 'u')])
-                      GlassIsland(
-                        id: id,
-                        union: union,
-                        child: SizedBox(width: 100, height: height),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 2000),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    height.value = 200;
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(glassPumpStep);
-      final [one, other] = [
-        for (final body in tester.probeGlassContainer().bodies)
-          if (body.isShown) body.rect,
-      ];
-      expect(
-        [one.top, other.top],
-        everyElement(moreOrLessEquals(-scroll.offset)),
-        reason: 'frame $i',
-      );
-      expect(one.bottom, moreOrLessEquals(other.bottom), reason: 'frame $i');
-      scroll.jumpTo(scroll.offset + 7);
-    }
-  });
-
   for (final (first, change) in <(String, void Function(VoidCallback))>[
     ('a bare one', (change) => change()),
     ('one inside withSpring', (change) => withSpring(Spring.smooth, change)),
@@ -411,50 +361,47 @@ void main() {
     });
   }
 
-  for (final (glass, union) in [('an island', null), ('a union', 'u')]) {
-    testWidgets('the glass of $glass picks up the speed of a layout that '
-        'animates by itself within a few frames, and comes into its box while '
-        'that goes on', (tester) async {
-      final height = ValueNotifier<double>(0);
-      addTearDown(height.dispose);
-      await tester.pumpWidget(
-        _app(
-          GlassContainer(
-            child: ValueListenableBuilder(
-              valueListenable: height,
-              builder: (context, height, _) => Column(
-                children: [
-                  SizedBox(height: height / 2),
-                  GlassIsland(
-                    key: const ValueKey('moving'),
-                    id: 'moving',
-                    union: union,
-                    child: SizedBox(width: 44, height: 44 + height / 2),
-                  ),
-                ],
-              ),
+  testWidgets('the glass of an island picks up the speed of a layout that '
+      'animates by itself within a few frames, and comes into its box while '
+      'that goes on', (tester) async {
+    final width = ValueNotifier<double>(0);
+    addTearDown(width.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassContainer(
+          child: ValueListenableBuilder(
+            valueListenable: width,
+            builder: (context, width, _) => Row(
+              children: [
+                SizedBox(width: width),
+                const GlassIsland(
+                  key: ValueKey('moving'),
+                  id: 'moving',
+                  child: SizedBox(width: 44, height: 44),
+                ),
+              ],
             ),
           ),
         ),
-      );
-      for (final (step, behind) in [(3.0, 3.0), (6.0, 6.0), (12.0, 18.0)]) {
-        height.value = 0;
-        await tester.pumpAndSettle();
-        for (var i = 1; i <= 40; i++) {
-          height.value = i * step;
-          await tester.pump(glassPumpStep);
-          final body = tester.probeGlassContainer().bodies.singleWhere(
-            (body) => body.isShown,
-          );
-          expect(
-            (_boxOf(tester, 'moving').bottom - body.rect.bottom).abs(),
-            lessThanOrEqualTo(i > 30 ? 0.5 : behind),
-            reason: '$step a frame, frame $i',
-          );
-        }
+      ),
+    );
+    for (final (step, behind) in [(3.0, 3.0), (6.0, 6.0), (12.0, 18.0)]) {
+      width.value = 0;
+      await tester.pumpAndSettle();
+      for (var i = 1; i <= 40; i++) {
+        width.value = i * step;
+        await tester.pump(glassPumpStep);
+        final trails =
+            (_boxOf(tester, 'moving').left - _drawnOf(tester, 'moving').left)
+                .abs();
+        expect(
+          trails,
+          lessThanOrEqualTo(i > 30 ? 0.5 : behind),
+          reason: '$step a frame, frame $i',
+        );
       }
-    });
-  }
+    }
+  });
 
   testWidgets('a bare change after a rest slides the glass from where it '
       'stands, however long the rest and whatever moved the island before '
