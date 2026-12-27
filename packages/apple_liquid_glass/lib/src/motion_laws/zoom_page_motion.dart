@@ -162,12 +162,16 @@ abstract final class ZoomPageTuning() {
   static const double pinchStretchAbove = 0.75;
 
   /// Whether a finger that has travelled [delta] drags the page: null while
-  /// the travel is within [panSlop], then true once it is in a cone, which
+  /// the travel is within [slop], then true once it is in a cone, which
   /// [inCone] tells of the least travel along the cone's middle, and false
-  /// once it has gone [dragAnglePadding] farther outside.
-  static bool? leans(Offset delta, bool Function(double least) inCone) {
+  /// once it has gone [dragAnglePadding] past [panSlop] outside.
+  static bool? leans(
+    Offset delta,
+    bool Function(double least) inCone, {
+    double slop = panSlop,
+  }) {
     final distance = delta.distance;
-    if (distance <= panSlop) return null;
+    if (distance <= slop) return null;
     if (inCone(math.cos(dragAngle) * distance)) return true;
     return distance <= panSlop + dragAnglePadding ? null : false;
   }
@@ -1298,18 +1302,25 @@ final class ZoomPageMotion({
   }
 
   /// Whether the page follows a finger that has travelled [delta] since
-  /// the touch: null while the travel is within [ZoomPageTuning.panSlop],
-  /// then true once it heads down or toward the trailing edge of
-  /// [textDirection] within [ZoomPageTuning.dragAngle], and false once it has
-  /// gone [ZoomPageTuning.dragAnglePadding] farther outside those cones.
+  /// the touch: null while the travel is within [slop], then true once it
+  /// heads down or toward the trailing edge of [textDirection] within
+  /// [ZoomPageTuning.dragAngle], and false once it has gone
+  /// [ZoomPageTuning.dragAnglePadding] past [ZoomPageTuning.panSlop] outside
+  /// those cones.
+  ///
+  /// A smaller [slop] is for a page that has to have the finger before a scroll
+  /// view under it takes it; the page still moves from
+  /// [ZoomPageTuning.panSlop] on.
   bool? allowsDrag(
     Offset delta, {
     TextDirection textDirection = TextDirection.ltr,
+    double slop = ZoomPageTuning.panSlop,
   }) {
     final along = textDirection == TextDirection.rtl ? -delta.dx : delta.dx;
     return ZoomPageTuning.leans(
       delta,
       (least) => delta.dy >= least || (along >= least && delta.dy >= 0),
+      slop: slop,
     );
   }
 
