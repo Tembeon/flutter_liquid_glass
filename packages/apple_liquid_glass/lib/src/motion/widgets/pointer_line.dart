@@ -574,7 +574,7 @@ abstract class PointerLine<P extends InputTarget>() {
       buttons: buttons,
       scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
       innerScrollAxes: () => {
-        for (final (:position, moves: _) in scrolls) position.axis,
+        for (final scroll in scrolls) scroll.position.axis,
       },
       innerScrollDirections: () => {
         for (final (:position, :moves) in scrolls)
