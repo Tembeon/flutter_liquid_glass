@@ -16,7 +16,7 @@ extension _BarRuns on _Bar {
   }
 
   _Made _made(GlassPageBarLink page) {
-    final below = page._below;
+    final below = page._backTo;
     final from = [
       page._declaration,
       page._toolbar,
@@ -80,7 +80,6 @@ extension _BarRuns on _Bar {
       [
         if (declaration != null) ...[
           if (_hasBack(declaration)) ..._back(page, declaration),
-          ...groups([?declaration.leadingSupplement]),
           ...groups(declaration.leading),
           ...groups(declaration.trailing),
         ],
@@ -95,8 +94,7 @@ extension _BarRuns on _Bar {
   // Whether the back button stands with the page's leading items, or in their
   // place.
   static bool _hasBack(GlassBarDeclaration declaration) =>
-      declaration.leadingSupplement == null && declaration.leading.isEmpty ||
-      declaration.leadingSupplementsBack;
+      declaration.leading.isEmpty || declaration.leadingSupplementsBack;
 
   // A toolbar's runs while its search is focused: in each run only the
   // field's capsule, and the close button at the end of the last run, as
@@ -173,15 +171,12 @@ extension _BarRuns on _Bar {
     List<GlassBarEntry> left(List<GlassBarEntry> entries) => column == null
         ? const []
         : _entriesIn(column, entries, inColumn: false);
-    final supplement = declaration.leadingSupplement;
     return (
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
-        if (column == null) ...[
-          if (_hasBack(declaration)) ..._back(page, declaration),
-          ..._capsules(page, [?supplement], seen, gaps),
-        ],
+        if (column == null && _hasBack(declaration))
+          ..._back(page, declaration),
       ],
       leading: column == null
           ? _capsules(page, declaration.leading, seen, gaps)
@@ -199,7 +194,6 @@ extension _BarRuns on _Bar {
           ],
       ],
       trailing: [
-        ..._capsules(page, left([?supplement]), seen, gaps),
         ..._capsules(page, left(declaration.leading), seen, gaps),
         ..._capsules(
           page,
@@ -217,7 +211,6 @@ extension _BarRuns on _Bar {
   ) {
     final back = page.back;
     if (back == null) return const [];
-    final below = page._below;
     return [
       [
         (
@@ -225,7 +218,7 @@ extension _BarRuns on _Bar {
           _Button.back(
             _Back(
               title: declaration.previousPageTitle,
-              below: below?._declaration?.title ?? below?._title,
+              below: page._backTo?._name,
               mode: declaration.backButtonDisplayMode,
               tooltip: declaration.backButtonTooltip,
               roomForTitle: declaration.column == null,

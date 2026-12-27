@@ -8539,7 +8539,12 @@ re-exported from package:liquid_glass_renderer:
 
 # package:apple_liquid_glass/motion.dart
 final class ActivateInput extends InteractionInput
-  const ActivateInput({required double time, InputSource source = ...})
+  const ActivateInput({
+    required double time,
+    required Offset position,
+    InputSource source = ...,
+  })
+  final Offset position
   overrides: source
 final class ActivationEvent extends InteractionEvent
   const ActivationEvent({required double time, required InputSource source})
@@ -8989,6 +8994,14 @@ final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, R
   void seek(double t, double elapsed)
   T valueAt(double t)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, value
+final class LayoutCarry
+  const LayoutCarry({double at = ..., double speed = ...})
+  double along(double step, double t)
+  final double at
+  LayoutCarry past(double t)
+  final double speed
+  LayoutCarry went(double distance, double t)
+  overrides: ==, hashCode, toString
 final class LayoutChange
   const LayoutChange({
     required double time,
@@ -9489,6 +9502,7 @@ final class MotionRect extends MotionPart
   RectVelocity velocityAt(double t)
   overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
+  void didResolve()
   abstract void resolve()
   bool get resolvesEveryFrame
   void scheduleResolve()
@@ -10195,8 +10209,10 @@ final class SourceGeometry
     required Rect rect,
     BorderRadius borderRadius = ...,
     RectVelocity velocity = ...,
+    Size? laidOutSize,
   })
   final BorderRadius borderRadius
+  Size get laidOutSize
   final Rect rect
   SourceGeometry shift(Offset offset)
   final RectVelocity velocity
@@ -10245,11 +10261,11 @@ base class TapInteraction extends Interaction
     int count = ...,
     TravelLimit slop = ...,
     double? interval,
-    void Function(double)? onTap,
+    void Function(double, Offset)? onTap,
   })
   final int count
   final double interval
-  final void Function(double)? onTap
+  final void Function(double, Offset)? onTap
   final TravelLimit slop
   overrides: advance, handle, nextDue, takes
 final class TextStyleMotionConverter extends MotionConverter<TextStyle>
@@ -10363,6 +10379,7 @@ class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/motion.dart)
+class LayoutCarry (see package:apple_liquid_glass/motion.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutEntering (see package:apple_liquid_glass/motion.dart)
 class LayoutEntry (see package:apple_liquid_glass/motion.dart)
@@ -11808,7 +11825,7 @@ final class PageControlMotion extends Motion
   bool get platterless
   set platterless(bool value)
   void pointerCancel(double t)
-  void pointerDown(double t, double x, {bool precise = ...})
+  void pointerDown(double t, double x, {double? contact, bool precise = ...})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void resumeTimer(double t)
@@ -12510,7 +12527,7 @@ final class SwitchMotion extends Motion
   set metrics(GlassSwitchMetrics value)
   final void Function(SwitchEvent)? onEvent
   void pointerCancel(double t)
-  void pointerDown(double t, double x)
+  void pointerDown(double t, double x, {double? contact})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void setValue(double t, {required bool value})
@@ -12730,6 +12747,7 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   bool get isDragging
   double get lookOpacity
   ZoomPlacement get lookPlacement
+  Size get lookSize
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)

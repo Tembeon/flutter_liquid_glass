@@ -535,6 +535,7 @@ KeyframeMode
 KeyframeStop
 KeyframeValue
 LargeTitleSnap
+LayoutCarry
 LayoutChange
 LayoutEntering
 LayoutEntry

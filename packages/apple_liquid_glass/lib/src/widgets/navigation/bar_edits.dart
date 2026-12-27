@@ -102,9 +102,7 @@ bool _backDiffers(
     previous.previousPageTitle != declaration.previousPageTitle ||
     previous.backButtonDisplayMode != declaration.backButtonDisplayMode ||
     previous.back != declaration.back ||
-    previous.leading.isEmpty != declaration.leading.isEmpty ||
-    (previous.leadingSupplement == null) !=
-        (declaration.leadingSupplement == null);
+    previous.leading.isEmpty != declaration.leading.isEmpty;
 
 // The items of [previous] and of [declaration] in the row or [inColumn].
 List<(List<GlassBarEntry>, List<GlassBarEntry>)> _itemsOf(
@@ -117,10 +115,6 @@ List<(List<GlassBarEntry>, List<GlassBarEntry>)> _itemsOf(
     List<GlassBarEntry> entries,
   ) => _entriesIn(declaration.column, entries, inColumn: inColumn);
   return [
-    (
-      of(previous, [?previous.leadingSupplement]),
-      of(declaration, [?declaration.leadingSupplement]),
-    ),
     (of(previous, previous.leading), of(declaration, declaration.leading)),
     (of(previous, previous.trailing), of(declaration, declaration.trailing)),
   ];

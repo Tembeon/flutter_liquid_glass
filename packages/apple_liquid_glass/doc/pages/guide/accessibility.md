@@ -177,6 +177,10 @@ section index never get larger. Others stop part of the way:
 | Calendar | 1.2, and 1.65 at the accessibility sizes |
 | Alert | 2.4 |
 
+Where a title has one line and no more room, as an action of an alert, a tab in the sidebar and the month
+of a calendar have, it shrinks before it loses a letter. It never gets smaller than at the default text
+size.
+
 Bold Text sets the same labels bolder, except in tab bars and segmented controls.
 
 ## Reduce Motion

@@ -141,9 +141,7 @@ sealed class FullGlass {
       GlassShaderPrograms.precacheShaders(programs),
       if (shaderFilters && !noGpu)
         _guard(() async {
-          bundle = await GeometryBundle.load(
-            geometryBundleKey,
-          );
+          bundle = await GeometryBundle.load();
         }).then((error) => failed = error),
     ]);
     final loaded = finals.map(GlassShaderPrograms.cached).nonNulls.toList();
