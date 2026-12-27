@@ -306,7 +306,10 @@ abstract base class const GlassTabLayoutPolicy() {
   /// fit, and is one stack with its pages narrower.
   ///
   /// The sidebar keeps what the user chose across every change of layout.
-  /// It stands on `sidebarPanel`, [GlassTabSidebarPanel.glass] by default.
+  ///
+  /// `sidebarWidth`, `railWidth`, `minContentWidth`, `sidebarPanel`,
+  /// `sidebarMargin` and `listWidth` are [GlassTabLayout]'s defaults unless
+  /// given.
   const factory GlassTabLayoutPolicy.desktop({
     double sidebarFrom,
     bool hides,
