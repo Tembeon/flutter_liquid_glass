@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/device_time.dart';
+
 const _titles = ['Copy', 'Share', 'Rename', 'Delete'];
 final _button = find.byKey(const Key('button'));
 
@@ -114,4 +116,47 @@ void main() {
     expect(haptics.played.toSet(), {MotionHaptic.selection});
     expect(log, ['Delete']);
   });
+
+  // The menu opens 89 ms after the tap: a finger that lifts at 92 does so
+  // before its first frame, and the hold of a finger on the button takes it
+  // over only later than the last of these.
+  for (final (where, chosen) in [
+    ('the button', 'Copy'),
+    ('a row', 'Rename'),
+    ('a point off the menu', null),
+  ]) {
+    for (final lifts in [80, 92, 110, 150, 200]) {
+      testWidgets('the second tap of a double tap, on $where, lifted $lifts ms '
+          'after the first, ${chosen == null ? 'closes' : 'chooses from'} the '
+          'menu', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final now = pinDeviceTime(tester);
+        final log = <String>[];
+        await tester.pumpWidget(_app(log));
+        final centres = await rows(tester);
+        log.clear();
+        final at = switch (where) {
+          'the button' => tester.getCenter(_button),
+          'a row' => centres[chosen]!,
+          _ => const Offset(380, 860),
+        };
+        final first = await tester.createGesture();
+        await first.down(tester.getCenter(_button), timeStamp: now());
+        await tester.pumpMotionFrames(4);
+        await first.up(timeStamp: now());
+        final lift = now() + Duration(milliseconds: lifts);
+        await tester.pumpMotionFrames(2);
+        final second = await tester.createGesture(pointer: 2);
+        await second.down(at, timeStamp: now());
+        while (now() + glassPumpStep <= lift) {
+          await tester.pump(glassPumpStep);
+        }
+        await tester.binding.delayed(lift - now());
+        await second.up(timeStamp: now());
+        await tester.settleMotion();
+        expect(log.where((told) => told != 'page'), [?chosen]);
+        expect(find.text('Rename'), findsNothing);
+      });
+    }
+  }
 }
