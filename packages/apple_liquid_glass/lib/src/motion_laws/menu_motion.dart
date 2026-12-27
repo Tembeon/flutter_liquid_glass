@@ -440,7 +440,7 @@ final class MenuMotion._({
   /// shape, which a context menu has none of, nor a menu whose source shows by
   /// itself again.
   bool get drawsSource =>
-      followed(_attachment == null && !_sourceTaken && !_leftWithPage);
+      followed(_attachment == null && !_sourceShows && !_leftWithPage);
 
   /// Whether the menu stands at its frame and fades there, as under
   /// Reduce Motion, or as its page goes: [menuBlob] at the menu's frame and
@@ -458,7 +458,7 @@ final class MenuMotion._({
   bool get hidesSource => followed(
     !(_reduced && _attachment != null) &&
         !_source.shape.isEmpty &&
-        !_sourceTaken,
+        !_sourceShows,
   );
 
   /// The source of a menu that goes with its page comes back there as the menu
@@ -467,9 +467,10 @@ final class MenuMotion._({
   double get sourceShown =>
       followed(_leftWithPage ? 1 - progress.clamp(0.0, 1.0) : 0);
 
-  // Until the next open, and the one that brings the menu back as it goes with
-  // its page.
-  bool _sourceTaken = false;
+  // Whether the source shows by itself again, and whether the menu left with its
+  // page: until the next open, and the one that brings the menu back as it goes
+  // with its page.
+  bool _sourceShows = false;
   bool _leftWithPage = false;
 
   /// The content of the root list, in the order it shows.
@@ -589,8 +590,8 @@ final class MenuMotion._({
   // ([MenuMotionInternal.sourceChanged]).
   Rect? _sourceTold;
 
-  // Takes [source], which goes on to [to].
-  void _takeSource(double t, MenuSource source, {required MenuSource to}) {
+  // Goes back into [source], which goes on to [to].
+  void _followSource(double t, MenuSource source, {required MenuSource to}) {
     final was = _sourceTold ?? _source.shape;
     final now = _sourceTold = to.shape;
     // What shows once the menu is gone stands still: a source on its way goes
@@ -1205,7 +1206,7 @@ final class MenuMotion._({
     advance(t);
     if (isOpenInFull) {
       _fading = _leftWithPage = true;
-      _sourceTaken = _attachment != null && _shift == Offset.zero;
+      _sourceShows = _attachment != null && _shift == Offset.zero;
     }
     return leave(t);
   }
@@ -1616,7 +1617,7 @@ final class MenuMotion._({
     final fresh = _phase == _Phase.idle;
     // One that comes back as it goes with its page fades in as it faded out.
     if (fresh) _leftWithPage = false;
-    if (!_leftWithPage) _sourceTaken = false;
+    if (!_leftWithPage) _sourceShows = false;
     final opacity = fresh ? 0.0 : _contentOpacityAt(t);
     if (fresh) {
       if (!(_opens?.call() ?? true)) {
@@ -1772,10 +1773,10 @@ extension MenuMotionInternal on MenuMotion {
   /// where that is all along, so it takes it in every frame: a button that
   /// fades over to another place in its bar is there at once.
   void sourceChanged(double t, MenuSource source) {
-    if (!takesSource) return;
+    if (!followsSource) return;
     final rest = _progressRest;
     final way = _closeProgress - rest;
-    _takeSource(t, switch (_closedFrom) {
+    _followSource(t, switch (_closedFrom) {
       final from? when way > 0 => from.toward(
         source,
         1 - ((_progress.valueAt(t) - rest) / way).clamp(0.0, 1.0),
@@ -1784,8 +1785,8 @@ extension MenuMotionInternal on MenuMotion {
     }, to: source);
   }
 
-  /// Whether [sourceChanged] takes a source.
-  bool get takesSource =>
+  /// Whether [sourceChanged] is heard: the menu goes back into its source.
+  bool get followsSource =>
       followed(_phase == _Phase.closing || _fading && drawsSource);
 
   /// The menu went off the screen at [t] with the place it stood in, as with a
@@ -1999,7 +2000,7 @@ extension MenuMotionInternal on MenuMotion {
 
   /// The held view was taken out of the menu, as by a drag: it shows by itself
   /// again from the close that follows on.
-  void takeSource() => _sourceTaken = true;
+  void releaseSource() => _sourceShows = true;
 
   /// How present the preview of a context menu is: in full over an open menu
   /// and as the held view is once it is back there ([sourceOpacity]), unless
