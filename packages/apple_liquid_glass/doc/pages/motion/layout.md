@@ -353,9 +353,8 @@ A glass surface that turns from one shape into another takes its frame itself: s
 
 A `MotionLayout` builds all its children, and its `layoutBuilder` can't put them into a `ListView` or
 another scroll view. For a long list there is `SliverMotionList`, which goes into a
-`CustomScrollView`. It comes with `package:apple_liquid_glass/motion.dart`. It wants the ids of the whole
-data in order, and builds a row from its id. An id can be the thing itself, if it has a good `==`, and `itemBuilder`
-gets it in its own type:
+`CustomScrollView`. It wants the ids of the whole data in order, and builds a row from its id. An id can
+be the thing itself, if it has a good `==`, and `itemBuilder` gets it in its own type:
 
 *Recording: A page of reminders. New ones open a gap near the top, and tapped ones fade out while the rows below close up.*
 

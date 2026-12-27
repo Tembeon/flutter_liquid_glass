@@ -51,6 +51,9 @@ How it is drawn is up to the renderer that the [`GlassScope`](guide/scope) at th
 app sets: liquid glass, fake glass or a flat fill ([Renderers](guide/renderers)). With no scope
 above it, a surface is flat. When the renderer changes, the child keeps its state.
 
+A list on a surface is cut by the glass's edge. Put it in a `GlassContentScroll`, and its rows
+[dissolve toward the rim](widgets/scroll-edge#in-a-floating-panel).
+
 ## Pick the glass
 
 *Recording: Four capsules over a photo of flowers: regular glass frosts it, clear glass lets it through, and each again filled with dark blue.*
