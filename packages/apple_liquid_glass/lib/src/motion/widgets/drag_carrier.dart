@@ -137,6 +137,9 @@ class _RenderResolver(final DragSession session)
   void resolve() => session.resolve();
 
   @override
+  void didResolve() => session.didResolve();
+
+  @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
 }
 
