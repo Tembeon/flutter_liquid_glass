@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
@@ -161,6 +162,17 @@ abstract class InputTarget(
   /// What the interactions take together ([Interaction.takes]): the same
   /// set until that changes.
   Set<InputKind> get takes => _takes;
+
+  /// Whether an interaction hears [scroll], given in the coordinates of the
+  /// [line]'s box.
+  bool hearsScroll(PointerScrollInput scroll) {
+    if (!enabled || !_takes.contains(InputKind.wheel)) return false;
+    final at = local(scroll) as PointerScrollInput;
+    return askApp(
+      () => _interactions.any((interaction) => interaction.hearsScroll(at)),
+      otherwise: false,
+    );
+  }
 
   /// Whether the target is a control of its own: its interactions activate
   /// or adjust ([InputKind.activation], [InputKind.adjustment]), so it is a

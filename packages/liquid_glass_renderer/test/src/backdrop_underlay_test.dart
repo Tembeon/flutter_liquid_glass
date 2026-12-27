@@ -302,8 +302,6 @@ void main() {
       'the frame', (tester) async {
     useView(tester, const Size(260, 200));
 
-    // flutter_tester renders only a process's first backdrop filter
-    // reliably, so the reference reads the backdrop first.
     debugLiquidGlassReadsCopies = false;
     await tester.pumpWidget(_scene());
     await tester.pump();
@@ -601,9 +599,7 @@ void main() {
     copyIntoImages();
     useView(tester, const Size(260, 360));
 
-    // flutter_tester renders only a process's first backdrop filter
-    // reliably, so the reference reads the backdrop first: the lower glass
-    // alone, as the upper glass's copy should hold it.
+    // The lower glass alone, as the upper glass's copy should hold it.
     debugLiquidGlassReadsCopies = false;
     await tester.pumpWidget(_pairScene(top: 200, second: false));
     final reading = await boundaryPixels(tester, find.byKey(_key));
@@ -709,8 +705,6 @@ void main() {
       return boundaryPixels(tester, find.byKey(_key));
     }
 
-    // flutter_tester renders only a process's first backdrop filter
-    // reliably, so the reference reads the backdrop first.
     debugLiquidGlassReadsCopies = false;
     final reading = await draw();
     debugLiquidGlassReadsCopies = true;

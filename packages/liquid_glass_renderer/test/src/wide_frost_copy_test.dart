@@ -224,9 +224,6 @@ List<int> _inside(List<int> bytes, double dpr) {
   ];
 }
 
-void main() =>
-    runWideFrostCopyTests(TestWidgetsFlutterBinding.ensureInitialized());
-
 // Copies and the plan's policy as a test found them, back after it.
 void _restoreAfter() {
   final copies = debugLiquidGlassReadsCopies;
@@ -237,15 +234,8 @@ void _restoreAfter() {
   });
 }
 
-/// Shared host/device workload. flutter_tester draws a backdrop filter only
-/// in its first render, so the host compares the copy with an image
-/// Impeller frosts; a device compares it with the backdrop read too.
-void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
-  final onDevice = binding is LiveTestWidgetsFlutterBinding;
-
-  for (final rows in _Rows.values) {
-    _frostTests(rows, onDevice: onDevice);
-  }
+void main() {
+  _Rows.values.forEach(_frostTests);
 
   testWidgets('a frost under a scale of both axes alike is drawn from a copy '
       'as the frost the scale widens, where the scale lays it on the screen', (
@@ -279,8 +269,7 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
     final scaled = await capture(onScreen: false);
     final references = {
       'frost on the screen': await capture(onScreen: true),
-      if (onDevice)
-        'backdrop read': await capture(onScreen: false, copies: false),
+      'backdrop read': await capture(onScreen: false, copies: false),
     };
     final frost = Rect.fromLTRB(
       _box.left * scale * dpr,
@@ -341,7 +330,7 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
   }, skip: skipProperGlassTests);
 }
 
-void _frostTests(_Rows rows, {required bool onDevice}) {
+void _frostTests(_Rows rows) {
   testWidgets('a frost too wide for a quarter-size copy, drawn over an '
       'eighth-size one, stays near the frost Impeller draws (${rows.name} '
       'rows)', (tester) async {
@@ -382,8 +371,7 @@ void _frostTests(_Rows rows, {required bool onDevice}) {
     // straight into the eighth-size copy it lay 37.
     final references = {
       'image': reference,
-      if (onDevice)
-        'backdrop read': await capture(const PlanPolicy(), copies: false),
+      'backdrop read': await capture(const PlanPolicy(), copies: false),
     };
     for (final MapEntry(key: name, value: pixels) in references.entries) {
       final overall = largestDifference(pixels, copied);

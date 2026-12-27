@@ -174,9 +174,9 @@ final class GlassListAccessory {
        statesController = null,
        focusNode = null;
 
-  /// The selection circle, which a row with a value shows while its list
-  /// edits and selects whether or not it lists it; list it [hidden] to keep
-  /// a row out of the selection.
+  /// The selection circle, which a row with an id shows while its list edits
+  /// and selects whether or not it lists it; list it [hidden] to keep a row out
+  /// of the selection.
   const GlassListAccessory.multiselect({
     this.hidden = false,
   }) : _kind = _AccessoryKind.multiselect,
