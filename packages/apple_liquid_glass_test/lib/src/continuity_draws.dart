@@ -14,7 +14,12 @@ class _State(
 /// What a repaint boundary drew as it was last painted, to draw again while its
 /// layer still holds that: the frame shows it, whatever the boundary would draw
 /// by now.
-class _Kept() {
+class _Kept({
+  /// The layers the boundary's own holds where that was marked once the frame
+  /// was over: no other boundary under it is in the frame, whatever it would
+  /// draw by now. Null where it is as it was painted.
+  final List<Layer>? _shown,
+}) {
   final List<VoidCallback> draws = [];
 
   /// The boundaries under it, which are painted by themselves.
@@ -66,6 +71,9 @@ class _Kept() {
       _held = held;
     }
   }
+
+  /// Whether the frame shows [part], a boundary under this one.
+  bool shows(RenderObject part) => _shown?.contains(part.debugLayer) ?? true;
 
   /// Whether the layer of [boundary] still shows it: one that waits to be
   /// painted too, if it was marked once the frame was over ([_isLate]).
@@ -234,7 +242,11 @@ class _Draws() extends ClipContext implements PaintingContext {
         return;
       }
       final before = _kept[boundary];
-      final kept = _keeping = _kept[boundary] = _Kept();
+      final kept = _keeping = _kept[boundary] = _Kept(
+        shown: _Kept._isLate(boundary)
+            ? _Kept._heldBy(boundary.debugLayer!)
+            : null,
+      );
       // ignore: invalid_use_of_protected_member, as a repaint boundary paints
       boundary.paint(this, Offset.zero);
       _keeping = null;
@@ -284,6 +296,7 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   @override
   void paintChild(RenderObject child, Offset offset) {
+    if (child.isRepaintBoundary && !(_keeping?.shows(child) ?? true)) return;
     if (child.isRepaintBoundary && child.debugLayer != null) {
       _keeping?.parts.add(child);
       _do(() => _paintBoundary(child));
