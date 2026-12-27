@@ -259,19 +259,39 @@ class const _SideInset({
 // The leading inset of a tab, by a build in every frame that moves it, as the
 // window's own safe area reaches what reads it: the tab stands still, what it
 // fills the window with included, and what keeps clear of the side follows the
-// side's edge. A tab out of sight has the [settled] one.
+// side's edge. A tab out of sight has the [settled] one, and one that comes or
+// goes at the same inset keeps what it has built.
 class const _TabInset({
   required final double settled,
   required final Widget Function(double inset, Widget? child) builder,
   final Widget? child,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<_TabInset> createState() => _TabInsetState();
+}
+
+class _TabInsetState() extends State<_TabInset> {
+  (double, Widget)? _built;
+
+  Widget _at(double inset) {
+    if (_built case (final was, final built) when was == inset) return built;
+    final built = widget.builder(inset, widget.child);
+    _built = (inset, built);
+    return built;
+  }
+
+  @override
+  void didUpdateWidget(_TabInset oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _built = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final live = GlassTabShown.of(context) ? _SideInset.maybeOf(context) : null;
     return ListenableBuilder(
       listenable: live ?? const AlwaysStoppedAnimation<double>(0),
-      builder: (context, child) => builder(live?.value ?? settled, child),
-      child: child,
+      builder: (context, _) => _at(live?.value ?? widget.settled),
     );
   }
 }
