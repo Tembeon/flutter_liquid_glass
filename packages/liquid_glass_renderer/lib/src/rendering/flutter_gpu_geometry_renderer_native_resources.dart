@@ -64,6 +64,8 @@ typedef _GeometryUniformOffsets = ({
   int rseData,
   int shapeBounds,
   int shapeLens,
+  int shapeCuts,
+  int shapeCutCorners,
   int lookTints,
   int lookResponses,
 });
@@ -114,6 +116,8 @@ final class GeometryBundle {
       rseData: member('uRseData'),
       shapeBounds: member('uShapeBounds'),
       shapeLens: member('uShapeLens'),
+      shapeCuts: member('uShapeCuts'),
+      shapeCutCorners: member('uShapeCutCorners'),
       lookTints: member('uLookTints'),
       lookResponses: member('uLookResponses'),
     );
