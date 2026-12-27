@@ -217,8 +217,17 @@ GlassScope(
 
 `GlassEnvironment.barColumn` then says where it is: `GlassBarColumn.side` is one of
 `GlassBarColumnSide`, and `GlassBarColumn.reservedWidth` the room kept for it, 84 points (measured on
-the simulator). On every other device it is `GlassBarColumn.none`. The bars of the package stay where
-they are and keep clear of the column, so what stands in it is yours to draw.
+the simulator). On every other device it is `GlassBarColumn.none`.
+
+The bars of the package move into the column by themselves. In a `GlassPageScaffold` the buttons with an
+icon stand down it: those of the [navigation bar](widgets/navigation-bar#in-the-column-of-an-iphone-duo)
+from the top, under the clock, and those of the toolbar from the bottom. A `GlassTabScaffold` puts its
+[tabs](widgets/tab-scaffold#in-the-column-of-an-iphone-duo) at the foot. The row at the top is left with
+the title. The width of the column is in the side padding of `MediaQuery`, where a list looks for it.
+
+Two things are not there yet. The buttons don't go into a menu where the column has no room for them, so
+keep them few, and the column of a [split view](widgets/split-view) at the leading side keeps the bars
+of any iPhone.
 
 `GlassEnvironment.occlusions` lists what the hardware covers inside the window, such as the Duo's
 camera and status cluster. Bars step around each. Read it before you draw into a corner of the

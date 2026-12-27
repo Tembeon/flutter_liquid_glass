@@ -16,12 +16,21 @@ final libraryCalls = <(Object, Object)>[
     (native.GeometryBundle bundle) => bundle.deviceClass,
   ),
   (
+    (web.GeometryBundle bundle) => bundle.pipelines,
+    (native.GeometryBundle bundle) => bundle.pipelines,
+  ),
+  (
     web.FlutterGpuGeometryRenderer.new,
     native.FlutterGpuGeometryRenderer.new,
   ),
   (
     web.FlutterGpuGeometryRenderer.flush,
     native.FlutterGpuGeometryRenderer.flush,
+  ),
+  (
+    ({bool? waits}) => web.FlutterGpuGeometryRenderer.debugPassesWait = waits,
+    ({bool? waits}) =>
+        native.FlutterGpuGeometryRenderer.debugPassesWait = waits,
   ),
   (
     () => web.FlutterGpuGeometryRenderer.atlasTableFilter,

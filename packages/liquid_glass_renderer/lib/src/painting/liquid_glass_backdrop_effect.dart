@@ -481,6 +481,17 @@ bool backdropEffectLeavesBackdrop(LiquidGlassBackdropEffect effect) =>
       _ => false,
     };
 
+/// Whether [effect] draws what is opaque opaque: a color matrix whose alpha
+/// takes nothing of the colors and does not fade.
+@internal
+bool backdropEffectKeepsOpaque(LiquidGlassBackdropEffect effect) =>
+    switch (effect) {
+      LiquidGlassColorMatrixFilterEffect(:final matrix) =>
+        listEquals(matrix.sublist(15, 18), const <double>[0, 0, 0]) &&
+            matrix[18] * 255 + matrix[19] >= 255,
+      _ => false,
+    };
+
 // Whether [matrix] keeps every color channel as it is, its alpha scaled by
 // at most a constant: drawn over what it filters, it shows that again.
 bool _onlyFades(List<double> matrix) {

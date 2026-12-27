@@ -125,8 +125,17 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `WheelScrollPhysics.stopFor` takes `nearest` as a function of the offset: a
+  `nearest: stop` you worked out from `position.pixels` is
+  `nearest: (offset) => ...`, worked out from what it is given.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
+- An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
+  its bars in the column of an iPhone Duo: what it drew there itself goes, and a
+  `GlassTabLayout.bottom` from a policy of its own keeps the tabs at the bottom.
+  `GlassTabPlacement` has a `column`, which a `switch` over it needs a case for.
+- A `SelectorLayout` answers how tall a control is with `heightOf(count)`, where
+  it had a `height`: tabs one under another are as tall as they are many.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
@@ -312,6 +321,11 @@ Windows and Linux, with fake glass on the web.
 - `KeyboardUse.togglesSelection` and `KeyboardUse.extendsSelection` say what a
   click means with the keys held now, for a grid to select in of your own, and
   `RawGlassListRow.isFocused` shows the ring on a row whose keys are its list's.
+- A mouse that drags over the text of a field selects it, on iOS and Android
+  too, where a sheet, a page, a row with swipe actions or a thing to drag moved
+  with it, and a right click there opens the text's menu, not the one of a
+  `GlassContextMenu` around. `PointerDownInput.selectsText` tells it to a
+  gesture of yours.
 - On macOS, Windows and Linux a submenu opens under a mouse that stays on its
   row.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
@@ -332,6 +346,11 @@ Windows and Linux, with fake glass on the web.
   the field and the circle beside them the button.
 - `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
   its row in a sidebar, for the one thing an app is about.
+- **The column of an iPhone Duo:** with `GlassBarColumnBehavior.automatic` the
+  buttons of a page's bars stand down the side of the screen, under the clock,
+  and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
+  `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
+  one under another.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
@@ -373,8 +392,9 @@ Windows and Linux, with fake glass on the web.
   and on its own curve.
 - **A list that rests on an item:** `SnapScrollPhysics` lets a throw run past as
   many items as it would in any list, and ends it on one. A mouse wheel goes to
-  the next item with a step of any length, as it turns the pages of a
-  `GlassPageView`; physics of your own do so with `WheelScrollPhysics`.
+  the next item with a step of any length, and a trackpad's swipe on the web as
+  far as it covers, as they turn the pages of a `GlassPageView`; physics of
+  your own do so with `WheelScrollPhysics`.
 - **A thing that flies across:** `showMotionFlight` sends a cheer to a count or a
   coin into a purse, along with places that scroll, any number at once.
 - **On a sheet's edge:** `GlassSheetController.rect` is where the sheet is
@@ -428,6 +448,9 @@ Windows and Linux, with fake glass on the web.
 - **A zoom that covers what lies under it:** the page fades in over its source,
   which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
   growing page where the source's child does not reach.
+- **A second build of a source:** `MotionCopy` around what a presentation of
+  your own draws a second time keeps the sources and identities in it where the
+  first one stands, as a context menu with a `previewBuilder` does.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

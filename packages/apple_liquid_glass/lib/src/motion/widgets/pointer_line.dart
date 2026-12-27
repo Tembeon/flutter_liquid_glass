@@ -585,11 +585,11 @@ abstract class PointerLine<P extends InputTarget>() {
     kind: kind,
     buttons: buttons,
     scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-    innerScrollAxes: () => _scrollAxesUnder(context, switch (origin) {
-      _Landed(:final inside) => inside,
-      _HandedOn() => _targetsAt(position),
-      _Captured() => const [],
-    }, kind),
+    innerScrollAxes: () =>
+        _scrollAxesUnder(context, _touchedBy(origin, position), kind),
+    selectsText: kind == PointerDeviceKind.mouse
+        ? () => _selectsUnder(context, _touchedBy(origin, position))
+        : null,
     contestedAxes: origin is _Captured
         ? null
         : () => mounted
@@ -604,11 +604,19 @@ abstract class PointerLine<P extends InputTarget>() {
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
   );
 
-  // What a touch handed on, which landed elsewhere, comes onto in the box.
-  Iterable<HitTestTarget> _targetsAt(Offset position) {
-    final result = BoxHitTestResult();
-    box?.hitTest(result, position: position);
-    return result.path.map((entry) => entry.target);
+  // What a touch from [origin] lies on in the box: one handed on landed
+  // elsewhere.
+  Iterable<HitTestTarget> _touchedBy(_Origin origin, Offset position) {
+    switch (origin) {
+      case _Landed(:final inside):
+        return inside;
+      case _HandedOn():
+        final result = BoxHitTestResult();
+        box?.hitTest(result, position: position);
+        return result.path.map((entry) => entry.target);
+      case _Captured():
+        return const [];
+    }
   }
 
   // The box as it is now, in the coordinates [toLocal] maps global ones
@@ -1021,6 +1029,46 @@ bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
 List<ScrollableState> _scrollablesUnder(
   BuildContext context,
   Iterable<HitTestTarget> touched,
+) => [
+  for (final element in _elementsUnder(
+    context,
+    touched,
+    (element) => switch (element) {
+      StatefulElement(state: final ScrollableState scrollable) =>
+        scrollable.notificationContext?.findRenderObject(),
+      _ => null,
+    },
+  ))
+    (element as StatefulElement).state as ScrollableState,
+];
+
+/// Whether [touched] holds text under [context] that a mouse selects as it
+/// drags.
+///
+/// The text itself does not say: what Flutter selects with, in a field and in a
+/// `SelectionArea`, is a gesture detector that hears a tap go on into a drag. A
+/// field has one too where its text cannot be selected, and says so.
+bool _selectsUnder(BuildContext context, Iterable<HitTestTarget> touched) =>
+    !touched.any(
+      (target) => target is RenderEditable && !target.selectionEnabled,
+    ) &&
+    _elementsUnder(
+      context,
+      touched,
+      (element) => switch (element.widget) {
+        RawGestureDetector(:final gestures)
+            when gestures.containsKey(TapAndPanGestureRecognizer) ||
+                gestures.containsKey(TapAndHorizontalDragGestureRecognizer) =>
+          element.findRenderObject(),
+        _ => null,
+      },
+    ).isNotEmpty;
+
+/// The elements under [context] whose [boxOf] is among [touched].
+List<Element> _elementsUnder(
+  BuildContext context,
+  Iterable<HitTestTarget> touched,
+  RenderObject? Function(Element element) boxOf,
 ) {
   final targets = Set<Object?>.identity()..addAll(touched);
   final top = context.findRenderObject();
@@ -1033,18 +1081,15 @@ List<ScrollableState> _scrollablesUnder(
       at = at.parent;
     }
   }
-  final found = <ScrollableState>[];
+  final found = <Element>[];
   final missed = Set.of(way);
   void look(Element element, {required bool everywhere}) {
     if (element case RenderObjectElement(:final renderObject)) {
       missed.remove(renderObject);
       if (!everywhere && !way.contains(renderObject)) return;
     }
-    if (element case StatefulElement(state: final ScrollableState scrollable)
-        when targets.contains(
-          scrollable.notificationContext?.findRenderObject(),
-        )) {
-      found.add(scrollable);
+    if (boxOf(element) case final box? when targets.contains(box)) {
+      found.add(element);
     }
     element.visitChildren((child) => look(child, everywhere: everywhere));
   }

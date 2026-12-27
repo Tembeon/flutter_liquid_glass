@@ -657,18 +657,10 @@ class const GlassSectionIndexTarget({
 
 class _RenderSectionTarget({required var _Sections? _sections})
     extends RenderProxySliver {
-  // At most this many corrections in a jump's frame, well under the
-  // viewport's own limit on layout cycles.
-  static const int _maxCorrections = 4;
-
   double offset = 0;
 
   /// Where the section started at its last layout, or null before one.
   double? start;
-
-  double? _expected;
-  double _past = 0;
-  int _corrections = 0;
 
   _Sections? get sections => _sections;
   set sections(_Sections? value) {
@@ -679,8 +671,8 @@ class _RenderSectionTarget({required var _Sections? _sections})
   }
 
   /// Scrolls the viewport so that the section's [offset] stands at the top
-  /// of [strip], and corrects the scroll offset in the next layout if the
-  /// section starts elsewhere then.
+  /// of [strip], and keeps it there through the next layout, wherever the
+  /// section starts then.
   void jumpBelow(RenderBox strip) {
     final viewport = RenderAbstractViewport.maybeOf(this);
     final at = start;
@@ -690,40 +682,28 @@ class _RenderSectionTarget({required var _Sections? _sections})
     final position = viewport.offset;
     final top = viewport.globalToLocal(strip.localToGlobal(Offset.zero)).dy;
     var to = viewport.getOffsetToReveal(this, 0).offset + offset - top;
-    var past = 0.0;
-    if (position is ScrollMetrics) {
-      final metrics = position as ScrollMetrics;
-      if (metrics.hasContentDimensions) {
-        to = math.max(to, metrics.minScrollExtent);
-        // The end is an estimate until the jump's frame lays it out: the
-        // jump goes as far as it allows, the rest with the correction.
-        past = math.max(0, to - metrics.maxScrollExtent);
-        to -= past;
-      }
+    var end = double.infinity;
+    if (position case final ScrollMetrics metrics
+        when metrics.hasContentDimensions) {
+      to = math.max(to, metrics.minScrollExtent);
+      end = metrics.maxScrollExtent;
     }
-    _expected = at;
-    _past = past;
-    _corrections = 0;
-    _sections?.land();
+    _sections?.land(_Landing(this, position, past: to - at));
     markNeedsLayout();
-    position.jumpTo(to);
+    // The end is an estimate until the jump's frame lays it out: the jump goes
+    // as far as it allows, the rest in that layout.
+    position.jumpTo(math.min(to, end));
   }
 
   @override
   void performLayout() {
-    final expected = _expected;
     final now = constraints.precedingScrollExtent;
-    if (expected != null) {
-      final correction = now - expected + _past;
-      _past = 0;
-      if (correction.abs() > precisionErrorTolerance &&
-          _corrections < _maxCorrections) {
-        _expected = now;
-        _corrections += 1;
-        geometry = SliverGeometry(scrollOffsetCorrection: correction);
+    if (_sections?.landing case final landing? when landing.section == this) {
+      final by = landing.correctionFrom(now);
+      if (by != 0) {
+        geometry = SliverGeometry(scrollOffsetCorrection: by);
         return;
       }
-      _expected = null;
     }
     if (start == null) _sections?.add(this);
     start = now;
@@ -740,7 +720,6 @@ class _RenderSectionTarget({required var _Sections? _sections})
   @override
   void detach() {
     _sections?.remove(this);
-    _expected = null;
     super.detach();
   }
 }
@@ -750,14 +729,16 @@ class _RenderSectionTarget({required var _Sections? _sections})
 final class _Sections() {
   final Set<_RenderSectionTarget> _all = {};
 
-  /// Whether a jump lands in this frame.
-  bool landing = false;
+  /// The jump that lands in this frame.
+  _Landing? get landing => _landing;
+  _Landing? _landing;
 
-  void land() {
-    if (landing) return;
-    landing = true;
-    // After the frame: a flag reset, the jump landed in the frame's layout.
-    SchedulerBinding.instance.addPostFrameCallback((_) => landing = false);
+  void land(_Landing landing) {
+    if (_landing == null) {
+      // After the frame: a flag reset, the jump landed in the frame's layout.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _landing = null);
+    }
+    _landing = landing;
   }
 
   void add(_RenderSectionTarget section) => _all.add(section);
@@ -768,6 +749,48 @@ final class _Sections() {
     if (index < 0 || index >= _all.length) return null;
     final order = [..._all]..sort((a, b) => a.start!.compareTo(b.start!));
     return order[index];
+  }
+}
+
+/// A jump to [section], through the layout it lands in.
+///
+/// The lists laid out there turn out longer or shorter than reckoned, and some
+/// scroll along with their rows by a correction of their own, of which nobody
+/// tells. So the section is held to its place in the view, whoever moved it.
+final class _Landing(
+  final _RenderSectionTarget section,
+  final ViewportOffset _scroll, {
+
+  /// How far past the section's start the scroll stands.
+  required final double past,
+}) {
+  // At most this many corrections in a jump's frame, well under the viewport's
+  // own limit on layout cycles.
+  static const int _maxCorrections = 4;
+  int _corrections = 0;
+
+  // Whether a layout went on past the section with it in its place.
+  bool _stood = false;
+
+  // Too little to see, enough to tell two places apart.
+  static const double _nudge = 1e-6;
+
+  /// How far the scroll has to go for the section, which starts at [start], to
+  /// come to its place.
+  double correctionFrom(double start) {
+    final by = start + past - _scroll.pixels;
+    if (by.abs() <= _maxCorrections * _nudge) {
+      _stood = true;
+      return 0;
+    }
+    // Once in its place it is held back by the end of the content alone.
+    if (_corrections == _maxCorrections || _stood && by > 0) return 0;
+    _corrections++;
+    // A sliver below took the scroll along with its rows. With the constraints
+    // it had then it would not be laid out again, and the viewport would take
+    // the same correction from it once more: the scroll goes back to a place a
+    // little off.
+    return _stood ? by + _corrections * _nudge : by;
   }
 }
 
@@ -795,7 +818,9 @@ class const _LandingPhysics(final _Sections sections, {super.parent})
       isScrolling: isScrolling,
       velocity: velocity,
     );
-    if (!sections.landing || newPosition.axis != Axis.vertical) return pixels;
+    if (sections.landing == null || newPosition.axis != Axis.vertical) {
+      return pixels;
+    }
     return clampDouble(
       pixels,
       newPosition.minScrollExtent,

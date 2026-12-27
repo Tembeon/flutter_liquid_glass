@@ -620,7 +620,7 @@ class _ShownSource() implements Listenable {
 
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
-  // ([MotionSource.geometry]).
+  // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
   final _sources = <_GlassZoomSourceState>[];
 
   // The one of them that shows it; null for a look a control gave
@@ -705,15 +705,17 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
-    return ListenableBuilder(
-      listenable: shown,
-      builder: (context, _) => switch (shown.picture) {
-        final picture? => MotionContentTransition(
-          transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-        ),
-        null => const SizedBox.shrink(),
-      },
+    return MotionCopy(
+      child: ListenableBuilder(
+        listenable: shown,
+        builder: (context, _) => switch (shown.picture) {
+          final picture? => MotionContentTransition(
+            transition: const ContentTransition.fade(),
+            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
+          ),
+          null => const SizedBox.shrink(),
+        },
+      ),
     );
   }
 }
@@ -1124,7 +1126,11 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       widget.backgroundColor,
       context,
     );
-    _shownAs(widget.source).showIn(this);
+    if (MotionCopy.of(context)) {
+      _shownAs(widget.source).leave(this);
+    } else {
+      _shownAs(widget.source).showIn(this);
+    }
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,
