@@ -11678,6 +11678,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   double get buttonLookBlur
   double get buttonLookOpacity
   double get buttonLookStretch
+  double get cardBlur
   MenuFlexShape cardFlex(int index)
   bool get cardGlassTransferred
   GlassTouchGlow? cardGlow(int index)
