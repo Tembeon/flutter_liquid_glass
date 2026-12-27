@@ -22,12 +22,14 @@ void main() => runRoundedClipReadTests(SubmittedSceneBinding());
 /// Flutter's own `BackdropFilter` fills the corners.
 void runRoundedClipReadTests(SubmittedSceneCapture binding) {
   for (final copies in [false, true]) {
-    for (final (reader, sheet) in [
+    for (final (reader, sheet, faded) in [
       for (final reader in _Reader.values)
-        for (final sheet in _Sheet.values) (reader, sheet),
+        for (final sheet in _Sheet.values)
+          for (final faded in [false, true]) (reader, sheet, faded),
     ]) {
       testWidgets(
-        '${reader.description} in a rounded sheet ${sheet.description}'
+        '${reader.description} ${faded ? 'in an opacity ' : ''}'
+        'in a rounded sheet ${sheet.description}'
         'over a scroll view '
         'keeps to its corners (copies=$copies)',
         (tester) async {
@@ -51,7 +53,9 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
           debugLiquidGlassReadsCopies = copies;
 
           Future<Uint8List> capture(_Reader? reader, [_After? after]) async {
-            await tester.pumpWidget(_scene(reader, sheet, after));
+            await tester.pumpWidget(
+              _scene(reader?.shown(faded: faded), sheet, after),
+            );
             await tester.pump();
             final pixels = await binding.nextFramePixels(tester);
             await tester.pumpWidget(const SizedBox());
@@ -77,7 +81,7 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
             final what = after?.description ?? 'the reader';
             expect(
               apart(const Offset(140, 68)),
-              greaterThan(20),
+              greaterThan(faded ? 10 : 20),
               reason: '$what draws inside the sheet.',
             );
             for (final corner in _corners) {
@@ -113,7 +117,10 @@ enum _Reader {
 
   bool get hasContent => this == realContent || this == fakeContent;
 
-  Widget get widget => switch (this) {
+  Widget shown({required bool faded}) =>
+      faded ? Opacity(opacity: 0.6, child: _widget) : _widget;
+
+  Widget get _widget => switch (this) {
     filter => const LiquidGlassBackdropFilter(
       effect: LiquidGlassFilterEffect.frost(sigma: 8),
       child: SizedBox.expand(),
@@ -143,9 +150,8 @@ enum _After {
 
   final String description;
 
-  Widget sheet(_Reader reader) {
+  Widget sheet(Widget read) {
     const cover = ColoredBox(color: Color(0x8000A000));
-    final read = reader.widget;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -208,10 +214,10 @@ enum _Sheet {
   };
 }
 
-Widget _scene(_Reader? reader, _Sheet sheet, _After? after) {
+Widget _scene(Widget? reader, _Sheet sheet, _After? after) {
   final content =
       after?.sheet(reader!) ??
-      Stack(fit: StackFit.expand, children: [_cutsNothing, ?reader?.widget]);
+      Stack(fit: StackFit.expand, children: [_cutsNothing, ?reader]);
   return Directionality(
     textDirection: TextDirection.ltr,
     child: Stack(
