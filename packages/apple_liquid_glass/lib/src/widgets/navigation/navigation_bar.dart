@@ -21,6 +21,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.d
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show MouseTrackerAnnotation;
@@ -1001,7 +1002,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       menuChildren: menu,
       builder: (context, controller, _) => RawGlassButton(
         onPressed: controller.open,
-        builder: (context, details) => details.label,
+        builder: (context, details) => GlassHighlightPaint(
+          statesListenable: details.statesListenable,
+          hoverColor: const Color(0x00000000),
+          shape: const LiquidRoundedSuperellipse(radius: 6),
+          child: details.label,
+        ),
         child: _CutTitleMenu(
           child: Row(
             mainAxisSize: MainAxisSize.min,
