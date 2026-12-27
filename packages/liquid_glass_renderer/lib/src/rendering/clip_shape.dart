@@ -28,14 +28,36 @@ sealed class ClipShape {
   // superellipse leaves them later than a circle does.
   static const _bends = [1.0, 1.25, 1.5];
 
-  // The larger rect inside [rect] that a shape in [outer] holds, whose corners
-  // reach [corner] at most along each side: all of it, or as wide or as tall
-  // as it is without what lies between two corners.
-  Rect? _heldBetween(Rect rect, Rect outer, Size corner) {
+  // How far off a side its corners keep the outline past the last of [_bends],
+  // in their radii: 1 / 295 at most, on Flutter's superellipses of any size.
+  static const _bent = 1 / 250;
+
+  // The larger rect inside [rect], [inset] off the edges of [bounds], that the
+  // shape in them holds, whose corners reach [corner] at most along each side:
+  // all of it, or as wide or as tall as it is without what lies between two
+  // corners.
+  //
+  // It asks the shape about nothing that its corners do not reach: a
+  // superellipse makes a native object for each point it is asked of.
+  Rect? _heldBetween(Rect rect, Rect bounds, Size corner, double inset) {
+    final outer = bounds.deflate(inset);
     final within = rect.intersect(outer);
     if (within.isEmpty) return null;
-    if (holds(within)) return within;
-    Rect? least(double dx, double dy) {
+    final Size(width: dx, height: dy) = corner;
+    final sides = inset >= math.max(dx, dy) * _bent
+        ? EdgeInsets.symmetric(
+            horizontal: dx * _bends.last,
+            vertical: dy * _bends.last,
+          ).deflateRect(outer)
+        : null;
+    bool keeps(Rect part) =>
+        sides != null &&
+            (part.left >= sides.left && part.right <= sides.right ||
+                part.top >= sides.top && part.bottom <= sides.bottom) ||
+        holds(part);
+    if (keeps(within)) return within;
+    double area(Rect part) => part.width * part.height;
+    Rect? least(double dx, double dy, {Rect? over}) {
       for (final bend in _bends) {
         final part = within.intersect(
           Rect.fromLTRB(
@@ -45,16 +67,16 @@ sealed class ClipShape {
             outer.bottom - dy * bend,
           ),
         );
-        if (part.isEmpty) return null;
-        if (holds(part)) return part;
+        if (part.isEmpty || over != null && area(part) <= area(over)) {
+          return null;
+        }
+        if (keeps(part)) return part;
       }
       return null;
     }
 
-    double area(Rect? part) => part == null ? 0 : part.width * part.height;
-    final wide = least(0, corner.height);
-    final tall = least(corner.width, 0);
-    return area(tall) > area(wide) ? tall : wide;
+    final wide = least(0, dy);
+    return least(dx, 0, over: wide) ?? wide;
   }
 
   static Size _largest(Iterable<Radius> corners) => Size(
@@ -148,13 +170,14 @@ final class RRectClip extends ClipShape {
   @override
   Rect? heldIn(Rect rect, double inset) => _heldBetween(
     rect,
-    rrect.outerRect.deflate(inset),
+    rrect.outerRect,
     ClipShape._largest([
       rrect.tlRadius,
       rrect.trRadius,
       rrect.blRadius,
       rrect.brRadius,
     ]),
+    inset,
   );
 
   @override
@@ -198,13 +221,14 @@ final class RSuperellipseClip extends ClipShape {
   @override
   Rect? heldIn(Rect rect, double inset) => _heldBetween(
     rect,
-    rsuperellipse.outerRect.deflate(inset),
+    rsuperellipse.outerRect,
     ClipShape._largest([
       rsuperellipse.tlRadius,
       rsuperellipse.trRadius,
       rsuperellipse.blRadius,
       rsuperellipse.brRadius,
     ]),
+    inset,
   );
 
   @override

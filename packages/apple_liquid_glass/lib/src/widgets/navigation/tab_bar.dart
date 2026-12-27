@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart'
     show GlassSelectorItemDetailsInternal;
@@ -24,6 +25,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -208,6 +210,22 @@ extension GlassTabDestinationInternal on GlassTabDestination {
   /// The glyph of the tab, [selected] or not.
   Widget glyphOf({required bool selected}) =>
       selected ? selectedIcon ?? icon : icon;
+
+  /// The card a finger that holds the tab brings up at an accessibility text
+  /// size.
+  Widget get largeContent => LargeContentCard(title: _title, icon: icon);
+
+  /// [child], the tab's own button, bringing up [largeContent] while a finger
+  /// holds it.
+  Widget _held(Widget child) => GlassLargeContentViewer(
+    title: _title,
+    icon: icon,
+    enabled: enabled,
+    child: child,
+  );
+
+  // What the tab shows as its title, else what is read for it.
+  String? get _title => glassLabelTextOf(label) ?? semanticLabel;
 }
 
 /// The look of a [GlassTabBar], like Flutter's `ButtonStyle`.
@@ -893,6 +911,7 @@ class const GlassTabBar({
     itemValues: [
       for (final destination in tabs) destination.valueAt(context),
     ],
+    largeContentBuilder: (context, index) => tabs[index].largeContent,
     itemBuilder: (context, item) => contentOf(item),
     builder: switch (look.builder) {
       final builder? => (context, details) => _BesideIslands(

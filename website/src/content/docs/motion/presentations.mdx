@@ -162,7 +162,9 @@ works again the moment it starts to leave. Give it for one the page can be used 
 height that does not dim.
 
 A screen reader says `semanticLabel` when the presentation opens, and `barrierLabel` for the area around it that
-closes it. Without them both stay silent, so pass strings in the reader's language.
+closes it. Without them both stay silent, so pass strings in the reader's language. `semanticLabelOf` and
+`barrierLabelOf` take them from the context instead, and then they follow an app that changes its language while the
+presentation is up.
 
 ## Show it
 
@@ -200,6 +202,10 @@ whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below 
 What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
 portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
 back into the source looks wrong while the source slides away: a menu fades where it stands.
+
+A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
+a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also
+when the control's tab is left or the control itself is removed.
 
 The route takes the presentation and what every Flutter route takes:
 

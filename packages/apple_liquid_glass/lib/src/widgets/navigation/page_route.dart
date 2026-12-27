@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart'
     show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
@@ -98,28 +99,28 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// card's shadow and recedes about its center, by 34.67 points of its width (to
 /// 0.8 of its size at most); popped, it shrinks back into the source on UIKit's
 /// zoom-out spring. Under Reduce Motion a push or pop without a finger fades
-/// the page in and out in place instead, and the source stays shown. A drag
-/// within 22.5 degrees of down, or toward the trailing side from level to 22.5
-/// degrees down (as on iOS 27), shrinks the page under the finger after 10
-/// points, and a release pops it into the source when its travel along the
-/// drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the pan
-/// velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as on
-/// iOS; short of that it returns. A drag from the leading edge takes the page
-/// as the interactive pop takes a sliding one, with no cones, and pops it past
-/// 200 points measured from where it began. Two fingers that pinch in shrink
-/// the page about the point between them, rubber banded under a quarter of its
-/// size and over its full size, and pop it when released under half its size or
-/// 200 points lower. Over a scroll view the scroll view takes a swipe along
-/// its axis; a swipe down that begins with a vertical one at its top
+/// the page in and out in place instead, and the source stays shown; each goes
+/// by the setting as it is then, and a pop on the way in goes back as the page
+/// came. A drag within 22.5 degrees of down, or toward the trailing side from
+/// level to 22.5 degrees down (as on iOS 27), shrinks the page under the finger
+/// after 10 points, and a release pops it into the source when its travel along
+/// the drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the
+/// pan velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as
+/// on iOS; short of that it returns. A drag from the leading edge takes the
+/// page as the interactive pop takes a sliding one, with no cones, and pops it
+/// past 200 points measured from where it began. Two fingers that pinch in
+/// shrink the page about the point between them, rubber banded under a quarter
+/// of its size and over its full size, and pop it when released under half its
+/// size or 200 points lower. Over a scroll view the scroll view takes a swipe
+/// along its axis; a swipe down that begins with a vertical one at its top
 /// shrinks the page instead, from where the scroll view took the touch (18
-/// points in, where UIKit's swipe counts from 10), as UIKit refuses the
-/// zoom's swipe only while its tracked scroll view can scroll toward its
-/// top. That scroll view is the page's primary one: one with a controller
-/// of its own keeps its swipes, as does one on a desktop platform, where a
-/// scroll view takes the primary controller only when `primary` is true.
-/// The source hides while the page shows over it; a page beside it, as a
-/// detail beside its list, leaves it alone. Without an attached source the
-/// page slides.
+/// points in, where UIKit's swipe counts from 10), as UIKit refuses the zoom's
+/// swipe only while its tracked scroll view can scroll toward its top. That
+/// scroll view is the page's primary one: one with a controller of its own
+/// keeps its swipes, as does one on a desktop platform, where a scroll view
+/// takes the primary controller only when `primary` is true. The source hides
+/// while the page shows over it; a page beside it, as a detail beside its list,
+/// leaves it alone. Without an attached source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
@@ -627,6 +628,14 @@ class _ShownSource() implements Listenable {
   // ([giveZoomLook]), and once none is left.
   _GlassZoomSourceState? state;
 
+  // Where it stands, looked for only as long as someone draws it; null for a
+  // look a control gave, which brings its own.
+  InheritedPlace? get place => _place ??= switch (state) {
+    final state? => InheritedPlace.of(state.context),
+    null => null,
+  };
+  InheritedPlace? _place;
+
   // What a presentation draws of it a second time, so without the key by which
   // the control keeps the state of what it shows, as a context menu does.
   Widget? get picture => switch (look?.child) {
@@ -658,14 +667,21 @@ class _ShownSource() implements Listenable {
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
-    final before = picture;
+    final (before, stood) = (picture, _place);
     this
       ..look = look
       ..background = state?.background
-      ..state = state;
-    if (this.by == by || identical(picture, before)) return;
-    this.by = by;
-    if (_listeners.isEmpty) return;
+      ..state = state
+      .._place = null;
+    if (_listeners.isEmpty) {
+      if (!identical(picture, before)) this.by = by;
+      return;
+    }
+    if (this.by == by || identical(picture, before)) {
+      if (place == stood) return;
+    } else {
+      this.by = by;
+    }
     tellApp(() {
       for (final listener in _listeners.toList()) {
         if (_listeners.contains(listener)) listener();
@@ -696,9 +712,25 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+// A look of a source that comes in over the last one. One of the two is whole
+// at any time, the lower one until the upper one is: two that fade across each
+// other let through a quarter of what lies under them half the way, also where
+// both show the same, as a card a lazy list builds anew does.
+//
+// NEAR: how iOS changes the look is not captured.
+final class const _LookOverLook() extends ContentTransition {
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (2 * (incoming ? progress : 1 - progress)).clamp(0.0, 1.0),
+  );
+}
+
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: where another control shows the source by then, that one's look
 /// fades in over the one the presentation grew out of.
+///
+/// It is a picture of the control, which may be a button: the focus is for the
+/// control itself.
 @internal
 class const ZoomSourceLook(final MotionSource source, {super.key})
     extends StatelessWidget {
@@ -706,15 +738,20 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
     return MotionCopy(
-      child: ListenableBuilder(
-        listenable: shown,
-        builder: (context, _) => switch (shown.picture) {
-          final picture? => MotionContentTransition(
-            transition: const ContentTransition.fade(),
-            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-          ),
-          null => const SizedBox.shrink(),
-        },
+      child: ExcludeFocus(
+        child: ListenableBuilder(
+          listenable: shown,
+          builder: (context, _) => switch (shown.picture) {
+            final picture? => MotionContentTransition(
+              transition: const _LookOverLook(),
+              child: KeyedSubtree(
+                key: ValueKey(shown.by),
+                child: shown.place?.wrap(picture) ?? picture,
+              ),
+            ),
+            null => const SizedBox.shrink(),
+          },
+        ),
       ),
     );
   }

@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
+
 void main() {
   for (final pushed in [true, false]) {
     for (final held in [true, false]) {
@@ -94,4 +96,112 @@ void main() {
       });
     }
   }
+
+  // A tab an app changes takes the place of the page in one frame.
+  group('the tab that comes shows nothing of the menu', () {
+    for (final inBar in [false, true]) {
+      for (final (name, frames, heard) in [
+        ('tapped before', 1, isEmpty),
+        ('that opens in that frame', 6, ['opened', 'closed']),
+        ('that has just opened', 9, ['opened', 'closed']),
+        ('that is open', 90, ['opened', 'closed']),
+      ]) {
+        testWidgets('of ${inBar ? 'a bar item' : 'a button'} $name', (
+          tester,
+        ) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final log = <String>[];
+
+          // The frames from the change of the tab on.
+          Future<List<RgbaPixels>> change({required bool tapped}) async {
+            final tabs = GlassTabController(initialTab: 'one');
+            final entries = [
+              for (var i = 0; i < 9; i++)
+                GlassMenuItem(title: 'Row $i', onPressed: () {}),
+            ];
+            const icon = SizedBox.square(dimension: 24);
+            await tester.pumpWidget(
+              RepaintBoundary(
+                key: _screen,
+                child: GlassTestApp(
+                  home: GlassTabScaffold(
+                    controller: tabs,
+                    tabs: [
+                      GlassTab(
+                        id: 'one',
+                        icon: icon,
+                        label: const Text('one'),
+                        builder: (_) => GlassPageScaffold(
+                          toolbar: GlassToolbar(
+                            items: [
+                              if (inBar)
+                                GlassBarItem(
+                                  icon: icon,
+                                  semanticLabel: 'Menu',
+                                  menuChildren: entries,
+                                ),
+                            ],
+                          ),
+                          child: Center(
+                            child: inBar
+                                ? null
+                                : GlassMenuAnchor(
+                                    onOpen: () => log.add('opened'),
+                                    onClose: () => log.add('closed'),
+                                    menuChildren: entries,
+                                    builder: (_, controller, _) => GlassButton(
+                                      onPressed: controller.open,
+                                      child: const Text('Menu'),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      GlassTab(
+                        id: 'two',
+                        icon: icon,
+                        label: const Text('two'),
+                        builder: (_) => const SizedBox.expand(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+            await tester.settleMotion();
+            if (tapped) {
+              await tester.tap(
+                inBar ? find.bySemanticsLabel('Menu') : find.text('Menu'),
+              );
+            }
+            await tester.pumpMotionFrames(frames);
+            tabs.selectedTab = 'two';
+            final seen = <RgbaPixels>[];
+            for (var i = 0; i < 3; i++) {
+              await tester.pump(glassPumpStep);
+              seen.add(await boundaryPixels(tester, find.byKey(_screen)));
+            }
+            await tester.settleMotion();
+            await tester.pumpWidget(const SizedBox());
+            tabs.dispose();
+            return seen;
+          }
+
+          final plain = await change(tapped: false);
+          expect(log, isEmpty);
+          final seen = await change(tapped: true);
+          if (!inBar) expect(log, heard);
+          for (final (i, frame) in seen.indexed) {
+            var differs = 0;
+            for (var at = 0; at < frame.bytes.length; at++) {
+              if ((frame.bytes[at] - plain[i].bytes[at]).abs() > 2) differs++;
+            }
+            expect(differs, 0, reason: 'frame $i');
+          }
+        });
+      }
+    }
+  });
 }
+
+const _screen = ValueKey('screen');

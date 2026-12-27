@@ -558,6 +558,13 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   bool get drawsChildren => !_drawsGroup;
 
   @override
+  void leftScene() {
+    _fate = const HiddenFate();
+    _showNothing();
+    GlassSlotLayer.letGoOfScene(_layer);
+  }
+
+  @override
   void dispose() {
     _frostShader?.dispose();
     _frostShader = null;

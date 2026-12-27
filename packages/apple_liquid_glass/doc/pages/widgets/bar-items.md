@@ -315,7 +315,8 @@ look for it in a menu.
 Each item becomes a row with its icon and its `semanticLabel`, its label or its `Icon`'s own
 `semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
-custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
+custom item has no row until you give it one, so without it the item is gone while the bar is narrow,
+and where no other item left either, no ellipsis comes in its place.
 
 ## Put any widget in a bar
 
@@ -428,6 +429,10 @@ Widget build(BuildContext context) => GlassPageScaffold(
 Give the item a `MotionSource` as its `zoomSource` and pass the same one to `GlassPageRoute`. The page
 grows out of the capsule and shrinks back into it. [Page route](widgets/page-route) has the rest,
 and a sheet can do the same.
+
+A [popover](widgets/popover#point-at-something-else) or an
+[action sheet](widgets/alert#offer-choices-from-a-button) points at the item by the same source, as
+its `anchor`: `GlassAnchor.source(source)`.
 
 ## Make it yours
 
@@ -623,7 +628,9 @@ testWidgets('the filter lights up', (tester) async {
 ```
 
 `pickGlassMenuItem` taps the button a finder gives it, picks a row of its menu by the title and waits
-for the menu to close. `find.glassBarItem` finds an item by either.
+for the menu to close. `find.glassBarItem` finds an item by either, where the bar draws it. An item
+that [had no room](#when-the-room-runs-out) is a row behind the ellipsis, which reads More in English:
+`tester.pickGlassMenuItem(find.glassBarItem('More'), 'Archive')`.
 
 ## Reference
 

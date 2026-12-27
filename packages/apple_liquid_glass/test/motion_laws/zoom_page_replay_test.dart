@@ -556,7 +556,7 @@ void main() {
       expect(motion.presence, PresenceStatus.shown);
     });
 
-    test('a page zooming back into a source that moves is drawn moved along '
+    test('a page zooming back into a source that scrolls is drawn moved along '
         'with it as far as it has shrunk into it, and lands on it', () {
       List<(Offset, double)> close(Offset Function(double t) moved) {
         final motion = _opened(0, _card, _page);
@@ -565,7 +565,10 @@ void main() {
         final frames = <(Offset, double)>[];
         for (var t = 2 + 1 / 120; t < 3.5; t += 1 / 120) {
           final source = _card.shift(moved(t));
-          motion.sourceMoved(t, SourceGeometry(rect: source));
+          motion.sourceMoved(
+            t,
+            SourceGeometry(rect: source, scrolled: -moved(t)),
+          );
           motion.advance(t);
           final at = motion.seenAt(t);
           frames.add((at.rect.center - source.center, at.reach));

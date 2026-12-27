@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
@@ -349,59 +347,36 @@ class const GlassPicker({
     final text = scale.resolve(look.textStyle!);
     final highlights = look.highlightsAt(context);
     final cylinder = GlassPickerCylinder.of(WheelLook.height);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.hasBoundedWidth
-            ? constraints.maxWidth
-            : _defaultWidth;
-        final inner = math.max<double>(0, width - 2 * _inset);
-        var given = 0.0;
-        var shared = 0;
-        for (final column in columns) {
-          final width = column.width;
-          if (width == null) {
-            shared++;
-          } else {
-            given += width;
-          }
-        }
-        final share = shared == 0
-            ? 0.0
-            : math.max<double>(
-                0,
-                (inner - _gap * (columns.length - 1) - given) / shared,
-              );
-        return SizedBox(
-          width: width,
-          height: WheelLook.height,
-          child: pickerFrame(
-            look: look,
-            bandHeight: cylinder.row + 2,
-            bandInset: _inset,
-            fade: pickerWheelFade,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _inset),
-              child: Row(
-                children: [
-                  for (var i = 0; i < columns.length; i++) ...[
-                    if (i > 0) const SizedBox(width: _gap),
-                    SizedBox(
-                      width: columns[i].width ?? share,
-                      child: _wheel(
-                        columns[i],
-                        cylinder,
-                        text,
-                        scale,
-                        highlights,
-                      ),
-                    ),
-                  ],
+    Widget wheel(GlassPickerColumn column) =>
+        _wheel(column, cylinder, text, scale, highlights);
+    return LimitedBox(
+      maxWidth: _defaultWidth,
+      child: SizedBox(
+        width: double.infinity,
+        height: WheelLook.height,
+        child: pickerFrame(
+          look: look,
+          bandHeight: cylinder.row + 2,
+          bandInset: _inset,
+          fade: pickerWheelFade,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _inset),
+            child: Row(
+              children: [
+                for (final (i, column) in columns.indexed) ...[
+                  if (i > 0) const SizedBox(width: _gap),
+                  // One widget for either kind, so that a column keeps its turn
+                  // as it is given a width.
+                  Expanded(
+                    flex: column.width == null ? 1 : 0,
+                    child: SizedBox(width: column.width, child: wheel(column)),
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

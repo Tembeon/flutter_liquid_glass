@@ -44,9 +44,6 @@ final class _Failing implements GlassPlanner {
   }
 
   @override
-  void leftScene() {}
-
-  @override
   void dispose() {
     if (throwsAtItsEnd) throw StateError('Nor does it end.');
   }
@@ -62,6 +59,9 @@ class _Throws extends LeafRenderObjectWidget {
 
 class _RenderThrows extends RenderProxyBox
     with TransformTrackingRenderObjectMixin {
+  @override
+  Layer? get backdropReader => null;
+
   @override
   void onTransformChanged() {}
 
