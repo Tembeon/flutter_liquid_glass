@@ -82,6 +82,7 @@ mixin GlassEditable<T extends StatefulWidget>
 
   late final TextLoupeStage _loupe = TextLoupeStage(
     this,
+    text: () => _caret.render,
     // The field's own press says when the finger dropped its loupe.
     pressed: () => _caret.isHeld,
     onMoved: () => setState(() {}),
@@ -539,6 +540,7 @@ mixin GlassEditable<T extends StatefulWidget>
                   ? LollipopControls(
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
+                      text: _editableKey,
                       textDirection: Directionality.of(context),
                       run: _handleRun,
                     )
@@ -645,6 +647,8 @@ mixin GlassEditable<T extends StatefulWidget>
       textAlign: textAlign,
       cursorWidth: cursorWidth,
       onLaidOut: _drawCaretFade,
+      followed: () => _loupe.isShown,
+      onPlaced: _loupe.follow,
       child: text,
     );
     // The gestures under a finger go on where the caret press comes or goes.

@@ -1642,6 +1642,14 @@ final List<Entry> registry = [
     covers: const ['GlassActivityIndicator'],
     kind: Kind.display,
     announces: 'Loading',
+    exempt: const {
+      'rests': Exemption(
+        'it draws 40 frames in 2 s at rest',
+        because:
+            'it turns for as long as it shows, a frame at each of the 20 '
+            'steps a second of its passport ("Spoke cycle") and none between',
+      ),
+    },
     build: (probe, {required enabled}) => const GlassActivityIndicator(),
   ),
   Entry(
