@@ -160,6 +160,33 @@ void main() {
         await split.bringBack();
         expect(split.probe.takeJumps(), isEmpty);
       });
+
+      testWidgets('words and what stands before them fold into the overflow of '
+          'a column that narrows, and come back ($as)', (tester) async {
+        final split = _Split(
+          tester,
+          primary: _bar(
+            title: 'Home',
+            trailing: [
+              for (final id in 'abcd'.split('')) barIcon(id),
+              GlassBarItem.prominent(
+                key: const ValueKey('done'),
+                label: const Text('Done'),
+                onPressed: () {},
+              ),
+            ],
+          ),
+          direction: direction,
+          reduceMotion: reduceMotion,
+        );
+        split.controller.primaryWidth = 400;
+        await split.show();
+        split.controller.primaryWidth = 280;
+        await split.probe.pump(90);
+        split.controller.primaryWidth = 400;
+        await split.probe.pump(90);
+        expect(split.probe.takeJumps(), isEmpty);
+      });
     }
 
     testWidgets('items fold into the overflow and come back as a finger moves '
