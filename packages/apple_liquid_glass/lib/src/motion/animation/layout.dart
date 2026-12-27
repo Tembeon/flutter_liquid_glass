@@ -665,9 +665,10 @@ extension LayoutMotionHosting on LayoutMotion {
   }
 
   /// [id] stands at [rect] in the last layout from [t] on: for a host that took
-  /// another size, which moves nothing by itself. Its whole course goes along,
-  /// and the next [LayoutMotion.layout] moves it from there, also as it leaves
-  /// or comes back.
+  /// another size, which moves nothing by itself, or whose layout moved [id]
+  /// without laying it out. Its whole course goes along, and the next
+  /// [LayoutMotion.layout] moves it from there, also as it leaves or comes
+  /// back.
   void refit(double t, Object id, Rect rect) {
     final slot = _slots[id];
     final from = slot?.model;

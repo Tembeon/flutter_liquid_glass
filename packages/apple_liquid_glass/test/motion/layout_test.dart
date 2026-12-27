@@ -279,6 +279,65 @@ void main() {
     expect(_top(tester, 'b'), 580);
   });
 
+  for (final (what, after) in [
+    ('they trade places', ['b', 'a']),
+    ('one leaves', ['b']),
+    ('one comes before them', ['c', 'a', 'b']),
+  ]) {
+    for (final frames in [6, 20]) {
+      testWidgets('children go on from where their layout has moved them by '
+          'itself as $what, $frames frames after it set out', (tester) async {
+        var ids = ['a', 'b'];
+        var alignment = Alignment.topLeft;
+        late StateSetter set;
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                set = setState;
+                return SizedBox.expand(
+                  child: MotionLayout(
+                    layoutBuilder: (context, children) => AnimatedAlign(
+                      alignment: alignment,
+                      duration: frame * 12,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: children,
+                      ),
+                    ),
+                    children: [for (final id in ids) _row(id)],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        List<Offset> tops() => [
+          for (final id in const ['a', 'b'])
+            tester.getTopLeft(find.byKey(ValueKey(id))),
+        ];
+        set(() => alignment = Alignment.bottomRight);
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+        }
+        final last = tops();
+        expect(last.first.dx, greaterThan(100));
+
+        withSpring(_spring, () => set(() => ids = after));
+        await tester.pump();
+        expect(tops(), [
+          for (final at in last) offsetMoreOrLessEquals(at, epsilon: 0.01),
+        ]);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getBottomRight(find.byKey(ValueKey(ids.last))),
+          const Offset(800, 600),
+        );
+      });
+    }
+  }
+
   testWidgets('withoutAnimation stops a slide in flight', (tester) async {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
