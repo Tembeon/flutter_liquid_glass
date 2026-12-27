@@ -534,8 +534,8 @@ class const _AccessoryRow({
     ..following = followsMotion(context);
 }
 
-// Where a row's words begin, in a row of what height.
-typedef _Words = ({double height, double top});
+// How tall a row is and where its content starts in it.
+typedef _RowHeight = ({double height, double top});
 
 class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {
   // Where the last layout put the child.
@@ -567,9 +567,6 @@ class _RenderAccessoryRow(
   _EditInsets get insets => _insets;
   set insets(_EditInsets value) {
     if (value == _insets) return;
-    if (value.rest != _insets.rest && _heightWas != null) {
-      _heightWas = (height: _asks, at: _insets.progress.value);
-    }
     _insets = value;
     _moves = true;
     _hear();
@@ -577,7 +574,10 @@ class _RenderAccessoryRow(
   }
 
   void _hear() => motionFollow.hear([
-    (_insets.progress, () => _moves ? _move() : markNeedsLayout()),
+    (
+      _insets.progress,
+      () => _moves && _off == _still ? _move() : markNeedsLayout(),
+    ),
   ]);
 
   // Whether the content lies as it rests and moves, or lies where the
@@ -588,16 +588,25 @@ class _RenderAccessoryRow(
 
   double get _inset => _insets.startAt(_laidAt) + _insets.endAt(_laidAt);
 
-  // The content beside the row's leading symbol, or null for an app's own.
-  _RowText? get _content => switch (_text) {
-    RenderPadding(child: RenderFlex(lastChild: final _RowText content)) =>
-      content,
+  RenderFlex get _beside => (_text as RenderPadding).child! as RenderFlex;
+
+  // The content beside the row's leading symbol.
+  RenderBox get _content => _beside.lastChild!;
+
+  // The content, or null for an app's own.
+  _RowText? get _words => switch (_content) {
+    final _RowText words => words,
+    _ => null,
+  };
+
+  _RenderLeadingSlot? get _slot => switch (_beside.firstChild) {
+    RenderProxyBox(child: final _RenderLeadingSlot slot) => slot,
     _ => null,
   };
 
   bool get _fits =>
       _insets.progress.value == _insets.rest ||
-      switch (_content?.free) {
+      switch (_words?.free) {
         null => _insets.narrows == 0,
         final free => free + _fitTolerance >= _insets.narrows,
       };
@@ -614,7 +623,7 @@ class _RenderAccessoryRow(
         0,
       );
     }
-    if (_content case final _RenderValueRow row) {
+    if (_words case final _RenderValueRow row) {
       row.detailTravel = Offset(end - start, _besideText);
     }
     markNeedsPaint();
@@ -644,8 +653,8 @@ class _RenderAccessoryRow(
   set textSize(double value) {
     if (value == _textSize) return;
     _textSize = value;
-    _heightWas = null;
-    _contentHeight = null;
+    _rests = null;
+    _off = _still;
     markNeedsLayout();
   }
 
@@ -716,18 +725,8 @@ class _RenderAccessoryRow(
   // The leading slot and the gap after it as last laid out: an image wider
   // than the slot's least makes it wider than [leading].
   double get _slotWidth => switch (_slot) {
+    final slot? => slot.laidWidth + _Metrics.leadingGap,
     null => 0,
-    final slot => slot.laidWidth + _Metrics.leadingGap,
-  };
-
-  _RenderLeadingSlot? get _slot => switch (_text) {
-    RenderPadding(
-      child: RenderFlex(
-        firstChild: RenderProxyBox(child: final _RenderLeadingSlot slot),
-      ),
-    ) =>
-      slot,
-    _ => null,
   };
 
   // The accessories' widths in [width], laid out again with the text's
@@ -833,13 +832,9 @@ class _RenderAccessoryRow(
       placed = _place(constraints, ChildLayoutHelper.layoutChild);
     }
     final (content, lefts) = placed;
-    if (!_stretches) {
-      _asks = constraints.constrainHeight(_heightFor(content.height));
-    }
-    size = constraints.constrain(Size(content.width, _asks));
-    final top = _hangText(
-      rests: _stretches ? null : constraints.constrainHeight(content.height),
-    );
+    if (!_stretches) _standAt(constraints.constrainHeight(content.height));
+    size = constraints.constrain(Size(content.width, _own.height));
+    final top = _hangText();
     var child = firstChild;
     for (final left in lefts) {
       (child!.parentData! as _AccessoryRowParentData).rest = Offset(
@@ -877,86 +872,86 @@ class _RenderAccessoryRow(
     super.detach();
   }
 
-  // The height the row last asked for.
-  double _asks = 0;
+  // Where the content lies in the row's text.
+  double get _contentTop {
+    double of(RenderBox box) => (box.parentData! as BoxParentData).offset.dy;
+    return of(_content) + of(_beside);
+  }
 
-  // The height the row comes to rest at, and where its words begin there; where
-  // they stood in a row of what height as that last changed; and where they
-  // stand now.
-  _Words? _wordsRest;
-  _Words? _wordsWere;
-  _Words? _words;
+  static const _RowHeight _still = (height: 0, top: 0);
 
-  // How far down from the text's box what stands beside the words is centered
+  // How the row asks to stand, how it stood as that last changed, and how it is
+  // drawn.
+  _RowHeight _own = _still;
+  _RowHeight? _from;
+  _RowHeight? _drawn;
+
+  // Takes the height the row asks for once its content rests in one [height]
+  // tall.
+  void _standAt(double height) {
+    final rests = (
+      height: height,
+      top: (height - _text.size.height) / 2 + _contentTop,
+    );
+    final off = _offFor(rests);
+    final own = (
+      height: constraints.constrainHeight(height + off.height),
+      top: rests.top + off.top,
+    );
+    if (own == _own) return;
+    _own = own;
+    _from = _drawn;
+  }
+
+  // The top of the text's box in the row as tall as its card draws it. The
+  // content goes from where it stood to its place with the height, and all else
+  // in the row stays in its middle.
+  //
+  // NEAR: what UIKit does with a row that takes another height is not measured.
+  double _hangText() {
+    final (height: to, top: own) = _own;
+    final height = size.height;
+    final top = switch (_from) {
+      null => own + (height - to) / 2,
+      final from when from.height == to => own,
+      final from => lerpDouble(
+        from.top,
+        own,
+        clampDouble((height - from.height) / (to - from.height), 0, 1),
+      )!,
+    };
+    _drawn = (height: height, top: top);
+    return top - _contentTop;
+  }
+
+  // How far down from the text's box what stands beside the content is centered
   // in the row.
   double _besideText = 0;
 
-  // The top of the text's box in the row as tall as it is now. The words go
-  // from where they stood to where they rest with the height, and all else in
-  // the row stays in its middle, as the parts of a cell that UIKit lays out in
-  // an animation each go to their new frame. [rests] is the height the row goes
-  // to, null while its card gives it one on the way there.
-  double _hangText({required double? rests}) {
-    final inset = _wordsInset;
-    if (rests != null) {
-      final rest = (
-        height: rests,
-        top: (rests - _text.size.height) / 2 + inset,
-      );
-      if (_wordsRest != null && _wordsRest != rest) _wordsWere = _words;
-      _wordsRest = rest;
-    }
-    final (height: to, top: rest) = _wordsRest!;
-    final top = switch (_wordsWere) {
-      null => rest + (size.height - to) / 2,
-      (:final height, top: _) when height == to => rest,
-      (:final height, :final top) => lerpDouble(
-        top,
-        rest,
-        (size.height - height) / (to - height),
-      )!,
-    };
-    _words = (height: size.height, top: top);
-    return top - inset;
-  }
+  // How the content was last laid out to rest, how far from that the row stood,
+  // and where the insets were then.
+  _RowHeight? _rests;
+  _RowHeight _off = _still;
+  double _offAt = 0;
 
-  // Where the words begin in the text's box, beside a taller symbol.
-  double get _wordsInset => switch (_text) {
-    RenderPadding(child: final RenderFlex row?) =>
-      (row.parentData! as BoxParentData).offset.dy +
-          (row.lastChild!.parentData! as BoxParentData).offset.dy,
-    _ => 0,
-  };
-
-  // The height of the content as last laid out, and the height the row stood at
-  // as that changed on the way, and when.
-  double? _contentHeight;
-  ({double height, double at})? _heightWas;
-
-  // The height of a row whose content lays out [height] tall now. Content that
-  // lies between the insets of the way wraps anew at some point of it: from
-  // there the row goes to its new height with what is left of the way, and the
-  // rows below never jump.
-  double _heightFor(double height) {
-    final (last, now) = (_contentHeight, _insets.progress.value);
-    _contentHeight = height;
-    if (_moves) {
-      _heightWas = null;
-      return height;
-    }
-    if (last != null && last != height) {
-      _heightWas = (height: _asks, at: now);
-    }
-    final was = _heightWas;
-    if (was == null) return height;
-    final left = _insets.rest - was.at;
-    return left == 0
-        ? height
-        : lerpDouble(
-            was.height,
-            height,
-            ((now - was.at) / left).clamp(0.0, 1.0),
-          )!;
+  // How far the row stands from content that lays out as [rests] now. Content
+  // that takes another height on the way into or out of editing, as its text
+  // wraps anew or its detail goes under it, starts where it stood, and the row
+  // goes to its new height with what is left of the way: neither the content
+  // nor the rows below jump. What is centered across the row stays so.
+  //
+  // NEAR: what UIKit does with a row whose text wraps anew is not measured.
+  _RowHeight _offFor(_RowHeight rests) {
+    final (rest, now) = (_insets.rest, _insets.progress.value);
+    final (last, left) = (_rests ?? rests, rest - _offAt);
+    _rests = rests;
+    _offAt = now;
+    if (now == rest) return _off = _still;
+    final share = left == 0 ? 0.0 : clampDouble((rest - now) / left, 0, 1);
+    return _off = (
+      height: _off.height * share + last.height - rests.height,
+      top: _off.top * share + last.top - rests.top,
+    );
   }
 
   @override
@@ -967,21 +962,24 @@ class _RenderAccessoryRow(
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
 
-  // On its way the detail shows past the end of the text's box, which hits
-  // nothing there.
+  // On its way the detail shows past the end of the text's box and the leading
+  // symbol above or below it, which hits nothing there.
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     if (defaultHitTestChildren(result, position: position)) return true;
-    final row = _content;
-    if (row is! _RenderValueRow || row.detailTravel == Offset.zero) {
-      return false;
-    }
-    final detail = row._detail;
-    return result.addWithPaintTransform(
-      transform: transformBetween(detail, this),
+    bool hit(RenderBox child) => result.addWithPaintTransform(
+      transform: transformBetween(child, this),
       position: position,
-      hitTest: (result, local) => detail.hitTest(result, position: local),
+      hitTest: (result, local) => child.hitTest(result, position: local),
     );
+    if (_words case final _RenderValueRow row
+        when row.detailTravel != Offset.zero && hit(row._detail)) {
+      return true;
+    }
+    return switch (_slot) {
+      _RenderLeadingSlot(:final child?, :final drop) => drop != 0 && hit(child),
+      _ => false,
+    };
   }
 }
 
@@ -1212,22 +1210,24 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
   /// The width of the last layout, for the row, which is no parent of it.
   double laidWidth = 0;
 
-  Offset _rest = Offset.zero;
-
-  /// How far down from where it lies the symbol stands, as the row draws it.
+  /// How far under its place in the row's text the symbol stands, in the middle
+  /// of a row on the way to another height.
   double get drop => _drop;
   double _drop = 0;
   set drop(double value) {
     if (value == _drop) return;
     _drop = value;
-    _placeSymbol();
+    _placeChild();
     markNeedsPaint();
     markNeedsSemanticsUpdate();
   }
 
-  void _placeSymbol() {
-    if (child case final child?) {
-      (child.parentData! as BoxParentData).offset = _rest.translate(0, _drop);
+  // Where the last layout put the symbol.
+  Offset _rest = Offset.zero;
+
+  void _placeChild() {
+    if (child?.parentData case final BoxParentData data) {
+      data.offset = _rest.translate(0, _drop);
     }
   }
 
@@ -1251,7 +1251,7 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
       (size.width - child.size.width) / 2,
       (size.height - child.size.height) / 2,
     );
-    _placeSymbol();
+    _placeChild();
   }
 }
 
