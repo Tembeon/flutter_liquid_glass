@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shape_helpers.dart';
@@ -150,7 +149,7 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
       final index = shapes.length;
       final shapeData = _computeShapeInfo(renderObject, defaults);
       shapes.add(shapeData);
-      if (shapeData.appearance.shows && shapeData.shapeBounds.isFinite) {
+      if (shapeData.shows && shapeData.shapeBounds.isFinite) {
         shown.add(shapeData.shapeBounds);
       }
       final existingShape = cachedShapes.length > index
