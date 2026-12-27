@@ -1045,9 +1045,11 @@ class _GlassTabScaffoldState()
         // In the middle of the stack's pop, which would leave the navigator
         // locked if an app's error broke it off.
         tellApp(() => heard(page as GlassPage<Object?>));
-      } else if (entries.indexOf(page as GlassPage<Object?>) case final at
-          when at >= 0) {
-        _popTo(id, at);
+        // The controller's pages may have changed since the navigator heard of
+        // them.
+      } else if (_navigatorPages(tab).indexOf(page as GlassPage<Object?>)
+          case final at when at >= 0) {
+        controller.setPages(id, [...controller.pagesOf(id)]..removeAt(at));
       }
     }
 

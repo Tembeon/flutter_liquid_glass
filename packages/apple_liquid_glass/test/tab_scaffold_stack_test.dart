@@ -87,6 +87,27 @@ class const _Opener(final String name) extends StatelessWidget {
   );
 }
 
+Future<void> _mail(
+  WidgetTester tester,
+  GlassTabController controller,
+  TextDirection direction,
+) => tester.pumpWidget(
+  GlassTestApp(
+    textDirection: direction,
+    home: GlassTabScaffold(
+      controller: controller,
+      tabs: [
+        GlassTab(
+          id: 'mail',
+          icon: const SizedBox.square(dimension: 24),
+          label: const Text('Mail'),
+          builder: (context) => _page('Root'),
+        ),
+      ],
+    ),
+  ),
+);
+
 Future<void> _pump(
   WidgetTester tester,
   GlassTabController controller,
@@ -811,6 +832,46 @@ void main() {
       expect(find.text('B bar'), findsWidgets);
       expect(find.text('A.next bar', skipOffstage: false), findsNothing);
       expect(find.text('A bar', skipOffstage: false), findsNothing);
+    });
+  }
+
+  for (final (what, change, left) in [
+    (
+      'takes the one under it out',
+      (List<GlassPage<void>> pages) => [pages.last],
+      <String>[],
+    ),
+    (
+      'pushes another',
+      (List<GlassPage<void>> pages) => [
+        ...pages,
+        GlassPage<void>(name: 'Three', child: _page('Three')),
+      ],
+      ['One', 'Three'],
+    ),
+  ]) {
+    testWidgets('a page popped by the system back as the app $what is the one '
+        'that leaves the stack', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _mail(tester, controller, TextDirection.ltr);
+      final pages = [
+        for (final name in ['One', 'Two'])
+          GlassPage<void>(name: name, child: _page(name)),
+      ];
+      controller.setPages('mail', pages);
+      await tester.settleMotion();
+
+      controller.setPages('mail', change(pages));
+      await tester.binding.handlePopRoute();
+      await tester.settleMotion();
+      expect(
+        [for (final page in controller.pagesOf('mail')) page.name],
+        left,
+      );
+      expect(find.text('Two 0'), findsNothing);
+      expect(find.text('${left.lastOrNull ?? 'Root'} 0'), findsOneWidget);
     });
   }
 
