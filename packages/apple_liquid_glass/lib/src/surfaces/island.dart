@@ -3752,7 +3752,10 @@ class _GlassContainerState()
     required bool changed,
   }) {
     final now = _clock.now;
-    final last = _frame.last.moving[island] ?? LayoutCarry(at: now);
+    final last =
+        _frame.moved[island] ??
+        _frame.last.moving[island] ??
+        LayoutCarry(at: now);
     final step = _farthest(from, to);
     final went = changed
         ? 0.0
