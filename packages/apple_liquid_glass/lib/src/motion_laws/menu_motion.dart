@@ -576,11 +576,12 @@ final class MenuMotion._({
     changed();
   }
 
-  void _takeSource(double t, MenuSource source) {
+  // Takes [source], which goes on to [to].
+  void _takeSource(double t, MenuSource source, {required MenuSource to}) {
     if (source.shape == _source.shape && source.body == _source.body) return;
     advance(t);
     final was = _source.shape;
-    final now = source.shape;
+    final now = to.shape;
     // What shows once the menu is gone stands still: a source on its way goes
     // on under the menu until it is there, a frame of a tenth of a second at
     // the longest after its last step.
@@ -1735,13 +1736,15 @@ extension MenuMotionInternal on MenuMotion {
   /// from what it came out of.
   void sourceChanged(double t, MenuSource source) {
     if (!takesSource) return;
+    final rest = _progressRest;
+    final way = _closeProgress - rest;
     _takeSource(t, switch (_closedFrom) {
-      final from? when _closeProgress > 1e-3 => from.toward(
+      final from? when way > 0 => from.toward(
         source,
-        1 - (_progress.valueAt(t) / _closeProgress).clamp(0.0, 1.0),
+        1 - ((_progress.valueAt(t) - rest) / way).clamp(0.0, 1.0),
       ),
       _ => source,
-    });
+    }, to: source);
   }
 
   /// Whether [sourceChanged] takes a source.
