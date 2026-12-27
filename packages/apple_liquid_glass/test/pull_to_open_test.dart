@@ -453,6 +453,27 @@ void main() {
     expect(find.byKey(_page), findsNothing);
   });
 
+  testWidgets('with Reduce Motion the page below comes back as the page that a '
+      'finger opened over it fades out', (tester) async {
+    final (source: _, :navigator) = await _show(tester, reduceMotion: true);
+    final mini = tester.getRect(_miniBar);
+    final finger = await _Finger.down(tester, mini.center);
+    await finger.drag(const Offset(0, -300));
+    await finger.up();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    var width = tester.getRect(_miniBar).width;
+    expect(width, lessThan(mini.width * 0.95));
+    while (find.byKey(_page).evaluate().isNotEmpty) {
+      await tester.pumpMotionFrames(1);
+      final next = tester.getRect(_miniBar).width;
+      expect(next, inInclusiveRange(width - 0.01, width + 6));
+      width = next;
+    }
+    expect(width, moreOrLessEquals(mini.width, epsilon: 0.01));
+  });
+
   testWidgets('Back, a pop and a removal under the finger take the page back, '
       'and the finger moves nothing any more', (tester) async {
     for (final way in ['back', 'pop', 'remove']) {
