@@ -835,6 +835,61 @@ void main() {
     expect(log, ['start', 'end 1.0']);
   });
 
+  testWidgets('a track let go of past its end goes back to its shape under a '
+      'finger that catches the thumb and drags it in', (tester) async {
+    late GlassSliderDetails details;
+    await tester.pumpWidget(
+      _app(
+        _Controlled(
+          builder: (context, slider) {
+            details = slider;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    Rect track() => details.track.value.rect!;
+    final rest = track();
+    var last = rest;
+    Future<void> frame() async {
+      await tester.pump(const Duration(milliseconds: 8));
+      final now = track();
+      expect(now.left, closeTo(last.left, 2));
+      expect(now.height, closeTo(last.height, 2));
+      last = now;
+    }
+
+    final start = _thumbStart(tester);
+    final first = await tester.startGesture(start);
+    for (var i = 1; i <= 80; i++) {
+      await first.moveTo(start - Offset(i.toDouble(), 0));
+      await frame();
+    }
+    expect(track().left, lessThan(rest.left - 5));
+    for (var i = 0; i < 20; i++) {
+      await frame();
+    }
+    await first.up();
+    for (var i = 0; i < 4; i++) {
+      await frame();
+    }
+    expect(track().left, lessThan(rest.left - 3));
+    final second = await tester.startGesture(start);
+    for (var i = 1; i <= 30; i++) {
+      await second.moveTo(start + Offset(2.0 * i, 0));
+      await frame();
+    }
+    expect(
+      tester.state<_ControlledState>(find.byType(_Controlled)).value,
+      greaterThan(0.1),
+    );
+    await second.up();
+    for (var i = 0; i < 90; i++) {
+      await frame();
+    }
+    expect(track(), rectMoreOrLessEquals(rest, epsilon: 0.01));
+  });
+
   testWidgets('ticks that come while the thumb glides end the change', (
     tester,
   ) async {

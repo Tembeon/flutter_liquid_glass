@@ -51,17 +51,17 @@ abstract base class TrackedPlanSite implements PlanSite, PlannerAttachment {
   SiteFate _fate = const HiddenFate();
 
   @override
-  void beginFate(SiteFate fate) {
+  bool beginFate(SiteFate fate) {
     _fate = fate;
-    if (!tracked.attached) return;
+    if (!tracked.attached) return false;
     if (tracked case final LiquidGlassRenderObject glass) {
       glass.planned = _siteReadsOf(fate);
     }
-    beginAttached(fate);
+    return beginAttached(fate);
   }
 
-  /// [fate] begins for the attached render object.
-  void beginAttached(SiteFate fate) {}
+  /// [fate] begins for the attached render object: what [beginFate] returns.
+  bool beginAttached(SiteFate fate) => false;
 
   @override
   void show(GlassRead read, ReadPixels pixels) {

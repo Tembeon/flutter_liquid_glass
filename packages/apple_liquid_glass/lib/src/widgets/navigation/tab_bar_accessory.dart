@@ -3,6 +3,17 @@ part of 'tab_bar.dart';
 class const _AccessoryScope({required super.notifier, required super.child})
     extends InheritedNotifier<ValueNotifier<GlassTabAccessoryPlacement>>;
 
+// The accessory's content, [child], at the text sizes a bar's items take. A
+// node where it stands, over the tabs: a plain text would else name the page
+// around the bar.
+Widget _accessoryContent(BuildContext context, Widget child) => Semantics(
+  container: true,
+  child: GlassTextScale.of(
+    context,
+    max: _restingTextScale.max,
+  ).apply(child),
+);
+
 /// Lays the accessory's content out in [rect], laid out again when it
 /// changes, without a rebuild.
 class _AccessoryLayout(final ValueListenable<Rect> rect)
@@ -136,15 +147,7 @@ class _AccessoryState() extends State<_Accessory> {
 
   @override
   Widget build(BuildContext context) {
-    // A node where it stands, over the tabs: a plain text would else name
-    // the page around the bar.
-    final content = Semantics(
-      container: true,
-      child: GlassTextScale.of(
-        context,
-        max: _restingTextScale.max,
-      ).apply(widget.child),
-    );
+    final content = _accessoryContent(context, widget.child);
     if (widget.builder case final builder?) {
       return _AccessoryScope(
         notifier: _placement,
