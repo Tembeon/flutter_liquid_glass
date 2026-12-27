@@ -424,11 +424,12 @@ final class _SheetZoom(
   void _fadeOut(double t) {
     final shows = _sourceShows || phase != _ZoomPhase.closing;
     if (shows && _remains == null) return;
-    final remains = _remains ??= _own(
-      MotionValue<double>(1, converter: MotionConverter.opacity),
-    );
-    remains.retarget(t, shows ? 1 : 0, spring: ZoomTuning.zoomOut);
+    _left.retarget(t, shows ? 1 : 0, spring: ZoomTuning.zoomOut);
   }
+
+  MotionValue<double> get _left => _remains ??= _own(
+    MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
 
   void _layLook(double t) => _lookSize.follow(
     t,
@@ -533,9 +534,96 @@ final class _SheetZoom(
     );
   }
 
-  /// Zooms the sheet out of its source from [t], or on from where a close or a
-  /// drag has it.
+  // The origin of the zoom this one goes back as, until it opens, and whether
+  // another went on from this one, which draws nothing since.
+  Offset? _takenAt;
+  bool _given = false;
+
+  /// Whether it goes on from where another zoom had the sheet, and has not
+  /// opened since.
+  bool get goesOn => _takenAt != null;
+
+  /// Whether another zoom out of the source may go on from this one.
+  bool get isLanding => phase == _ZoomPhase.closing && !_given && !isIn;
+
+  /// Goes on back into the source as [from] does at [t], from where it is
+  /// drawn, until it opens; [from] draws nothing any more.
+  ///
+  /// NEAR, as a page pushed again does: a sheet shown again meanwhile is not
+  /// captured on iOS.
+  void takeOver(double t, _SheetZoom from) {
+    _takenAt = _sheet.origin = from._sheet.origin;
+    _given = false;
+    phase = _ZoomPhase.closing;
+    _glass = from._glass;
+    _animation = from._animation;
+    _closeStart = from._closeStart;
+    _closeSource = from._closeSource;
+    for (final (part, last) in [
+      (_laid, from._laid),
+      (_shade, from._shade),
+      (_reach, from._reach),
+      (_look, from._look),
+      (_sheet._fill, from._sheet._fill),
+      (_left, from._left),
+      if (_liquid) (_rounding, from._rounding),
+    ]) {
+      part
+        ..snap(t, last.valueAt(t))
+        ..setVelocity(t, last.velocityAt(t))
+        ..retarget(t, last.target, spring: last.spring);
+    }
+    final since = t - _closeStart;
+    for (final (part, last, animation) in [
+      (_rect, from._rect, _animation),
+      if (_liquid) (_drop, from._drop, LiquidZoomTuning.sourceBack),
+    ]) {
+      part
+        ..snap(t, last.valueAt(t))
+        ..setVelocity(t, last.velocityAt(t))
+        ..retarget(
+          t,
+          last.target,
+          animation: _delayedSince(animation, since),
+        );
+    }
+    if (_liquid) _fusions.goOnFrom(from._fusions);
+    _lookSize.follow(t, from._lookSize.valueAt(t), drawn: false);
+    _layLook(t);
+    from._give(t);
+  }
+
+  void _give(double t) {
+    _given = true;
+    _rect.snap(t, _rect.target);
+    _shade.snap(t, 0);
+    _left.snap(t, 0);
+    if (_liquid) {
+      _drop.snap(t, _drop.target);
+      _fusions.clear();
+    }
+  }
+
+  // The sheet that goes on from another's zoom stands in a place of its own, of
+  // its own height, and reads the source's glass itself.
+  void _settleIn(double t, Offset origin) {
+    _takenAt = null;
+    final by = origin - _sheet.origin;
+    if (by != Offset.zero) {
+      _closeSource = _closeSource?.shift(by);
+      for (final part in [_rect, if (_liquid) _drop]) {
+        final at = part.valueAt(t);
+        part.shift(at, at.shift(by));
+      }
+    }
+    if (_liquid) _glass = glassSource?.call();
+  }
+
+  /// Zooms the sheet out of its source from [t], or on from where a close, a
+  /// drag or the zoom before it has it.
   void open(double t) {
+    final taken = _takenAt;
+    if (taken != null) _settleIn(t, taken);
     _endCarry(t);
     final pull = _sheet._pull;
     if (phase == _ZoomPhase.none) {
@@ -573,6 +661,10 @@ final class _SheetZoom(
         spring: ZoomTuning.crossfade,
         delay: ZoomTuning.crossfadeDelay,
       );
+    }
+    if (taken != null) {
+      layAt(t, _heightAt(t));
+      _turnFill(t);
     }
     land(t);
     _shade.retarget(t, 1, spring: ZoomTuning.zoomIn);
