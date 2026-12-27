@@ -723,7 +723,7 @@ void main() {
     final held = middle();
     tester.platformDispatcher.textScaleFactorTestValue = 3;
     await tester.pumpMotionFrames(3);
-    expect(middle(), held);
+    expect(middle(), moreOrLessEquals(held));
     await finger.moveBy(const Offset(0, 5));
     await tester.pump(glassPumpStep);
     expect(middle(), moreOrLessEquals(held + 5));

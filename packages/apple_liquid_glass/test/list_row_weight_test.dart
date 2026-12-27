@@ -53,15 +53,15 @@ void main() {
   final drag = GlassListDrag<int>(onDrop: (_) {});
 
   for (final (what, build, most) in <(String, Widget Function(), int)>[
-    ('is pressed', list, 49),
-    ('is selected', () => selects(list()), 49),
-    ('is dragged', () => list(drag: drag), 63),
-    ('has a menu', () => menus(list()), 74),
-    ('swipes', () => list(swipes: true), 72),
+    ('is pressed', list, 48),
+    ('is selected', () => selects(list()), 48),
+    ('is dragged', () => list(drag: drag), 62),
+    ('has a menu', () => menus(list()), 73),
+    ('swipes', () => list(swipes: true), 71),
     (
       'does it all',
       () => menus(selects(list(drag: drag, swipes: true))),
-      111,
+      110,
     ),
   ]) {
     testWidgets('a row at rest that $what is $most elements', (tester) async {

@@ -232,10 +232,11 @@ class _RenderStretched(
     if (held) (parent as _RenderNatural?)?.markNeedsLayout();
   }
 
-  // What the child's constraints leave it to be smaller by, which nobody sees:
-  // held to one size to the last digit, it would keep to itself that what is in
-  // it has changed.
-  static const double _slack = 1e-9;
+  // What the child's constraints leave it to be smaller or larger by, which
+  // nobody sees: held to one size to the last digit, it would keep to itself
+  // that what is in it has changed. Both ways, as the child may have a least or
+  // a largest size of its own right there.
+  static const double _slack = 1e-10;
 
   @override
   void performLayout() {
@@ -247,7 +248,7 @@ class _RenderStretched(
       child.layout(
         BoxConstraints.tight(drawn).copyWith(
           minHeight: math.max(0, drawn.height - _slack),
-          maxHeight: math.max(_slack, drawn.height),
+          maxHeight: drawn.height + _slack,
         ),
         parentUsesSize: true,
       );

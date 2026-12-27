@@ -487,7 +487,7 @@ class _RenderValueRow({
 }
 
 /// A row's text and its trailing accessories, [_Metrics.gap] before each,
-/// centered across the row.
+/// centered across the row, which is [minHeight] tall at least.
 ///
 /// The accessories take their room first, from the trailing end inwards,
 /// each at most what is left of the row, and the text takes the rest, as
@@ -501,6 +501,7 @@ class _RenderValueRow({
 /// between the insets of the way like that, and an app's own, whose width is
 /// all there is, lays out between the insets of each frame.
 class const _AccessoryRow({
+  required final double minHeight,
   required final _EditInsets insets,
 
   // The width of the leading slot and the gap after it, or zero without one.
@@ -514,6 +515,7 @@ class const _AccessoryRow({
   _RenderAccessoryRow createRenderObject(BuildContext context) =>
       _RenderAccessoryRow(
         Directionality.of(context),
+        minHeight,
         insets,
         leading,
         textSize,
@@ -525,6 +527,7 @@ class const _AccessoryRow({
     _RenderAccessoryRow renderObject,
   ) => renderObject
     ..direction = Directionality.of(context)
+    ..minHeight = minHeight
     ..insets = insets
     ..leading = leading
     ..textSize = textSize
@@ -541,6 +544,7 @@ class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {
 
 class _RenderAccessoryRow(
   var TextDirection _direction,
+  var double _minHeight,
   var _EditInsets _insets,
   var double _leading,
   var double _textSize,
@@ -551,6 +555,13 @@ class _RenderAccessoryRow(
         RenderMotionFollowMixin {
   this {
     _hear();
+  }
+
+  double get minHeight => _minHeight;
+  set minHeight(double value) {
+    if (value == _minHeight) return;
+    _minHeight = value;
+    markNeedsLayout();
   }
 
   _EditInsets get insets => _insets;
@@ -746,7 +757,10 @@ class _RenderAccessoryRow(
           math.min(child.getMaxIntrinsicWidth(double.infinity), room),
     );
     final accessories = _accessories;
-    var height = of(_text, _laidWidth(_textWidth(width, widths)));
+    var height = math.max(
+      minHeight,
+      of(_text, _laidWidth(_textWidth(width, widths))),
+    );
     for (var i = 0; i < accessories.length; i++) {
       height = math.max(height, of(accessories[i], widths[i]));
     }
@@ -787,7 +801,10 @@ class _RenderAccessoryRow(
     );
     var text = layText(laidWidth);
     if (_slotWidth > laidWidth) text = layText(_slotWidth);
-    final height = sizes.fold(text.height, (h, s) => math.max(h, s.height));
+    final height = [
+      text,
+      ...sizes,
+    ].fold(minHeight, (height, size) => math.max(height, size.height));
     final ltr = _direction == TextDirection.ltr;
     double at(double start, Size child) =>
         ltr ? start : extent - start - child.width;
@@ -1010,7 +1027,8 @@ class _RenderCardRow()
   // Whether the last layout gave the row its own height.
   bool _stood = false;
 
-  bool _isWhole(_RenderRowStack stack) => stack.own == _row.size;
+  bool _isWhole(_RenderRowStack stack) =>
+      _row.hasSize && stack.own == _row.size;
 
   @override
   void performLayout() {
@@ -1118,10 +1136,10 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
   /// Whether the children are being laid out at the height of the card.
   bool stretches = false;
 
-  // What the children's constraints leave them to be smaller by, which nobody
-  // sees: held to one size to the last digit, they would keep to themselves
-  // that what is in them has changed.
-  static const double _slack = 1e-9;
+  // What the children's constraints leave them to be smaller or larger by,
+  // which nobody sees: held to one size to the last digit, they would keep to
+  // themselves that what is in them has changed.
+  static const double _slack = 1e-10;
 
   @override
   void performLayout() {
@@ -1134,7 +1152,7 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
       minWidth: size.width,
       maxWidth: size.width,
       minHeight: math.max(0, height - _slack),
-      maxHeight: math.max(_slack, height),
+      maxHeight: height + _slack,
     );
     var child = firstChild;
     while (child != null) {
@@ -1143,7 +1161,7 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
         RenderStack.layoutPositionedChild(
           child,
           data,
-          drawn.biggest,
+          Size(size.width, height),
           alignment.resolve(textDirection),
         );
       } else {
