@@ -3,6 +3,8 @@
 // goes with it (islands passport, per-change resolution: a union is one
 // element; timing: what a match holds is its appearance).
 
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
@@ -716,6 +718,46 @@ void main() {
     expect(widest, greaterThan(1.05));
     await tester.pumpAndSettle();
     expect(_unions(tester), hasLength(1));
+  });
+
+  // Read off iOS 27.2 as a page with more groups is popped: a capsule whose own
+  // items change swells no more where the group beside it goes into it too.
+  testWidgets('a union whose items change as another shrinks into it swells '
+      'once, as far as by either alone', (tester) async {
+    Future<double> widest(
+      List<String> before,
+      List<String> after, {
+      required bool alone,
+    }) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Bar(
+          capsules: [
+            ('a', before),
+            ('b', const ['z']),
+          ],
+        ),
+      );
+      await tester.pump();
+      _bar(tester).show([
+        ('a', after),
+        if (!alone) ('b', const ['z']),
+      ]);
+      var widest = 1.0;
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(glassPumpStep);
+        widest = math.max(widest, _unions(tester).first.scaleX);
+      }
+      await tester.pumpAndSettle();
+      return widest;
+    }
+
+    final beside = await widest(['x'], ['x'], alone: true);
+    final own = await widest(['x'], ['y'], alone: false);
+    final both = await widest(['x'], ['y'], alone: true);
+    expect(beside, greaterThan(1.05));
+    expect(own, moreOrLessEquals(beside, epsilon: 0.001));
+    expect(both, moreOrLessEquals(beside, epsilon: 0.001));
   });
 
   testWidgets("the content of a union's last members leaving with no "
