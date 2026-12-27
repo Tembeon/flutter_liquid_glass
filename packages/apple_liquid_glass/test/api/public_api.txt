@@ -10048,7 +10048,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   @protected bool leave(DismissTrigger trigger)
   @protected bool get leavesWithPlace
   abstract Presentation<T, Presented> get presentation
-  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
+  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, canTransitionFrom, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)

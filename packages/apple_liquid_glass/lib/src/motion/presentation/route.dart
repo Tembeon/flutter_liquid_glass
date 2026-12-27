@@ -605,6 +605,19 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return opened;
   }
 
+  // The route below asks it as it is told of this one, right before it goes
+  // over from the animation of the last one above it to this one's, and so to
+  // [delegatedTransition]. It does so at once only where the two animations
+  // meet: at 1 they would once this route is all the way in.
+  @override
+  bool canTransitionFrom(TransitionRoute<Object?> previousRoute) {
+    if (!super.canTransitionFrom(previousRoute)) return false;
+    if (delegatedTransition != null) {
+      _projection.meeting = previousRoute.secondaryAnimation?.value;
+    }
+    return true;
+  }
+
   @override
   void didPopNext(Route<Object?> nextRoute) {
     // A gesture that ended since the last frame left the scope unfocusable
@@ -1035,8 +1048,17 @@ final class _StatusProjection()
     with AnimationLocalListenersMixin, AnimationLocalStatusListenersMixin {
   AnimationStatus _status = AnimationStatus.dismissed;
 
+  /// Where the next read finds it, and only that one: whoever asks later, as a
+  /// `HeroController` does in the same call, finds it at its end.
+  double? meeting;
+
+  /// Always 1, but for the read a [meeting] is for.
   @override
-  double get value => 1;
+  double get value {
+    final value = meeting ?? 1;
+    meeting = null;
+    return value;
+  }
 
   @override
   AnimationStatus get status => _status;
