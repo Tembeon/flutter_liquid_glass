@@ -29,13 +29,14 @@ import 'package:apple_liquid_glass/src/raw/list.dart'
     show ListRowEnds, listRowEndsOf, listRowLiftOf, listRowPlaceOf;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
-    show SwipeLine, SwipePlace;
+    show SwipeLine, SwipePlace, openSwipedRow;
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/row_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/switch.dart';
@@ -1385,7 +1386,7 @@ class const _SliverRow({
             : null,
         fills: fills,
         lifted: lift != null,
-        child: _RowCorners(
+        child: RowCorners(
           corners: layout == GlassListLayout.insetGrouped
               ? corners
               : BorderRadius.zero,
@@ -1404,21 +1405,6 @@ class const _SliverRow({
       ),
     );
   }
-}
-
-// The corners of a row's piece of its section's card: the card's where the
-// row is its first or last, so the row's focus ring and fills follow them.
-class const _RowCorners({
-  required final BorderRadius corners,
-  required super.child,
-}) extends InheritedWidget {
-  static BorderRadius of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_RowCorners>()?.corners ??
-      BorderRadius.zero;
-
-  @override
-  bool updateShouldNotify(_RowCorners oldWidget) =>
-      oldWidget.corners != corners;
 }
 
 GlassListStyle _sectionLook(

@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/held_stop.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -57,7 +58,9 @@ final class const GlassListRowDetails({
 /// as a `UILongPressGestureRecognizer` on a cell does: the highlight goes at
 /// once and the release presses nothing; a screen reader offers it as its
 /// long press action. Without [onPressed] and [onLongPress] the row takes no
-/// input and no focus, and a screen reader reads it as text. A row that is
+/// input, and a screen reader reads it as text; it takes the focus only where
+/// the keyboard opens something of it, its swipe actions or its context menu,
+/// and it holds no control to open them from. A row that is
 /// not [enabled] ignores presses; either way its highlight clears and
 /// [builder] sees [WidgetState.disabled]. A [isHighlighted] row keeps its
 /// highlight at full strength whatever touches do, with or without
@@ -263,6 +266,11 @@ class _RawGlassListRowState()
   late final _pressed = [_press, _follow];
   late final _held = [_longPress];
   late final _both = [_press, _follow, _longPress];
+  late final _unpressed = [_Unpressed()];
+
+  // The focus of a row that takes no press, whose swipe actions or context menu
+  // the keyboard opens.
+  HeldStopNode? _stop;
 
   // A recognized hold cancels the press and the highlight for the rest of
   // the touch.
@@ -306,6 +314,12 @@ class _RawGlassListRowState()
       widget.enabled;
 
   @override
+  void dispose() {
+    _stop?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     Widget look(BuildContext context, Set<WidgetState> states) => KeyedSubtree(
       key: _look,
@@ -320,9 +334,14 @@ class _RawGlassListRowState()
     );
     final selected = widget.isSelected ? true : null;
     final longPress = widget.onLongPress == null ? onRowLongPress : null;
+    final acts = widget.onPressed != null || widget.onLongPress != null;
+    final offers = rowActions != null || onRowLongPress != null;
+    final stop = offers && !acts && widget.focusNode == null
+        ? _stop ??= HeldStopNode(debugLabel: 'GlassListRow')
+        : null;
     final row = Semantics(
       container: true,
-      child: widget.onPressed == null && widget.onLongPress == null
+      child: !acts && !offers
           ? Semantics(
               button: false,
               enabled: widget.enabled ? null : false,
@@ -335,10 +354,10 @@ class _RawGlassListRowState()
               }),
             )
           : InputRegion(
-              interactions: _interactions,
-              enabled: enabled,
+              interactions: acts ? _interactions : _unpressed,
+              enabled: acts ? enabled : widget.enabled,
               statesController: widgetStates,
-              focusNode: widget.focusNode,
+              focusNode: widget.focusNode ?? stop,
               autofocus: widget.autofocus,
               isFocused: widget.isFocused,
               semantics: SemanticsProperties(
@@ -349,7 +368,13 @@ class _RawGlassListRowState()
                 onLongPress: longPress,
                 customSemanticsActions: rowActions,
               ),
-              child: withStates(look),
+              child: stop == null
+                  ? withStates(look)
+                  : HeldStops(
+                      stop: stop,
+                      anchor: context.findRenderObject,
+                      child: withStates(look),
+                    ),
             ),
     );
     final infoBuilder = widget.infoBuilder;
@@ -386,6 +411,18 @@ class _RawGlassListRowState()
       ),
     );
   }
+}
+
+/// Keeps what a row that nothing presses holds in reach of a touch: a region
+/// that hears no pointer is not hit, its child included.
+final class _Unpressed() extends Interaction {
+  this : super(role: InteractionRole.content);
+
+  @override
+  bool accepts(PointerDownInput down) => false;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) => InteractionUpdate.none;
 }
 
 /// The info button of a row: its own region, states and semantics.

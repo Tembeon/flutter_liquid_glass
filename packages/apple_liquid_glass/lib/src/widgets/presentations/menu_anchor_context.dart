@@ -353,11 +353,12 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     onCommit: _lifted,
     onFail: _drop,
   ).sequenced(_port.forward);
-  _AnchorFocusNode? _ownFocus;
+  HeldStopNode? _ownFocus;
   WidgetStatesController? _ownStates;
 
   FocusNode get _focus =>
-      widget.focusNode ?? (_ownFocus ??= _AnchorFocusNode());
+      widget.focusNode ??
+      (_ownFocus ??= HeldStopNode(debugLabel: 'GlassContextMenu'));
 
   // What the region reports of the keyboard focus and the mouse.
   WidgetStatesController get _states =>
@@ -1001,8 +1002,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 statesListenable: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
-                child: _HeldStops(
-                  node: _focus,
+                child: HeldStops(
+                  stop: _focus,
                   anchor: () => context.findRenderObject(),
                   child: RowActions(
                     actions: actions,
@@ -1160,65 +1161,6 @@ class _RenderPreviewBox(var Size _window, var Size _lifted)
   }
 }
 
-/// The focus of a context menu's anchor: a Tab stop of its own, where the
-/// context menu key lands, unless what it holds has one. From a stop inside
-/// it, a row under the menu, the key opens the menu all the same.
-class _AnchorFocusNode() extends FocusNode {
-  this : super(debugLabel: 'GlassContextMenu');
-
-  @override
-  bool get skipTraversal => super.skipTraversal || _holdsStop(this);
-
-  // Focus writes back what it read here at each build, which would outlast the
-  // stop inside.
-  @override
-  set skipTraversal(bool value) {}
-}
-
-/// Has what is around [child] up to the [anchor] say itself anew to assistive
-/// technology as a Tab stop under the anchor's [node] comes or goes, in the
-/// frame it does: what the anchor says of its own focus goes by them, and a
-/// node tells nothing of those under it.
-class const _HeldStops({
-  required final FocusNode node,
-  required final RenderObject? Function() anchor,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderHeldStops createRenderObject(BuildContext context) =>
-      _RenderHeldStops(node, anchor);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderHeldStops renderObject,
-  ) => renderObject.node = node;
-}
-
-class _RenderHeldStops(
-  var FocusNode node,
-  final RenderObject? Function() _anchor,
-) extends RenderProxyBox with MotionResolveHost {
-  bool _holds = false;
-
-  @override
-  bool get resolvesEveryFrame => _holdsStop(node) != _holds;
-
-  @override
-  void resolve() {
-    _holds = _holdsStop(node);
-    final anchor = _anchor();
-    for (var above = parent; above != null; above = above.parent) {
-      above.markNeedsSemanticsUpdate();
-      if (identical(above, anchor)) return;
-    }
-  }
-}
-
-/// Whether a Tab stop lies inside [node].
-bool _holdsStop(FocusNode node) =>
-    node.descendants.any((node) => node.canRequestFocus && !node.skipTraversal);
-
 /// What the ring and the hover wash around a context menu's anchor follow:
 /// its region's states, not hovered while it holds a Tab stop, whose control
 /// answers the pointer itself.
@@ -1231,7 +1173,7 @@ class _AnchorStates(
   }
 
   @override
-  Set<WidgetState> get value => _holdsStop(_focus)
+  Set<WidgetState> get value => holdsStop(_focus)
       ? _states.value.difference(const {WidgetState.hovered})
       : _states.value;
 

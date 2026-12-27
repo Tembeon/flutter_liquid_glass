@@ -8651,6 +8651,7 @@ final class ContextMenuInput extends InteractionInput
 final class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
+  static bool isAskedBy(KeyEvent event)
 mixin ControlStates<T extends StatefulWidget> on State<T>
   static void release(
     WidgetStatesController controller, {
@@ -13694,6 +13695,7 @@ class RawGlassSwipeActions extends StatefulWidget
     bool leadingFullSwipe = ...,
     Color? swipedColor,
     Color? revealColor,
+    Decoration? focusDecoration,
     Spring? spring,
     Spring? actionSpring,
     Duration stagger = ...,
@@ -13705,6 +13707,7 @@ class RawGlassSwipeActions extends StatefulWidget
   final Spring? actionSpring
   final Widget child
   final GlassSwipeActionsController? controller
+  final Decoration? focusDecoration
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
   final Color? revealColor

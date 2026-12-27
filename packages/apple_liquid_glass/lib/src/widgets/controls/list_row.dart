@@ -870,6 +870,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     // and one that has just gone out of the list still fades.
     final highlights =
         acts ||
+        states.contains(WidgetState.focused) ||
         widget.onPressed != null ||
         widget.isSelected ||
         details.highlight.value > 0;
@@ -1137,7 +1138,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
     final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
-    final corners = _RowCorners.of(context);
+    final corners = RowCorners.of(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
       statesListenable: details.statesListenable,
