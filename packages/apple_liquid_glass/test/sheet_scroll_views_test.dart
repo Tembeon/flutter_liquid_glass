@@ -3,7 +3,8 @@ import 'dart:ui' show GestureSettings;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/gestures.dart' show DeviceGestureSettings;
+import 'package:flutter/gestures.dart'
+    show DeviceGestureSettings, PointerScrollEvent;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -290,6 +291,74 @@ void main() {
       expect(sheetOf(tester).detent, GlassSheetDetent.medium);
       expect(scrolled(tester).pixels, greaterThan(100));
     });
+  }
+
+  final bars =
+      <(String, Widget Function(ScrollController scroll, Widget list))>[
+        (
+          'a scroll indicator',
+          (scroll, list) =>
+              GlassScrollIndicator(controller: scroll, child: list),
+        ),
+        (
+          "Flutter's scroll bar",
+          (scroll, list) => RawScrollbar(
+            controller: scroll,
+            thickness: 20,
+            thumbVisibility: true,
+            child: list,
+          ),
+        ),
+      ];
+  for (final hands in [false, true]) {
+    for (final (what, bar) in bars) {
+      testWidgets("$what of a list with ${hands ? "the sheet's" : 'its own'} "
+          'controller scrolls it under the finger and leaves the sheet', (
+        tester,
+      ) async {
+        late ScrollController scroll;
+        await present(tester, (context, own) {
+          scroll = hands ? GlassSheet.scrollControllerOf(context) : own;
+          return bar(
+            scroll,
+            ListView(
+              controller: scroll,
+              padding: EdgeInsets.zero,
+              children: rows,
+            ),
+          );
+        });
+        final sheet = sheetRect(tester);
+        // A wheel under the pointer scrolls the list and shows its indicator.
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: sheet.topCenter + const Offset(0, 200),
+            scrollDelta: const Offset(0, 300),
+          ),
+        );
+        // It takes a finger once it shows whole.
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(glassPumpStep);
+        }
+        final from = scroll.offset;
+        final finger = await tester.startGesture(
+          sheet.topRight + const Offset(-6, 90),
+        );
+        await tester.pump(glassPumpStep);
+        await tester.pump(const Duration(milliseconds: 200));
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(0, 5));
+          await tester.pump(glassPumpStep);
+        }
+        expect(scroll.offset, greaterThan(from + 100));
+        expect(
+          sheetRect(tester).top,
+          moreOrLessEquals(sheet.top, epsilon: 4),
+        );
+        await finger.up();
+        await tester.settleMotion();
+      });
+    }
   }
 
   testWidgets('a wheel turns under the finger and leaves the sheet', (

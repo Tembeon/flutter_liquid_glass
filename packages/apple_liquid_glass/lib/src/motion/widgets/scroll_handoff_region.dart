@@ -39,10 +39,11 @@ import 'package:flutter/widgets.dart';
 /// );
 /// ```
 ///
-/// The nearest region along a scroll view's axis has its drags, and those of a
-/// wheel, as a `ListWheelScrollView`, stay with the wheel. A scroll view that
-/// has a [ScrollHandoffController] asks that one instead. To keep the drags of
-/// a scroll view with its content, as under a refresh indicator, put a region
+/// The nearest region along a scroll view's axis has its drags. Those of a
+/// wheel, as a `ListWheelScrollView`, stay with the wheel, and a scroll bar's
+/// thumb scrolls the content wherever it stands. A scroll view that has a
+/// [ScrollHandoffController] asks that one instead. To keep the drags of a
+/// scroll view with its content, as under a refresh indicator, put a region
 /// around it with [ScrollHandoff.none].
 ///
 /// As an `InputRegion` does, it takes the touches that land in its box. It
@@ -171,7 +172,8 @@ final class _ScrollDrags(
   bool scrolled(ScrollNotification notification) {
     if (_changes) return false;
     switch (notification) {
-      case ScrollStartNotification(dragDetails: _?):
+      case ScrollStartNotification(:final dragDetails?)
+          when isDragOfContent(dragDetails):
         _dragged(notification);
       case ScrollEndNotification():
         // Its own drag is over, by a lift or as the app scrolled it.

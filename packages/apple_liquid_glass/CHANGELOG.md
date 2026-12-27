@@ -64,6 +64,8 @@ Windows and Linux, with fake glass on the web.
   `GlassSheet.scrollControllerOf`. A list with a `GlassSliverRefreshControl`
   keeps its drags, that controller or not, and one with another refresh
   indicator needs a `ScrollHandoffRegion` with `ScrollHandoff.none` around it.
+- A finger on a scroll bar's thumb scrolls the list wherever it stands: with a
+  `ScrollHandoffController`, that of a sheet for one, it moved the container.
 - `TapInteraction.onTap` hears where the tap was beside its time, as
   `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
   `ActivateInput` has a `position` too, which a test that makes one has to give.

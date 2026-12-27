@@ -289,6 +289,15 @@ final class _DragHandoff(
   Offset _alongScroll(double toStart) => offsetAlong(_direction, toStart);
 }
 
+/// Whether a drag of a scroll view that began with [details] is one of its
+/// content, which a container may take.
+///
+/// A gesture on the content says what kind of pointer it has. A scroll bar
+/// that drags the scroll view by its thumb says none: the thumb goes against
+/// the content, and is no way to pull what holds it.
+@internal
+bool isDragOfContent(DragStartDetails details) => details.kind != null;
+
 /// The position of a scroll view whose drags its container may take
 /// ([ScrollHandoff]).
 @internal
@@ -303,6 +312,7 @@ class HandoffScrollPosition({
   // Whether the container follows this position's drag.
   bool _holds = false;
   bool _begins = false;
+  bool _asks = false;
 
   // A scroll view makes its position anew when its physics or its scroll
   // behavior change, and the drag goes on in the new one.
@@ -314,12 +324,14 @@ class HandoffScrollPosition({
     }
     _holds = other._holds;
     _begins = other._begins;
+    _asks = other._asks;
     other._holds = false;
   }
 
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
     _begins = true;
+    _asks = isDragOfContent(details);
     return super.drag(details, dragCancelCallback);
   }
 
@@ -332,7 +344,7 @@ class HandoffScrollPosition({
       super.applyUserOffset(delta);
       return;
     }
-    if (_holds || handoff.takes(this, delta, begins: begins)) {
+    if (_holds || _asks && handoff.takes(this, delta, begins: begins)) {
       _holds = handoff.dragBy(delta);
       return;
     }
