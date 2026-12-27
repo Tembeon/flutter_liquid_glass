@@ -72,6 +72,7 @@ class _TitleLayout(
       },
       from: direction,
       centered: centered,
+      width: size.width,
     );
     return place;
   }

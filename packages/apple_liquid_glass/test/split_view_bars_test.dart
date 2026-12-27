@@ -19,33 +19,44 @@ const _titleItem = GlassBarItem.custom(
 GlassNavigationBar _bar({
   String title = 'Page',
   GlassBarItem? titleItem,
+  GlassTitleItemWidth titleItemWidth = const GlassTitleItemWidth.fill(),
+  List<GlassBarEntry> leading = const [],
   List<GlassBarEntry> trailing = const [],
 }) => GlassNavigationBar(
   title: Text(title),
   titleItem: titleItem,
+  titleItemWidth: titleItemWidth,
+  leading: leading,
   trailing: trailing,
 );
 
 /// A split view whose columns have the bars [primary] and [secondary].
 class _Split(
   final WidgetTester tester, {
-  final GlassNavigationBar primary = const GlassNavigationBar(
-    title: Text('Home'),
-  ),
+  GlassNavigationBar primary = const GlassNavigationBar(title: Text('Home')),
   GlassNavigationBar secondary = const GlassNavigationBar(title: Text('Page')),
   final TextDirection direction = TextDirection.ltr,
   final bool reduceMotion = false,
 }) {
-  this : _secondary = ValueNotifier(secondary);
+  this
+    : primary = ValueNotifier(primary),
+      secondary = ValueNotifier(secondary);
 
   final controller = GlassSplitViewController();
-  final ValueNotifier<GlassNavigationBar> _secondary;
+
+  /// The bar of the first column's page.
+  final ValueNotifier<GlassNavigationBar> primary;
+
+  /// The bar of the second column's page.
+  final ValueNotifier<GlassNavigationBar> secondary;
+
   late final GlassContinuityProbe probe;
 
   Future<void> show() async {
     _window.apply(tester);
     addTearDown(controller.dispose);
-    addTearDown(_secondary.dispose);
+    addTearDown(primary.dispose);
+    addTearDown(secondary.dispose);
     await tester.pumpWidget(
       GlassTestApp(
         textDirection: direction,
@@ -53,10 +64,7 @@ class _Split(
         home: GlassSplitView(
           controller: controller,
           primary: _page(primary),
-          secondary: ValueListenableBuilder(
-            valueListenable: _secondary,
-            builder: (context, bar, _) => _page(bar),
-          ),
+          secondary: _page(secondary),
         ),
       ),
     );
@@ -64,13 +72,14 @@ class _Split(
     probe = GlassContinuityProbe(tester)..sample(cut: true);
   }
 
-  /// Gives the second column's page another bar.
-  set secondary(GlassNavigationBar bar) => _secondary.value = bar;
-
-  static Widget _page(GlassNavigationBar bar) => GlassPageScaffold(
-    navigationBar: bar,
-    child: const ColoredBox(color: Color(0xFFFFFFFF)),
-  );
+  static Widget _page(ValueNotifier<GlassNavigationBar> bar) =>
+      ValueListenableBuilder(
+        valueListenable: bar,
+        builder: (context, bar, _) => GlassPageScaffold(
+          navigationBar: bar,
+          child: const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      );
 
   Future<void> hide() async {
     controller.hide(GlassSplitViewColumn.primary);
@@ -158,9 +167,52 @@ void main() {
       await split.show();
       split.controller.hide(GlassSplitViewColumn.primary);
       await split.probe.pump(8);
-      split.secondary = _bar(
+      split.secondary.value = _bar(
         trailing: [for (final id in 'abcdefghi'.split('')) barIcon(id)],
       );
+      await split.probe.pump(90);
+      expect(split.probe.takeJumps(), isEmpty);
+    });
+
+    testWidgets('a title beside its items goes on from where it stood as one '
+        'of them goes in a column that narrows (${direction.name})', (
+      tester,
+    ) async {
+      final split = _Split(
+        tester,
+        primary: _bar(
+          title: 'Title Home',
+          trailing: [barIcon('a'), barIcon('b')],
+        ),
+        direction: direction,
+      );
+      split.controller.primaryWidth = 400;
+      await split.show();
+      split.controller.primaryWidth = 280;
+      await split.probe.pump(8);
+      split.primary.value = _bar(
+        title: 'Title Home',
+        trailing: [barIcon('b')],
+      );
+      await split.probe.pump(90);
+      expect(split.probe.takeJumps(), isEmpty);
+    });
+
+    testWidgets('a fitted title item that takes its room gives an item its '
+        'place in a column that moves (${direction.name})', (tester) async {
+      GlassNavigationBar bar({List<GlassBarEntry> leading = const []}) => _bar(
+        titleItem: const GlassBarItem.custom(
+          key: ValueKey('title'),
+          child: SizedBox(width: 2000),
+        ),
+        titleItemWidth: const GlassTitleItemWidth.fitted(),
+        leading: leading,
+      );
+      final split = _Split(tester, secondary: bar(), direction: direction);
+      await split.show();
+      split.controller.hide(GlassSplitViewColumn.primary);
+      await split.probe.pump(4);
+      split.secondary.value = bar(leading: [barIcon('a')]);
       await split.probe.pump(90);
       expect(split.probe.takeJumps(), isEmpty);
     });

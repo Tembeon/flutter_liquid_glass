@@ -10,13 +10,14 @@ typedef GlassTitleRoom = ({double start, double end});
 // where it leaves the middle of the bar, comes back to it or drops out.
 typedef _TitleMove = ({BarTransition on, bool follows});
 
-// Where the line of a title starts: [at] from the side its words are read
-// [from], in the middle of the bar ([centered]) or beside its items, as laid
-// out at [frame].
+// Where the line of a title starts: [at] in a bar of [width], on the side its
+// words are read [from], in the middle of the bar ([centered]) or beside its
+// items, as laid out at [frame].
 typedef _TitleStand = ({
   double at,
   TextDirection from,
   bool centered,
+  double width,
   double frame,
 });
 
@@ -84,19 +85,26 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
 
   _Bar get _bar => _link._navigationBar;
 
-  /// The title's line starts [at] in the bar's row, in its layout: its left
-  /// side, or its right where it is read [from] there, as a title cut to its
-  /// room or whole again keeps the side it starts at. It is [centered] where it
-  /// fits in the middle of the bar.
+  /// The title's line starts [at] in the bar's row of [width], in its layout:
+  /// its left side, or its right where it is read [from] there, as a title cut
+  /// to its room or whole again keeps the side it starts at. It is [centered]
+  /// where it fits in the middle of the bar.
   void stands(
     double at, {
     required TextDirection from,
     required bool centered,
+    required double width,
   }) {
     final now = _link.host._now;
     final was = _line;
     if (was?.frame != now) _stood = was;
-    _line = (at: at, from: from, centered: centered, frame: now);
+    _line = (
+      at: at,
+      from: from,
+      centered: centered,
+      width: width,
+      frame: now,
+    );
     // Its words change in a layout before the one that gives it the new room.
     final text = _link._declaration?.title;
     if (_says?.text != text) _says = (text: text, at: now);
@@ -104,9 +112,18 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
     final stood = _stood;
     if (stood == null || stood.from != from || move == null) return;
     if (_says?.at == now) return;
-    final stays = stood.at == at || move.follows && stood.centered == centered;
-    _away = stays ? null : (by: stood.at - at, on: move.on);
-    if (!stays) _bar._items?.scheduleResolve();
+    _away = null;
+    if (move.follows && stood.centered == centered) return;
+    final wider = width - stood.width;
+    final carried = switch (from) {
+      _ when stood.centered => wider / 2,
+      TextDirection.ltr => 0,
+      TextDirection.rtl => wider,
+    };
+    final by = stood.at + carried - at;
+    if (by.abs() <= precisionErrorTolerance) return;
+    _away = (by: by, on: move.on);
+    _bar._items?.scheduleResolve();
   }
 
   /// Its layout tells whether its room takes the title.
