@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/src/windows.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/rendering.dart'
+    show debugResetLiquidGlass;
 
 /// Sets a test file up for goldens of an app, in one line at the top of its
 /// `main`, or of the `testExecutable` of its `flutter_test_config.dart`:
@@ -33,11 +35,14 @@ import 'package:flutter_test/flutter_test.dart';
 ///  * takes the debug banner off.
 ///
 /// Before each test it starts a fresh motion clock (`MotionClock.debugReset`),
-/// lays the view out as [window] where one is given ([GlassTestWindow.apply])
-/// and gives the platform the [locale], which an app that pumps its own shell
-/// picks its language by. Both reset at the test's end.
+/// has liquid glass draw as if no test had drawn any before
+/// (`debugResetLiquidGlass`), lays the view out as [window] where one is given
+/// ([GlassTestWindow.apply]) and gives the platform the [locale], which an app
+/// that pumps its own shell picks its language by. The last two reset at the
+/// test's end.
 ///
-/// A picture is the same in every run where the screen is: a date it reads
+/// A picture is the same in every run where the screen is, the test alone or
+/// after others: a date it reads
 /// from `DateTime.now` is the app's to give it. How the glass draws is the
 /// scope's: flat in a `GlassTestApp` unless its `renderer` says otherwise.
 ///
@@ -55,6 +60,7 @@ void setUpGlassGoldens({GlassTestWindow? window, Locale? locale}) {
   tearDownAll(() => WidgetsApp.debugAllowBannerOverride = banner);
   setUp(() {
     MotionClock.debugReset();
+    debugResetLiquidGlass();
     final platform = binding.platformDispatcher;
     if (window != null) layOutAs(window, platform.implicitView!);
     if (locale != null) {
