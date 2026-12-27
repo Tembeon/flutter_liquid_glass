@@ -1,7 +1,7 @@
 ---
 title: Scroll edge effects
 words: status bar, fade under the bar
-names: GlassBarEdge, GlassScaffoldBar, GlassScrollEdgeBand, GlassScrollEdgeEffect, GlassScrollEdgeEffects, GlassScrollEdgeMask, GlassScrollEdgeMasked, RenderGlassScrollEdge, RenderGlassScrollEdgeMasked
+names: GlassBarScrollEdge, GlassScaffoldBar, GlassScrollEdgeBand, GlassScrollEdgeEffect, GlassScrollEdgeEffects, GlassScrollEdgeMask, GlassScrollEdgeMasked, RenderGlassScrollEdge, RenderGlassScrollEdgeMasked
 ---
 
 # Scroll edge effects
@@ -214,7 +214,7 @@ class const StationBar({required final String station, super.key})
   double extentOf(BuildContext context) => _height;
 
   @override
-  GlassBarEdge get edge => GlassBarEdge.plain;
+  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.plain;
 
   @override
   double scrolledUnderAfterOf(BuildContext context) => 0;
@@ -330,7 +330,7 @@ testWidgets('the diary slides under its bar', (tester) async {
 - `details`: `GlassScrollEdgeDetails`. What to draw.
 - `paint`: `Widget`. The render object widget that draws the band.
 
-- GlassBarEdge: How a page's scroll edge meets a bar, which picks the edge effect a `GlassContentScroll` draws there when its effect is `GlassScrollEdgeEffect.automatic`.
+- GlassBarScrollEdge: How a page's scroll edge meets a bar, which picks the edge effect a `GlassContentScroll` draws there when its effect is `GlassScrollEdgeEffect.automatic`.
 - GlassScaffoldBar: A bar a `GlassPageScaffold` places in its navigation bar or toolbar slot, pads its page by and gives an edge effect.
 - GlassScrollEdgeBand: The band of a scroll edge effect as `details` describe it, laid out at its edge of the scroll view: the bar's extent, and for the soft effect `softReach` past it, no farther than `ScrollEdgeTuning.softPocket` past the system's own inset, but under Reduce Transparency, where both effects cover the bar alone.
 - GlassScrollEdgeEffect: How a `GlassContentScroll` separates its content where it passes under a bar.
