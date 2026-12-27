@@ -171,6 +171,12 @@ Windows and Linux, with fake glass on the web.
   `nearest: (offset) => ...`, worked out from what it is given.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
+- `SheetStance.of` takes the size of a form sheet's `card` in place of `form`,
+  `screen` and `cardSize`: `form: true, screen: side` is
+  `card: SheetStance.formSize(side)`. `dart fix` renames `cardSize`; take the
+  `form` beside it away.
+- `SheetMotion.relayout` is gone: tell the motion the new `SheetLayout`, as its
+  host does.
 - An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
   its bars in the column of an iPhone Duo: what it drew there itself goes, and a
   `GlassTabLayout.bottom` from a policy of its own keeps the tabs at the bottom.
