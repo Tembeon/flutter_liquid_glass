@@ -115,6 +115,14 @@ RenderParagraph _paragraphOf(WidgetTester tester, String text) {
   return found!;
 }
 
+// What a screen reader comes by, in its order.
+List<String> _read(WidgetTester tester) => [
+  for (final node in tester.semantics.simulatedAccessibilityTraversal())
+    if (node.getSemanticsData() case SemanticsData(:final label, :final value))
+      if (label.isEmpty ? value : label case final name when name.isNotEmpty)
+        name,
+];
+
 void main() {
   testWidgets("the week starts on the locale's first weekday unless the "
       'picker sets its own', (tester) async {
@@ -328,6 +336,31 @@ void main() {
       expect(dialog.flagsCollection.namesRoute, isTrue);
       semantics.dispose();
     });
+
+    for (final (mode, label) in const [
+      (GlassDatePickerMode.date, 'Oct 3, 2026'),
+      (GlassDatePickerMode.time, '09:41'),
+    ]) {
+      testWidgets('a screen reader finds the whole picker of a ${mode.name} '
+          'from its first frame on', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(accessibleNavigation: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final semantics = tester.ensureSemantics();
+        await pump(tester, onChanged: (_) {}, mode: mode);
+        await tester.tap(find.text(label));
+        await tester.pump();
+        final first = _read(tester);
+        await tester.pump(const Duration(milliseconds: 64));
+        final growing = _read(tester);
+        await settlePicker(tester);
+        expect(first, _read(tester));
+        expect(growing, _read(tester));
+        semantics.dispose();
+      });
+    }
 
     testWidgets('a tap on the label while it closes opens a new overlay', (
       tester,

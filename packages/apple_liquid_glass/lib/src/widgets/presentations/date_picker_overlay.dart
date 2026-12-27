@@ -54,8 +54,14 @@ class _OverlayViewState() extends State<_OverlayView> {
   );
 
   // Safe one frame late: the overlay stays transparent for at least the
-  // reopen delay after the lift.
-  bool _contentReady = false;
+  // reopen delay after the lift. A screen reader goes in at the first frame,
+  // to what it finds there.
+  late bool _contentReady =
+      context
+          .getInheritedWidgetOfExactType<MediaQuery>()
+          ?.data
+          .accessibleNavigation ??
+      false;
   VoidCallback? _cancelReady;
   VoidCallback? _cancelReconcile;
   GlassCompactDatePicker? _shown;
@@ -796,11 +802,24 @@ class _RenderOverlayBox({
         : MatrixUtils.transformRect(box.transform, box.box);
   }
 
+  // A screen reader finds the whole picker from its first frame on, where it
+  // goes in: what the box has yet to reveal is no less there. NEAR: when
+  // VoiceOver goes into UIKit's popover is not measured.
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) {
+    final box = _box;
+    if (box == null || !identical(child, _content)) return null;
+    return MatrixUtils.transformRect(
+      box.transform,
+      _cornerOf(_content, box.box) & _content.size,
+    );
+  }
+
   @override
   bool paintsChild(RenderBox child) => _shown;
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (_shown) visitor(_content);
+    if (_target != null) visitor(_content);
   }
 }
