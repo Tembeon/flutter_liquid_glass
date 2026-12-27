@@ -1030,6 +1030,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                     _EditKind.insert => _named(strings.insertLabel),
                     _EditKind.select => null,
                   },
+                  focusColor: look.focusColor,
                   onPressed: switch (edit) {
                     _EditKind.delete => _swipe.open,
                     _EditKind.insert => edits?.onPressed,

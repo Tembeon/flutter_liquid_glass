@@ -282,6 +282,7 @@ class _SheetViewState()
   // tells no height it has told.
   Key _fit = UniqueKey();
   final _dragHandleRegion = GlobalKey();
+  final _dragHandleStates = WidgetStatesController();
   final _body = GlobalKey();
 
   @override
@@ -442,6 +443,7 @@ class _SheetViewState()
       ..removeListener(_stepped);
     final motion = widget.sheet.motion;
     if (motion.host == _raised.add) motion.host = null;
+    _dragHandleStates.dispose();
     _laidOut.dispose();
     _frame.dispose();
     _fill.dispose();
@@ -1016,6 +1018,7 @@ class _SheetViewState()
         builder: builder,
         shown: shown,
         detents: detents,
+        statesListenable: _dragHandleStates,
       );
     }
     return part;
@@ -1093,6 +1096,7 @@ class _SheetViewState()
       child: InputRegion(
         key: _dragHandleRegion,
         interactions: _detentInput,
+        statesController: _dragHandleStates,
         semantics: SemanticsProperties(
           label: GlassLocalizations.of(context).sheetDragHandleLabel,
           sortKey: const OrdinalSortKey(0),
