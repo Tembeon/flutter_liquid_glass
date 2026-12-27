@@ -650,12 +650,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
-  void letGo(InputZonesController<Object> zones, {bool leaves = true}) {
+  void letGo(
+    InputZonesController<Object> zones,
+    LargeContentStage<Object> largeContent, {
+    bool leaves = true,
+  }) {
     if (identical(this.zones, zones)) this.zones = null;
     // A column the window has again stands as the page then has it.
     if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
+      if (identical(input.largeContent.stage, largeContent)) {
+        input.largeContent.stage = null;
+      }
     }
   }
 
