@@ -750,6 +750,9 @@ final class _FilterSite implements FrameSite {
 
   @override
   void endFrame() {}
+
+  @override
+  Layer? get reader => _layer.drawsInOwnPass ? _layer : null;
 }
 
 /// A [BackdropFilterLayer] that reads no more of the backdrop than its clip

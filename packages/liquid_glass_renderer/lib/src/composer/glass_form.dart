@@ -21,6 +21,7 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';

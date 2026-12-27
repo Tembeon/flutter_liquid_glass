@@ -559,8 +559,8 @@ abstract interface class GlassSheet() {
 /// a page's floating toolbar takes the sheet, as Maps' search field is its
 /// collapsed card. By the [share] the page's navigation bar slides up and
 /// its content down out of the capsule, by [height] times the share, and
-/// its toolbar moves to stand centred in the capsule. They move rather
-/// than fade: glass under a fractional opacity reads an empty pass.
+/// its toolbar moves to stand centred in the capsule: they move and do not
+/// fade.
 /// `GlassPageScaffold` does this by itself; a page of the app's own reads
 /// [GlassSheet.maybeCapsuleOf] to do the same.
 ///

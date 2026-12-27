@@ -109,6 +109,7 @@ const _rules = LayerRules(
         'lib/src/composer/glass_form_nodes.dart',
         'lib/src/composer/glass_form_open.dart',
         'lib/src/composer/read.dart',
+        'lib/src/rendering/fade_seed_layer.dart',
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
         'lib/src/rendering/held_clips.dart',
