@@ -1060,9 +1060,13 @@ class _ContextMenuState()
             motion: _holdGrowth,
             child: menuDriven(
               _growth,
-              (_) => Transform(
-                alignment: Alignment.center,
-                transform: _growthTransform(),
+              // In a layer of its own: the page around it stays as it was
+              // painted while the view lifts.
+              (_) => RepaintBoundary(
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: _growthTransform(),
+                ),
               ),
               child: GlassHighlightPaint(
                 statesListenable: _shownStates,
