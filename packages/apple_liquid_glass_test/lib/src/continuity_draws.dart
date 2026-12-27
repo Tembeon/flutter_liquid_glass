@@ -114,6 +114,9 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   /// What [root] draws in a [window], the bottom of which lies under a
   /// [keyboard] of that height.
+  ///
+  /// Flat bodies that run together are read one by one: what they form comes
+  /// and goes with them, and jumps as little as they do.
   List<_Item> frame(
     RenderObject? root, {
     required Size window,
@@ -129,7 +132,14 @@ class _Draws() extends ClipContext implements PaintingContext {
       1,
       0,
     );
-    if (root != null) paintChild(root, Offset.zero);
+    if (root != null) {
+      debugPaintFlatGlassApart = true;
+      try {
+        paintChild(root, Offset.zero);
+      } finally {
+        debugPaintFlatGlassApart = false;
+      }
+    }
     _items.removeWhere((item) => item.lifted);
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {

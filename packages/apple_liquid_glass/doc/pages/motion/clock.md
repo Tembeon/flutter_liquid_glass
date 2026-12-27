@@ -1,6 +1,6 @@
 ---
 title: The clock
-names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionCarrier, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, VisibleTickerMode, debugWarnWastedFrames
+names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionCarrier, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, MotionVeil, VisibleTickerMode, debugWarnWastedFrames
 ---
 
 # The clock
@@ -210,13 +210,18 @@ once more. Answer `resolvesEveryFrame` with true while you follow something that
 laying you out, such as a box under a scroll view.
 
 What resolves after you can still move you: a deeper render object, or a second round of layout. If you
-keep where something stands for your next frame, read it in `didResolve`. It runs when the frame's last
-round is over, also on a page that another one covers and that paints nothing.
+keep where something stands for your next frame, or draw by where others stand, read it in
+`didResolve`. It runs when the frame's last round is over, also on a page that another one covers and
+that paints nothing. There you may mark yourself for paint and nothing more.
 
 Some parents take what they hold along by themselves: a child of a `MotionLayout`, an island of a
 `GlassContainer`. A render object that makes up for its own way under one of those would go it twice.
 Such a parent is a `MotionCarrier`, so look for the nearest one among your ancestors and measure your
 place from its `carriedCenter`.
+
+One that draws what it holds see-through or blurred part of the way, as a fade does, is a `MotionVeil`:
+its `veiled` tells those that draw something of it elsewhere, as flat glass does where it fuses with its
+neighbors, to leave that to it for the while.
 
 ## Reference
 
@@ -235,5 +240,6 @@ place from its `carriedCenter`.
 - MotionResolveHost: A render object that places its presentation from this frame's layout, in the frame's resolve phase: after the whole view is laid out, before paint.
 - MotionScope: Holds `motion` on its clock while this widget is in the tree, so the clock steps it whenever it moves, and gives it the motion preferences of its place (`MotionTraitsOverride.of`).
 - MotionTraitsOverride: Gives the motions under it these motion preferences instead of the platform's.
+- MotionVeil: A render object that a motion has draw what it holds through a fade, a blur or a clip.
 - VisibleTickerMode: A [`TickerMode`](https://api.flutter.dev/flutter/widgets/TickerMode-class.html) that mutes `child`'s animations while no part of it is on the screen, and lets them run again when it comes back.
 - debugWarnWastedFrames: Whether a debug build prints, once for each control and each motion, that its frames do work that shows nothing, with what to change.

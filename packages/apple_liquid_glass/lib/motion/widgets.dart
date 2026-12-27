@@ -44,8 +44,9 @@
 /// `AdjustRange` and the intents a control's keys send; `MotionFollow` and
 /// `RenderMotionFollowMixin`, how a render object follows motion,
 /// `MotionResolveHost`, where it places what was just laid out,
-/// `RenderLastPresented`, where it was drawn at its last paint, and
-/// `MotionCarrier`, what takes it to a new place;
+/// `RenderLastPresented`, where it was drawn at its last paint,
+/// `MotionCarrier`, what takes it to a new place, and `MotionVeil`, what fades
+/// it on the way;
 /// `MotionPlatformTraits`, the motion preferences of the platform that
 /// Flutter does not report; and `InheritedThemeChain`, which carries every
 /// nested scope of a kind into a presentation.
@@ -202,6 +203,7 @@ export '../src/motion/widgets/value_builder.dart'
         MotionValue,
         MotionValueBuilder,
         MotionValueWidgetBuilder;
+export '../src/motion/widgets/veil.dart' show MotionVeil;
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
 export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
 export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;

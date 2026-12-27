@@ -700,6 +700,7 @@ MotionValue
 MotionValueAnimation
 MotionValueBuilder
 MotionValueWidgetBuilder
+MotionVeil
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection
@@ -886,6 +887,7 @@ ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
+debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
 debugWarnWastedFrames
 followsMotion

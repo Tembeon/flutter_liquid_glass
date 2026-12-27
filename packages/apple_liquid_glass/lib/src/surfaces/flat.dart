@@ -9,6 +9,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+part 'package:apple_liquid_glass/src/surfaces/flat_group.dart';
+
 /// The flat renderer: a fill per role and glass, a hairline rim on all but a
 /// track and a resting lens or knob, a soft shadow under floating roles; no
 /// backdrop reads, no glow.
@@ -42,6 +44,13 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// at most 6 of 255 levels, 2 on average, at 2.625 and 3 device pixels per
 /// point. A body with an outline blurs its path offscreen.
 ///
+/// The bodies of a `GlassGroup` that merges fuse where liquid glass fuses them,
+/// into one of the same outline: its fill, its rim and its shadow are drawn in
+/// one piece. Bodies of one color, tinted or not, take no offscreen pass for
+/// it; where they differ, the fill mixes across the neck, in a pass for each
+/// of the three that differs. A lens and a track fuse with none, nor does a
+/// body with an outline of its own, or one that blurs.
+///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed
 /// body's wash at half strength over it
@@ -62,6 +71,10 @@ final class const FlatGlassRenderer() extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
       buildHighlights(context, details, FlatGlassSurface(details: details));
+
+  @override
+  Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
+      _FlatGroup(spacing: details.merge.spacing, child: details.child);
 
   @override
   bool operator ==(Object other) => other is FlatGlassRenderer;
@@ -110,6 +123,7 @@ class FlatGlassSurface extends StatelessWidget {
       lens: details.lens,
       underGlass: _underGlass,
     ),
+    joins: _FlatJoins.of(details.role, details.glass),
     child: details.child,
   );
 
@@ -329,18 +343,21 @@ final class const FlatGlassLook({
 class const _FlatSurface({
   required final ValueListenable<GlassFrame> frame,
   required final FlatGlassLook look,
+  required final _FlatJoins joins,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderFlatGlass createRenderObject(BuildContext context) => RenderFlatGlass(
     frame: frame,
     look: look,
+    joins: joins,
   )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderFlatGlass renderObject) {
     renderObject.frame = frame;
     renderObject.look = look;
+    renderObject._joins = joins;
     renderObject.following = followsMotion(context);
   }
 }
@@ -350,6 +367,7 @@ class const _FlatSurface({
 class RenderFlatGlass({
   required var ValueListenable<GlassFrame> _frame,
   required var FlatGlassLook _look,
+  required var _FlatJoins _joins,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
   this
@@ -411,8 +429,62 @@ class RenderFlatGlass({
       _blurring = blurring;
       markNeedsCompositingBitsUpdate();
     }
-    markNeedsPaint();
+    _markPaint();
     bodyFramed();
+  }
+
+  // What draws the body is not always this.
+  void _markPaint() {
+    markNeedsPaint();
+    if (_shared case final shared?) {
+      (shared.painter ?? _group!).markNeedsPaint();
+    }
+  }
+
+  // The group of surfaces it belongs to, and the body it runs together into
+  // there with others, or null while it draws its own.
+  _RenderFlatGroup? _group;
+  _SharedBody? _shared;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _group = _RenderFlatGroup.around(this)?..members.add(this);
+  }
+
+  @override
+  void detach() {
+    _group?.members.remove(this);
+    _group = null;
+    _share(null);
+    super.detach();
+  }
+
+  // Whether the body, as its frame has it, runs together with its neighbours,
+  // as liquid glass has it: one that comes or goes, or has an edge of its own,
+  // does not.
+  bool get _canShare {
+    final frame = _frame.value;
+    return _joins != _FlatJoins.none &&
+        hasSize &&
+        !frame.apart &&
+        frame.opacity > 0 &&
+        frame.outline == null &&
+        GlassFrame.visibleBlur(frame.blur) <= 0;
+  }
+
+  _SharedBody? get _drawsAs => debugPaintFlatGlassApart ? null : _shared;
+
+  void _share(_SharedBody? value) {
+    final last = _shared;
+    if (identical(value, last)) return;
+    _shared = value;
+    if (last == null ||
+        value == null ||
+        identical(last.painter, this) ||
+        identical(value.painter, this)) {
+      markNeedsPaint();
+    }
   }
 
   @override
@@ -426,7 +498,7 @@ class RenderFlatGlass({
       _turnsFrom = _look.untinted == null ? null : _look.fill;
     }
     _look = value;
-    markNeedsPaint();
+    _markPaint();
   }
 
   // The tint of the look before this one, until the frames have turned from it.
@@ -450,6 +522,9 @@ class RenderFlatGlass({
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (_drawsAs case final shared? when identical(shared.painter, this)) {
+      shared.paint(context.canvas, offset);
+    }
     final blur = GlassFrame.visibleBlur(_frame.value.blur);
     if (blur <= 0) {
       _blur.layer = null;
@@ -467,9 +542,9 @@ class RenderFlatGlass({
     _content.paintFaded(context, offset, opacity, _surfacePainter);
   }
 
-  void _paintSurface(PaintingContext context, Offset offset) {
+  // The color of the body's fill in this frame.
+  Color _fillNow() {
     final frame = _frame.value;
-    final body = GlassBody.of(frame, size);
     final tint = frame.tint;
     if (tint == null || tint == _look.fill) _turnsFrom = null;
     final lerped = tint == null
@@ -480,15 +555,23 @@ class RenderFlatGlass({
             frame.drawnTintAmount,
           )!;
     final backing = _look.backing;
-    final color = backing == null ? lerped : Color.alphaBlend(lerped, backing);
-    final liftRim = _look.liftRim;
-    body.paintIn(context.canvas, offset, (canvas) {
-      if (liftRim != null) {
-        _paintLifting(canvas, frame, body, color, liftRim);
-      } else {
-        _paintBody(canvas, body, color);
-      }
-    });
+    return backing == null ? lerped : Color.alphaBlend(lerped, backing);
+  }
+
+  void _paintSurface(PaintingContext context, Offset offset) {
+    final frame = _frame.value;
+    final body = GlassBody.of(frame, size);
+    if (_drawsAs == null) {
+      final color = _fillNow();
+      final liftRim = _look.liftRim;
+      body.paintIn(context.canvas, offset, (canvas) {
+        if (liftRim != null) {
+          _paintLifting(canvas, frame, body, color, liftRim);
+        } else {
+          _paintBody(canvas, body, color);
+        }
+      });
+    }
     final child = this.child;
     if (child == null) return;
     _clip.layer = context.pushClipPath(
@@ -517,7 +600,7 @@ class RenderFlatGlass({
     if (darkness > 0) {
       _drawShadow(
         canvas,
-        body,
+        body.silhouette,
         (resting?.color ?? const Color(0xFF000000)).withValues(
           alpha: darkness,
         ),
@@ -543,7 +626,7 @@ class RenderFlatGlass({
     if (_look.shadow case final shadow?) {
       _drawShadow(
         canvas,
-        body,
+        body.silhouette,
         shadow,
         sigma: _shadowSigma,
         shift: _shadowOffset,
@@ -565,12 +648,12 @@ class RenderFlatGlass({
   // (Shadow.convertRadiusToSigma).
   static void _drawShadow(
     Canvas canvas,
-    GlassBody body,
+    LiquidGlassSilhouette silhouette,
     Color color, {
     required double sigma,
     required Offset shift,
     double spread = 0,
-  }) => body.silhouette.paintShadows(canvas, [
+  }) => silhouette.paintShadows(canvas, [
     LiquidGlassShadow(
       color: color,
       offset: shift,

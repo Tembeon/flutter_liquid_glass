@@ -308,7 +308,7 @@ final class FakeGlassRenderer extends LiquidGlassRenderer
   overrides: toString
 final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
-  overrides: ==, buildSurface, hashCode, toString
+  overrides: ==, buildGroup, buildSurface, hashCode, toString
 final class FloatingSheetStance extends SheetStance
   const FloatingSheetStance(Rect frame)
   final Rect frame
@@ -9607,6 +9607,9 @@ class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+abstract interface class MotionVeil
+  MotionVeil()
+  abstract bool get veiled
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10676,6 +10679,7 @@ class MotionTransitionLayer (see package:apple_liquid_glass/motion.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionVeil (see package:apple_liquid_glass/motion.dart)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14031,6 +14035,7 @@ class ScrollEdgeMasked extends SingleChildRenderObjectWidget
   final ValueListenable<double>? below
   final GlassScrollEdgeMask? mask
   overrides: createRenderObject, updateRenderObject
+bool debugPaintFlatGlassApart
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassFrostBand

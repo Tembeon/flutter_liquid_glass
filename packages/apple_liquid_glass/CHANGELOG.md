@@ -125,6 +125,9 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
+  than its spacing, as the other renderers do, where it kept them apart. Give
+  islands that should rest as separate pieces more room than the spacing.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
@@ -247,7 +250,8 @@ Windows and Linux, with fake glass on the web.
   named routes, and `dart run apple_liquid_glass:doctor` names what is missing.
 - **Scope and renderers:** `GlassScope` gives the app its theme, traits and
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
-  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass.
+  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass. All of
+  them fuse close islands by one law.
   `GlassScope` reads the accessibility settings Flutter does not report
   (Reduce Transparency, Show Borders, Prefer Cross-Fade Transitions, the
   Liquid Glass slider) and plays the system's haptics, through FFI.

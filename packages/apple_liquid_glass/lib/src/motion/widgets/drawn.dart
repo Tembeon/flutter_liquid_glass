@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/seeded_fade.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/veil.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -60,7 +61,7 @@ enum MotionSemanticsPolicy() {
 /// and whether its child is gone, and calls [drawnChanged] when any of it
 /// changes.
 @internal
-mixin RenderMotionDrawnMixin on RenderProxyBox {
+mixin RenderMotionDrawnMixin on RenderProxyBox implements MotionVeil {
   /// The size of the last layout, zero before the first: what [drawnTransform]
   /// is worked out from. What is in the box may ask where it stands while it
   /// lays out alone, as a text field does, when Flutter keeps [size] from it.
@@ -202,6 +203,13 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     );
     return layer;
   }
+
+  @override
+  bool get veiled =>
+      drawnClip != null || drawnBlur > 0 || _alphaOf(drawnOpacity) != 255;
+
+  @override
+  bool paintsChild(RenderBox child) => _alphaOf(drawnOpacity) != 0;
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {

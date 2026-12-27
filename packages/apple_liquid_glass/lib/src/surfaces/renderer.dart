@@ -91,7 +91,7 @@ abstract base class const GlassRenderer() {
   bool darkensClearGlass(BuildContext context) => false;
 
   /// Builds a group of surfaces that belong together; by default the
-  /// surfaces are drawn on their own.
+  /// surfaces are drawn on their own and fuse with none.
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
       details.child;
 
