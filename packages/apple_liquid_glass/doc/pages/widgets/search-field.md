@@ -489,7 +489,7 @@ testWidgets('search finds a lake', (tester) async {
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
 - `focusNode`: `FocusNode?`. The field's focus node, or null for its own.
-- `placeholder`: `String?`. What the empty field shows, in the style's placeholder color and text style; the localized "Search" when null.
+- `placeholder`: `String?`. What the empty field shows, in the style's placeholder color and text style, on one line that ends in an ellipsis where the field has no room for it; the localized "Search" when null.
 - `onChanged`: `ValueChanged<String>?`. Called with the text as the user edits it or clears it.
 - `onEditingComplete`: `VoidCallback?`. Called when the user finishes editing with the keyboard's action key, before `onSubmitted`; null lets the field submit and give up the focus.
 - `onSubmitted`: `ValueChanged<String>?`. Called with the text when the user submits it from the keyboard.

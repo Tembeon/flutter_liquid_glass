@@ -10,6 +10,13 @@ enum GlassTabPlacement() {
   /// or a list beside its pages, as on an iPhone.
   bottom,
 
+  /// The foot of iPhone Duo's column of bars, the tabs one under another in a
+  /// glass of their own at the side of the window the column runs along
+  /// ([GlassEnvironment.barColumn]), under the items of the page's bars.
+  ///
+  /// A window without the column has them at the [bottom].
+  column,
+
   /// A tab sidebar, which folds into a rail of icons and hides into its
   /// button alone, as its [GlassTabLayout] allows, as on an iPad.
   sidebar,
@@ -63,6 +70,25 @@ final class GlassTabLayout {
     this.list = GlassSplitViewMode.stacked,
     this.listWidth = defaultListWidth,
   }) : placement = GlassTabPlacement.bottom,
+       sidebarBeside = false,
+       sidebarHides = true,
+       sidebarFolds = true,
+       sidebarWidth = defaultSidebarWidth,
+       railWidth = defaultRailWidth,
+       minContentWidth = defaultMinContentWidth,
+       sidebarPanel = GlassTabSidebarPanel.glass,
+       sidebarMargin = defaultSidebarMargin;
+
+  /// The tabs at the foot of iPhone Duo's column of bars; a list tab shows its
+  /// list as [list] says, [listWidth] wide while it stands beside its pages.
+  ///
+  /// The page's navigation bar and toolbar give the column their items with an
+  /// icon. In a window without the column ([GlassEnvironment.barColumn]) the
+  /// scaffold lays out as [GlassTabLayout.bottom] does.
+  const GlassTabLayout.column({
+    this.list = GlassSplitViewMode.stacked,
+    this.listWidth = defaultListWidth,
+  }) : placement = GlassTabPlacement.column,
        sidebarBeside = false,
        sidebarHides = true,
        sidebarFolds = true,
@@ -202,6 +228,7 @@ final class GlassTabLayout {
   @override
   String toString() => switch (placement) {
     GlassTabPlacement.bottom => 'GlassTabLayout.bottom(list: ${list.name})',
+    GlassTabPlacement.column => 'GlassTabLayout.column(list: ${list.name})',
     GlassTabPlacement.sidebar =>
       'GlassTabLayout.sidebar(beside: $sidebarBeside, hides: $sidebarHides, '
           'folds: $sidebarFolds, '
@@ -234,7 +261,9 @@ abstract base class const GlassTabLayoutPolicy() {
   ///
   /// A phone keeps the tab bar at the bottom, and a list tab stands its
   /// list beside its pages where the phone is regular across, as the Pro
-  /// Max and the iPhone Duo's inner display in landscape are. A tablet or a
+  /// Max and the iPhone Duo's inner display in landscape are. Where the window
+  /// has the Duo's column of bars, the tabs stand at its foot instead of the
+  /// bottom ([GlassTabPlacement.column]). A tablet or a
   /// desktop window keeps the bar at the bottom while it is compact across,
   /// under [GlassEnvironment.regularWidthFrom], and where a sidebar would
   /// not stand beside the
@@ -267,7 +296,8 @@ abstract base class const GlassTabLayoutPolicy() {
 
   /// A sidebar beside the content from `sidebarFrom` points wide,
   /// [GlassEnvironment.regularWidthFrom] by default, folding into a rail, and
-  /// the tab bar at the bottom narrower.
+  /// the tab bar at the bottom narrower, or at the foot of iPhone Duo's column
+  /// of bars where the window has it.
   ///
   /// With `hides` the sidebar also hides, into its button alone. A list stands
   /// beside its pages from `listBesideFrom` points wide, by default where the
@@ -308,6 +338,16 @@ abstract base class const GlassTabLayoutPolicy() {
   bool get remembersSidebar => false;
 }
 
+// The tabs in a bar where a window has them in one: in iPhone Duo's column
+// where the system reserved it room, else at the bottom.
+GlassTabLayout _barLayout(
+  GlassEnvironment environment, {
+  required GlassWidthRange listWidth,
+  GlassSplitViewMode list = GlassSplitViewMode.stacked,
+}) => environment.barColumn.reservedWidth > 0
+    ? GlassTabLayout.column(list: list, listWidth: listWidth)
+    : GlassTabLayout.bottom(list: list, listWidth: listWidth);
+
 final class const _AutomaticTabLayoutPolicy({
   final double sidebarBesideFrom = _sidebarBesideFrom,
   final double? listBesideFrom,
@@ -326,7 +366,8 @@ final class const _AutomaticTabLayoutPolicy({
   GlassTabLayout resolve(GlassEnvironment environment, Size size) {
     final regular = environment.isRegularWidth;
     if (environment.formFactor == GlassFormFactor.phone || !regular) {
-      return GlassTabLayout.bottom(
+      return _barLayout(
+        environment,
         list: regular ? GlassSplitViewMode.beside : GlassSplitViewMode.stacked,
         listWidth: listWidth,
       );
@@ -377,7 +418,7 @@ final class const _DesktopTabLayoutPolicy({
   @override
   GlassTabLayout resolve(GlassEnvironment environment, Size size) {
     if (size.width < sidebarFrom) {
-      return GlassTabLayout.bottom(listWidth: listWidth);
+      return _barLayout(environment, listWidth: listWidth);
     }
     final listFrom =
         listBesideFrom ??

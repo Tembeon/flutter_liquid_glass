@@ -25,6 +25,10 @@ class const _TabItem({
   /// Whether the badge moves to its place on the minimized circle as the
   /// bar turns into it: on the selected tab's copy, which travels there.
   final bool circleBadge = false,
+
+  /// Whether the tab is hardly wider than its glyph, as in iPhone Duo's column:
+  /// its title may take all its width, and its badge stays inside it.
+  final bool narrow = false,
 }) extends MultiChildRenderObjectWidget {
   @override
   _RenderTabItem createRenderObject(BuildContext context) => _RenderTabItem(
@@ -33,6 +37,7 @@ class const _TabItem({
     metrics,
     Directionality.of(context),
     circleBadge: circleBadge,
+    narrow: narrow,
   )..following = followsMotion(context);
 
   @override
@@ -41,6 +46,7 @@ class const _TabItem({
     renderObject.titleGoneAt = titleGoneAt;
     renderObject.circleBadge = circleBadge;
     renderObject.metrics = metrics;
+    renderObject.narrow = narrow;
     renderObject.direction = Directionality.of(context);
     renderObject.following = followsMotion(context);
   }
@@ -54,6 +60,7 @@ class _RenderTabItem(
   var GlassTabBarMetrics _metrics,
   var TextDirection _direction, {
   var bool _circleBadge = false,
+  var bool _narrow = false,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TabItemParentData>,
@@ -95,6 +102,13 @@ class _RenderTabItem(
   set metrics(GlassTabBarMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
+    markNeedsLayout();
+  }
+
+  bool get narrow => _narrow;
+  set narrow(bool value) {
+    if (value == _narrow) return;
+    _narrow = value;
     markNeedsLayout();
   }
 
@@ -176,7 +190,10 @@ class _RenderTabItem(
     );
     _title.layout(
       BoxConstraints(
-        maxWidth: math.max(0, size.width - TabBarLayout.titleMargin),
+        maxWidth: math.max(
+          0,
+          size.width - (_narrow ? 0 : TabBarLayout.titleMargin),
+        ),
       ),
       parentUsesSize: true,
     );
@@ -189,14 +206,20 @@ class _RenderTabItem(
     );
     final badge = _badge;
     if (badge == null) return;
-    badge.layout(const BoxConstraints(), parentUsesSize: true);
+    badge.layout(
+      BoxConstraints(maxWidth: _narrow ? size.width : double.infinity),
+      parentUsesSize: true,
+    );
     final at = _at(_glyph);
+    final left = _rtl
+        ? at.dx + _metrics.badgeInset - badge.size.width
+        : at.dx + glyph.width - _metrics.badgeInset;
     _place(
       badge,
       Offset(
-        _rtl
-            ? at.dx + _metrics.badgeInset - badge.size.width
-            : at.dx + glyph.width - _metrics.badgeInset,
+        _narrow
+            ? math.max(0, math.min(left, size.width - badge.size.width))
+            : left,
         TabBarLayout.buttonInset + _metrics.badgeDrop,
       ),
     );
