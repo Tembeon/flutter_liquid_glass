@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -111,7 +112,8 @@ final class const GlassSheetStyle({
   /// 580 x 660 on the 11 and 13 inch iPads and 620 x 700 past 1590.
   ///
   /// The card stays inside the window's safe area, centered, as UIKit's does. A
-  /// form sheet with detents below the large one takes its width alone and
+  /// form sheet that fits its content ([GlassSheetDetent.fitted]) takes its
+  /// width alone, and so does one with detents below the large one, which
   /// stands from the safe area's top to its bottom. A form sheet of a size of
   /// its own follows UIKit's documentation, not a measurement.
   ///
@@ -381,6 +383,15 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// nothing on it: a presentation shown from a card leaves it drawn, with no
 /// dim under the presentation (not measured on UIKit).
 ///
+/// Only a sheet that stands in the lower one's place stacks on it. In a
+/// tablet's window a column ([GlassSheetSizing.form] with detents) over a page
+/// sheet, or at another [GlassSheetPlacement], leaves the lower sheet as it is
+/// and dims the whole page, as the first one does.
+/// NEAR: UIKit's rule as we know it; the two sheets have not been measured on
+/// an iPad.
+/// So does, in any window, a sheet pushed on a navigator inside the lower one
+/// ([PresentationLevel.page]): it stands in that sheet's content and dims it.
+///
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
 /// middle and 653 points wide on the inner one, 8 points under the window's
@@ -420,11 +431,12 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// keyboard's top. It stands at that size and does not follow a finger; a
 /// release moving down at 1000 points per second, or 450 points down from
 /// where the drag started, dismisses it. Its content reads
-/// a compact width, as UIKit's does. With a detent other than the large one
-/// it is a column of the card's width instead, which rests at its detents on
-/// the window's bottom safe area; [placement] stands that column in the
-/// middle, the default, or 25 points in from the window's leading or trailing
-/// side, and does nothing for any other sheet.
+/// a compact width, as UIKit's does. With [GlassSheetDetent.fitted] alone the
+/// card is as tall as its content. With other detents, or at a [placement] of
+/// your choice, it is a column of the card's width instead, which rests at its
+/// detents on the window's bottom safe area: in the middle, or 25 points in
+/// from the window's leading or trailing side. [placement] does nothing for any
+/// other sheet.
 ///
 /// With a [source], shown by a [GlassZoomSource], the sheet zooms out of
 /// it as UIKit's sheet with the zoom transition does
@@ -676,6 +688,21 @@ PresentationRoute<T> _sheetRoute<T>(
   bool scalesOnTouch = true,
 }) {
   final below = GlassPresentationBoundary.maybeStackHostOf(context);
+  // A sheet of a navigator inside what it is shown from stands in that one's
+  // content, not on it. The navigator tells: the route carries the stack of
+  // where it was shown to its own content.
+  bool standsInside(BuildContext context) =>
+      switch (Navigator.maybeOf(context)) {
+        final navigator? => identical(
+          GlassPresentationBoundary.maybeStackHostOf(navigator.context),
+          below,
+        ),
+        null => false,
+      };
+  final alwaysStacks =
+      below != null &&
+      glassSheetAlwaysStacks(below, spec.sizing) &&
+      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -711,14 +738,14 @@ PresentationRoute<T> _sheetRoute<T>(
               motion: motion,
               spec: spec,
               stack: stack,
-              stackedOn: below,
+              stackedOn: standsInside(context) ? null : below,
             ),
           ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: below != null && glassSheetAlwaysStacks(below, spec.sizing)
+      dim: alwaysStacks
           ? null
           : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
                 ? motion.dimOpacity * motion.dimming
@@ -1080,7 +1107,7 @@ class _RenderSourceContent(
     final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
-      ..multiply(box.getTransformTo(this));
+      ..multiply(transformBetween(box, this));
     _lent = box;
     _fade.layer = context.pushOpacity(
       offset,

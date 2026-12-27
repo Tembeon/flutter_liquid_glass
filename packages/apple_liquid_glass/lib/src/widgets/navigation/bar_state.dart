@@ -590,6 +590,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   _ItemInput inputOf(Object item) =>
       _inputs.putIfAbsent(item, () => _ItemInput(item));
 
+  /// The page of the bar's items gives the bar to another, and their menus go
+  /// with it: one that shows fades out where it stands, as any does whose place
+  /// is gone, and one that a touch is about to open does not. A menu on its way
+  /// out, as one whose row has just opened the other page, goes on into its
+  /// capsule.
+  ///
+  /// NEAR, ours: what iOS does with the open menu of a page that goes is not
+  /// measured.
+  void dropMenus() {
+    var dropped = false;
+    for (final input in _inputs.values) {
+      if (!input.menu.staysOpen) continue;
+      input.menuPlace++;
+      dropped = true;
+    }
+    if (dropped) rebuild();
+  }
+
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
   void letGo(InputZonesController<Object> zones, {bool leaves = true}) {
@@ -809,6 +827,37 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
+  /// What builds the bar in a frame's layout, or null while no view shows it.
+  _RenderBarBuild? build;
+
+  // Whether the view builds again in this frame's layout.
+  bool _rebuildInLayout = false;
+
+  /// Builds the view in this frame's layout where [rebuild] left it to the
+  /// items' resolve phase, once what builds in [page] has changed the bar.
+  ///
+  /// So the items' content is laid out once a frame, which
+  /// `OverlayPortal.overlayChildLayoutBuilder` asserts of its overlay child.
+  void buildInLayoutAfter(RenderObject page) {
+    final build = this.build;
+    if (!_rebuildInResolve || build == null) return;
+    _rebuildInResolve = false;
+    _rebuildInLayout = true;
+    build.buildAfter(page);
+  }
+
+  /// Builds the view again as the bar is laid out, where [buildInLayoutAfter]
+  /// asked.
+  void buildInLayout() {
+    if (!_rebuildInLayout) return;
+    _rebuildInLayout = false;
+    _markView();
+  }
+
+  void _markView() {
+    if (view case final view? when view.mounted) view.markNeedsBuild();
+  }
+
   // What a page's bar put off to the coming resolve phase.
   List<VoidCallback> _inResolve = const [];
 
@@ -839,8 +888,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     if (!_rebuildInResolve) return;
     _rebuildInResolve = false;
-    final view = this.view;
-    if (view != null && view.mounted) view.markNeedsBuild();
+    _markView();
   }
 
   // A page's sides and runs, made once while what they are made of holds:

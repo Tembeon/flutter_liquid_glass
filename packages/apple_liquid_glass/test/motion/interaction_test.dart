@@ -809,6 +809,50 @@ void main() {
       expect(end!.time, 0.04);
     });
 
+    test('one that may not start as it passes its slop has failed for that '
+        'touch, whichever way the finger goes from there', () {
+      final asked = <double>[];
+      final started = <double>[];
+      final drag = DragInteraction(
+        axis: Axis.horizontal,
+        canStart: (details) {
+          asked.add(details.translation.dx);
+          return details.translation.dx < 0;
+        },
+        onStart: (details) => started.add(details.translation.dx),
+      );
+      final session = InteractionSession([drag])
+        ..handle(pointerDown(0, regionCenter))
+        ..handle(pointerMove(0.01, const Offset(58, 20)));
+      expect(asked, isEmpty);
+      expect(
+        session.handle(pointerMove(0.02, const Offset(70, 20))).disposition,
+        GestureDisposition.rejected,
+      );
+      session
+        ..handle(pointerMove(0.03, const Offset(20, 20)))
+        ..handle(pointerUp(0.04, const Offset(20, 20)));
+      expect(asked, [10]);
+      expect(started, isEmpty);
+      session
+        ..handle(pointerDown(1, regionCenter))
+        ..handle(pointerMove(1.01, const Offset(30, 20)));
+      expect(asked, [10, -10]);
+      expect(started, [-10]);
+    });
+
+    test('one that contends with controls leaves them the touch on the move '
+        'it may not start on', () {
+      final drag = DragInteraction(
+        axis: Axis.horizontal,
+        contendsWithControls: true,
+        canStart: (details) => details.translation.dx < 0,
+      )..handle(pointerDown(0, regionCenter));
+      expect(drag.contendsAt(pointerMove(0.01, const Offset(60, 20))), isTrue);
+      expect(drag.contendsAt(pointerMove(0.01, const Offset(90, 20))), isFalse);
+      expect(drag.contendsAt(pointerMove(0.01, const Offset(10, 20))), isTrue);
+    });
+
     test('does not hold a touch a scroll view shares its axis with', () {
       final session = InteractionSession([
         DragInteraction(axis: Axis.vertical),

@@ -124,10 +124,10 @@ final class const LayerDraws({
   ClipShape? get shape => behavior == Clip.none ? null : shapeOfLayerClip(clip);
 
   /// Whether it draws what it holds in a pass of its own.
-  bool get opensPass =>
-      isolates ||
-      alpha != 255 ||
-      clip != null && behavior == Clip.antiAliasWithSaveLayer;
+  bool get opensPass => isolates || alpha != 255 || savesClip;
+
+  /// Whether it draws what it holds in a pass of its own to cut that to [clip].
+  bool get savesClip => clip != null && behavior == Clip.antiAliasWithSaveLayer;
 
   /// The bounds it cuts what it holds to, in the coordinates it lies in, or
   /// null where it cuts nothing.

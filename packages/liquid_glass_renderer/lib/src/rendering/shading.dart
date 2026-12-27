@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
@@ -915,20 +916,49 @@ final class FinalLayout {
 
 /// The glass's final shaders and the code that writes their draws.
 ///
+/// A shader is made as the first draw takes its variant, its program loaded
+/// where no other glass did: a layer draws with one or two of them, and each is
+/// the engine's to allocate.
+///
 /// A shader filter takes its uniforms when it is first converted, which a
 /// scene may do frames after it was made, and a paint when it records. So
 /// every filter made here is converted at once and holds its draw: a later
 /// draw written to the same shader cannot reach it.
 @internal
 final class GlassShading {
-  /// Shades with [shaders], one per [FinalShaderVariant.all].
-  GlassShading(this.shaders)
-    : _layouts = List<FinalLayout?>.filled(shaders.length, null);
+  /// Shades with shaders of its own, which [dispose] lets go of.
+  GlassShading();
 
-  /// The shaders, by variant.
-  final List<ui.FragmentShader> shaders;
+  // Where the uniforms of each variant's program lie, for all its shaders.
+  static final List<FinalLayout?> _layouts = List.filled(
+    FinalShaderVariant.all.length,
+    null,
+  );
 
-  final List<FinalLayout?> _layouts;
+  final _shaders = <int, ui.FragmentShader>{};
+
+  /// The variants, places in [FinalShaderVariant.all], it holds a shader of.
+  @visibleForTesting
+  Iterable<int> get debugVariants => _shaders.keys;
+
+  /// The shader of [variant], a place in [FinalShaderVariant.all].
+  ui.FragmentShader shaderOf(int variant) =>
+      _shaders[variant] ??= _newShader(variant);
+
+  static ui.FragmentShader _newShader(int variant) {
+    final key = FinalShaderVariant.assetKeys[variant];
+    final program = GlassShaderPrograms.load(key);
+    if (program == null) throw StateError('$key did not load.');
+    return program.fragmentShader();
+  }
+
+  /// Disposes of its shaders.
+  void dispose() {
+    for (final shader in _shaders.values) {
+      shader.dispose();
+    }
+    _shaders.clear();
+  }
 
   /// A filter that draws [draw] over its input.
   ui.ImageFilter filter(GlassDraw draw) => shaderFilterNow(_write(draw));
@@ -943,7 +973,7 @@ final class GlassShading {
   }
 
   ui.FragmentShader _write(GlassDraw draw) {
-    final shader = shaders[draw.variant];
+    final shader = shaderOf(draw.variant);
     final layout = _layouts[draw.variant] ??= FinalLayout(
       shader,
       FinalShaderVariant.all[draw.variant],

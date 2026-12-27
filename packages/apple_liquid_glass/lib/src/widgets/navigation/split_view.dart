@@ -571,10 +571,10 @@ final class const GlassSplitViewState({
 /// stands beside the page's own leading items: a page written for two columns
 /// has no way of its own back to the other. Side by side, a back button the
 /// view's own page would get, as a tab scaffold pushed as a page gives, goes to
-/// the column at the leading side. Side by side, each
-/// column reads the size class of its own width: regular from
-/// [GlassEnvironment.regularWidthFrom], so a view nested in a column collapses
-/// alike on every platform.
+/// the column at the leading side, or to the secondary one where that has no
+/// navigation bar. Each column then reads the size class of its own width:
+/// regular from [GlassEnvironment.regularWidthFrom], so a view nested in a
+/// column collapses alike on every platform.
 ///
 /// Given [secondaryPages], the secondary column is a stack of the app's own
 /// pages, as a list's details are: side by side they stack in the secondary
@@ -908,11 +908,16 @@ class const _SplitColumn({
 class const _BackToPrimary({required final Widget child})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassBarSupplement(
-    back: GlassWayBack.of(GlassPageBarLink.maybeOf(context)!),
-    backStays: true,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final around = GlassBarSupplement.maybeOf(context);
+    return GlassBarSupplement(
+      beforeBack: around?.beforeBack,
+      back: GlassBarGift(GlassWayBack.of(GlassPageBarLink.maybeOf(context)!)),
+      backStays: true,
+      places: around?.places ?? const [],
+      child: child,
+    );
+  }
 }
 
 class _GlassSplitViewState() extends State<GlassSplitView> {
@@ -942,6 +947,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // it up.
   final _secondaryPlace = ValueNotifier<int>(0);
   bool _secondaryLeft = false;
+  late final _row = GlassBarRow(
+    schedule: (callback) => _motion.clock.schedulePublish(callback),
+    onTurned: () {
+      if (mounted) setState(() {});
+    },
+  );
   final _stack = GlobalKey<NavigatorState>(debugLabel: 'GlassSplitView');
   final _primaryStack = GlobalKey<NavigatorState>(
     debugLabel: 'GlassSplitView primary',
@@ -1424,7 +1435,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     ModalRoute.canPopOf(context);
     final page = GlassPageBarLink.maybeOf(context);
     final pops = page != null && page.hasPageBelow;
-    final back = pops ? GlassWayBack.of(page) : around?.back;
+    final back = pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back;
     final backStays = !pops && (around?.backStays ?? false);
     final look = GlassTheme.resolveStyle(
       context,
@@ -1467,6 +1478,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               beforeBack: around?.beforeBack,
               back: back,
               backStays: backStays,
+              places: around?.places ?? const [],
               child: pages == null
                   ? _collapsedStack()
                   : _wrapPages(outer, _pagedStack(pages), beside: false),
@@ -1493,6 +1505,18 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final button = widget.showsSidebarButton
               ? _sidebarButton(strings, look)
               : null;
+          final leads = GlassBarPlace(
+            _row,
+            at: 0,
+            alone: false,
+            turn: _row.turn,
+          );
+          final trails = GlassBarPlace(
+            _row,
+            at: 1,
+            alone: !_shows,
+            turn: _row.turn,
+          );
           final ltr = direction == TextDirection.ltr;
           final band = _bandIn(media, width, inset, ltr: ltr);
           _bandWidth = band == null
@@ -1558,9 +1582,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                             )
                           : null,
                       child: GlassBarSupplement(
-                        trailing: _shows ? button : null,
-                        back: _shows ? back : null,
+                        trailing: _shows && button != null
+                            ? GlassBarGift(button)
+                            : null,
+                        beforeBack: around?.beforeBack?.at(leads),
+                        back: _shows ? back?.at(leads) : null,
                         backStays: backStays,
+                        places: [...?around?.places, leads],
                         child: GlassOwnBars(
                           child: _SplitColumn(
                             column: GlassSplitViewColumn.primary,
@@ -1628,9 +1656,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               child: _sizeClassOf(
                 _shows ? rest - columnWidth : rest,
                 GlassBarSupplement(
-                  beforeBack: _shows ? null : button,
-                  back: _shows ? null : back,
+                  trailing: pops ? null : around?.trailing?.at(trails),
+                  beforeBack: _shows || button == null
+                      ? around?.beforeBack?.at(trails)
+                      : GlassBarGift(button),
+                  back: back?.at(trails),
                   backStays: backStays,
+                  places: [...?around?.places, trails],
                   child: GlassOwnBars(
                     child: _SplitColumn(
                       column: GlassSplitViewColumn.secondary,
@@ -1736,9 +1768,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 // The secondary column of a view in page form swaps the page standing first
 // in it in place, as UIKit's split view replaces its secondary column; a page
 // pushed on that page slides in and goes back as in any stack.
-class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
-  static const _slides = DefaultTransitionDelegate<Object?>();
-
+class const _SecondaryTransitions() extends GlassStackTransitions {
   @override
   Iterable<RouteTransitionRecord> resolve({
     required List<RouteTransitionRecord> newPageRouteHistory,
@@ -1751,7 +1781,7 @@ class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
         newPageRouteHistory.isEmpty ||
         newPageRouteHistory.first.isWaitingForEnteringDecision;
     if (!swaps) {
-      return _slides.resolve(
+      return super.resolve(
         newPageRouteHistory: newPageRouteHistory,
         locationToExitingPageRoute: locationToExitingPageRoute,
         pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,

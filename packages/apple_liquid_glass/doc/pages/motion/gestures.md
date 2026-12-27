@@ -150,7 +150,19 @@ keeps to the way it set out, so a list scrolls at once under a sideways drag, an
 
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
-The button still shows its press and still takes a short tap.
+The button still shows its press and still takes a short tap. A slider or a switch keeps a finger that drags it
+along an axis the card doesn't go.
+
+A drag that goes one way alone says so in `canStart`. It is asked as the finger passes the slop, and a drag that
+may not start is out for that touch, so what lies around it, such as the page's swipe back, takes the finger:
+
+```dart
+DragInteraction(
+  axis: Axis.horizontal,
+  canStart: (drag) => drag.translation.dx < 0,
+  onUpdate: (drag) => debugPrint('left by ${-drag.translation.dx}'),
+)
+```
 
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `axis`: `Axis?`. The axis the drag follows, or null for any direction.
@@ -159,6 +171,7 @@ The button still shows its press and still takes a short tap.
 - `global`: `bool`, by default `false`. Whether the drag measures the finger in global coordinates (`PointerDownInput.globalPosition`) instead of its region's: for a region drawn scaled, whose scale at the touch would scale the travel.
 - `followsTextDirection`: `bool`, by default `false`. Whether the travel follows the reading direction: the drag hears its touch through the touch's `PointerDownInput.readingMirror`, region positions only.
 - `trackpadPans`: `bool`, by default `true`. Whether a two-finger pan of a trackpad drags too (`InputKind.trackpadPan`), as it moves a sheet or swipes a row. A thumb, a knob or a handle, which the mouse grabs, takes none.
+- `canStart`: `bool Function(DragInteractionDetails details)?`. Whether the drag starts, asked on the move that takes the finger past the `slop`, with that move's details; always when null.
 - `onStart`: `ValueChanged<DragInteractionDetails>?`. Called when the drag starts.
 - `onUpdate`: `ValueChanged<DragInteractionDetails>?`. Called on every move of a started drag.
 - `onEnd`: `ValueChanged<DragInteractionDetails>?`. Called on the release of a started drag.
@@ -518,7 +531,7 @@ no long press, so offer what the hold does a second way.
 - `duration`: `double`, by default `0.5`. How long the press is held, from contact, in seconds.
 - `allowableMovement`: `TravelLimit`, by default `const TravelLimit.distance(10)`. How far the finger may travel from where it touched down before the press fails.
 - `armAfter`: `double?`. When the press arms, in seconds from contact, or null for a press without that stage.
-- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims do not hold a touch below it, so the press holds it once it arms or is recognized, unless a control recognizes its gesture first.
+- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims wait below it, so the press holds the touch once it arms or is recognized, unless a control recognizes its gesture first, the finger drags the control, or it travels beyond `allowableMovement`.
 - `onArmed`: `void Function(double t)?`. Called when the press arms, at its due time: `armAfter` after contact.
 - `onStart`: `void Function(double t)?`. Called when the press is recognized: at its due time, `duration` after contact, or at the release of an armed press.
 - `onCommit`: `void Function(double t)?`. Called on the release after the press was recognized, also when the release recognized it.

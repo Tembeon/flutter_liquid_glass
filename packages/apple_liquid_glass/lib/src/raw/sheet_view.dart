@@ -272,6 +272,12 @@ class _SheetViewState()
   // What the sheet dims what lies under it with, alpha included.
   final _dimming = ValueNotifier(const Color(0x00000000));
   double? _fitted;
+  // How tall a card that fits its content is: as its content, but where the
+  // keyboard covers some of the card, whose content may give it room. A card
+  // that followed it would leave more or less of itself to cover.
+  double? _cardHeight;
+  // The container's size, as it was last measured.
+  Size? _size;
   // What measures it, anew each time [_fitted] is forgotten: one that stays
   // tells no height it has told.
   Key _fit = UniqueKey();
@@ -369,31 +375,47 @@ class _SheetViewState()
     }
   }
 
-  // Whether what the sheet was shown from draws itself under it: a card's
-  // sheet does not either.
+  // Whether the sheet stacks on the one below, and the one shown from it on
+  // the sheet, follows where each of them stands. A card takes no part in it
+  // wherever it goes, over a keyboard or as its content grows.
+  void _stoodElsewhere(SheetStance was) {
+    if (was is FormSheetStance && _stance is FormSheetStance) return;
+    widget.sheet.motion.restacked();
+    if (_stackedOn case GlassSheetStackHost(:final _sheet?)) {
+      _sheet._stack._moved();
+    }
+    if (_stack._shown case _SheetPresence(:final _sheet)) {
+      _sheet.widget.sheet.motion.restacked();
+    }
+  }
+
+  // Whether what the sheet was shown from draws itself under it.
   bool get _stacks =>
       _stacked &&
       switch (_stackedOn) {
-        GlassSheetStackHost(:final _sheet?) =>
-          _sheet._stance is! FormSheetStance,
+        GlassSheetStackHost(:final _sheet?) => _sheet._stack._takes(this),
         _ => true,
       };
 
   // Reads where the sheet stands and, where that or its detents changed, lays
   // it out there; whether it did.
   bool _stand({bool detentsChanged = false}) {
+    final fitsCard =
+        _spec.placement == GlassSheetPlacement.automatic &&
+        _detents.every((detent) => detent.isFitted);
     final place = _placeOf(
       context,
       _spec,
-      detented: _detents.any((detent) => !detent.isLarge),
+      detented: !fitsCard && _detents.any((detent) => !detent.isLarge),
       keyboard: _guide.target,
       overDocked: _overDocked,
+      cardHeight: fitsCard ? _cardHeight ?? double.infinity : null,
     );
     if (place == _stands && !detentsChanged) return false;
-    final was = _stands?.stance is FormSheetStance;
+    final was = _stands?.stance;
     _stands = place;
     _restack();
-    if (was != _stance is FormSheetStance) _stack.restacked();
+    if (was != null && was != _stance) _stoodElsewhere(was);
     widget.sheet.motion.preferredRadius = place.cornerRadius;
     return _layout(_now, widget.sheet.motion.lastLayout?.size);
   }
@@ -503,6 +525,7 @@ class _SheetViewState()
     if (refit) {
       _content = null;
       _fitted = null;
+      _cardHeight = null;
       _fit = UniqueKey();
     }
     _detent.point(
@@ -591,10 +614,18 @@ class _SheetViewState()
   }
 
   // The container's size reaches the law in the frame's resolve phase, so
-  // the sheet's first frame draws it where it starts.
+  // the sheet's first frame draws it where it starts. A sheet that fits its
+  // content waits there for the content's height, measured right after: it
+  // comes in as tall as it stands.
   void _sized(double t, Size size) {
     if (!mounted) return;
     _readPlace();
+    _size = size;
+    if (_fitted == null &&
+        !widget.sheet.motion.isLaidOut &&
+        detents.any((detent) => detent.isFitted)) {
+      return;
+    }
     _layout(t, size);
     _publish();
   }
@@ -616,16 +647,36 @@ class _SheetViewState()
     final was = _fitted;
     final height = size.height;
     if (!mounted || was == height) return;
-    final container = widget.sheet.motion.lastLayout?.size;
+    final motion = widget.sheet.motion;
+    final first = !motion.isLaidOut;
+    final container = motion.lastLayout?.size ?? _size;
     final step = _keyboardStep;
     if (was != null && step.at == _frameTime) {
       final by = height - was;
       _fitted = by.abs() <= step.by ? height : was + step.by * by.sign;
       _layout(t, container, fittedOver: _liveKeyboard);
     }
-    if (_fitted == height) return;
+    final refits = _fitted != height;
     _fitted = height;
-    _layout(t, container);
+    if (_fitCard()) {
+      motion.clock.schedulePublish(() {
+        if (mounted) setState(() {});
+      });
+    }
+    if (refits) _layout(t, container);
+    if (first) _publish();
+  }
+
+  // Gives a card that fits its content the height of it, where it may take it;
+  // whether that moved the card.
+  bool _fitCard() {
+    if (_cardHeight == _fitted || _cardHeight != null && _keyboardCover > 0) {
+      return false;
+    }
+    _cardHeight = _fitted;
+    final was = _place;
+    _restand();
+    return _place != was;
   }
 
   SheetLayout _layoutOf(
@@ -1081,16 +1132,20 @@ class _SheetViewState()
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final content = _contentFor();
-    final frame = _place.frame;
     final motion = widget.sheet.motion;
     final keyboard = _coverOf(motion);
     _stepKeyboard(keyboard - _keyboardCover);
     _keyboardCover = keyboard;
+    _fitCard();
+    final frame = _place.frame;
     final inner = _sheetMedia(
       media,
       size: switch (frame) {
         null => null,
-        final frame when _stance is FormSheetStance => frame.size,
+        final frame when _stance is FormSheetStance => Size(
+          frame.width,
+          _place.cardRoom ?? frame.height,
+        ),
         final frame => Size(frame.width, media.size.height),
       },
       padding: _place.detached
@@ -1166,7 +1221,9 @@ class _SheetViewState()
                             minHeight: 0,
                             maxHeight: math.max(
                               0,
-                              constraints.maxHeight - _place.padding.vertical,
+                              _place.cardRoom ??
+                                  constraints.maxHeight -
+                                      _place.padding.vertical,
                             ),
                             child: _mayFade(inner),
                           )

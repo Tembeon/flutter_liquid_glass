@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show
         GlassBodyPart,
@@ -133,8 +134,8 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// content for about half a second as it pulses, its glass fused in its
 /// group, none under Reduce Motion.
 ///
-/// Islands closer than the spacing fuse into one body only on liquid glass:
-/// fake glass and the flat renderer draw each island on its own.
+/// Islands closer than the spacing fuse into one body on liquid and fake
+/// glass; the flat renderer draws each island on its own.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
@@ -483,6 +484,8 @@ final class GlassContainerController() {
   bool _turnsUnions = false;
   bool _ownsChanges = false;
   Offset Function(Object union)? _unionsCarried;
+
+  bool get _carries => _carried != Offset.zero || _unionsCarried != null;
 
   // What [GlassContainerControllerInternal.carryUnions] asked, once, as
   // [_takeCarried].
@@ -1244,6 +1247,9 @@ class _GlassContainerState()
   void didUpdateWidget(GlassContainer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.slot, oldWidget.slot)) _takeTurns();
+    // This may be the build of the frame's last round, after which nothing
+    // else has the container resolve.
+    if (widget.controller?._carries ?? false) _host?.scheduleResolve();
   }
 
   void _takeTurns() {
@@ -2013,7 +2019,7 @@ class _GlassContainerState()
         _overDirty ||
         !_asks.isEmpty ||
         _islands.any((island) => island._motion.contentStands) ||
-        (widget.controller?._carried ?? Offset.zero) != Offset.zero ||
+        (widget.controller?._carries ?? false) ||
         _liveLeaving.any(
           (island) => island._motion.leaves || island._releaseLeave != null,
         ) ||
@@ -5550,7 +5556,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (flown == null || box is! RenderBox || !box.attached) {
       return _restRectIn(host);
     }
-    return MatrixUtils.transformRect(box.getTransformTo(host), flown);
+    return MatrixUtils.transformRect(transformBetween(box, host), flown);
   }
 
   // Where in the island's box the glass [_shownRectIn] tells of starts.
@@ -5587,7 +5593,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
-      box.getTransformTo(ancestor),
+      transformBetween(box, ancestor),
       Offset.zero & box.size,
     );
   }

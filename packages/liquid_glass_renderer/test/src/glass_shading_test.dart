@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
@@ -94,7 +95,7 @@ void main() {
       () => GlassShaderPrograms.precacheShaders(FinalShaderVariant.assetKeys),
     );
     for (final variant in FinalShaderVariant.all) {
-      final shader = GlassShaderPrograms.cached(
+      final shader = GlassShaderPrograms.load(
         variant.assetKey,
       )!.fragmentShader();
       expect(
@@ -104,6 +105,15 @@ void main() {
       );
       shader.dispose();
     }
+  }, skip: skipProperGlassTests);
+
+  testWidgets('glass makes a shader of the variant it draws with, and of no '
+      'other', (tester) async {
+    useView(tester, _view);
+    await tester.pumpWidget(_scene());
+    await tester.pump();
+    final layer = glassLayerOf(tester);
+    expect(layer.shading.debugVariants, [layer.debugBackdropDraw.variant]);
   }, skip: skipProperGlassTests);
 
   testWidgets('a filter draws the draw it was made with, whatever the shader '
@@ -124,7 +134,8 @@ void main() {
     );
     final clear = tinted(const Color(0x00FFFFFF));
     final red = tinted(const Color(0xCCFF0000));
-    final shading = GlassShading(layer.finalShaders);
+    final shading = (FullGlass.state.value as FullGlassReady).shading();
+    addTearDown(shading.dispose);
 
     final first = shading.filter(clear);
     shading.filter(red);

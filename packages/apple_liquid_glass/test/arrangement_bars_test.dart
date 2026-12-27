@@ -312,8 +312,8 @@ void main() {
     );
     var left = 0;
     Widget around({Widget? primary}) => GlassBarSupplement(
-      back: GlassWayBack(() => left++, from: null),
-      trailing: item('out'),
+      back: GlassBarGift(GlassWayBack(() => left++, from: null)),
+      trailing: GlassBarGift(item('out')),
       child: GlassArrangement(
         primary: primary ?? _page('Boxes'),
         secondary: _page('Inbox'),

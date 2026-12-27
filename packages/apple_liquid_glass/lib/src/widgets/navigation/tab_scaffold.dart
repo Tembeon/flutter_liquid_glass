@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
@@ -156,21 +157,22 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 ///
 /// With [resizable], a hand drags the sidebar's edge within the layout's
 /// [GlassTabLayout.sidebarWidth], the content keeping its
-/// [GlassTabLayout.minContentWidth] beside it and following the edge.
-/// 50 points past the minimum the sidebar folds into a rail of its tabs'
-/// icons [GlassTabLayout.railWidth] wide, which stands beside the content
-/// in either layout, and 50 points past the rail the rail hides into the
-/// button alone; the same drag brings them back, the sidebar at the width it
-/// had. A layout that does not fold the sidebar or hide it
-/// ([GlassTabLayout.sidebarFolds], [GlassTabLayout.sidebarHides]) leaves
-/// that form out, and the sidebar's button then folds it into the rail and
-/// back. The arrow keys on the edge step it the same way, and a double tap
-/// on it brings back the sidebar at its preferred width.
-/// [GlassTabController.sidebarWidth] and [GlassTabController.sidebarRail]
-/// keep what the hand chose; the button shows the form chosen last,
-/// and [GlassTabController.layoutState] keeps it all across launches. The
-/// sidebar stops short of a hinge, or a fold half open, that splits the
-/// window from top to bottom.
+/// [GlassTabLayout.minContentWidth] beside it. The safe area follows the edge,
+/// and what reads it builds in each of those frames, while what fills the
+/// window under the sidebar stands still. 50 points past the minimum the
+/// sidebar folds into a rail of its tabs' icons [GlassTabLayout.railWidth]
+/// wide, which stands beside the content in either layout, and 50 points past
+/// the rail the rail hides into the button alone; the same drag brings them
+/// back, the sidebar at the width it had. A layout that does not fold the
+/// sidebar or hide it ([GlassTabLayout.sidebarFolds],
+/// [GlassTabLayout.sidebarHides]) leaves that form out, and the sidebar's
+/// button then folds it into the rail and back. The arrow keys on the edge step
+/// it the same way, and a double tap on it brings back the sidebar at its
+/// preferred width. [GlassTabController.sidebarWidth] and
+/// [GlassTabController.sidebarRail] keep what the hand chose; the button shows
+/// the form chosen last, and [GlassTabController.layoutState] keeps it all
+/// across launches. The sidebar stops short of a hinge, or a fold half open,
+/// that splits the window from top to bottom.
 ///
 /// The search tab is a tab of the bar and a row of the
 /// sidebar, and its page's navigation bar holds the field; the bottom
@@ -495,14 +497,17 @@ class const _RouteBack({
     final route = ModalRoute.of(context);
     final own =
         (route?.impliesAppBarDismissal ?? false) &&
-        !identical(outer?.back?.from?.route, route);
+        !identical(outer?.back?.value.from?.route, route);
     return GlassBarSupplement(
       trailing: outer?.trailing,
       beforeBack: outer?.beforeBack,
       back: own
-          ? GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context))
+          ? GlassBarGift(
+              GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context)),
+            )
           : outer?.back,
       backStays: !own && (outer?.backStays ?? false),
+      places: outer?.places ?? const [],
       child: child,
     );
   }
@@ -925,7 +930,6 @@ class _GlassTabScaffoldState()
     _HeldTab held, {
     required Key key,
     required bool shown,
-    required double inset,
     required Widget child,
   }) => Offstage(
     key: key,
@@ -939,9 +943,7 @@ class _GlassTabScaffoldState()
             hidden: !shown,
             child: FocusScope(
               node: held.focus,
-              child: UnseenInsets(
-                child: _TabInset(settled: inset, live: shown, child: child),
-              ),
+              child: UnseenInsets(child: child),
             ),
           ),
         ),
@@ -1035,22 +1037,26 @@ class _GlassTabScaffoldState()
       );
     }
     return wrapped(
-      GlassSplitView(
-        controller: controller.splitOf(id),
-        mode: layout.list,
-        primaryWidth: layout.listWidth,
-        leadingInset: inset,
-        resizable: widget.resizable,
-        shortcuts: const {},
-        showsSidebarButton: tab.showsListButton,
-        restorationScopeId: 'tab:$id',
-        primary: root,
-        secondary: GlassPageScaffold(
+      _TabInset(
+        settled: inset,
+        builder: (inset, detail) => GlassSplitView(
+          controller: controller.splitOf(id),
+          mode: layout.list,
+          primaryWidth: layout.listWidth,
+          leadingInset: inset,
+          resizable: widget.resizable,
+          shortcuts: const {},
+          showsSidebarButton: tab.showsListButton,
+          restorationScopeId: 'tab:$id',
+          primary: root,
+          secondary: detail!,
+          secondaryPages: entries,
+          onDidRemoveSecondaryPage: removed,
+        ),
+        child: GlassPageScaffold(
           navigationBar: const GlassNavigationBar(),
           child: Builder(builder: placeholder),
         ),
-        secondaryPages: entries,
-        onDidRemoveSecondaryPage: removed,
       ),
     );
   }
@@ -1121,7 +1127,6 @@ class _GlassTabScaffoldState()
                     held,
                     key: _TabKey(_ids[i]),
                     shown: !searching && i == selected,
-                    inset: inset,
                     child: _contents(i, layout: layout, inset: inset),
                   ),
               if (_heldSearch.built && searchBuilder != null)
@@ -1129,7 +1134,6 @@ class _GlassTabScaffoldState()
                   _heldSearch,
                   key: const ValueKey('search'),
                   shown: searching,
-                  inset: inset,
                   child: _Beside(
                     inset: inset,
                     child: GlassSearchSupplement(
@@ -1226,9 +1230,6 @@ class _GlassTabScaffoldState()
       controller._forgetSidebar();
     }
     _beside = beside;
-    final rail = layout.sidebarFolds && controller.sidebarRail;
-    final shown =
-        !layout.sidebarHides || (controller.sidebarShown ?? (beside || rail));
     final panel = layout.sidebarPanel;
     final margin =
         panel == GlassTabSidebarPanel.floating ||
@@ -1254,11 +1255,21 @@ class _GlassTabScaffoldState()
                 2 * margin,
           );
     final minWidth = math.min(range.min, maxWidth);
-    final width = (controller.sidebarWidth ?? range.preferredIn(size.width))
-        .clamp(
+    _Side sideNow() {
+      final rail = layout.sidebarFolds && controller.sidebarRail;
+      return (
+        shown:
+            !layout.sidebarHides ||
+            (controller.sidebarShown ?? (beside || rail)),
+        rail: rail,
+        width: (controller.sidebarWidth ?? range.preferredIn(size.width)).clamp(
           minWidth,
           maxWidth,
-        );
+        ),
+      );
+    }
+
+    final (:shown, :rail, :width) = sideNow();
     final content = tabs(
       layout: layout,
       inset: !shown
@@ -1328,6 +1339,7 @@ class _GlassTabScaffoldState()
         minSidebarWidth: minWidth,
         maxSidebarWidth: maxWidth,
         railWidth: layout.railWidth,
+        sideNow: sideNow,
         hides: layout.sidebarHides,
         folds: layout.sidebarFolds,
         onSidebarWidth: (value) => controller.sidebarWidth = value,

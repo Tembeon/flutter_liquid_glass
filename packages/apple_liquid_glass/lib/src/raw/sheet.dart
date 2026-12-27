@@ -208,7 +208,9 @@ class const RawGlassSheet({
   /// How the sheet sizes in a tablet's regular window.
   final GlassSheetSizing sizing = GlassSheetSizing.page,
 
-  /// Where a form sheet with detents stands in a tablet's regular window.
+  /// Where a form sheet with detents stands in a tablet's regular window: one
+  /// that fits its content is a card in the middle, but where this names a
+  /// placement.
   final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
 
   /// What the sheet dims a sheet it stacks on with, at its full strength,
@@ -223,7 +225,8 @@ class const RawGlassSheet({
   final double? cornerRadius,
 
   /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's
-  /// regular window; null for the measured card.
+  /// regular window; null for the measured card. A sheet that fits its content
+  /// takes its width alone.
   final Size? formSize,
 
   /// Builds the sheet's background; null draws none.
@@ -372,7 +375,7 @@ class const RawGlassSheet({
 /// `GlassPresentationBoundary` around it: a sheet or another presentation
 /// shown from the sheet's content stacks on it, and the sheet recedes, dims
 /// and hides under it as UIKit's sheets do. A form sheet's card takes
-/// nothing on it.
+/// nothing on it, and any other sheet only one that stands in its place.
 ///
 /// It answers for the sheet built with it last, and for none once that
 /// sheet is gone; it holds nothing to dispose.
@@ -401,8 +404,11 @@ final class GlassSheetStackHost() implements GlassStackHost {
 /// sheet's card takes no part in it, as host or as guest: it stays drawn
 /// under a sheet shown from it, and a page sheet stays drawn under a card
 /// shown from it, the card dimming it as a first sheet; no measurement says
-/// either recedes or hides as a page sheet below one does. A window that
-/// grows or shrinks makes a form sheet a card, or a page sheet of the stack.
+/// either recedes or hides as a page sheet below one does. Nor does a sheet
+/// stack on one that stands elsewhere, as a column over a page sheet or at
+/// another side of the window: the lower one would vanish from beside it. A
+/// window that grows or shrinks makes a form sheet a card or a column, or a
+/// page sheet of the stack.
 ///
 /// A page sheet over a page sheet is stacked in every window
 /// ([glassSheetAlwaysStacks]).
@@ -410,7 +416,7 @@ final class GlassSheetStackHost() implements GlassStackHost {
 bool glassSheetStacks(GlassSheetStackHost own) => own._sheet?._stacks ?? false;
 
 /// Whether a sheet of [sizing] shown on [below] stacks on it in every window:
-/// neither is a form sheet, which some windows make a card.
+/// neither is a form sheet, which some windows make a card or a column.
 @internal
 bool glassSheetAlwaysStacks(GlassStackHost below, GlassSheetSizing sizing) =>
     sizing != GlassSheetSizing.form &&
@@ -751,14 +757,23 @@ mixin _RestoresDetent<W extends StatefulWidget>
 
 // What is shown from inside a sheet stands on: the sheet's own stack. A
 // form sheet's card takes nothing on it, as no measurement says it recedes
-// or hides, until the window makes the card a page sheet.
+// or hides, until the window makes the card a page sheet; and any other sheet
+// takes only one that stands in its place.
 final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
   // The presentation shown from the sheet.
   GlassStackedPresence? _shown;
 
   // The presentation stacked on the sheet.
-  GlassStackedPresence? get _top =>
-      _sheet._stance is FormSheetStance ? null : _shown;
+  GlassStackedPresence? get _top => switch (_shown) {
+    _ when _sheet._stance is FormSheetStance => null,
+    _SheetPresence(_sheet: final above) when !_takes(above) => null,
+    final shown => shown,
+  };
+
+  // Whether [above], shown from the sheet, stands in its place. One that goes
+  // as the next is shown is no longer [_top] and stands there still.
+  bool _takes(_SheetViewState above) =>
+      _sheet._stance is! FormSheetStance && above._stance == _sheet._stance;
 
   void _moved() => notifyListeners();
 
@@ -767,14 +782,6 @@ final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
     _shown?.removeListener(_moved);
     _shown = presence..addListener(_moved);
     notifyListeners();
-  }
-
-  // The sheet became a card, or none: a sheet shown from it dims the page over
-  // a card and the sheet itself over another ([glassSheetStacks]).
-  void restacked() {
-    if (_shown case final _SheetPresence shown) {
-      shown._sheet.widget.sheet.motion.restacked();
-    }
   }
 
   void unstack(GlassStackedPresence presence) {

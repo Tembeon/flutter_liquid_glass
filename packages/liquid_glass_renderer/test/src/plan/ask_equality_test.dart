@@ -82,4 +82,21 @@ void main() {
       expect(other.plansAs(_ask()), field == 'paints', reason: field);
     }
   });
+
+  test('an ask in place is another ask where it lies elsewhere, and plans as '
+      'one that paints something else there', () {
+    const at = Rect.fromLTWH(10, 20, 100, 40);
+    const ask = SiteAsk.inPlace(drawn: at, paints: 'paints');
+    expect(ask, const SiteAsk.inPlace(drawn: at, paints: 'paints'));
+    expect(ask, isNot(SiteAsk.none));
+    const repainted = SiteAsk.inPlace(drawn: at, paints: 'other');
+    expect(ask, isNot(repainted));
+    expect(ask.plansAs(repainted), isTrue);
+    final moved = SiteAsk.inPlace(
+      drawn: at.shift(const Offset(0, 5)),
+      paints: 'paints',
+    );
+    expect(ask.plansAs(moved), isFalse);
+    expect(moved.movedFrom(ask), const Offset(0, 5));
+  });
 }

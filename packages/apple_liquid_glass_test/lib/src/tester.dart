@@ -821,15 +821,15 @@ extension GlassTester on WidgetTester {
   /// with a `GlassListAccessory.delete`, as a finger does: taps its minus,
   /// which opens the row on its Delete action, taps that action and waits.
   ///
-  /// The minus is found by what a screen reader reads for it, Delete in the
-  /// app's `GlassLocalizations`. Where the accessory has a `confirm`, the
-  /// Delete action asks it before it deletes.
+  /// The minus is found by what a screen reader reads for it, Delete and the
+  /// row's title in the app's `GlassLocalizations`. Where the accessory has a
+  /// `confirm`, the Delete action asks it before it deletes.
   Future<void> deleteGlassRow(Finder row) async {
     final listRow = _rowOf(row);
     final label = GlassLocalizations.of(element(listRow)).deleteLabel;
     await _tapLabeled(
       listRow,
-      label,
+      _rowControlLabel(listRow, label),
       'The row shows no delete control: its list does not edit, or the row '
       'lists no GlassListAccessory.delete.',
     );
@@ -851,13 +851,16 @@ extension GlassTester on WidgetTester {
   /// Taps the plus of the row [row] finds, a `GlassListRow` in a list that
   /// edits with a `GlassListAccessory.insert`, and waits.
   ///
-  /// The plus is found by what a screen reader reads for it, Insert in the
-  /// app's `GlassLocalizations`.
+  /// The plus is found by what a screen reader reads for it, Insert and the
+  /// row's title in the app's `GlassLocalizations`.
   Future<void> insertGlassRow(Finder row) async {
     final listRow = _rowOf(row);
     await _tapLabeled(
       listRow,
-      GlassLocalizations.of(element(listRow)).insertLabel,
+      _rowControlLabel(
+        listRow,
+        GlassLocalizations.of(element(listRow)).insertLabel,
+      ),
       'The row shows no insert control: its list does not edit, or the row '
       'lists no GlassListAccessory.insert.',
     );
@@ -996,7 +999,7 @@ extension GlassTester on WidgetTester {
   /// `GlassListAccessory.detail`, and waits.
   ///
   /// The button is found by what a screen reader reads for it: the
-  /// accessory's `semanticLabel`, or More info in the app's
+  /// accessory's `semanticLabel`, or More info and the row's title in the app's
   /// `GlassLocalizations`. An outline row's chevron, which stands in the
   /// same place, is toggled by [toggleGlassOutlineRow].
   Future<void> tapGlassRowDetail(Finder row) async {
@@ -1012,8 +1015,7 @@ extension GlassTester on WidgetTester {
         .first;
     await _tapLabeled(
       listRow,
-      widget<RawGlassListRow>(raw).infoSemanticLabel ??
-          GlassLocalizations.of(element(listRow)).moreInfoLabel,
+      widget<RawGlassListRow>(raw).infoSemanticLabel!,
       'The row shows no info button: it lists no GlassListAccessory.detail, '
       'or its list edits.',
     );
@@ -2617,6 +2619,14 @@ extension on WidgetTester {
       (widget) => widget is GlassListRowMark && widget.turn != null,
     ),
   );
+
+  // What a screen reader reads for the control [name] of [listRow].
+  String _rowControlLabel(Finder listRow, String name) {
+    final row = widget<GlassListRow>(listRow);
+    return GlassLocalizations.of(
+      element(listRow),
+    ).rowControlLabel(name, glassLabelTextOf(row.title ?? row.child));
+  }
 
   // Taps the control inside [outer] a screen reader reads as [label], or
   // fails with [missing].

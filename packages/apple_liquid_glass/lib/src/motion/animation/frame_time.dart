@@ -72,7 +72,9 @@ final class FrameTime({
   /// for [stamp] to trust it: those that waited out a long build are.
   static const double maxEventAge = 1;
 
-  final FrameGrid _grid = FrameGrid();
+  late final FrameGrid _grid = FrameGrid(
+    displayPeriod: () => 1 / _frameRate(),
+  );
   double _base = 0;
   double _time = 0;
   double _tickTime = 0;
@@ -120,8 +122,8 @@ final class FrameTime({
   /// the clock sleeps, in seconds.
   double get time => _time;
 
-  /// The display's frame period in seconds, or null before steady frames.
-  double? get period => _grid.period;
+  /// The frames' period in seconds: the display's before steady frames.
+  double get period => _grid.period;
 
   /// The frame stamp the clock's frames count from, or null before its
   /// first frame; a clock that starts inside a frame sets it to that frame's

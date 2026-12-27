@@ -15,8 +15,7 @@ final class GlassMerge {
   const GlassMerge.none() : spacing = null;
 
   /// The members fuse into one body where they come within about [spacing]
-  /// of each other, on real liquid glass; fake and flat glass keep them
-  /// apart.
+  /// of each other, on liquid and fake glass; flat glass keeps them apart.
   const GlassMerge.spacing(double this.spacing);
 
   /// How close members come before they fuse, or null when they never do.

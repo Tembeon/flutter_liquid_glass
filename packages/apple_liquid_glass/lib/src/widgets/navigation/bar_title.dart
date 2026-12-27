@@ -36,6 +36,10 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   bool get isGoing => _goes && _shown.value > 0;
   bool _goes = false;
 
+  // Whether its room took it in the last layout: what [shown] is or goes to,
+  // whichever box of the page draws the title.
+  bool _fits = true;
+
   // Whether it is to show or not from the next resolve phase on, and on which
   // change.
   ({bool shown, BarTransition? on})? _turn;
@@ -81,8 +85,10 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
     _bar._items?.scheduleResolve();
   }
 
-  /// The room of the title takes it from this layout on, or no longer does.
+  /// Its layout tells whether its room takes the title.
   void fits({required bool fits}) {
+    if (fits == _fits) return;
+    _fits = fits;
     final now = _link.host._now;
     // One that says something else now was not there to go.
     final said = _says?.text == _link._declaration?.title && _says?.at != now;
@@ -131,6 +137,14 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
         ),
         delay: on.frameDelay,
       );
+
+  // Its page draws the title no more at [node]: where it draws one again, that
+  // was not there to go anywhere.
+  void _leave(RenderObject node) {
+    if (!identical(node, _node)) return;
+    _node = null;
+    _says = null;
+  }
 
   // [place] takes the title into the bar's reading order, or lets it go with
   // null.

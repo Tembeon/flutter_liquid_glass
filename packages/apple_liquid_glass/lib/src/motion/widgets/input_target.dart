@@ -170,10 +170,20 @@ abstract class InputTarget(
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
-  /// Whether the target is a control that a drag moves, as a slider's thumb or
-  /// a switch's knob: a touch on it is its own.
-  bool get followsDrag =>
-      acts && _interactions.any((i) => i.dragAxes.isNotEmpty);
+  /// Whether the target is a control that a drag moves, as a slider's thumb, a
+  /// switch's knob, the lens of a segmented control or the page of a page
+  /// control: a touch on it is its own.
+  ///
+  /// Such a control need not act itself ([acts]): what a finger moves over a
+  /// segmented control is the control's, and what activates are its segments.
+  bool get followsDrag => _interactions.any(
+    (i) => switch (i.role) {
+      .control => i.dragAxes.isNotEmpty || i.takes.containsAll(_scrubs),
+      _ => acts && i.dragAxes.isNotEmpty,
+    },
+  );
+
+  static const _scrubs = {InputKind.pointer, InputKind.adjustment};
 
   /// Whether focus traversal passes the target by: it is no control of its
   /// own ([acts]).
@@ -191,14 +201,25 @@ abstract class InputTarget(
         states,
       );
 
-  /// Whether the touches of the controls inside the target start contested
-  /// ([PointerDownInput.contested]): a host around contends with them, or an
-  /// interaction of the target does.
-  ///
-  /// Read in a build, it makes [context] depend on the host around.
-  bool get contestsBelow =>
-      ContestScope.of(context) ||
-      _interactions.any((i) => i.contendsWithControls);
+  /// The axes along which the target, or a host around it, may still take the
+  /// touch of [pointer] from the controls inside it
+  /// ([PointerDownInput.contestedAxes]): a [TouchContest].
+  Set<Axis>? contest(int pointer, {required bool landing}) {
+    final own = landing ? _contends : line.contest(this, pointer);
+    final around = mounted
+        ? ContestScope.contestAround(context)?.call(pointer, landing: landing)
+        : null;
+    return own == null || around == null ? own ?? around : {...own, ...around};
+  }
+
+  Set<Axis>? get _contends {
+    Set<Axis>? axes;
+    for (final interaction in _interactions) {
+      if (!interaction.contendsWithControls) continue;
+      (axes ??= {}).addAll(interaction.contestedAxes);
+    }
+    return axes;
+  }
 
   /// Whether an interaction of the target, or of a host around it, goes before
   /// the drags inside it now ([Interaction.goesBeforeDrags]).
