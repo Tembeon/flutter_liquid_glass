@@ -1049,9 +1049,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(_overflows[page], layout);
+        final comes = page._comes;
+        page._comes = false;
         if (page.inlineTitle.room.value != room) {
-          final spec = resized
+          final spec = resized || comes
               ? null
+              : identical(page, host._swiped?._below)
+              ? BarTransition.standard
               : changes
                         .where((change) => identical(change.page, page))
                         .lastOrNull
