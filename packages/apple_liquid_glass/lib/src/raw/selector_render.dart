@@ -378,6 +378,8 @@ class _RenderSelectorRow({
     return transform;
   }
 
+  // The selected item is in the circle as the bar folds into it: its copy, and
+  // the regular look, which says where the item is ([MotionCopy]).
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     final morph = _collapse?.morph.value ?? 0;
@@ -385,7 +387,7 @@ class _RenderSelectorRow({
       final selected = _motion.selected;
       var i = 0;
       for (final (regular, copy) in _live) {
-        if (i == selected && identical(child, copy)) {
+        if (i == selected && (child == regular || child == copy)) {
           transform.multiply(
             _glyphTransform(
               regular,

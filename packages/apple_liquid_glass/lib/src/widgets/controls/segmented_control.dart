@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
@@ -549,7 +550,7 @@ class const _SegmentLabel({
     final label = scale.apply(
       _WiderOf(
         shown: _styled(context, scale, states),
-        other: _styled(context, scale, other),
+        other: MotionCopy(child: _styled(context, scale, other)),
       ),
     );
     return GlassHighlightPaint.held(
