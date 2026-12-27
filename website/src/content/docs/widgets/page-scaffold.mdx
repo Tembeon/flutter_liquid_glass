@@ -25,9 +25,11 @@ The content fills the whole page and scrolls under both bars. The scaffold adds 
 `MediaQuery` padding, so the first row starts below the navigation bar and the last one stops above
 the toolbar.
 
-A `ListView` takes that padding by itself, unless you give it a `padding` of its own. Put your
-margins on the children instead. A `CustomScrollView` takes no padding, so wrap its slivers in a
-`SliverSafeArea`:
+A `ListView` takes the top and the bottom of that padding by itself, unless you give it a `padding` of
+its own. Put your margins on the children instead. It leaves the sides to its rows. A
+`GlassListSection` keeps clear of a notch or a tab sidebar there, and a text, a field or a segmented
+control of yours starts under it. A `CustomScrollView` takes no padding at all. A `SliverSafeArea`
+keeps its slivers clear on every side:
 
 ```dart
 GlassPageScaffold(
