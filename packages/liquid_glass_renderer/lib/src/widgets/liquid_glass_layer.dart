@@ -49,6 +49,10 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 /// clips around it, and glass may sample the backdrop off by the inset of a
 /// clip it does not know.
 ///
+/// A clip around some of the layer's glass and not around the rest cuts it
+/// along whole pixels, as a box with round corners: a path cuts it to the box
+/// around the path. In a layer of its own such glass is cut to the path.
+///
 /// ## Example
 ///
 /// ```dart

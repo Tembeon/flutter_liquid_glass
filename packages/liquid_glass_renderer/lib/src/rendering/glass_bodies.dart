@@ -28,15 +28,16 @@ final class GlassBodies {
         for (final join in _joins)
           if (join.members.any(body.contains)) join,
       ];
-      final hasPath = body.any(
-        (place) => _drawn[place].body != null,
-      );
-      if (joins.isEmpty && hasPath) {
+      final ownPath = body.any((place) {
+        final drawn = _drawn[place];
+        return drawn.body != null || drawn.isCut;
+      });
+      if (joins.isEmpty && ownPath) {
         combined.add(_shapeOutline(body.single));
         continue;
       }
       // Where others draw a part of a join, no shape reaches into it.
-      if (hasPath || joins.any((join) => !_drawsAllOf(join, body))) {
+      if (ownPath || joins.any((join) => !_drawsAllOf(join, body))) {
         combined.add(_pieced(body, joins));
         continue;
       }
@@ -57,11 +58,13 @@ final class GlassBodies {
   Path _shapeOutline(int place) {
     final drawn = _drawn[place];
     if (drawn.body case final body?) {
-      return body.path.transform(drawn.toLayer.storage);
+      return drawn.cutTo(body.path.transform(drawn.toLayer.storage));
     }
-    return drawn.shape.shape
-        .getOuterPath(Offset.zero & drawn.shape.renderObject.paintSize)
-        .transform(_unmirrored(drawn).storage);
+    return drawn.cutTo(
+      drawn.shape.shape
+          .getOuterPath(Offset.zero & drawn.shape.renderObject.paintSize)
+          .transform(_unmirrored(drawn).storage),
+    );
   }
 
   bool _drawsAllOf(GlassJoin join, List<int> body) =>

@@ -566,6 +566,8 @@ final class _Pages {
     final lowerAt = rseAt + geometryMaxShapesPerDraw * squircleFloats;
     final boundsAt = _offsets.shapeBounds ~/ 4 + base * 4;
     final lensAt = _offsets.shapeLens ~/ 4 + base * 4;
+    final cutsAt = _offsets.shapeCuts ~/ 4 + base * 4;
+    final cornersAt = _offsets.shapeCutCorners ~/ 4 + base * 4;
     var before = -1;
     for (var row = 0; row < count; row++) {
       final member = members[row];
@@ -600,6 +602,19 @@ final class _Pages {
       floats[lensAt + row * 4] = shapes.lensOf(member);
       floats[lensAt + row * 4 + 1] = shapes.turns[member];
       floats[lensAt + row * 4 + 2] = outward;
+      final cut = shapes.cuts[member];
+      floats[lensAt + row * 4 + 3] = cut == null ? 0 : 1;
+      if (cut != null) {
+        floats
+          ..[cutsAt + row * 4] = cut.left
+          ..[cutsAt + row * 4 + 1] = cut.top
+          ..[cutsAt + row * 4 + 2] = cut.right
+          ..[cutsAt + row * 4 + 3] = cut.bottom
+          ..[cornersAt + row * 4] = cut.tlRadiusX
+          ..[cornersAt + row * 4 + 1] = cut.trRadiusX
+          ..[cornersAt + row * 4 + 2] = cut.brRadiusX
+          ..[cornersAt + row * 4 + 3] = cut.blRadiusX;
+      }
       if (looks != null) _packLook(looks, looks.lookOf[member], base + row);
     }
   }

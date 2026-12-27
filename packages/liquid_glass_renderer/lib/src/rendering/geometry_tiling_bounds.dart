@@ -39,6 +39,7 @@ final class _ShapeBounds {
     required this.cell,
     required double slack,
     this.path,
+    this._cut,
   }) : _half = cell / 2 + apron,
        _extentX = (a.abs() + b.abs()) * (cell / 2 + apron),
        _extentY = (c.abs() + d.abs()) * (cell / 2 + apron),
@@ -124,6 +125,10 @@ final class _ShapeBounds {
       cell: cell,
       slack: slack,
       path: path,
+      cut: switch (shapes.cuts[i]) {
+        final cut? => _Cut(cut, cell: cell, around: apron + slack),
+        null => null,
+      },
     );
   }
 
@@ -177,6 +182,11 @@ final class _ShapeBounds {
 
   /// A path's own bounds, null for any other shape.
   final _PathBounds? path;
+
+  // Where a clip cuts the shape off, null for a shape none cuts. What is cut
+  // off lies past everything, and over a tile the cut crosses there is no
+  // telling how far the shape lies, nor any linear read across.
+  final _Cut? _cut;
 
   // The inverse basis: local = (a x + b y, c x + d y) from the center.
   final double a;
@@ -274,6 +284,7 @@ final class _ShapeBounds {
   /// around the tile's preimage.
   @pragma('vm:unsafe:no-bounds-checks')
   double lowerOverTile(int column, int row) {
+    if (_cut?.misses(column, row) ?? false) return double.infinity;
     if (path case final path?) return path.lowerOverTile(column, row);
     // The shapes are convex and mirror-symmetric in both local axes, so
     // their distance grows with |x| and with |y|: the box's point nearest
@@ -323,6 +334,7 @@ final class _ShapeBounds {
   /// a convex distance takes at a corner.
   @pragma('vm:unsafe:no-bounds-checks')
   double upperOverTile(int column, int row) {
+    if (!(_cut?.holds(column, row) ?? true)) return double.infinity;
     if (path case final path?) return path.upperOverTile(column, row);
     if (innerRadius == double.infinity) return double.infinity;
     if (_aligned) {
@@ -412,8 +424,9 @@ final class _ShapeBounds {
   /// Whether the shape's distance or its normal can fold within
   /// [foldMargin] of tile [column], [row]: its medial axis (the center line
   /// and each corner's diagonal, where the nearest edge changes) or a
-  /// corner's center of curvature can lie there.
+  /// corner's center of curvature can lie there, or a cut's edge.
   bool foldsOverTile(int column, int row) {
+    if (!(_cut?.holds(column, row) ?? true)) return true;
     if (path case final path?) return path.foldsOverTile(column, row);
     final x = _localX(column, row).abs();
     final y = _localY(column, row);
@@ -483,7 +496,7 @@ final class _ShapeBounds {
   /// [foldsOverTile] say of it, held against [near].
   @pragma('vm:unsafe:no-bounds-checks')
   int over(int column, int row, _Near near) {
-    if (!_aligned || _ellipse) {
+    if (!_aligned || _ellipse || _cut != null) {
       final lower = lowerOverTile(column, row);
       var flags = 0;
       if (lower < near.seamReach) flags |= _Near.seam;
@@ -606,6 +619,41 @@ final class _ShapeBounds {
   }
 
   static double _positive(double value) => value > 0 ? value : 0.0;
+}
+
+/// What a clip leaves of a shape ([ShapeSet.cuts]) over cells of some pixels a
+/// side, each looked at with some pixels around it.
+final class _Cut {
+  _Cut(this._box, {required this._cell, required this._around});
+
+  final RRect _box;
+  final int _cell;
+  final double _around;
+
+  Rect _over(int column, int row) => Rect.fromLTWH(
+    column * _cell - _around,
+    row * _cell - _around,
+    _cell + 2 * _around,
+    _cell + 2 * _around,
+  );
+
+  /// Whether nothing of the shape is left anywhere over the cell.
+  bool misses(int column, int row) {
+    final over = _over(column, row);
+    return over.right < _box.left ||
+        over.left > _box.right ||
+        over.bottom < _box.top ||
+        over.top > _box.bottom;
+  }
+
+  /// Whether the shape is whole all over the cell.
+  bool holds(int column, int row) {
+    final over = _over(column, row);
+    return _box.contains(over.topLeft) &&
+        _box.contains(over.topRight) &&
+        _box.contains(over.bottomLeft) &&
+        _box.contains(over.bottomRight);
+  }
 }
 
 /// The two halves of a squircle pair, each half of a squircle centered on the

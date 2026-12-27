@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:meta/meta.dart';
 
@@ -132,7 +133,13 @@ final class GlassJoins {
   }
 }
 
-typedef _Outline = ({LiquidShape shape, Size size, Matrix4 toLayer, int look});
+typedef _Outline = ({
+  LiquidShape shape,
+  Size size,
+  Matrix4 toLayer,
+  RRect? cut,
+  int look,
+});
 
 // The joins of one blend group, as [_sampled] where its shapes lay then and
 // as [joins] where they lie now.
@@ -197,6 +204,7 @@ final class _Group {
       by ??= moved;
       final off = moved - by;
       if (off.dx.abs() > moveSlack || off.dy.abs() > moveSlack) return null;
+      if (!isShapeCutMoved(now.cut, was.cut, by)) return null;
     }
     return _Group._(
       _outlines,
@@ -213,11 +221,12 @@ final class _Group {
 List<_Outline> _outlinesOf(List<FrameShape> shapes) {
   final looks = <WornAppearance, int>{};
   return [
-    for (final (i, FrameShape(:shape, :toLayer)) in shapes.indexed)
+    for (final (i, FrameShape(:shape, :toLayer, :cut)) in shapes.indexed)
       (
         shape: shape.shape,
         size: shape.renderObject.paintSize,
         toLayer: toLayer,
+        cut: cut,
         look: looks.putIfAbsent(shape.appearance, () => i),
       ),
   ];
@@ -254,19 +263,25 @@ List<GlassJoin> _joinsOf(
       if (rect != null) _add(meetings, (rect: rect, members: [a, b]));
     }
   }
+  // A shape cut off runs together with none: there each draws by itself.
+  Rect shown(Rect rect, List<int> members) => [
+    for (final member in members) ?outlines[member].cut?.outerRect,
+  ].fold(rect, (rect, cut) => rect.intersect(cut));
+
   return [
-    for (final (:rect, :members) in meetings)
-      _joinOf(
-        distances!,
-        outlines,
-        rect,
-        members,
-        first: first,
-        blend: blend,
-        half: [
-          for (final member in members) shapes[member].restingShortSide / 2,
-        ].reduce(math.min),
-      ),
+    for (final (rect: whole, :members) in meetings)
+      if (shown(whole, members) case final rect when !rect.isEmpty)
+        _joinOf(
+          distances!,
+          outlines,
+          rect,
+          members,
+          first: first,
+          blend: blend,
+          half: [
+            for (final member in members) shapes[member].restingShortSide / 2,
+          ].reduce(math.min),
+        ),
   ];
 }
 
