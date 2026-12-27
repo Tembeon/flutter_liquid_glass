@@ -1601,86 +1601,20 @@ Future<void> _overlayFocusReturn(WidgetTester tester, Entry entry) async {
   }
 }
 
-// A menu in an overlay portal is read right after its anchor and leaves
-// the page readable, as Flutter's RawMenuAnchor does; for such a menu the
-// check holds that order instead of hiding.
 Future<void> _barrierHides(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   if (!semanticsNodes(tester).any((node) => node.label == behindLabel)) {
     throw TestFailure('the content behind is not in the tree to begin with');
   }
   await present(tester, entry, probe);
-  final marker = entry.marker!.evaluate().firstOrNull;
-  if (entry.kind == Kind.opener &&
-      marker != null &&
-      isInside(marker, find.byWidgetPredicate((w) => w is OverlayPortal))) {
-    _readAfterAnchor(tester, entry);
-    return;
-  }
   final behind = semanticsNodes(
     tester,
   ).where((node) => node.label == behindLabel && !node.isInvisible);
   if (behind.isNotEmpty) {
     throw TestFailure('assistive technology still reaches what is behind it');
   }
-}
-
-void _readAfterAnchor(WidgetTester tester, Entry entry) {
-  // A part drawn under a sibling node (a zone of an input host) is named by
-  // the node at its centre, not by its own render object's ancestors.
-  final anchor =
-      _nodeAt(tester, _aim(tester, entry)) ??
-      tester.getSemantics((entry.part ?? subject).first);
-  final item = tester.getSemantics(entry.marker!.first);
-  final anchorLine = <SemanticsNode>{};
-  for (SemanticsNode? node = anchor; node != null; node = node.parent) {
-    anchorLine.add(node);
-  }
-  var menu = item;
-  while (menu.parent != null && !anchorLine.contains(menu.parent)) {
-    menu = menu.parent!;
-  }
-  bool under(SemanticsNode node, SemanticsNode root) {
-    for (SemanticsNode? at = node; at != null; at = at.parent) {
-      if (at == root) return true;
-    }
-    return false;
-  }
-
-  final read = <SemanticsNode>[];
-  void visit(SemanticsNode node) {
-    final data = node.getSemanticsData();
-    if (!node.isInvisible &&
-        !node.isMergedIntoParent &&
-        (data.label.isNotEmpty || data.value.isNotEmpty)) {
-      read.add(node);
-    }
-    for (final child in node.debugListChildrenInOrder(
-      DebugSemanticsDumpOrder.traversalOrder,
-    )) {
-      visit(child);
-    }
-  }
-
-  final root =
-      tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode;
-  if (root != null) visit(root);
-  final last = read.lastIndexWhere(
-    (node) => under(node, anchor) && !under(node, menu),
-  );
-  final first = read.indexWhere((node) => under(node, menu));
-  if (last < 0) {
-    throw TestFailure('assistive technology does not read its anchor');
-  }
-  if (first < 0) throw TestFailure('assistive technology does not read it');
-  if (first < last) {
-    throw TestFailure('assistive technology reads it before its anchor');
-  }
-  if (first != last + 1) {
-    throw TestFailure(
-      'assistive technology reads "${read[last + 1].label}" between its '
-      'anchor and it',
-    );
+  if (tester.semantics.simulatedAccessibilityTraversal().isEmpty) {
+    throw TestFailure('assistive technology does not reach it');
   }
 }
 
