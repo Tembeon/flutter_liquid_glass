@@ -106,17 +106,17 @@ extension GlassMenuControllerInternal on GlassMenuController {
   }
 
   /// The page the menu opened from gives its place to another, which stays
-  /// under the menu. One on its way out goes on, and one that still opens turns
-  /// back, both with the rows they have ([goesWithPage]): true for these. One
-  /// that stands open, or that a touch may yet open, is left alone.
+  /// under the menu. One on its way out goes on, one about to close does so at
+  /// once, and one that still opens turns back, all with the rows they have
+  /// ([goesWithPage]): true for these. One that stands open, or that a touch
+  /// may yet open, is left alone.
   bool leaveWithPage() {
     final host = _host;
     final motion = host?._motion;
     if (motion == null || !motion.isPresented) return false;
-    final leaves = !motion.isOpen || motion.isAboutToClose;
-    if (!leaves && motion.isOpenInFull) return false;
+    if (motion.isOpenInFull && !motion.isAboutToClose) return false;
     host!._keepsRows = true;
-    if (!leaves) close();
+    if (motion.isOpen) close();
     return true;
   }
 
@@ -224,11 +224,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// source, or null for none.
   RenderBox? _sourceContent() => null;
 
-  /// How present the place of the source is that [_sourceLook] pictures.
-  double get _sourceFade => switch (_sourceLook) {
-    MenuFadingLook(:final presence) => presence.clamp(0.0, 1.0),
-    _ => 1,
-  };
+  /// How present the source is: as what it stands in is, and as
+  /// [_sourceLook] pictures it there.
+  double get _sourceFade =>
+      _motion!.sourceOpacity *
+      switch (_sourceLook) {
+        MenuFadingLook(:final presence) => presence.clamp(0.0, 1.0),
+        _ => 1,
+      };
 
   /// Whether the menu draws the whole source, which has no glass of its
   /// own: the menu's glass then appears as the source fades.

@@ -540,17 +540,29 @@ final class MenuMotion._({
   // the menu last took the source: null until it is told after a layout.
   Rect? _sourceAt;
 
+  /// How much of what shows the source is there, from 0 to 1
+  /// ([SourceGeometry.opacity]): less than 1 in a page on its way out, whose
+  /// menu closes into a control as faint as the page.
+  double get sourceOpacity => followed(_sourceOpacity);
+  double _sourceOpacity = 1;
+
   /// What shows the source is at [geometry] at time [t]: while the menu is
   /// shown, it carries [source] along as that moves and scales from where
   /// it stood when the menu took the source, so that the button shape closes
   /// into the control where it stands now, as into a pop-up button whose
-  /// title took the chosen item, while the menu stays where it was placed.
-  /// One gone keeps its last place.
+  /// title took the chosen item, while the menu stays where it was placed,
+  /// and as faint as it is there ([sourceOpacity]). One gone keeps its last
+  /// place.
   ///
-  /// Ignored while idle, where [relayout] places the menu.
+  /// Moves nothing while idle, where [relayout] places the menu.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == null) return;
+    if (geometry.opacity != _sourceOpacity) {
+      advance(t);
+      _sourceOpacity = geometry.opacity;
+      changed();
+    }
     final at = geometry.rect.shift(-origin);
     final from = _sourceAt;
     _sourceAt = at;
@@ -1935,10 +1947,15 @@ extension MenuMotionInternal on MenuMotion {
   /// again from the close that follows on.
   void takeSource() => _sourceTaken = true;
 
-  /// How present the preview of a context menu is: in full, however far it is
-  /// on its way back to the held view, unless that goes with its page.
-  double get previewOpacity =>
-      followed(_leftWithPage ? progress.clamp(0.0, 1.0) : 1);
+  /// How present the preview of a context menu is: in full over an open menu
+  /// and as the held view is once it is back there ([sourceOpacity]), unless
+  /// that goes with its page.
+  double get previewOpacity {
+    final shown = progress.clamp(0.0, 1.0);
+    return followed(
+      _leftWithPage ? shown : 1 - (1 - shown) * (1 - sourceOpacity),
+    );
+  }
 
   /// How far the page has taken the held view of a context menu that goes with
   /// it: its preview goes along, over it.

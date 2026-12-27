@@ -1596,14 +1596,11 @@ class const _CapsuleLook({
   final Glass? glass,
 }) extends StatelessWidget implements MenuFadingLook {
   @override
-  double get presence {
-    final own = switch (bar._capsuleOf(item)) {
-      null => 0.0,
-      BarCapsuleFrame(leaving: true, :final opacity) => opacity,
-      BarCapsuleFrame() => 1.0,
-    };
-    return own * (bar.fade?.value ?? 1);
-  }
+  double get presence => switch (bar._capsuleOf(item)) {
+    null => 0,
+    BarCapsuleFrame(leaving: true, :final opacity) => opacity,
+    BarCapsuleFrame() => 1,
+  };
 
   @override
   Widget build(BuildContext context) {

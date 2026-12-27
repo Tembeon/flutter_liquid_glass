@@ -3,12 +3,12 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// A picture of a menu's source whose own place fades apart from the menu, as
-/// a bar does while a search under it is presented, and the capsule of an item
-/// that leaves the bar.
+/// A picture of a menu's source that fades on its own, where what it stands in
+/// does not ([MenuMotion.sourceOpacity]), as the capsule of an item that leaves
+/// the bar.
 @internal
 abstract interface class MenuFadingLook() {
-  /// How present the source's place is now, from 0 to 1.
+  /// How present the source is in its place now, from 0 to 1.
   double get presence;
 }
 
