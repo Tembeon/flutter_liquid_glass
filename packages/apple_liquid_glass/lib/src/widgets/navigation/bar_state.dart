@@ -1981,10 +1981,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   static const int _fieldPriority = 1 << 30;
 
   // A page's capsules and what its overflow menu holds, from the bar's
-  // measures; it writes nothing. A toolbar whose search is focused stands
-  // [_focusedInset] from its sides and above the keyboard; [inset] and
-  // [top] place [runs] elsewhere. [fit] tells how wide a fitted title item's
-  // content is in its room.
+  // measures. A toolbar whose search is focused stands [_focusedInset] from its
+  // sides and above the keyboard; [inset] and [top] place [runs] elsewhere.
+  // [fit] tells how wide a fitted title item's content is in its room.
   ({List<GlassBarCapsuleLayout> layout, _Overflow? overflow}) _layoutOf(
     GlassPageBarLink page,
     List<List<List<(Object, _Button)>>> runs, {
@@ -2208,20 +2207,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           .firstWhere((item) => item.id == id)
           .rect
           .width;
-      final padding = switch (button.kind) {
-        GlassBarButtonKind.label => metrics.labelPadding,
-        GlassBarButtonKind.icon => metrics.iconPadding,
-        _ => 0.0,
-      };
+      final padding = glassBarLonePadding(button.kind, metrics);
       final item = GlassBarButtonSpec(
         id,
         fit(id, math.max(0, room - 2 * padding)),
         button.kind,
       );
-      widest = math.min(
-        widest,
-        glassBarButtonWidth(item, metrics) + 2 * metrics.capsulePadding,
-      );
+      widest = math.min(widest, glassBarLoneWidth(item, metrics));
       title = math.min(title, widest);
       center = [for (var i = 1; i < runs.length - 1; i++) specs(runs[i])];
       layout = laidOut();
