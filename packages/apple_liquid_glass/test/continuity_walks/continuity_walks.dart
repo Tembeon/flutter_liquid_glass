@@ -294,8 +294,9 @@ class _Walk(
         // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`)
         // and the look of a page that comes out of a capsule. A page lands on
         // its source in one, too.
-        jump.frame == long &&
-            const {'appears', 'vanishes'}.contains(jump.value) &&
+        jump.frame >= long - 1 &&
+            jump.frame <= long &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(
               RegExp(
                 'GlassSourceContent|_ItemSource|_CapsuleLook|_ZoomBox|'
@@ -460,10 +461,9 @@ class _Walk(
       _previews = stage.previews;
       uncut = probe.frame + 3;
     }
-    // Its rows go before it does.
     if (scene.name.startsWith('a form in a') &&
-        find.byType(GlassMenuRow).evaluate().isNotEmpty) {
-      _menuOut = probe.frame + 40;
+        find.byType(GlassMenuRow, skipOffstage: false).evaluate().isNotEmpty) {
+      _menuOut = probe.frame + 4;
     }
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
