@@ -618,8 +618,11 @@ class _ShownSource() implements Listenable {
   // The look's background, as it is where [state] stands.
   Color? background;
 
-  // The first control that showed it so.
-  Object? by;
+  // The control that shows it.
+  Object? _by;
+
+  // How many looks of another control have come in place of the one before.
+  int turn = 0;
 
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
@@ -670,20 +673,16 @@ class _ShownSource() implements Listenable {
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
     final (before, stood) = (picture, _place);
+    final another = _by != by;
     this
       ..look = look
       ..background = state?.background
       ..state = state
+      .._by = by
       .._place = null;
-    if (_listeners.isEmpty) {
-      if (!identical(picture, before)) this.by = by;
-      return;
-    }
-    if (this.by == by || identical(picture, before)) {
-      if (place == stood) return;
-    } else {
-      this.by = by;
-    }
+    final changed = !identical(picture, before);
+    if (changed && another) turn++;
+    if (_listeners.isEmpty || !changed && place == stood) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
         if (_listeners.contains(listener)) listener();
@@ -728,8 +727,9 @@ final class const _LookOverLook() extends ContentTransition {
 }
 
 /// The look of [source] as a presentation that zooms out of it draws it, and as
-/// it lands: where another control shows the source by then, that one's look
-/// fades in over the one the presentation grew out of.
+/// it lands: one that changes shows as it is now, and where another control
+/// shows the source by then, that one's look fades in over the one the
+/// presentation grew out of.
 ///
 /// It is a picture of the control, which may be a button: the focus is for the
 /// control itself.
@@ -747,7 +747,7 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
             final picture? => MotionContentTransition(
               transition: const _LookOverLook(),
               child: KeyedSubtree(
-                key: ValueKey(shown.by),
+                key: ValueKey(shown.turn),
                 child: shown.place?.wrap(picture) ?? picture,
               ),
             ),
