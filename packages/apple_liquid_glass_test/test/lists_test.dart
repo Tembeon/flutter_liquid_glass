@@ -31,6 +31,23 @@ class const _Letter({
   );
 }
 
+class const _Flagged({required final Widget flag, required final String from})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      flag,
+      _Letter(from: from, subject: 'Tickets'),
+    ],
+  );
+}
+
+class const _Flag() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      const Icon(IconData(0xe000, fontFamily: 'X'));
+}
+
 void main() {
   testWidgets('a row whose title holds a text in a role is found by it', (
     tester,
@@ -82,6 +99,40 @@ void main() {
     for (final other in ['A', 'Unread', 'Tickets']) {
       expect(find.glassListRow(other), findsNothing);
     }
+  });
+
+  testWidgets("a row is found by its words behind an icon in the app's own "
+      'widget, or by what the icon reads', (tester) async {
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: GlassListSection(
+          children: [
+            GlassListRow(
+              child: _Flagged(
+                flag: Icon(IconData(0xe000, fontFamily: 'X')),
+                from: 'Noor',
+              ),
+            ),
+            GlassListRow(
+              title: _Flagged(flag: _Flag(), from: 'Ines'),
+            ),
+            GlassListRow(
+              child: _Flagged(
+                flag: Icon(
+                  IconData(0xe000, fontFamily: 'X'),
+                  semanticLabel: 'Flagged',
+                ),
+                from: 'Omar',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.glassListRow('Noor'), findsOneWidget);
+    expect(find.glassListRow('Ines'), findsOneWidget);
+    expect(find.glassListRow('Flagged'), findsOneWidget);
+    expect(find.glassListRow('Omar'), findsNothing);
   });
 
   testWidgets('deleteGlassRow taps the minus, then the Delete action it '

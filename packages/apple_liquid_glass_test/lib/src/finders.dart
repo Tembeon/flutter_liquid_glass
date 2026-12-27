@@ -14,12 +14,14 @@ bool isGlassMenuItem(SemanticsNode node) => const {
 }.contains(node.role);
 
 // The text of [label], built under [owner]: what a widget of the app's own
-// says shows only in what it builds.
+// says shows only in what it builds. An icon builds its glyph, which is no
+// text.
 String? _textIn(Element owner, Widget? label) {
   if (label == null) return null;
   if (glassLabelTextOf(label) case final text?) return text;
   String? textFrom(Element element) {
     var found = glassLabelTextOf(element.widget);
+    if (element.widget is Icon) return found;
     element.visitChildren((child) => found ??= textFrom(child));
     return found;
   }
