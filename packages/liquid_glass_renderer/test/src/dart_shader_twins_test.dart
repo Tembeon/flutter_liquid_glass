@@ -11,7 +11,7 @@ import 'dart:ui';
 
 import 'package:flutter/painting.dart' show AxisDirection;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
