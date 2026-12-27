@@ -6,15 +6,43 @@ import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:meta/meta.dart';
 
-/// Paints [glow] inside the canvas's clip, which the caller sets to the
-/// glass's silhouette, faded by [visibility].
-///
-/// iOS composes a touch glow over its glass as a plus blend, then a color
-/// dodge: the wash adds to every channel, and the spot multiplies them by
-/// `1 + gain exp(-r^2 / (2 sigma^2))`, clamped at white, which is a color
-/// dodge of white at the level `1 - 1 / multiplier`.
+/// Paints the glow of each of [shapes] that glows, cut to its own
+/// silhouette, or to [body], the edge of the one body the shapes form, with
+/// the layer's origin at [offset].
 @internal
-void paintGlassGlow(
+void paintShapeGlows(
+  Canvas canvas,
+  Iterable<FrameShape> shapes,
+  Offset offset, {
+  Path? body,
+}) {
+  for (final drawn in shapes) {
+    final glow = drawn.glow;
+    if (glow == null) continue;
+    final shape = drawn.shape;
+    canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    if (body != null) canvas.clipPath(body);
+    canvas.transform(drawn.toLayer.storage);
+    if (body == null) {
+      canvas.clipPath(
+        shape.shape.getOuterPath(Offset.zero & shape.renderObject.paintSize),
+      );
+    }
+    _paintGlow(canvas, glow, visibility: shape.appearance.visibility);
+    canvas.restore();
+  }
+}
+
+// Paints [glow] inside the canvas's clip, which the caller sets to the
+// glass's silhouette, faded by [visibility].
+//
+// iOS composes a touch glow over its glass as a plus blend, then a color
+// dodge: the wash adds to every channel, and the spot multiplies them by
+// `1 + gain exp(-r^2 / (2 sigma^2))`, clamped at white, which is a color
+// dodge of white at the level `1 - 1 / multiplier`.
+void _paintGlow(
   Canvas canvas,
   DrawnGlow glow, {
   required double visibility,
@@ -47,35 +75,6 @@ void paintGlassGlow(
             if (t < 1) white(t) else const Color(0xFF000000),
         ], _spotStops),
     );
-  }
-}
-
-/// Paints the glow of each of [shapes] that glows, cut to its own
-/// silhouette, or to [body], the edge of the one body the shapes form, with
-/// the layer's origin at [offset].
-@internal
-void paintShapeGlows(
-  Canvas canvas,
-  Iterable<FrameShape> shapes,
-  Offset offset, {
-  Path? body,
-}) {
-  for (final drawn in shapes) {
-    final glow = drawn.glow;
-    if (glow == null) continue;
-    final shape = drawn.shape;
-    canvas
-      ..save()
-      ..translate(offset.dx, offset.dy);
-    if (body != null) canvas.clipPath(body);
-    canvas.transform(drawn.toLayer.storage);
-    if (body == null) {
-      canvas.clipPath(
-        shape.shape.getOuterPath(Offset.zero & shape.renderObject.paintSize),
-      );
-    }
-    paintGlassGlow(canvas, glow, visibility: shape.appearance.visibility);
-    canvas.restore();
   }
 }
 

@@ -71,6 +71,7 @@ class _ListsState() extends State<_Lists> {
             reverse: widget.reverse,
             scrollDirection: widget.axis,
             physics: const ClampingScrollPhysics(),
+            scrollCacheExtent: const ScrollCacheExtent.pixels(250),
             slivers: [
               for (final (list, ids) in rows.indexed)
                 SliverMainAxisGroup(

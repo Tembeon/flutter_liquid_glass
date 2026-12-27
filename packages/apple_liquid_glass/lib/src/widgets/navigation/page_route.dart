@@ -620,7 +620,7 @@ class _ShownSource() implements Listenable {
 
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
-  // ([MotionSource.geometry]).
+  // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
   final _sources = <_GlassZoomSourceState>[];
 
   // The one of them that shows it; null for a look a control gave
@@ -705,15 +705,17 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
-    return ListenableBuilder(
-      listenable: shown,
-      builder: (context, _) => switch (shown.picture) {
-        final picture? => MotionContentTransition(
-          transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-        ),
-        null => const SizedBox.shrink(),
-      },
+    return MotionCopy(
+      child: ListenableBuilder(
+        listenable: shown,
+        builder: (context, _) => switch (shown.picture) {
+          final picture? => MotionContentTransition(
+            transition: const ContentTransition.fade(),
+            child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
+          ),
+          null => const SizedBox.shrink(),
+        },
+      ),
     );
   }
 }
@@ -1124,7 +1126,11 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       widget.backgroundColor,
       context,
     );
-    _shownAs(widget.source).showIn(this);
+    if (MotionCopy.of(context)) {
+      _shownAs(widget.source).leave(this);
+    } else {
+      _shownAs(widget.source).showIn(this);
+    }
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,
@@ -1190,6 +1196,10 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 /// [title], the [source], the [style] and the focus flags of the page that made
 /// it, as its transition and its name to screen readers are fixed when it is
 /// pushed.
+///
+/// While [canPop] is false the page stays: no finger moves it, and Back, Escape
+/// and the back button tell [onPopInvoked] instead of closing it, as a
+/// `PopScope` in the page would have it.
 final class const GlassPage<T>({
   /// What the page shows.
   required final Widget child,
@@ -1227,12 +1237,34 @@ final class const GlassPage<T>({
   super.name,
   super.arguments,
   super.restorationId,
+  super.canPop,
+  super.onPopInvoked,
 }) extends Page<T> {
   /// Creates a page showing [child].
   this;
 
   @override
   Route<T> createRoute(BuildContext context) => _GlassPageRoute<T>(this);
+
+  // Of the page rather than of the extension, whose T is the caller's: an
+  // onPopInvoked takes the results of its own page's type alone.
+  GlassPage<T> _keyed(LocalKey key) => GlassPage<T>(
+    key: key,
+    name: name,
+    arguments: arguments,
+    restorationId: restorationId,
+    canPop: canPop,
+    onPopInvoked: onPopInvoked,
+    title: title,
+    source: source,
+    zoomDismissShouldBegin: zoomDismissShouldBegin,
+    zoomDimmingColor: zoomDimmingColor,
+    style: style,
+    requestFocus: requestFocus,
+    traversalEdgeBehavior: traversalEdgeBehavior,
+    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
+    child: child,
+  );
 }
 
 /// The key of a [GlassPage] whose content its owner moves from route to route:
@@ -1249,21 +1281,7 @@ final class const GlassTurningPageKey(super.value) extends ValueKey<Object> {
 extension GlassPageKeyed<T> on GlassPage<T> {
   /// This page under [key]: the same page to its route, which a [Navigator]
   /// tells from this one by the key.
-  GlassPage<T> keyed(LocalKey key) => GlassPage<T>(
-    key: key,
-    name: name,
-    arguments: arguments,
-    restorationId: restorationId,
-    title: title,
-    source: source,
-    zoomDismissShouldBegin: zoomDismissShouldBegin,
-    zoomDimmingColor: zoomDimmingColor,
-    style: style,
-    requestFocus: requestFocus,
-    traversalEdgeBehavior: traversalEdgeBehavior,
-    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
-    child: child,
-  );
+  GlassPage<T> keyed(LocalKey key) => _keyed(key);
 }
 
 // The route a GlassPage makes: it reads its child, its zoom options and

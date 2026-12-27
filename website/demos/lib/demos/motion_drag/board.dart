@@ -18,7 +18,7 @@ class _ChoresBoardState() extends State<ChoresBoard> {
   Widget _column(String name) => CustomScrollView(
     slivers: [
       SliverMotionDragList<String>(
-        label: name,
+        semanticLabel: name,
         items: _columns[name]!,
         margin: const EdgeInsets.fromLTRB(8, 8, 8, 0),
         borderRadius: BorderRadius.circular(16),

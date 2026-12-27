@@ -25,6 +25,11 @@ part of 'menu_anchor.dart';
 /// the app's own above it, such as a row of reactions: the menu then always
 /// stands below, and the whole column moves up to fit.
 ///
+/// A page that an item opens from a [GlassZoomSource] in [child] grows out of
+/// the lifted copy, and with a [previewBuilder] out of [child] in its place as
+/// the preview closes, unless the preview holds a [GlassZoomSource] of the same
+/// source too (NEAR: not measured on iOS).
+///
 /// Around or inside a thing that can be picked up (`MotionDragSource`, an item
 /// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
 /// too: from 0.42 s on, a finger that goes 10 points on takes the thing along,
@@ -545,6 +550,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   void _click(PointerDownInput press) {
     if (!mounted || !_enabled || _isOpen || _roomLeft) return;
     if (widget.accessoryBuilder == null) _clicked = press.position;
+    _pageGoes = null;
     _prepare(at: press.time);
     _clicked = null;
     _finger = press.globalPosition;
@@ -747,6 +753,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         (_motion?.isPresented ?? false)) {
       return;
     }
+    _pageGoes = _portal.watchPage();
     _held = pointer;
     _finger = global;
     _liftsFrom = null;
@@ -769,7 +776,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     if (motion == null) return _home;
     return Rect.lerp(
       _home,
-      _previewRect,
+      _previewRect.shift(motion.previewCarry),
       motion.progress,
     )!.shift(motion.previewPull);
   }
@@ -799,10 +806,14 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       IgnorePointer(
         child: MotionVisibility(
           visible: _previewStays,
-          child: ExcludeSemantics(
-            child: builder == null
-                ? _liftedChild(layer.frames)
-                : _builtPreview(layer.frames, builder),
+          child: menuDriven(
+            layer.frames,
+            (motion) => Opacity(opacity: motion.previewOpacity),
+            child: ExcludeSemantics(
+              child: builder == null
+                  ? _liftedChild(layer.frames)
+                  : _builtPreview(layer.frames, builder),
+            ),
           ),
         ),
       ),
@@ -816,7 +827,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   _AccessoryPlace get _accessoryPlace => _AccessoryPlace(
     preview: _previewNow(),
-    room: _room,
+    room: _room.shift(_motion?.previewCarry ?? Offset.zero),
     toward: switch (widget.accessoryAlignment) {
       GlassMenuAccessoryAlignment.start => _said.rtl ? 1 : -1,
       GlassMenuAccessoryAlignment.center => 0,
@@ -832,7 +843,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     (motion) {
       final place = _accessoryPlace;
       final shown = motion.progress;
-      final scale = motion.traits.reduceMotion
+      final scale = motion.traits.reduceMotion || motion.fadesInPlace
           ? 1.0
           : math.max<double>(0, ui.lerpDouble(_accessoryFrom, 1, shown)!);
       return CustomSingleChildLayout(
@@ -892,7 +903,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   }
 
   // The app's own preview, fading in over a copy of the child as both fill
-  // the shape that grows from the one's size to the other's.
+  // the shape that grows from the one's size to the other's. What the child
+  // holds that a page zooms out of stays where the child is: the copy covers
+  // the preview's shape, past its sides where the two are of other proportions,
+  // and shows only as they fade.
   Widget _builtPreview(
     MotionSelection<MenuMotion> frames,
     WidgetBuilder builder,
@@ -917,7 +931,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         children: [
           filling(
             () => 1 - shown(),
-            SizedBox.fromSize(size: _heldSize, child: widget.child),
+            MotionCopy(
+              child: SizedBox.fromSize(size: _heldSize, child: widget.child),
+            ),
           ),
           filling(
             shown,

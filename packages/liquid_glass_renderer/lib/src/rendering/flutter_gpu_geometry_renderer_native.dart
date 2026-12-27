@@ -261,16 +261,13 @@ class FlutterGpuGeometryRenderer {
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
   ///
-  /// Whether it submitted any, which an image taken now may lack
-  /// ([lacksPasses]).
-  static bool flush() {
-    if (_openPages.isEmpty) return false;
+  /// An image taken now may lack them ([lacksPasses]).
+  static void flush() {
     // Each leaves the list first: where one throws, the next flush draws the
     // others.
     while (_openPages.isNotEmpty) {
       _openPages.removeAt(0).flush();
     }
-    return true;
   }
 
   /// Whether [image], taken with `toImageSync` since the last [flush] in the
@@ -291,13 +288,12 @@ class FlutterGpuGeometryRenderer {
   /// Whether a submitted pass waits for the thread's next task, or null while
   /// it is not known.
   ///
-  /// A test that counts what a phone draws sets it to false, before its glass
-  /// loads or while it does: a phone's engine rasters on a thread of its own,
+  /// What counts what a phone draws sets it to false
+  /// (`LiquidGlassFrameReports.asOnDevice`), before its glass loads or while it
+  /// does: a phone's engine rasters on a thread of its own,
   /// where [lacksPasses] is false for every image, whichever way this engine
   /// goes and whenever that is learned.
-  @visibleForTesting
   static bool? get debugPassesWait => _PassOrder._waits;
-  @visibleForTesting
   static set debugPassesWait(bool? value) => _PassOrder._waits = value;
 
   /// Waits until [debugPassesWait] is known, for a run of tests whose first
@@ -341,8 +337,8 @@ class FlutterGpuGeometryRenderer {
   static bool _countingFrames = false;
 
   /// Counts scene-submitting frames for page reuse, and lets go of what no
-  /// glass has used for [keepUnusedFrames] of them or once the system runs
-  /// short of memory.
+  /// glass has used for [keepUnusedFrames] of them, once the app is off the
+  /// screen or once the system runs short of memory.
   ///
   /// Renders outside a frame, as in unit tests, do not advance the count,
   /// so their pages are never reused.
@@ -365,7 +361,7 @@ class FlutterGpuGeometryRenderer {
       _scratch.dropUnused(_completedFrames - keepUnusedFrames);
     });
     if (RendererBinding.instance case final WidgetsBinding binding) {
-      binding.addObserver(_MemoryPressure());
+      binding.addObserver(_SparesObserver());
     }
   }
 
@@ -494,11 +490,24 @@ extension FlutterGpuGeometryRendererAtlas on FlutterGpuGeometryRenderer {
   }
 }
 
-/// Lets go of the spare pages and scratch buffers as the system runs short
-/// of memory: the garbage collector frees a texture nothing refers to.
-final class _MemoryPressure with WidgetsBindingObserver {
+/// Lets go of the spare pages and scratch buffers as the app leaves the
+/// screen, where no frame counts how long they go unused, and as the system
+/// runs short of memory.
+///
+/// The garbage collector frees a texture nothing refers to, and the engine
+/// runs it before the app hears that memory is short: Android and iOS then
+/// free what the app let go of as it left, and only later what it lets go of
+/// as it hears.
+final class _SparesObserver with WidgetsBindingObserver {
   @override
   void didHaveMemoryPressure() => FlutterGpuGeometryRenderer._dropSpares();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) {
+      FlutterGpuGeometryRenderer._dropSpares();
+    }
+  }
 }
 
 /// What a draw of a field atlas binds besides the shapes.
