@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/painting.dart';
@@ -107,6 +108,49 @@ void main() {
     expect(open, moreOrLessEquals(0.2, epsilon: 0.01));
     for (var opened = 1; opened < 60; opened++) {
       expect(most(opened), lessThan(open + 0.001), reason: '$opened frames');
+    }
+  });
+
+  test('a menu closes into its capsule as that is by then, and one closed on '
+      'its way in goes there on the way back', () {
+    MenuCapsuleSource capsule(double left) => MenuCapsuleSource(
+      capsule: Rect.fromLTRB(left, 62, 386, 106),
+      item: const Rect.fromLTWH(342, 62, 44, 44),
+      height: 44,
+      alone: false,
+    );
+    const step = 1 / 120;
+    for (final (reduced, opened) in [
+      for (final reduced in [false, true])
+        for (final opened in [0.02, 0.1, 0.2, 2.0]) (reduced, opened),
+    ]) {
+      final reason = '${reduced ? 'reduced, ' : ''}$opened';
+      final motion = MenuMotion(
+        source: capsule(238),
+        bounds: const Size(402, 874),
+        itemCount: 3,
+      )..traits = MotionTraits(reduceMotion: reduced);
+      motion.open(0);
+      for (var t = 0.0; t < opened; t += step) {
+        motion.advance(t);
+      }
+      final open = motion.isOpenInFull;
+      motion
+        ..advance(opened)
+        ..close(opened);
+      var left = motion.source.shape.left;
+      expect(left, 238, reason: reason);
+      var most = 0.0;
+      for (var t = opened; motion.isPresented; t += step) {
+        motion
+          ..advance(t)
+          ..sourceChanged(t, capsule(290));
+        final now = motion.source.shape.left;
+        most = math.max(most, (now - left).abs());
+        left = now;
+      }
+      expect(left, moreOrLessEquals(290, epsilon: 0.5), reason: reason);
+      expect(most, open ? 52 : lessThan(6), reason: reason);
     }
   });
 
