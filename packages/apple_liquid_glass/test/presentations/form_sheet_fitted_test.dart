@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart' show GlassKeyboardReading;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -252,6 +253,55 @@ void main() {
       await tester.settleMotion();
       expect(_sheet(tester).height, closeTo(640, 0.01));
       expect(_sheet(tester).center.dy, closeTo(400, 0.01));
+    });
+
+    testWidgets('a card whose content grows as the keyboard comes up keeps its '
+        "middle on the keyboard's way", (tester) async {
+      _iPad.apply(tester);
+      Future<List<double>> middles({required double grownTo}) async {
+        final content = ValueNotifier<double>(219);
+        addTearDown(content.dispose);
+        final keyboard = GlassTestKeyboard();
+        await tester.pumpWidget(const SizedBox());
+        await _present(
+          tester,
+          (_) => ValueListenableBuilder(
+            valueListenable: content,
+            builder: (context, height, _) => _tall(height),
+          ),
+          keyboard: keyboard,
+        );
+        keyboard
+          ..move([const GlassKeyboardReading(height: height)])
+          ..announce(
+            const GlassKeyboard(
+              phase: GlassKeyboardPhase.showing,
+              restHeight: height,
+              duration: Duration(milliseconds: 250),
+            ),
+          );
+        // The clock's frame grid takes a few steady frames to be the same in
+        // both runs.
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(formSheetFrame);
+        }
+        expect(_sheet(tester).center.dy, inExclusiveRange(405, 605));
+        content.value = grownTo;
+        final middles = <double>[];
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(formSheetFrame);
+          middles.add(_sheet(tester).center.dy);
+        }
+        await tester.settleMotion();
+        expect(_sheet(tester).height, closeTo(grownTo, 0.01));
+        return middles;
+      }
+
+      final still = await middles(grownTo: 219);
+      final grown = await middles(grownTo: 400);
+      for (final (i, middle) in grown.indexed) {
+        expect(middle, closeTo(still[i], 0.1), reason: 'frame $i');
+      }
     });
 
     testWidgets('a card that clears it rises with its height, its middle at '
