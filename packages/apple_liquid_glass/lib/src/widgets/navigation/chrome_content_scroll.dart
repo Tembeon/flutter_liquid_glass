@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart'
@@ -414,13 +415,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     if (widget.onScrollToTop case final custom?) return custom();
     final position = _scroll.position;
     if (position == null || !position.hasPixels) return;
-    position
-        .animateTo(
-          position.downward(position.topEnd),
-          duration: ScrollToTopCurve.duration,
-          curve: const ScrollToTopCurve(),
-        )
-        .ignore();
+    scrollToTop(position);
   }
 
   // Flutter brings what the keys focus into the scroll view, whose ends lie

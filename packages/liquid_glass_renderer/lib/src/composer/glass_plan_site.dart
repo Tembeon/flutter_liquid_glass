@@ -292,7 +292,7 @@ final class GlassPlanSite extends TrackedPlanSite {
   }
 
   @override
-  void beginAttached(SiteFate fate) {
+  bool beginAttached(SiteFate fate) {
     final glass = this.glass;
     if (!kReleaseMode) {
       _debugImageCopy = null;
@@ -303,7 +303,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       LeadFate(:final read) ||
       FollowFate(:final read) => read.geometryKind is! SharedAtlas,
     };
-    if (drawsOwnGeometry) glass.placeAtlas();
+    var draws = drawsOwnGeometry && glass.placeAtlas();
     glass.placeGlows(
       besideBand: switch (fate) {
         FollowFate(:final read) => _bandOf(read) != null,
@@ -315,7 +315,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       _painter.releaseShared();
       _rigFill.hide();
       glass.placeShadows(under: false);
-      return;
+      return draws;
     }
     switch (fate) {
       case HiddenFate():
@@ -323,7 +323,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         _rigFill.hide();
         glass.placeShadows(under: false);
       case LeadFate(:final read) when read.source is! BackdropRead:
-        _painter.beginRead(read);
+        draws |= _painter.beginRead(read);
         glass.placeShadows(under: !glass.glassShadowsFade);
       case LeadFate():
         _painter.releaseShared();
@@ -332,7 +332,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         if (read.bandPainter?.ask.role
             case PainterRole(painter: GlassPainter(:final owner))
             when identical(owner, this)) {
-          _painter.beginRead(read);
+          draws |= _painter.beginRead(read);
         } else {
           _painter.releaseShared();
         }
@@ -347,6 +347,7 @@ final class GlassPlanSite extends TrackedPlanSite {
           glass.placeShadows(under: false);
         }
     }
+    return draws;
   }
 
   @override
@@ -535,15 +536,15 @@ final class GlassPainter implements ReadPainter {
 
   /// Gathers the shapes of every glass [read] holds into one atlas, where
   /// the read draws them all from one, and lets go of the last one where it
-  /// does not.
-  void beginRead(GlassRead read) {
+  /// does not. Whether it drew that atlas again.
+  bool beginRead(GlassRead read) {
     if (read.geometryKind is! SharedAtlas) {
       releaseShared();
-      return;
+      return false;
     }
     final members = _glassIn(read);
     final (first, _, _) = members.first;
-    (_groupAtlas ??= GroupAtlas(_glass.newGeometryRenderer())).gather(
+    return (_groupAtlas ??= GroupAtlas(_glass.newGeometryRenderer())).gather(
       [
         for (final (site, role, drawn) in members)
           (

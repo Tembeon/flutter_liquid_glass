@@ -181,9 +181,9 @@ Only the outermost scope reads a keyboard, and only one: pass the same reader in
 
 ## The side column of an iPhone Duo
 
-An iPhone Duo can move its status bar into a column at the side. Left to itself, iOS shows that
-column. A scope turns it off, so the Duo lays out like any iPhone, with the status bar on top. To
-have the column, say so:
+An iPhone Duo can move its status bar into a column at the side, and the buttons and tabs of an app's
+bars with it. Left to itself, iOS shows that column. A scope turns it off, so the Duo lays out like
+any iPhone, with the status bar on top. To have the column, say so:
 
 ```dart
 GlassScope(
@@ -192,13 +192,13 @@ GlassScope(
 )
 ```
 
-- `automatic`: The system decides; on the Duo the column shows.
+- `automatic`: The system decides; on the Duo the column shows, and the bars and tabs of this package stand in it.
 - `disabled`: No column: the status bar goes back to the top, and the safe area with it.
 
 The deepest scope that says something decides, so one page can turn the column off while it is
 shown. A Swift runner with its own view controller that already answers `preferredVerticalBarBehavior`
-keeps its answer. [Windows and size classes](guide/environment#the-iphone-duos-bar-column) shows how
-to find the column and draw in it.
+keeps its answer. [Windows and size classes](guide/environment#the-iphone-duos-bar-column) shows what
+moves into the column and how to find it.
 
 ## Your own glass
 

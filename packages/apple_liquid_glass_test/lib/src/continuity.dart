@@ -529,11 +529,29 @@ class _Frame(
     for (final item in items) {
       (now[(item.owner, item.kind, item.picture)] ??= []).add(item);
     }
+    // A box that dissolves what it shows goes on with all of it as one image
+    // from this frame on, and what draws the new look starts under that.
+    for (final image in items) {
+      if (image.kind != 'image' ||
+          before.containsKey((image.owner, image.kind, image.picture))) {
+        continue;
+      }
+      for (final item in last.items) {
+        if (item.within(image.owner) &&
+            image.bounds.inflate(1).contains(item.bounds.center)) {
+          image.taken = true;
+          item
+            ..given = true
+            ..kept = image.alpha;
+        }
+      }
+    }
     for (final MapEntry(:key, value: made) in now.entries) {
       final had = before[key];
       if (had == null) continue;
       if (had.length == made.length) {
         for (var i = 0; i < made.length; i++) {
+          if (made[i].startsUnder(had[i])) continue;
           // Other words are no motion of the ones that stood there.
           if (made[i].text != had[i].text) {
             made[i].reworded = had[i].reworded = true;
@@ -748,7 +766,9 @@ class _Frame(
     final pairs = [
       for (final item in made)
         for (final old in had)
-          if (old.kind == item.kind && old.text == item.text)
+          if (old.kind == item.kind &&
+              old.text == item.text &&
+              !item.startsUnder(old))
             if (old.owner == item.owner ||
                 item.likeIn(old) && !item.lightsRow(old))
               if (item.apart(old) case final apart
@@ -827,6 +847,10 @@ class _Item({
   bool taken = false;
   bool given = false;
 
+  /// How opaque the image is that the box over it keeps of it in the next
+  /// frame.
+  double kept = 0;
+
   /// In how many frames one after another it has been drawn.
   int seen = 1;
 
@@ -835,6 +859,19 @@ class _Item({
     seen = old.seen + 1;
     old.next = this;
   }
+
+  /// Whether [box] draws it, itself or through what it holds.
+  bool within(RenderObject box) {
+    for (RenderObject? at = owner; at != null; at = at.parent) {
+      if (identical(at, box)) return true;
+    }
+    return false;
+  }
+
+  /// Whether it is the new look of [old], of which an image goes on: it shows
+  /// as much as that leaves it.
+  bool startsUnder(_Item old) =>
+      old.kept > 0 && alpha < old.alpha && alpha + old.kept < 1.05;
 
   /// How much of it an eye would miss: a blur wider than a draw leaves
   /// little of it, whatever its opacity.

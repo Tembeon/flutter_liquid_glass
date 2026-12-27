@@ -2274,6 +2274,57 @@ void main() {
     }
   });
 
+  for (final reduced in [false, true]) {
+    testWidgets("the navigation bar's items and title go from where they stand "
+        "as the toolbar's search opens again while they fade back in"
+        "${reduced ? ', under Reduce Motion' : ''}", (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Mail'),
+              subtitle: const Text('Unread'),
+              trailing: [
+                GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+              ],
+            ),
+            toolbar: GlassToolbar(
+              items: [GlassBarSearchItem(controller: search)],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (final open in [3, 8, 60]) {
+        for (final closed in [1, 4, 6, 8, 11, 16]) {
+          search.openView();
+          await _frames(tester, probe, open);
+          search.closeView();
+          await _frames(tester, probe, closed);
+          // The cancel stands the bar back at its place at once.
+          probe.takeJumps();
+          search.openView();
+          await _frames(tester, probe, 60);
+          expect(
+            probe.takeJumps(),
+            isEmpty,
+            reason: 'open for $open frames, closed for $closed',
+          );
+          search.closeView();
+          await tester.settleMotion();
+        }
+      }
+    });
+  }
+
   for (final (reduced, frames) in const [(false, 6), (true, 6), (true, 18)]) {
     testWidgets('the page below stays on its way as another page comes over it '
         '$frames frames into a pop${reduced ? ', cross-fading' : ''}', (
