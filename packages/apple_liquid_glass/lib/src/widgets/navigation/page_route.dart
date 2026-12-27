@@ -609,6 +609,9 @@ class _ShownSource() implements Listenable {
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
+  // The look's background, as it is where [state] stands.
+  Color? background;
+
   // The first control that showed it so.
   Object? by;
 
@@ -655,6 +658,7 @@ class _ShownSource() implements Listenable {
     final before = picture;
     this
       ..look = look
+      ..background = state?.background
       ..state = state;
     if (this.by == by || identical(picture, before)) return;
     this.by = by;
@@ -720,15 +724,7 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
 void giveZoomLook(MotionSource source, Widget look, {required Object by}) =>
     _shownAs(source).give(GlassZoomSource(source: source, child: look), by);
 
-// What the page of the [GlassZoomSource] of [source] scales it by on the
-// screen now, as a page that recedes does; 1 where none shows it.
-double _scaleOf(MotionSource source) {
-  final box = _zoomSources[source]?.state?.context.findRenderObject();
-  if (box == null || !box.attached) return 1;
-  final across = box.getTransformTo(null).getColumn(0);
-  final scale = Offset(across.x, across.y).distance;
-  return scale > 0 ? scale : 1;
-}
+Color? _backgroundOf(MotionSource source) => _zoomSources[source]?.background;
 
 /// Whether [source] shows a glass control that is the source itself, as a
 /// `GlassButton` given as one is: a presentation zooming out of [source]
@@ -951,6 +947,17 @@ class const GlassZoomSource({
   /// display's; a glass control as [child] gives its own in their place.
   final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
+  /// The color [child] stands on, as a card's; null for a source with none, as
+  /// glass or a photo.
+  ///
+  /// A page grows taller than the stretched [child], which the zoom draws at
+  /// its top. This color fills the rest of the growing page until the page's
+  /// own content has faded in there, and again as the page goes back; without
+  /// one, what lies below the zoom shows through there meanwhile.
+  ///
+  /// UIKit: the `backgroundColor` of the source view.
+  final Color? backgroundColor,
+
   /// Whether [child] is a context menu's lifted preview, which a page
   /// pushed with [source] commits out of as UIKit commits a tapped preview:
   /// the preview fills the growing container and fades out over its first
@@ -1007,6 +1014,9 @@ class const GlassZoomSource({
         ),
       )
       ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
         DiagnosticsProperty<bool>('isPreview', isPreview, defaultValue: false),
       )
       ..add(
@@ -1031,9 +1041,12 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   // Keeps the child as the source turns into a button and back.
   final _kept = GlobalKey(debugLabel: 'GlassZoomSource.child');
+
+  // [GlassZoomSource.backgroundColor] as it resolves where this stands.
+  Color? background;
   WidgetStatesController? _states;
   late final List<Interaction> _interactions = [
-    TapInteraction(onTap: (_) => _open()),
+    TapInteraction(onTap: (_, _) => _open()),
     _ZoomPull(this),
   ];
 
@@ -1104,6 +1117,10 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   @override
   Widget build(BuildContext context) {
+    background = GlassDynamicColor.maybeResolve(
+      widget.backgroundColor,
+      context,
+    );
     _shownAs(widget.source).showIn(this);
     final shown = GlassSourceScope(
       key: _kept,

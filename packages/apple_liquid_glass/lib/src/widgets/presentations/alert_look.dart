@@ -12,7 +12,7 @@ class const _AlertButton({
   required final double height,
   required final double radius,
   required final double textInset,
-  required final TextHeightBehavior? lines,
+  required final GlassTextScale scale,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
@@ -34,8 +34,11 @@ class const _AlertButton({
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              textHeightBehavior: lines,
-              child: action.child,
+              textHeightBehavior: scale.inRow.lineBehavior,
+              child: switch (action.child) {
+                final Text text => LargeTextFit(scale: scale, child: text),
+                final child => child,
+              },
             ),
           ),
         ),

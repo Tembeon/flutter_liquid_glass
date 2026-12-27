@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _card = Key('card');
 const _page = Key('page');
 const _screen = Rect.fromLTWH(0, 0, 402, 874);
+const _large = Rect.fromLTRB(0, 62, 402, 874);
 
 // Two lines at its own width, and more at a narrower one.
 const _words = 'Ranunculus asiaticus, the Persian buttercup, in a pot';
@@ -28,13 +29,16 @@ Widget _opened(BuildContext _) => const ColoredBox(
   child: SizedBox.expand(),
 );
 
-typedef _Open = Route<void> Function(MotionSource source);
+typedef _Open = Route<void> Function(BuildContext context, MotionSource source);
 
-Route<void> _zoomPage(MotionSource source) =>
+Route<void> _zoomPage(BuildContext _, MotionSource source) =>
     GlassPageRoute<void>(source: source, builder: _opened);
 
-Route<void> _fullScreen(MotionSource source) =>
+Route<void> _fullScreen(BuildContext _, MotionSource source) =>
     glassFullScreenRoute<void>(source: source, builder: _opened);
+
+Route<void> _sheet(BuildContext context, MotionSource source) =>
+    glassSheetRoute<void>(context: context, source: source, builder: _opened);
 
 typedef _Shown = ({GlobalKey<NavigatorState> navigator, MotionSource source});
 
@@ -64,7 +68,9 @@ Future<_Shown> _show(
               menuChildren: [
                 GlassMenuItem(
                   title: 'Open',
-                  onPressed: () => navigator.currentState!.push(open(source)),
+                  onPressed: () => navigator.currentState!.push(
+                    open(navigator.currentContext!, source),
+                  ),
                 ),
               ],
               child: GlassZoomSource(source: source, child: child ?? _look()),
@@ -82,14 +88,14 @@ String _told(Size size) =>
     '${size.width.toStringAsFixed(1)} x ${size.height.toStringAsFixed(1)}';
 
 // How wide and tall the cards are laid out, frame by frame until the motion
-// rests.
+// rests; a sheet at rest gives its copy no size.
 Future<Set<String>> _looks(WidgetTester tester) async {
   final sizes = <String>{};
   await tester.pump();
   for (var frame = 0; frame < 120; frame++) {
     await tester.pump(glassPumpStep);
     for (final text in find.text(_words).evaluate()) {
-      sizes.add(_told(text.size!));
+      if (!text.size!.isEmpty) sizes.add(_told(text.size!));
     }
   }
   await tester.settleMotion();
@@ -129,6 +135,18 @@ void main() {
           _fullScreen,
           false,
         ),
+        (
+          'a sheet zooms out of a source in a context menu',
+          null,
+          _sheet,
+          false,
+        ),
+        (
+          "a sheet zooms out of a source under the app's preview",
+          _preview,
+          _sheet,
+          false,
+        ),
       ]) {
     testWidgets('$what, and back into it, its look laid out as the source is', (
       tester,
@@ -150,7 +168,10 @@ void main() {
       await tester.tap(find.text('Open').last);
       expect(await _looks(tester), {laid});
       expect(tester.takeException(), isNull);
-      expect(tester.getRect(find.byKey(_page)), _screen);
+      expect(
+        tester.getRect(find.byKey(_page)),
+        open == _sheet ? _large : _screen,
+      );
       expect(source.geometry?.rect, isNotNull);
 
       navigator.currentState!.pop();

@@ -85,6 +85,9 @@ class const _SearchTabBar({
   required final GlassTabBarMetrics metrics,
   required final _MinimizeFrames minimize,
   required final Widget? accessory,
+
+  /// Whether the app took [accessory] away, and it only fades.
+  required final bool accessoryLeaves,
   required final GlassTabBarStyle look,
   required final _BarBuilder bar,
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
@@ -361,17 +364,20 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                           bottomInset: bottomInset,
                         );
                         return _BesideIslands(
-                          child: _Accessory(
-                            body: minimize,
-                            places: (
-                              expanded: g.accessory,
-                              inline: g.inlineAccessory,
-                              searching: g.searchingAccessory,
+                          child: Leaving(
+                            leaving: widget.accessoryLeaves,
+                            child: _Accessory(
+                              body: minimize,
+                              places: (
+                                expanded: g.accessory,
+                                inline: g.inlineAccessory,
+                                searching: g.searchingAccessory,
+                              ),
+                              search: (morph: _q, open: _open),
+                              look: widget.look,
+                              builder: widget.accessoryBuilder,
+                              child: accessory,
                             ),
-                            search: (morph: _q, open: _open),
-                            look: widget.look,
-                            builder: widget.accessoryBuilder,
-                            child: accessory,
                           ),
                         );
                       },
