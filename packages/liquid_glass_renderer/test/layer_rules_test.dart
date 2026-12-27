@@ -160,8 +160,10 @@ const _rules = LayerRules(
       reason:
           'Where glass draws, beside its siblings or in a layer of its '
           "own under another glass, is the nearest GlassHost's answer, "
-          'not an ancestor walk.',
+          'not an ancestor walk. Whether a Visibility that keeps its size '
+          'hides the glass is told nowhere else, and one file walks for it.',
       bannedIn: {'lib/src/widgets/'},
+      allowedIn: {'lib/src/widgets/hidden_in_place.dart'},
     ),
     Ban(
       'uniform-write',
