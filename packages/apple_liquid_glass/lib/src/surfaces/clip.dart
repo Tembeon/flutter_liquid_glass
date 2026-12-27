@@ -29,10 +29,11 @@ class GlassClip extends StatelessWidget {
     this.child,
   }) : shape = null;
 
-  /// The body of a clip that fills the box, or null for [frame]'s.
+  /// The body of a clip that fills the box; null in a [GlassClip.live].
   final LiquidShape? shape;
 
-  /// The frames whose bodies clip, or null for [shape]'s.
+  /// The frames whose bodies a [GlassClip.live] clips by; null in a clip by
+  /// [shape].
   final ValueListenable<GlassFrame>? frame;
 
   /// The clipped widget.
