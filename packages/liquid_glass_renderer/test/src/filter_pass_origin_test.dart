@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
-import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 
 import 'shared.dart';
 
@@ -46,13 +45,10 @@ final _passes = <String, Widget Function(Widget child)>{
     ],
     child: child,
   ),
-  // flutter_tester loses samples of a backdrop read inside another's pass,
-  // other ones each time it runs. Metal does not.
-  if (!runningUnderFlutterTest)
-    'a frost': (child) => LiquidGlassBackdropFilter(
-      effect: const LiquidGlassFilterEffect.frost(sigma: 4),
-      child: child,
-    ),
+  'a frost': (child) => LiquidGlassBackdropFilter(
+    effect: const LiquidGlassFilterEffect.frost(sigma: 4),
+    child: child,
+  ),
 };
 
 /// The layers that filter nothing, which the engine draws what they hold
@@ -115,13 +111,6 @@ void main() {
       useView(tester, _view);
       registerAppLayer();
       Future<List<int>> glassUnder(Offset corner) async {
-        // flutter_tester keeps what its last image drew in the targets of the
-        // next, which a pass inside it reads: an image of nothing first draws
-        // each as a fresh process does, whatever ran before it.
-        await tester.pumpWidget(
-          const RepaintBoundary(key: _boundary, child: SizedBox.expand()),
-        );
-        await boundaryPixels(tester, find.byKey(_boundary));
         await tester.pumpWidget(
           scene(pass, corner, grounded: grounded, clipped: clipped),
         );

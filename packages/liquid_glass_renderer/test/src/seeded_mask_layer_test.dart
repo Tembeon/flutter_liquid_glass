@@ -218,15 +218,6 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
     );
   }
 
-  // flutter_tester keeps what its last capture drew in the targets of the
-  // next, which a seeded pass reads: a capture of nothing first draws each
-  // frame as a fresh process draws it, whatever ran before it.
-  Future<void> captureNothing(WidgetTester tester) async {
-    useView(tester, _view);
-    await tester.pumpWidget(const SizedBox());
-    await binding.nextFramePixels(tester);
-  }
-
   for (final rows in _Rows.values) {
     testWidgets(
       '${rows.description} inside a seeded mask keeps its fill in every '
@@ -242,10 +233,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
           await expectFills(tester, at: 'scrolled ${frame * 7} points');
         }
       },
-      // flutter_tester draws a fill inside a seeded pass with three or one
-      // of its four samples now and then, alone in a process too (about
-      // one run in twelve on Linux); a GPU draws all four every time.
-      skip: skipProperGlassTests || binding.isFlutterTester,
+      skip: skipProperGlassTests,
     );
   }
 
@@ -255,7 +243,6 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
       List<LiquidGlassMaskFade> fades,
       double offset,
     ) async {
-      await captureNothing(tester);
       final controller = ScrollController(initialScrollOffset: offset);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
