@@ -292,14 +292,7 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
       },
   ];
 
-  void _report(Object? value) {
-    assert(
-      value is T,
-      'A $T is what this GlassPopUpButton chooses, and one of its '
-      'GlassPopUpItems holds $value, a ${value.runtimeType}.',
-    );
-    tellApp(() => widget.onChanged?.call(value as T));
-  }
+  void _report(T value) => tellApp(() => widget.onChanged?.call(value));
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +328,7 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
       onOpen: widget.onOpen,
       onClose: widget.onClose,
       enabled: enabled,
-      selection: GlassMenuSelection(
+      selection: GlassMenuSelection<T>(
         value: widget.value,
         onChanged: enabled ? _report : null,
       ),

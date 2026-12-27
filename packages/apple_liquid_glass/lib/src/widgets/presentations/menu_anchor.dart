@@ -214,7 +214,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   List<GlassMenuEntry> get _entries;
   GlassMenuOrder get _order;
-  GlassMenuSelection? get _selection => null;
+  GlassMenuSelection<Object?>? get _selection => null;
   GlassMenuController? get _controller;
   bool get _enabled;
   String? get _semanticLabel;
@@ -1030,7 +1030,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 final class const _MenuSaid({
   required final List<GlassMenuEntry> entries,
   required final GlassMenuOrder order,
-  required final GlassMenuSelection? selection,
+  required final GlassMenuSelection<Object?>? selection,
   required final bool enabled,
 
   /// The look of the menu, whole.
