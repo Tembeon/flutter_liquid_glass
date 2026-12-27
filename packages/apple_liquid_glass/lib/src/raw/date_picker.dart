@@ -673,7 +673,8 @@ class _RawGlassDatePickerState()
   );
 
   int _leadOf(DateTime month) =>
-      (DateTime(month.year, month.month).weekday - widget.firstDayOfWeek) % 7;
+      (DateTime.utc(month.year, month.month).weekday - widget.firstDayOfWeek) %
+      7;
 
   int _weeksOf(DateTime month) =>
       ((_leadOf(month) + _daysIn(month)) / 7).ceil();
