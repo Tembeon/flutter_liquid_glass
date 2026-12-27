@@ -344,8 +344,12 @@ final class ZoomPageMotion({
   // Whether nothing draws its page any more, which goes before the motion rests
   // where the app stills it: it stands where it was left then.
   bool _gone = false;
-  // Under Reduce Motion the page fades in place, without a finger.
+  // Whether the page fades in its place, as under Reduce Motion without a
+  // finger, in place of zooming.
   bool _inPlace = false;
+  // Whether the source stays shown: the page came in its place, and may not
+  // cover it as a finger takes it on the way in, though it zooms from there.
+  bool _leavesSource = false;
   // Whether the push runs under Reduce Motion: read as it commits, where the
   // source's lease reads [hidesSource].
   bool _reduced = false;
@@ -443,7 +447,7 @@ final class ZoomPageMotion({
 
   @override
   bool get hidesSource =>
-      followed(_started || _pulled ? !_inPlace : !traits.reduceMotion);
+      followed(_started || _pulled ? !_leavesSource : !traits.reduceMotion);
 
   /// The source is at [geometry] at [t]: a page zooming back into it is
   /// drawn moved along with it as far as it has shrunk into it
@@ -705,7 +709,7 @@ final class ZoomPageMotion({
   void _open(double t) {
     if (commits) return _commit(t);
     if (_reduced) {
-      _inPlace = true;
+      _inPlace = _leavesSource = true;
       _set(t, _page);
       _reach.snap(t, 1);
       _fade.retarget(t, 1, spring: ZoomPageTuning.reducedOpenSpring);
@@ -804,6 +808,9 @@ final class ZoomPageMotion({
   /// [ZoomPageTuning.dismissHeightSpring]; otherwise
   /// [ZoomPageTuning.closeSpring].
   ///
+  /// A page at rest fades out in its place instead while Reduce Motion is on,
+  /// whatever it came by; one on its way goes back as it came.
+  ///
   /// Measured on a device: the start at rest after a drag (navigation-pages
   /// passport, "Spec - push zoom").
   @override
@@ -824,12 +831,7 @@ final class ZoomPageMotion({
       _dragFrom = null;
       _pull = null;
     }
-    // A page a finger opened under Reduce Motion goes in place without one,
-    // as it would have come, and the page below with it. NEAR: whether that one
-    // dims and draws back under the finger there is not captured on iOS.
-    if (_pulled && _reduced && !held && presence == PresenceStatus.shown) {
-      _inPlace = true;
-    }
+    if (!held) _leaveRest(t, inPlace: traits.reduceMotion);
     _shown = false;
     _started = true;
     if (_inPlace && !held) {
@@ -875,6 +877,20 @@ final class ZoomPageMotion({
     return true;
   }
 
+  // Reduce Motion as it is now says how a page at rest goes, whatever it came
+  // by; one on its way goes back as it came, and a finger zooms it in either
+  // case.
+  //
+  // NEAR: not captured on iOS are a setting that changes while the page is
+  // open, and whether the page below dims and draws back under a finger while
+  // it is on: here it stands as this one left it.
+  void _leaveRest(double t, {required bool inPlace}) {
+    if (presence != PresenceStatus.shown) return;
+    // As it stands under a page that zooms, while this one still covers it.
+    if (_inPlace && !traits.reduceMotion) _dim.snap(t, 1);
+    _inPlace = _leavesSource = inPlace;
+  }
+
   void _retarget(double t, Rect to) {
     if (_cx.target != to.center.dx) _cx.retarget(t, to.center.dx);
     if (_cy.target != to.center.dy) _cy.retarget(t, to.center.dy);
@@ -887,6 +903,7 @@ final class ZoomPageMotion({
   void dragStart(double t, Offset position) {
     advance(t);
     _endArrival();
+    _leaveRest(t, inPlace: false);
     _dragFrom = position;
     _finger = position;
     _began = false;
