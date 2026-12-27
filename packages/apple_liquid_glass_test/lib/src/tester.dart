@@ -2315,6 +2315,7 @@ extension on WidgetTester {
     });
     return why ??
         _routeOver(element, point) ??
+        _menuOver(element, point) ??
         'something else takes the touch there: ${_widgetsAt(point)}.';
   }
 
@@ -2342,6 +2343,24 @@ extension on WidgetTester {
     return 'the page, sheet, menu or alert over it'
         '${shown == null ? '' : ' that shows "$shown"'} takes the touch. '
         'Close that first.';
+  }
+
+  // That a menu [element] is not in is open and takes a touch at [point], on
+  // its card or beside it. A menu has no route: it shows from its anchor.
+  String? _menuOver(Element element, Offset point) {
+    final over = _elementAt(point);
+    if (over == null) return null;
+    final shown = PresentationHandle.maybeOf(over);
+    if (shown == null || shown == PresentationHandle.maybeOf(element)) {
+      return null;
+    }
+    if (over.findAncestorWidgetOfExactType<GlassMenuAnchor>() == null &&
+        over.findAncestorWidgetOfExactType<GlassContextMenu>() == null) {
+      return null;
+    }
+    return 'a menu is open and takes the touch. Close it first. '
+        'pickGlassMenuItem and pickGlassContextMenuItem open the menu they '
+        'pick from: call one in place of what opened this one.';
   }
 
   // The routes [element] lies in, its own first, then those of the
