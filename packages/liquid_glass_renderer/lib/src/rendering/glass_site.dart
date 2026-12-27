@@ -54,8 +54,8 @@ abstract interface class FrameSite {
 @internal
 abstract interface class PlannerAttachment {
   /// The object it draws left its view's scene, as under a page or past a
-  /// list's edge: lets go of what the last plan had it draw, and of the atlas
-  /// and the images that drew from. The plan of the frame the object is back
+  /// list's edge: lets go of all the last plan had it draw, its atlases and
+  /// images and the layers it read. The plan of the frame the object is back
   /// in shows it anew.
   void leftScene();
 
@@ -67,6 +67,10 @@ abstract interface class PlannerAttachment {
 /// layer from a copy.
 @internal
 abstract interface class SceneStandIn {
+  /// The layer left its view's scene: lets go of all the last plan had it draw
+  /// ([PlannerAttachment.leftScene]).
+  void leftScene();
+
   /// Lets go of what it holds.
   void dispose();
 
@@ -88,4 +92,14 @@ abstract interface class SceneStandIn {
 class GlassSlotLayer extends ContainerLayer {
   /// The tracking layer of the glass the slot shows.
   TransformTrackingLayer? tracking;
+
+  /// Has [layer], which left its view's scene, and the layers above it let go
+  /// of what they last added to one. The engine holds all that is drawn in
+  /// each of them, images and atlases included, until they add something else.
+  static void letGoOfScene(Layer layer) {
+    assert(!layer.attached, '$layer is in a scene, which draws it.');
+    for (Layer? above = layer; above != null; above = above.parent) {
+      above.engineLayer = null;
+    }
+  }
 }
