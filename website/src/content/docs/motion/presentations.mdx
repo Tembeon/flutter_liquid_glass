@@ -127,7 +127,9 @@ The rect is in the coordinates of the screen. `SourceGeometry.borderRadius` has 
 the `MotionSourceBox`. A pressed button or a page that recedes shows the source at another size than its own, so a
 motion that draws a copy of it lays the copy out at `SourceGeometry.laidOutSize` and scales it to the rect: its text
 then breaks where the source's does. A `MotionCopy` around the copy keeps what is in it
-[in one place](/motion/matched/#draw-something-a-second-time). The geometry is null once the source has left the tree, and the card then needs
+[in one place](/motion/matched/#draw-something-a-second-time). `SourceGeometry.opacity` is below 1 where the source stands in
+something that fades, such as a page on its way out: a motion that draws itself as faint near the source goes with
+that page and leaves nothing behind. The geometry is null once the source has left the tree, and the card then needs
 another way out.
 
 ### Follow the back gesture
@@ -194,6 +196,10 @@ icons. `PresentationPortalController.present` opens the bar, or brings it back i
 A portal hides nothing below it, modal or not: the page goes on drawing, and a screen reader still reads it.
 A `PresentationRoute` takes the page away from the screen reader and goes on drawing it. Where yours covers the page
 whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below then stops drawing.
+
+What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
+portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
+back into the source looks wrong while the source slides away: a menu fades where it stands.
 
 The route takes the presentation and what every Flutter route takes:
 

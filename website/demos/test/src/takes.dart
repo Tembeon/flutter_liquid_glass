@@ -9,6 +9,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:apple_liquid_glass_test/src/whole_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,7 +159,8 @@ Future<void> _record(
     }
     _changed = false;
     await tester.runAsync(() async {
-      final image = await layer.toImage(
+      final image = await wholeImage(
+        layer,
         Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
       );
       final bytes = (await image.toByteData())!;

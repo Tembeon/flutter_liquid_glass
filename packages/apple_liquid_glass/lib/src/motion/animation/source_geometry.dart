@@ -25,6 +25,10 @@ final class const SourceGeometry({
 
   /// The [laidOutSize], given where [rect] shows it at another size.
   final Size? _laidOutSize,
+
+  /// How much of the place shows, from 0 to 1: less than 1 in what fades, such
+  /// as a page on its way out.
+  final double opacity = 1,
 }) {
   /// Creates the geometry of [rect] with [borderRadius], moving at
   /// [velocity].
@@ -35,8 +39,8 @@ final class const SourceGeometry({
   /// the line breaks of this size where [rect] is another.
   Size get laidOutSize => _laidOutSize ?? rect.size;
 
-  /// This geometry moved by [offset]: its [rect] shifted, its corners and
-  /// velocity as they are.
+  /// This geometry moved by [offset]: its [rect] shifted, the rest as
+  /// it is.
   SourceGeometry shift(Offset offset) => offset == Offset.zero
       ? this
       : SourceGeometry(
@@ -44,6 +48,7 @@ final class const SourceGeometry({
           borderRadius: borderRadius,
           velocity: velocity,
           laidOutSize: _laidOutSize,
+          opacity: opacity,
         );
 
   @override
@@ -52,15 +57,17 @@ final class const SourceGeometry({
       other.rect == rect &&
       other.borderRadius == borderRadius &&
       other.velocity == velocity &&
-      other.laidOutSize == laidOutSize;
+      other.laidOutSize == laidOutSize &&
+      other.opacity == opacity;
 
   @override
-  int get hashCode => Object.hash(rect, borderRadius, velocity, laidOutSize);
+  int get hashCode =>
+      Object.hash(rect, borderRadius, velocity, laidOutSize, opacity);
 
   @override
   String toString() =>
       'SourceGeometry($rect, $borderRadius, $velocity, laid out at '
-      '$laidOutSize)';
+      '$laidOutSize, opacity $opacity)';
 }
 
 /// A motion that grows out of a source and back into it: the shell tells

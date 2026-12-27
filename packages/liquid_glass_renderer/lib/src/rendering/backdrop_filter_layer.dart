@@ -18,6 +18,15 @@ import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
+export 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart'
+    show
+        LiquidGlassBackdropEffect,
+        LiquidGlassFrostBand,
+        LiquidGlassFrostFill,
+        LiquidGlassFrostTaper,
+        LiquidGlassHardFrostBand,
+        LiquidGlassSoftFrostBand;
+
 /// A backdrop filter of [effect] over [clip].
 ///
 /// Without the frame's composer it reads its backdrop as a
