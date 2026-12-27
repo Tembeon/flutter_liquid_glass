@@ -394,9 +394,9 @@ class RenderFlatGlass({
 
   bool _moved;
 
-  // Whether [frame] draws the body otherwise than as it fills its box at rest.
+  // Whether [frame] moves, fades or blurs the body from how it fills its box.
   static bool _moves(GlassFrame frame) =>
-      frame.bodyRect != null ||
+      frame.rect != null ||
       frame.scaleX != 1 ||
       frame.scaleY != 1 ||
       frame.opacity < 1 ||
