@@ -12,8 +12,10 @@ final class _BarPages(
   @override
   Iterator<GlassPageBarLink> get iterator => _pages.iterator;
 
-  /// The topmost page, one on its way out included.
-  GlassPageBarLink? get top => _pages.lastOrNull;
+  /// The topmost page, one on its way out included while it has the bars in
+  /// sight.
+  GlassPageBarLink? get top =>
+      _pages.where((page) => !page._wentWithout).lastOrNull;
 
   /// The topmost page that has not been left.
   GlassPageBarLink? get live =>
