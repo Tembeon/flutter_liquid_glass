@@ -112,10 +112,7 @@ With `spacing: 32` the two begin to reach for each other about 32 points apart. 
 islands never fuse, and a new one fades in instead of growing out of its neighbor.
 
 Lay islands out farther apart than the spacing if they should rest as separate pieces. Regular
-islands fuse with regular ones and clear with clear.
-
-**Flat glass fuses nothing** The flat renderer draws each island by itself. The islands still slide, grow and reshape, so lay
-  them out to look right without a neck between them.
+islands fuse with regular ones and clear with clear. Fake and flat glass draw the same necks.
 
 ## Bring one in, take one out
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/widgets.dart'
     show MotionClockScope, revealOffsetOf;
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -60,7 +61,7 @@ class RevealGlide(final BuildContext _context) {
       return false;
     }
     final share = _After(_curve, now).transform(frame / (1 - now));
-    var (box, shown) = (text, rect);
+    var (box, shown, inside) = (text, rect, _context);
     var view = _context.findAncestorStateOfType<ScrollableState>();
     while (view != null) {
       final position = view.position;
@@ -91,7 +92,8 @@ class RevealGlide(final BuildContext _context) {
       } else {
         shown = place;
       }
-      box = around;
+      shown = RevealInsets.past(inside, view.context).inflateRect(shown);
+      (box, inside) = (around, view.context);
       view = view.context.findAncestorStateOfType<ScrollableState>();
     }
     _goesOnFrom(next);

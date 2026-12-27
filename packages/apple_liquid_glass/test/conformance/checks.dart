@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import 'marked_language.dart';
 import 'rest.dart';
 
 /// One rule of the bar, run for every entry it applies to.
@@ -61,6 +62,7 @@ const List<Check> checks = [
   Check('rests', _all, checkRests),
   Check('rests-unseen', _all, checkRestsUnseen),
   Check('reduce-motion', _all, _reduceMotion),
+  Check('rebuild-paints', _liesOnPage, _rebuildPaints),
   Check('contrast-light', _ownLook, _contrastLight),
   Check('contrast-dark', _ownLook, _contrastDark),
   Check('contrast-light-increased', _ownLook, _contrastLightIncreased),
@@ -70,6 +72,7 @@ const List<Check> checks = [
   Check('barrier-hides-behind', _presents, _barrierHides),
   Check('barrier-label', _dismissible, _barrierLabel),
   Check('overlay-inert-closing', _presents, _inertClosing),
+  Check('language-switch', _all, _languageSwitch),
 ];
 
 /// The name of the leak check, run apart because leaks are collected after
@@ -79,6 +82,8 @@ const String leakCheck = 'no-leaks';
 bool _all(Entry e) => true;
 
 bool _inline(Entry e) => e.kind != Kind.overlay;
+
+bool _liesOnPage(Entry e) => _inline(e) && !e.fillsPage;
 
 bool _takesInput(Entry e) => e.kind != Kind.display;
 
@@ -1631,6 +1636,53 @@ Future<void> _barrierLabel(WidgetTester tester, Entry entry) async {
   }
 }
 
+// What the widget shows and says by itself after the app's language changed is
+// what it does where it was built in that language, open presentations too.
+Future<void> _languageSwitch(WidgetTester tester, Entry entry) async {
+  Future<Set<String>> words({required String from, required String to}) async {
+    final probe = Probe();
+    Widget at(String language) => app(
+      entry,
+      probe,
+      wrap: (child) => Localizations(
+        locale: Locale(language),
+        delegates: const [
+          MarkedLanguage(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: child,
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    phone.apply(tester);
+    await tester.pumpWidget(at(from));
+    await tester.pumpMotionFrames(entryFrames);
+    if (entry.presents) await present(tester, entry, probe);
+    await tester.pumpWidget(at(to));
+    await tester.pumpMotionFrames(entryFrames);
+    return {
+      for (final text in tester.allRenderObjects.whereType<RenderParagraph>())
+        text.text.toPlainText(),
+      for (final node in semanticsNodes(tester)) ...[
+        node.label,
+        node.value,
+        node.hint,
+        node.tooltip,
+        node.increasedValue,
+        node.decreasedValue,
+      ],
+    };
+  }
+
+  const marked = MarkedLanguage.name;
+  final built = await words(from: marked, to: marked);
+  final switched = await words(from: 'en', to: marked);
+  final stale = switched.difference(built);
+  if (stale.isNotEmpty) {
+    throw TestFailure('stays in the old language: "${stale.join('", "')}"');
+  }
+}
+
 Future<void> _inertClosing(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   final before = await _openFocused(tester, entry, probe);
@@ -1667,6 +1719,35 @@ Future<void> _startClosing(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pump(glassPumpStep);
   await tester.pump(glassPumpStep);
+}
+
+// An app builds a control again with whatever it changes beside it, and with
+// each value a finger gives it: every frame of a slider's drag. Where that
+// paints the page, all glass on it reads its backdrop anew.
+Future<void> _rebuildPaints(WidgetTester tester, Entry entry) async {
+  phone.apply(tester);
+  final rebuild = ValueNotifier(0);
+  addTearDown(rebuild.dispose);
+  var paints = 0;
+  await tester.pumpWidget(
+    app(entry, Probe(), rebuild: rebuild, onGroundPaint: () => paints++),
+  );
+  await tester.pumpMotionFrames(entryFrames);
+  Future<int> paintsOfRebuild() async {
+    paints = 0;
+    rebuild.value++;
+    await tester.pumpMotionFrames(3);
+    return paints;
+  }
+
+  // The first may find what the first build could not know, such as the scroll
+  // view a scroll indicator belongs to.
+  await paintsOfRebuild();
+  if (await paintsOfRebuild() > 0) {
+    throw TestFailure(
+      'a rebuild that changes nothing paints the page around it again',
+    );
+  }
 }
 
 Future<void> _motionClock(WidgetTester tester, Entry entry) async {

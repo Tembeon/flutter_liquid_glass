@@ -65,7 +65,8 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// the arrangement it stands at, so a child that stands away from a side
 /// takes nothing of that side's safe area, window buttons or bar column. A
 /// child reads which it is, whether it shows and whether it is on top with
-/// [maybeStateOf].
+/// [maybeStateOf]. A screen reader and Tab go through all of the primary, its
+/// bars included, and then through the secondary.
 ///
 /// Children beside each other, or stacked, have bars of their own, each over
 /// its child alone: a title and its buttons stay together. The bar that leads

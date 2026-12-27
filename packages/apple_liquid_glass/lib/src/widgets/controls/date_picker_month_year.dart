@@ -244,6 +244,7 @@ class _MonthYearWheelsState()
                 text: (int i) => loc.monthName(i + 1),
                 value: _month - 1,
                 label: loc.monthLabel,
+                rowsKey: loc,
                 alignment: AlignmentDirectional.centerStart,
                 padding: const EdgeInsetsDirectional.only(
                   start: _MonthYearMetrics.monthStart,
@@ -269,6 +270,7 @@ class _MonthYearWheelsState()
                 text: (int i) => loc.yearName(i + 1),
                 value: _year - 1,
                 label: loc.yearLabel,
+                rowsKey: loc,
                 enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _year = row + 1),
                 part: parts[1],
