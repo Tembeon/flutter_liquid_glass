@@ -253,10 +253,10 @@ class _Walk(
                 jump.value == 'appears' &&
                     jump.widget.contains('_CapsuleLook')) ||
         // "Their menus go with it: one that shows fades out where it stands"
-        // (`_Bar.dropMenus`), over its button, which is back at once.
+        // (`_Bar.dropMenus`), over its button or title, back at once.
         jump.frame < _menuDropped &&
             jump.value == 'appears' &&
-            jump.widget.contains('_ItemSource') ||
+            jump.widget.contains(RegExp('_ItemSource|_CutTitleMenu')) ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
