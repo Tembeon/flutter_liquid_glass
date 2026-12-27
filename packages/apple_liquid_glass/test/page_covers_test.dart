@@ -5,18 +5,21 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/widgets/navigation/page_covers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Page(final String name) {
+class _Route(final String name) {
   bool active = true;
-  bool shown = true;
-  bool inSight = true;
-
-  void pop() => active = shown = false;
 
   @override
   String toString() => name;
 }
 
-PageCovers<_Page> _covers() => PageCovers(
+final class _Page(super.name) extends _Route {
+  bool shown = true;
+  bool inSight = true;
+
+  void pop() => active = shown = false;
+}
+
+PageCovers<_Page, _Route> _covers() => PageCovers(
   isActive: (page) => page.active,
   isShown: (page) => page.shown,
   isInSight: (page) => page.inSight,
@@ -24,7 +27,7 @@ PageCovers<_Page> _covers() => PageCovers(
 
 void main() {
   final names = ['a', 'b', 'c', 'd'];
-  late PageCovers<_Page> covers;
+  late PageCovers<_Page, _Route> covers;
   late _Page a;
   late _Page b;
   late _Page c;
@@ -70,6 +73,28 @@ void main() {
     covers.lift(c);
     expect(covers.over(b).value, isEmpty);
     expect(covers.over(a).value, [b, d]);
+  });
+
+  test('a page of another kind hears what lies over it, and covers none', () {
+    final other = _Route('other');
+    covers
+      ..put(b, a)
+      ..put(c, other);
+    expect(covers.over(other).value, [c]);
+    expect(covers.over(a).value, [b]);
+    c.pop();
+    covers.put(d, other);
+    expect(covers.over(other).value, [c, d]);
+    covers.lift(c);
+    expect(covers.over(other).value, [d]);
+    d.pop();
+    other.active = false;
+    covers.put(d, b);
+    expect(covers.over(other).value, [d]);
+    expect(covers.over(b).value, [d]);
+    covers.forget(d);
+    expect(covers.over(other).value, isEmpty);
+    expect(covers.over(b).value, isEmpty);
   });
 
   test('and moves the one below by itself until it is gone', () {
