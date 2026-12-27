@@ -602,7 +602,8 @@ The wheel pickers have one core below their style, `RawGlassWheel`, on the
   whether it is open. Its overlay is a dialog that takes the focus and gives it back.
 - **Keys.** The title, each arrow and the days are Tab stops, the days one stop together. Arrow keys
   move by a day or a week, past the days that can't be picked and into the next month. Space or Enter
-  picks. Wheels take the keys of a [picker](widgets/picker#accessibility).
+  picks. Wheels take the keys of a [picker](widgets/picker#accessibility). A compact label opens on the
+  picked day or on the hours.
 - **Focus and states.** A picker has one `focusNode` and one `statesController` for all its parts.
   Focusing the node lands on the picked day, the first wheel or the first label. The controller has
   `focused` while any part has the focus, `hovered` while the pointer is over one, `disabled` without
