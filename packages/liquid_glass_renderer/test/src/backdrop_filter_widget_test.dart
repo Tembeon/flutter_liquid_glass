@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/rendering.dart' show BackdropFilterLayer;
@@ -18,12 +17,10 @@ import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
@@ -263,28 +260,50 @@ void main() {
   );
 
   group('a shader of the app', () {
-    ui.FragmentProgram program() =>
-        GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!;
+    setUpAll(loadAppShader);
 
-    test('takes its uniforms where the effect says: uRect at float 2, the '
-        "app's floats from 6, its images from the second sampler", () {
-      expect(AppShaderUniforms.rect, 2);
-      expect(AppShaderUniforms.floats, 6);
-      expect(AppShaderUniforms.images, 1);
-    });
-
-    test('is equal while its program, reach, floats and images are', () {
-      final shader = program();
+    test('is equal while its program, reach, uniforms and images are', () {
+      final shader = appShader;
       expect(
-        LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1, 2]),
-        LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1, 2]),
-      );
-      expect(
-        LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1, 2]),
-        isNot(
-          LiquidGlassFilterEffect.shader(shader, reach: 4, floats: const [1]),
+        LiquidGlassFilterEffect.shader(
+          shader,
+          reach: 4,
+          uniforms: const {
+            'uShift': [2],
+            'uTint': [1, 1, 0, 1],
+          },
+        ),
+        LiquidGlassFilterEffect.shader(
+          shader,
+          reach: 4,
+          uniforms: const {
+            'uTint': [1, 1, 0, 1],
+            'uShift': [2],
+          },
         ),
       );
+      for (final other in const [
+        {
+          'uShift': [3.0],
+        },
+        {
+          'uTint': [2.0],
+        },
+        <String, List<double>>{},
+      ]) {
+        expect(
+          LiquidGlassFilterEffect.shader(
+            shader,
+            reach: 4,
+            uniforms: const {
+              'uShift': [2],
+            },
+          ),
+          isNot(
+            LiquidGlassFilterEffect.shader(shader, reach: 4, uniforms: other),
+          ),
+        );
+      }
       expect(
         LiquidGlassFilterEffect.shader(shader, reach: 4),
         isNot(LiquidGlassFilterEffect.shader(shader, reach: 5)),
@@ -310,7 +329,7 @@ void main() {
                           bottom: 0,
                           child: LiquidGlassBackdropFilter(
                             effect: LiquidGlassFilterEffect.shader(
-                              program(),
+                              appShader,
                               reach: 6,
                             ),
                             child: const SizedBox.expand(),
@@ -416,7 +435,7 @@ void main() {
                       rect: _box,
                       child: LiquidGlassBackdropFilter(
                         effect: LiquidGlassFilterEffect.shader(
-                          program(),
+                          appShader,
                           reach: 6,
                         ),
                         child: const SizedBox.expand(),
@@ -442,11 +461,11 @@ void main() {
     );
 
     testWidgets(
-      'animated, takes its new floats every frame and stays in the frame',
+      'animated, takes its new uniforms every frame and stays in the frame',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
         useView(tester, _view);
-        Widget animated(double frost) => Directionality(
+        Widget animated(double shift) => Directionality(
           textDirection: TextDirection.ltr,
           child: Stack(
             children: [
@@ -455,9 +474,11 @@ void main() {
                 rect: _box,
                 child: LiquidGlassBackdropFilter(
                   effect: LiquidGlassFilterEffect.shader(
-                    program(),
-                    reach: 6,
-                    floats: [frost],
+                    appShader,
+                    reach: 90,
+                    uniforms: {
+                      'uShift': [shift],
+                    },
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -470,7 +491,7 @@ void main() {
         for (var frame = 1; frame <= 90; frame++) {
           await tester.pumpWidget(animated(frame.toDouble()));
           expect(
-            (layer.effect as LiquidGlassShaderFilterEffect).floats,
+            (layer.effect as LiquidGlassShaderFilterEffect).uniforms['uShift'],
             [frame.toDouble()],
           );
         }
@@ -505,7 +526,7 @@ void main() {
                   rect: _box,
                   child: LiquidGlassBackdropFilter(
                     effect: LiquidGlassFilterEffect.shader(
-                      program(),
+                      appShader,
                       reach: 6,
                     ),
                     child: const SizedBox.expand(),
@@ -554,7 +575,7 @@ void main() {
         await _expectNoNewFilters(
           tester,
           LiquidGlassBackdropFilter(
-            effect: LiquidGlassFilterEffect.shader(program(), reach: 6),
+            effect: LiquidGlassFilterEffect.shader(appShader, reach: 6),
             child: const SizedBox.expand(),
           ),
           const [

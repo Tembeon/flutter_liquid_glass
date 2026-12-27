@@ -11,9 +11,8 @@ import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 
 const _view = Size(300, 200);
@@ -77,6 +76,7 @@ Widget _scene({
 final _drawsNestedReads = !runningUnderFlutterTest;
 
 void main() {
+  setUpAll(loadAppShader);
   setUp(() => debugLiquidGlassReadsCopies = true);
 
   List<RenderLiquidGlassLayer> glasses(WidgetTester tester) => tester
@@ -183,7 +183,7 @@ void main() {
             height: 40,
             child: LiquidGlassBackdropFilter(
               effect: LiquidGlassFilterEffect.shader(
-                GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!,
+                appShader,
                 reach: 6,
               ),
               child: const SizedBox.expand(),

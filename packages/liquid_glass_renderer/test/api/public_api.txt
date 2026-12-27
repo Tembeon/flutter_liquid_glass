@@ -286,7 +286,7 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect
   const factory LiquidGlassFilterEffect.shader(
     FragmentProgram program, {
     required double reach,
-    List<double> floats,
+    Map<String, List<double>> uniforms,
     List<Image> images,
   })
 sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
@@ -514,10 +514,10 @@ sealed class LiquidGlassSettings
   const factory LiquidGlassSettings.ios27SliderThumb({required double lift})
   const factory LiquidGlassSettings.ios27SwitchThumb({required double lift})
 final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect
-  final List<double> floats
   final List<Image> images
   final FragmentProgram program
   final double reach
+  final Map<String, List<double>> uniforms
   overrides: ==, hashCode, toString
 final class LiquidGlassShadow
   const LiquidGlassShadow({
