@@ -12,7 +12,7 @@ import 'package:apple_liquid_glass/src/foundation/phone_window.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
-    show SheetLayoutKeyboard;
+    show SheetLayoutKeyboard, SheetStancePlace;
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionDrags, SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
