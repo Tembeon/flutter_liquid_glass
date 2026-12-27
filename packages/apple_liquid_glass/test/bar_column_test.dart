@@ -459,6 +459,49 @@ void main() {
     expect(_at(tester, 'add'), const Offset(262 - 24, 48));
   });
 
+  testWidgets('under Reduce Motion the items of a page dissolve on as the page '
+      'below changes its own', (tester) async {
+    final extra = ValueNotifier(true);
+    addTearDown(extra.dispose);
+    Widget page(Color color) => ValueListenableBuilder(
+      valueListenable: extra,
+      builder: (_, on, _) => _page(
+        trailing: [
+          for (final name in [if (on) 'extra', 'add', 'share'])
+            GlassBarItem(
+              key: ValueKey(name),
+              icon: SizedBox.square(
+                dimension: 22,
+                child: ColoredBox(color: color),
+              ),
+              semanticLabel: name,
+              onPressed: _nothing,
+            ),
+        ],
+      ),
+    );
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    const below = Color(0xFF305070);
+    const over = Color(0xFF705030);
+    await _pump(tester, duoCover, page(below));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // The items fade out where they were for the first half of the pop.
+    for (final frames in [4, 8, 13]) {
+      extra.value = true;
+      navigator.push(GlassPageRoute<void>(builder: (_) => page(over))).ignore();
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester)..sample();
+      navigator.pop();
+      await probe.pump(frames);
+      extra.value = false;
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty, reason: '$frames frames in');
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('a page that comes to have no column shows its large title '
       'alone from the first frame on', (tester) async {
     double titleShown() {
