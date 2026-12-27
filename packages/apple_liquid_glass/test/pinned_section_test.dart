@@ -229,7 +229,10 @@ void main() {
             slivers: [
               for (var section = 0; section < 60; section++)
                 GlassPinnedSection(
-                  header: const SizedBox(height: _header),
+                  header: SizedBox(
+                    key: ValueKey('header $section'),
+                    height: _header,
+                  ),
                   slivers: [
                     SliverMotionList<int>(
                       ids: [for (var row = 0; row < _rows; row++) row],
@@ -251,14 +254,18 @@ void main() {
         await tester.pump();
         await tester.pump();
         for (var section = 0; (section + 1) * length < offset; section++) {
-          final at = tester.getRect(
-            find.byKey(ValueKey(section), skipOffstage: false),
-          );
-          expect(
-            reverse ? view.bottom - at.top : at.bottom - view.top,
-            moreOrLessEquals((section + 1) * length - offset, epsilon: 1e-6),
-            reason: 'section $section at $offset',
-          );
+          // The header that pinned went with the end of its section.
+          for (final key in [
+            ValueKey(section),
+            ValueKey('header $section'),
+          ]) {
+            final at = tester.getRect(find.byKey(key, skipOffstage: false));
+            expect(
+              reverse ? view.bottom - at.top : at.bottom - view.top,
+              moreOrLessEquals((section + 1) * length - offset, epsilon: 1e-6),
+              reason: '$key at $offset',
+            );
+          }
         }
       }
     });

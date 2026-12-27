@@ -1642,6 +1642,44 @@ void main() {
   );
 
   testWidgets(
+    'leaves alone the last row of a list that sets off over the edge with it, '
+    'and names one that goes from a list that stays',
+    (tester) async {
+      Widget list(double top, {int rows = 5}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 432 + top,
+              height: 168 - top,
+              child: ListView(
+                itemExtent: 40,
+                padding: EdgeInsets.zero,
+                children: [for (var i = 0; i < rows; i++) Text('row $i')],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        await run(tester, [
+          for (final top in [0.0, 0.0, 0.0, 24.0, 60.0, 96.0, 130.0, 160.0])
+            list(top),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (final rows in [5, 5, 5, 4, 4, 4]) list(0, rows: rows),
+        ]),
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
     'leaves alone a zoom that rides on a scroll that stands for a frame '
     'as a finger lets go, and names it where the scroll does not',
     (tester) async {
@@ -2857,6 +2895,49 @@ void main() {
     );
   });
 
+  testWidgets('reads nothing of a follower whose target is not painted', (
+    tester,
+  ) async {
+    final link = LayerLink();
+    Widget field({required bool shown, bool alone = false}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 70,
+            top: 50,
+            child: Offstage(
+              offstage: !shown,
+              child: CompositedTransformTarget(
+                link: link,
+                child: const Text('field'),
+              ),
+            ),
+          ),
+          CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: alone,
+            offset: const Offset(0, -20),
+            child: const RepaintBoundary(child: Text('handle')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(field(shown: true));
+    final probe = GlassContinuityProbe(tester)..sample();
+    String handle() =>
+        probe.drawn.singleWhere((line) => line.contains('handle'));
+    expect(handle(), contains(': 70.0, 30.0, '));
+
+    await tester.pumpWidget(field(shown: false));
+    probe.sample();
+    expect(probe.drawn, isEmpty);
+
+    await tester.pumpWidget(field(shown: false, alone: true));
+    probe.sample();
+    expect(handle(), contains(': 0.0, 0.0, '));
+  });
+
   testWidgets('reads what changes once a frame is over in the next one', (
     tester,
   ) async {
@@ -2900,6 +2981,42 @@ void main() {
     expect(probe.drawn, isEmpty);
   });
 
+  testWidgets('reads what shows once a frame is over in the next one, also '
+      'where it was drawn elsewhere', (tester) async {
+    final shows = ValueNotifier(false);
+    addTearDown(shows.dispose);
+    final field = GlobalKey();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RepaintBoundary(child: _Copy(field, shows: shows)),
+            RepaintBoundary(
+              child: _Shown(
+                shows,
+                child: RepaintBoundary(
+                  key: field,
+                  child: const Text('field'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester)..sample();
+    expect(probe.drawn.single, contains(': 30.0, 0.0, '));
+    tester.binding
+      ..addPostFrameCallback((_) => shows.value = true)
+      ..scheduleFrame();
+    await probe.pump(1);
+    expect(probe.drawn, isEmpty, reason: 'the copy says that it draws no more');
+    await probe.pump(1);
+    expect(probe.drawn.single, contains(': 0.0, 40.0, '));
+  });
+
   testWidgets('leaves alone what a clip uncovers as it opens, and names what '
       'appears in one that stands', (tester) async {
     Widget hole(double radius, {bool shown = true}) => Directionality(
@@ -2934,6 +3051,65 @@ void main() {
     await probe.pump(3);
     expect(probe.takeJumps().single.value, 'appears');
   });
+}
+
+/// Draws its child while [shows] says so.
+class const _Shown(
+  final ValueNotifier<bool> shows, {
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderShown(shows);
+}
+
+class _RenderShown(final ValueNotifier<bool> shows) extends RenderProxyBox {
+  this {
+    shows.addListener(markNeedsPaint);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shows.value) super.paint(context, offset);
+  }
+}
+
+/// Draws the box of [of], 30 points in, while [shows] says that it does not
+/// show in its place.
+class const _Copy(
+  final GlobalKey of, {
+  required final ValueNotifier<bool> shows,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCopy(of, shows);
+}
+
+class _RenderCopy(final GlobalKey of, final ValueNotifier<bool> shows)
+    extends RenderBox {
+  this {
+    shows.addListener(markNeedsPaint);
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => const Size(300, 40);
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shows.value) return;
+    context.pushTransform(
+      true,
+      offset,
+      Matrix4.translationValues(30, 0, 0),
+      (context, offset) =>
+          context.paintChild(of.currentContext!.findRenderObject()!, offset),
+    );
+  }
 }
 
 /// Adds a white of [level] to what is under it.

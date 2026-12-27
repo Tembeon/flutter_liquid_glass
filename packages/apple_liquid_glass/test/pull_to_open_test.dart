@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -788,14 +789,20 @@ void main() {
   });
 
   testWidgets('a source that no finger pulls leaves a button in it the touch, '
-      'and a swipe around it none', (tester) async {
+      'and a drag around it that takes no control none', (tester) async {
     final source = MotionSource();
     const button = Key('button');
+    var dragged = false;
     await tester.pumpWidget(
       GlassTestApp(
         home: Center(
-          child: GlassSwipeActions(
-            trailing: [GlassSwipeAction(title: 'Delete', onPressed: () {})],
+          child: InputRegion(
+            interactions: [
+              DragInteraction(
+                axis: Axis.horizontal,
+                onStart: (_) => dragged = true,
+              ),
+            ],
             child: GlassZoomSource(
               source: source,
               openRoute: () => _player(source),
@@ -813,13 +820,12 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    final left = tester.getTopLeft(find.byKey(button)).dx;
     final finger = await _Finger.down(
       tester,
       tester.getCenter(find.byKey(button)),
     );
     await finger.drag(const Offset(-90, 0));
-    expect(tester.getTopLeft(find.byKey(button)).dx, moreOrLessEquals(left));
+    expect(dragged, isFalse);
     await finger.up();
     await tester.settleMotion();
   });

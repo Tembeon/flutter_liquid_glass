@@ -111,6 +111,11 @@ base class const RawGlassSheetDragHandleDetails({
 
   /// The sheet's detents.
   required final List<GlassSheetDetent> detents,
+
+  /// The band's states as they change, focused while the keyboard steps the
+  /// detents there: what the builder draws shows its focus from them (a
+  /// `GlassHighlightPaint` does), also where [shown] is false.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) {
   /// Describes a sheet's drag handle.
   this;
@@ -760,44 +765,54 @@ mixin _RestoresDetent<W extends StatefulWidget>
 // or hides, until the window makes the card a page sheet; and any other sheet
 // takes only one that stands in its place.
 final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
-  // The presentation shown from the sheet.
-  GlassStackedPresence? _shown;
+  // The presentations shown from the sheet that are not gone, the last one
+  // shown at the end: one still leaves as the next comes in.
+  final List<GlassStackedPresence> _shown = [];
 
-  // The presentation stacked on the sheet.
-  GlassStackedPresence? get _top => switch (_shown) {
-    _ when _sheet._stance is FormSheetStance => null,
-    _SheetPresence(_sheet: final above) when !_takes(above) => null,
-    final shown => shown,
-  };
+  // Those of them that stack on the sheet.
+  Iterable<GlassStackedPresence> get _above => _shown.where(
+    (shown) => switch (shown) {
+      _SheetPresence(_sheet: final above) => _takes(above),
+      _ => _sheet._stance is! FormSheetStance,
+    },
+  );
 
-  // Whether [above], shown from the sheet, stands in its place. One that goes
-  // as the next is shown is no longer [_top] and stands there still.
+  // Whether [above], shown from the sheet, stands in its place.
   bool _takes(_SheetViewState above) =>
       _sheet._stance is! FormSheetStance && above._stance == _sheet._stance;
+
+  // How strongly all of them dim the sheet together.
+  double get _dimming =>
+      _above.fold(0, (dimming, shown) => _joined(dimming, shown.dimming));
 
   void _moved() => notifyListeners();
 
   void stack(GlassStackedPresence presence) {
-    if (identical(presence, _shown)) return;
-    _shown?.removeListener(_moved);
-    _shown = presence..addListener(_moved);
+    if (_shown.contains(presence)) return;
+    _shown.add(presence..addListener(_moved));
     notifyListeners();
   }
 
   void unstack(GlassStackedPresence presence) {
-    if (!identical(presence, _shown)) return;
+    if (!_shown.remove(presence)) return;
     presence.removeListener(_moved);
-    _shown = null;
     notifyListeners();
   }
 
   @override
   void dispose() {
-    _shown?.removeListener(_moved);
-    _shown = null;
+    for (final shown in _shown) {
+      shown.removeListener(_moved);
+    }
+    _shown.clear();
     super.dispose();
   }
 }
+
+// What two presentations over one sheet do to it together, each from 0 to 1,
+// as two dims drawn one over the other do: a sheet that leaves hands it to the
+// next one with no jump. NEAR: UIKit shows one at a time.
+double _joined(double one, double other) => 1 - (1 - one) * (1 - other);
 
 class const _SheetScope({
   required final _SheetViewState state,

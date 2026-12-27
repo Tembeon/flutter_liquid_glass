@@ -8,6 +8,8 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
+import 'shared.dart';
+
 const _size = Size(160, 100);
 const _clip = Rect.fromLTWH(50, 35, 60, 30);
 const _matrix = <double>[
@@ -83,7 +85,7 @@ Future<Uint8List> _draw(
       )..append(NearBackdropFilterLayer()..filter = filter),
     );
   final bytes = await tester.runAsync(() async {
-    final image = await root.toImage(Offset.zero & _size);
+    final image = await layerImage(root, Offset.zero & _size);
     final data = await image.toByteData();
     image.dispose();
     return data!.buffer.asUint8List();

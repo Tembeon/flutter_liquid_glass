@@ -1,16 +1,17 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 
+import 'shared.dart';
+
 // The pixels are Skia's, which the web draws with, so the test that compares
 // them runs only under `flutter test --no-enable-impeller
 // --dart-define=EXPECT_FLUTTER_GPU_FALLBACK=true`. The others hold what the
 // layer adds to the scene on any engine.
+
 const _key = ValueKey('scene');
 const _width = 200;
 
@@ -79,18 +80,6 @@ Widget _scene(double opacity, {Widget glass = _glass}) => LiquidGlassTheme(
     ),
   ),
 );
-
-Future<Uint8List> _capture(WidgetTester tester) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_key),
-  );
-  return (await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final bytes = await image.toByteData();
-    image.dispose();
-    return bytes!.buffer.asUint8List();
-  }))!;
-}
 
 class _EngineLayer extends Fake
     implements
@@ -244,13 +233,13 @@ void main() {
     skip: ui.ImageFilter.isShaderFilterSupported,
     (tester) async {
       await tester.pumpWidget(_scene(1));
-      final full = await _capture(tester);
+      final full = await boundaryPixels(tester, find.byKey(_key));
       await tester.pumpWidget(_scene(0));
-      final bare = await _capture(tester);
+      final bare = await boundaryPixels(tester, find.byKey(_key));
 
       for (final share in [0.2, 0.5, 0.8]) {
         await tester.pumpWidget(_scene(share));
-        final faded = await _capture(tester);
+        final faded = await boundaryPixels(tester, find.byKey(_key));
         var furthest = 0.0;
         for (var i = 0; i < faded.length; i++) {
           final expected = bare[i] + (full[i] - bare[i]) * share;
