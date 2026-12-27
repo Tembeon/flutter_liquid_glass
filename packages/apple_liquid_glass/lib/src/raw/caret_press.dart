@@ -102,6 +102,7 @@ final class CaretHold({
         startFromTop: grab ? local.dy - caret.top : 0,
       ),
       local,
+      finger: start,
       closes: closes ? state.textEditingValue.selection.extentOffset : null,
     );
     onMoved();
@@ -151,10 +152,16 @@ final class CaretHold({
     final held = _stand;
     if (state == null || render == null || held is! _CaretHeld) return null;
     final _CaretHeld(:drag, :origin) = held;
-    final aligned = drag.align(
-      render.globalToLocal(finger),
-      bottom: render.size.height,
-    );
+    // What the field moved under the finger, by the keyboard or a scroll, is no
+    // travel of the finger while the caret is on the line it was taken on. Led
+    // off that line, the caret goes where the finger is in the text: so it goes
+    // on as the page scrolls to show it.
+    final top = rect?.top;
+    if (top != null && top == (held.line ??= top)) {
+      drag.carry(render.globalToLocal(held.finger) - held.at);
+    }
+    final local = held.at = render.globalToLocal(held.finger = finger);
+    final aligned = drag.align(local, bottom: render.size.height);
     final point = render.localToGlobal(aligned);
     render.selectPositionAt(
       from: point,
@@ -262,11 +269,20 @@ final class const _CaretStands() extends _CaretStand;
 // The press moves it by [drag] from [origin], in the text's coordinates, under
 // a floating cursor that shows in its place. It closed the edit menu over the
 // caret at [closes], or null.
-final class const _CaretHeld(
+final class _CaretHeld(
   final CaretDrag drag,
   final Offset origin, {
+
+  // Where the finger was last on the screen.
+  required var Offset finger,
   required final int? closes,
-}) extends _CaretStand;
+}) extends _CaretStand {
+  // Where that was in the text then.
+  late Offset at = origin;
+
+  // The top of the line the caret was taken on.
+  double? line;
+}
 
 // Flutter's long press moves it, under a floating cursor beside it.
 final class const _CaretLent() extends _CaretStand;
@@ -302,7 +318,8 @@ final class const _CaretReturns() extends _CaretStand;
 /// over 0.15 seconds, here it hides at once; Flutter's floating cursor
 /// stands a point taller than the caret and glides onto it in 0.125 seconds
 /// where iOS takes about 0.23; iOS shows the menu on one branch of its
-/// release whose condition is not measured, here always. Not ported: the
+/// release whose condition is not measured, here always; what a field that
+/// moves under the finger does on iOS is not measured. Not ported: the
 /// floating cursor's ease behind a grabbed caret, the tip projection and the
 /// scroll of the text under a finger at its edge.
 @internal

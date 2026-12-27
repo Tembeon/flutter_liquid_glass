@@ -391,4 +391,80 @@ void main() {
       last = body;
     }
   });
+
+  test('a loupe carried with its text moves by that much and no more, in the '
+      'middle of its rise, of a slide and of its way down', () {
+    const by = Offset(12, -80);
+    (TextLoupeMotion, TextLoupeMotion) twins(void Function(TextLoupeMotion) f) {
+      final (still, carried) = (_loupe(), _loupe());
+      f(still);
+      f(carried);
+      return (still, carried);
+    }
+
+    final (still, carried) = twins(
+      (loupe) => loupe.open(
+        0,
+        caret: _caretAt(190),
+        point: const Offset(190, 221),
+        bounds: _window,
+      ),
+    );
+    void both(double t, void Function(TextLoupeMotion, Offset off) tell) {
+      tell(still, Offset.zero);
+      still.advance(t);
+      tell(carried, by);
+      carried.advance(t);
+    }
+
+    both(0.1, (_, _) {});
+    carried.carry(0.1, by);
+    void expectApart(double t) {
+      final (body, other) = (carried.bodyAt(t), still.bodyAt(t).shift(by));
+      expect((body.center - other.center).distance, lessThan(1e-6));
+      expect(body.width, closeTo(other.width, 1e-9));
+      expect(carried.scaleXAt(t), closeTo(still.scaleXAt(t), 1e-6));
+      expect(carried.scaleYAt(t), closeTo(still.scaleYAt(t), 1e-6));
+      expect(carried.opacityAt(t), still.opacityAt(t));
+      expect(
+        (carried.zoomCenterShownAt(t) - still.zoomCenterShownAt(t) - by)
+            .distance,
+        lessThan(1e-6),
+      );
+    }
+
+    expectApart(0.1);
+    both(0.2, (loupe, off) {
+      loupe.move(
+        0.1,
+        caret: _caretAt(230).shift(off),
+        point: const Offset(230, 221) + off,
+      );
+    });
+    expectApart(0.2);
+    both(0.3, (_, _) {});
+    expectApart(0.3);
+    both(0.4, (loupe, _) => loupe.close(0.3));
+    expectApart(0.4);
+    both(2, (_, _) {});
+    expect(carried.isShownAt(2), isFalse);
+    final gone = carried.bodyAt(2);
+    carried.carry(2, by);
+    expect(carried.bodyAt(2), gone);
+  });
+
+  test('a loupe carried past the side of its bounds slides back in', () {
+    final loupe = _loupe()
+      ..open(
+        0,
+        caret: _caretAt(100),
+        point: const Offset(100, 221),
+        bounds: _window,
+      )
+      ..advance(2)
+      ..carry(2, const Offset(-90, 0));
+    expect(loupe.bodyAt(2).left, closeTo(100 - 57.5 - 90, 0.01));
+    loupe.advance(4);
+    expect(loupe.bodyAt(4).left, closeTo(TextLoupeMotion.leftMargin, 0.01));
+  });
 }

@@ -12696,6 +12696,7 @@ final class TabSidebarMotion extends Motion
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
   Rect bodyAt(double t)
+  void carry(double t, Offset by)
   void close(double t)
   bool get isOpen
   bool isShownAt(double t)
