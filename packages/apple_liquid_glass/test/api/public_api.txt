@@ -7387,9 +7387,10 @@ class MotionIdle extends StatelessWidget
   final MotionKeyframes<MotionPose> keyframes
   overrides: build, debugFillProperties
 class MotionItemSize extends StatelessWidget
-  const MotionItemSize({required Widget child, Key? key})
+  const MotionItemSize({required Widget child, Axis? axis, Key? key})
+  final Axis? axis
   final Widget child
-  overrides: build
+  overrides: build, debugFillProperties
 final class MotionKeyframes<T>
   const MotionKeyframes({
     required double duration,

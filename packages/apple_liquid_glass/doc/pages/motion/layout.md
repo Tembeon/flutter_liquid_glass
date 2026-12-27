@@ -351,8 +351,8 @@ Widget build(BuildContext context) => SizedBox(
 - The tile is laid out in each frame of the change, so its text wraps and its corners stay round. The layout
   around it is not, and nothing is built. A tile that keeps its size costs nothing more.
 - Its content has to fit every size between the two. A bouncy spring goes a little past them.
-- Inside its own `setState` a tile has the new size at the end of a change that is under way. Change the size
-  from the widget that builds the layout.
+- Rows are as wide as their list whatever they show. Give them the `axis` along which their size changes, and
+  they have the other one at once.
 
 A glass surface that turns from one shape into another takes its frame itself: see
 [Draw a child yourself](#draw-a-child-yourself).
@@ -616,6 +616,7 @@ Set values from it, not state: a build has already happened in this frame.
 ### MotionItemSize
 
 - `child`: `Widget`. The child, whose size changes.
+- `axis`: `Axis?`. The axis along which the child takes the size of its frame; null takes both.
 
 ### SliverMotionList
 
