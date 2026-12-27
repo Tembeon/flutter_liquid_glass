@@ -44,8 +44,9 @@ Widget _page({required bool sheet}) => Directionality(
   ),
 );
 
-// Pages of a navigator, from the first on, with those in [shown] on the screen.
-Widget _pages(Set<int> shown) => Directionality(
+// Pages of a navigator, from the first on, with those in [shown] on the screen
+// and glass in each but [plain].
+Widget _pages(Set<int> shown, {int? plain}) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     children: [
@@ -57,7 +58,7 @@ Widget _pages(Set<int> shown) => Directionality(
             child: RepaintBoundary(
               child: OpaqueGround(
                 color: const Color(0xFF3377AA),
-                child: Center(child: _glass()),
+                child: Center(child: page == plain ? null : _glass()),
               ),
             ),
           ),
@@ -123,6 +124,27 @@ void main() {
           if (page.target != null) i,
       ], isEmpty);
       expect(pages.last.target, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'glass under a page of none holds no page there was between',
+    semanticsEnabled: false,
+    (tester) async {
+      await tester.pumpWidget(_pages({0}));
+      await tester.pumpWidget(_pages({0, 1}));
+      final between = WeakReference(
+        tester.renderObject(find.byKey(const ValueKey(1))),
+      );
+      await tester.pumpWidget(_pages({1}));
+      for (final shown in [
+        {1, 2},
+        {2},
+      ]) {
+        await tester.pumpWidget(_pages(shown, plain: 2));
+      }
+      await tester.runAsync(_collectGarbage);
+      expect(between.target, isNull);
     },
   );
 }

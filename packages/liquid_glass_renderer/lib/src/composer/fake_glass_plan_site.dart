@@ -65,7 +65,10 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
       _rig.standingWork;
 
   @override
-  void leftScene() => _rig.hide();
+  void leftScene() {
+    super.leftScene();
+    if (glass.sharedRig.hasSlot) _rig.leaveScene();
+  }
 
   @override
   void dispose() => _rig.dispose();
