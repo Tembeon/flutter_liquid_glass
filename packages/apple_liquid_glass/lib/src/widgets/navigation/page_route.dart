@@ -766,25 +766,23 @@ class const ZoomSourceLook(
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
-    return MotionCopy(
-      child: ExcludeFocus(
-        child: ListenableBuilder(
-          listenable: shown,
-          builder: (context, _) => switch (shown.picture) {
-            final picture? => MotionContentTransition(
-              transition: const _LookOverLook(),
-              child: _LookPicture(
-                shown: shown,
-                of: shown.of,
-                placed: placed,
-                moves: moves,
-                key: ValueKey(shown.turn),
-                child: shown.place?.wrap(picture) ?? picture,
-              ),
+    return ExcludeFocus(
+      child: ListenableBuilder(
+        listenable: shown,
+        builder: (context, _) => switch (shown.picture) {
+          final picture? => MotionContentTransition(
+            transition: const _LookOverLook(),
+            child: _LookPicture(
+              shown: shown,
+              of: shown.of,
+              placed: placed,
+              moves: moves,
+              key: ValueKey(shown.turn),
+              child: shown.place?.wrap(picture) ?? picture,
             ),
-            null => const SizedBox.shrink(),
-          },
-        ),
+          ),
+          null => const SizedBox.shrink(),
+        },
       ),
     );
   }
