@@ -656,13 +656,7 @@ void main() {
             await tester.settleMotion();
             expect(find.text('Rename two'), findsOneWidget);
             expect(_capsules(tester), [1], reason: 'the back button alone');
-            // The button is back under the menu that fades over it.
-            final probe = GlassContinuityProbe(tester)
-              ..cuts = ((jump) =>
-                  jump.frame == 1 &&
-                  jump.value == 'appears' &&
-                  jump.widget.startsWith('"Menu'))
-              ..sample();
+            final probe = GlassContinuityProbe(tester)..sample();
             go();
             while (find.text('Rename two').evaluate().isNotEmpty) {
               await probe.pump(1);

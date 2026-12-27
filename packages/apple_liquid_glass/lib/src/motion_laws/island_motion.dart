@@ -1816,9 +1816,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 
   void _letGoFrom(double t, GlassPressMotion press) {
     if (!_active || press.isAtRest) return;
-    _press = own(GlassPressMotion(law: press.law))
-      ..size = _from.size
-      ..takeOver(t, press);
+    _press = own(GlassPressMotion(law: press.law))..takeOver(t, press);
     changed();
   }
 
