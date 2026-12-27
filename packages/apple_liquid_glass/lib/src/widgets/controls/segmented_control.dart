@@ -206,6 +206,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     required this.onChanged,
     this.onReselected,
     this.proportionalWidth = false,
+    this.allowsContinuousInteraction = true,
     this.style,
     this.statesController,
     this.focusNode,
@@ -226,6 +227,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     required this.segments,
     required this.onChanged,
     this.proportionalWidth = false,
+    this.allowsContinuousInteraction = true,
     this.style,
     this.statesController,
     this.focusNode,
@@ -258,6 +260,12 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   /// Whether segments are as wide as their labels rather than equal (UIKit
   /// `apportionsSegmentWidthsByContent`).
   final bool proportionalWidth;
+
+  /// Whether a finger that drags carries the lens; without, it only taps, and
+  /// a swipe of the row the control fills may begin on it.
+  ///
+  /// See [SegmentedSelectorLayout.allowsContinuousInteraction].
+  final bool allowsContinuousInteraction;
 
   /// The look, over the theme's and the control's defaults.
   final GlassSegmentedControlStyle? style;
@@ -414,6 +422,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         proportional: proportionalWidth,
         metrics: look.metrics!,
         momentary: _momentary,
+        allowsContinuousInteraction: allowsContinuousInteraction,
       ),
       statesController: statesController,
       focusNode: focusNode,
@@ -473,6 +482,13 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           'proportionalWidth',
           proportionalWidth,
           defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'allowsContinuousInteraction',
+          allowsContinuousInteraction,
+          defaultValue: true,
         ),
       )
       ..add(

@@ -63,6 +63,7 @@ enum GlassSheetPlacement() {
 /// all the sheet reads of its window, its parameters and the sheet below, as
 /// one value.
 typedef _SheetPlace = ({
+  Size window,
   SheetStance stance,
   // What the law keeps clear of the sheet at the top and the bottom.
   EdgeInsets padding,
@@ -91,6 +92,18 @@ extension on _SheetPlace {
     InsetSheetStance(:final frame) => frame,
     EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
   };
+
+  // How far the sheet's container stands in from the window's sides.
+  EdgeInsets get beside => switch (frame) {
+    null => EdgeInsets.zero,
+    final frame => EdgeInsets.only(
+      left: frame.left,
+      right: window.width - frame.right,
+    ),
+  };
+
+  // The size of the container of a sheet laid out across the window.
+  Size get room => beside.deflateSize(window);
 
   // Whether the sheet stands clear of the window's bottom edge too.
   bool get detached => switch (stance) {
@@ -140,13 +153,15 @@ _SheetPlace _placeOf(
     keyboard: keyboard,
     formSize: Size(size.width, cardHeight ?? size.height),
   );
+  final window = MediaQuery.sizeOf(context);
   return (
+    window: window,
     stance: stance,
     padding: switch (stance) {
       FloatingSheetStance(:final frame) ||
       FormSheetStance(:final frame) => EdgeInsets.only(
         top: frame.top,
-        bottom: MediaQuery.sizeOf(context).height - frame.bottom,
+        bottom: window.height - frame.bottom,
       ),
       FullScreenSheetStance() => EdgeInsets.only(bottom: padding.bottom),
       InsetSheetStance(:final frame) => EdgeInsets.only(

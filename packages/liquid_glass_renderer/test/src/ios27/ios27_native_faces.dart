@@ -214,8 +214,6 @@ Widget nativeFaceGlass(
       child: Center(
         child: RawGlassLayer(
           settings: settings,
-          // Painted without a backdrop filter, so flutter_tester draws
-          // every render in this process, not only the first.
           backdrop: solid
               ? LiquidGlassBackdrop.solid(page)
               : const LiquidGlassBackdrop.read(),

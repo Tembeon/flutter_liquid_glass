@@ -291,6 +291,24 @@ navigationBar: GlassNavigationBar(
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
 
+`titleItemWidth` says how much of that room the capsule takes. By default it takes all of it, which
+suits a field. A name or a status looks better in a capsule of its own width:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: const Text('Mira', maxLines: 1, overflow: TextOverflow.ellipsis),
+  ),
+  titleItemWidth: const GlassTitleItemWidth.fitted(),
+)
+```
+
+`GlassTitleItemWidth.fitted` follows the content as it changes. The capsule stands in the middle of the
+bar, or beside the buttons that reach past its place there. `GlassTitleItemWidth.fill` and
+`GlassTitleItemWidth.fitted` both take a `max`, so a search field that fills a phone's bar doesn't
+cross a whole iPad.
+
 Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
 takes the new width and the content dissolves.
 
@@ -659,6 +677,7 @@ golden of two bars in between.
 - `subtitle`: `Widget?`. The line under the inline title, or null for none (UIKit `UINavigationItem.subtitle`): the title turns 15 points semibold over the subtitle in 12 points regular secondary label, the two lines touching and centered as one block where the title alone stands.
 - `titleMenu`: `List<GlassMenuEntry>?`. The menu the inline title opens, or null for none (UIKit `titleMenuProvider`, SwiftUI `toolbarTitleMenu`).
 - `titleItem`: `GlassBarItem?`. A capsule in the row in place of the inline title, or null for none: a `GlassBarItem.custom` for content of the app's own, such as a portrait beside a name or a field, or a button with a label, a tap and a menu, whose press lifts the capsule.
+- `titleItemWidth`: `GlassTitleItemWidth`, by default `const GlassTitleItemWidth.fill()`. How wide the capsule of the `titleItem` stands: the room between the bar's other capsules by default, or what its content needs, each up to a width of the app's.
 - `largeTitle`: `Widget?`. The large title under the row, or null for an inline title only.
 - `largeTitleInBar`: `bool`, by default `false`. Whether the `largeTitle` stands in the row itself, as UIKit's `largeTitleDisplayMode = .inline` draws it: 34 points bold from the leading side, past the leading items, its top 11.67 below the row's, with no large title area under the row and nothing that scrolls away; at the accessibility text sizes it grows to 38 points at most.
 - `largeSubtitle`: `Widget?`. The line under the `largeTitle`, or null for none (UIKit `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label color, its top 38.33 below the large title's; the bar grows by 19.33 points more. Approximate at another text size: the two lines grow and keep their gaps.
