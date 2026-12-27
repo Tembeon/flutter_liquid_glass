@@ -30,7 +30,7 @@ bar_push_pop              frames 238  passes  6  copy 94k  levels 225k/359k  gla
 bar_hide                  frames 218  passes  3  copy 87k  levels 215k/342k  glass 366k  finished 20k/20k
 toolbar_search_focus      frames 173  passes  0  copy 43k  levels 92k/145k  glass 215k  finished 9k/9k
 bars_scroll_under         frames 285  passes  7  copy 124k  levels 433k/1066k  glass 529k  finished 14k/14k
-sheet_liquid_zoom         frames 214  passes  3  copy 59k  levels 168k/635k  glass 965k  finished 112k/112k  backdrop 775k
+sheet_liquid_zoom         frames 214  passes  3  copy 59k  levels 168k/634k  glass 964k  finished 112k/112k  backdrop 775k
 component_still           no glass
 component_slider          frames 171  passes  1  copy 39k  levels 30k/180k  glass 60k  finished 1486k/1486k
 component_slider_low      frames 171  passes  1  copy 37k  levels 27k/175k  glass 47k  finished 383k/383k
