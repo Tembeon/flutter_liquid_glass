@@ -49,9 +49,26 @@ void main() {
     );
   });
 
+  test('at the nearest borders, rects that touch share no pixel', () {
+    const middle = 101.3;
+    final toDevice = transformAt(40.2, 30.1);
+    final before = toNearestDevicePixels(
+      const Rect.fromLTRB(0.3, 0, middle, 50),
+      toDevice,
+    )!;
+    final after = toNearestDevicePixels(
+      const Rect.fromLTRB(middle, 0, 180, 50),
+      toDevice,
+    )!;
+    expect(before.right, after.left);
+    expect(before.right, closeTo(middle, 0.25));
+    expect((before.right + 40.2) * 2 % 1, closeTo(0, 1e-9));
+  });
+
   test('a turned transform has no whole pixels', () {
     final rotated = Matrix4.identity()..rotateZ(0.3);
     expect(onWholeDevicePixels(quad, rotated), isNull);
+    expect(toNearestDevicePixels(quad, rotated), isNull);
     final flipped = Matrix4.identity()..scaleByDouble(-1, 1, 1, 1);
     expect(onWholeDevicePixels(quad, flipped), isNull);
   });

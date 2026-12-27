@@ -28,6 +28,8 @@ class _ZoomState() extends State<_Zoom> {
       radius: at.radius,
       fade: m.fade,
       look: m.lookOpacity,
+      lookOnTop: m.isLookOnTop,
+      background: _backgroundOf(host.source),
       content: at.content,
       lookAt: at.look,
       dimming: m.dimming,
@@ -163,6 +165,8 @@ typedef _ZoomPose = ({
   double radius,
   double fade,
   double look,
+  bool lookOnTop,
+  Color? background,
   ZoomPlacement content,
   ZoomPlacement lookAt,
   double dimming,
@@ -170,9 +174,9 @@ typedef _ZoomPose = ({
   bool rests,
 });
 
-/// The zoom's container over the page underneath: the page, and the source's
-/// look over it, placed, clipped and faded by the [pose], with the dimming
-/// or the commit's cover and the container's shadow under them.
+/// The zoom's container over the page underneath: the source's look and the
+/// page, placed, clipped and faded by the [pose], with the dimming or the
+/// commit's cover and the container's shadow under them.
 class const _ZoomBox({
   required final ValueListenable<_ZoomPose> pose,
   required final ValueListenable<Size> lookSize,
@@ -399,6 +403,8 @@ class _RenderZoom({
       pose.rect,
       _container(pose),
       (context, offset) {
+        _paintBackground(context, offset, pose);
+        if (!pose.lookOnTop) _paintLook(context, offset, pose);
         _paintFaded(
           context,
           offset,
@@ -408,22 +414,39 @@ class _RenderZoom({
           _contentFade,
           _contentPlace,
         );
-        if (_look case final look?) {
-          _paintFaded(
-            context,
-            offset,
-            look,
-            pose.look,
-            _placed(pose.rect, pose.lookAt),
-            _lookFade,
-            _lookPlace,
-          );
-        } else {
-          _lookFade.layer = null;
-          _lookPlace.layer = null;
-        }
+        if (pose.lookOnTop) _paintLook(context, offset, pose);
       },
       oldLayer: _clip.layer,
+    );
+  }
+
+  void _paintBackground(
+    PaintingContext context,
+    Offset offset,
+    _ZoomPose pose,
+  ) {
+    final color = pose.background;
+    if (color == null || pose.look <= 0) return;
+    final paint = Paint();
+    paint.color = color.withValues(alpha: color.a * pose.look);
+    context.canvas.drawRect(pose.rect.shift(offset), paint);
+  }
+
+  void _paintLook(PaintingContext context, Offset offset, _ZoomPose pose) {
+    final look = _look;
+    if (look == null) {
+      _lookFade.layer = null;
+      _lookPlace.layer = null;
+      return;
+    }
+    _paintFaded(
+      context,
+      offset,
+      look,
+      pose.look,
+      _placed(pose.rect, pose.lookAt),
+      _lookFade,
+      _lookPlace,
     );
   }
 

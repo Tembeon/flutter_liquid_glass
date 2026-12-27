@@ -193,6 +193,9 @@ Widget build(BuildContext context) => Align(
 Give it content with a height of its own, such as a `Column` with `MainAxisSize.min`. A list takes all
 the room it is offered, so a fitted sheet around one stands at full height.
 
+Content that makes room for the keyboard, as a composer that folds its emoji panel does, keeps the
+sheet where it is: the sheet rises with the keyboard by what the content did not give.
+
 ### Work a height out
 
 `GlassSheetDetent.custom` calls you with the room there is and rests at the points you return. Return
@@ -517,6 +520,22 @@ the 11 and 13 inch iPads. `GlassSheetStyle.formSize` sets your own. The
 card doesn't follow a drag, but a flick down or a pull of 450 points closes it. Its content reads a
 compact width, so a page you built for a phone fits. On a phone the same call is an ordinary sheet.
 
+For a question or two the card can be as tall as what is in it. Pass `GlassSheetDetent.fitted` as its
+only detent: it grows and shrinks with its content about the middle of the window, and on a phone it is a
+sheet that fits the same content.
+
+```dart
+showGlassSheet<void>(
+  context: context,
+  sizing: GlassSheetSizing.form,
+  detents: const [GlassSheetDetent.fitted],
+  builder: (context) => const Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [Text('Water the fern?')],
+  ),
+);
+```
+
 Glass over a colorful page can make small gray text hard to read, and `backgroundColor` only shows once a sheet
 docks, which a card never does. For a payment or a contract, give the card a ground of its own:
 
@@ -529,8 +548,8 @@ GlassSheetStyle(
 
 ### Beside the page
 
-Give a form sheet a detent other than `GlassSheetDetent.large` and it stands as a column that drags
-between its heights. `placement` picks the side:
+Give a form sheet other detents, such as `medium` and `large`, and it stands as a column that drags
+between its heights. `placement` picks the side, and stands a sheet that fits its content there too:
 
 *Recording: A narrow glass sheet stands at the right of a wide window over a coast photo. A drag up takes it to full height and a drag down back to half.*
 
@@ -550,7 +569,7 @@ void _showLayers() => unawaited(
 );
 ```
 
-- `automatic`: The system's choice: the middle.
+- `automatic`: The system's choice: the middle, where a sheet of `GlassSheetDetent.fitted` alone is a card (`GlassSheetSizing.form`). Any other placement stands it on the window's bottom safe area.
 - `leading`: 25 points in from the window's leading side.
 - `center`: In the middle of the window.
 - `trailing`: 25 points in from the window's trailing side.

@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -111,7 +112,8 @@ final class const GlassSheetStyle({
   /// 580 x 660 on the 11 and 13 inch iPads and 620 x 700 past 1590.
   ///
   /// The card stays inside the window's safe area, centered, as UIKit's does. A
-  /// form sheet with detents below the large one takes its width alone and
+  /// form sheet that fits its content ([GlassSheetDetent.fitted]) takes its
+  /// width alone, and so does one with detents below the large one, which
   /// stands from the safe area's top to its bottom. A form sheet of a size of
   /// its own follows UIKit's documentation, not a measurement.
   ///
@@ -417,11 +419,12 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// keyboard's top. It stands at that size and does not follow a finger; a
 /// release moving down at 1000 points per second, or 450 points down from
 /// where the drag started, dismisses it. Its content reads
-/// a compact width, as UIKit's does. With a detent other than the large one
-/// it is a column of the card's width instead, which rests at its detents on
-/// the window's bottom safe area; [placement] stands that column in the
-/// middle, the default, or 25 points in from the window's leading or trailing
-/// side, and does nothing for any other sheet.
+/// a compact width, as UIKit's does. With [GlassSheetDetent.fitted] alone the
+/// card is as tall as its content. With other detents, or at a [placement] of
+/// your choice, it is a column of the card's width instead, which rests at its
+/// detents on the window's bottom safe area: in the middle, or 25 points in
+/// from the window's leading or trailing side. [placement] does nothing for any
+/// other sheet.
 ///
 /// With a [source], shown by a [GlassZoomSource], the sheet zooms out of
 /// it as UIKit's sheet with the zoom transition does
@@ -1077,7 +1080,7 @@ class _RenderSourceContent(
     final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
-      ..multiply(box.getTransformTo(this));
+      ..multiply(transformBetween(box, this));
     _lent = box;
     _fade.layer = context.pushOpacity(
       offset,
