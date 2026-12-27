@@ -28,8 +28,6 @@ Widget _scene(List<GlassAppearance?> appearances) => Directionality(
         color: _gray,
         child: RawGlassLayer(
           settings: const GlassOptics.ios27Regular(),
-          // A paint over a solid color, not a backdrop filter: flutter_tester
-          // renders only a process's first backdrop filter reliably.
           backdrop: const LiquidGlassBackdrop.solid(_gray),
           child: Stack(
             children: [
