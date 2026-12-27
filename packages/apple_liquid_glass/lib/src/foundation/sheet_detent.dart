@@ -103,6 +103,9 @@ final class GlassSheetDetent {
   /// Content that changes its height with the keyboard, as one that folds a
   /// panel under it does, takes the sheet with it in the same frame: a sheet
   /// whose content gives the keyboard its room stands still.
+  ///
+  /// Alone in a form sheet (`GlassSheetSizing.form`), in a tablet's window, it
+  /// makes the sheet a card as tall as its content in the middle of the window.
   static const fitted = GlassSheetDetent._(_DetentKind.fitted, 0);
 
   /// UIKit's medium detent: 0.56 of the maximum in a container taller than
