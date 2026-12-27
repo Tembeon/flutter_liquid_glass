@@ -626,8 +626,8 @@ class _RenderOpenMenuSemantics(
 /// showed dissolves into what that page gives it ([BarItemMotion.turn]). The
 /// two add up, so what both draw alike stays as it is.
 ///
-/// NEAR: UIKit crossfades the two views of an item both pages have; the
-/// dissolve runs as the bar's items do, not measured on its own.
+/// NEAR: iOS moves the one item it matched; what becomes of a different look
+/// of it is not captured, so it takes the time the items of the change do.
 class const _ItemBox({
   required final _Bar bar,
   required final Object id,
