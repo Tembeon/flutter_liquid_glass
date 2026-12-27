@@ -69,7 +69,8 @@ final class const GlassToolbarStyle({
 /// toolbar, as UIKit's navigation controller does: when a page's items change,
 /// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
 /// changes them. It draws in its page's traits, light or dark among them, or in
-/// the [GlassToolbarStyle.brightness] of its own.
+/// the [GlassToolbarStyle.brightness] of its own, and in its page's theme and
+/// renderer.
 ///
 /// Where the window has iPhone Duo's column of bars, which
 /// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down

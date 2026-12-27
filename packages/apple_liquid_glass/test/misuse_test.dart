@@ -904,6 +904,22 @@ void main() {
     );
   });
 
+  testWidgets('the check of its reading direction builds no toaster again', (
+    tester,
+  ) async {
+    const toaster = GlassToaster(child: _none);
+    Widget app(TextDirection direction) =>
+        Directionality(textDirection: direction, child: toaster);
+    await tester.pumpWidget(app(TextDirection.ltr));
+    final built = <Widget>[];
+    debugOnRebuildDirtyWidget = (element, _) => built.add(element.widget);
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    await tester.pumpWidget(app(TextDirection.rtl));
+    debugOnRebuildDirtyWidget = null;
+    expect(built, isNotEmpty);
+    expect(built, isNot(contains(toaster)));
+  });
+
   testWidgets('a scope above an app that has none of its own is named once', (
     tester,
   ) async {

@@ -23,9 +23,24 @@ abstract final class ToastMotion() {
   );
 
   /// Returns [drag], a toast's offset from its place, to 0: the toast was
-  /// let go of short of a dismissal.
-  static void settle(MotionValue<double> drag) =>
-      withSpring(_settle, () => drag.target = 0);
+  /// let go of short of a dismissal, moving at [velocity] points a second.
+  static void settle(MotionValue<double> drag, {double velocity = 0}) =>
+      _release(drag, velocity, to: 0);
+
+  /// Lets [drag], a toast's offset from its place, go on from a release that
+  /// dismisses the toast, moving at [velocity] points a second: the speed dies
+  /// out while the toast fades.
+  static void leave(MotionValue<double> drag, {double velocity = 0}) =>
+      _release(drag, velocity, to: drag.value + velocity / _settle.omega);
+
+  static void _release(
+    MotionValue<double> drag,
+    double velocity, {
+    required double to,
+  }) {
+    drag.velocity = velocity;
+    withSpring(_settle, () => drag.target = to);
+  }
 
   /// How a toast follows a finger: freely up, resisting down.
   static const RubberBand drag = RubberBand(
@@ -45,7 +60,7 @@ abstract final class ToastMotion() {
   /// points a second (both negative up), dismisses the toast: it travelled past
   /// 16 points or flicks up faster than 300 points a second.
   ///
-  /// Its momentum carries it nowhere.
+  /// Where its momentum would carry it does not count.
   static bool dismisses(double travel, double velocity) =>
       _dismissal.passes(travel, velocity);
 

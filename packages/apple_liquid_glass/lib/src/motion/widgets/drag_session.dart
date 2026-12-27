@@ -740,12 +740,7 @@ final class DragSession._({
   // around it, and the keys of a context menu open none, whose barrier would
   // keep the drop from every place below it.
   KeyEventResult _heldKey(KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    if (ContextMenuIntent.defaultShortcuts.keys.any(
-      (keys) => keys.accepts(event, keyboard),
-    )) {
-      return KeyEventResult.handled;
-    }
+    if (ContextMenuIntent.isAskedBy(event)) return KeyEventResult.handled;
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;

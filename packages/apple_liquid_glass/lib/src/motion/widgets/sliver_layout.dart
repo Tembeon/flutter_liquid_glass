@@ -425,7 +425,7 @@ class _SliverMotionListState<T extends Object>()
       final was = motion.hostLaidOut(probe.id);
       final now = probe.acrossOf(was);
       if (now == null || now == was) continue;
-      motion.refit(motion.clock.now, probe.id, now);
+      motion.refitItem(motion.clock.now, probe.id, now);
       probe.markNeedsCompositedLayerUpdate();
     }
     for (final id in motion.ids.toList()) {
@@ -501,7 +501,7 @@ class _SliverMotionListState<T extends Object>()
         final from = isAfter ? start + moved : end + moved - extent;
         final to = now.shift(sliver.offsetOf(from - sliver.along(now).$1));
         by = isAfter ? from + extent - end : from - start;
-        if (from != start || extent != end - start) motion.refit(t, id, to);
+        if (from != start || extent != end - start) motion.refitItem(t, id, to);
       }
       motion.aim(t, id, now);
     }
@@ -1012,6 +1012,10 @@ class _RenderSliverRows({required super.childManager})
     _layouts++;
     _sift(lets: true);
     if (_holdMoved() case final moved when moved != 0) return goAlong(moved);
+    if (ScrollBack.takesAlong(_host, takeRowsBefore()) case final moved
+        when moved != 0) {
+      return goAlong(moved);
+    }
     super.performLayout();
     _sift(lets: false);
     if (geometry!.scrollOffsetCorrection == null) _layOutPassing();
@@ -1463,11 +1467,16 @@ class _RenderSliverHost(
       return _heldAt(row, start);
     }
     final isBare = shown.isEmpty;
-    if (isBare && after == null) {
-      // The view has not come here just now, far past the rows laid out.
-      final wasHere =
-          _ended || state._laid.keys.any((id) => _wasAt(id)!.$2 > scroll);
-      return before == null || !wasHere ? null : _heldAt(before.$1, before.$2);
+    if (isBare) {
+      // The view has not come here just now, far from the rows laid out.
+      final laid = state._laid.keys.map((id) => _wasAt(id)!);
+      if (!laid.any((was) => was.$2 > scroll) ||
+          !laid.any((was) => was.$1 < end)) {
+        return null;
+      }
+      if (after == null) {
+        return before == null ? null : _heldAt(before.$1, before.$2);
+      }
     }
     if (isBare) shown.add(after!);
     shown.sort((a, b) => a.$2.compareTo(b.$2));

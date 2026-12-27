@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// A section of slivers whose [header] pins at the bar while the section
@@ -161,18 +162,105 @@ final class PinnedHeaders() extends ValueNotifier<double> {
 /// It pins once it would pass the line, and its [PinnedSectionLayout] pushes it
 /// out with its last row and fades it.
 ///
+/// The keyboard finds what it holds before the section's rows, wherever it
+/// stands over them.
+///
 /// Measured on the iOS 27.2 simulator (lists passport, "Recheck: grouped and
-/// plain tables").
+/// plain tables"). NEAR, not measured: where the keys find it.
 @internal
 class const PinnedSectionHeader({
   /// The line the header pins at, or null for the scroll view's top.
   required final PinnedHeaderScope? scope,
-  required super.child,
+  required final Widget child,
   super.key,
-}) extends SingleChildRenderObjectWidget {
+}) extends StatefulWidget {
   /// Pins [child] where [scope] says.
   this;
 
+  @override
+  State<PinnedSectionHeader> createState() => _PinnedSectionHeaderState();
+}
+
+class _PinnedSectionHeaderState() extends State<PinnedSectionHeader> {
+  final _focus = _HeaderFocus();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _PinnedHeader(
+    scope: widget.scope,
+    child: Focus(
+      focusNode: _focus,
+      canRequestFocus: false,
+      skipTraversal: true,
+      descendantsAreTraversable: true,
+      includeSemantics: false,
+      child: widget.child,
+    ),
+  );
+}
+
+/// The keys go from one control to the next by where they stand on the screen,
+/// and a header that pins stands over the rows that went under it. They pass by
+/// what it holds while one of those rows is to come first.
+class _HeaderFocus() extends FocusNode {
+  this : super(debugLabel: 'PinnedSectionHeader');
+
+  @override
+  bool get descendantsAreTraversable => !_coversNext;
+
+  // Focus writes back at each build what it read here.
+  @override
+  set descendantsAreTraversable(bool value) =>
+      super.descendantsAreTraversable = true;
+
+  bool get _coversNext {
+    // A frame has no places to tell while it is laid out, and asks for none.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      return false;
+    }
+    final focus = FocusManager.instance.primaryFocus;
+    final header = context
+        ?.findAncestorRenderObjectOfType<_RenderPinnedHeader>();
+    final section = header?.parent;
+    if (focus == null ||
+        focus is FocusScopeNode ||
+        hasFocus ||
+        section is! _RenderPinnedSection ||
+        !header!.pinned ||
+        section.geometry!.cacheExtent <= 0 ||
+        !_isIn(RenderAbstractViewport.maybeOf(section), focus)) {
+      return false;
+    }
+    final at = focus.rect;
+    return focus.nearestScope!.descendants.any(
+      (node) =>
+          _isIn(section, node) &&
+          !node.ancestors.contains(this) &&
+          node.canRequestFocus &&
+          !node.skipTraversal &&
+          section.isBefore(node.rect, at),
+    );
+  }
+
+  static bool _isIn(RenderObject? place, FocusNode node) {
+    var at = node.context?.findRenderObject();
+    while (at != null && !identical(at, place)) {
+      at = at.parent;
+    }
+    return at != null;
+  }
+}
+
+class const _PinnedHeader({
+  required final PinnedHeaderScope? scope,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderSliverSingleBoxAdapter createRenderObject(BuildContext context) =>
       _RenderPinnedHeader(
@@ -394,6 +482,19 @@ class _RenderPinnedSection({
     super.markNeedsLayout();
   }
 
+  /// Whether what lies at [one] on the screen comes before what lies at [other]
+  /// along the list, by the measure of the arrow keys.
+  bool isBefore(Rect one, Rect other) =>
+      switch (applyGrowthDirectionToAxisDirection(
+        constraints.axisDirection,
+        constraints.growthDirection,
+      )) {
+        AxisDirection.down => one.center.dy <= other.top,
+        AxisDirection.up => one.center.dy >= other.bottom,
+        AxisDirection.right => one.center.dx <= other.left,
+        AxisDirection.left => one.center.dx >= other.right,
+      };
+
   // The header that pins, or null.
   _RenderPinnedHeader? get _pinned {
     for (var child = firstChild; child != null; child = childAfter(child)) {
@@ -422,24 +523,42 @@ class _RenderPinnedSection({
         : null;
   }
 
-  // How much further back [child] stands than the last layout put it, which is
+  double _lengthBefore(RenderSliver child) {
+    final before = switch (constraints.growthDirection) {
+      GrowthDirection.forward => childBefore,
+      GrowthDirection.reverse => childAfter,
+    };
+    var length = 0.0;
+    for (var sliver = before(child); sliver != null; sliver = before(sliver)) {
+      length += sliver.geometry!.scrollExtent;
+    }
+    return length;
+  }
+
+  // How much further on [child] stands than the last layout put it, which is
   // still asked for where it shows nothing, as by the focus on its way through
   // the page. A section left as it is before the view scrolls on. The header
   // that pins goes with the section's end, and the layout leaves it at the
-  // view's start however far on that is.
-  double _scrolledOn(RenderSliver child) => child is _RenderPinnedHeader
-      ? math.min(0, (geometry?.scrollExtent ?? 0) - constraints.scrollOffset)
-      : _left == null
-      ? 0
-      : _leftAt!.scrollOffset - constraints.scrollOffset;
+  // view's start however far on that is. All that lies past the view's end the
+  // layout puts in one place, there.
+  double _standsOn(RenderSliver child) {
+    final ahead = _lengthBefore(child) - constraints.scrollOffset;
+    if (ahead > 0 && !child.geometry!.visible) {
+      return ahead - super.childMainAxisPosition(child);
+    }
+    if (child is _RenderPinnedHeader) {
+      return math.min(0, geometry!.scrollExtent - constraints.scrollOffset);
+    }
+    return _left == null ? 0 : _leftAt!.scrollOffset - constraints.scrollOffset;
+  }
 
   @override
   double childMainAxisPosition(RenderSliver child) =>
-      super.childMainAxisPosition(child) + _scrolledOn(child);
+      super.childMainAxisPosition(child) + _standsOn(child);
 
   @override
   void applyPaintTransform(RenderSliver child, Matrix4 transform) {
-    final by = _scrolledOn(child);
+    final by = _standsOn(child);
     final Offset(:dx, :dy) = switch (applyGrowthDirectionToAxisDirection(
       constraints.axisDirection,
       constraints.growthDirection,
@@ -520,6 +639,7 @@ class _RenderPinnedSection({
       return;
     }
     super.performLayout();
+    if (geometry!.scrollOffsetCorrection == null) _keepRows();
     _tellHeader();
     _left =
         staysOutOfView &&
@@ -528,6 +648,41 @@ class _RenderPinnedSection({
         ? _away
         : null;
     _leftAt = constraints;
+  }
+
+  // The group moves up all that ends past its own end, with the header that is
+  // pushed there. A list that ends the section ends where it does, but for what
+  // rounding leaves, and would be moved as well: its rows go with the scroll.
+  void _keepRows() {
+    final isForward = constraints.growthDirection == GrowthDirection.forward;
+    final group = geometry!;
+    final end =
+        math.max<double>(0, group.scrollExtent - constraints.scrollOffset) +
+        Tolerance.defaultTolerance.distance;
+    var at = 0.0;
+    for (
+      var sliver = isForward ? firstChild : lastChild;
+      sliver != null;
+      sliver = isForward ? childAfter(sliver) : childBefore(sliver)
+    ) {
+      final laid = sliver.geometry!;
+      final start = at + laid.paintOrigin;
+      at += laid.layoutExtent;
+      if (sliver is _RenderPinnedHeader || start + laid.paintExtent > end) {
+        continue;
+      }
+      final fromEnd = group.paintExtent - start - laid.paintExtent;
+      (sliver.parentData! as SliverPhysicalParentData).paintOffset =
+          switch (applyGrowthDirectionToAxisDirection(
+            constraints.axisDirection,
+            constraints.growthDirection,
+          )) {
+            AxisDirection.down => Offset(0, start),
+            AxisDirection.up => Offset(0, fromEnd),
+            AxisDirection.right => Offset(start, 0),
+            AxisDirection.left => Offset(fromEnd, 0),
+          };
+    }
   }
 
   void _tellHeader() {

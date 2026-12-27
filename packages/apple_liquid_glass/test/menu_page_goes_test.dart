@@ -153,7 +153,8 @@ final class _Stage(
 
 void main() {
   // The menu goes as a fade of 0.35 seconds that begins with the page's way,
-  // which takes longer.
+  // which takes longer, and its control comes back by as much. The view a
+  // context menu holds is back at once under its picture.
   Future<void> expectGoes(_Stage stage) async {
     final probe = GlassContinuityProbe(stage.tester)..sample();
     var before = _shown(probe, 'Rename');
@@ -169,7 +170,14 @@ void main() {
     await stage.tester.settleMotion();
     expect(find.text('Rename'), findsNothing);
     expect(
-      probe.takeJumps().where((jump) => jump.widget.contains('Rename')),
+      probe.takeJumps().where(
+        (jump) =>
+            // How a page of Material comes and goes is Flutter's.
+            !jump.widget.contains('_PageTransitionsThemeTransitions') &&
+            (stage.holder != _Holder.context ||
+                jump.value != 'appears' ||
+                !jump.widget.startsWith('"Holder"')),
+      ),
       isEmpty,
     );
   }

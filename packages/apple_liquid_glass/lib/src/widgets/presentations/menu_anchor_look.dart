@@ -10,6 +10,32 @@ import 'package:flutter/widgets.dart';
 abstract interface class MenuFadingLook() {
   /// How present the source is in its place now, from 0 to 1.
   double get presence;
+
+  /// How present the glass is there, from 0 to 1: that of a capsule still on
+  /// its way in, whose items come on their own, is fainter than [presence].
+  double get glassPresence;
+}
+
+/// Tells a picture of a menu's source what the menu that draws it has of that
+/// source: the picture lies in the middle of its shape, whatever has become of
+/// the source since.
+@internal
+class const MenuLookScope({
+  /// What the menu grows out of, or closes into.
+  required final ValueListenable<MenuSource> source,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the pictures below of [source].
+  this;
+
+  /// The source of the menu that draws [context], or null where none does.
+  static ValueListenable<MenuSource>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MenuLookScope>()?.source;
+
+  @override
+  bool updateShouldNotify(MenuLookScope oldWidget) =>
+      source != oldWidget.source;
 }
 
 /// The menu's glass in [motion]'s frame.
@@ -22,19 +48,19 @@ abstract interface class MenuFadingLook() {
 /// on glass of its own ([menuSourceFrame]).
 ///
 /// As the glass becomes its source's it is as present as the place of that
-/// source, [sourceFade], so that nothing goes at once where the menu ends.
+/// source, [sourceGlass], so that nothing goes at once where the menu ends.
 @internal
 GlassFrame menuFrame(
   MenuMotion motion, {
   Color? sourceTint,
   bool drawsSourceWhole = false,
-  double sourceFade = 1,
+  double sourceGlass = 1,
   double opacity = 1,
 }) {
   final morphs = motion.drawsSource && !motion.fadesInPlace;
   final tint = morphs ? sourceTint : null;
   final tintAmount = tint == null ? 1.0 : motion.buttonLookOpacity;
-  final stays = drawsSourceWhole ? 0.0 : sourceFade;
+  final stays = drawsSourceWhole ? 0.0 : sourceGlass;
   final present = morphs
       ? opacity * (1 - motion.buttonLookOpacity.clamp(0.0, 1.0) * (1 - stays))
       : opacity;
@@ -64,19 +90,19 @@ GlassFrame menuFrame(
 /// The source's own glass while [motion]'s menu fades in place
 /// ([MenuMotion.fadesInPlace]): at the source's frame, tinted
 /// [sourceTint], as present as the source's look in a place that shows as
-/// [sourceFade].
+/// [sourceGlass].
 @internal
 GlassFrame menuSourceFrame(
   MenuMotion motion, {
   Color? sourceTint,
-  double sourceFade = 1,
+  double sourceGlass = 1,
 }) {
   final blob = motion.buttonBlob;
   return GlassFrame(
     shape: LiquidRoundedRectangle(radius: blob.radius),
     rect: blob.rect,
     tint: sourceTint,
-    opacity: motion.buttonLookOpacity * sourceFade,
+    opacity: motion.buttonLookOpacity * sourceGlass,
   );
 }
 

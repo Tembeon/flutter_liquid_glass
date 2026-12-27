@@ -133,7 +133,7 @@ const _walked = {
   'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129, 130006],
   'a resized split view': [6, 120037, 1000023],
-  'a page list': [1, 3, 7, 12],
+  'a page list': [1, 3, 7, 12, 1000121, 1000410],
   'cards and their menus': [1000013],
   'bars and their menus': [1000021, 1000044],
   'a form in a sheet': [1000002],
@@ -224,6 +224,11 @@ class _Walk(
             scene.types &&
             const {'left', 'right'}.contains(jump.value) &&
             jump.widget.contains('_Editable <') ||
+        // One whose line the list draws no more, as behind the keyboard, has
+        // nothing to stand by.
+        jump.value == 'opacity' &&
+            (jump.from == 0 || jump.to == 0) &&
+            jump.widget.contains('_SelectionHandleOverlay') ||
         // They stand by whatever is selected.
         jump.frame < _chosen &&
             jump.widget.contains('_SelectionHandleOverlay') ||
@@ -256,7 +261,27 @@ class _Walk(
         // (`_Bar.dropMenus`), over its button or title, back at once.
         jump.frame < _menuDropped &&
             jump.value == 'appears' &&
-            jump.widget.contains(RegExp('_ItemSource|_CutTitleMenu')) ||
+            jump.widget.contains(
+              RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
+            ) ||
+        // Beside a column of bars the row of the title "goes away with the
+        // content, 58 points of it, faded out by then" (`GlassNavigationBar`).
+        scene.poses.isNotEmpty &&
+            jump.frame < _scrolledUntil &&
+            jump.value == 'opacity' &&
+            jump.widget.contains(RegExp('_BarItems|GlassBarTitleNode')) ||
+        // "The speed a push or pop without a finger starts at"
+        // (`NavigationTuning.pushVelocity`) moves a menu over a bar along.
+        jump.frame < _menuDropped &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.size < 12 &&
+            jump.widget.contains('GlassMenuRow') ||
+        // "The close kicks the menu shape away from the button"
+        // (`MenuTuning.closeKickImpulse`), one on its way in as well.
+        jump.frame < _letGo &&
+            const {'top', 'bottom'}.contains(jump.value) &&
+            jump.size < 8 &&
+            jump.widget.contains('GlassMenuRow') ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
@@ -369,6 +394,7 @@ class _Walk(
   int switchedUntil = 0;
   int _pagesMoving = 0;
   int _menuDropped = 0;
+  int _letGo = 0;
   int _menuOut = 0;
   Route<void>? _page;
   bool pushed = false;
@@ -401,6 +427,7 @@ class _Walk(
   Object? _beside;
   bool _editing = false;
   double _scrolled = 0;
+  int _scrolledUntil = 0;
   bool _glided = false;
   int _dividedUntil = -1;
   int _inBars = 0;
@@ -440,6 +467,13 @@ class _Walk(
     } else {
       GlassTestWindows.iPhone.apply(tester);
     }
+    final router = GestureBinding.instance.pointerRouter;
+    void letGo(PointerEvent event) {
+      if (event is PointerUpEvent) _letGo = probe.frame + 5;
+    }
+
+    router.addGlobalRoute(letGo);
+    addTearDown(() => router.removeGlobalRoute(letGo));
     addTearDown(stage.dispose);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -552,6 +586,9 @@ class _Walk(
       top = (route, stage.pages);
       return true;
     });
+    if (stage.tabs.selectedTab case final tab? when scene.name == 'tabs') {
+      top = (top, tab, stage.tabs.pagesOf(tab).length);
+    }
     if (this.pushed != pushed || drawn != _drawn || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
@@ -657,6 +694,7 @@ class _Walk(
     // ignore: invalid_use_of_protected_member, a jump ends it
     final glides = position.activity is DrivenScrollActivity;
     final ended = _glided && step >= const Duration(milliseconds: 100);
+    if (by > 5) _scrolledUntil = probe.frame + 3;
     _scrolled = position.pixels;
     _glided = glides;
     return glides || ended ? by : 0;
@@ -838,7 +876,11 @@ class _Walk(
         if (name == 'reduced') {
           switchedUntil = math.max(
             // A menu that opened before goes as it came, once it is told to.
-            probe.frame + (scene.name == 'bars and their menus' ? 60 : 30),
+            probe.frame +
+                (scene.name == 'bars and their menus' ||
+                        scene.name.startsWith('a form in a')
+                    ? 60
+                    : 30),
             _pagesMoving,
           );
         }

@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart'
+    show debugResetLiquidGlass;
 
 import '../support/capturing_view.dart';
 
@@ -133,7 +134,7 @@ Future<void> expectGoldenGrid(
   try {
     for (final cell in rows.values.expand((cells) => cells)) {
       await view.empty();
-      FlutterGpuGeometryRenderer.debugResetPages();
+      debugResetLiquidGlass();
       await tester.pumpWidget(
         View(view: view, child: _CellShell(cell)),
         wrapWithView: false,

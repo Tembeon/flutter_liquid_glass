@@ -249,9 +249,13 @@ until you set them, so it can stand over a photo, as the albums do.
 
 - **Screen reader.** The actions are custom actions of the row, by their titles, without a swipe.
   That is also how Full Keyboard Access on iOS reaches them.
-- **Keys.** The buttons of an open row are Tab stops before the row itself, and Space or Enter presses
-  them. Those of a closed row are not. A row that opens under the keyboard, as from its minus, gives the
-  focus to its first button, and Escape closes the row and gives the focus back.
+- **Keys.** The context menu key or Shift+F10 opens the focused row on its trailing actions, and pressed
+  again on its leading ones. A row with [a context menu](/widgets/context-menu/) opens that instead, so
+  list the actions there too. A row that takes no press and holds no control is a Tab stop as well, for
+  these keys. iOS has no key for this: the choice is the package's own.
+- **Focus.** A row that opens under the keyboard, by these keys or from its minus, gives the focus to its
+  first button. The buttons of an open row are Tab stops before the row itself, and Space or Enter presses
+  them. Escape closes the row and gives the focus back.
 - **Text size.** Titles grow with the text, up to 17 points. At the accessibility sizes a row is tall
   enough for an icon with its title below it.
 - **Haptics.** The full swipe plays a light impact as it takes hold and a selection tick as it lets

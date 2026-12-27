@@ -113,6 +113,10 @@ For one part of an app there is a smaller widget for each of the three:
 | `GlassTraitsOverride` | Any of the traits |
 | `GlassRendererScope` | The renderer |
 
+Around a page they reach its bars too. The bar that the glass pages of a navigator share lies above them all,
+so it takes the theme, the traits and the renderer of the page a push or a pop leads to, as the motion
+starts. Its language and its reading direction stay the navigator's.
+
 You can nest a whole `GlassScope` too, as the recording does. Its theme is laid over the outer one
 and animates by itself. Its renderer isn't: a nested scope that names none starts again from the
 default. An app that draws flat has to say `FlatGlassRenderer` in the inner scope as well, or use the
