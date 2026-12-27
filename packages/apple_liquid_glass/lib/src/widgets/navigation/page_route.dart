@@ -371,6 +371,11 @@ class GlassPageRoute<T>({
     if (_presenting) {
       if (_motion case ZoomPageMotion(isPulled: true)) return;
       _presenting = false;
+      if (_motion case final PageSlideMotion slide) {
+        slide.comesOverOneComing =
+            previousRoute is ModalRoute &&
+            previousRoute.animation?.isCompleted == false;
+      }
       _bar.host.presented(
         _bar,
         below: below,
