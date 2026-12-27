@@ -55,6 +55,10 @@ Windows and Linux, with fake glass on the web.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
+- `GlassAlertAction` and `GlassAlertCommand` take `destructive: true`, as a menu
+  item, a swipe action and a list row do, in place of their constructors
+  `.destructive`, and `isDestructive` is `destructive`. `dart fix` changes most
+  of it; a `GlassAlertAction.destructive(...)` written in full it leaves to you.
 - `MotionReaction.effect` takes a `DiscreteSymbolEffect`: a bounce, a wiggle or
   a turn. The effects that last, which threw as the widget was built, belong to
   a `MotionSymbol`.
