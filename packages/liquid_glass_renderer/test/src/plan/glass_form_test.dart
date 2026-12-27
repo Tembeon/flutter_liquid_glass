@@ -76,6 +76,19 @@ void _expectSameAsFresh(GlassForm form, ContainerLayer root, String why) {
   }
 }
 
+class _Asked extends RSuperellipse {
+  _Asked(Rect rect, double radius)
+    : super.fromRectAndRadius(rect, Radius.circular(radius));
+
+  int asked = 0;
+
+  @override
+  bool contains(Offset point) {
+    asked++;
+    return super.contains(point);
+  }
+}
+
 void main() {
   test('a world keeps its base when given an equal matrix', () {
     final held = Matrix4.diagonal3Values(2, 2, 1);
@@ -617,6 +630,56 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('a clip that stands is asked about a cover that stands once', () {
+      const cards = [
+        Rect.fromLTWH(20, 100, 300, 200),
+        Rect.fromLTWH(20, 380, 300, 100),
+      ];
+      const matrix = <double>[
+        0.9, 0, 0, 0, -12, //
+        0, 0.9, 0, 0, -12, //
+        0, 0, 0.9, 0, -12, //
+        0, 0, 0, 1, 0, //
+      ];
+      final layers = [
+        for (final clip in cards)
+          LiquidGlassBackdropFilterLayer(
+            effect: const LiquidGlassFilterEffect.colorMatrix(matrix),
+            clip: clip,
+          ),
+      ];
+      final outline = _Asked(const Rect.fromLTWH(20, 100, 300, 380), 40);
+      final around = ClipRSuperellipseLayer(clipRSuperellipse: outline);
+      layers.forEach(around.append);
+      final root = ContainerLayer()..append(around);
+      List<Rect?> covers(GlassForm form) {
+        outline.asked = 0;
+        form
+          ..lower(root, 1, _screen)
+          ..askSites(const ViewPixels(1));
+        return [for (final site in form.sites) form.coverOf(site)];
+      }
+
+      final form = GlassForm();
+      final standing = covers(form);
+      final asked = outline.asked;
+      expect(asked, greaterThan(0));
+      expect(covers(form), standing);
+      expect(outline.asked, 0);
+
+      layers.last.clip = cards.last.translate(0, -10);
+      final moved = covers(form);
+      expect(outline.asked, inExclusiveRange(0, asked));
+      expect(moved.first, standing.first);
+      expect(moved.last, isNot(standing.last));
+      expect(moved, covers(GlassForm()));
+
+      around.clipRSuperellipse = _Asked(outline.outerRect, 80);
+      final rounder = covers(form);
+      expect(rounder.first, isNot(moved.first));
+      expect(rounder, covers(GlassForm()));
     });
 
     test('a site in a seeded mask hides what lies under it where no fade '
