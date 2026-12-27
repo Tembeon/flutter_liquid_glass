@@ -1025,7 +1025,7 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
 }
 
 /// The scroll views under [context] that a drag of a [kind] of pointer on
-/// [touched] scrolls: they take it along their axes first. One [moves] a
+/// [touched] scrolls: they take it along their axes first. One `moves` a
 /// container under [context], or keeps its drags from it.
 List<({ScrollPosition position, bool moves})> _scrollsUnder(
   BuildContext context,
