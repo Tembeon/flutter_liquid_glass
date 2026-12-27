@@ -35,7 +35,8 @@ import 'package:flutter/widgets.dart';
 ///   reaches.
 /// - Its bars: their rows start past [covered] and the window buttons, and
 ///   they keep the navigation bar of the window around the pane, as a split
-///   view's columns keep the window's whatever their own width.
+///   view's columns keep the window's whatever their own width: its size, and
+///   along a top the pane reaches the line it stands on.
 ///
 /// A pane places nothing: its child stands where the layout around it puts
 /// it. A pane made with [GlassPane.new] keeps the size of the box around it;
@@ -291,9 +292,14 @@ Widget _writePane(
   final barRight = math.max(barInset.right * right, cover.right);
   final window = context
       .dependOnInheritedWidgetOfExactType<NavigationBarWindow>();
+  // A phone with nothing across its top is told by what it has at its sides
+  // ([BarRoom.rowTopOf]), which a pane at neither side has nothing of.
+  final rowTop =
+      window?.rowTop ??
+      (top && data.padding.top <= 0 ? BarRoom.rowTopOf(context) : null);
   final carriers = NavigationBarWindow(
     size: BarRoom.navigationSizeOf(context),
-    rowTop: window?.rowTop,
+    rowTop: rowTop,
     sheet: window?.sheet ?? false,
     child: GlassEnvironmentOverride(
       windowControls: controls.isEmpty ? GlassWindowControls.none : controls,
