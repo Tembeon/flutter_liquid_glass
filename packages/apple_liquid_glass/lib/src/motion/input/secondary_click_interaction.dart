@@ -13,7 +13,9 @@ import 'package:flutter/gestures.dart';
 /// It reports the press as it happens, where a context menu opens on
 /// iPadOS and macOS, and holds the touch until the button lifts. Other
 /// interactions take primary presses only, so a region adds this one beside
-/// its press without either hearing the other's button. It also takes
+/// its press without either hearing the other's button. A click on text that
+/// the mouse selects in the region ([PointerDownInput.selectsText]) is the
+/// text's, which has a menu of its own. It also takes
 /// [InputKind.contextMenu]: the keys of `ContextMenuIntent.defaultShortcuts` on
 /// the focused region report a click at the region's centre.
 ///
@@ -41,7 +43,9 @@ base class SecondaryClickInteraction({
 
   @override
   bool accepts(PointerDownInput down) =>
-      _pointer == null && down.buttons & kSecondaryButton != 0;
+      _pointer == null &&
+      down.buttons & kSecondaryButton != 0 &&
+      !down.selectsText;
 
   @override
   InteractionUpdate handle(InteractionInput input) {

@@ -175,6 +175,11 @@ final class PlanPolicy {
   /// ([clipDeadRatio]), for its antialiased edge.
   static const double clipApron = 2;
 
+  /// The device pixels of glass over an image that are left out at least
+  /// where something hides them ([GlassRead.covered]) or nothing draws in
+  /// them: fewer save less than the clip around them takes.
+  static const int leastLeftOut = 16384;
+
   /// How many frames one glass changes while another stands before the two
   /// share no read (`SiteFacts.outOfStep`): beside glass over a video, one
   /// that stands would be drawn again with it in every frame, and on its own
