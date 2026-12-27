@@ -918,9 +918,16 @@ final class ImagePlace extends CopyPlace {
   /// The screen's pixels glass that draws over [drawn] (logical pixels)
   /// paints of this copy, the one its antialiased edge reaches past it
   /// included.
-  DeviceBox paintedOver(Rect drawn) => layout.view
-      .cover(drawn.inflate(1 / layout.view.devicePixelRatio))
-      .intersect(replayed);
+  DeviceBox paintedOver(Rect drawn) =>
+      coveredBy(drawn.inflate(1 / layout.view.devicePixelRatio));
+
+  /// The screen's pixels of this copy that [drawn] (logical pixels) covers,
+  /// whole or in part.
+  DeviceBox coveredBy(Rect drawn) =>
+      layout.view.cover(drawn).intersect(replayed);
+
+  /// [box] in logical pixels.
+  Rect logical(DeviceBox box) => layout.view.logical(box);
 
   /// The screen rect the copy holds, in logical pixels.
   Rect get rect => layout.imageRect!;

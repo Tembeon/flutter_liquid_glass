@@ -982,7 +982,7 @@ void _cases() {
       .state<ScrollableState>(
         find.descendant(
           of: find.byKey(_page),
-          matching: find.byType(Scrollable),
+          matching: find.bySubtype<Scrollable>(),
         ),
       )
       .position;
@@ -1212,6 +1212,117 @@ void _cases() {
     await gesture.up();
     await tester.settleMotion();
     expect(find.byKey(_page), findsOneWidget);
+  });
+
+  for (final own in [false, true]) {
+    testWidgets('a page of one box scrolls as a list does, '
+        '${own ? 'its controller its own' : 'and hands on a swipe down from '
+                  'its top'}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(_app(navigator, link));
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (context) => ColoredBox(
+            key: _page,
+            color: const Color(0xFFFFFFFF),
+            child: SingleChildScrollView(
+              controller: own ? scroll : null,
+              child: Column(
+                children: [
+                  for (var i = 0; i < 40; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 40),
+                      child: SizedBox(height: 60, child: Text('Row $i')),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final step in [3.0, 24.0]) {
+        listOf(tester).jumpTo(700);
+        await tester.pump();
+        final gesture = await dragDown(tester, 120, step);
+        expect(
+          tester.getRect(find.byKey(_page)),
+          const Rect.fromLTWH(0, 0, 402, 874),
+        );
+        expect(listOf(tester).pixels, lessThan(610));
+        await gesture.up();
+        await tester.settleMotion();
+      }
+      listOf(tester).jumpTo(0);
+      await tester.pump();
+      final gesture = await dragDown(tester, 120, 10);
+      expect(
+        tester.getRect(find.byKey(_page)).width,
+        own ? 402 : lessThan(395),
+      );
+      await gesture.up();
+      await tester.settleMotion();
+      expect(find.byKey(_page), own ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('a wheel and lines of text in a zoomed page keep a swipe down', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    final text = TextEditingController(
+      text: [for (var i = 0; i < 80; i++) 'Line $i'].join('\n'),
+    );
+    addTearDown(text.dispose);
+    await tester.pumpWidget(_app(navigator, link));
+    for (final inner in [
+      GlassPicker(
+        columns: [
+          GlassPickerColumn(
+            titles: [for (var i = 0; i < 40; i++) 'Row $i'],
+            value: 20,
+            onChanged: (_) {},
+          ),
+        ],
+      ),
+      GlassTextView(controller: text),
+    ]) {
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (context) => ColoredBox(
+            key: _page,
+            color: const Color(0xFFFFFFFF),
+            child: Center(child: inner),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      listOf(tester).jumpTo(400);
+      await tester.pump();
+      final gesture = await dragDown(tester, 80, 8);
+      expect(
+        tester.getRect(find.byKey(_page)),
+        const Rect.fromLTWH(0, 0, 402, 874),
+        reason: '${inner.runtimeType}',
+      );
+      expect(
+        listOf(tester).pixels,
+        lessThan(380),
+        reason: '${inner.runtimeType}',
+      );
+      await gesture.up();
+      await tester.settleMotion();
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+    }
   });
 
   testWidgets('over a list a mouse, which no list drags, shrinks the page; '

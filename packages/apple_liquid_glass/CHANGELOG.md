@@ -23,6 +23,13 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- A `Spring.settling` moves as UIKit's spring for that duration and damping
+  ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
+  at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
+  you tuned by eye, write the `Spring.response` it had. `Spring.keyboard` stands
+  after half a second, where it crept on for three. `settlingDuration`, and a
+  `MotionAnimator` with it, is up to 5 % longer for a spring that swings past,
+  and as long as the motion takes for one with a bounce below 0.
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
@@ -31,10 +38,11 @@ Windows and Linux, with fake glass on the web.
   controllers, renderers, transitions and interactions are `base`. A class of
   yours that extends one is `final` or `base` too, and a motion takes a finger
   `with PointerFollower`.
-- The main import holds what an app's pages name, and no longer the `Raw*` cores
-  and their builders' types (`raw.dart`), what a renderer of your own takes
-  (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
-  keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
+- The main import holds what an app's pages name with the types those names
+  take, and no longer the `Raw*` cores and their builders' types (`raw.dart`),
+  what a renderer of your own takes (`surfaces.dart`, `liquid.dart`) and the
+  values under a body of glass (`foundation.dart`). `dart fix` adds the import
+  a name moved to.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
@@ -65,6 +73,9 @@ Windows and Linux, with fake glass on the web.
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
   while it is up is a widget that rebuilds.
+- Toasts stand under the navigation bar of the page or sheet in sight, and at the
+  bottom over its toolbar or tab bar, where they covered its buttons: a toaster
+  of yours that made room for a bar no longer has to.
 - `showGlassAlert`, `showGlassActionSheet` and their routes answer with the
   `value` of the action chosen, and with null when cancelled, in place of the
   action: give each `GlassAlertAction` a `value` and compare the answer with it,
@@ -91,10 +102,16 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
+  on an iPhone Duo: a `switch` over the stances needs a case for it.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
   them where you drained them.
+- `SheetMotion.topRadius` is the radius of a sheet's top corners, in place of
+  `topRadiusFor`, which had to be told iOS's own: a base you gave it is the
+  motion's `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a
+  sheet at the window's bottom edge.
 - What `withSpring` and `withAnimation` call at the end is `onComplete`, as a
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
 - iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is
@@ -124,6 +141,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
+  longer moves the page's bars, and none of them lies over it: a list in a
+  `GlassContentScroll` there dissolves at the rim instead, and a
+  `GlassSafeAreaBar` there stands at the edge of its glass.
+  `GlassScrollEdgeEffect.hidden` leaves the rows whole up to the rim.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
   of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
   you rename the type where you wrote it out, and `style:` to `shade:` on
@@ -168,6 +190,11 @@ Windows and Linux, with fake glass on the web.
   has no use for, such as Command-K. Give them `answersInText: false` to leave
   it every key. Of several in one page the nearest to the focus answers, not the
   one laid last.
+- A selection lens with no tint, such as a `GlassSelectorLens` with no `color`,
+  rests in dark as the translucent gray of UIKit's, where it was white: give it
+  white for the look it had. The quiet selected row of a `GlassTabSidebar` is
+  `GlassColors.quaternarySystemFill`, which shows in dark and under Increase
+  Contrast too.
 - A phone held sideways shows a `GlassNavigationBar.largeTitle` in the row, as
   iOS does, and no large one.
 - The bars of a desktop window stand 8 points under its edge. If your app draws
@@ -244,7 +271,8 @@ Windows and Linux, with fake glass on the web.
   answers them.
 - A `GlassBarItem` takes a `tooltip` and a `shortcut`: a resting mouse shows both
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
-  does so for a region of a tooltip of yours.
+  does so for a region of a tooltip of yours. A navigation bar's back button has
+  its hint from `GlassNavigationBar.backButtonTooltip`.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.
@@ -261,6 +289,8 @@ Windows and Linux, with fake glass on the web.
 - **A page that knows what scrolls:** the bars of a `GlassPageScaffold` follow
   its scroll view by themselves. A `GlassContentScroll` around it sets the edge
   effects, the keyboard's dismissal and which of nested scroll views to follow.
+  Around a list in floating glass of your own it dissolves the rows toward the
+  rim, as `ScrollEdgeMasked.above` and `below` do for parts of your own.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a
@@ -268,6 +298,8 @@ Windows and Linux, with fake glass on the web.
   tab bar can turn its glass into a line of the page's own, such as a chat's
   message field and send button (`GlassTabBar.maybeSlotOf`): the tabs become
   the field and the circle beside them the button.
+- `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
+  its row in a sidebar, for the one thing an app is about.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
@@ -287,6 +319,10 @@ Windows and Linux, with fake glass on the web.
   (`GlassIsland.live`), and uncovers content that stays in its place
   (`carriesChild: false`), the `Raw*` cores in `raw.dart` and the motion laws
   in `motion_laws.dart`.
+- **Which renderer draws here:** `GlassRendererScope.pickOf` names the one an
+  `AdaptiveGlassRenderer` draws with now, and what asks in its build builds again
+  as that changes. A renderer of your own that hands its glass to others says so
+  with `GlassRenderer.pickAt` and `picks`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
 - **A presentation a finger can catch:** with `Presentation.catchable` the
@@ -335,6 +371,11 @@ Windows and Linux, with fake glass on the web.
   presentations. `VisibleTickerMode` stops an endless animation while it is
   off the screen, and a value that creeps along a line, such as a timer's
   progress, asks for a frame only once it has moved far enough to show.
+- **Motion in the main import:** next to `MotionPosed` and `MotionLayout` it
+  has the other widgets that move what a page shows (`MotionNumericText`,
+  `MotionContentTransition`, `MotionText`, `SliverMotionList`, `Matched`,
+  `MotionDriven`, `MotionVisibility`) and `TimingCurve`. `motion.dart` is for
+  gestures, overlays and motions of your own.
 - **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
   button that opens a page, on a tap, a key or for a screen reader, and
   `pullToOpen` lets a finger pull the page out of it, turn back and let go, as
@@ -462,6 +503,8 @@ Windows and Linux, with fake glass on the web.
   band of every picker (`GlassPickerStyle.bandBuilder`), a section index's titles
   and ground, and the divider of a split view or a sidebar
   (`GlassColumnDividerStyle.builder`).
+- `RenderScrollEdge.fadeAt` is how much of the content a scroll edge band of your
+  own takes, on glass as well.
 - `GlassScrollIndicatorStyle` colors the scroll indicators of an app and sets how
   thick they are, at rest and under a finger.
 - A `styleFrom` takes the whole of its style, so a `builder` goes beside plain

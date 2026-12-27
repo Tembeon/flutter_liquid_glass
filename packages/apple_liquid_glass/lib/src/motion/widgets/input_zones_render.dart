@@ -164,13 +164,14 @@ class _RenderZones<T extends Object>(
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     final content = firstChild;
+    final from = result.path.length;
     final zone = state._zoneAt(position);
     if (zone == null) {
       if (content == null || !size.contains(position)) return false;
       final hit = content.hitTest(result, position: position);
       if (!state._base.takes.contains(InputKind.pointer)) return hit;
       // The host's own interactions hear a touch between the zones.
-      result.add(BoxHitTestEntry(this, position));
+      result.add(LineHitTestEntry(this, position, result, from: from));
       return true;
     }
     // The content is hit where the zone is nearest, as a region's child is.
@@ -181,14 +182,14 @@ class _RenderZones<T extends Object>(
     content?.hitTest(result, position: at ?? position);
     // In the host's coordinates: the zone's events are read in them.
     if (zone._anchor case final anchor? when anchor.attached) {
-      result.add(BoxHitTestEntry(anchor, position));
+      result.add(LineHitTestEntry(anchor, position, result, from: from));
     }
     return true;
   }
 
   @override
-  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
-    if (state.mounted) state._pointer(event);
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
+    if (state.mounted) state._pointer(event, entry);
   }
 
   @override
@@ -293,8 +294,8 @@ class _RenderZoneAnchor<T extends Object>(
 
   // The host adds the anchor to a hit at the host's coordinates.
   @override
-  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
-    if (zone.mounted) zone.host._pointer(event);
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
+    if (zone.mounted) zone.host._pointer(event, entry);
   }
 
   @override

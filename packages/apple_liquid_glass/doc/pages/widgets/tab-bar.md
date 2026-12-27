@@ -432,6 +432,21 @@ a photo, an entry. It selects no tab. On a scaffold it is the `action` parameter
 search or an action, one of the two. Where the tabs become a sidebar the action becomes a row after
 them, or before them with `GlassTabBarAction.atSidebarStart`.
 
+For the action your app is about, use `GlassTabBarAction.prominent`. Its circle is tinted glass, in
+the primary color of the theme or in a `tint` of its own, and the icon takes the color that reads on
+it. In a sidebar the row stands on a pill of the same color.
+
+```dart
+GlassTabScaffold(
+  action: GlassTabBarAction.prominent(
+    icon: const Icon(CupertinoIcons.paperplane_fill),
+    semanticLabel: 'Send',
+    onPressed: send,
+  ),
+  tabs: tabs,
+)
+```
+
 On a bar of your own, the same place takes a circle you draw yourself:
 
 ```dart
@@ -870,7 +885,7 @@ testWidgets('the search finds a place', (tester) async {
 
 ### GlassTabBarAction
 
-- `icon`: `Widget`. The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and in the label color by default.
+- `icon`: `Widget`. The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and in the label color by default, or on a `prominent` action the color that reads on its tint.
 - `semanticLabel`: `String`. What accessibility reads for the circle.
 - `onPressed`: `VoidCallback?`. Called when the circle is pressed; null disables it.
 - `atSidebarStart`: `bool`, by default `false`. Whether a tab sidebar stands the action's row first, above the tabs, as a compose row stands; false stands it after the tabs.

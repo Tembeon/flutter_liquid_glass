@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/widgets.dart'
+    show debugOverrideLiquidGlassSupport;
 
 const _white = Color(0xFFFFFFFF);
 const _black = Color(0xFF000000);
@@ -269,12 +271,8 @@ void main() {
           (const LiquidGlassRenderer(), label),
           (const FakeGlassRenderer(), label),
           (const AdaptiveGlassRenderer(), label),
-          // Flat glass stays light, and which of these two draws may change.
+          // Flat glass stays light.
           (const FlatGlassRenderer(), _black),
-          (
-            const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
-            _black,
-          ),
         ]) {
           for (final button in [
             GlassButton.clear,
@@ -315,6 +313,35 @@ void main() {
         }
       });
     }
+
+    testWidgets('a clear button on the adaptive glass Increase Contrast '
+        'darkens takes the label of the renderer that draws', (tester) async {
+      addTearDown(() => debugOverrideLiquidGlassSupport(null));
+      debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
+      await tester.pumpWidget(
+        _app(
+          GlassTraitsOverride(
+            data: const GlassTraitsOverrideData(highContrast: true),
+            child: GlassRendererScope(
+              renderer: const AdaptiveGlassRenderer(
+                fallback: FlatGlassRenderer(),
+              ),
+              child: GlassButton.clear(
+                onPressed: () {},
+                child: const Text('Go'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(_textColor(tester, 'Go'), isSameColorAs(_white));
+
+      debugOverrideLiquidGlassSupport(
+        const LiquidGlassSupport.unavailable('For the test.'),
+      );
+      await tester.settleMotion();
+      expect(_textColor(tester, 'Go'), isSameColorAs(_black));
+    });
 
     testWidgets("a clear button with a fill of the app's own keeps its label "
         'on the glass Increase Contrast darkens', (tester) async {

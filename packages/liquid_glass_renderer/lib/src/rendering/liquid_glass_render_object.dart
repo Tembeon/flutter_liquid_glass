@@ -308,6 +308,11 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
+  /// Whether the pass around this glass has to be asked for anew
+  /// ([OpacityPassSeed.lostPass]).
+  @protected
+  bool get lostFilterPass => _opacityPassSeed.lostPass;
+
   /// Where on the screen the pass begins that the filters of this glass run
   /// in ([OpacityPassSeed.passOriginAt]).
   @protected
