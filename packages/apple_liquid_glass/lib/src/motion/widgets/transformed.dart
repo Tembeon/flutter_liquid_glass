@@ -31,6 +31,7 @@ extension SourceGeometryTransform on SourceGeometry {
         ? null
         : laidOutSize,
     opacity: opacity,
+    scrolled: _wayIn(transform, scrolled),
   );
 }
 
@@ -75,6 +76,7 @@ extension SourceGeometryInPlane on SourceGeometry {
       borderRadius: borderRadius,
       velocity: velocity.transformed(fromScreen),
       opacity: opacity,
+      scrolled: _wayIn(fromScreen, scrolled),
     );
   }
 }
@@ -101,3 +103,8 @@ extension RectVelocityTransform on RectVelocity {
     );
   }
 }
+
+Offset _wayIn(Matrix4 transform, Offset way) => way == Offset.zero
+    ? way
+    : MatrixUtils.transformPoint(transform, way) -
+          MatrixUtils.transformPoint(transform, Offset.zero);

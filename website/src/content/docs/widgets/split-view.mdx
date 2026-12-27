@@ -301,6 +301,7 @@ over it or the keyboard's focus is on it.
 - **Keys.** Control-Command-S shows and hides the sidebar on iOS and macOS while the focus is in the
   view. Other platforms have no key for it. `shortcuts` replaces them: map your own keys to
   `GlassToggleSidebarIntent`. `GlassToggleSidebarIntent.defaultShortcutsFor` gives a platform's own.
+  Pressed with the keyboard, the sidebar's button takes the focus along to the bar it moves to.
 - **Divider.** It is a Tab stop. Left and Right move it a twentieth of the view, Page Up and Page
   Down five times that, and Home and End go to its limits. One more step down from the least width
   hides the sidebar. A screen reader reads it as a slider; `semanticFormatterCallback` words its

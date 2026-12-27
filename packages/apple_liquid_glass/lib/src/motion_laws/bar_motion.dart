@@ -204,6 +204,9 @@ final class BarItemMotion({
   // before ([turn]).
   final Map<Object, MotionValue<double>> _turned = {};
 
+  // The items on their way out that a menu drew which is gone ([takeBack]).
+  final Set<Object> _keptBack = {};
+
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -266,6 +269,7 @@ final class BarItemMotion({
       }
     }
     _dropHanded((id, share) => !_stands(id) || share.settledAt(t));
+    _keptBack.removeWhere((id) => !_stands(id));
     final gone = [
       for (final c in _pulses.keys)
         if (!_capsules.contains(c)) c,
@@ -814,6 +818,14 @@ final class BarItemMotion({
         ..comes = !_items.isLeaving(id);
     }
     _goOn(t, drawn);
+    final back = [
+      for (final id in _keptBack)
+        if (!_goes(id)) id,
+    ];
+    _keptBack.removeAll(back);
+    for (final id in back) {
+      handOver(t, id, toBar: true);
+    }
     return turns;
   }
 
@@ -903,10 +915,22 @@ final class BarItemMotion({
     );
   }
 
+  /// The menu that drew [item] went at [t] with no way back into the bar: the
+  /// item comes to the bar as one that changes hands ([handOver]), and one on
+  /// its way out does not show again unless it turns back.
+  void takeBack(double t, Object item) {
+    if (_goes(item)) {
+      _keptBack.add(item);
+    } else {
+      handOver(t, item, toBar: true);
+    }
+  }
+
   /// How much of [item] the bar draws while it changes hands ([handOver]), a
   /// menu's look the rest, or null where one of the two draws all of it.
   double? handedOf(Object item) {
     final t = now;
+    if (_keptBack.contains(item)) return 0;
     return _handed[item]?.valueAt(t).clamp(0.0, 1.0);
   }
 
@@ -1237,6 +1261,7 @@ final class BarItemMotion({
       unschedule((#swellH, c));
     }
     _pulses.clear();
+    _keptBack.clear();
     _known.values.forEach(_dropRest);
     final capsules = [
       for (final c in layout) _Capsule(c.id, c.segment, anonymous: c.anonymous),
@@ -1271,14 +1296,18 @@ final class BarItemMotion({
         : null;
   }
 
-  BarCapsuleFrame _capsuleFrame(_Capsule c) => BarCapsuleFrame(
-    c.id,
-    _drawn(c),
-    leaving: _capsules.isLeaving(c),
-    segment: c.segment,
-    opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
-    apart: c.apart,
-  );
+  BarCapsuleFrame _capsuleFrame(_Capsule c) {
+    final drawn = _drawn(c);
+    return BarCapsuleFrame(
+      c.id,
+      drawn,
+      laidOutSize: (_capsules.laidOut(c) ?? c.left ?? drawn).size,
+      leaving: _capsules.isLeaving(c),
+      segment: c.segment,
+      opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
+      apart: c.apart,
+    );
+  }
 
   /// The swell of a capsule that appears or leaves in place, per axis.
   Offset _apartScale(_Capsule c) {

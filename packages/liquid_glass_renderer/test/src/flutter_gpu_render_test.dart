@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
@@ -125,14 +126,14 @@ void main() {
             Tiling.shapes(
               ShapeSet.rows(
                 shapes: [
-                  ...ShapeSet.row(
+                  ...ShapeRow.floatsOf(
                     type: RawShapeType.squircle,
                     width: 20,
                     height: 20,
                     radius: 0,
                     center: const Offset(32, 16),
                   ),
-                  ...ShapeSet.row(
+                  ...ShapeRow.floatsOf(
                     type: RawShapeType.squircle,
                     width: 50,
                     height: 20,

@@ -281,6 +281,39 @@ void main() {
     );
   });
 
+  testWidgets('an action under a menu that is open says so, on its card and '
+      'beside it, its anchor included', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      _page([
+        GlassPopUpButton<int>(
+          controller: menu,
+          value: 0,
+          onChanged: (_) {},
+          menuChildren: const [
+            GlassPopUpItem(value: 0, title: 'By date'),
+            GlassPopUpItem(value: 1, title: 'By title'),
+          ],
+        ),
+        const SizedBox(height: 400),
+        GlassSwitch(value: false, onChanged: (_) {}),
+      ]),
+    );
+    final button = find.byType(GlassPopUpButton<int>);
+    await tester.tap(button);
+    await tester.settleMotion();
+    for (final act in [
+      () => tester.pickGlassMenuItem(button, 'By title'),
+      () => tester.toggleGlassSwitch(find.byType(GlassSwitch)),
+    ]) {
+      expect(await _failureOf(act), contains('a menu is open and takes the'));
+    }
+    menu.close();
+    await tester.settleMotion();
+    await tester.pickGlassMenuItem(button, 'By title');
+  });
+
   testWidgets('an action on a control the list has not built says to scroll '
       'to it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
