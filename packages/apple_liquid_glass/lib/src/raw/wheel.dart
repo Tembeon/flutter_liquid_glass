@@ -312,9 +312,13 @@ abstract final class _TurnEnds() {
     if (_waiting.length == 1) _await();
   }
 
-  static void _await() => SchedulerBinding.instance
-    ..addPostFrameCallback(_tell)
-    ..ensureVisualUpdate();
+  static void _await() {
+    final binding = SchedulerBinding.instance;
+    // After the frame: a report, which waits for the rows this frame builds;
+    // the wheel stands still on its row by then.
+    binding.addPostFrameCallback(_tell);
+    binding.ensureVisualUpdate();
+  }
 
   static void _tell(Duration _) {
     while (_waiting.isNotEmpty) {
