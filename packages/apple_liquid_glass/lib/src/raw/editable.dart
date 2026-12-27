@@ -539,6 +539,7 @@ mixin GlassEditable<T extends StatefulWidget>
                   ? LollipopControls(
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
+                      text: _editableKey,
                       textDirection: Directionality.of(context),
                       run: _handleRun,
                     )

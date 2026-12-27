@@ -1227,7 +1227,10 @@ void main() {
     'passed selection controls replace the handles on a touch screen and '
     'bring them to a pointer',
     (tester) async {
-      final handles = LollipopControls(const Color(0xFFFF0000));
+      final handles = LollipopControls(
+        const Color(0xFFFF0000),
+        text: GlobalKey(),
+      );
       await tester.pumpWidget(
         _app(GlassTextField(selectionControls: handles)),
       );
