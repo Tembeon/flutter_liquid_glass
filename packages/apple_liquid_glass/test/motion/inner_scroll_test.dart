@@ -346,6 +346,25 @@ void main() {
             {up, down, left},
           ),
           ('one that pulls its container', box(pulled), null, {up, down}),
+          (
+            'one in a region that has its drags',
+            ScrollHandoffRegion(
+              handoff: ScrollHandoff.none,
+              child: box(scroll),
+            ),
+            0,
+            {up, down},
+          ),
+          (
+            'one in a region that has the drags across it',
+            ScrollHandoffRegion(
+              handoff: ScrollHandoff.none,
+              axis: Axis.horizontal,
+              child: box(scroll),
+            ),
+            0,
+            {up},
+          ),
         ]) {
       late _PullsDown pulls;
       await _show(tester, inner, make: (log) => pulls = _PullsDown(log));
@@ -356,6 +375,31 @@ void main() {
       await finger.cancel();
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('a region around the box says nothing of the ways a down in it '
+      'goes', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final pulls = _PullsDown([]);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData.fromView(tester.view),
+          child: ScrollHandoffRegion(
+            handoff: ScrollHandoff.none,
+            child: InputRegion(
+              interactions: [pulls],
+              child: _oneBox(scroll),
+            ),
+          ),
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(150, 150));
+    expect(pulls.scrolls, {AxisDirection.up});
+    await finger.cancel();
   });
 
   for (final step in [4.0, 40.0]) {

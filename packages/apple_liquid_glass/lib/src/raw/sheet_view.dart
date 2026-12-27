@@ -1233,42 +1233,45 @@ class _SheetViewState()
                 child: Semantics(
                   container: true,
                   explicitChildNodes: true,
-                  child: InputRegion(
-                    interactions: _fingers.interactions,
-                    child: Stack(
-                      key: _body,
-                      fit: StackFit.expand,
-                      children: [
-                        RepaintBoundary(
-                          child: _hiddenWhileLiquid(_backgroundFor()),
-                        ),
-                        // Fitted content lays out up to the maximum, not
-                        // the sheet's height, so content that grows is
-                        // measured at its new height in the frame it
-                        // grows, while the sheet follows a frame later.
-                        if (detents.any((d) => d.isFitted))
-                          OverflowBox(
-                            alignment: Alignment.topLeft,
-                            minHeight: 0,
-                            maxHeight: math.max(
-                              0,
-                              _place.cardRoom ??
-                                  constraints.maxHeight -
-                                      _place.padding.vertical,
-                            ),
-                            child: _underLook(_mayFade(inner)),
-                          )
-                        else
-                          _underLook(_mayFade(inner)),
-                        if (!_fullScreen &&
-                            _stance is! FormSheetStance &&
-                            (_spec.showDragHandle || detents.length > 1))
-                          _mayFade(_dragHandle(context, _dragHandleFor())),
-                        if (_spec.sourceLook case final look?)
-                          ExcludeSemantics(
-                            child: _ZoomLook(look: _look, child: look),
+                  child: ScrollHandoffRegion(
+                    handoff: _fingers.handoff,
+                    child: InputRegion(
+                      interactions: _fingers.interactions,
+                      child: Stack(
+                        key: _body,
+                        fit: StackFit.expand,
+                        children: [
+                          RepaintBoundary(
+                            child: _hiddenWhileLiquid(_backgroundFor()),
                           ),
-                      ],
+                          // Fitted content lays out up to the maximum, not
+                          // the sheet's height, so content that grows is
+                          // measured at its new height in the frame it
+                          // grows, while the sheet follows a frame later.
+                          if (detents.any((d) => d.isFitted))
+                            OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minHeight: 0,
+                              maxHeight: math.max(
+                                0,
+                                _place.cardRoom ??
+                                    constraints.maxHeight -
+                                        _place.padding.vertical,
+                              ),
+                              child: _underLook(_mayFade(inner)),
+                            )
+                          else
+                            _underLook(_mayFade(inner)),
+                          if (!_fullScreen &&
+                              _stance is! FormSheetStance &&
+                              (_spec.showDragHandle || detents.length > 1))
+                            _mayFade(_dragHandle(context, _dragHandleFor())),
+                          if (_spec.sourceLook case final look?)
+                            ExcludeSemantics(
+                              child: _ZoomLook(look: _look, child: look),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
