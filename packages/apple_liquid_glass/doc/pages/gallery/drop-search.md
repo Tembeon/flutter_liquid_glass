@@ -45,8 +45,6 @@ withGlassContainerAnimation(() => focused = isFocused);
 `ValueListenableBuilder` on `GlassSearchFieldDetails.controller`, so a keystroke rebuilds those two
 and leaves the glass alone.
 
-The flat renderer never fuses bodies. There the drop slides up against the field and stands beside it.
-
 `example/lib/looks/drop_search.dart`
 
 ```dart

@@ -1,5 +1,5 @@
 // Islands of one container closer than its spacing run together: glass draws
-// the neck between them, real and fake alike.
+// the neck between them, real, fake and flat alike.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -80,6 +80,7 @@ void main() {
   for (final (name, renderer) in <(String, GlassRenderer)>[
     ('real', const LiquidGlassRenderer()),
     ('fake', const FakeGlassRenderer()),
+    ('flat', const FlatGlassRenderer()),
   ]) {
     testWidgets('$name glass draws a neck between islands closer than the '
         'spacing', (tester) async {

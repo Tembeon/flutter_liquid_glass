@@ -240,6 +240,9 @@ final class const TransitionInputs({
 
   bool get sized => width != null || height != null;
 
+  bool sizesAs(TransitionInputs other) =>
+      identical(other.width, width) && identical(other.height, height);
+
   @override
   bool operator ==(Object other) =>
       other is TransitionInputs &&
@@ -253,8 +256,7 @@ final class const TransitionInputs({
       identical(other.opacity, opacity) &&
       identical(other.blur, blur) &&
       identical(other.pose, pose) &&
-      identical(other.width, width) &&
-      identical(other.height, height);
+      sizesAs(other);
 
   @override
   int get hashCode => Object.hash(
@@ -319,10 +321,11 @@ class RenderMotionTransition({
   /// The values the transition follows.
   TransitionInputs get inputs => _inputs;
   set inputs(TransitionInputs value) {
-    if (value == _inputs) return;
+    final from = _inputs;
+    if (value == from) return;
     _inputs = value;
     _hear();
-    markNeedsLayout();
+    if (!value.sizesAs(from)) markNeedsLayout();
     drawnChanged();
   }
 

@@ -66,9 +66,9 @@ void main() {
               find
                   .descendant(
                     of: find.byType(GlassSlider),
-                    matching: find.byType(LayoutBuilder),
+                    matching: find.bySubtype<Widget>(),
                   )
-                  .first,
+                  .last,
             ),
           ).requestFocus();
           await tester.pump();

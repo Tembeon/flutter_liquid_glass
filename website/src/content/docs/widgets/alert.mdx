@@ -21,7 +21,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 `actions`, all optional, and returns a future of the answer:
 
 - `GlassAlertAction` is a plain button. The alert answers with its `value`.
-- `GlassAlertAction.destructive` is red, for what can't be undone.
+- `destructive: true` makes an action red, for what can't be undone.
 - `GlassAlertCancel` is the way out, and answers null. Escape, Android's back and a screen reader's
   dismiss choose it for the user. In an alert without one they do nothing, and neither does a tap beside
   any alert, so give it at least one action.
@@ -36,7 +36,11 @@ final answer = await showGlassAlert(
   title: const Text('Save the draft?'),
   actions: const [
     GlassAlertAction(value: Draft.save, child: Text('Save')),
-    GlassAlertAction.destructive(value: Draft.discard, child: Text('Discard')),
+    GlassAlertAction(
+      value: Draft.discard,
+      destructive: true,
+      child: Text('Discard'),
+    ),
     GlassAlertCancel(child: Text('Cancel')),
   ],
 );
@@ -166,7 +170,11 @@ GlassBarItem(
     context: context,
     anchor: GlassAnchor.source(trash),
     actions: const [
-      GlassAlertAction.destructive(value: true, child: Text('Delete Photo')),
+      GlassAlertAction(
+        value: true,
+        destructive: true,
+        child: Text('Delete Photo'),
+      ),
     ],
   ),
 )

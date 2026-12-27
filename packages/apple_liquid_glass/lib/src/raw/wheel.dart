@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -771,7 +772,7 @@ class _RawGlassWheelState()
           NotificationListener<ScrollNotification>(
             onNotification: _scrolled,
             child: ExcludeSemantics(
-              child: LayoutBuilder(
+              child: ScopedRepaintBoundary(
                 builder: (context, constraints) => _cylinderOf(
                   constraints.hasBoundedHeight && constraints.maxHeight > 0
                       ? constraints.maxHeight

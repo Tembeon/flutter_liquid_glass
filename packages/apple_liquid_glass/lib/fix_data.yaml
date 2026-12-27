@@ -3257,3 +3257,51 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'live'
+
+  - title: "Use 'destructive'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'destructive'
+      inClass: 'GlassAlertAction'
+    changes:
+      - kind: 'addParameter'
+        index: 0
+        name: 'destructive'
+        style: required_named
+        argumentValue:
+          expression: 'true'
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'GlassAlertAction'
+
+  - title: "Use 'destructive'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'destructive'
+      inClass: 'GlassAlertCommand'
+    changes:
+      - kind: 'addParameter'
+        index: 0
+        name: 'destructive'
+        style: required_named
+        argumentValue:
+          expression: 'true'
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'GlassAlertCommand'
+
+  - title: "Rename to 'destructive'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'isDestructive'
+      inClass: 'GlassAlertAction'
+    changes:
+      - kind: 'rename'
+        newName: 'destructive'
