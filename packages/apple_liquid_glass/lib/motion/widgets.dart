@@ -160,6 +160,7 @@ export '../src/motion/widgets/reaction.dart'
         BounceSymbolEffect,
         BreatheSymbolEffect,
         DisappearSymbolEffect,
+        DiscreteSymbolEffect,
         KeyframeMode,
         KeyframeStop,
         MotionKeyframes,

@@ -1,7 +1,7 @@
 ---
 title: Text, numbers and symbols
 words: icon morph, swap icon, AnimatedIcon, AnimatedSwitcher, contentTransition, counter, number animation, animated number
-names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleDirection, WiggleSymbolEffect, readerTextStyleOf, textLocaleOf
+names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, DiscreteSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleDirection, WiggleSymbolEffect, readerTextStyleOf, textLocaleOf
 ---
 
 # Text, numbers and symbols
@@ -322,6 +322,7 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - BreatheSymbolEffect: Swells the symbol to 1.2 times its size and back, over and over, until the effect is removed (`BreatheSymbolEffect`).
 - ContentTransition: How content of a `MotionContentTransition` looks while it comes in or goes out.
 - DisappearSymbolEffect: Hides the symbol: it shrinks a little as it fades out and stays hidden (`DisappearSymbolEffect`).
+- DiscreteSymbolEffect: An effect that plays once and leaves the symbol as it was: a bounce, a wiggle or a turn.
 - MotionContentTransition: Transitions whenever `child` changes identity (`Widget.canUpdate` is false, as with different `ValueKey`s): the old child leaves and the new one arrives through `transition`, each on a composited layer of its own, with no rebuild per frame.
 - MotionNumericText: Shows numeric `text` that rolls digit by digit when it changes, as SwiftUI's `.contentTransition(.numericText(countsDown:))` does.
 - MotionSymbol: Hosts a `SymbolEffectMotion` and puts its composed `MotionPose` on `child` through one `MotionTransition` layer, with no rebuild, layout or repaint per frame.

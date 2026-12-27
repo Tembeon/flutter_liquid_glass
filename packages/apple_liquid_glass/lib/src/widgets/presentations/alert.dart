@@ -669,7 +669,8 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
 /// outside takes the place of the cancel button.
 ///
 /// [confirmLabel] says what is done, and [cancelLabel] what the other button
-/// says, [GlassLocalizations.cancelButtonLabel] unless given.
+/// says, [GlassLocalizations.cancelButtonLabel] unless given. `routeSettings`
+/// names the route of either, as `showDialog`'s does.
 ///
 /// It answers as the `confirm` of a `GlassSwipeAction` and of
 /// `GlassListAccessory.delete` do. A question with more answers, a text field
@@ -687,6 +688,7 @@ Future<bool> showGlassConfirmation({
   bool destructive = false,
   GlassAnchor? anchor,
   GlassAlertStyle? style,
+  RouteSettings? routeSettings,
 }) async {
   assert(
     debugCheckCanShow(context, 'showGlassConfirmation'),
@@ -713,6 +715,7 @@ Future<bool> showGlassConfirmation({
           message: message,
           actions: actions,
           style: style,
+          routeSettings: routeSettings,
         )
       : await showGlassActionSheet(
           context: context,
@@ -721,6 +724,7 @@ Future<bool> showGlassConfirmation({
           actions: actions,
           anchor: anchor,
           style: style,
+          routeSettings: routeSettings,
         );
   return agreed ?? false;
 }
