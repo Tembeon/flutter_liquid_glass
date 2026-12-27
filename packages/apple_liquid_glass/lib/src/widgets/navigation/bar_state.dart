@@ -1481,7 +1481,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // as its button turns on or off, as the bar's capsules did. One that no
   // item survives starts when a group that comes or goes in place does, the
   // others when a capsule's frame moves (bars passport, "Spec - per-segment
-  // transitions").
+  // transitions"). Where another change of the frame moves them, as the push of
+  // the first of two pages that come at once does, they go on it.
   void _change(
     _Change change,
     List<GlassBarCapsuleLayout> layout,
@@ -1504,6 +1505,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       toward: _navigation ? host._leansTo : null,
     );
     final spec = change.spec;
+    final goesOn = changedAt != null;
     if (spec != null) {
       _handOver(time);
       changedAt = time;
@@ -1534,9 +1536,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           [for (final capsule in layout) capsule.id],
           [for (final capsule in before) capsule.id],
         );
-    if (spec == null || !moves && !spec.inPlace) {
-      _islandsCut();
-      return;
+    if (spec == null) return _islandsCut();
+    if (!moves && !spec.inPlace) {
+      return goesOn ? _rebuildIslands() : _islandsCut();
     }
     if (spec.inPlace) {
       final stand = motion.standing;
