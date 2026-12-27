@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -1080,7 +1081,7 @@ class _RenderSourceContent(
     final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
-      ..multiply(box.getTransformTo(this));
+      ..multiply(transformBetween(box, this));
     _lent = box;
     _fade.layer = context.pushOpacity(
       offset,
