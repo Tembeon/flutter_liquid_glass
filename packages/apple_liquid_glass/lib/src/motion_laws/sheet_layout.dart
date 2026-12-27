@@ -419,19 +419,21 @@ final class const SheetLayout({
         ? math.max(0, size.height - padding.top - sheetFloatingInset) /
               (1 - 2 * side / size.width)
         : double.infinity;
-    double hung(int i, double height) => capsule[i]
-        ? height
-        : math.min(
-            height + padding.bottom,
-            detents[i].isLarge ? double.infinity : floats,
-          );
+    // NEAR: the safe area a capsule goes without comes in under it with the
+    // keyboard, point for point. Only the sheet over a whole keyboard is
+    // measured, as UIKit announces its own.
+    double safeAreaUnder(double height) =>
+        math.min(height, maximum) <= capsuleHeight
+        ? math.min(raise, padding.bottom)
+        : padding.bottom;
+    double hung(int i, double height) => math.min(
+      math.min(height + raise, maximum) + safeAreaUnder(height),
+      capsule[i] || detents[i].isLarge ? double.infinity : floats,
+    );
     final values = [
       for (var i = 0; i < raw.length; i++)
         if (raw[i] case final r?)
-          if (edgeAttached)
-            hung(i, math.min(r + raise, maximum))
-          else
-            math.min(r + raise, maximum)
+          if (edgeAttached) hung(i, r) else math.min(r + raise, maximum)
         else
           0.0,
     ];
