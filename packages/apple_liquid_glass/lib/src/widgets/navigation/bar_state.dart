@@ -5,9 +5,13 @@ part of 'bar.dart';
 sealed class _Step() {}
 
 // The bar is [by] wider, and its items stand [inwards] further in from its
-// sides: every capsule goes with its end of the bar at once, and a change in
-// the same layout starts from there.
-final class _Widened(final double by, final double inwards) extends _Step {}
+// sides: its capsules stand in [layout] at once, those that leave where their
+// end of the bar takes them, and a change in the same frame starts from there.
+final class _Widened(
+  final double by,
+  final double inwards,
+  final List<GlassBarCapsuleLayout> layout,
+) extends _Step {}
 
 // The capsules of the shown layout go [by] at once, on their way.
 final class _Carried(final Offset by) extends _Step {}
@@ -982,8 +986,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The title rooms the latest layout computed, each with the change that
   /// moves the title there or none, which the pages take in the frame's
   /// resolve phase ([giveRooms]).
-  List<(GlassPageBarLink, GlassTitleRoom, BarTransition?)> pendingRooms =
-      const [];
+  List<(GlassPageBarLink, GlassTitleRoom, _TitleMove?)> pendingRooms = const [];
 
   /// Gives the pages the title rooms the latest layout computed.
   void giveRooms() {
@@ -992,21 +995,23 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final rooms = pendingRooms;
     pendingRooms = const [];
-    for (final (page, room, moves) in rooms) {
+    for (final (page, room, move) in rooms) {
       if (!host._pages.contains(page)) continue;
-      page.inlineTitle._give(room, on: moves);
+      page.inlineTitle._give(room, move);
     }
   }
 
   /// Takes the content widths the view measured in a bar [width] wide and
   /// applies the waiting changes, each at its own time. The content of a fitted
-  /// title item is measured by [fit] in the room the others leave it.
+  /// title item is measured by [fit] in the room the others leave it. The bar
+  /// [shows] where it is in sight and was in the frame it was measured last.
   void measured(
     Map<Object, double> widths,
     double width, {
     required double Function(Object item, double room) fit,
     required bool rtl,
     required double sideInset,
+    required bool shows,
     double bottomInset = 0,
   }) {
     final sized =
@@ -1022,6 +1027,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final turned = hidden || _column || rtl != this.rtl;
     final wider = turned ? 0.0 : width - this.width;
     final inwards = turned ? 0.0 : sideInset - this.sideInset;
+    // A width that moves by itself, as that of a split view's column, folds and
+    // lets out items as a change of theirs does; a step of the window at once,
+    // as all the width did out of sight. NEAR, ours: iOS's own way of it is not
+    // measured.
+    final glides =
+        width != this.width && !turned && !_restyled && !window.taken && shows;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;
@@ -1036,7 +1047,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final stood = host._shown?._layouts[kind];
     final pages = host._measured(this).toList();
-    final rooms = <(GlassPageBarLink, GlassTitleRoom, BarTransition?)>[];
+    final rooms = <(GlassPageBarLink, GlassTitleRoom, _TitleMove?)>[];
     prominent.clear();
     bare.clear();
     // The pages may have one item: the content is that of the first of them
@@ -1051,6 +1062,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         runs,
         fit: (item, room) => this.widths[item] = fit(item, room),
       );
+      final was = page._layouts[kind];
       page._layouts[kind] = layout;
       for (final capsule in layout) {
         for (final item in capsule.items) {
@@ -1104,16 +1116,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         final comes = page._comes;
         page._comes = false;
         if (page.inlineTitle.room.value != room) {
-          final spec = resized || comes
+          final change = changes
+              .where((change) => identical(change.page, page))
+              .lastOrNull;
+          final under = motion.isSettled ? null : motion.spec;
+          final glided = glides && change == null;
+          final spec = comes || resized && !glides
               ? null
               : identical(page, host._swiped?._below)
               ? BarTransition.standard
-              : changes
-                        .where((change) => identical(change.page, page))
-                        .lastOrNull
-                        ?.spec ??
-                    (motion.isSettled ? null : motion.spec);
-          rooms.add((page, room, spec));
+              : change?.spec ??
+                    under ??
+                    (glided ? BarTransition.standard : null);
+          final follows = glided && _hasIds(was, layout);
+          rooms.add((
+            page,
+            room,
+            spec == null ? null : (on: spec, follows: follows),
+          ));
         }
       }
     }
@@ -1132,8 +1152,31 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // out again in this frame.
     pendingRooms = rooms;
     _worn = look;
-    if (wider != 0 || inwards != 0) _go(_Widened(wider, inwards));
     final waiting = _pending();
+    final layout = host._shown?._layouts[kind] ?? const [];
+    // A width or a look moves nothing by itself but what it folds or lets out:
+    // a change under way goes on in every frame of a split view's column on its
+    // way.
+    final refits =
+        waiting.isEmpty &&
+        resized &&
+        !turned &&
+        (glides || !motion.isSettled) &&
+        _hasIds(islandLayout, layout);
+    if (wider != 0 || inwards != 0 || refits) {
+      _go(
+        _Widened(
+          wider,
+          inwards,
+          refits
+              ? layout
+              : [
+                  for (final capsule in islandLayout)
+                    _withEnds(capsule, wider, inwards),
+                ],
+        ),
+      );
+    }
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
         : [
@@ -1171,17 +1214,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       return;
     }
     pending.forEach(_go);
-    final layout = host._shown?._layouts[kind] ?? const [];
     final moved = stood != null && !listEquals(stood, layout);
-    if (pending.isEmpty && resized && !motion.isSettled && _headsTo(layout)) {
-      // Another look, or a width that moves nothing but with the bar's end,
-      // as a split view's column has in every frame of its way, leaves a
-      // change under way alone.
-      _rebuildIslands();
-    } else if (pending.isEmpty && (resized || moved)) {
+    if (pending.isEmpty && !refits && (resized || moved)) {
       // An item that changes its width during a change heads to its new place
       // on the change's own springs, as all the others go on to theirs.
-      final spec = resized || motion.isSettled ? null : motion.spec;
+      final spec = glides
+          ? BarTransition.standard
+          : resized || motion.isSettled
+          ? null
+          : motion.spec;
       _go(_Change(host._shown, host._now, spec));
     }
     if (_navigation && host._swiped != null) host._drift();
@@ -1190,29 +1231,22 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     publish();
   }
 
-  // Whether the bar stands in [layout], or is on its way there.
-  bool _headsTo(List<GlassBarCapsuleLayout> layout) {
-    bool there(Rect a, Rect b) =>
-        (a.topLeft - b.topLeft).distance +
-            (a.bottomRight - b.bottomRight).distance <
-        0.01;
-    if (layout.length != islandLayout.length) return false;
-    for (final (i, capsule) in layout.indexed) {
-      final stands = islandLayout[i];
-      if (capsule.id != stands.id ||
-          capsule.items.length != stands.items.length ||
-          !there(capsule.rect, stands.rect)) {
-        return false;
-      }
-      for (final (k, item) in capsule.items.indexed) {
-        if (item.id != stands.items[k].id ||
-            !there(item.rect, stands.items[k].rect)) {
-          return false;
-        }
-      }
-    }
-    return true;
-  }
+  // Whether [layout] is of the capsules and the items of [stood], wherever they
+  // are.
+  static bool _hasIds(
+    List<GlassBarCapsuleLayout>? stood,
+    List<GlassBarCapsuleLayout> layout,
+  ) =>
+      stood != null &&
+      stood.length == layout.length &&
+      stood.indexed.every((each) {
+        final (i, GlassBarCapsuleLayout(:id, :items)) = each;
+        return id == layout[i].id &&
+            listEquals(
+              [for (final item in items) item.id],
+              [for (final item in layout[i].items) item.id],
+            );
+      });
 
   // The waiting changes, one for a page that several animate to: they head to
   // one layout, so the second would find nothing left to move and cut the
@@ -1246,10 +1280,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final layout = switch (step) {
       _Change(:final page) => page?._layouts[kind] ?? const [],
-      _Widened(:final by, :final inwards) => [
-        for (final capsule in islandLayout)
-          _movedBy(capsule, _withEnd(capsule.segment, by, inwards)),
-      ],
+      _Widened(:final layout) => layout,
       _Carried(:final by) => [
         for (final capsule in islandLayout) _movedBy(capsule, by),
       ],
@@ -1265,12 +1296,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       case _Change():
         _change(step, layout, before, slicesBefore);
       case _Widened(:final by, :final inwards):
-        motion.shiftSegments(
+        motion.refit(
           host._now,
+          layout,
           (segment) => _withEnd(segment, by, inwards),
         );
-        _islandsWidened += by;
-        _islandsInwards += inwards;
+        _widenIslands(by, inwards, from: before, to: layout);
         _rebuildIslands();
       case _Carried(:final by):
         motion.shiftItems(host._now, islandSlices.keys, by);
@@ -1295,21 +1326,127 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     0,
   );
 
-  // How much wider the bar got since its islands were last built, and how much
-  // further in its items stand.
-  double _islandsWidened = 0;
-  double _islandsInwards = 0;
+  // [capsule] in a bar that is [by] wider, whose items stand [inwards] further
+  // in: it goes with its end of the bar, and one that takes the room the others
+  // leave it goes with both.
+  GlassBarCapsuleLayout _withEnds(
+    GlassBarCapsuleLayout capsule,
+    double by,
+    double inwards,
+  ) {
+    if (!_takesRoom(capsule, sideInset - inwards, width - by)) {
+      return _movedBy(capsule, _withEnd(capsule.segment, by, inwards));
+    }
+    Rect wider(Rect rect) => Rect.fromLTRB(
+      rect.left + inwards,
+      rect.top,
+      math.max(rect.left + inwards, rect.right + by - inwards),
+      rect.bottom,
+    );
+    return GlassBarCapsuleLayout(
+      capsule.id,
+      wider(capsule.rect),
+      items: [
+        for (final item in capsule.items)
+          GlassBarItemLayout(item.id, wider(item.rect)),
+      ],
+      segment: capsule.segment,
+      anonymous: capsule.anonymous,
+    );
+  }
 
-  /// Carries the glass with the ends of the bar, in the build of the islands
-  /// after the bar got wider.
+  // Whether [capsule] is as wide as the room the others leave it in a bar of
+  // [width], whose items stand [inset] in from its sides: it reaches from what
+  // stands on one side of it to what stands on the other.
+  bool _takesRoom(GlassBarCapsuleLayout capsule, double inset, double width) {
+    if (!capsule.items.any((item) => buttons[item.id]?.fills ?? false)) {
+      return false;
+    }
+    final Rect(:left, :right) = capsule.rect;
+    var before = left - inset;
+    var after = width - inset - right;
+    for (final GlassBarCapsuleLayout(:rect) in islandLayout) {
+      if (rect.right <= left) before = math.min(before, left - rect.right);
+      if (rect.left >= right) after = math.min(after, rect.left - right);
+    }
+    final most = metrics.groupGap + precisionErrorTolerance;
+    return before <= most && after <= most;
+  }
+
+  // How the bar's widths moved the glass since its islands were last built: how
+  // much wider the bar got, how much further in its items stand, and where each
+  // capsule that stood in it all along went.
+  ({double by, double inwards, Map<Object, ({Rect from, Rect to})> capsules})?
+  _islandsWidened;
+
+  void _widenIslands(
+    double by,
+    double inwards, {
+    required List<GlassBarCapsuleLayout> from,
+    required List<GlassBarCapsuleLayout> to,
+  }) {
+    final placeOf = {for (final capsule in to) capsule.id: capsule.rect};
+    final was = _islandsWidened;
+    _islandsWidened = (
+      by: (was?.by ?? 0) + by,
+      inwards: (was?.inwards ?? 0) + inwards,
+      capsules: {
+        ...?was?.capsules,
+        for (final capsule in from)
+          if (placeOf[capsule.id] case final place?)
+            capsule.id: switch (was?.capsules[capsule.id]) {
+              (from: final first, to: final last) => (
+                from: first,
+                to: _carried(last, from: capsule.rect, to: place),
+              ),
+              null => (from: capsule.rect, to: place),
+            },
+      },
+    );
+  }
+
+  // Where [rect] in or around the box [from] is once that went [to] another.
+  static Rect _carried(Rect rect, {required Rect from, required Rect to}) {
+    double along(
+      double at,
+      double start,
+      double length,
+      double to,
+      double by,
+    ) => length == by || length == 0
+        ? at + to - start
+        : to + (at - start) * by / length;
+    double across(double x) =>
+        along(x, from.left, from.width, to.left, to.width);
+    double down(double y) => along(y, from.top, from.height, to.top, to.height);
+    return Rect.fromLTRB(
+      across(rect.left),
+      down(rect.top),
+      across(rect.right),
+      down(rect.bottom),
+    );
+  }
+
+  /// Carries the glass with the capsules of the bar, in the build of the
+  /// islands after the bar got wider.
   void carryWidened() {
-    final (by, inwards) = (_islandsWidened, _islandsInwards);
-    if (by == 0 && inwards == 0) return;
-    _islandsWidened = _islandsInwards = 0;
+    final widened = _islandsWidened;
+    if (widened == null) return;
+    _islandsWidened = null;
+    final (:by, :inwards, :capsules) = widened;
+    final row = Offset(0, rowTop);
     islands.carryUnions(
-      (union) => union is _CapsuleUnion
-          ? _withEnd(union.segment, by, inwards)
-          : Offset.zero,
+      (union, rect) => switch (union) {
+        _CapsuleUnion(:final id, :final segment) => switch (capsules[id]) {
+          (:final from, :final to) => _carried(
+            rect,
+            from: from.shift(row),
+            to: to.shift(row),
+          ),
+          null => rect.shift(_withEnd(segment, by, inwards)),
+        },
+        _ => rect,
+      },
     );
   }
 
@@ -1428,12 +1565,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     } else {
       final leaned = _leaned;
       islands.carryUnions(
-        (union) => switch (union) {
+        (union, rect) => switch (union) {
           _CapsuleUnion(:final id) => switch ((was[id], leaned[id])) {
-            (final before?, final now?) => now - before,
-            _ => Offset.zero,
+            (final before?, final now?) => rect.shift(now - before),
+            _ => rect,
           },
-          _ => Offset.zero,
+          _ => rect,
         },
       );
     }
