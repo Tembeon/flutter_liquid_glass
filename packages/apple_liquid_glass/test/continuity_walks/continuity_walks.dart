@@ -23,8 +23,9 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart' show MotionClock;
+import 'package:apple_liquid_glass/raw.dart' show RawGlassReorderHandle;
 import 'package:apple_liquid_glass/widgets.dart'
-    show GlassListRow, GlassMenuRow, GlassZoomSource;
+    show GlassColumnDivider, GlassListRow, GlassMenuRow, GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -36,6 +37,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../conformance/harness.dart' show globalRect;
 import '../support/continuity_scenes.dart';
 import '../support/device_time.dart';
+import '../support/duo_column.dart';
 import '../support/screen_at_rest.dart';
 
 String _set(String name, String defined) =>
@@ -375,7 +377,9 @@ class _Walk(
   Future<void> start() async {
     islands = TurnedIslands(stage, scene);
     now();
-    if (scene.window case final window?) {
+    if (scene.poses case [final pose, ...]) {
+      _hold(pose);
+    } else if (scene.window case final window?) {
       size = window;
       _applyWindow();
     } else {
@@ -691,6 +695,9 @@ class _Walk(
         // its rows, follows in the frame after the one that lays it out.
         uncut = probe.frame + 3;
         switch (random.nextInt(3)) {
+          case 0 when scene.poses.isNotEmpty:
+            _hold(scene.poses[random.nextInt(scene.poses.length)]);
+            _dropKeyboard();
           case 0:
             size = size.flipped;
             GlassTestWindow(
@@ -771,6 +778,11 @@ class _Walk(
     padding: const EdgeInsets.only(top: 24, bottom: 20),
     devicePixelRatio: 2,
   ).apply(tester);
+
+  void _hold(DuoPose pose) {
+    pose.window.apply(tester);
+    stage.change(() => stage.pose = pose);
+  }
 
   // The keyboard leaves with the window it stood in.
   void _dropKeyboard() {
@@ -881,12 +893,149 @@ class _Walk(
         );
       case Deed.resize:
         uncut = probe.frame + 3;
-        size = scene.sizes[random.nextInt(scene.sizes.length)];
-        log.add((probe.frame, '$size'));
-        _applyWindow();
+        if (scene.poses.isNotEmpty) {
+          _hold(scene.poses[random.nextInt(scene.poses.length)]);
+          log.add((probe.frame, '${stage.pose!.window}'));
+        } else {
+          size = scene.sizes[random.nextInt(scene.sizes.length)];
+          log.add((probe.frame, '$size'));
+          _applyWindow();
+        }
         _dropKeyboard();
         await frame();
+      case Deed.reorder:
+        await _reorder();
+      case Deed.choose:
+        await _choose();
+      case Deed.knob:
+        await _pullKnob();
+      case Deed.divide:
+        await _divide();
     }
+  }
+
+  Future<void> _reorder() async {
+    final handles = find
+        .byWidgetPredicate(
+          (widget) => widget is RawGlassReorderHandle && widget.enabled,
+        )
+        .hitTestable()
+        .evaluate()
+        .toList();
+    if (handles.isEmpty) return;
+    final handle = handles[random.nextInt(handles.length)];
+    at = tester.getCenter(find.byElementPredicate((it) => it == handle));
+    log.add((probe.frame, 'takes the row at $at'));
+    final finger = await _touch(at);
+    ringed = probe.frame + 3;
+    await frames(random.nextInt(20));
+    for (var i = 0; i < 1 + random.nextInt(3); i++) {
+      final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final to = Offset(
+        at.dx,
+        random.nextInt(4) == 0
+            ? window.height * (random.nextBool() ? 0.97 : 0.04)
+            : at.dy + random.nextDouble() * 400 - 200,
+      );
+      await _glide(finger, to, 6 + random.nextInt(30));
+      log.add((probe.frame, 'rests at $at'));
+      if (random.nextInt(5) == 0) {
+        final MapEntry(:key, :value) = scene.actions.entries.elementAt(
+          random.nextInt(scene.actions.length),
+        );
+        log.add((probe.frame, key));
+        value(stage);
+      }
+      await frames(random.nextInt(3) == 0 ? 60 : random.nextInt(12));
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'lets go'));
+  }
+
+  // The fields a finger reaches.
+  List<EditableTextState> _fields() => [
+    for (final element in find.byType(EditableText).hitTestable().evaluate())
+      (element as StatefulElement).state as EditableTextState,
+  ];
+
+  Future<void> _choose() async {
+    final fields = _fields();
+    if (fields.isEmpty) return;
+    final field = fields[random.nextInt(fields.length)];
+    final box = tester.getRect(find.byWidget(field.widget));
+    at =
+        box.topLeft +
+        Offset(
+          random.nextDouble() * box.width,
+          (0.1 + 0.8 * random.nextDouble()) * box.height,
+        );
+    final taps = 1 + random.nextInt(3);
+    log.add((probe.frame, 'taps $taps times at $at'));
+    ringed = probe.frame + 60;
+    for (var tap = 1; tap <= taps; tap++) {
+      final finger = await _touch(at);
+      await frames(1 + random.nextInt(4));
+      if (tap == taps && random.nextInt(3) == 0) {
+        final to = at + Offset(random.nextDouble() * 200 - 100, 0);
+        await frames(random.nextInt(8));
+        await _glide(finger, to, 8 + random.nextInt(20));
+        log.add((probe.frame, 'drags to $at'));
+      }
+      await finger.up(timeStamp: now());
+      await frames(1 + random.nextInt(6));
+    }
+  }
+
+  Future<void> _pullKnob() async {
+    final knobs = [
+      for (final field in _fields())
+        if (field.textEditingValue.selection case final selection
+            when selection.isValid && !selection.isCollapsed)
+          for (final end in field.renderEditable.getEndpointsForSelection(
+            selection,
+          ))
+            field.renderEditable.localToGlobal(
+              end.point -
+                  Offset(0, field.renderEditable.preferredLineHeight / 2),
+            ),
+    ];
+    if (knobs.isEmpty) return;
+    at = knobs[random.nextInt(knobs.length)];
+    log.add((probe.frame, 'takes the end of a selection at $at'));
+    final finger = await _touch(at);
+    await frames(random.nextInt(12));
+    for (var i = 0; i < 1 + random.nextInt(3); i++) {
+      final to =
+          at +
+          Offset(
+            random.nextDouble() * 300 - 150,
+            random.nextInt(3) == 0 ? random.nextDouble() * 120 - 60 : 0,
+          );
+      await _glide(finger, to, 6 + random.nextInt(24));
+      log.add((probe.frame, 'rests at $at'));
+      await frames(random.nextInt(30));
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'lets go'));
+  }
+
+  Future<void> _divide() async {
+    final dividers = find.byType(GlassColumnDivider).hitTestable().evaluate();
+    if (dividers.isEmpty) return;
+    final divider = dividers.elementAt(random.nextInt(dividers.length));
+    at = tester.getCenter(find.byElementPredicate((it) => it == divider));
+    log.add((probe.frame, 'takes the divider at $at'));
+    final finger = await _touch(at);
+    ringed = probe.frame + 3;
+    for (var i = 0; i < 1 + random.nextInt(3); i++) {
+      final by = random.nextInt(3) == 0 ? 700 : 240;
+      final to = at + Offset((random.nextDouble() - 0.5) * by, 0);
+      await _glide(finger, to, 6 + random.nextInt(30));
+      log.add((probe.frame, 'rests at $at'));
+      await frames(random.nextInt(3) == 0 ? 40 : random.nextInt(8));
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'lets go'));
   }
 
   // The text on the screen that a deed goes to: any, or one of [like].
@@ -1180,7 +1329,7 @@ class _Walk(
     // A page that goes gives the focus back.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.settleMotion();
-    for (final text in [stage.field, stage.notes]) {
+    for (final text in stage.texts) {
       text.selection = const TextSelection.collapsed(offset: -1);
     }
     // A list lays rows out again on the way, and corrects its offset by what
@@ -1207,7 +1356,7 @@ class _Walk(
     // the list builds it, and with it a caret.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.settleMotion();
-    for (final text in [stage.field, stage.notes]) {
+    for (final text in stage.texts) {
       text.selection = const TextSelection.collapsed(offset: -1);
     }
     await tester.settleMotion();
@@ -1258,6 +1407,14 @@ class _Walk(
       if (seed >= _stepped) random = math.Random(seed * 100 + step);
       steps.add(step);
       await act();
+      if (scene.types) {
+        final field = FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<EditableText>();
+        if ((field != null) != raised > 0) {
+          log.add((probe.frame, field == null ? 'hides' : 'types'));
+          await _moveKeyboard(field == null ? 0 : 300);
+        }
+      }
       await frames(1 + random.nextInt(24));
       if (random.nextInt(6) == 0) {
         log.add((probe.frame, 'rest'));
