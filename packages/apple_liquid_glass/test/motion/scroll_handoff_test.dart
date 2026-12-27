@@ -118,7 +118,7 @@ void main() {
 
     await _move(tester, const [Offset(0, -60)], finger: finger);
     expect(told.skip(5), [('by', Offset.zero), ('end', Offset.zero)]);
-    expect(scroll.offset, 60);
+    expect(scroll.offset, 15);
     await finger.up();
     await tester.pump(const Duration(seconds: 1));
     expect(told.where((it) => it.$1 == 'end'), hasLength(1));

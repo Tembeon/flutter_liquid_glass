@@ -1879,6 +1879,15 @@ extension SheetMotionDrags on SheetMotion {
   /// its [dimming] over the page reads anew.
   void restacked() => _restacked();
 
+  /// How far up a finger takes the sheet until it stands at its largest detent:
+  /// 0 there, and without end while the sheet still comes to where the finger
+  /// holds it.
+  double get toLargest => followed(switch (_drag) {
+    _DragHold(comesIn: true) => double.infinity,
+    final drag? => math.max(0, _heights.last - drag.top + drag.travel),
+    null => math.max(0, _heights.last - _top),
+  });
+
   /// What carried the drag is gone while the finger still rests on the sheet,
   /// as a list the app scrolls or replaces: the sheet goes to the detent
   /// nearest to where it stands, which the finger picked as a release does,

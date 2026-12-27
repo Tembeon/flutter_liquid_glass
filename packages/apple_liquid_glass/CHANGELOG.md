@@ -83,6 +83,10 @@ Windows and Linux, with fake glass on the web.
   indicator needs a `ScrollHandoffRegion` with `ScrollHandoff.none` around it.
 - A finger on a scroll bar's thumb scrolls the list wherever it stands: with a
   `ScrollHandoffController`, that of a sheet for one, it moved the container.
+- `ScrollHandoff.takes` and `keeps` answer how much of a move the container
+  takes, no longer whether it takes it: the content scrolls by the rest. For
+  true return `delta`, for false 0, and a part where the content comes to its
+  start, or the container to its end, within the move.
 - `TapInteraction.onTap` hears where the tap was beside its time, as
   `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
   `ActivateInput` has a `position` too, which a test that makes one has to give.

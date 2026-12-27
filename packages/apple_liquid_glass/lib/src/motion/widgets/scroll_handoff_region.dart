@@ -227,19 +227,39 @@ final class _ScrollDrags(
     _begins = false;
     final toStart = _towardStart(delta, _position);
     if (_holder case final holder?) {
-      if (holder.keeps(toStart)) return _follow(holder, toStart);
-      _holder = null;
-      tellApp(() => holder.release(0));
+      final kept = holder.keeps(toStart);
+      if (kept != 0) _follow(holder, kept);
+      if (kept == toStart || _scrolls.isEmpty) return;
+      if (_holder != null) {
+        _holder = null;
+        tellApp(() => holder.release(0));
+      }
+      _scrollContent(at, _towardStart(toStart - kept, _position));
     } else {
       final handoff = _region.widget.handoff;
-      if (_scrolls.every(
-        (scroll) => handoff.takes(scroll.position, toStart, begins: begins),
-      )) {
-        _keepContent();
-        return _follow(handoff, toStart);
+      // Several that scroll as one come to their starts one after another.
+      var taken = toStart;
+      for (final scroll in _scrolls) {
+        if (taken == 0) break;
+        taken = handoff.takes(scroll.position, taken, begins: begins);
       }
+      if (taken == 0 && _hold == null && _drag == null) return;
+      if (taken != toStart) {
+        _scrollContent(at, _towardStart(toStart - taken, _position));
+      }
+      if (taken == 0 || _scrolls.isEmpty) return;
+      _keepContent();
+      _follow(handoff, taken);
     }
-    if (_hold != null) _dragContent(at);
+  }
+
+  void _follow(ScrollHandoff handoff, double toStart) {
+    _holder = handoff;
+    if (!handoff.dragBy(toStart)) _holder = null;
+  }
+
+  void _scrollContent(Offset at, double delta) {
+    if (_drag == null) _dragContent(at);
     _drag?.update(
       // With no time stamp the drag, which goes on, has no slop to break.
       DragUpdateDetails(
@@ -249,9 +269,6 @@ final class _ScrollDrags(
       ),
     );
   }
-
-  void _follow(ScrollHandoff handoff, double toStart) =>
-      _holder = handoff.dragBy(toStart) ? handoff : null;
 
   void _lifted(Offset velocity) {
     final (hold, drag, holder) = (_hold, _drag, _holder);
