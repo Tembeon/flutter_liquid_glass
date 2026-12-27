@@ -48,6 +48,21 @@ void main() {
     expect(carry.along(20, 1.2), 0);
   });
 
+  test('the steps of one frame go as far together as one step would', () {
+    const frame = 1 / 60;
+    final whole = const LayoutCarry().went(0, 0);
+    final first = whole.went(whole.along(5, frame), frame);
+    expect(first.along(90, frame), near(400 / 60 - 5));
+
+    final both = first.went(first.along(90, frame), frame);
+    expect(both.along(90, frame), near(0));
+    expect(both.speed, near(400));
+    expect(both.along(90, 2 * frame), near(800 / 60));
+
+    expect(both.went(-400 / 60, frame).along(5, frame), 5);
+    expect(both.past(frame).along(90, 2 * frame), near(400 / 60));
+  });
+
   test('a change with an animation takes a frame, and no speed', () {
     final carry = const LayoutCarry().went(0, 1).went(20, 1 + 1 / 60);
     expect(carry.past(1 + 2 / 60).along(30, 1 + 3 / 60), 30);
