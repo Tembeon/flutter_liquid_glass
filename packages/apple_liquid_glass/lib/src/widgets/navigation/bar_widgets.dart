@@ -133,6 +133,9 @@ class const GlassOwnBars({
 /// child of its portal's node, by where it stands: the navigation bar's
 /// stands over the bar's band alone, so it is read before the page beside
 /// it, and the toolbar's is read inside the page's node, after the page.
+/// The column of an iPhone Duo comes with the toolbar, so after the page on
+/// either side of it (device recordings, iOS 27.2 simulator: the order of the
+/// accessibility tree). NEAR: Tab goes the same way.
 @internal
 class const GlassBarSlot({
   /// The page's link.
@@ -206,8 +209,14 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
     // Made here and not in the portals' builders, which run again with any
     // change of the media query, as each frame of a keyboard's rise is: the
     // bars hear what they read of it themselves.
-    final navigationBar = bar(GlassBarKind.navigation, host.viewKey);
-    final toolbar = bar(GlassBarKind.toolbar, host.toolbarViewKey);
+    final navigationBar = TabbedPart(
+      order: 0,
+      child: bar(GlassBarKind.navigation, host.viewKey),
+    );
+    final toolbar = TabbedPart(
+      order: 2,
+      child: bar(GlassBarKind.toolbar, host.toolbarViewKey),
+    );
     // A portal reads its overlay child as a child of its own child's node,
     // ordered by where they stand, and each overlay child covers the whole
     // screen: the page's node starts at the bar's row, under the status bar,
@@ -221,15 +230,20 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
       answersInText: false,
       child: _LinkScope(
         link: link,
-        child: OverlayPortal(
-          controller: _portal,
-          overlayChildBuilder: (_) => navigationBar,
-          child: _PageSemantics(
-            top: math.max(1, BarRoom.rowTopOf(context)),
-            child: OverlayPortal(
-              controller: _toolbarPortal,
-              overlayChildBuilder: (_) => toolbar,
-              child: _PageSemantics(end: 1, child: widget.child),
+        child: TabbedParts(
+          child: OverlayPortal(
+            controller: _portal,
+            overlayChildBuilder: (_) => navigationBar,
+            child: _PageSemantics(
+              top: math.max(1, BarRoom.rowTopOf(context)),
+              child: OverlayPortal(
+                controller: _toolbarPortal,
+                overlayChildBuilder: (_) => toolbar,
+                child: _PageSemantics(
+                  end: 1,
+                  child: TabbedPart(order: 1, child: widget.child),
+                ),
+              ),
             ),
           ),
         ),
