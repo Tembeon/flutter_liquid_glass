@@ -237,6 +237,27 @@ void main() {
     expect(recorder.heard, hasLength(4));
   });
 
+  testWidgets('a secondary click is reported at the press', (tester) async {
+    final context = await pump(tester, const SizedBox.expand());
+    final clicks = <Offset>[];
+    final capture = InputCapture(
+      context: context,
+      interactions: [
+        SecondaryClickInteraction(onClick: (t, at) => clicks.add(at)),
+      ],
+    );
+    addTearDown(capture.dispose);
+    capture.arm();
+    final mouse = await tester.startGesture(
+      const Offset(50, 40),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    expect(clicks, [const Offset(50, 40)]);
+    await mouse.up();
+    expect(clicks, hasLength(1));
+  });
+
   testWidgets('an observer hears every finger, as one of a region does', (
     tester,
   ) async {
