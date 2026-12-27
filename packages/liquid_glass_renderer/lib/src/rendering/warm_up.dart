@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/bent_content.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
@@ -111,7 +112,7 @@ Future<void> warmLiquidGlassPipelines(
         ui.PlatformDispatcher.instance.implicitView?.devicePixelRatio ?? 1;
     // One rounded rectangle, whose ring takes the tile pipelines.
     final shape = ShapeSet.rows(
-      shapes: ShapeSet.row(
+      shapes: ShapeRow.floatsOf(
         type: RawShapeType.roundedRectangle,
         width: 8,
         height: 8,
@@ -132,7 +133,7 @@ Future<void> warmLiquidGlassPipelines(
     final field = BufferField(nodes, layerToBuffer: (1, 0, 0, 1, 0, 0));
     // A path of the same size, its edge everywhere.
     final path = ShapeSet.rows(
-      shapes: ShapeSet.row(
+      shapes: ShapeRow.floatsOf(
         type: RawShapeType.path,
         width: 8,
         height: 8,
@@ -140,7 +141,7 @@ Future<void> warmLiquidGlassPipelines(
         center: const Offset(8, 8),
       ),
       boxes: const [4, 4, 12, 12],
-      superellipses: ShapeSet.pathRow(
+      superellipses: ShapeRow.pathFloatsOf(
         nodes,
         const Size.square(8),
         unitsPerPixel: 1,

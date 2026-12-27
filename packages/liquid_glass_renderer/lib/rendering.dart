@@ -1,12 +1,15 @@
 /// What a widget library builds on beside the widgets: a backdrop filter
-/// layer and its render object, bent content and the geometry debug flag.
+/// layer and its render object, bent content, the body close shapes form and
+/// the geometry debug flag.
 ///
 /// `LiquidGlassBackdropFilterLayer` is a backdrop filter, which
 /// `RenderLiquidGlassBackdropFilter` paints under its child, and
 /// `LiquidGlassBentContent` paints what lies over a glass shape bent at its
 /// rim, as a lifted iOS lens shows what it selects.
 /// `LiquidGlassSeededMaskLayer` fades what it holds as shader masks do, and
-/// keeps the fill of what reads the backdrop inside it.
+/// keeps the fill of what reads the backdrop inside it. `LiquidGlassFusion` is
+/// the body that shapes close to each other run together into, for what paints
+/// it with no glass.
 /// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
 /// and `debugPlansImagesAsFrames` is for a test's image of the whole view.
 ///
@@ -35,6 +38,8 @@ export 'src/rendering/bent_content.dart'
         LiquidGlassOutlineRings;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
 export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
+export 'src/rendering/glass_joins.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
 export 'src/rendering/render_backdrop_filter.dart'
     show RenderLiquidGlassBackdropFilter;
 export 'src/rendering/seeded_mask_layer.dart'

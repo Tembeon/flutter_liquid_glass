@@ -21,6 +21,7 @@ LiquidGlassFrostBand
 LiquidGlassFrostFill
 LiquidGlassFrostFilterEffect
 LiquidGlassFrostTaper
+LiquidGlassFusion
 LiquidGlassGlow
 LiquidGlassHardFrostBand
 LiquidGlassImageFilterEffect
@@ -37,6 +38,7 @@ LiquidGlassOutlineRings
 LiquidGlassPathSilhouette
 LiquidGlassPendingSupport
 LiquidGlassPlace
+LiquidGlassPlacedShape
 LiquidGlassReadBackdrop
 LiquidGlassSeededMaskLayer
 LiquidGlassSettings

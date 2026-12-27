@@ -6,8 +6,8 @@
 /// values they take: shapes, settings, color models, shadows.
 ///
 /// Those who build on the renderer import one more library by name:
-/// `rendering`, the backdrop filter layer and its render object and bent
-/// content, with the values that only these take.
+/// `rendering`, the backdrop filter layer and its render object, bent content
+/// and the body close shapes form, with the values that only these take.
 library;
 
 export 'painting.dart'

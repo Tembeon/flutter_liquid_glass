@@ -580,6 +580,18 @@ final class LiquidGlassFrostTaper
   static const LiquidGlassFrostTaper followsMask
   List<double> get stops
   overrides: ==, hashCode, toString
+final class LiquidGlassFusion
+  final List<int> members
+  static List<LiquidGlassFusion> of(
+    List<LiquidGlassPlacedShape> shapes, {
+    required double blend,
+  })
+  late final Path outline
+  void paintColors(
+    Canvas canvas,
+    List<Color> colors, {
+    BlendMode blendMode = ...,
+  })
 class LiquidGlassGlow (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand
   final double frostFloor
@@ -608,6 +620,17 @@ final class LiquidGlassOutlineRings
   final Float64List y
 class LiquidGlassPathSilhouette (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPendingSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+final class LiquidGlassPlacedShape
+  const LiquidGlassPlacedShape(
+    LiquidShape shape, {
+    required Size size,
+    required Matrix4 transform,
+  })
+  Rect get bounds
+  final LiquidShape shape
+  final Size size
+  final Matrix4 transform
+  overrides: ==, hashCode, toString
 class LiquidGlassReadBackdrop (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassSettings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassShaderFilterEffect (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
@@ -668,6 +691,7 @@ class LiquidGlassContentBend (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassFrostBand (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassFrostFill (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassFrostTaper (see package:liquid_glass_renderer/painting.dart)
+class LiquidGlassFusion (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassHardFrostBand (see package:liquid_glass_renderer/painting.dart)
 final class LiquidGlassMaskFade
   const LiquidGlassMaskFade({required Rect rect, required Shader shader})
@@ -675,6 +699,7 @@ final class LiquidGlassMaskFade
   final Shader shader
   overrides: ==, hashCode, toString
 class LiquidGlassOutlineRings (see package:liquid_glass_renderer/painting.dart)
+class LiquidGlassPlacedShape (see package:liquid_glass_renderer/painting.dart)
 class LiquidGlassSeededMaskLayer extends ContainerLayer
   LiquidGlassSeededMaskLayer()
   List<LiquidGlassMaskFade> get fades
