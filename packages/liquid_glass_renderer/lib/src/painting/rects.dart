@@ -6,6 +6,10 @@ import 'package:meta/meta.dart';
 @internal
 bool meets(Rect a, Rect b) => !a.isEmpty && !b.isEmpty && a.overlaps(b);
 
+/// The area of [rect].
+@internal
+double areaOf(Rect rect) => rect.width * rect.height;
+
 /// Whether [outer] holds all of [inner].
 @internal
 bool encloses(Rect outer, Rect inner) =>
