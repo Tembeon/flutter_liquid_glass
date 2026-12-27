@@ -334,7 +334,9 @@ final class MenuMotion._({
   double _closeSource = 1;
   double _closeLive = 1;
   Ramp _contentFade = const Ramp();
-  bool _openPending = false;
+  // When a tap's opening comes due; null while none is pending.
+  double? _opensAt;
+  bool get _openPending => _opensAt != null;
   bool _returned = false;
   ({double t, Offset position})? _earlyRelease;
   _Pointer? _pointer;
@@ -1141,7 +1143,8 @@ final class MenuMotion._({
   /// Closes the menu at time [t].
   void close(double t) {
     changed();
-    _openPending = false;
+    if (_phase == _Phase.idle) _fusion.settle();
+    _opensAt = null;
     unscheduleAll();
     _press.unscheduleAll();
     _flex.unscheduleAll();
@@ -1234,7 +1237,7 @@ final class MenuMotion._({
       return;
     }
     if (!_tuning.reach.hitRect(_source.body).contains(position)) return;
-    _pointer = _sourcePointer(position);
+    _pointer = _sourcePointer(position)..holdsAt = t + _tuning.holdDuration;
     _press.pointerDown(t, position - _source.shape.topLeft);
   }
 
@@ -1286,7 +1289,13 @@ final class MenuMotion._({
     _pointer = null;
     if (pointer == null) return;
     _relax(t);
-    if (pointer.fromButton) _press.release(t);
+    if (pointer.fromButton) _letGo(t);
+  }
+
+  // The finger that would have held the menu open is gone.
+  void _letGo(double t) {
+    _press.release(t);
+    if (_phase == _Phase.idle) _fusion.settle();
   }
 
   /// Closes the menu as a finger lifted off it at time [t] does: after
@@ -1322,8 +1331,8 @@ final class MenuMotion._({
   void openAfterTap(double t) {
     _take(t);
     if (_phase == _Phase.opening || _openPending) return;
-    _openPending = true;
-    at(t + _tapOpenDelay, _open);
+    final opens = _opensAt = t + _tapOpenDelay;
+    at(opens, _open);
   }
 
   /// The touch was cancelled.
@@ -1334,7 +1343,7 @@ final class MenuMotion._({
     if (pointer == null) return;
     _relax(t);
     if (_phase == _Phase.opening) _setHighlight(null, _highlightCard);
-    if (pointer.fromButton) _press.release(t);
+    if (pointer.fromButton) _letGo(t);
   }
 
   void _dropChosenCard() => unschedule(_cardSlot);
@@ -1384,9 +1393,7 @@ final class MenuMotion._({
       }
     }
     _frameMemo = null;
-    if (_phase != _Phase.idle && drawsSource && !_fading) {
-      _prefetchSilhouette();
-    }
+    if (drawsSource) _prefetchSilhouette();
   }
 
   /// The final frame of a menu of [size] opened from a button whose frame
@@ -1512,8 +1519,8 @@ final class MenuMotion._({
     _rootHeight.snap(t, _visibleRoot(_root));
   }
 
-  void _open(double t, {double? sourceScale}) {
-    _openPending = false;
+  void _open(double t, {double? sourceScale, bool? reduced}) {
+    _opensAt = null;
     _returned = false;
     if (_phase == _Phase.opening) return;
     _sourceTaken = false;
@@ -1521,7 +1528,7 @@ final class MenuMotion._({
     final opacity = fresh ? 0.0 : _contentOpacityAt(t);
     if (fresh) {
       _opens?.call();
-      _reduced = traits.reduceMotion;
+      _reduced = reduced ?? traits.reduceMotion;
       _fading = _reduced && _tuning.reduced.open != null;
       _place(sourceScale ?? _press.scaleAt(t));
       _hangs = _frameAt(t).height > menuWidth;
