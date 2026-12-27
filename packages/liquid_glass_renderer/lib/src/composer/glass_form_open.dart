@@ -250,12 +250,13 @@ abstract class OpenNode extends FormNode {
       } else {
         final found = _ahead(old, child);
         if (found != null) {
-          var gone = old!;
-          while (!identical(gone, found)) {
-            gone.removedFrom(form);
+          for (
+            var gone = old!;
+            !identical(gone, found);
+            gone = _drop(gone, form)!
+          ) {
             changed = true;
             edited = true;
-            gone = gone.next!;
           }
           node = found;
           old = found.next;
@@ -284,10 +285,9 @@ abstract class OpenNode extends FormNode {
       }
       last = node;
     }
-    for (var gone = old; gone != null; gone = gone.next) {
+    for (var gone = old; gone != null; gone = _drop(gone, form)) {
       if (gone is! OutputNode) changed = true;
       edited = true;
-      gone.removedFrom(form);
     }
     if (last == null) {
       first = null;
@@ -298,6 +298,17 @@ abstract class OpenNode extends FormNode {
     _flatDrawsOtherwise = byKind;
     leaves = pictures;
     return changed;
+  }
+
+  // Takes [gone] out and gives its next sibling, which it does not hold on to:
+  // glass under a page holds the nodes it read last, and through them every
+  // page put in place of another since.
+  static FormNode? _drop(FormNode gone, GlassForm form) {
+    final next = gone.next;
+    gone
+      ..removedFrom(form)
+      ..next = null;
+    return next;
   }
 
   // A list item that left: its next siblings are the same layers.
