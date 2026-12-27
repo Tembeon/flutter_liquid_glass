@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/fixtures/work_meter.dart';
 import 'support/windows.dart';
 
 const _header = 30.0;
@@ -150,6 +151,64 @@ void main() {
     await tester.pump();
     expect(tester.getTopLeft(find.text('Header')).dy, moreOrLessEquals(-10));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sections past the view are left as they are, but for one whose '
+      'sliver follows the scroll', (tester) async {
+    await phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final heard = <double>[];
+    await tester.pumpWidget(
+      _app(
+        CustomScrollView(
+          controller: controller,
+          slivers: [
+            GlassPinnedSection(
+              header: const SizedBox(height: _header),
+              slivers: [
+                SliverLayoutBuilder(
+                  builder: (context, constraints) {
+                    heard.add(constraints.scrollOffset);
+                    return const SliverToBoxAdapter(
+                      child: SizedBox(height: 200),
+                    );
+                  },
+                ),
+              ],
+            ),
+            for (var section = 0; section < 60; section++)
+              GlassPinnedSection(
+                header: SizedBox(height: _header, child: Text('$section')),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.all(8),
+                    sliver: SliverMotionList<int>(
+                      ids: [for (var row = 0; row < _rows; row++) row],
+                      itemBuilder: (context, row) =>
+                          const SizedBox(height: _row),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+    controller.jumpTo(30000);
+    await tester.settleMotion();
+    heard.clear();
+    final meter = await WorkMeter.watch(() async {
+      for (var i = 0; i < 10; i++) {
+        controller.jumpTo(controller.offset + 4);
+        await tester.pump();
+      }
+    });
+    expect(
+      meter.laidOut.where((type) => type == 'RenderSliverPadding').length / 10,
+      lessThan(5),
+    );
+    expect(heard, [for (var i = 1; i <= 10; i++) 30000.0 - _header + 4 * i]);
   });
 
   testWidgets('a bar taller than what is left of the page, as over a keyboard '

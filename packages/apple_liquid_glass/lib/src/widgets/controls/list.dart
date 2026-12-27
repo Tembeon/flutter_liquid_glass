@@ -1284,6 +1284,7 @@ Widget _section(
     sliver: PinnedSectionLayout(
       headers: scope?.headers,
       gap: layout.headerGap,
+      staysOutOfView: true,
       slivers: slivers,
     ),
   );

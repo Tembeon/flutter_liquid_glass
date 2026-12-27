@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/fixtures/work_meter.dart';
+
 /// Letters in sections by day, flagged by a `setState` around all of them.
 class const _Mail({
   required final ScrollController scroll,
@@ -107,6 +109,27 @@ void main() {
         }
       });
 
+      testWidgets('a scroll lays out the days around the view alone, $which', (
+        tester,
+      ) async {
+        final scroll = ScrollController();
+        await open(tester, scroll);
+        for (final to in [0.1, 0.5, 0.9]) {
+          scroll.jumpTo(scroll.position.maxScrollExtent * to);
+          await tester.settleMotion();
+          final meter = await WorkMeter.watch(() async {
+            for (var i = 0; i < 10; i++) {
+              scroll.jumpTo(scroll.offset + 4);
+              await tester.pump();
+            }
+          });
+          final labels = meter.laidOut.where(
+            (type) => type == 'RenderSliverToBoxAdapter',
+          );
+          expect(labels.length / 10, lessThan(40), reason: 'at $to');
+        }
+      });
+
       testWidgets('the way back from the end builds the first letters alone, '
           '$which', (tester) async {
         final scroll = ScrollController();
@@ -186,4 +209,43 @@ void main() {
       expect(find.text('Letter $sought'), findsOneWidget);
     });
   }
+
+  testWidgets('a jump to the end shows it, whatever the days there turn out '
+      'to be', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: CustomScrollView(
+          controller: scroll,
+          slivers: [
+            for (var day = 0; day < 125; day++)
+              GlassSliverListSection(
+                header: Text('Day $day'),
+                itemCount: 1,
+                itemBuilder: (context, i) => SizedBox(
+                  height: day < 90 ? 60 : 300,
+                  child: Text('Letter of day $day'),
+                ),
+              ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 30, child: Text('The end')),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    tester.view.physicalSize = const Size(600, 1000) * 3;
+    addTearDown(tester.view.reset);
+    await tester.settleMotion();
+    final view = tester.getRect(find.byType(CustomScrollView));
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+      final end = tester.getRect(find.text('The end').hitTestable());
+      expect(end.bottom, moreOrLessEquals(view.bottom, epsilon: 1e-3));
+      expect(scroll.offset, scroll.position.maxScrollExtent);
+    }
+  });
 }
