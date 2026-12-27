@@ -34,13 +34,21 @@ enum _Around() {
     container => GlassContainer(spacing: 40, child: child),
   };
 
-  Widget get glass => switch (this) {
-    group => const GlassSurface(
-      glass: Glass.regular(tint: Color(0xFF007AFF)),
-      child: _body,
-    ),
-    container => const GlassIsland(child: _body),
-  };
+  // Two pieces a group or a container that they were in would fuse.
+  Widget get glass => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      for (var i = 0; i < 2; i++)
+        switch (this) {
+          group => const GlassSurface(
+            glass: Glass.regular(tint: Color(0xFF007AFF)),
+            child: _body,
+          ),
+          container => const GlassIsland(child: _body),
+        },
+    ],
+  );
 }
 
 /// What [act] shows of [child] in its frames, on [renderer].
@@ -130,8 +138,8 @@ final _scenes =
         (tester, frame) => frame(),
       ),
       'a tooltip': (
-        (glass) => Center(
-          child: GlassTooltip(message: 'A hint', child: glass),
+        (_) => const Center(
+          child: GlassTooltip(message: 'A hint', child: _body),
         ),
         (tester, frame) async {
           final mouse = await tester.createGesture(

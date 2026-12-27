@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
@@ -75,7 +76,10 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
-      _FlatGroup(spacing: details.merge.spacing, child: details.child);
+      _FlatGroup(
+        spacing: details.merge.spacing,
+        child: _FlatGroupScope(child: details.child),
+      );
 
   @override
   bool operator ==(Object other) => other is FlatGlassRenderer;
@@ -124,7 +128,9 @@ class FlatGlassSurface extends StatelessWidget {
       lens: details.lens,
       underGlass: _underGlass,
     ),
-    joins: _FlatJoins.of(details.role, details.glass),
+    joins: _FlatGroupScope.holds(context)
+        ? _FlatJoins.of(details.role, details.glass)
+        : _FlatJoins.none,
     child: details.child,
   );
 
