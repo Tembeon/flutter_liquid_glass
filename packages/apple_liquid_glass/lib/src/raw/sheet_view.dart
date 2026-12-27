@@ -123,6 +123,14 @@ class _SheetViewState()
     ),
     _ => null,
   };
+  // How much of the band its place leaves above it the sheet has gone down by,
+  // 0 to 1: on its way with the sheet's top, on the sheet's own spring, as the
+  // sheet below docks or leaves its dock.
+  late final _band = MotionValue<double>(
+    0,
+    spring: widget.sheet.motion.ownSpring,
+    clock: widget.sheet.motion.clock,
+  );
   late final GlassSheetStackHost? _stackHost = _spec.stackHost;
   final _frame = ValueNotifier(
     _Frame(
@@ -334,6 +342,7 @@ class _SheetViewState()
     _stack.addListener(_publish);
     _stackHost?._sheet = this;
     _belowDocked?.addListener(_restand);
+    _band.addListener(_publish);
   }
 
   @override
@@ -420,8 +429,15 @@ class _SheetViewState()
     );
     if (place == _stands && !detentsChanged) return false;
     final size = _sizeAt(place);
-    final was = _stands?.stance;
+    final stood = _stands;
+    final was = stood?.stance;
     _stands = place;
+    if (stood?.banded != place.banded) {
+      final band = place.banded ? 1.0 : 0.0;
+      stood?.window == place.window
+          ? _band.retarget(_now, band)
+          : _band.snap(_now, band);
+    }
     _restack();
     if (was != null && was != _stance) _stoodElsewhere(was);
     widget.sheet.motion.preferredRadius = place.cornerRadius;
@@ -458,6 +474,7 @@ class _SheetViewState()
   @override
   void dispose() {
     _belowDocked?.removeListener(_restand);
+    _band.removeListener(_publish);
     if (_stacked) _stackedOn?.unstack(_presence);
     _stack
       ..removeListener(_publish)
@@ -871,19 +888,28 @@ class _SheetViewState()
         top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
       }
       if (!motion.traits.reduceMotion) {
-        final recede = SheetLayout.recede(
-          depth: depth,
-          recede: pressed,
-          width: size.width,
-          top: drawn.top,
-          fullTop: _place.padding.top,
-          topOffset: _place.topOffset,
-          banded: _place.banded,
-          insetBothSides: _place.insetBothSides,
+        final _SheetPlace(:padding, :topOffset, :banded) = _place;
+        SheetRecede recede({required bool banded, required double top}) =>
+            SheetLayout.recede(
+              depth: depth,
+              recede: pressed,
+              width: size.width,
+              top: drawn.top,
+              fullTop: top,
+              topOffset: topOffset,
+              banded: banded,
+              insetBothSides: _place.insetBothSides,
+            );
+        final top = banded ? padding.top - topOffset : padding.top;
+        final SheetRecede(:scale, shift: free) = recede(
+          banded: false,
+          top: top,
         );
+        final under = recede(banded: true, top: top + topOffset).shift;
+        final shift = free + (under - free) * _band.valueAt(_now);
         transform.setFrom(
-          Matrix4.translationValues(recede.shift.dx, recede.shift.dy, 0)
-            ..scaleByDouble(recede.scale, recede.scale, 1, 1)
+          Matrix4.translationValues(shift.dx, shift.dy, 0)
+            ..scaleByDouble(scale, scale, 1, 1)
             ..multiply(transform),
         );
       }
