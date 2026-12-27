@@ -1,9 +1,11 @@
-// The keyboard goes on from what takes the place of the control it was on.
+// The keyboard goes on from what takes the place of the control it was on, and
+// from where a page had it once what stood over the page is gone.
 
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -294,5 +296,221 @@ void main() {
     expect(find.text('Three'), findsNothing);
     expect(_focused(tester), 'Open');
     semantics.dispose();
+  });
+
+  group('a page the keyboard was on nothing of has it on nothing again as '
+      'what the mouse opened closes', () {
+    Widget content(BuildContext context) => SizedBox(
+      height: 200,
+      child: Column(
+        children: [
+          GlassButton(onPressed: () {}, child: const Text('Inside')),
+          const GlassTextField(placeholder: 'Name'),
+        ],
+      ),
+    );
+    final shown = <String, void Function(BuildContext context)>{
+      'a popover': (context) => showGlassPopover<void>(
+        context: context,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(380, 600, 40, 40)),
+        builder: content,
+      ),
+      'a sheet': (context) =>
+          showGlassSheet<void>(context: context, builder: content),
+      'a page': (context) => Navigator.of(context).push(
+        GlassPageRoute<void>(
+          builder: (context) => GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Next')),
+            child: Center(child: content(context)),
+          ),
+        ),
+      ),
+    };
+    for (final MapEntry(key: name, value: show) in shown.entries) {
+      for (final types in [false, true]) {
+        if (name == 'a page' && !types) continue;
+        testWidgets('$name${types ? ' with a field typed in' : ''}', (
+          tester,
+        ) async {
+          GlassTestWindows.iPadPro11.apply(tester);
+          var presses = 0;
+          await tester.pumpWidget(
+            GlassTestApp(
+              home: GlassPageScaffold(
+                navigationBar: const GlassNavigationBar(title: Text('Page')),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    GlassButton(
+                      onPressed: () => presses++,
+                      child: const Text('First'),
+                    ),
+                    Builder(
+                      builder: (context) => GlassButton(
+                        onPressed: () => show(context),
+                        child: const Text('Open'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          final before = FocusManager.instance.primaryFocus;
+          await tester.tap(find.text('Open'), kind: PointerDeviceKind.mouse);
+          await tester.settleMotion();
+          if (types) {
+            await tester.tap(find.byType(GlassTextField));
+            await _press(tester, LogicalKeyboardKey.keyA);
+          }
+          expect(find.text('Inside'), findsOneWidget);
+          if (name == 'a page') {
+            Navigator.of(tester.element(find.text('Inside'))).pop();
+            await tester.settleMotion();
+          } else {
+            await _press(tester, LogicalKeyboardKey.escape);
+          }
+          expect(find.text('Inside'), findsNothing);
+          expect(FocusManager.instance.primaryFocus, same(before));
+
+          await _press(tester, LogicalKeyboardKey.enter);
+          expect(presses, 0);
+        });
+      }
+    }
+  });
+
+  group('in a tab', () {
+    late GlassTabController tabs;
+    late GlobalKey<NavigatorState> navigator;
+    late Map<String, BuildContext> pages;
+
+    Future<void> pumpTabs(WidgetTester tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      tabs = GlassTabController();
+      addTearDown(tabs.dispose);
+      navigator = GlobalKey<NavigatorState>();
+      pages = {};
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: GlassTabScaffold(
+            controller: tabs,
+            tabs: [
+              for (final name in ['First', 'Second'])
+                GlassTab(
+                  id: name,
+                  icon: const GlassCloseIcon(),
+                  label: Text(name),
+                  builder: (context) {
+                    pages[name] = context;
+                    return _page(name);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    Future<void> select(WidgetTester tester, String tab) async {
+      tabs.selectedTab = tab;
+      await tester.settleMotion();
+    }
+
+    testWidgets('the first Tab comes to a control of a page that had the '
+        'keyboard before, once what covered the tabs has gone', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpTabs(tester);
+      await select(tester, 'Second');
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Over')),
+      );
+      await tester.settleMotion();
+      await select(tester, 'First');
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(_focused(tester), 'Button of First');
+      semantics.dispose();
+    });
+
+    for (final (name, close) in <(String, void Function(BuildContext))>[
+      ('popped', (page) => Navigator.of(page).pop()),
+      (
+        'removed',
+        (page) => Navigator.of(page).removeRoute(ModalRoute.of(page)!),
+      ),
+    ]) {
+      testWidgets('a page below one that is $name has the keyboard on nothing '
+          'again', (tester) async {
+        await pumpTabs(tester);
+        final before = FocusManager.instance.primaryFocus;
+        late BuildContext next;
+        Navigator.of(pages['First']!).push(
+          GlassPageRoute<void>(
+            builder: (context) {
+              next = context;
+              return _page('Next');
+            },
+          ),
+        );
+        await tester.settleMotion();
+        expect(FocusManager.instance.primaryFocus, isNot(same(before)));
+        await _press(tester, LogicalKeyboardKey.keyA);
+        close(next);
+        await tester.settleMotion();
+        expect(FocusManager.instance.primaryFocus, same(before));
+      });
+    }
+
+    testWidgets('a page has the keyboard on nothing again as its window is '
+        'used again', (tester) async {
+      await pumpTabs(tester);
+      final before = FocusManager.instance.primaryFocus;
+      await _press(tester, LogicalKeyboardKey.keyA);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.settleMotion();
+      expect(FocusManager.instance.primaryFocus, isNot(same(before)));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.settleMotion();
+      expect(FocusManager.instance.primaryFocus, same(before));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
+  testWidgets('a menu brought back as it closes has the keyboard on a row '
+      'again', (tester) async {
+    final menu = GlassMenuController();
+    final chosen = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            controller: menu,
+            menuChildren: [
+              for (final title in ['Copy', 'Paste'])
+                GlassMenuItem(title: title, onPressed: () => chosen.add(title)),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              onPressed: controller.open,
+              child: const Text('More'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await _press(tester, LogicalKeyboardKey.tab);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(glassPumpStep);
+    expect(find.text('Copy'), findsOneWidget);
+    menu.open();
+    await tester.settleMotion();
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(chosen, ['Copy']);
   });
 }
