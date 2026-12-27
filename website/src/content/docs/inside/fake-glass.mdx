@@ -113,10 +113,19 @@ at one picture, taken before the first of them. Most layers need a single filter
 outline of all the shapes together. A shape gets one of its own when it fades, or when its size gives it
 another face.
 
-That outline is the shapes laid over each other and nothing more. In full glass, the shapes of
-a `LiquidGlassBlendGroup` [grow a neck](/renderer/blending/) toward each other. Fake ones stay apart until
-they touch, and then each still paints its whole rim. If a neck has to show everywhere, give the layer
-[an outline of your own](/renderer/outlines/), which fake glass draws as one body too.
+## The neck
+
+The shapes of a `LiquidGlassBlendGroup` [grow a neck](/renderer/blending/) toward each other. The shader
+above can't draw one: it knows a single shape and nothing of its neighbor. Full glass asks every shape at
+every pixel near an edge, and that is the work fake glass is there to spare.
+
+So it measures the place where two shapes run together, and only that place. A grid with a point about
+every 3 points of the screen holds how far the edge of the joined body is and which way it faces. That
+patch is painted from the grid, as [an outline of your own](/renderer/outlines/) is, and each shape leaves
+it out of its own paint. A shape with no neighbor near never pays for any of this.
+
+While two shapes move against each other, the patch is measured again in every frame, a few hundred
+points for two buttons. A group that moves as one keeps what it has.
 
 Sharing the picture also saves a read. That matters, because fake glass isn't cheaper where it counts: it
 reads and blurs what lies behind it, and [that is the expensive part](/inside/composer/) of full glass as
