@@ -1317,14 +1317,24 @@ final class MenuMotion._({
     at(t + _tuning.backDelay, _back);
   }
 
-  /// Keeps the release, at time [t] and [position], of a touch made while
-  /// the menu waits to open ([isOpenPending]) for the opening, where it
-  /// counts as on iOS: on an action row it chooses that row
-  /// [MenuTuning.actionDelay] after the opening, and closes the menu
+  /// Takes the release, at time [t] and [position], of a touch made while the
+  /// menu waits to open ([isOpenPending]), which is the menu's as on iOS.
+  ///
+  /// A release before the opening counts there: on an action row it chooses
+  /// that row [MenuTuning.actionDelay] after the opening, and closes the menu
   /// [MenuTuning.earlyCloseDelay] after it; off the menu it only closes it.
+  /// One after the opening does what a finger lifted there does: it chooses the
+  /// row, or closes the menu from off it.
   void releaseBeforeOpen(double t, Offset position) {
     _take(t);
-    if (_openPending) _earlyRelease = (t: t, position: position);
+    if (_openPending) {
+      _earlyRelease = (t: t, position: position);
+      return;
+    }
+    if (_phase != _Phase.opening) return;
+    if (rowAt(position) case final row?) return _select(t, topCard, row);
+    _setHighlight(null, _highlightCard);
+    if (!_onMenu(position)) _closeAt(t + _tuning.dismissDelay);
   }
 
   /// Opens the menu as a tap released on the source at [t] does: after

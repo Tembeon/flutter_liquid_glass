@@ -541,6 +541,98 @@ void main() {
       expect(changedUnder(next), lessThan(form.frame));
     });
 
+    test('a site that hides what lies under it does where no clip around it '
+        'cuts, a pixel off its edges and theirs', () {
+      const card = Rect.fromLTWH(20, 100, 300, 200);
+      final matrix = <double>[
+        ...[0.9, 0, 0, 0, -12],
+        ...[0, 0.9, 0, 0, -12],
+        ...[0, 0, 0.9, 0, -12],
+        ...[0, 0, 0, 1, 0],
+      ];
+      Rect? cover(
+        ContainerLayer Function(Layer card) around, {
+        List<double>? through,
+      }) {
+        final root = ContainerLayer()
+          ..append(
+            around(
+              LiquidGlassBackdropFilterLayer(
+                effect: LiquidGlassFilterEffect.colorMatrix(through ?? matrix),
+                clip: card,
+              ),
+            ),
+          );
+        final form = GlassForm()
+          ..lower(root, 1, _screen)
+          ..askSites(const ViewPixels(1));
+        return form.coverOf(form.sites.single);
+      }
+
+      ContainerLayer rounded(Layer child, double radius) =>
+          ClipRSuperellipseLayer(
+            clipRSuperellipse: RSuperellipse.fromRectAndRadius(
+              card,
+              Radius.circular(radius),
+            ),
+          )..append(child);
+
+      expect(cover((child) => OffsetLayer()..append(child)), card.deflate(1));
+      expect(
+        cover(
+          (child) => ClipRectLayer(
+            clipRect: const Rect.fromLTWH(0, 150, 400, 100),
+          )..append(child),
+        ),
+        const Rect.fromLTRB(21, 151, 319, 249),
+      );
+      final tall = cover((child) => rounded(child, 20))!;
+      expect((tall.top, tall.bottom), (101, 299));
+      expect(tall.left, inInclusiveRange(40, 51));
+      expect(tall.right, inInclusiveRange(289, 300));
+      expect(
+        cover(
+          (child) => TransformLayer(
+            transform: Matrix4.translationValues(5, 7, 0),
+          )..append(rounded(child, 20)),
+        ),
+        tall.shift(const Offset(5, 7)),
+      );
+      expect(
+        cover(
+          (child) =>
+              ClipPathLayer(clipPath: Path()..addRect(card))..append(child),
+        ),
+        isNull,
+      );
+      expect(
+        cover((child) => OpacityLayer(alpha: 128)..append(child)),
+        isNull,
+      );
+      expect(
+        cover(
+          (child) => OffsetLayer()..append(child),
+          through: [...matrix.take(18), 0.5, 0],
+        ),
+        isNull,
+      );
+    });
+
+    test('what may read the screen lies between two orders', () {
+      final root = ContainerLayer()
+        ..append(PictureLayer(_screen))
+        ..append(
+          BackdropFilterLayer(
+            filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+          ),
+        )
+        ..append(PictureLayer(_screen));
+      final form = GlassForm()..lower(root, _dpr, _screen);
+      expect(form.readsScreenBetween(0, 4), isTrue);
+      expect(form.readsScreenBetween(0, 2), isFalse);
+      expect(form.readsScreenBetween(2, 4), isFalse);
+    });
+
     test('a site under another clip or state changes', () {
       final form = GlassForm();
       final root = ContainerLayer();
