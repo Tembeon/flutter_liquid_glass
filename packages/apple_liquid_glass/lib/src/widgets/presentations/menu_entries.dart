@@ -76,6 +76,19 @@ enum GlassMenuOrder() {
   fixed,
 }
 
+/// The edge of a context menu's preview its accessory stands on
+/// (`GlassContextMenu.accessoryBuilder`).
+enum GlassMenuAccessoryAlignment() {
+  /// The preview's leading edge: its left one where text reads left to right.
+  start,
+
+  /// The middle of the preview.
+  center,
+
+  /// The preview's trailing edge: its right one where text reads left to right.
+  end,
+}
+
 /// A row that runs an action: `UIAction` or a SwiftUI `Button`.
 ///
 /// An app extends it to carry something of its own on the row, such as the

@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show elementBelow, hearDescribed;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -250,6 +251,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   /// What the layer draws under the menu.
   List<Widget> _backdrop(_MenuLayerState layer) => const [];
+
+  /// Whether [at], in the overlay's coordinates, is on what the layer draws
+  /// beside the menu for its own touches, which the menu follows none of.
+  bool _isBeside(Offset at) => false;
 
   @override
   void initState() {
@@ -731,7 +736,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _layerDown(int pointer, double t, Offset global) {
     if (pointer == _handedOn) {
       _adopted = pointer == _pointer;
-    } else if (_pointerDown(pointer, t, global)) {
+    } else if (!_isBeside(_local(global)) && _pointerDown(pointer, t, global)) {
       _layerPointer = pointer;
     }
   }
