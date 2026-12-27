@@ -1421,8 +1421,10 @@ void _groupBackdropReads(List<GlassRead> reads) {
 
   for (final read in reads) {
     final lead = read.lead;
+    // What fades reads in a pass of its own, which no other read shares.
     if (read.source is! BackdropRead ||
         lead.isBand ||
+        lead.state.fades ||
         !lead.ask.groupsBackdrop) {
       continue;
     }
