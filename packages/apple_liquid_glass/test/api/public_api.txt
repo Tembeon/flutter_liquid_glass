@@ -10146,10 +10146,10 @@ abstract base class ScrollHandoff
   ScrollHandoff()
   void cancel()
   abstract bool dragBy(double delta)
-  abstract bool keeps(double delta)
+  abstract double keeps(double delta)
   static final ScrollHandoff none
   abstract void release(double velocity)
-  abstract bool takes(
+  abstract double takes(
     ScrollPosition position,
     double delta, {
     required bool begins,

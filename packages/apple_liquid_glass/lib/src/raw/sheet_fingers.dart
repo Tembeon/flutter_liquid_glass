@@ -260,17 +260,13 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     if (motion == null || _sheet._dismissing) return;
     final t = math.max(_stamp, _sheet._frameTime);
     if (!motion.isDragging) {
-      _scrollScale = _sheet._frame.value.transform.entry(1, 1);
+      _scrollScale = _drawnScale;
       _scrolled = 0;
       _begin(_SheetPull.content, motion, t, 0, at: _grip(motion));
     }
     if (_pull != _SheetPull.content) return;
-    motion.dragUpdate(t, _scrolled = _scrolledTo(delta));
+    motion.dragUpdate(t, _scrolled += delta * _scrollScale);
   }
-
-  // How far down the content's pull has taken the sheet once it moves on by
-  // [delta].
-  double _scrolledTo(double delta) => _scrolled + delta * _scrollScale;
 
   // The scroll view that pulled the sheet is gone under the finger.
   void _scrollLost() {
@@ -286,6 +282,14 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     if (motion == null) return false;
     return motion.height < motion.heights.last - 0.5;
   }
+
+  // How far up the content's pull takes the sheet to its largest detent, in the
+  // content's points.
+  double get _toLargest =>
+      (_motion?.toLargest ?? 0) /
+      (_pulledBy(_SheetPull.content) ? _scrollScale : _drawnScale);
+
+  double get _drawnScale => _sheet._frame.value.transform.entry(1, 1);
 }
 
 /// A touch on the sheet.
@@ -410,28 +414,32 @@ final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
   bool get takesShortContent => fingers._sheet._stance is! FormSheetStance;
 
   @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) {
+  double takes(ScrollPosition position, double delta, {required bool begins}) {
     if (fingers._sheet._stance is FormSheetStance ||
         fingers._heldBeside ||
         hasRefreshControl(position)) {
-      return false;
+      return 0;
     }
     _down = position.downward(1);
     final down = delta * _down;
-    return down > 0 && position.fromTop <= 0 ||
-        down < 0 &&
-            fingers._sheet._spec.scrollingExpandsSheet &&
-            fingers._canExpand;
+    if (down > 0) {
+      return math.max<double>(0, down - math.max(0, position.fromTop)) * _down;
+    }
+    return fingers._sheet._spec.scrollingExpandsSheet && fingers._canExpand
+        ? _up(down)
+        : 0;
   }
 
   // A finger that turns back takes the sheet up again to where its pull
   // began, at the largest detent too, before the content scrolls.
   @override
-  bool keeps(double delta) {
+  double keeps(double delta) {
+    if (fingers._heldBeside) return 0;
     final down = delta * _down;
-    return !fingers._heldBeside &&
-        (down >= 0 || fingers._scrolledTo(down) > 0 || fingers._canExpand);
+    return down < 0 ? _up(down) : delta;
   }
+
+  double _up(double down) => math.max(down, -fingers._toLargest) * _down;
 
   @override
   bool dragBy(double delta) {

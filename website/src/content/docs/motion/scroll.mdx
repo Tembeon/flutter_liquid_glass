@@ -191,7 +191,8 @@ refresh indicator in it needs. Where one list alone pulls, a `ScrollHandoffContr
 does the same with no region.
 
 A sheet of the package moves by the same region. For rules of your own, such as a card that grows before its
-content scrolls up, extend `ScrollHandoff`, which is asked at every move.
+content scrolls up, extend `ScrollHandoff`. At every move it answers how much of it the container takes, and the
+content scrolls by the rest: a fast finger brings a list to its start in the middle of a move.
 
 ## Paint from a motion
 

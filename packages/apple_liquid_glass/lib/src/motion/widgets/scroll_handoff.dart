@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
@@ -14,7 +16,10 @@ export 'package:apple_liquid_glass/motion/input.dart' show DragInteraction;
 /// the top, a player that a flick of its lyrics puts away.
 ///
 /// A delta is positive where the finger moves toward the content's start, down
-/// on a list that starts at its top.
+/// on a list that starts at its top. A move that brings the content to its
+/// start, or the container to where the content goes on, is shared between
+/// them: the container answers with its part of the move, and the content
+/// scrolls by the rest.
 ///
 /// Most containers need none of their own: [ScrollHandoff.drag] hands the drag
 /// to the `DragInteraction` that moves the container elsewhere.
@@ -53,14 +58,16 @@ abstract base class ScrollHandoff() {
   /// Hands on nothing: every drag scrolls the content.
   static final ScrollHandoff none = _NoHandoff();
 
-  /// Whether a drag of the scroll view at [position] that the container
-  /// does not hold yet moves the container by [delta] in place of the
-  /// content; `begins` for the drag's first move.
-  bool takes(ScrollPosition position, double delta, {required bool begins});
+  /// How much of [delta] the container takes from a drag of the scroll view at
+  /// [position] that it does not hold yet: 0 to leave the drag to the content,
+  /// [delta] to move by all of it, or a part, once the content has scrolled by
+  /// the rest. `begins` for the drag's first move.
+  double takes(ScrollPosition position, double delta, {required bool begins});
 
-  /// Whether the container goes on holding a drag it holds as the finger
-  /// moves by [delta]; once it lets go, the content scrolls by [delta].
-  bool keeps(double delta);
+  /// How much of [delta] the container takes from a drag that it holds: all of
+  /// it to go on holding the drag. With less it moves by that much and lets go,
+  /// and the content scrolls by the rest.
+  double keeps(double delta);
 
   /// Moves the container by [delta] of a drag it holds; false once the
   /// container no longer follows the drag.
@@ -190,11 +197,11 @@ final class _NoHandoff() extends ScrollHandoff {
   bool get takesShortContent => false;
 
   @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) =>
-      false;
+  double takes(ScrollPosition position, double delta, {required bool begins}) =>
+      0;
 
   @override
-  bool keeps(double delta) => false;
+  double keeps(double delta) => 0;
 
   @override
   bool dragBy(double delta) => false;
@@ -210,6 +217,9 @@ final class _DragHandoff(
 ) extends ScrollHandoff {
   // The finger's travel since the pull began, toward the content's start.
   double _travel = 0;
+  // The travel at which the container is in its place, null until that is known
+  // of one that was away as the pull began.
+  double? _home;
   AxisDirection _direction = AxisDirection.down;
   late MotionClock _clock;
   bool _started = false;
@@ -220,27 +230,26 @@ final class _DragHandoff(
   bool get _away => isAway?.call() ?? false;
 
   @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) {
-    if (delta == 0) return false;
-    if (!_away && (delta < 0 || position.pixels > position.minScrollExtent)) {
-      return false;
-    }
+  double takes(ScrollPosition position, double delta, {required bool begins}) {
+    final away = _away;
+    final taken = away
+        ? delta
+        : math.max<double>(
+            0,
+            delta - math.max(0, position.pixels - position.minScrollExtent),
+          );
+    if (taken == 0) return 0;
     _direction = position.axisDirection;
     _clock = MotionClockScope.of(position.context.storageContext);
     _travel = 0;
-    return true;
+    _home = away ? null : 0;
+    return taken;
   }
 
-  // A move that ends the pull brings the container back to where it began,
-  // before the content scrolls.
   @override
-  bool keeps(double delta) {
-    if (_travel + delta > 0 || _away) return true;
-    if (_travel > 0) {
-      _travel = 0;
-      _moved();
-    }
-    return false;
+  double keeps(double delta) {
+    final home = _home ??= _away ? null : _travel;
+    return home == null ? delta : math.max(delta, math.min(0, home - _travel));
   }
 
   @override
@@ -339,16 +348,17 @@ class HandoffScrollPosition({
   void applyUserOffset(double delta) {
     final begins = _begins;
     if (delta != 0) _begins = false;
-    if (_holds && !handoff.keeps(delta)) {
+    if (_holds) {
+      final kept = handoff.keeps(delta);
+      if (kept != 0) _holds = handoff.dragBy(kept);
+      if (kept == delta) return;
       _letGo(0);
-      super.applyUserOffset(delta);
+      super.applyUserOffset(delta - kept);
       return;
     }
-    if (_holds || _asks && handoff.takes(this, delta, begins: begins)) {
-      _holds = handoff.dragBy(delta);
-      return;
-    }
-    super.applyUserOffset(delta);
+    final taken = _asks ? handoff.takes(this, delta, begins: begins) : 0.0;
+    if (taken != delta) super.applyUserOffset(delta - taken);
+    if (taken != 0) _holds = handoff.dragBy(taken);
   }
 
   @override
