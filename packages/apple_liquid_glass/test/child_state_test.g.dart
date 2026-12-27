@@ -4836,6 +4836,11 @@ final Map<String, Map<String, _Change>> _written = {
             source: heldSource,
             child: _child,
           ),
+    'backgroundColor': ({required on}) => GlassZoomSource(
+      source: heldSource,
+      child: _child,
+      backgroundColor: on ? heldColor : null,
+    ),
     'isPreview': ({required on}) => GlassZoomSource(
       source: heldSource,
       child: _child,
