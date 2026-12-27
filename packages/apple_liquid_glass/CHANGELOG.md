@@ -194,6 +194,12 @@ Windows and Linux, with fake glass on the web.
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
   them where you drained them.
+- `MenuLayout.build` asks for the size of each text of a menu, a row's title, its
+  subtitle or a card's header, with one `measure`, in place of `titleLines`,
+  `textHeight` and `headerText`, and takes how tall the card may be as `tallest`:
+  the header leaves room for a row by itself.
+- `MenuMotion.releaseBeforeOpen` is `releaseEarlyTouch`: it takes the release of a
+  touch from before the opening whenever it comes. `dart fix` renames it.
 - `SheetMotion.topRadius` is the radius of a sheet's top corners, in place of
   `topRadiusFor`, which had to be told iOS's own: a base you gave it is the
   motion's `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a

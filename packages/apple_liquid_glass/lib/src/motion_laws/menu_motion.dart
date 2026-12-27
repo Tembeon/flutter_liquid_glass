@@ -85,7 +85,7 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// which recognizes it, such as a tap's opening ([openAfterTap]), a hold's
 /// ([holdOpen]), a row's choice ([select]), a close or a card sent back after
 /// a release off the rows ([closeAfterRelease], [backAfterRelease]) and the
-/// release of a touch from before the opening ([releaseBeforeOpen]).
+/// release of a touch from before the opening ([releaseEarlyTouch]).
 ///
 /// What a host acts on goes to [onEvent] as the command or the step that
 /// raises it runs.
@@ -614,14 +614,14 @@ final class MenuMotion._({
   void _attachedAgain(
     double t, {
     required Size preferred,
-    required double? accessory,
+    required double? accessoryHeight,
   }) {
     if (_phase != _Phase.opening) return;
     advance(t);
     _attachment = MenuMotionInternal.attachmentTo(
       _attachment!.held,
       preferred: preferred,
-      accessory: accessory,
+      accessoryHeight: accessoryHeight,
       bounds: _bounds,
       padding: _padding,
     );
@@ -742,7 +742,7 @@ final class MenuMotion._({
   ///
   /// A touch that lands anywhere in this window belongs to the menu, as
   /// on iOS: the menu follows it from its opening, and a release that came
-  /// before then counts at the opening ([releaseBeforeOpen]).
+  /// before then counts at the opening ([releaseEarlyTouch]).
   bool get isOpenPending => followed(_openPending);
 
   /// Whether the menu is not shown yet but a touch may open it: a finger
@@ -1390,7 +1390,7 @@ final class MenuMotion._({
   /// [MenuTuning.earlyCloseDelay] after it; off the menu it only closes it.
   /// One after the opening does what a finger lifted there does: it chooses the
   /// row, or closes the menu from off it.
-  void releaseBeforeOpen(double t, Offset position) {
+  void releaseEarlyTouch(double t, Offset position) {
     _take(t);
     if (_openPending) {
       _earlyRelease = (t: t, position: position);
@@ -1513,6 +1513,12 @@ final class MenuMotion._({
     );
   }
 
+  static Rect _roomOf(
+    MenuAttachment attachment,
+    Size bounds,
+    EdgeInsets padding,
+  ) => padding.deflateRect(Offset.zero & bounds).deflate(attachment.margin);
+
   /// The final frame of a context menu of [size] attached to
   /// [attachment] inside [bounds] minus [padding], whether it stands below
   /// the preview, and how far the preview moves with it.
@@ -1537,11 +1543,11 @@ final class MenuMotion._({
   }) {
     final preview = attachment.preview;
     final gap = attachment.gap;
-    final margin = attachment.margin;
-    final top = padding.top + margin;
-    final bottom = bounds.height - padding.bottom - margin;
-    final left = padding.left + margin;
-    final right = bounds.width - padding.right - margin;
+    final Rect(:left, :top, :right, :bottom) = _roomOf(
+      attachment,
+      bounds,
+      padding,
+    );
     final columnTop = preview.top - attachment.accessory;
     final below = preview.bottom + gap + size.height;
     final above = preview.top - gap - size.height;
@@ -1744,6 +1750,9 @@ final class MenuMotion._({
 /// Package-internal members of [MenuMotion].
 @internal
 extension MenuMotionInternal on MenuMotion {
+  /// How tall the root list and each card may be; what is taller scrolls.
+  double get tallestCard => followed(_cap);
+
   /// Called as the menu opens, before it is placed: a host lays it out for its
   /// source where that is by now, or answers false where it is not to open any
   /// more.
@@ -1940,16 +1949,18 @@ extension MenuMotionInternal on MenuMotion {
   }
 
   /// Where a context menu stands beside a preview of [preferred] size, fitted
-  /// into the safe area and centered on the [held] view, under an [accessory]
-  /// so many points tall, or null for none.
+  /// into the safe area and centered on the [held] view, under an accessory
+  /// [accessoryHeight] tall, or null for none.
   static MenuAttachment attachmentTo(
     Rect held, {
     required Size preferred,
-    required double? accessory,
+    required double? accessoryHeight,
     required Size bounds,
     required EdgeInsets padding,
   }) {
-    final above = accessory == null ? 0.0 : accessory + MenuTuning.contextGap;
+    final above = accessoryHeight == null
+        ? 0.0
+        : accessoryHeight + MenuTuning.contextGap;
     final fitted = MenuAttachment.fitPreview(
       preferred: preferred,
       bounds: bounds,
@@ -1967,13 +1978,24 @@ extension MenuMotionInternal on MenuMotion {
     );
   }
 
-  /// The preview of an open context menu, or the [accessory] above it, was laid
+  /// The preview of an open context menu, or the accessory above it, was laid
   /// out at another size at time [t]: they and the menu stand by it at once.
   void attachedAgain(
     double t, {
     required Size preferred,
-    required double? accessory,
-  }) => _attachedAgain(t, preferred: preferred, accessory: accessory);
+    required double? accessoryHeight,
+  }) => _attachedAgain(
+    t,
+    preferred: preferred,
+    accessoryHeight: accessoryHeight,
+  );
+
+  /// The room the preview of a context menu, its accessory and its menu stand
+  /// in, or null without a preview.
+  Rect? get attachedRoom => followed(switch (_attachment) {
+    final attachment? => MenuMotion._roomOf(attachment, _bounds, _padding),
+    null => null,
+  });
 
   /// The held view was taken out of the menu, as by a drag: it shows by itself
   /// again from the close that follows on.

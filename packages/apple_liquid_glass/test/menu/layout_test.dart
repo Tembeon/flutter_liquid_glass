@@ -534,9 +534,14 @@ void main() {
         'card, to the lines the row may take, and ends before the chevron', () {
       const submenu = GlassSubmenu(title: 'More', children: []);
       final widths = <double>[];
-      ({int lines, double height}) text(String _, double width, int maxLines) {
+      ({int lines, double height}) text(
+        String _,
+        MenuTextPart part,
+        double width,
+        int maxLines,
+      ) {
         widths.add(width);
-        return (lines: 3, height: 60);
+        return (lines: 3, height: part == .header ? 60 : 0);
       }
 
       for (final (most, lines) in [(null, 3), (2, 2), (1, 1)]) {
@@ -544,7 +549,7 @@ void main() {
           menuSpecs([
             GlassMenuSection(maxTitleLines: most, children: const [submenu]),
           ], loadingLabel: 'Loading...'),
-          titleLines: (_, _, _, {required subtitle}) => 3,
+          measure: text,
         );
         final row = list.elements.single;
         final target = list.targets.single;
@@ -559,13 +564,13 @@ void main() {
           ], loadingLabel: 'Loading...'),
           header: menuRowSpec(submenu),
           headerLines: target.maxLines,
-          headerText: text,
+          measure: text,
         );
         final header = card.elements.first;
         expect(header.rect.height, 62 + (lines - 1) * 20);
         expect(header.maxLines, most ?? 3);
         expect(header.titleEnd, row.titleEnd);
-        expect(widths.last, header.titleEnd - header.titleStart);
+        expect(widths, contains(header.titleEnd - header.titleStart));
         expect(card.targets.first.rect, header.rect);
         expect(card.elements.last.rect.top, header.rect.bottom + 10);
       }
@@ -693,12 +698,8 @@ void main() {
           ],
           loadingLabel: 'Loading...',
         ),
-        titleLines: (
-          String text,
-          double width,
-          int maxLines, {
-          required bool subtitle,
-        }) => int.parse(text.split(' ').last),
+        measure: (text, _, _, _) =>
+            (lines: int.parse(text.split(' ').last), height: 0),
       );
       expect(elementRect(layout, 'A 1').height, 42);
       expect(elementRect(layout, 'B 2').height, 62);
@@ -722,11 +723,10 @@ void main() {
             titleSize: titleSize,
             availableWidth: 402,
           ),
-          titleLines:
-              (String text, double width, int maxLines, {required subtitle}) {
-                asked.add(maxLines);
-                return 5;
-              },
+          measure: (_, _, _, maxLines) {
+            asked.add(maxLines);
+            return (lines: 5, height: 0);
+          },
         );
         return asked;
       }

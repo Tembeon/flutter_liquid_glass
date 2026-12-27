@@ -304,7 +304,7 @@ class const GlassMenuRow({
                 maxLines: element.maxLines,
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: MenuLook.subtitleGap),
+                SizedBox(height: details.metrics.subtitleGap),
                 menuText(
                   context,
                   subtitle,

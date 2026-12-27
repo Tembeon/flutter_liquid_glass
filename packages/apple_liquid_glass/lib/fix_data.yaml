@@ -3361,3 +3361,13 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'destructive'
+
+  - title: "Rename to 'releaseEarlyTouch'"
+    date: 2026-12-27
+    element:
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      method: 'releaseBeforeOpen'
+      inClass: 'MenuMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'releaseEarlyTouch'
