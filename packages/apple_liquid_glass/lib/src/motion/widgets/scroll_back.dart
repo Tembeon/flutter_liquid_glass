@@ -349,8 +349,8 @@ class const _Around({
     }
   }
 
-  /// How long [sliver] is in the scroll view. One that has just asked the scroll
-  /// to go along with it says nothing of it until it is laid out again.
+  /// How long [sliver] is in the scroll view. One that has just asked the
+  /// scroll to go along with it says nothing of it until it is laid out again.
   static double lengthIn(RenderSliver sliver) {
     final geometry = sliver.geometry;
     if (geometry == null) return 0;
