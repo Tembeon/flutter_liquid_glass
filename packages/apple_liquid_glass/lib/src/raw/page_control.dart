@@ -795,6 +795,7 @@ final class _PageControlInput(final _RawGlassPageControlState state)
         motion.pointerDown(
           input.time,
           _x(input.position),
+          contact: input.contactTime,
           precise:
               input.kind == PointerDeviceKind.mouse ||
               input.kind == PointerDeviceKind.trackpad,

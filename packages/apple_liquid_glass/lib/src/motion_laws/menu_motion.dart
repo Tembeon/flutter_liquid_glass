@@ -183,7 +183,8 @@ final class MenuMotion._({
       MotionValue<double>(
         0,
         spring: _tuning.openSpring,
-        restDistance: () => _progressRest,
+        restDistance: () =>
+            _phase == _Phase.idle ? double.infinity : _progressRest,
       ),
     );
     _kicks = own(_KickLoop(_tuning));
@@ -1375,7 +1376,10 @@ final class MenuMotion._({
         _returned = true;
         _cutShort(t);
         _end(t);
-      } else if (_progress.restsAt(t) && _kicks.isAtRest && _fusionAtRest(t)) {
+      } else if (_progress.restsAt(t) &&
+          _kicks.isAtRest &&
+          _fusionAtRest(t) &&
+          _dim.restsAt(t)) {
         _end(t);
       }
     }
@@ -1492,15 +1496,20 @@ final class MenuMotion._({
     _progress.snap(t, 0);
   }
 
-  // The menu is off the screen at [t]: its next opening is a new one.
+  // The menu is off the screen at [t]: its next opening is a new one, and what
+  // only it showed moves no more, or its presentation would wait for that.
   void _end(double t) {
     _phase = _Phase.idle;
+    _dropAll();
     _setHighlight(null, 0);
     _stack.clear();
     _cardContainerActive = false;
     scrollOffset = 0;
     _kicks.rest();
+    _flex.rest(t);
+    _touchGlow.rest(t);
     _pull.snap(t, Offset.zero);
+    _rootHeight.snap(t, _visibleRoot(_root));
   }
 
   void _open(double t, {double? sourceScale}) {
@@ -1659,9 +1668,7 @@ extension MenuMotionInternal on MenuMotion {
   void goneWithPlace(double t) {
     advance(t);
     if (_phase == _Phase.idle) return;
-    _dropAll();
     _dim.snap(t, 0);
-    _relax(t);
     _cutShort(t);
     _end(t);
     _frameMemo = null;

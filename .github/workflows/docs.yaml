@@ -34,6 +34,7 @@ on:
     branches:
       - main
       - beta
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: *paths
   workflow_dispatch:
     inputs:
@@ -49,6 +50,8 @@ on:
 jobs:
   check:
     name: Check the site
+    # Not of a draft (main.yaml).
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -98,6 +101,7 @@ jobs:
     # Every test of the demos but those in dark, which draw what they do in
     # light. A few long files hold most of them, so each job takes half the
     # tests of every file.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

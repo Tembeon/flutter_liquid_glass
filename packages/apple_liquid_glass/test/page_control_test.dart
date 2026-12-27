@@ -49,6 +49,8 @@ class _PagesState() extends State<_Pages> {
   );
 }
 
+bool _alike(double a, double b) => (a - b).abs() < 1e-9;
+
 const _pitch = Offset(
   PageControlTuning.indicatorSize + PageControlTuning.spacing,
   0,
@@ -214,6 +216,56 @@ void main() {
     await tester.pump();
     expect(picks, [3, 4]);
     expect(haptics.played, hasLength(2));
+  });
+
+  testWidgets('a finger scrubs and brings up the platter as soon in a scroll '
+      'view as outside one', (tester) async {
+    Future<(List<int>, List<double>)> held({required bool scrolls}) async {
+      ValueListenable<GlassPageControlPose>? pose;
+      var page = 2;
+      final control = Center(
+        child: StatefulBuilder(
+          builder: (context, setState) => RawGlassPageControl(
+            count: 5,
+            page: page,
+            onChanged: (next) => setState(() => page = next),
+            builder: (context, details) {
+              pose = details.pose;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          scrolls
+              ? ListView(children: [control, const SizedBox(height: 2000)])
+              : control,
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassPageControl)),
+      );
+      final pages = <int>[];
+      final platters = <double>[];
+      for (var ms = 0; ms < 400; ms += 10) {
+        if (ms == 170) await finger.moveBy(_pitch);
+        await tester.pump(const Duration(milliseconds: 10));
+        pages.add(page);
+        platters.add(pose!.value.platter);
+      }
+      await finger.up();
+      await tester.settleMotion();
+      await tester.pumpWidget(const SizedBox());
+      return (pages, platters);
+    }
+
+    final (pages, platters) = await held(scrolls: false);
+    expect(pages[17], 3, reason: 'the page 0.18 s after the touch');
+    expect(platters[25], greaterThan(0.1), reason: 'the platter at 0.26 s');
+    final (inScroll, shownInScroll) = await held(scrolls: true);
+    expect(inScroll, pages);
+    expect(shownInScroll, pairwiseCompare(platters, _alike, 'about'));
   });
 
   testWidgets("a finger resting on another page's dot keeps the page, and a "

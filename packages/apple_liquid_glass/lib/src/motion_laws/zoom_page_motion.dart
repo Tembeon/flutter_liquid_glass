@@ -232,7 +232,7 @@ final class ZoomPageMotion({
   /// Creates a motion for a page filling [page], in global coordinates.
   this : _origin = page.topLeft, _size = page.size;
 
-  static const _commitSize = Spring.mass(stiffness: 387.2746, damping: 27.551);
+  static final _commitSize = Spring.settling(duration: 0.5, dampingRatio: 0.7);
   static final _commitMove = Spring.settling(duration: 0.35, dampingRatio: 1);
   static const double _commitKick = 15;
   static const _commitLook = TimingCurve(duration: 0.14, curve: Curves.linear);
@@ -326,6 +326,7 @@ final class ZoomPageMotion({
   bool _reduced = false;
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
+  Size _lookSize = Size.zero;
   // Where the fingers touched the page, null while none drags it.
   Offset? _dragFrom;
   Offset _finger = Offset.zero;
@@ -366,6 +367,10 @@ final class ZoomPageMotion({
 
   /// The source frame the motion zooms out of and back into.
   Rect get source => followed(_source);
+
+  /// The size the source's look is laid out at: the source's own, however large
+  /// it shows ([SourceGeometry.laidOutSize]).
+  Size get lookSize => followed(_lookSize);
 
   @override
   bool get isShown => followed(_shown);
@@ -422,9 +427,11 @@ final class ZoomPageMotion({
     if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
-    if (source != _source || radius != _sourceRadius) {
+    final lookSize = geometry.laidOutSize;
+    if (source != _source || radius != _sourceRadius || lookSize != _lookSize) {
       _source = source;
       _sourceRadius = radius;
+      _lookSize = lookSize;
       // No spring says so where only the place is new: the frame is moved along
       // with it.
       changed();
@@ -1091,8 +1098,15 @@ final class ZoomPageMotion({
 
   /// How far the container's frame has come from the source toward the
   /// page: the mean of its width's and its height's share, 0
-  /// at the source and 1 at the page.
-  double get reach => followed(ZoomFrame.reach(rect, _source.size, _page.size));
+  /// at the source and 1 at the page ([ZoomFrame.reach]).
+  double get reach => followed(
+    ZoomFrame.reach(
+      rect,
+      _source.size,
+      _page.size,
+      course: _inPlace ? 1 : dimming,
+    ),
+  );
 
   /// The container's corner radius, from the source's to [displayRadius]
   /// by [reach].
@@ -1107,9 +1121,9 @@ final class ZoomPageMotion({
   /// while the page commits.
   ZoomPlacement get contentPlacement => followed(_placed(_size));
 
-  /// Where the source's look is drawn in the container, as
-  /// [contentPlacement] is.
-  ZoomPlacement get lookPlacement => followed(_placed(_source.size));
+  /// Where the source's look, laid out at [lookSize], is drawn in the
+  /// container, as [contentPlacement] is.
+  ZoomPlacement get lookPlacement => followed(_placed(_lookSize));
 
   ZoomPlacement _placed(Size size, [Rect? at]) {
     final r = at ?? rect;
@@ -1179,7 +1193,7 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
       rect: drawn.rect,
       radius: drawn.radius,
       content: _placed(_size, drawn.rect),
-      look: _placed(_source.size, drawn.rect),
+      look: _placed(_lookSize, drawn.rect),
     );
   }
 

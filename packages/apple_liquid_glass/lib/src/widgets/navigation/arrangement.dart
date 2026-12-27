@@ -12,9 +12,13 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/motion_laws.dart'
     show
         GlassArrangementLayout,
+        GlassArrangementPlacement,
         GlassArrangementState,
+        GlassDimension,
+        GlassDimensionRange,
         GlassOverlayArrangement,
-        GlassSplitArrangement;
+        GlassSplitArrangement,
+        GlassSplitProperties;
 
 /// Two children laid out by an arrangement: side by side, stacked, one
 /// alone, or one over the other.
