@@ -268,6 +268,9 @@ CustomScrollView(
 
 It also keeps them clear of the bars at the top and the bottom.
 
+While the sidebar's edge moves, the padding changes in every frame. The photo under the glass stands
+still, and only what reads the padding builds again, so read it low in the tree, as `SafeArea` does.
+
 ## Let the user size the sidebar
 
 *Recording: A finger drags the edge of the sidebar to the left. Past its minimum the sidebar folds into a rail of icons; dragged back out, the titles return.*

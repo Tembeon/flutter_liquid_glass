@@ -196,7 +196,9 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
     if (identical(value, _link)) return;
     if (attached) _release();
     _link = value;
-    if (attached) value?.inlineTitle.box = this;
+    if (!attached) return;
+    value?.inlineTitle.box = this;
+    markNeedsLayout();
   }
 
   void _release() {
@@ -272,9 +274,9 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
       size = constraints.constrain(child.size);
     }
     line.inset = child == null ? 0 : _lineInset;
+    _link?.inlineTitle.fits(fits: !dropped);
     if (dropped == _dropped) return;
     _dropped = dropped;
-    _link?.inlineTitle.fits(fits: !dropped);
     markNeedsSemanticsUpdate();
   }
 

@@ -318,6 +318,7 @@ extension _BarRuns on _Bar {
       for (final capsule in run) {
         for (final (id, button) in capsule) {
           buttons[id] = button;
+          pageOf[id] = page;
         }
       }
     }
@@ -478,6 +479,7 @@ extension _BarRuns on _Bar {
       ids.retainWhere(buttons.containsKey);
     }
     buttons.removeWhere((id, _) => !ids.contains(id));
+    pageOf.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
     _fillSizes.removeWhere((id, _) => !ids.contains(id));
     built = ids;

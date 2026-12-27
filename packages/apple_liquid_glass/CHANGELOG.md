@@ -125,6 +125,9 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `WheelScrollPhysics.stopFor` takes `nearest` as a function of the offset: a
+  `nearest: stop` you worked out from `position.pixels` is
+  `nearest: (offset) => ...`, worked out from what it is given.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
 - An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
@@ -390,8 +393,9 @@ Windows and Linux, with fake glass on the web.
   and on its own curve.
 - **A list that rests on an item:** `SnapScrollPhysics` lets a throw run past as
   many items as it would in any list, and ends it on one. A mouse wheel goes to
-  the next item with a step of any length, as it turns the pages of a
-  `GlassPageView`; physics of your own do so with `WheelScrollPhysics`.
+  the next item with a step of any length, and a trackpad's swipe on the web as
+  far as it covers, as they turn the pages of a `GlassPageView`; physics of
+  your own do so with `WheelScrollPhysics`.
 - **A thing that flies across:** `showMotionFlight` sends a cheer to a count or a
   coin into a purse, along with places that scroll, any number at once.
 - **On a sheet's edge:** `GlassSheetController.rect` is where the sheet is
@@ -412,6 +416,9 @@ Windows and Linux, with fake glass on the web.
   middle through whole turns, and has the speed around it at the release.
 - **Where a finger is:** `FollowInteraction.callbacks` says it from the moment
   the finger lands, for a chart or a grid of an app's own.
+- **A drag that goes one way alone:** `DragInteraction.canStart` says whether
+  the finger that passed the slop starts it, and leaves the finger to what lies
+  around the region where it does not.
 - **Where a drag is:** `DragInteractionDetails` has where the finger touched
   (`startPosition`) and where it is (`position`).
 - **For controls of your own:** `GlassDynamicColor.resolveStates` reads a color
@@ -442,6 +449,9 @@ Windows and Linux, with fake glass on the web.
 - **A zoom that covers what lies under it:** the page fades in over its source,
   which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
   growing page where the source's child does not reach.
+- **A second build of a source:** `MotionCopy` around what a presentation of
+  your own draws a second time keeps the sources and identities in it where the
+  first one stands, as a context menu with a `previewBuilder` does.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).
