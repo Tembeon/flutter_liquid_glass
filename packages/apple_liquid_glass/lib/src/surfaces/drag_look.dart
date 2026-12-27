@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart' show RenderListening;
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:flutter/foundation.dart';
@@ -177,7 +178,8 @@ class const _Count(final int count) extends StatelessWidget {
                   .copyWith(
                     color: GlassTheme.contentColorOf(context)(tint),
                     fontWeight: FontWeight.w600,
-                  ),
+                  )
+                  .alone,
             ),
           ),
         ),

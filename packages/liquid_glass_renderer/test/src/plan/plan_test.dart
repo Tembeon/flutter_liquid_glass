@@ -102,9 +102,15 @@ final class _Scene implements PlanScenery {
 
   _Ground? ground;
 
+  // Whether [dirty] says that something changed where nothing did.
+  bool logsMore = false;
+
   @override
-  ReadSight sightOver(PlanGround ground, int order, Rect seen) =>
-      ReadSight([changedAt], const [], const []);
+  ReadSight sightOver(PlanGround? ground, int order, Rect seen) => ReadSight(
+    [if (dirty.isEmpty || logsMore) changedAt else Object()],
+    const [],
+    const [],
+  );
 }
 
 final class _Ground implements PlanGround {
@@ -826,6 +832,94 @@ void main() {
       final read = _plan(scene, ledger: ledger, frame: 61).reads.single;
       expect(read.source, isA<ImageRead>());
       expect((read.source as ImageRead).held, isTrue);
+    });
+
+    test('glass that comes to lead a read takes the image over, as rows leave '
+        'and come back', () {
+      final rows = _row(5);
+      final ledger = still(_Scene(rows), 60);
+      final room = ledger.memoOf(rows.first.id)!.layout!.room;
+      var frame = 60;
+      for (final shown in [
+        rows.sublist(1),
+        rows.sublist(2),
+        rows.sublist(1),
+        rows,
+      ]) {
+        final read = _plan(
+          _Scene(shown),
+          ledger: ledger,
+          frame: ++frame,
+        ).reads.single;
+        expect(read.lead, shown.first);
+        expect(read.source, const ImageRead(held: true));
+        expect(read.changed, isFalse);
+        expect(read.layout.room, room);
+      }
+    });
+
+    test('glass that comes to lead a read over what changed reads the scene, '
+        'and so does glass past the room of the image', () {
+      final rows = _row(5);
+      final changed = _plan(
+        _Scene(rows.sublist(1))..changedAt = 61,
+        ledger: still(_Scene(rows), 60),
+        frame: 61,
+      ).reads.single;
+      expect(changed.source, isA<SceneRead>());
+      expect(changed.heirOf, isNull);
+
+      final far = _plan(
+        _Scene(_row(4, top: 700)),
+        ledger: still(_Scene(rows), 60),
+        frame: 61,
+      ).reads.single;
+      expect(far.source, isNot(const ImageRead(held: true)));
+      expect(far.heirOf, isNull);
+    });
+
+    test('an image taken over changes hands once: what the glass reads '
+        'changes, and it is drawn again', () {
+      final rows = _row(5);
+      final ledger = still(_Scene(rows), 60);
+      final left = _Scene(rows.sublist(1));
+      expect(
+        _plan(left, ledger: ledger, frame: 61).reads.single.heirOf,
+        rows.first.id,
+      );
+      expect(_plan(left, ledger: ledger, frame: 62).reads.single.heirOf, null);
+      left
+        ..changedAt = 63
+        ..dirty.add(0, rows[2].ask.drawn);
+      final read = _plan(left, ledger: ledger, frame: 63).reads.single;
+      expect(read.source, isA<SceneRead>());
+      expect(read.changed, isTrue);
+    });
+
+    test('an image stays where the log of changes says more than changed', () {
+      final rows = _row(5, order: 2);
+      final scene = _Scene(rows);
+      final ledger = still(scene, 60);
+      scene
+        ..logsMore = true
+        ..dirty.add(0, _screen);
+      final (kept, edits) = keepPlan(
+        _plan(scene, ledger: ledger, frame: 61),
+        scene,
+        ledger,
+        _basis(),
+        62,
+      )!;
+      edits.applyTo(ledger, 62);
+      for (final plan in [kept, _plan(scene, ledger: ledger, frame: 63)]) {
+        expect(plan.reads.single.source, const ImageRead(held: true));
+        expect(plan.reads.single.changed, isFalse);
+      }
+      scene.changedAt = 64;
+      expect(
+        _plan(scene, ledger: ledger, frame: 64).reads.single.source,
+        isA<SceneRead>(),
+      );
     });
 
     test('a read a test lets go of reads the scene, buys no image, and '
@@ -1555,6 +1649,7 @@ void main() {
               since[id] = [];
               continue;
             }
+            if (read.heirOf case final other?) since[id] = [...since[other]!];
             held++;
             final changed = since[id]!..addAll(spots);
             if (changed.any((spot) => meets(spot, read.footprint))) {
@@ -1694,8 +1789,11 @@ void main() {
       expect(show(), const ImageRead(held: true));
 
       left.takeAsk(SiteAsk.none);
-      scene.pictures.add(badge);
+      scene
+        ..pictures.add(badge)
+        ..dirty.add(0, badge);
       expect(show(), isNull);
+      scene.dirty.clear();
       left.takeAsk(shown);
       if (show() case ImageRead(:final held)) {
         expect(held, isFalse);
@@ -1868,6 +1966,41 @@ void main() {
       final plan = _plan(_Scene([sheet]), basis: phone);
       expect(plan.reads, isEmpty);
       expect(plan.fates.single, isA<HiddenFate>());
+    });
+
+    test('glass off the screen draws with the glass beside it while its '
+        'shadows show', () {
+      WritableSiteFacts row(int order, double top, {double shadow = 12}) {
+        final drawn = Rect.fromLTWH(16, top, 370, 60);
+        return WritableSiteFacts(Object())
+          .._place(order: order)
+          ..takeAsk(
+            SiteAsk(
+              drawn: drawn,
+              casts: shadow == 0 ? null : drawn.inflate(shadow),
+              reads: drawn.inflate(8),
+              look: _look(0),
+            ),
+          )
+          ..settleFloor(-1);
+      }
+
+      GlassPlan planned(List<WritableSiteFacts> rows) =>
+          _plan(_Scene(rows), basis: phone);
+
+      for (final (off, on, past) in [
+        (row(0, -70), row(2, 6), row(0, -73)),
+        (row(0, 874 + 10), row(2, 874 - 66), row(0, 874 + 13)),
+      ]) {
+        expect(planned([off, on]).reads.single.members, [off, on]);
+        expect(planned([past, on]).reads.single.members, [on]);
+        final alone = planned([off]);
+        expect(alone.reads, isEmpty);
+        expect(alone.fates.single, isA<HiddenFate>());
+      }
+      final bare = row(0, -70, shadow: 0);
+      final beside = row(2, 6);
+      expect(planned([bare, beside]).reads.single.members, [beside]);
     });
 
     test('a read led by glass that shows holds some of the screen', () {

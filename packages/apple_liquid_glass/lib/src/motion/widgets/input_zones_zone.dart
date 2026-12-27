@@ -20,9 +20,10 @@ class const _Zone<T extends Object>({
 /// The zone keeps none of its states. They live in the host's
 /// [InputZonesController], by zone id, and the zone writes them through its
 /// host.
-class _ZoneState<T extends Object>() extends State<_Zone<T>> {
+class _ZoneState<T extends Object>()
+    extends State<_Zone<T>>
+    with ControlFocus<_Zone<T>> {
   late final _ZoneTarget<T> target = _ZoneTarget<T>(this);
-  FocusNode? _own;
   _RenderZoneAnchor<T>? _anchor;
   Offset _origin = Offset.zero;
   Size _size = Size.zero;
@@ -35,8 +36,11 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
 
   InputZone<T> get zone => widget.zone;
 
-  FocusNode get node =>
-      zone.focusNode ?? (_own ??= FocusNode(debugLabel: 'InputZone $id'));
+  @override
+  FocusNode? get givenFocusNode => zone.focusNode;
+
+  @override
+  FocusNode createFocusNode() => FocusNode(debugLabel: 'InputZone $id');
 
   T get id => zone.id;
 
@@ -61,7 +65,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     host._zones[id] = this;
     _syncNode();
     // A node that comes with its focus has no change of it to tell.
-    if (zone.focusNode?.hasFocus ?? false) _showFocus(true);
+    if (focusNode.hasFocus) _showFocus(true);
     _awaitsFocus = zone.autofocus && zone.focusable && zone.enabled && !live;
   }
 
@@ -74,8 +78,13 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       adjustRange: zone.adjustRange,
     );
     _syncNode();
-    if (oldWidget.zone.focusNode != zone.focusNode) _showFocus(node.hasFocus);
     _anchor?.zoneGiven();
+  }
+
+  @override
+  void focusNodeChanged(FocusNode last) {
+    _syncNode();
+    _showFocus(focusNode.hasFocus);
   }
 
   @override
@@ -84,7 +93,6 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     if (identical(host._zones[id], this)) host._zones.remove(id);
     _controller._forget(host, id);
     if (target.hasFocus) _controller._focus(host, id, focused: false);
-    _own?.dispose();
     super.dispose();
   }
 
@@ -96,12 +104,12 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
 
   void _syncNode() {
     _focusable = _takesFocus;
-    node.canRequestFocus = _focusable;
-    node.skipTraversal = target.skipsTraversal;
+    focusNode.canRequestFocus = _focusable;
+    focusNode.skipTraversal = target.skipsTraversal;
     if (_awaitsFocus && _focusable) {
       _awaitsFocus = false;
       final focused = FocusManager.instance.primaryFocus;
-      if (node.ancestors.contains(focused)) node.requestFocus();
+      if (focusNode.ancestors.contains(focused)) focusNode.requestFocus();
     }
   }
 
@@ -188,7 +196,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       actions: target.actions,
       direction: Directionality.maybeOf(context) ?? TextDirection.ltr,
       order: widget.order,
-      node: node,
+      node: focusNode,
       autofocus: zone.autofocus,
       types: host.widget.onType != null,
       navigation: target.navigation,

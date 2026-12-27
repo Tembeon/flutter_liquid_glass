@@ -290,6 +290,8 @@ const phone = iPhoneWithoutSafeArea;
 /// lies in a row or a column that leaves it unbounded along that axis.
 /// [rebuild] builds the subject again each time it notifies, and
 /// [onGroundPaint] hears each paint of the layer around the subject.
+/// [around] is the text style of an app and a page of another library, set
+/// above the root and on the home page.
 Widget app(
   Entry entry,
   Probe probe, {
@@ -305,6 +307,7 @@ Widget app(
   Widget Function(Widget child)? wrap,
   Listenable? rebuild,
   VoidCallback? onGroundPaint,
+  TextStyle? around,
 }) {
   final built = rebuild == null
       ? entry.build(probe, enabled: enabled)
@@ -323,10 +326,13 @@ Widget app(
     Axis.horizontal => Row(mainAxisSize: MainAxisSize.min, children: [body]),
     Axis.vertical => Column(mainAxisSize: MainAxisSize.min, children: [body]),
   };
+  Widget onPage(Widget child) =>
+      around == null ? child : DefaultTextStyle(style: around, child: child);
   return RepaintBoundary(
     key: _screenKey,
     child: WidgetsApp(
       color: const Color(0xFF000000),
+      textStyle: around,
       shortcuts: shortcuts,
       pageRouteBuilder: entry.glassRoutes
           ? <T>(settings, builder) =>
@@ -348,30 +354,32 @@ Widget app(
           ),
         ),
       ),
-      home: _Background(
-        key: homeKey,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              child: Semantics(
-                label: behindLabel,
-                container: true,
-                child: const SizedBox(width: 4, height: 4),
+      home: onPage(
+        _Background(
+          key: homeKey,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                child: Semantics(
+                  label: behindLabel,
+                  container: true,
+                  child: const SizedBox(width: 4, height: 4),
+                ),
               ),
-            ),
-            Positioned.fill(
-              child: Center(
-                child: onGroundPaint == null
-                    ? placed
-                    : CustomPaint(
-                        painter: PaintProbe(onGroundPaint),
-                        child: placed,
-                      ),
+              Positioned.fill(
+                child: Center(
+                  child: onGroundPaint == null
+                      ? placed
+                      : CustomPaint(
+                          painter: PaintProbe(onGroundPaint),
+                          child: placed,
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -443,6 +451,7 @@ Future<Probe> pumpEntry(
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
   Axis? unbounded,
+  TextStyle? around,
 }) async {
   phone.apply(tester);
   final probe = Probe();
@@ -459,6 +468,7 @@ Future<Probe> pumpEntry(
       renderer: renderer,
       wrap: wrap,
       unbounded: unbounded,
+      around: around,
     ),
   );
   await tester.pumpMotionFrames(entryFrames);

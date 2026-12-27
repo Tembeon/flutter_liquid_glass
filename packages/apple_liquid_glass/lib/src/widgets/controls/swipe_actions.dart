@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeContentMotion;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
@@ -476,7 +477,7 @@ class const GlassSwipeActionButton({
         action.title,
         maxLines: 1,
         softWrap: false,
-        style: scale.resolve(title.copyWith(color: color)),
+        style: scale.resolve(title.copyWith(color: color)).alone,
       ),
     );
     Widget glyph(double width, double size) => SizedBox(

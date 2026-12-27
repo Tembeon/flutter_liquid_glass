@@ -555,6 +555,7 @@ class _RawGlassSearchFieldState()
     extends State<RawGlassSearchField>
     with
         ControlStates<RawGlassSearchField>,
+        ControlFocus<RawGlassSearchField>,
         RestorationMixin<RawGlassSearchField>,
         RowActionsClaim<RawGlassSearchField>,
         GlassEditable<RawGlassSearchField> {

@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/control_focus.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
@@ -121,8 +122,8 @@ base class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// cannot take focus now.
   bool requestFocus(T zone) {
     final state = _host?._zones[zone];
-    if (state == null || !state.node.canRequestFocus) return false;
-    state.node.requestFocus();
+    if (state == null || !state.focusNode.canRequestFocus) return false;
+    state.focusNode.requestFocus();
     return true;
   }
 
@@ -436,7 +437,9 @@ final class _ZoneSource<T extends Object>(
 /// them ([InputZoneFrame.clip]). A zone past the cut takes no pointer, as it
 /// is not seen, but stays a focus target and a semantics node, hidden as a
 /// scroll view's own children past its edge are, and [onReveal] asks the
-/// control to scroll to it.
+/// control to scroll to it. A touch that lands on a scroll view in [child]
+/// while it moves stops it and reaches no zone there, as it reaches none of
+/// the scroll view's own children; the host's [interactions] hear it.
 ///
 /// See also:
 ///
@@ -697,7 +700,12 @@ class const InputZones<T extends Object>({
   }
 }
 
-class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
+class _InputZonesState<T extends Object>()
+    extends State<InputZones<T>>
+    with ControlFocus<InputZones<T>> {
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
+
   InputZonesController<T>? _ownController;
   final Map<T, _ZoneState<T>> _zones = {};
   _RenderZones<T>? _box;
@@ -995,10 +1003,9 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         ],
       ),
     );
-    final node = widget.focusNode;
-    if (node == null) return host;
+    if (widget.focusNode == null) return host;
     return Focus(
-      focusNode: node,
+      focusNode: focusNode,
       skipTraversal: true,
       includeSemantics: false,
       onFocusChange: _hostFocused,
