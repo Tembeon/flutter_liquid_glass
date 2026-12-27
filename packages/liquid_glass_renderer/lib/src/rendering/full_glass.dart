@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
+import 'package:liquid_glass_renderer/src/rendering/engine_rest.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -316,15 +317,15 @@ final class FullGlassReady extends FullGlass {
   /// as glass first draws with it, one holds up the frame a menu opens in.
   ///
   /// So what a menu opens with comes first: one program and the pipelines of
-  /// shapes that fuse. Then comes what [ColorShift] asks the GPU, which the
-  /// cards of a sheet draw by. On a page that never rests, as under a spinner,
-  /// these load between two of its frames; the rest there loads as it is drawn
-  /// with.
+  /// shapes that fuse. Then comes what [ColorShift] asks the GPU, ahead of the
+  /// first card of a sheet, which would ask it. On a page that never rests, as
+  /// under a spinner, these load between two of its frames; the rest there
+  /// loads as it is drawn with.
   @visibleForTesting
   Future<void> loadOthersAtRest() async {
     await _loadProgram(_fused.assetKey, patience: _patience);
     await _makePipelines(_bundle.fusedPipelines, patience: _patience);
-    await _rest(_patience);
+    await engineRest(patience: _patience);
     unawaited(ColorShift.learn());
     for (final program in FullGlass.programs) {
       await _loadProgram(program);
@@ -341,7 +342,7 @@ final class FullGlassReady extends FullGlass {
 
   static Future<void> _loadProgram(String program, {Duration? patience}) async {
     if (GlassShaderPrograms.cached(program) != null) return;
-    await _rest(patience);
+    await engineRest(patience: patience);
     await GlassShaderPrograms.precacheShader(program);
   }
 
@@ -351,32 +352,14 @@ final class FullGlassReady extends FullGlass {
   }) async {
     final making = pipelines.iterator;
     do {
-      await _rest(patience);
+      await engineRest(patience: patience);
     } while (making.moveNext());
   }
-
-  /// How long the app has the engine to itself between two of what
-  /// [loadOthersAtRest] loads: several times what one takes.
-  static const Duration _between = Duration(milliseconds: 100);
 
   /// How long what fused glass draws with waits for a page to rest: with all
   /// of it a menu opens two seconds after the first frame at the latest, about
   /// as soon as anybody asks for one.
   static const Duration _patience = Duration(milliseconds: 500);
-
-  // Waits until no frame is asked for, or for [patience] and the end of the
-  // frame that was asked for by then: the most time until the next.
-  static Future<void> _rest(Duration? patience) async {
-    final scheduler = SchedulerBinding.instance;
-    var waited = _between;
-    await Future<void>.delayed(_between);
-    while (scheduler.hasScheduledFrame) {
-      await scheduler.endOfFrame;
-      if (patience != null && waited >= patience) return;
-      await Future<void>.delayed(_between);
-      waited += _between;
-    }
-  }
 }
 
 /// Full glass does not draw, for [reason]: layers draw fake glass.

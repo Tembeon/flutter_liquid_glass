@@ -3,12 +3,36 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/rendering/engine_rest.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
+import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 import 'package:meta/meta.dart';
 
 /// Moves the red, green and blue of what lies under a rect by one amount, with
 /// no read of the backdrop: painted into the pass that holds it.
 @internal
 final class ColorShift {
+  /// How far it moves them, in levels of 255, or null for what is no shift.
+  double? levels;
+
+  /// Whether it [paints] instead of a read of the backdrop, as [place] had it.
+  bool get paints => _paints;
+  bool _paints = false;
+
+  /// Says whether it lies where it may paint, [inPass] with all that lies under
+  /// it, and answers whether what it [paints] changed.
+  ///
+  /// The first shift toward black asks what the GPU does ([learn]) once the app
+  /// rests, unless full glass has asked already.
+  bool place({required bool inPass}) {
+    final levels = inPass ? this.levels : null;
+    if (levels != null && levels < 0) _learnAtRest();
+    final paints = levels != null && _needsNoRead(levels);
+    if (paints == _paints) return false;
+    _paints = paints;
+    return true;
+  }
+
   ui.Picture? _picture;
   (Rect, double)? _painted;
 
@@ -16,9 +40,10 @@ final class ColorShift {
   ui.Image? _pixel;
   int? _level;
 
-  /// What shifts by [levels] of 255 all that lies under [rect], which it takes
-  /// for opaque. This holds it until the next one.
-  ui.Picture over(Rect rect, double levels) {
+  /// What shifts by [levels] all that lies under [rect], which it takes for
+  /// opaque. This holds it until the next one.
+  ui.Picture over(Rect rect) {
+    final levels = this.levels!;
     if (_picture case final picture? when _painted == (rect, levels)) {
       return picture;
     }
@@ -43,23 +68,38 @@ final class ColorShift {
   // without leaving the pass, or null while it is not known.
   static bool? _blendsInPass;
 
-  /// What a test has the GPU do ([draws]), or null for what it does.
+  /// What a test has the GPU do, or null for what it does.
   @visibleForTesting
   static bool? debugBlendsInPass;
 
-  /// Whether [over] shifts by [levels] of 255 with no read.
-  ///
-  /// A shift toward white adds a color, which every GPU does. One toward black
-  /// needs a blend mode that takes what the pass has drawn before
-  /// ([ui.BlendMode.colorBurn]). A GPU that keeps a pass in its own memory has
-  /// it at hand there; for any other Impeller ends the pass at such a paint and
-  /// goes on in another over a copy of it, dearer than a read of a part of the
-  /// backdrop.
-  static bool draws(double levels) =>
+  // A shift toward white adds a color, which every GPU does. One toward black
+  // needs a blend mode that takes what the pass has drawn before
+  // ([ui.BlendMode.colorBurn]). A GPU that keeps a pass in its own memory has
+  // it at hand there; for any other Impeller ends the pass at such a paint and
+  // goes on in another over a copy of it, dearer than a read of a part of the
+  // backdrop.
+  static bool _needsNoRead(double levels) =>
       levels > 0 || (debugBlendsInPass ?? _blendsInPass ?? false);
 
-  /// Finds out whether the GPU blends inside a pass ([draws]): nothing says
-  /// so but what it draws.
+  /// Whether a shift toward black has asked what the GPU does, as the first of
+  /// a process does; a test sets it back.
+  @visibleForTesting
+  static bool asked = false;
+
+  // Under a test, whose clock it would wait by, `FullGlass.precache` asks.
+  static void _learnAtRest() {
+    if (asked) return;
+    asked = true;
+    if (_blendsInPass != null || runningUnderFlutterTest) return;
+    if (!FullGlass.shaderFilters) return;
+    Zone.root.run(() async {
+      await engineRest();
+      await learn();
+    });
+  }
+
+  /// Finds out whether the GPU blends inside a pass: nothing says so but what
+  /// it draws.
   ///
   /// The answer comes from the raster thread, so nothing that glass needs
   /// waits for it: until then a shift toward black reads the backdrop.
