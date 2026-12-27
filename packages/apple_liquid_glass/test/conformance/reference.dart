@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -111,6 +112,7 @@ final List<Entry> references = [
     'reference.bad.restless',
     covers: const [],
     fails: const {
+      'language-switch': 'stays in the old language: "More"',
       'rests': 'it draws 20 frames in 2 s at rest',
       'rests-unseen':
           'a timer of reference.dart wakes the app in the background',
@@ -899,7 +901,8 @@ class const _GoodBadge() extends StatelessWidget {
   );
 }
 
-// Builds itself again ten times a second.
+// Builds itself again ten times a second, and keeps a word in the language it
+// was first built in.
 class const _Restless({required final Widget child}) extends StatefulWidget {
   @override
   State<_Restless> createState() => _RestlessState();
@@ -907,6 +910,7 @@ class const _Restless({required final Widget child}) extends StatefulWidget {
 
 class _RestlessState() extends State<_Restless> {
   late final Timer _timer;
+  late final String _more = GlassLocalizations.of(context).moreLabel;
 
   @override
   void initState() {
@@ -924,7 +928,8 @@ class _RestlessState() extends State<_Restless> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      Semantics(hint: _more, child: widget.child);
 }
 
 // A badge that answers a tap: it takes focus, plays a haptic and offers a

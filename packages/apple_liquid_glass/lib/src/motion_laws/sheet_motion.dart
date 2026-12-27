@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
@@ -1017,8 +1018,9 @@ final class SheetMotion extends Motion
       _index = index;
       _restAt(t, index);
       _height.snap(t, heights[index]);
-      _fill.snap(t, _toDocked ? 1 : 0);
+      if (!_zoom.goesOn) _fill.snap(t, _toDocked ? 1 : 0);
       changed();
+      _landing = null;
       if (_opened && !_left) present(t);
       return;
     }
@@ -1224,16 +1226,48 @@ final class SheetMotion extends Motion
     );
   }
 
+  // The sheet that may still go back into the same source as this one opens,
+  // known until this one is laid out, and whether nothing draws this one any
+  // more, which goes before it rests where the app stills it.
+  SheetMotion? _landing;
+  bool _gone = false;
+
   @override
   void open(double t) {
     _opened = true;
-    if (isLaidOut && !_left) present(t);
+    if (isLaidOut) {
+      if (!_left) present(t);
+      return;
+    }
+    if (_landing case final landing? when _takes(landing)) {
+      advance(t);
+      landing.advance(t);
+      _zoom.takeOver(t, landing._zoom);
+      landing.changed();
+      changed();
+    }
   }
+
+  bool _takes(SheetMotion from) =>
+      !traits.reduceMotion &&
+      _hold == null &&
+      _zoom.hasSource &&
+      from._zoom.isLanding &&
+      !from._gone &&
+      identical(from.clock, clock);
 
   @override
   bool leave(double t) {
     _left = true;
-    if (!isLaidOut) return false;
+    if (!isLaidOut) {
+      if (_landing case final landing? when _zoom.goesOn && !landing._gone) {
+        advance(t);
+        landing.advance(t);
+        landing._zoom.takeOver(t, _zoom);
+        landing.changed();
+      }
+      return false;
+    }
     final back = _backVelocity;
     _backVelocity = null;
     if (_pull != null) {
@@ -1913,6 +1947,13 @@ extension SheetMotionLiquid on SheetMotion {
   /// to its opaque fill as it opens, and back as it closes ([fill]).
   ValueGetter<ZoomGlass?>? get glassSource => followed(_zoom.glassSource);
   set glassSource(ValueGetter<ZoomGlass?>? value) => _zoom.glassSource = value;
+
+  /// The sheet that last left the same source: this one goes on from it as it
+  /// opens, where that still zooms back then.
+  set landing(SheetMotion? value) => _landing = value;
+
+  /// Nothing draws the sheet any more: no other goes on from it.
+  void sheetGone() => _gone = true;
 
   /// The liquid zoom out of a glass source ([glassSource]) while it draws
   /// the sheet, in the container's coordinates; null while the sheet

@@ -649,7 +649,6 @@ MotionDrop
 MotionDropPhase
 MotionDropTarget
 MotionEdgeScroll
-MotionFadeHost
 MotionFollow
 MotionHaptic
 MotionHapticCall
@@ -705,6 +704,7 @@ MotionValue
 MotionValueAnimation
 MotionValueBuilder
 MotionValueWidgetBuilder
+MotionVeil
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection
@@ -893,6 +893,7 @@ ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
+debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
 debugSetGlassOcclusions
 debugWarnWastedFrames

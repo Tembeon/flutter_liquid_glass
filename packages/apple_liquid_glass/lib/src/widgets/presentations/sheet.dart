@@ -709,9 +709,6 @@ PresentationRoute<T> _sheetRoute<T>(
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
-  final barrierLabel = isDismissible
-      ? GlassLocalizations.of(context).sheetDismissLabel
-      : null;
   final given = GlassTheme.givenStyle(context, spec.styleOf(context))?.motion;
   return PresentationRoute(
     settings: routeSettings,
@@ -719,7 +716,7 @@ PresentationRoute<T> _sheetRoute<T>(
       source: spec.source,
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
-        return SheetMotion.presented(
+        final motion = SheetMotion.presented(
           dismissible: isDismissible,
           scalesOnTouch: scalesOnTouch,
           spring: own?.spring,
@@ -728,6 +725,11 @@ PresentationRoute<T> _sheetRoute<T>(
           flingVelocity: own?.flingVelocity,
           clock: environment.clock,
         );
+        if (spec.source case final source?) {
+          motion.landing = _sheetOf[source];
+          _sheetOf[source] = motion;
+        }
+        return motion;
       },
       // The band first, so what the route reads around the sheet is read in
       // the part of the window the sheet stands in.
@@ -763,10 +765,15 @@ PresentationRoute<T> _sheetRoute<T>(
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
-      barrierLabel: barrierLabel,
+      barrierLabelOf: isDismissible
+          ? (context) => GlassLocalizations.of(context).sheetDismissLabel
+          : null,
     ),
   );
 }
+
+// The sheet that last left each source.
+final _sheetOf = Expando<SheetMotion>('SheetMotion');
 
 /// What [showGlassSheet] was asked for.
 @immutable
@@ -835,6 +842,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         zoom: _shared,
         child: child,
       );
+
   // The glass of the source the sheet zooms out of, read as each zoom
   // starts; null for a source of no glass of its own.
   ({ZoomGlass glass, ValueGetter<RenderBox?> content})? _sourceGlass;
@@ -859,6 +867,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     final source? => zoomsFromGlass(source),
     null => false,
   };
+
+  @override
+  void dispose() {
+    widget.motion.sheetGone();
+    super.dispose();
+  }
 
   void _resolved(GlassSheetStyle look) {
     if (look == _look) return;
