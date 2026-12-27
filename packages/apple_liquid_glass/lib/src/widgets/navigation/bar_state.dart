@@ -578,6 +578,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   _ItemInput inputOf(Object item) =>
       _inputs.putIfAbsent(item, () => _ItemInput(item));
 
+  /// The page of the bar's items gives the bar to another, and their menus go
+  /// with it: one that shows fades out where it stands, as any does whose place
+  /// is gone, and one that a touch is about to open does not. A menu on its way
+  /// out, as one whose row has just opened the other page, goes on into its
+  /// capsule.
+  ///
+  /// NEAR, ours: what iOS does with the open menu of a page that goes is not
+  /// measured.
+  void dropMenus() {
+    var dropped = false;
+    for (final input in _inputs.values) {
+      if (!input.menu.staysOpen) continue;
+      input.menuPlace++;
+      dropped = true;
+    }
+    if (dropped) rebuild();
+  }
+
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
   void letGo(InputZonesController<Object> zones, {bool leaves = true}) {

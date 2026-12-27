@@ -253,8 +253,8 @@ class _MenuKey(final _MenuHost<StatefulWidget> _host)
 
   @override
   void invoke(MenuItemIntent intent) {
-    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
     if (_host._isOpen && !intent.item.keepsMenuOpen) _host._close();
+    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
   }
 }
 
