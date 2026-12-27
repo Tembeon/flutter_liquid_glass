@@ -6,6 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'shared.dart';
 
+/// `testWidgets`, or what runs a part of a workload's tests in its place.
+typedef DeclareWidgetTest = void Function(
+  String description,
+  WidgetTesterCallback callback, {
+  bool? skip,
+});
+
 /// Captures the submitted scene, without a second layer-tree traversal.
 class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
     with SubmittedSceneCapture {
