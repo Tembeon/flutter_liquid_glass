@@ -7,17 +7,34 @@ import 'package:liquid_glass_renderer/src/rendering/debug_built_by.dart';
 /// on the way down, so [shape] shows up on screen when [layer] paints.
 ///
 /// A shape stays registered with its layer while attached, including inside
-/// an [Offstage], an [IndexedStack] child that is not shown, or an opacity of
-/// zero, where Flutter does not paint it ([RenderObject.paintsChild]).
+/// an [Offstage], an [IndexedStack] child that is not shown, a page an
+/// [Overlay] keeps under an opaque one, or an opacity of zero, where Flutter
+/// does not paint it.
 @internal
 bool isGlassShapePainted(RenderObject shape, RenderObject layer) {
   var child = shape;
   while (child != layer) {
     final parent = child.parent;
-    if (parent == null || !parent.paintsChild(child)) return false;
+    if (parent == null || !_paintsChild(parent, child)) return false;
     child = parent;
   }
   return true;
+}
+
+// Whether [parent] paints [child]. An overlay and an indexed stack leave
+// children out of their paint that [RenderObject.paintsChild] says they paint,
+// and out of their semantics the same ones.
+bool _paintsChild(RenderObject parent, RenderObject child) {
+  if (!parent.paintsChild(child)) return false;
+  if (parent is! ContainerRenderObjectMixin<RenderBox, StackParentData>) {
+    return true;
+  }
+  if (parent is RenderStack && parent is! RenderIndexedStack) return true;
+  var painted = false;
+  parent.visitChildrenForSemantics((visited) {
+    painted |= identical(visited, child);
+  });
+  return painted;
 }
 
 bool _debugWarnedOpacityBetweenShapeAndLayer = false;

@@ -60,11 +60,11 @@ class const ControlGroup({
 
 class _ControlGroupState()
     extends State<ControlGroup>
-    with ControlStates<ControlGroup> {
+    with ControlStates<ControlGroup>, ControlFocus<ControlGroup> {
   Set<WidgetState> _written = const {};
-  FocusNode? _ownFocus;
 
-  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
 
   @override
   WidgetStatesController? get statesController => widget.statesController;
@@ -72,7 +72,7 @@ class _ControlGroupState()
   @override
   void initState() {
     super.initState();
-    _focus.addListener(_focusChanged);
+    focusNode.addListener(_focusChanged);
     widget.parts.addListener(_sync);
     _sync();
   }
@@ -80,14 +80,6 @@ class _ControlGroupState()
   @override
   void didUpdateWidget(ControlGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.focusNode != widget.focusNode) {
-      (oldWidget.focusNode ?? _ownFocus)?.removeListener(_focusChanged);
-      if (widget.focusNode != null) {
-        _ownFocus?.dispose();
-        _ownFocus = null;
-      }
-      _focus.addListener(_focusChanged);
-    }
     if (oldWidget.parts != widget.parts) {
       oldWidget.parts.removeListener(_sync);
       widget.parts.addListener(_sync);
@@ -100,14 +92,19 @@ class _ControlGroupState()
 
   @override
   void dispose() {
-    _focus.removeListener(_focusChanged);
+    focusNode.removeListener(_focusChanged);
     widget.parts.removeListener(_sync);
-    _ownFocus?.dispose();
     super.dispose();
   }
 
+  @override
+  void focusNodeChanged(FocusNode last) {
+    last.removeListener(_focusChanged);
+    focusNode.addListener(_focusChanged);
+  }
+
   void _focusChanged() {
-    if (_focus.hasPrimaryFocus) widget.entry.requestFocus();
+    if (focusNode.hasPrimaryFocus) widget.entry.requestFocus();
   }
 
   void _sync() {
@@ -131,7 +128,7 @@ class _ControlGroupState()
 
   @override
   Widget build(BuildContext context) => Focus(
-    focusNode: _focus,
+    focusNode: focusNode,
     autofocus: widget.autofocus,
     skipTraversal: true,
     includeSemantics: false,

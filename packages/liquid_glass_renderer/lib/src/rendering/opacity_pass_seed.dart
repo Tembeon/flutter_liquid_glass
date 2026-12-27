@@ -139,12 +139,23 @@ class OpacityPassSeed {
     _insideSeededFade = seededAround;
     layer
       ..seeded = _seeds
-      ..holdsClips = !_suppressed
-      ..placeCorner(
-        _suppressed ? null : passAround(layer),
-        devicePixelRatio,
-        countsFromPass: !_insideOpacityPass,
-      );
+      ..holdsClips = !_suppressed;
+    placePassCorner(devicePixelRatio);
+  }
+
+  /// Has the pass the glass reads its backdrop in begin where [passOriginAt]
+  /// says it does, or leaves the pass as it is while the glass reads none.
+  ///
+  /// The frame's plan, made after [syncOpacityPass], may take the glass from
+  /// one to the other.
+  void placePassCorner(double devicePixelRatio) {
+    final layer = _layer.layer;
+    if (layer == null) return;
+    layer.placeCorner(
+      _suppressed ? null : passAround(layer),
+      devicePixelRatio,
+      countsFromPass: !_insideOpacityPass,
+    );
   }
 
   /// Whether the pass the glass reads its backdrop in was painted again since

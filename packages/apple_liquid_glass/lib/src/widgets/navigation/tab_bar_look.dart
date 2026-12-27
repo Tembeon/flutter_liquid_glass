@@ -35,7 +35,7 @@ class const _TabContent({
             data: IconThemeData(color: color, size: metrics.glyphSize),
             child: destination.glyphOf(selected: selected),
           ),
-          DefaultTextStyle.merge(
+          GlassTextOfRole(
             style: scale.resolve(
               look.textStyle!.resolve(states)!.copyWith(color: color),
             ),
