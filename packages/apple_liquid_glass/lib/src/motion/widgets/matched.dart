@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/last_presented.dart';
@@ -134,6 +135,7 @@ class const Matched({
           clock: MotionClockScope.of(context),
         )
         ..zoom = MatchedZoomScope.maybeOf(context)
+        ..isCopy = MotionCopy.of(context)
         ..hitPolicy = hitPolicy
         ..semanticsPolicy = semanticsPolicy;
 
@@ -156,6 +158,7 @@ class const Matched({
       ..traits = MotionTraitsOverride.of(context)
       ..clock = MotionClockScope.of(context)
       ..zoom = MatchedZoomScope.maybeOf(context)
+      ..isCopy = MotionCopy.of(context)
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
   }
@@ -307,14 +310,24 @@ class RenderMatched({
       _zoom = value;
       return;
     }
-    if (attached) {
-      _leave();
-      _zoom = value;
-      _join();
-      scheduleResolve();
-    } else {
-      _zoom = value;
-    }
+    _rejoin(() => _zoom = value);
+  }
+
+  bool _isCopy = false;
+
+  /// Whether the participant is in a [MotionCopy], where it takes no identity.
+  bool get isCopy => _isCopy;
+  set isCopy(bool value) {
+    if (value == _isCopy) return;
+    _rejoin(() => _isCopy = value);
+  }
+
+  void _rejoin(VoidCallback change) {
+    if (!attached) return change();
+    _leave();
+    change();
+    _join();
+    scheduleResolve();
   }
 
   /// The part of its zoom the participant is in, or null outside one.
@@ -325,7 +338,7 @@ class RenderMatched({
 
   // The look of a zoom is a copy of the source, whose own participant holds
   // the identity.
-  bool get _copies => zoomPart == MatchedZoomPart.look;
+  bool get _copies => _isCopy || zoomPart == MatchedZoomPart.look;
 
   bool get _displaced {
     final membership = _membership;

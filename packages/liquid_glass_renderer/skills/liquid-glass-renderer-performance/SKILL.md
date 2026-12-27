@@ -80,6 +80,9 @@ reports every frame in debug and profile builds:
 - `LiquidGlassFrameReports.addListener` gets each `LiquidGlassFrameReport`
   with the frame's `passes`, `reads` and `work`.
 - `debugPrintLiquidGlassFrameReports = true` prints the reports.
+- `LiquidGlassFrameReports.asOnDevice(action)` in a widget test returns the
+  reports of the frames `action` drew, planned as a device plans them. A test
+  on its own reads the screen for each glass.
 - `debugWarnLiquidGlassBackdropReads`, on by default in debug builds, names
   glass that keeps reading the backdrop for a cause the app controls, once for
   each glass.
