@@ -182,6 +182,81 @@ void main() {
       );
 
       testWidgets(
+        'keeps a fill to the corners of its card, $how',
+        (tester) async {
+          if (!composer) {
+            debugUninstallGlassComposer();
+            addTearDown(installLiquidGlassComposer);
+          }
+          useView(tester, _view * 2, pixelRatio: 2);
+          final controller = SnapshotController(allowSnapshotting: true);
+          addTearDown(controller.dispose);
+          const card = Rect.fromLTWH(20, 20, 200, 120);
+          Future<RgbaImage> draw({required bool filled}) async {
+            await tester.pumpWidget(
+              snapshot(
+                controller,
+                glass: [
+                  Positioned.fromRect(
+                    rect: card,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(30)),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          const ClipRect(
+                            child: ColoredBox(color: Color(0xFF4060A0)),
+                          ),
+                          if (filled)
+                            const LiquidGlassBackdropFilter(
+                              effect: LiquidGlassFilterEffect.colorMatrix([
+                                1, 0, 0, 0, 40, //
+                                0, 1, 0, 0, 40, //
+                                0, 0, 1, 0, 40, //
+                                0, 0, 0, 1, 0, //
+                              ]),
+                              child: SizedBox.expand(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final image = await boundaryImage(
+              tester,
+              find.byKey(_boundary),
+              pixelRatio: 2,
+            );
+            await tester.pumpWidget(const SizedBox());
+            return image;
+          }
+
+          final bare = await draw(filled: false);
+          final filled = await draw(filled: true);
+          // The page begins 30 points in and 10 down.
+          int lighter(Offset at) {
+            final (x, y) = ((at.dx * 2).round(), (at.dy * 2).round());
+            return filled.rgbaAt(x, y).b - bare.rgbaAt(x, y).b;
+          }
+
+          final inImage = card.shift(const Offset(30, 10));
+          expect(lighter(inImage.center), closeTo(40, 1));
+          for (final corner in [
+            inImage.topLeft + const Offset(2, 2),
+            inImage.topRight + const Offset(-2, 2),
+            inImage.bottomLeft + const Offset(2, -2),
+            inImage.bottomRight + const Offset(-2, -2),
+          ]) {
+            expect(lighter(corner), 0, reason: 'at $corner');
+          }
+        },
+        skip: skipProperGlassTests,
+        tags: composer ? 'composer' : null,
+      );
+
+      testWidgets(
         "draws an app's shader filter where it lies in it, $how",
         (
           tester,
