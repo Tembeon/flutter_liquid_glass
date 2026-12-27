@@ -41,6 +41,16 @@ Widget _page({
   child: body,
 );
 
+class const _Glyph(final String name) extends StatefulWidget {
+  @override
+  State<_Glyph> createState() => _GlyphState();
+}
+
+class _GlyphState() extends State<_Glyph> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}
+
 void main() {
   for (final pose in _poses) {
     final (:window, column: _, cluster: _, :left, tops: [first, second]) = pose;
@@ -320,6 +330,49 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(heard, ['add', 'trash']);
+  });
+
+  testWidgets('a button of the navigation bar that comes or goes leaves the '
+      "toolbar's as they are, whatever the app draws them with", (
+    tester,
+  ) async {
+    Widget page(List<String> trailing) => _page(
+      trailing: [for (final name in trailing) barIcon(name)],
+      toolbar: [
+        for (final name in ['reply', 'trash'])
+          GlassBarItem(
+            icon: SizedBox(
+              width: 22,
+              height: 22,
+              child: _Glyph(name),
+            ),
+            semanticLabel: name,
+            onPressed: () {},
+          ),
+      ],
+    );
+    await _pump(tester, duoCover, page(['add', 'share']));
+    List<State> glyphs() =>
+        tester.stateList(find.byType(_Glyph, skipOffstage: false)).toList();
+    final states = glyphs();
+    expect(states, hasLength(2));
+    for (final trailing in [
+      ['add'],
+      <String>[],
+      ['add', 'share'],
+    ]) {
+      await tester.pumpWidget(duoApp(page(trailing), duoCover));
+      await tester.pumpMotionFrames(4);
+      expect(glyphs(), states);
+      await tester.settleMotion();
+      expect(glyphs(), states);
+      expect(
+        [
+          for (final state in glyphs()) (state.widget as _Glyph).name,
+        ],
+        ['reply', 'trash'],
+      );
+    }
   });
 
   testWidgets('a toolbar that goes leaves the groups over it where they '
