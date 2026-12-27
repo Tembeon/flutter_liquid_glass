@@ -985,6 +985,25 @@ double _capsuleWidth(
   grow: grow,
 ).rect.width;
 
+/// The width of a capsule with a button of [spec] alone in it, in a bar of
+/// [metrics].
+@internal
+double glassBarLoneWidth(GlassBarButtonSpec spec, GlassBarMetrics metrics) =>
+    _capsuleWidth(GlassBarCapsuleSpec([spec]), metrics);
+
+/// The padding at each side of the content of a button of [kind] that stands
+/// alone in its capsule, in a bar of [metrics].
+@internal
+double glassBarLonePadding(GlassBarButtonKind kind, GlassBarMetrics metrics) =>
+    switch (kind) {
+      // A glyph wider than the button widens it unpadded (NEAR: no wider glyph
+      // is read).
+      GlassBarButtonKind.icon when metrics.loneIconHugsGlyph => 0,
+      GlassBarButtonKind.icon => metrics.iconPadding,
+      GlassBarButtonKind.label => metrics.labelPadding,
+      _ => 0,
+    };
+
 /// How much each of the flexible capsules takes of [free], which may be
 /// negative, where they share it alike and none takes more than its
 /// [headroom].
@@ -999,9 +1018,8 @@ double _levelOf(List<double> headroom, double free) {
   return byRoom.lastOrNull ?? 0;
 }
 
-/// The width of a button of [spec] in a bar of [metrics].
-@internal
-double glassBarButtonWidth(GlassBarButtonSpec spec, GlassBarMetrics metrics) =>
+// The width of a button of [spec] in a bar of [metrics].
+double _buttonWidth(GlassBarButtonSpec spec, GlassBarMetrics metrics) =>
     switch (spec.kind) {
       GlassBarButtonKind.back =>
         metrics.backChevronInset +
@@ -1041,15 +1059,17 @@ GlassBarCapsuleLayout _capsule(
     'A GlassBarCapsuleSpec that is flexible holds one button, and got '
     '${buttons.length}.',
   );
-  // A glyph wider than the button widens it unpadded (NEAR: no wider glyph
-  // is read).
-  final lone =
-      metrics.loneIconHugsGlyph &&
-      buttons.length == 1 &&
-      buttons.first.kind == GlassBarButtonKind.icon;
-  var widths = lone
-      ? [math.max(metrics.minButtonWidth, buttons.first.contentWidth)]
-      : [for (final b in buttons) glassBarButtonWidth(b, metrics)];
+  var widths = switch (buttons) {
+    [GlassBarButtonSpec(:final kind, :final contentWidth)]
+        when kind == GlassBarButtonKind.icon =>
+      [
+        math.max(
+          metrics.minButtonWidth,
+          contentWidth + 2 * glassBarLonePadding(kind, metrics),
+        ),
+      ],
+    _ => [for (final b in buttons) _buttonWidth(b, metrics)],
+  };
   // A back button fills its capsule, the chevron on the glass's edge, and a
   // field fills it whole.
   final fills =
