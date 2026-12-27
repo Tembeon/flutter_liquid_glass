@@ -41,8 +41,8 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   @override
   void showAttached(GlassRead read, ReadPixels pixels) {
     switch (pixels) {
-      case ImagePixels(:final copy):
-        _rig.showImage(read, copy);
+      case final ImagePixels pixels:
+        _rig.showImage(read, pixels);
       case BackdropPixels(:final group):
         if (glass.sharedRig.hasSlot) {
           _rig.showBackdrop(group, work: _rig.backdropWork);
