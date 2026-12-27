@@ -1630,16 +1630,32 @@ class _CapsuleItems(
         null => constraints.loosen(),
       };
 
+  // What was last drawn. The bar lets go of an item once its capsule is gone,
+  // while the menu it was held by still shows the look, which fades out as it
+  // stood.
+  List<({int child, double opacity, Matrix4 transform})> _drawn = const [];
+
   @override
   void paintChildren(FlowPaintingContext context) {
-    final capsule = bar._capsuleOf(item);
-    if (capsule == null) return;
+    if (bar._capsuleOf(item) case final capsule?) {
+      _drawn = _standing(context, capsule);
+    }
+    for (final (:child, :opacity, :transform) in _drawn) {
+      context.paintChild(child, opacity: opacity, transform: transform);
+    }
+  }
+
+  List<({int child, double opacity, Matrix4 transform})> _standing(
+    FlowPaintingContext context,
+    BarCapsuleFrame capsule,
+  ) {
     final corner =
         context.size.center(Offset.zero) -
         (zooms
             ? capsule.rect.size.center(Offset.zero)
             : bar.menuLookMiddle(item, capsule));
     final leaves = bar.itemFrames[item]?.leaving ?? false;
+    final standing = <({int child, double opacity, Matrix4 transform})>[];
     for (final (id, center) in bar.lookItems(item)) {
       final child = ids.indexOf(id);
       final frame = bar.itemFrames[id]!;
@@ -1651,22 +1667,23 @@ class _CapsuleItems(
       final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
       if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
         final corner = at - half;
-        context.paintChild(
-          child,
+        standing.add((
+          child: child,
           opacity: share,
           transform: Matrix4.translationValues(corner.dx, corner.dy, 0),
-        );
+        ));
       } else if (frame.presence > 0) {
-        context.paintChild(
-          child,
+        standing.add((
+          child: child,
           opacity: frame.presence * share,
           transform: Matrix4.translationValues(at.dx, at.dy, 0)
             ..rotateZ(frame.rotation)
             ..scaleByDouble(frame.scale, frame.scale, 1, 1)
             ..translateByDouble(-half.dx, -half.dy, 0, 1),
-        );
+        ));
       }
     }
+    return standing;
   }
 
   @override
