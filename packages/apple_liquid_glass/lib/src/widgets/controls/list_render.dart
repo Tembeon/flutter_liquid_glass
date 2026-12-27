@@ -243,6 +243,48 @@ abstract interface class const _RowText() {
   double? get free;
 }
 
+/// The content of a row beside its leading symbol, drawn where the row has it
+/// on the way to another height ([_RenderAccessoryRow]).
+class const _RowContent({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderRowContent createRenderObject(BuildContext context) =>
+      _RenderRowContent();
+}
+
+class _RenderRowContent() extends RenderProxyBox {
+  /// How far above its place the content is drawn.
+  double get rise => _rise;
+  double _rise = 0;
+  set rise(double value) {
+    if (value == _rise) return;
+    _rise = value;
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) =>
+      transform.translateByDouble(0, -_rise, 0, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      super.paint(context, offset.translate(0, -_rise));
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+        offset: Offset(0, -_rise),
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
+}
+
 /// The title of a row over its subtitle.
 class const _Titles({required super.children}) extends Column {
   this
@@ -534,6 +576,9 @@ class const _AccessoryRow({
     ..following = followsMotion(context);
 }
 
+// How tall a row is and where its content starts in it.
+typedef _RowHeight = ({double height, double top});
+
 class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {
   // Where the last layout put the child.
   Offset rest = Offset.zero;
@@ -556,9 +601,6 @@ class _RenderAccessoryRow(
   _EditInsets get insets => _insets;
   set insets(_EditInsets value) {
     if (value == _insets) return;
-    if (value.rest != _insets.rest && _heightWas != null) {
-      _heightWas = (height: size.height, at: _insets.progress.value);
-    }
     _insets = value;
     _moves = true;
     _hear();
@@ -566,7 +608,10 @@ class _RenderAccessoryRow(
   }
 
   void _hear() => motionFollow.hear([
-    (_insets.progress, () => _moves ? _move() : markNeedsLayout()),
+    (
+      _insets.progress,
+      () => _moves && _off == _still ? _move() : markNeedsLayout(),
+    ),
   ]);
 
   // Whether the content lies as it rests and moves, or lies where the
@@ -577,16 +622,20 @@ class _RenderAccessoryRow(
 
   double get _inset => _insets.startAt(_laidAt) + _insets.endAt(_laidAt);
 
-  // The content beside the row's leading symbol, or null for an app's own.
-  _RowText? get _content => switch (_text) {
-    RenderPadding(child: RenderFlex(lastChild: final _RowText content)) =>
-      content,
+  _RenderRowContent get _content {
+    final beside = (_text as RenderPadding).child! as RenderFlex;
+    return beside.lastChild! as _RenderRowContent;
+  }
+
+  // The content, or null for an app's own.
+  _RowText? get _words => switch (_content.child) {
+    final _RowText words => words,
     _ => null,
   };
 
   bool get _fits =>
       _insets.progress.value == _insets.rest ||
-      switch (_content?.free) {
+      switch (_words?.free) {
         null => _insets.narrows == 0,
         final free => free + _fitTolerance >= _insets.narrows,
       };
@@ -603,7 +652,7 @@ class _RenderAccessoryRow(
         0,
       );
     }
-    if (_content case final _RenderValueRow row) {
+    if (_words case final _RenderValueRow row) {
       row.detailTravel = end - start;
     }
     markNeedsPaint();
@@ -633,8 +682,8 @@ class _RenderAccessoryRow(
   set textSize(double value) {
     if (value == _textSize) return;
     _textSize = value;
-    _heightWas = null;
-    _contentHeight = null;
+    _rests = null;
+    _off = _still;
     markNeedsLayout();
   }
 
@@ -813,8 +862,13 @@ class _RenderAccessoryRow(
       placed = _place(constraints, ChildLayoutHelper.layoutChild);
     }
     final (laid, offsets) = placed;
-    size = constraints.constrain(Size(laid.width, _heightFor(laid.height)));
+    final off = _offFor((
+      height: laid.height,
+      top: offsets.first.dy + _contentTop,
+    ));
+    size = constraints.constrain(Size(laid.width, laid.height + off.height));
     final down = (size.height - laid.height) / 2;
+    _content.rise = down - off.top;
     var child = firstChild;
     for (final offset in offsets) {
       (child!.parentData! as _AccessoryRowParentData).rest = offset.translate(
@@ -826,35 +880,39 @@ class _RenderAccessoryRow(
     _move();
   }
 
-  // The height of the content as last laid out, and the height the row stood at
-  // as that changed on the way, and when.
-  double? _contentHeight;
-  ({double height, double at})? _heightWas;
+  // Where the content lies in the row's text.
+  double get _contentTop {
+    double of(RenderBox box) => (box.parentData! as BoxParentData).offset.dy;
+    final content = _content;
+    return of(content) + of(content.parent! as RenderBox);
+  }
 
-  // The height of a row whose content lays out [height] tall now. Content that
-  // lies between the insets of the way wraps anew at some point of it: from
-  // there the row goes to its new height with what is left of the way, and the
-  // rows below never jump.
-  double _heightFor(double height) {
-    final (last, now) = (_contentHeight, _insets.progress.value);
-    _contentHeight = height;
-    if (_moves) {
-      _heightWas = null;
-      return height;
-    }
-    if (last != null && last != height) {
-      _heightWas = (height: size.height, at: now);
-    }
-    final was = _heightWas;
-    if (was == null) return height;
-    final left = _insets.rest - was.at;
-    return left == 0
-        ? height
-        : lerpDouble(
-            was.height,
-            height,
-            ((now - was.at) / left).clamp(0.0, 1.0),
-          )!;
+  static const _RowHeight _still = (height: 0, top: 0);
+
+  // How the content was last laid out to rest, how far from that the row stood,
+  // and where the insets were then.
+  _RowHeight? _rests;
+  _RowHeight _off = _still;
+  double _offAt = 0;
+
+  // How far the row stands from content that lays out as [rests] now. Content
+  // that takes another height on the way into or out of editing, as its text
+  // wraps anew or its detail goes under it, starts where it stood, and the row
+  // goes to its new height with what is left of the way: neither the content
+  // nor the rows below jump. What is centered across the row stays so.
+  //
+  // NEAR: what UIKit does with a row whose text wraps anew is not measured.
+  _RowHeight _offFor(_RowHeight rests) {
+    final (rest, now) = (_insets.rest, _insets.progress.value);
+    final (last, left) = (_rests ?? rests, rest - _offAt);
+    _rests = rests;
+    _offAt = now;
+    if (now == rest) return _off = _still;
+    final share = left == 0 ? 0.0 : clampDouble((rest - now) / left, 0, 1);
+    return _off = (
+      height: _off.height * share + last.height - rests.height,
+      top: _off.top * share + last.top - rests.top,
+    );
   }
 
   @override
@@ -865,19 +923,21 @@ class _RenderAccessoryRow(
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
 
-  // On its way the detail shows past the end of the text's box, which hits
-  // nothing there.
+  // On its way the content shows above the text's box, and the detail past the
+  // end of it, which hits nothing there.
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     if (defaultHitTestChildren(result, position: position)) return true;
-    final row = _content;
-    if (row is! _RenderValueRow || row.detailTravel == 0) return false;
-    final detail = row._detail;
-    return result.addWithPaintTransform(
-      transform: transformBetween(detail, this),
+    bool hit(RenderBox child) => result.addWithPaintTransform(
+      transform: transformBetween(child, this),
       position: position,
-      hitTest: (result, local) => detail.hitTest(result, position: local),
+      hitTest: (result, local) => child.hitTest(result, position: local),
     );
+    if (_content.rise != 0 && hit(_content)) return true;
+    return switch (_words) {
+      final _RenderValueRow row when row.detailTravel != 0 => hit(row._detail),
+      _ => false,
+    };
   }
 }
 
