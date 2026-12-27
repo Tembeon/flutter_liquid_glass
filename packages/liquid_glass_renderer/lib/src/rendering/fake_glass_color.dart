@@ -134,6 +134,41 @@ double recipeFaceLuma(FaceRecipe face, double luma) {
       fill.a * _lumaOf(fill);
 }
 
+/// The one tint fake glass wearing [model] in [look] lays over its backdrop
+/// for [tint].
+///
+/// The surface that lays it cannot read the backdrop, so a recipe's tint
+/// takes the tone full glass gives it over the page the glass stands on most
+/// ([GlassLook.pageLuma]). The face itself is the backdrop filter's, so it is
+/// not part of this color.
+@internal
+Color fakeGlassTint(FakeGlassLook look, WornColorModel model, Color tint) {
+  if (model is! WornRecipe) return tint;
+  if (tint.a <= 0) return const Color(0x00000000);
+  final worn = model.look;
+  final law = worn.tintLaw;
+  final face = recipeFaceLuma(
+    recipeOf(worn, look.system).face,
+    worn.look.pageLuma,
+  ).clamp(0.0, 1.0);
+  double tone(double c) {
+    final low = math.max(law.lowFloor, law.lowScale * c + law.lowBias);
+    final high = law.highScale * c + law.highBias;
+    return low + (high - low) * face;
+  }
+
+  final (r, g, b) = (tone(tint.r), tone(tint.g), tone(tint.b));
+  final within =
+      recipeHeadroom / math.max(recipeHeadroom, [r, g, b].reduce(math.max));
+  double drawn(double c) => (c * within).clamp(0.0, 1.0);
+  return Color.from(
+    alpha: tint.a,
+    red: drawn(r),
+    green: drawn(g),
+    blue: drawn(b),
+  );
+}
+
 /// The light the rim highlight of [recipe] adds where it is full, over the
 /// face of a mid grey: fake glass adds it to a face it cannot read.
 @internal

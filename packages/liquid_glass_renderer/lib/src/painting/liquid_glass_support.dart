@@ -35,8 +35,7 @@ sealed class LiquidGlassSupport {
   /// Full glass has not loaded: it does not draw yet, and still may.
   const factory LiquidGlassSupport.pending() = LiquidGlassPendingSupport._;
 
-  /// Every full-glass program and the Flutter GPU geometry bundle loaded, so
-  /// glass layers draw full glass, on a GPU of [deviceClass].
+  /// Full glass has loaded: glass layers draw it, on a GPU of [deviceClass].
   const factory LiquidGlassSupport.available({
     required LiquidGlassDeviceClass deviceClass,
   }) = LiquidGlassAvailableSupport._;

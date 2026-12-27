@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
-import 'package:liquid_glass_renderer/src/composer/copy_warm_up.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
@@ -18,11 +17,7 @@ void main() {
     await tester.runAsync(() => precacheLiquidGlass(warmUp: true));
     expect(
       debugWarmUpDraws?.programs,
-      unorderedEquals([
-        for (final program in FullGlass.programs)
-          if (debugGlassComposerInstalled || !_copyPrograms.contains(program))
-            program,
-      ]),
+      unorderedEquals(FullGlass.programs),
     );
     // Every final shader alone and over each frost sigma, the band's frost,
     // the fake glass filters twice each; every final shader over a plain
@@ -62,5 +57,3 @@ void main() {
     tags: 'composer',
   );
 }
-
-final _copyPrograms = {for (final program in copyPrograms) program.key};
