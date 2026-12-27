@@ -94,10 +94,11 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// each under the status cluster. The row keeps the titles at its leading end,
 /// 20 points in, a [largeTitle] on it at 28 points, and the items with text and
 /// an app's own before the column; it goes away with the content, 58 points of
-/// it, and the column stays. Where the column has no room for all its items, an
-/// ellipsis button ends the trailing group, and its menu takes the toolbar's
-/// items first, then the trailing ones by their `visibilityPriority`, and the
-/// leading ones only where nothing else is left to go.
+/// it, faded out by then, and the column stays. Where the column has no room
+/// for all its items, an ellipsis button ends the trailing group, and its menu
+/// takes the toolbar's items first, then the trailing ones by their
+/// `visibilityPriority`, and the leading ones only where nothing else is left
+/// to go.
 ///
 /// Where the bar's items leave the title no room, it truncates, down to
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
@@ -149,23 +150,24 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// column, what the row keeps beside it and how many of them stay beside its
 /// ellipsis (fold passport, "The vertical bar column" and "Vertical bar
 /// knobs"). NEAR there: a subtitle, a title menu and a title item beside the
-/// column, fixed spaces between its items, which it leaves out, and the leading
-/// items going into the menu. A fit to two readings on that simulator, at the
-/// default text size and at the third accessibility one, and NEAR between and
-/// beyond them: the height of the large title's area. NEAR, not confirmed on
-/// the iOS 27.2 simulator: the leading side's overflow; a title menu's section
-/// in the overflow menu; a lone trailing item going into the menu once the
-/// ellipsis shows; a title with a menu counting its circle in its width,
-/// heading the menu once its room runs out short of going whole, keeping its
-/// room under a large title at rest, and cut at a room narrower than its
-/// circle. NEAR, not measured on the iPad or the Duo: an iPad's large title and
-/// stacked search field, kept 16 points in; an iPad's sheets and popovers, kept
-/// on the compact bar; the Duo's inline title line, kept on its capsules'
-/// centers, its icons' spacing by their glyphs, and its search tab's bar
-/// shrinking to 54 while active. Not ported: UIKit's center item groups; the
-/// bar sliding away in 0.2 s as a page hides it, where it goes at once here
-/// with the scaffold's `navigationBar`; and iOS 27's
-/// `navigationBarMinimization`, which shrinks the bar as the content scrolls.
+/// column, the fade of a row the content takes away, fixed spaces between the
+/// column's items, which it leaves out, and the leading items going into the
+/// menu. A fit to two readings on that simulator, at the default text size and
+/// at the third accessibility one, and NEAR between and beyond them: the height
+/// of the large title's area. NEAR, not confirmed on the iOS 27.2 simulator:
+/// the leading side's overflow; a title menu's section in the overflow menu; a
+/// lone trailing item going into the menu once the ellipsis shows; a title with
+/// a menu counting its circle in its width, heading the menu once its room runs
+/// out short of going whole, keeping its room under a large title at rest, and
+/// cut at a room narrower than its circle. NEAR, not measured on the iPad or
+/// the Duo: an iPad's large title and stacked search field, kept 16 points in;
+/// an iPad's sheets and popovers, kept on the compact bar; the Duo's inline
+/// title line, kept on its capsules' centers, its icons' spacing by their
+/// glyphs, and its search tab's bar shrinking to 54 while active. Not ported:
+/// UIKit's center item groups; the bar sliding away in 0.2 s as a page hides
+/// it, where it goes at once here with the scaffold's `navigationBar`; and iOS
+/// 27's `navigationBarMinimization`, which shrinks the bar as the content
+/// scrolls.
 ///
 /// See also:
 ///
@@ -710,6 +712,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   ValueNotifier<double>? _pageLift;
   final _rowRise = ValueNotifier<double>(0);
 
+  // How much of the row shows as the content takes it away, which stops with a
+  // part of the row still in the window, as iOS's does. NEAR: that it fades by
+  // then, over the second half of its way.
+  final _rowShown = ValueNotifier<double>(1);
+
   // How far the search stacked under the row lifts the page: the lift is that
   // of the search that lifts it farther, as one may go while the other is open.
   late final _fieldLift = ValueNotifier<double>(0)..addListener(_rise);
@@ -749,7 +756,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     clock: _clock,
   );
 
-  late final _aside = GlassBarAside(opacity: _itemsShown, rise: _rowRise);
+  late final _aside = GlassBarAside(
+    opacity: _itemsShown,
+    rise: _rowRise,
+    shown: _rowShown,
+  );
 
   @override
   void initState() {
@@ -830,6 +841,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     // NEAR: the row of an active search stays over the scrolled content, which
     // no reading has.
     final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
+    _rowShown.value = (2 - 2 * away / _rowHeight).clamp(0.0, 1.0);
     _rowRise.value = -math.max(travel * f, away);
     _pageLift?.value = math.min(-travel * f, lift);
   }
@@ -893,6 +905,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _searching?.removeListener(_searched);
     if (_bar.link case final link?) link.host.dropAside(link, _aside);
     _rowRise.dispose();
+    _rowShown.dispose();
     _fieldLift.dispose();
     _rowSearched.dispose();
     _bar.dispose();
@@ -1384,6 +1397,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MotionTransition(
+          opacity: _rowShown,
           translateY: _rowRise,
           // In a page, the row stands under the status bar.
           child: fill(row, above: lift == null ? 0 : rowTop),

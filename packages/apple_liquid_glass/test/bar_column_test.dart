@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -258,6 +260,74 @@ void main() {
         expect(_at(tester, 'add'), add);
         expect(_at(tester, 'trash'), trash);
       }
+    });
+  }
+
+  // The row stops where iOS has it, 24 points of it still in the window.
+  for (final (name, bar) in [
+    (
+      'a title of two lines and a button with text',
+      const GlassNavigationBar(
+        title: Text('Title'),
+        subtitle: Text('Subtitle'),
+        trailing: [GlassBarItem(label: Text('Edit'), onPressed: _nothing)],
+      ),
+    ),
+    (
+      'a large title of two lines on a color',
+      const GlassNavigationBar(
+        largeTitle: Text('Large'),
+        largeSubtitle: Text('Subtitle'),
+        style: GlassNavigationBarStyle(backgroundColor: Color(0xFFFF0000)),
+      ),
+    ),
+  ]) {
+    testWidgets('a scroll leaves nothing in the window of $name', (
+      tester,
+    ) async {
+      final app = GlobalKey();
+      duoCover.window.apply(tester);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: app,
+          child: duoApp(
+            GlassPageScaffold(
+              navigationBar: bar,
+              child: ListView(
+                children: [
+                  for (var i = 0; i < 40; i++) const SizedBox(height: 60),
+                ],
+              ),
+            ),
+            duoCover,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Future<Set<int>> colors() async {
+        final pixels = await tester.runAsync(() async {
+          final image =
+              await (app.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final bytes = await image.toByteData();
+          image.dispose();
+          return bytes!.buffer.asUint32List();
+        });
+        final width = duoCover.window.size.width.toInt();
+        return {
+          for (var y = 0; y < 82; y++)
+            ...Uint32List.sublistView(pixels!, y * width, y * width + 382),
+        };
+      }
+
+      expect(await colors(), hasLength(greaterThan(1)));
+      await tester.scrollGlassContent(find.byType(ListView), 300);
+      await tester.settleMotion();
+      expect(await colors(), hasLength(1));
+      await tester.scrollGlassContent(find.byType(ListView), -300);
+      await tester.settleMotion();
+      expect(await colors(), hasLength(greaterThan(1)));
     });
   }
 
