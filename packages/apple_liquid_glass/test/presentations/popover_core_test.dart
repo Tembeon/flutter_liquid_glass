@@ -469,7 +469,10 @@ void main() {
       expect(_shapeOf(tester).content.height, closeTo(120, 1e-6));
     });
 
-    for (final (motion, still) in [('', false), (' under Reduce Motion', true)])
+    for (final (motion, still) in [
+      ('', false),
+      (' under Reduce Motion', true),
+    ]) {
       testWidgets('leaves whole on the side it stands on, along with an anchor '
           'that goes$motion', (tester) async {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -513,6 +516,7 @@ void main() {
           );
         }
       });
+    }
 
     testWidgets('opened again as it leaves goes to its place without a cut', (
       tester,
