@@ -151,6 +151,23 @@ void main() {
         arrangement,
         [..._pageOrder(' 1'), ..._pageOrder(' 2')],
       ),
+    'a row of two panes, a stack of pages in each,': (
+      GlassTestWindows.iPadFull,
+      Row(
+        children: [
+          for (final at in [' 1', ' 2'])
+            Expanded(
+              child: GlassPane(
+                child: Navigator(
+                  onGenerateRoute: (_) =>
+                      GlassPageRoute<void>(builder: (_) => _page(at: at)),
+                ),
+              ),
+            ),
+        ],
+      ),
+      [..._pageOrder(' 1'), ..._pageOrder(' 2')],
+    ),
   };
 
   Future<void> pump(
