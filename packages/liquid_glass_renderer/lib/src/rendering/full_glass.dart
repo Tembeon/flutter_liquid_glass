@@ -57,9 +57,10 @@ sealed class FullGlass {
   /// filters, then settles [state].
   ///
   /// Glass loads each of its [programs] as it first draws with it, and the
-  /// others follow at rest ([loadOthersAtRest]), once [precache] or full glass
-  /// has asked for them and a frame has shown. On the web, where a program
-  /// loads later than it is asked for, those of fake glass load here.
+  /// others follow at rest ([FullGlassReady.loadOthersAtRest]), once
+  /// [precache] or full glass has asked for them and a frame has shown. On the
+  /// web, where a program loads later than it is asked for, those of fake glass
+  /// load here.
   static Future<FullGlass> load() {
     if (_loading case final loading? when identical(_loadingIn, Zone.current)) {
       return loading;
@@ -99,7 +100,7 @@ sealed class FullGlass {
       // On a weaker GPU the glass to come may well be fake: there the others
       // wait until full glass draws.
       if (glass._bundle.deviceClass == LiquidGlassDeviceClass.capable) {
-        _loadOthers();
+        glass._loadOthers();
       }
     }
     return glass.support;
@@ -142,60 +143,6 @@ sealed class FullGlass {
     for (final program in ShaderProgram.values)
       if (program.compiler == ShaderCompiler.flutterTool) program.key,
   ];
-
-  /// How long the app has the GPU's compiler to itself between two of the
-  /// programs [loadOthersAtRest] loads: several times what one takes.
-  static const Duration _betweenPrograms = Duration(milliseconds: 100);
-
-  static bool _othersFollow = false;
-
-  // Has the others follow the app's next frame, once the thread that draws is
-  // through with it, which can take it seconds after an install. Under a test,
-  // whose clock they would load by, none do.
-  static void _loadOthers() {
-    if (_othersFollow || runningUnderFlutterTest) return;
-    final SchedulerBinding scheduler;
-    try {
-      scheduler = SchedulerBinding.instance;
-    } on Object {
-      // Glass readied before the app has its binding: they follow the first
-      // glass.
-      return;
-    }
-    _othersFollow = true;
-    Zone.root.run(() {
-      late final TimingsCallback drawn;
-      drawn = (_) {
-        scheduler.removeTimingsCallback(drawn);
-        unawaited(loadOthersAtRest());
-      };
-      scheduler.addTimingsCallback(drawn);
-    });
-  }
-
-  /// Loads the [programs] nothing has drawn with yet, one at a time, each in a
-  /// moment in which no frame is asked for.
-  ///
-  /// The engine compiles a program as it loads it, on the thread that draws or
-  /// ahead of what that thread waits for: 4 to 16 ms each on a desktop that has
-  /// compiled them before. Loaded before the first frame, every one of them
-  /// held it up; loaded as glass first draws with it, one holds up the frame a
-  /// menu opens in.
-  @visibleForTesting
-  static Future<void> loadOthersAtRest() async {
-    final scheduler = SchedulerBinding.instance;
-    for (final program in programs) {
-      while (GlassShaderPrograms.cached(program) == null) {
-        await Future<void>.delayed(_betweenPrograms);
-        if (scheduler.hasScheduledFrame) {
-          await scheduler.endOfFrame;
-          continue;
-        }
-        await GlassShaderPrograms.precacheShader(program);
-        break;
-      }
-    }
-  }
 
   // What glass of one shape draws with, as most glass is.
   static final FinalShaderVariant _commonest =
@@ -320,13 +267,75 @@ final class FullGlassReady extends FullGlass {
 
   /// A new shading with the final shaders, which the caller disposes.
   GlassShading shading() {
-    FullGlass._loadOthers();
+    _loadOthers();
     return GlassShading();
   }
 
   /// A new geometry renderer, which the caller disposes.
   FlutterGpuGeometryRenderer geometryRenderer() =>
       FlutterGpuGeometryRenderer(_bundle);
+
+  static bool _othersFollow = false;
+
+  // Has the others follow the app's next frame, once the thread that draws is
+  // through with it, which can take it seconds after an install. Under a test,
+  // whose clock they would load by, none do.
+  void _loadOthers() {
+    if (_othersFollow || runningUnderFlutterTest) return;
+    final SchedulerBinding scheduler;
+    try {
+      scheduler = SchedulerBinding.instance;
+    } on Object {
+      // Glass readied before the app has its binding: they follow the first
+      // glass.
+      return;
+    }
+    _othersFollow = true;
+    Zone.root.run(() {
+      late final TimingsCallback drawn;
+      drawn = (_) {
+        scheduler.removeTimingsCallback(drawn);
+        unawaited(_guard(loadOthersAtRest));
+      };
+      scheduler.addTimingsCallback(drawn);
+    });
+  }
+
+  /// Loads the [FullGlass.programs] and makes the pipelines of the geometry
+  /// that nothing has drawn with yet, one at a time, each in a moment in which
+  /// no frame is asked for.
+  ///
+  /// The engine compiles a program as it loads it, on the thread that draws or
+  /// ahead of what that thread waits for: 4 to 16 ms each on a desktop that has
+  /// compiled them before. A pipeline of the geometry it makes on the UI
+  /// thread, where Metal compiles its shaders and Android unpacks megabytes of
+  /// them. Loaded before the first frame, every one of them held it up; loaded
+  /// as glass first draws with it, one holds up the frame a menu opens in.
+  @visibleForTesting
+  Future<void> loadOthersAtRest() async {
+    for (final program in FullGlass.programs) {
+      if (GlassShaderPrograms.cached(program) != null) continue;
+      await _rest();
+      await GlassShaderPrograms.precacheShader(program);
+    }
+    final pipelines = _bundle.pipelines.iterator;
+    do {
+      await _rest();
+    } while (pipelines.moveNext());
+  }
+
+  /// How long the app has the engine to itself between two of what
+  /// [loadOthersAtRest] loads: several times what one takes.
+  static const Duration _between = Duration(milliseconds: 100);
+
+  static Future<void> _rest() async {
+    final scheduler = SchedulerBinding.instance;
+    await Future<void>.delayed(_between);
+    while (scheduler.hasScheduledFrame) {
+      await scheduler.endOfFrame;
+      await Future<void>.delayed(_between);
+    }
+  }
 }
 
 /// Full glass does not draw, for [reason]: layers draw fake glass.

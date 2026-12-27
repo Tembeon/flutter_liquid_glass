@@ -169,13 +169,13 @@ final class GlassContinuityProbe(
   // around it.
   bool _clipJumps(_Item item, int at) {
     if (_cutUnseen(item, at)) return false;
-    double speed(_Item? to, int frame) =>
-        to?.was == null ? 0 : to!.clipped / math.max(_frames[frame].time, 1);
+    double speed(_Item? item) =>
+        item?.was == null ? 0 : item!.clipped / math.max(item.time, 1);
     final (was, next) = (item.was, item.next);
-    var around = math.max(speed(was, at - 1), speed(was?.was, at - 2));
-    if (at + 1 < _frames.length) around = math.max(around, speed(next, at + 1));
+    var around = math.max(speed(was), speed(was?.was));
+    if (at + 1 < _frames.length) around = math.max(around, speed(next));
     if (at + 2 < _frames.length && !_frames[at + 2].cut) {
-      around = math.max(around, speed(next?.next, at + 2));
+      around = math.max(around, speed(next?.next));
     }
     // An edge that a finger holds goes as far as the finger.
     final frame = _frames[at];
@@ -347,7 +347,7 @@ final class GlassContinuityProbe(
         final speed = step / math.max(frame.time, 1);
         var (around, known) = (0.0, false);
         final way = valueOf(item) - valueOf(was);
-        void near(_Item? a, _Item? b, double time) {
+        void near(_Item? a, _Item? b) {
           if (a == null || b == null) return;
           // What goes there and back in two frames is a flash of both, and
           // neither step says how the other moves.
@@ -359,7 +359,7 @@ final class GlassContinuityProbe(
           // A long frame says how fast it went on the whole, not at its start.
           final d =
               (valueOf(b) - valueOf(a)).abs() /
-              (time > 2 ? time / 2 : math.max(time, 1));
+              (b.time > 2 ? b.time / 2 : math.max(b.time, 1));
           known = true;
           if (d > around) around = d;
         }
@@ -373,7 +373,7 @@ final class GlassContinuityProbe(
           for (final other in frame.items) {
             if (other.was case final start? when start.was != null) {
               if (other.goesAlong(item, i, to - from)) {
-                near(start.was, start, last.time);
+                near(start.was, start);
               }
             }
           }
@@ -395,20 +395,20 @@ final class GlassContinuityProbe(
             );
           }
         }
-        if (at >= 2) near(was.was, was, last.time);
-        if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
+        near(was.was, was);
+        near(was.was?.was, was.was);
         final next = item.next;
         // A body that sets off as it grows may move one edge once: the others
         // say how it goes on.
         final setsOff = i < 4 && was.was != null && was.moved < 1;
-        void goesOn(_Item? a, _Item? b, double time) {
-          near(a, b, time);
+        void goesOn(_Item? a, _Item? b) {
+          near(a, b);
           if (!setsOff || a == null || b == null || b.grown < _still) return;
-          around = math.max(around, b.moved / math.max(time, 1));
+          around = math.max(around, b.moved / math.max(b.time, 1));
         }
 
         if (at + 1 < _frames.length) {
-          goesOn(item, next, _frames[at + 1].time);
+          goesOn(item, next);
           // One that goes out of view next goes there as its scroll view does.
           final after = _frames[at + 1];
           if (after.scrolled[item.scroller] case final by?
@@ -416,14 +416,14 @@ final class GlassContinuityProbe(
             around = math.max(around, by / math.max(after.time, 1));
           }
           if (at + 2 < _frames.length && !_frames[at + 2].cut) {
-            goesOn(next, next?.next, _frames[at + 2].time);
+            goesOn(next, next?.next);
           }
           // One that sets off past an edge and is gone goes on as what set off
           // with it.
           if (i < 4 && next == null) {
             for (final other in frame.items) {
               if (other.next != null && other.goesAlong(item, i, to - from)) {
-                near(other, other.next, after.time);
+                near(other, other.next);
               }
             }
           }
@@ -455,6 +455,7 @@ final class GlassContinuityProbe(
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster) &&
           !item.scrolledOut(frame.scrolled[item.scroller] ?? 0) &&
+          !item.carriedOut(last.items) &&
           // A long frame, or a far step of a finger, ends any fade that had set
           // off before it.
           !((frame.time > 2 || frame.driven > _still) &&
@@ -518,7 +519,9 @@ class _Frame(
   /// Finds each draw of this frame in [last].
   void follow(_Frame last) {
     for (final item in items) {
-      item.ahead = math.min(1, time / last.time);
+      item
+        ..time = time
+        ..ahead = math.min(1, time / last.time);
     }
     final before = <(Object, String, Object?), List<_Item>>{};
     for (final item in last.items) {
@@ -969,6 +972,19 @@ class _Item({
         clip.bottom - bounds.top,
       ].any((room) => room <= by);
 
+  /// Whether its scroll view went over an edge with it, as a sheet that sets
+  /// off down takes its lowest row out of the window: the others of [frame] say
+  /// how far that went, along with what clips them.
+  bool carriedOut(List<_Item> frame) =>
+      scroller != null &&
+      frame.any((other) {
+        final next = other.next;
+        if (next == null || !identical(other.scroller, scroller)) return false;
+        final by = next.clip.topLeft - other.clip.topLeft;
+        return (by - next.went).distance < GlassContinuityProbe._still &&
+            passes(by, 0);
+      });
+
   /// Which way its middle went from the frame before.
   Offset get went =>
       was == null ? Offset.zero : bounds.center - was!.bounds.center;
@@ -1204,6 +1220,10 @@ class _Item({
 
   static bool _near(double a, double b) =>
       math.max(a, b) < 3 * math.min(a, b) + 8;
+
+  /// How long its frame was, in those of 16 ms, for as long as others look
+  /// back at it: that frame may be judged and forgotten.
+  double time = 1;
 
   /// How much of the step before it a draw goes on by in its frame: less of
   /// that of a long frame.

@@ -43,6 +43,12 @@ final class const SitePlacement._(
     Scaled() || Turned() => invertPlane(toScreen)!,
   };
 
+  /// The screen's device pixels, [devicePixelRatio] of them a logical one, in
+  /// the site's coordinates, in a matrix of the caller's own.
+  Matrix4 deviceToLocal(double devicePixelRatio) =>
+      toLocal()
+        ..scaleByDouble(1 / devicePixelRatio, 1 / devicePixelRatio, 1, 1);
+
   @override
   bool operator ==(Object other) =>
       other is SitePlacement &&

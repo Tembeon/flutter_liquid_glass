@@ -124,6 +124,7 @@ final class SiteAsk {
     this.clip,
     this.backdropOnly,
     this.pointwise = false,
+    this.covers = false,
     this.displaces = false,
     this.glows = 0,
     this.parts = const [],
@@ -141,6 +142,7 @@ final class SiteAsk {
       groupsBackdrop = false,
       backdropOnly = null,
       pointwise = false,
+      covers = false,
       displaces = false,
       clip = null,
       glows = 0,
@@ -158,6 +160,7 @@ final class SiteAsk {
       groupsBackdrop = false,
       backdropOnly = null,
       pointwise = false,
+      covers = false,
       displaces = false,
       paints = null,
       clip = null,
@@ -253,6 +256,10 @@ final class SiteAsk {
   /// Impeller draws a backdrop through it.
   final bool pointwise;
 
+  /// Whether nothing under it shows through where it draws a copy that is
+  /// opaque there.
+  final bool covers;
+
   /// Whether it may draw anywhere what lies anywhere in what it [reads], as a
   /// filter that magnifies does: glass beside it shows in it as glass under it
   /// does. A frost only blurs what lies beside it into its edge.
@@ -294,6 +301,7 @@ final class SiteAsk {
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
       other.pointwise == pointwise &&
+      other.covers == covers &&
       other.displaces == displaces &&
       other.clip == clip &&
       other.glows == glows &&
@@ -315,6 +323,7 @@ final class SiteAsk {
         other.groupsBackdrop == groupsBackdrop &&
         other.backdropOnly == backdropOnly &&
         other.pointwise == pointwise &&
+        other.covers == covers &&
         other.displaces == displaces &&
         other.glows == glows &&
         other.inPlace == inPlace &&
@@ -351,6 +360,7 @@ final class SiteAsk {
     groupsBackdrop,
     backdropOnly,
     pointwise,
+    covers,
     displaces,
     paints,
     clip,

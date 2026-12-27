@@ -545,6 +545,24 @@ final class ClipNode extends OpenNode {
         );
   }
 
+  /// A rect inside [rect] on the screen it cuts nothing off, [inset] off its
+  /// edges and as large as it tells of, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    final shape = _shape;
+    if (shape == null || _behavior == Clip.none) return rect;
+    final outside = parent!.world;
+    if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
+      return null;
+    }
+    final back = outside.toLocal();
+    if (back == null) return null;
+    final held = shape.heldIn(
+      MatrixUtils.transformRect(back, rect),
+      inset * back.getMaxScaleOnAxis(),
+    );
+    return held == null ? null : outside.placing(held);
+  }
+
   // Flutter's clips push their children's context with the clip's bounds,
   // and a rect clip holds that very rect.
   @override
