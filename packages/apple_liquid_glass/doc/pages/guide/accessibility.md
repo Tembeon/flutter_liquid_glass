@@ -370,3 +370,7 @@ Under `flutter test` the scope asks the system nothing, so a test starts with ev
 whatever your machine is set to. `GlassAccessibilitySettings.all` lists every text size and trait, one
 row each, for a loop that opens your screen under all of them.
 [Every setting, every window](testing/accessibility) has the loop and the checks to run in it.
+
+## Reference
+
+- GlassLargeContentViewer: Shows what a control says large, in the middle of the window, while a finger holds it at an accessibility text size: for a control that does not grow with the text.
