@@ -128,10 +128,15 @@ final class PresentationSession({
     if (motion.hidesSource) {
       hideSource();
     } else {
-      _lease?.call();
-      _lease = null;
+      releaseSource();
     }
     return leaves;
+  }
+
+  /// Shows the source from here on, whether or not the presentation has ended.
+  void releaseSource() {
+    _lease?.call();
+    _lease = null;
   }
 
   /// Hides the source if the motion does ([Presented.hidesSource]).
@@ -174,8 +179,7 @@ final class PresentationSession({
     if (_motion == null) return false;
     _source?.presentationEnded();
     _source = null;
-    _lease?.call();
-    _lease = null;
+    releaseSource();
     _modality?.removeListener(_modalityChanged);
     _modality = null;
     _motion = null;

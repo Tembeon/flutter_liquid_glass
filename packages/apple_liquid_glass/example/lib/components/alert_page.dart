@@ -91,7 +91,8 @@ class _AlertPageState() extends State<AlertPage> {
       child: const Text('Keep'),
       onPressed: () => _say('Kept'),
     );
-    final compost = GlassAlertCommand.destructive(
+    final compost = GlassAlertCommand(
+      destructive: true,
       child: const Text('Compost'),
       onPressed: () => _say('Composted'),
     );

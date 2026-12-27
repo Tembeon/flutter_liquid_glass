@@ -132,6 +132,12 @@ Future<void> _backGesture(
   );
 }
 
+class const _Square(final Color color) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: 100, child: ColoredBox(color: color));
+}
+
 const _contentKey = ValueKey('content');
 
 Presentation<String, _Card> _presentation(
@@ -144,6 +150,8 @@ Presentation<String, _Card> _presentation(
   List<String?>? dismissed,
   VoidCallback? onContentPointer,
   String? barrierLabel,
+  String Function(BuildContext context)? labelOf,
+  String Function(BuildContext context)? barrierLabelOf,
   FocusNode? focus,
   FocusNode? initialFocus,
   bool named = false,
@@ -197,9 +205,11 @@ Presentation<String, _Card> _presentation(
       : (_) => false,
   onDismissAttempt: vetoes?.add,
   onDismissed: dismissed?.add,
-  semanticLabel: label,
+  semanticLabel: labelOf == null ? label : null,
+  semanticLabelOf: labelOf,
   semanticsRole: role,
   barrierLabel: barrierLabel,
+  barrierLabelOf: barrierLabelOf,
   initialFocus: named ? initialFocus : null,
   dismissesOnScroll: onScroll,
   dismissesOnOutsideTap: onOutsideTap,
@@ -926,6 +936,37 @@ void main() {
         );
         await tester.pump();
         expect(made.single.leaves, 1);
+        semantics.dispose();
+      });
+
+      testWidgets('a name and a barrier said from the context follow what '
+          'they are said from', (tester) async {
+        final semantics = tester.ensureSemantics();
+        String sized(BuildContext context, String word) =>
+            '$word ${MediaQuery.textScalerOf(context).scale(1)}';
+        final shell = make();
+        await shell.pump(tester, const SizedBox.expand());
+        await shell.present(
+          tester,
+          _presentation(
+            [],
+            labelOf: (context) => sized(context, 'Panel'),
+            barrierLabelOf: (context) => sized(context, 'Dismiss'),
+          ),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        expect(semanticLabels(tester, traversalOrder: true), [
+          'Panel 1.0',
+          'Dismiss 1.0',
+        ]);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pump();
+        expect(semanticLabels(tester, traversalOrder: true), [
+          'Panel 2.0',
+          'Dismiss 2.0',
+        ]);
         semantics.dispose();
       });
 
@@ -1884,6 +1925,93 @@ void main() {
         await pump(tester);
         await tester.pumpAndSettle();
         expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+
+      testWidgets('what shows is not drawn from the frame its place is left '
+          'in, and its source is', (tester) async {
+        const screen = ValueKey('screen');
+        final source = MotionSource();
+        final shown = ValueNotifier(true);
+        addTearDown(shown.dispose);
+        final dismissed = <String?>[];
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: screen,
+            child: _app(
+              ValueListenableBuilder(
+                valueListenable: shown,
+                builder: (_, shown, child) =>
+                    TickerMode(enabled: shown, child: child!),
+                child: PresentationPortal(
+                  controller: controller,
+                  presentation: Presentation<String, _Card>(
+                    motion: (_) => _Card(),
+                    source: source,
+                    onDismissed: dismissed.add,
+                    builder: (_, _) => const Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _Square(Color(0xFFFF0000)),
+                    ),
+                  ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: MotionSourceBox(
+                      source: source,
+                      child: const _Square(Color(0xFF00FF00)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        Future<(int, int)> colors() async {
+          final box = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(screen),
+          );
+          final bytes = await tester.runAsync(() async {
+            final image = await box.toImage();
+            final data = await image.toByteData();
+            image.dispose();
+            return data!;
+          });
+          int at(double y) => bytes!.getUint32(
+            ((y * 800).toInt() + 400) * 4,
+          );
+          return (at(50), at(550));
+        }
+
+        const clear = 0;
+        const green = 0x00FF00FF;
+        const red = 0xFF0000FF;
+        expect(await colors(), (green, clear));
+        final watch = controller.watchPage();
+        controller.present();
+        await tester.pump();
+        await untilRest(tester);
+        expect(await colors(), (clear, red));
+        expect(watch(), isFalse);
+        shown.value = false;
+        await tester.pump();
+        expect(await colors(), (green, clear));
+        expect(watch(), isTrue);
+        expect(dismissed, [null]);
+
+        // Nor is one presented while its place is not shown.
+        controller.present();
+        await tester.pump();
+        expect(await colors(), (green, clear));
+        expect(dismissed, [null, null]);
+
+        // The frame that shows the place again shows both.
+        controller.present();
+        shown.value = true;
+        await tester.pump();
+        await untilRest(tester);
+        expect(await colors(), (clear, red));
+        expect(dismissed, [null, null]);
+        controller.dismiss(DismissTrigger.programmatic);
+        await tester.pumpAndSettle();
       });
 
       test('a controller with no portal watches nothing', () {

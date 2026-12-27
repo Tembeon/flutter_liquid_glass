@@ -151,6 +151,10 @@ class _SheetViewState()
   late final MotionSelection<bool> _ownBackground = widget.sheet.motion.select(
     (m) => m.liquid == null || m.fill > 0,
   );
+  // How opaque the whole sheet is as it zooms: as its source is there.
+  late final MotionSelection<double> _opacity = widget.sheet.motion.select(
+    (m) => m.zoom?.opacity ?? 1,
+  );
   // How far the sheet's content shows through a liquid zoom.
   late final MotionSelection<double> _shown = widget.sheet.motion.select(
     (m) => 1 - (m.liquid?.look ?? 0),
@@ -1205,7 +1209,7 @@ class _SheetViewState()
         child: RepaintBoundary(child: content),
       ),
     );
-    final sheet = LayoutBuilder(
+    final container = LayoutBuilder(
       // It only builds: fitted content lays out in the container's
       // height less the safe area, which only layout knows.
       builder: (context, constraints) => _SheetMeasure(
@@ -1283,6 +1287,7 @@ class _SheetViewState()
         ),
       ),
     );
+    final sheet = _Shown(shown: _opacity, child: container);
     return _SheetScope(
       state: this,
       child: _DetentScope(

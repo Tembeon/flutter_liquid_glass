@@ -15,8 +15,10 @@ import 'package:flutter/widgets.dart';
 /// blocks the semantics painted before it in its semantics container, which is
 /// the shell's to choose.
 ///
-/// With a [label] and a policy that lets an outside tap through, screen readers
-/// find it after the content as a dismiss target where the platform offers one.
+/// With a [label], or one of the presentation's own
+/// ([Presentation.barrierLabelOf]), and a policy that lets an outside tap
+/// through, screen readers find it after the content as a dismiss target where
+/// the platform offers one.
 @internal
 class const PresentationBarrier({
   /// The presentation's session.
@@ -37,14 +39,14 @@ class const PresentationBarrier({
     valueListenable: session.modal,
     builder: (context, modal, _) => _SemanticsBlock(
       blocks: modal,
-      child: modal ? _barrier() : const SizedBox.shrink(),
+      child: modal ? _barrier(context) : const SizedBox.shrink(),
     ),
   );
 
-  Widget _barrier() {
-    final dismissible = session.presentation.dismiss.allows(
-      DismissTrigger.outsideTap,
-    );
+  Widget _barrier(BuildContext context) {
+    final presentation = session.presentation;
+    final label = this.label ?? presentation.barrierLabelOf?.call(context);
+    final dismissible = presentation.dismiss.allows(DismissTrigger.outsideTap);
     final Widget barrier = ModalBarrier(
       barrierSemanticsDismissible: dismissible,
       semanticsLabel: label,
@@ -126,7 +128,9 @@ class const PresentationRoot({
   @override
   Widget build(BuildContext context) {
     final presentation = session.presentation;
-    final label = presentation.semanticLabel;
+    final label =
+        presentation.semanticLabel ??
+        presentation.semanticLabelOf?.call(context);
     final root = Semantics(
       scopesRoute: true,
       namesRoute: label != null,

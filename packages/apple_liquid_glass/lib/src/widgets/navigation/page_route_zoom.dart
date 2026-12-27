@@ -230,7 +230,7 @@ class _RenderZoom({
     with
         ContainerRenderObjectMixin<RenderBox, _ZoomParentData>,
         RenderMotionFollowMixin
-    implements MotionFadeHost {
+    implements MotionVeil {
   this {
     _hear();
   }
@@ -346,6 +346,9 @@ class _RenderZoom({
     return pose.opacity *
         (identical(child, firstChild) ? pose.fade : pose.look);
   }
+
+  @override
+  bool blursOrClips(RenderObject child) => !_pose.value.rests;
 
   // The look is a copy of the source, which screen readers find where it
   // is.

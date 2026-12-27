@@ -117,9 +117,10 @@ void main() {
   testWidgets('in right to left a row of two puts cancel on the right, and '
       'the arrows follow the screen', (tester) async {
     final semantics = tester.ensureSemantics();
-    const delete = GlassAlertAction.destructive(
+    const delete = GlassAlertAction(
       value: 'Delete',
       isDefaultAction: true,
+      destructive: true,
       child: Text('Delete'),
     );
     final alert = await open(
