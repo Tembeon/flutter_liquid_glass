@@ -903,13 +903,16 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
   void _followRow() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final item = _item;
     if (!mounted || item == null) return;
-    final position = Scrollable.maybeOf(context, axis: .vertical)?.position;
-    final box = context.findRenderObject();
-    if (position == null || box == null) return;
+    final box = context
+        .getElementForInheritedWidgetOfExactType<_ReorderItem>()
+        ?.findRenderObject();
     final motion = item.state._motion;
     final laid = motion.laidOut(item.id);
-    if (laid == null) return;
+    if (box is! RenderBox || laid == null) return;
     final goes = laid.top - motion.item(item.id).rect.top;
+    box.showOnScreen(rect: Offset(0, goes) & box.size);
+    final position = Scrollable.maybeOf(context, axis: .vertical)?.position;
+    if (position == null) return;
     final to = clampDouble(
       goes +
           revealOffsetOf(

@@ -858,6 +858,58 @@ void main() {
       expect(held(), 'Row 1');
     });
 
+    testWidgets('so does a row of a list that a page scrolls whole', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => ListView(
+              controller: page,
+              children: [
+                CustomScrollView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  slivers: [
+                    RawGlassList(
+                      ids: ids,
+                      onReorderItem: (from, to) =>
+                          setState(() => ids.insert(to, ids.removeAt(from))),
+                      itemBuilder: (context, id) => GlassListRow(
+                        key: ValueKey('$id'),
+                        title: Text('$id'),
+                        accessories: const [
+                          GlassListAccessory.custom(
+                            RawGlassReorderHandle(
+                              child: SizedBox.square(dimension: 44),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final height = tester.getSize(find.byType(GlassTestApp)).height;
+      await tabTo(tester, 'Row 0');
+      for (var i = 0; i < 25; i++) {
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(
+          tester.getRect(_row('Row 0')).bottom,
+          lessThanOrEqualTo(height + 0.01),
+        );
+      }
+      expect(ids.indexOf('Row 0'), 25);
+      expect(page.offset, greaterThan(100));
+    });
+
     testWidgets('the grip shows that the keyboard is on it', (tester) async {
       await pumpList(tester);
       Future<List<Object>> look(String id) async {

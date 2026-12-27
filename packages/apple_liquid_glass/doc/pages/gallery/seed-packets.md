@@ -45,8 +45,9 @@ AnimatedBuilder(
 the transform and the shadow around them follow the finger.
 
 **The handle speaks.** `RawGlassReorderHandle` offers a screen reader "move up" and "move down", so
-the order can change without a drag. Give it a `semanticLabel` that names the row, or it reads as
-"Reorder".
+the order can change without a drag, and the arrow keys do the same where Tab stops on it. Give it a
+`semanticLabel` that names the row, or it reads as "Reorder", and a `statesController` to show the
+keyboard on it: here its lines darken.
 
 `example/lib/looks/seed_packets.dart`
 
