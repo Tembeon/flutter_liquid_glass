@@ -1808,8 +1808,22 @@ void main() {
           turned.value = true;
           await probe.pump(frames);
           await tester.tapAt(const Offset(200, 300));
-          await probe.pump(120);
+          final glass = <double>[];
+          for (var frame = 0; frame < 120; frame++) {
+            await probe.pump(1);
+            glass.addAll([
+              for (final drawn in probe.drawn)
+                if (drawn.startsWith('fill') &&
+                    drawn.contains('MenuLiveGlass') &&
+                    drawn.contains('color 1.00 1.00 1.00'))
+                  if (RegExp(r'opacity ([\d.]+)').firstMatch(drawn)
+                      case final at?)
+                    double.parse(at[1]!),
+            ]);
+          }
           expect(probe.takeJumps(), isEmpty);
+          expect(glass.first, 0.85);
+          expect(glass.last, 0, reason: 'its glass goes as the item does');
           expect(find.text('First'), findsNothing);
           expect(
             probe.drawn.where((drawn) => drawn.contains('0.00 0.00 1.00')),

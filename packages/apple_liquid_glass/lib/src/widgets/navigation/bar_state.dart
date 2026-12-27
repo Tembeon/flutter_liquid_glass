@@ -482,7 +482,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// item goes to another capsule under the menu.
   double menuGlassPresence(Object item) => switch (_capsuleOf(item)) {
     null => 0,
-    BarCapsuleFrame(leaving: true, :final opacity) => opacity,
+    BarCapsuleFrame(leaving: true, apart: true, :final opacity) => opacity,
+    BarCapsuleFrame(leaving: true) => itemFrames[item]?.presence ?? 0,
     BarCapsuleFrame(:final opacity) => math.max(
       opacity,
       _glassKept[item] ?? 0,
