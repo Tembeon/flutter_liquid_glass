@@ -119,12 +119,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   Rect get _shown => _at.shown(_layer.clip);
 
-  Matrix4 get _deviceToLocal => _deviceToLocalAt(_at);
-
-  Matrix4 _deviceToLocalAt(SitePlacement at) {
-    final pixel = 1 / _layer.devicePixelRatio;
-    return at.toLocal()..scaleByDouble(pixel, pixel, 1, 1);
-  }
+  Matrix4 get _deviceToLocal => _at.deviceToLocal(_layer.devicePixelRatio);
 
   // The layer's frost as the screen sees it.
   LiquidGlassFrostFilterEffect? get _frost =>
@@ -481,7 +476,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         show: (image) {
           final recorder = ui.PictureRecorder();
           final canvas = Canvas(recorder)
-            ..transform(_deviceToLocalAt(at).storage);
+            ..transform(at.deviceToLocal(dpr).storage);
           image(canvas);
           if (filtered) {
             FinishedGlass.holdOpen(canvas, copy.rect.scaled(dpr));
