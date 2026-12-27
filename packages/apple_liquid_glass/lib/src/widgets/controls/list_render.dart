@@ -270,6 +270,9 @@ class _RenderTitles({required super.textDirection})
   @override
   double free = 0;
 
+  double get titleWidth =>
+      firstChild?.getMaxIntrinsicWidth(double.infinity) ?? 0;
+
   @override
   void performLayout() {
     super.performLayout();
@@ -283,6 +286,10 @@ class _RenderTitles({required super.textDirection})
 /// A row's text and its detail: side by side when each fits beside the
 /// other on one line, the detail at the trailing edge, and the detail under
 /// the text otherwise, or always while [stacked].
+///
+/// A subtitle that fits on no line there wraps beside the detail, so the rows
+/// of a list look alike whatever theirs say, where that leaves it half of the
+/// row. NEAR: a row of iOS with all three is not captured.
 class const _ValueRow._({
   required final bool stacked,
   required super.children,
@@ -343,12 +350,20 @@ class _RenderValueRow({
     }
   }
 
-  bool _stacks(double width) =>
-      _stacked ||
-      _text.getMaxIntrinsicWidth(double.infinity) +
-              _Metrics.gap +
-              _detail.getMaxIntrinsicWidth(double.infinity) >
-          width + _fitTolerance;
+  bool _stacks(double width) {
+    if (_stacked) return true;
+    final room =
+        width -
+        _Metrics.gap -
+        _detail.getMaxIntrinsicWidth(double.infinity) +
+        _fitTolerance;
+    if (_text.getMaxIntrinsicWidth(double.infinity) <= room) return false;
+    return switch (_text) {
+      final _RenderTitles titles =>
+        titles.titleWidth > room || room < width / 2,
+      _ => true,
+    };
+  }
 
   double _widthOf(BoxConstraints constraints) => constraints.hasBoundedWidth
       ? constraints.maxWidth

@@ -29,9 +29,11 @@ part of 'list.dart';
 ///
 /// The [title] reads 17 points in the label color with an optional 15 point
 /// [subtitle] below it; a [detail] in the secondary color sits at the trailing
-/// edge when the text and the detail fit side by side on one line each, and 4
+/// edge when the title and the detail fit side by side on one line each, and 4
 /// points under the text, from its start, when they do not and at the
-/// accessibility text sizes, as UIKit's value cell stacks them; a [leading]
+/// accessibility text sizes, as UIKit's value cell stacks them; a subtitle too
+/// long for a line there wraps beside the detail where that leaves it half of
+/// the row, and else has the detail under it (NEAR: not captured); a [leading]
 /// symbol takes a 24 point slot where the text would start and moves the text
 /// and the separator 40 points further in; a leading image wider than the
 /// slot widens it and moves the text and separator along. A custom
