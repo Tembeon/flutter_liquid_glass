@@ -1,8 +1,12 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
+    show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/animation/part.dart';
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
     show settledNow;
+import 'package:apple_liquid_glass/src/motion/animation/tracker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _bouncy = Spring.response(0.4, dampingRatio: 0.6);
@@ -354,6 +358,116 @@ void main() {
     motion.run.pause(5);
     expect(motion.isEndless, isFalse);
   });
+
+  group('a motion whose parts change one after another', () {
+    late ManualMotionClock clock;
+    late _Row row;
+    late List<MotionSelection<double>> places;
+    late List<double> heard;
+    late int told;
+
+    setUp(() {
+      clock = ManualMotionClock();
+      row = _Row(3, clock);
+      heard = List.filled(3, -1);
+      places = [
+        for (var i = 0; i < 3; i++) row.select((row) => row.places[i].value),
+      ];
+      for (final (i, place) in places.indexed) {
+        place.addRenderListener(() => heard[i] = place.value);
+      }
+      final reads = <Listenable>{};
+      ReadTracker.track(reads, () => row.now);
+      told = 0;
+      reads.single.addListener(() => told++);
+    });
+
+    test('tells those that follow it once, and each of them its place', () {
+      for (final (i, place) in row.places.indexed) {
+        place.snap(0, i + 1);
+      }
+      expect(told, 1);
+      clock.advanceTo(0.01);
+      expect(heard, [1, 2, 3]);
+    });
+
+    test('tells the one that looked between two changes again', () {
+      row.places[0].snap(0, 1);
+      expect(places[1].value, 0);
+      row.places[1].snap(0, 2);
+      expect(told, 2);
+      expect(places[1].value, 2);
+      row.places[2].snap(0, 3);
+      clock.advanceTo(0.01);
+      expect(heard, [1, 2, 3]);
+    });
+
+    test('tells the one that comes between two changes', () {
+      row.places[0].snap(0, 1);
+      final sum = MotionSelection(() {
+        final _ = row.now;
+        return row.places.fold<double>(0, (sum, place) => sum + place.value);
+      }, clock: clock);
+      final sums = <double>[];
+      sum.addRenderListener(() => sums.add(sum.value));
+      row.places[1].snap(0, 2);
+      row.places[2].snap(0, 3);
+      clock.advanceTo(0.01);
+      expect(sums, [6]);
+    });
+
+    test('tells the one that holds it of each change', () {
+      var steps = 0;
+      void stepped() => steps++;
+      row.hold(stepped);
+      for (final (i, place) in row.places.indexed) {
+        place.snap(0, i + 1);
+      }
+      expect(steps, 3);
+      expect(told, 1);
+      row.release(stepped);
+      row.places[0].snap(0, 5);
+      expect(steps, 3);
+    });
+
+    test('tells the one that holds it alone of each step', () {
+      final row = _Row(3, clock);
+      var steps = 0;
+      void stepped() => steps++;
+      row.hold(stepped);
+      row.places[0].retarget(0, 1);
+      steps = 0;
+      for (var i = 1; i <= 3; i++) {
+        clock.advanceTo(i * 0.01);
+      }
+      expect(steps, 3);
+      row.release(stepped);
+      clock.advanceTo(0.04);
+      expect(steps, 3);
+    });
+
+    test('tells the one that failed to work out its value again', () {
+      var fails = false;
+      final place = row.select(
+        (row) => fails ? throw StateError('no') : row.places[0].value,
+      );
+      final heard = <double>[];
+      place.addRenderListener(() => heard.add(place.value));
+      final errors = <Object>[];
+      final report = FlutterError.onError;
+      FlutterError.onError = (details) => errors.add(details.exception);
+      fails = true;
+      row.places[0].snap(0, 1);
+      clock.advanceTo(0.01);
+      FlutterError.onError = report;
+      expect(errors, [isStateError]);
+
+      fails = false;
+      row.places[0].snap(0.01, 2);
+      clock.advanceTo(0.02);
+      expect(heard, [2]);
+    });
+  });
 }
 
 final class _Later({super.clock}) extends Motion {
@@ -372,4 +486,12 @@ final class _Endless() extends Motion {
       ),
     ),
   );
+}
+
+final class _Row(int count, MotionClock clock) extends Motion {
+  this : super(clock: clock) {
+    places = [for (var i = 0; i < count; i++) own(MotionValue(0))];
+  }
+
+  late final List<MotionValue<double>> places;
 }
