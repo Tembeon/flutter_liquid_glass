@@ -10,7 +10,7 @@ controls_switch           frames  96  passes  2  copy 30k  levels 52k/189k  glas
 tabbar_drag               frames 405  passes  1  copy 197k  levels 91k/153k  glass 608k  finished 65k/65k
 present_still             no glass
 present_menu              frames 210  passes  3  copy 70k  levels 205k/753k  glass 937k  finished 241k/241k
-present_sheet             frames 148  passes  1  copy 657k  levels 151k/582k  glass 830k  finished 350k/350k
+present_sheet             frames 148  passes  3  copy 56k  levels 156k/597k  glass 722k  finished 409k/409k
 music_scroll              frames 301  passes  7  copy 140k  levels 450k/1067k  glass 611k
 liquid_drift              frames  30  passes  0  glass 907k  finished 199k/199k
 liquid_drag               frames 277  passes  0  copy 26k  levels 4k/6k  glass 939k  finished 192k/192k
@@ -18,19 +18,19 @@ motion_still              no glass
 motion_scroll             frames 301  passes  7  copy 182k  levels 526k/1425k  halving 1k/1k  glass 586k  finished 102k/102k
 island_capsule_rest       frames  30  passes  3  copy 67k  levels 172k/276k  glass 268k
 island_capsule_flight     frames 116  passes  3  copy 109k  levels 277k/432k  glass 437k
-sheet_float_drag          frames 172  passes  1  copy 1444k  levels 296k/1146k  glass 1684k  finished 326k/326k
+sheet_float_drag          frames 172  passes  3  copy 96k  levels 301k/1156k  glass 1480k  finished 411k/411k
 sheet_scroll_band         frames 228  passes  5  copy 209k  levels 232k/718k  glass 1568k  finished 1647k/1647k
-sheet_scroll_plain        frames 228  passes  0  copy 160k  levels 24k/92k  glass 1290k  finished 702k/702k
-sheet_scroll_own_rows     frames 228  passes  0  copy 158k  levels 24k/92k  glass 1274k  finished 463k/463k
-sheet_hold_section        frames 171  passes  0  copy 211k  levels 31k/123k  glass 1349k  finished 689k/689k
-sheet_hold_own_rows       frames 171  passes  0  copy 198k  levels 31k/123k  glass 1282k  finished 461k/461k
+sheet_scroll_plain        frames 228  passes  0  copy 9k  levels 27k/106k  glass 142k  finished 1632k/1632k
+sheet_scroll_own_rows     frames 228  passes  0  copy 9k  levels 27k/106k  glass 142k  finished 1632k/1632k
+sheet_hold_section        frames 171  passes  0  copy 12k  levels 37k/142k  glass 189k  finished 1587k/1587k
+sheet_hold_own_rows       frames 171  passes  0  copy 12k  levels 37k/142k  glass 189k  finished 1587k/1587k
 page_card_swipe           frames 172  passes  0  copy 13k  levels 26k/51k  glass 50k  finished 724k/724k
-glass_page_swipe          frames 172  passes  5  copy 79k  levels 187k/325k  glass 408k  finished 2909k/2909k
+glass_page_swipe          frames 172  passes  5  copy 79k  levels 188k/327k  glass 409k  finished 2909k/2909k
 bar_push_pop              frames 238  passes  6  copy 94k  levels 225k/359k  glass 442k  finished 1k/1k
 bar_hide                  frames 218  passes  3  copy 87k  levels 215k/342k  glass 366k  finished 20k/20k
 toolbar_search_focus      frames 173  passes  0  copy 43k  levels 92k/145k  glass 215k  finished 9k/9k
 bars_scroll_under         frames 285  passes  7  copy 124k  levels 433k/1066k  glass 529k  finished 14k/14k
-sheet_liquid_zoom         frames 214  passes  1  copy 249k  levels 160k/604k  glass 1069k  finished 75k/75k  backdrop 775k
+sheet_liquid_zoom         frames 214  passes  3  copy 59k  levels 168k/635k  glass 965k  finished 112k/112k  backdrop 775k
 component_still           no glass
 component_slider          frames 171  passes  1  copy 39k  levels 30k/180k  glass 60k  finished 1486k/1486k
 component_slider_low      frames 171  passes  1  copy 37k  levels 27k/175k  glass 47k  finished 383k/383k

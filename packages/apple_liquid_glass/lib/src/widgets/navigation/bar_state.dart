@@ -792,6 +792,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     rebuild();
   }
 
+  /// The window the bar's view stands in: in the frame of a step the bar stands
+  /// at once in what its page declares for the new one.
+  final WindowStep window = WindowStep();
+
   /// The space between the bar's box and its outer capsules, as the bar's
   /// view last measured it ([_BarItems.sideInset]).
   double sideInset = 0;
@@ -981,7 +985,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         rtl != this.rtl ||
         sideInset != this.sideInset ||
         bottomInset != this.bottomInset;
-    final resized = sized || _restyled;
+    final resized = sized || _restyled || window.taken;
     // A bar that had no width, as that of a child its arrangement hid, showed
     // nothing: whatever changed meanwhile or with it stands as it shows.
     final hidden = this.width == 0;
@@ -1068,9 +1072,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(page, layout);
+        final comes = page._comes;
+        page._comes = false;
         if (page.inlineTitle.room.value != room) {
-          final spec = resized
+          final spec = resized || comes
               ? null
+              : identical(page, host._swiped?._below)
+              ? BarTransition.standard
               : changes
                         .where((change) => identical(change.page, page))
                         .lastOrNull
@@ -1099,7 +1107,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final waiting = _pending();
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
-        : waiting;
+        : [
+            for (final change in waiting)
+              if (window.taken && identical(change.page, _stands))
+                _Change(change.page, host._now, null)
+              else
+                change,
+          ];
     final stand = _navigation ? host._stand : null;
     final slides = stand?.rule != null;
     if (stand != null && (slides || _slid)) {
@@ -1367,8 +1381,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // The capsules lean further with the finger. Each island paints where it
   // leans, and its container, which reads where its islands are painted every
   // frame, takes the glass there at once; glass still on its way in a change of
-  // the bar goes on, as much further as its capsule leans.
-  void _leans() {
+  // the bar goes on, as much further as its capsule leans. Where they [turned]
+  // toward another layout, the glass goes there on the spring its capsules do.
+  void _leans({required bool turned}) {
     final was = _leaned;
     _leaned = {
       for (final capsule in islandLayout)
@@ -1377,7 +1392,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               motion.leaning(item.id, capsule.rect).center -
               capsule.rect.center,
     };
-    if (motion.isSettled) {
+    if (turned && was.isNotEmpty) {
+      islands.animate();
+    } else if (motion.isSettled) {
       islands.cut();
     } else {
       final leaned = _leaned;
@@ -1450,13 +1467,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     motion.inOwnLook = look?.itemStyle?.transition != null;
     _keepLifts(time, slicesBefore, animated: change.spec != null);
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
-    motion.setLayout(
+    final turned = motion.setLayout(
       time,
       layout,
       animated: change.spec != null,
       transition: change.spec,
       from: from,
-      leans: _navigation && host._swiped != null,
+      toward: _navigation ? host._leansTo : null,
     );
     final spec = change.spec;
     if (spec != null) {
@@ -1483,6 +1500,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final moves =
         fromEmpty ||
+        turned ||
         !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],

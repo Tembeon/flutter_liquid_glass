@@ -81,6 +81,7 @@ class MenuLayerCards(
     required bool locked,
   }) {
     final content = SizedBox(
+      key: _RowsKey(_motion.cardIdentity(0)),
       width: _width,
       height: layout.height,
       child: Stack(
@@ -223,6 +224,7 @@ class MenuLayerCards(
     double radius() => math.min(_motion.cornerRadius, card().rect.height / 2);
     final top = header?.rect.bottom ?? 0;
     final rows = Stack(
+      key: _RowsKey(identity),
       clipBehavior: Clip.none,
       children: [
         highlight.of(layout, style, index),
@@ -385,6 +387,11 @@ class MenuLayerCards(
     Key? key,
   }) => menuDriven(_layer.frames, template, child: child, key: key);
 }
+
+/// The rows of the card of an identity. They go into a scroll view while the
+/// card has no room for them all, as one that grows under rows that came in,
+/// and out of it again, and take what the free-form ones hold along.
+class const _RowsKey(super.value) extends GlobalObjectKey;
 
 /// The frame [card] shows at in the menu's content, scale included, in a menu
 /// [width] wide.
