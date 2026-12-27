@@ -134,6 +134,7 @@ class RenderSliverJumpList({required super.childManager})
     // reckoning.
     var reckoned = _told && firstChild != null ? null : length;
     if (mayRest && _rest()) return _land(reckoned);
+    if (leaps) _dropStrays();
     if (firstChild == null) {
       _takeUp();
     } else if (leaps && _leap()) {
@@ -333,6 +334,41 @@ class RenderSliverJumpList({required super.childManager})
     return true;
   }
 
+  // Where a change of the order left the rows with a gap longer than a leap,
+  // or none of them a place, goes on with those that stand where the scroll
+  // does, or with none: [RenderSliverList] would lay out all in the gap, or
+  // every row from the first on.
+  void _dropStrays() {
+    final from = _from;
+    final to = from + constraints.remainingCacheExtent;
+    int? before;
+    int? here;
+    var (rows, sinceGap) = (0, 0);
+    var (hasGap, hasPlace) = (false, false);
+    for (var row = firstChild; row != null; row = childAfter(row)) {
+      final place = _placeOf(row);
+      final index = place.index!;
+      if (before != null && index - before > _leapsPast) {
+        hasGap = true;
+        sinceGap = rows;
+      }
+      if (place.layoutOffset case final at?) {
+        hasPlace = true;
+        final end = at + (row.hasSize ? paintExtentOf(row) : 0);
+        if (at <= to && end >= from) here ??= sinceGap;
+      }
+      before = index;
+      rows++;
+    }
+    if (hasPlace && !hasGap) return;
+    final strays = here ?? rows;
+    if (strays == 0) return;
+    childManager
+      ..didStartLayout()
+      ..setDidUnderflow(false);
+    collectGarbage(strays, 0);
+  }
+
   // Gives a list that holds no row the one to go on from, where that is not its
   // first.
   void _takeUp() {
@@ -463,13 +499,19 @@ class RenderSliverJumpList({required super.childManager})
   // and corrects the scroll offset at the list's first row if the estimate was
   // off.
   bool _leap() {
-    final (first, last) = (firstChild, lastChild);
-    if (first == null || last == null) return false;
-    final (start, end) = (_placeOf(first).layoutOffset, _placeOf(last));
-    if (start == null || end.layoutOffset == null) return false;
+    var (first, last) = (firstChild, lastChild);
+    while (first != null && _placeOf(first).layoutOffset == null) {
+      first = childAfter(first);
+    }
+    if (first == null) return false;
+    while (_placeOf(last!).layoutOffset == null) {
+      last = childBefore(last);
+    }
+    final (start, end) = (_placeOf(first).layoutOffset!, _placeOf(last));
     final stop = end.layoutOffset! + (last.hasSize ? paintExtentOf(last) : 0);
     final index = indexOf(first);
-    final laidOut = end.index! - index + 1;
+    final laidOut = end.index! - index + (last.hasSize ? 1 : 0);
+    if (laidOut == 0) return false;
     final each = (stop - start) / laidOut;
     if (each <= 0) return false;
     final from = _from;
