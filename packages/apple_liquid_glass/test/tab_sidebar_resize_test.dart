@@ -91,6 +91,11 @@ GlassTabLayoutPolicy _overInPortrait({
   );
 });
 
+// The sidebar beside the content, hiding into its button with no rail between.
+final _withoutRail = GlassTabLayoutPolicy.custom(
+  (_, _) => const GlassTabLayout.sidebar(beside: true, folds: false),
+);
+
 Future<void> _pump(
   WidgetTester tester,
   GlassTabController controller,
@@ -192,6 +197,16 @@ double _edge(WidgetTester tester, {String page = 'One'}) {
   return glass;
 }
 
+// The side's edge in each of the next [count] frames.
+Future<List<double>> _edges(WidgetTester tester, int count) async {
+  final edges = <double>[];
+  for (var i = 0; i < count; i++) {
+    await tester.pump(glassPumpStep);
+    edges.add(_edge(tester));
+  }
+  return edges;
+}
+
 Future<TestGesture> _grab(
   WidgetTester tester, {
   PointerDeviceKind kind = PointerDeviceKind.mouse,
@@ -257,6 +272,115 @@ void main() {
     await tester.settleMotion();
     expect(controller.sidebarWidth, 400);
     expect(_edge(tester), 400);
+  });
+
+  testWidgets('the sidebar stands where the hand let it go from the next frame '
+      'on', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro11Landscape);
+    final hand = await _grab(tester);
+    await _move(tester, hand, -59);
+    expect(_edge(tester), 222);
+    await hand.up();
+    expect(controller.sidebarWidth, 222);
+    expect(await _edges(tester, 6), everyElement(222));
+  });
+
+  testWidgets('a hand that folds the sidebar and lets go before the next frame '
+      'leaves it on its way to the rail', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro11Landscape);
+    final hand = await _grab(tester, kind: PointerDeviceKind.touch);
+    await _move(tester, hand, -81);
+    expect(_edge(tester), 200);
+    await hand.moveBy(const Offset(-50, 0));
+    await hand.up();
+    expect(controller.sidebarRail, isTrue);
+    final widths = [200.0, ...await _edges(tester, 60)];
+    for (var i = 1; i < widths.length; i++) {
+      expect(widths[i], lessThanOrEqualTo(widths[i - 1]), reason: 'frame $i');
+    }
+    expect(widths[4], greaterThan(72), reason: 'a spring, not a cut');
+    expect(widths.last, 72);
+  });
+
+  testWidgets('a hand that lets go while the side springs out of the rail '
+      'leaves it on the spring', (tester) async {
+    final controller = GlassTabController()
+      ..sidebarShown = true
+      ..sidebarRail = true;
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro11Landscape);
+    final hand = await _grab(tester, kind: PointerDeviceKind.touch);
+    await _move(tester, hand, 51);
+    await _move(tester, hand, 30);
+    await tester.pumpMotionFrames(2);
+    final before = _edge(tester);
+    expect(before, inExclusiveRange(72, 200));
+    await hand.up();
+    expect(controller.sidebarWidth, 310);
+    final widths = [before, ...await _edges(tester, 60)];
+    expect(widths[1], lessThan(200), reason: 'still on the spring');
+    for (var i = 1; i < widths.length; i++) {
+      expect(widths[i], greaterThanOrEqualTo(widths[i - 1]));
+    }
+    expect(widths.last, 310);
+  });
+
+  testWidgets('a hand that hides a sidebar with no rail and lets go does not '
+      'widen it on its way to the button', (tester) async {
+    for (final before in [0, 3]) {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller,
+        _iPadPro11Landscape,
+        layout: _withoutRail,
+      );
+      final hand = await _grab(tester, kind: PointerDeviceKind.touch);
+      await _move(tester, hand, -81);
+      await hand.moveBy(const Offset(-50, 0));
+      await tester.pumpMotionFrames(before);
+      final widths = [_glass(tester).width];
+      await hand.up();
+      expect(controller.sidebarShown, isFalse);
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        final glass = _glass(tester).width;
+        expect(glass, lessThanOrEqualTo(widths.last), reason: 'frame $i');
+        widths.add(glass);
+      }
+      expect(widths.last, 44);
+      controller.sidebarShown = true;
+      await tester.settleMotion();
+      expect(_edge(tester), 280, reason: 'the width it had');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a sidebar a hand hid narrow comes back to its width without a '
+      'jump, also on its way to the button', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro11Landscape, layout: _withoutRail);
+    final hand = await _grab(tester, kind: PointerDeviceKind.touch);
+    await _move(tester, hand, -81);
+    await hand.moveBy(const Offset(-50, 0));
+    await hand.up();
+    await tester.pumpMotionFrames(12);
+    var before = _glass(tester).width;
+    expect(before, inExclusiveRange(100, 200));
+    controller.sidebarShown = true;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      final glass = _glass(tester).width;
+      expect((glass - before).abs(), lessThan(30), reason: 'frame $i');
+      before = glass;
+    }
+    expect(_edge(tester), 280);
   });
 
   testWidgets('a width the app does not take goes back when the hand lets '
@@ -478,6 +602,8 @@ void main() {
     final hand = await _grab(tester);
     await _move(tester, hand, -61);
     await hand.up();
+    await tester.pump();
+    expect(_glass(tester).left, 1210 - 340, reason: 'in the next frame');
     await tester.settleMotion();
     expect(controller.sidebarWidth, 340);
     expect(_glass(tester).left, 1210 - 340);
