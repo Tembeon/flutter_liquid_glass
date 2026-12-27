@@ -290,6 +290,36 @@ void main() {
     expect(tall.shift.dy, lessThan(0));
   });
 
+  test('a menu whose preview has an accessory stands below it, the column '
+      'shifted as far as the safe area asks', () {
+    const size = Size(250, 208);
+    const accessory = 60.0;
+    for (final y in [120.0, 400.0, 700.0, 780.0]) {
+      final preview = Rect.fromLTWH(100, y, 200, 80);
+      final placed = MenuMotion.placeAttached(
+        attachment: MenuAttachment(
+          held: preview.deflate(9),
+          preview: preview,
+          accessory: accessory,
+        ),
+        size: size,
+        bounds: _screen,
+      );
+      final shifted = preview.shift(placed.shift);
+      expect(placed.down, isTrue);
+      expect(placed.rect.top, shifted.bottom + 16);
+      expect(
+        placed.rect.bottom,
+        lessThanOrEqualTo(_screen.height - MenuTuning.contextMargin),
+      );
+      expect(
+        shifted.top - accessory,
+        greaterThanOrEqualTo(MenuTuning.contextMargin),
+      );
+      expect(placed.shift.dy, y < 500 ? 0 : lessThan(0));
+    }
+  });
+
   for (final c in _cases(_simulator('morph'))) {
     test('${c['name']}: the shape and its content follow the simulator at '
         'every progress', () {

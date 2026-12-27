@@ -106,7 +106,7 @@ sealed class LiquidGlassSettings {
     LiquidGlassLens lens,
     double? blur,
     List<LiquidGlassShadow> shadows,
-  }) = LiquidGlassCustomSettings._;
+  }) = LiquidGlassCustomSettings;
 }
 
 /// iOS 27 regular or clear glass ([LiquidGlassSettings.ios27Regular],
@@ -218,7 +218,9 @@ final class LiquidGlassIos27LoupeSettings extends LiquidGlassSettings {
 
 /// Glass of your own ([LiquidGlassSettings.custom]).
 final class LiquidGlassCustomSettings extends LiquidGlassSettings {
-  const LiquidGlassCustomSettings._({
+  /// Custom glass, as [LiquidGlassSettings.custom] makes it, with its values
+  /// to read and to [copyWith].
+  const LiquidGlassCustomSettings({
     required this.colorModel,
     this.refractionHeight = 20,
     this.refractionAmount = 60,
@@ -290,7 +292,7 @@ final class LiquidGlassCustomSettings extends LiquidGlassSettings {
     LiquidGlassLens? lens,
     double? blur,
     List<LiquidGlassShadow>? shadows,
-  }) => LiquidGlassCustomSettings._(
+  }) => LiquidGlassCustomSettings(
     colorModel: colorModel ?? this.colorModel,
     refractionHeight: refractionHeight ?? this.refractionHeight,
     refractionAmount: refractionAmount ?? this.refractionAmount,

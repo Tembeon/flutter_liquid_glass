@@ -1130,7 +1130,7 @@ class const _BarItem({
       child: button.fills ? Center(child: own) : own,
     );
     // Keyed as Flutter's back buttons are, so `find.backButton()` finds the
-    // bar's own and one an app or a split view makes of the chevron.
+    // bar's own and one an app makes of the chevron.
     final isBack =
         button.back != null ||
         item is GlassBarButton && item.icon is GlassBackChevron;
@@ -1166,6 +1166,7 @@ class const _BarItem({
           child: MenuControlRead(
             controller: bar.inputOf(id).menu,
             child: GlassMenuAnchor(
+              key: ValueKey(bar.inputOf(id).menuPlace),
               menuChildren: menu,
               menuOrder: action.order,
               semanticLabel: _BandState._labelOf(item!),

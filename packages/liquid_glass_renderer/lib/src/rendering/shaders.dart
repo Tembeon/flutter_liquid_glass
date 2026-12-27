@@ -106,11 +106,11 @@ enum ShaderProgram {
   ];
 }
 
-/// The name of the Flutter GPU shader bundle of the geometry renderer,
-/// which the hook builds into [shaderBundles] from
-/// `<name>.shaderbundle.json` at the package's root.
-const String geometryBundleName = 'liquid_glass_renderer';
+/// The file of the package that names the shaders of each Flutter GPU shader
+/// bundle the build hook writes to [shaderBundles].
+const String shaderBundleManifest = 'liquid_glass_renderer.shaderbundle.json';
 
-/// The asset key of the Flutter GPU shader bundle of the geometry renderer.
-String get geometryBundleKey =>
-    '$_shadersRoot$shaderBundles$geometryBundleName.shaderbundle';
+/// The asset key of the Flutter GPU shader bundle of [name], one of
+/// [shaderBundleManifest]'s.
+String shaderBundleKey(String name) =>
+    '$_shadersRoot$shaderBundles$name.shaderbundle';

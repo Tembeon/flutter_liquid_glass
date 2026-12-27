@@ -161,7 +161,11 @@ void main() {
         onAdjust: (input) => heard.add(input.command),
       );
       final activated = command.handle(
-        const ActivateInput(time: 1, source: InputSource.accessibility),
+        const ActivateInput(
+          time: 1,
+          position: regionCenter,
+          source: InputSource.accessibility,
+        ),
       );
       expect(
         activated.events.single,
@@ -885,7 +889,7 @@ void main() {
     test('without a slop of its own it moves as far as the touch allows', () {
       for (final (touchSlop, taps) in [(30.0, true), (18.0, false)]) {
         var tapped = false;
-        final tap = TapInteraction(onTap: (t) => tapped = true);
+        final tap = TapInteraction(onTap: (_, _) => tapped = true);
         tap.handle(
           PointerDownInput(
             time: 0,
@@ -917,7 +921,7 @@ void main() {
         (TravelLimit.reach, const Offset(135, 20), false),
       ]) {
         var tapped = false;
-        final tap = TapInteraction(slop: slop, onTap: (t) => tapped = true);
+        final tap = TapInteraction(slop: slop, onTap: (_, _) => tapped = true);
         tap.handle(down());
         tap.handle(pointerMove(0.02, to));
         tap.handle(pointerUp(0.05, to));
@@ -927,8 +931,11 @@ void main() {
 
     test('a single tap waits for the double tap to time out', () {
       final heard = <String>[];
-      final double = TapInteraction(count: 2, onTap: (t) => heard.add('two'));
-      final single = TapInteraction(onTap: (t) => heard.add('one'));
+      final double = TapInteraction(
+        count: 2,
+        onTap: (_, _) => heard.add('two'),
+      );
+      final single = TapInteraction(onTap: (_, _) => heard.add('one'));
       final session = InteractionSession([double.exclusively(single)]);
       session.handle(pointerDown(0, regionCenter));
       session.handle(pointerUp(0.05, regionCenter));
@@ -940,8 +947,11 @@ void main() {
 
     test('a double tap is preferred to a single one, which waits', () {
       final heard = <String>[];
-      final double = TapInteraction(count: 2, onTap: (t) => heard.add('two'));
-      final single = TapInteraction(onTap: (t) => heard.add('one'));
+      final double = TapInteraction(
+        count: 2,
+        onTap: (_, _) => heard.add('two'),
+      );
+      final single = TapInteraction(onTap: (_, _) => heard.add('one'));
       final session = InteractionSession([double.exclusively(single)]);
       session.handle(pointerDown(0, regionCenter));
       session.handle(pointerUp(0.05, regionCenter));
@@ -950,6 +960,31 @@ void main() {
       session.handle(pointerUp(0.2, regionCenter));
       expect(heard, ['two']);
     });
+
+    test(
+      'says where the last tap lifted, a tap that waited for another too',
+      () {
+        final heard = <(String, double, Offset)>[];
+        final session = InteractionSession([
+          TapInteraction(
+            count: 2,
+            onTap: (t, at) => heard.add(('two', t, at)),
+          ).exclusively(
+            TapInteraction(onTap: (t, at) => heard.add(('one', t, at))),
+          ),
+        ]);
+        session.handle(pointerDown(0, const Offset(40, 20)));
+        session.handle(pointerUp(0.05, const Offset(42, 20)));
+        session.handle(pointerDown(0.15, const Offset(44, 24)));
+        session.handle(pointerUp(0.2, const Offset(45, 26)));
+        expect(heard, [('two', 0.2, const Offset(45, 26))]);
+
+        session.handle(pointerDown(1, const Offset(10, 12)));
+        session.handle(pointerUp(1.05, const Offset(11, 13)));
+        session.advance(1.5);
+        expect(heard.last, ('one', 1.05, const Offset(11, 13)));
+      },
+    );
   });
 
   group('relations', () {
@@ -1035,7 +1070,7 @@ void main() {
         ),
       );
       session.handle(pointerUp(0.05, regionCenter));
-      session.handle(const ActivateInput(time: 1));
+      session.handle(const ActivateInput(time: 1, position: regionCenter));
       session.advance(2);
       expect(heard, ['menu', 'press']);
     });
