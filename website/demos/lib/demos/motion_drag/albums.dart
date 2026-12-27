@@ -22,7 +22,7 @@ class _AlbumsState() extends State<Albums> {
 
   // #docregion look
   Widget _tab(String album) => MotionDropTarget<Photo>(
-    label: album,
+    semanticLabel: album,
     borderRadius: BorderRadius.circular(20),
     onSpringLoad: () => setState(() => _shown = album),
     onDrop: (drop) => _put(drop, album),

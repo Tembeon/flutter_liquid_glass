@@ -72,7 +72,11 @@ void main() {
           find.byKey(oneSigmaKey),
         );
         final png = await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: dpr);
+          final image = await layerImage(
+            boundary.debugLayer! as OffsetLayer,
+            Offset.zero & boundary.size,
+            pixelRatio: dpr,
+          );
           final recorder = ui.PictureRecorder();
           Canvas(recorder).drawImageRect(
             image,

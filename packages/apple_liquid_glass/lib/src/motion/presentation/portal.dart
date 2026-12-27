@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_remains.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
@@ -45,6 +46,18 @@ final class PresentationPortalController() {
   /// action may ask the page to pop.
   void releaseBack() => _portal?._canPop.value = true;
 
+  /// Watches the page of the portal from now on: what this returns tells
+  /// whether the page has started to go since, popped or under another page
+  /// that came over it.
+  ///
+  /// For what is about to present, as a menu between the tap on its button and
+  /// its opening, which does not on a page that goes. What presents is
+  /// dismissed with its page ([Presented.leaveWithPage]).
+  ValueGetter<bool> watchPage() {
+    final watch = _portal?._watchPage();
+    return () => watch?.leaves ?? false;
+  }
+
   /// Whether a dismissal by [trigger] would go through now; false while
   /// nothing is presented.
   bool canDismiss(DismissTrigger trigger) =>
@@ -85,11 +98,14 @@ final class PresentationPortalController() {
 ///
 /// The content's `PopScope`s are not asked. As on a route, new touches reach
 /// what is below as soon as the presentation leaves, while its close plays on.
-/// It ends at once with its place: where a page covers the portal, or its tab
-/// is left, [Presentation.onDismissed] is called with no close played. Where
-/// the portal itself goes from the tree, as with a list row whose menu deletes
-/// it, there is no place left to close to: [Presentation.onDismissed] is called
-/// too, and what showed fades out where it stood.
+/// It leaves with its page: as that starts to go, popped or under another page
+/// that comes over it, the presentation is dismissed, whatever
+/// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). It ends at
+/// once with its place: where a page covers the portal, or its tab is left,
+/// [Presentation.onDismissed] is called with no close played. Where the portal
+/// itself goes from the tree, as with a list row whose menu deletes it, there
+/// is no place left to close to: [Presentation.onDismissed] is called too, and
+/// what showed fades out where it stood.
 ///
 /// Unlike a route's, its barrier does not hide what is below from screen
 /// readers: Flutter puts the semantics of an overlay portal's child under
@@ -143,6 +159,11 @@ class _PresentationPortalState()
   );
   late final PresentationSession _session;
   ModalRoute<Object?>? _route;
+
+  // The page it shows from, while it does, and whether the end of the frame is
+  // to ask it.
+  PageWatch? _page;
+  bool _asksPage = false;
   FocusNode? _restore;
 
   // The overlay the presentation shows on and what it shows there, which
@@ -193,6 +214,30 @@ class _PresentationPortalState()
     _route?.unregisterPopEntry(this);
     _route = route;
     route?.registerPopEntry(this);
+    // A bar goes from page to page, and leaves the one that goes with what it
+    // shows.
+    if (_page case final page? when !page.leaves) _page = _watchPage();
+  }
+
+  PageWatch? _watchPage() => switch (_route) {
+    final route? => PageWatch(route),
+    null => null,
+  };
+
+  // Asks the page after each frame that is drawn while this shows, as nothing
+  // tells of a page that comes over it.
+  void _followPage() {
+    if (_asksPage) return;
+    _asksPage = true;
+    // After the frame: the one a page starts to go in shows it still in place,
+    // and both move from the next on.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _asksPage = false;
+      // One that is about to end by itself goes on to.
+      if (!mounted || _session.motion == null || _canPop.value) return;
+      if (!(_page?.leaves ?? false)) return _followPage();
+      _leave(null, withPage: true);
+    });
   }
 
   @override
@@ -261,6 +306,8 @@ class _PresentationPortalState()
       if (!_session.isDismissing) return;
       _canPop.value = false;
       _session.reopen();
+      _page = _watchPage();
+      _followPage();
     } else {
       _session.commit(PresentationEnvironment.of(context));
       _restore = FocusManager.instance.primaryFocus;
@@ -269,6 +316,8 @@ class _PresentationPortalState()
       _shownOn = (overlay: overlay, box: overlay.context.findRenderObject());
       if (!_isCarried) setState(() => _isCarried = true);
       _overlay.show();
+      _page = _watchPage();
+      _followPage();
     }
     // Presented from a page that is covered, or a tab that is not shown.
     if (!followsMotion(context)) return _placeLeft();
@@ -335,11 +384,14 @@ class _PresentationPortalState()
   @override
   void dismiss(DismissTrigger trigger, [Object? result]) {
     if (_session.motion == null || _session.isDismissing) return;
-    if (!_session.admits(trigger)) return;
+    if (_session.admits(trigger)) _leave(result);
+  }
+
+  void _leave(Object? result, {bool withPage = false}) {
     final resolved = _session.resultOf(result);
     _canPop.value = true;
     _restoreFocus();
-    if (!_session.leave(resolved)) _didLeave();
+    if (!_session.leave(resolved, withPage: withPage)) _didLeave();
   }
 
   // An opener that is gone hands the focus to the page on top, which gives it
@@ -389,6 +441,7 @@ class _PresentationPortalState()
     if (!_session.end()) return;
     _restoreFocus();
     _restore = null;
+    _page = null;
     if (mounted) _overlay.hide();
     // Last: what hears of the end may present again, which shows the overlay.
     widget.presentation.dismissed(_session.result);

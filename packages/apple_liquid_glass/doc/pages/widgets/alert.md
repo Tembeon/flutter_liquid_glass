@@ -498,6 +498,7 @@ Parameters of `showGlassConfirmation`:
 - `destructive`: `bool`, by default `false`. With `destructive` the other is a `GlassAlertAction.destructive`, for what cannot be undone, and without it the default action, which Return chooses.
 - `anchor`: `GlassAnchor?`. With an `anchor`, the control that asks, it is a `showGlassActionSheet` that grows out of it, where a tap outside takes the place of the cancel button.
 - `style`: `GlassAlertStyle?`. `style` changes its colors and its geometry, or builds a body of the app's own (`GlassAlertStyle.builder`).
+- `routeSettings`: `RouteSettings?`. `routeSettings` names the route of either, as `showDialog`'s does.
 
 ### showGlassAlert
 

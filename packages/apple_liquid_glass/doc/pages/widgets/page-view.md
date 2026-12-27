@@ -336,7 +336,7 @@ testWidgets('the tour has three pages', (tester) async {
 
 Parameters of `GlassPageView`:
 
-- `children`: `List<Widget>`, required. The pages, or null for pages `GlassPageView.builder` builds.
+- `children`: `List<Widget>`, required. The pages; null in a `GlassPageView.builder`.
 - `controller`: `PageController?`. Which page shows and turns them from code, or null for the view's own.
 - `onPageChanged`: `ValueChanged<int>?`. Called with the page that shows as a turning page passes halfway.
 - `scrollDirection`: `Axis`, by default `Axis.horizontal`. The axis the pages turn along.

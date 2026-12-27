@@ -158,7 +158,8 @@ Widget _shoppingBag() => MotionReaction.keyframes(
 The whole demo: [`transitions/bag.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/bag.dart).
 
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
-  `RotateSymbolEffect`, on any widget, not only an icon.
+  `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
+  `PulseSymbolEffect`, are for a [`MotionSymbol`](motion/text-and-symbols).
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
@@ -486,7 +487,7 @@ Parameters of `MotionPosed`:
 Parameters of `MotionReaction`:
 
 - `trigger`: `T`, required. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `SymbolEffect`, required. The ready movement played, or null for `keyframes`.
+- `effect`: `DiscreteSymbolEffect`, required. The ready movement played; null in a `MotionReaction.keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.

@@ -179,7 +179,8 @@ class _RenderBentUnder(
 The whole demo: [`refraction/content.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/refraction/content.dart).
 
 `LiquidGlassBentContent` is not a widget. A render object keeps one per lens, calls `paint` with its
-own painting as `content`, and disposes it at the end. It is in `rendering.dart`:
+own painting as `content`, and disposes it at the end. It is in `rendering.dart`, with the bends and the
+rings below:
 
 ```dart
 import 'package:liquid_glass_renderer/rendering.dart';

@@ -573,7 +573,7 @@ Future<Uint8List> screenshot(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_screenKey),
   );
-  final image = await imageNextTask(tester, boundary.toImage);
+  final image = await boundaryImage(tester, boundary);
   final data = await tester.runAsync(image.toByteData);
   image.dispose();
   return data!.buffer.asUint8List();

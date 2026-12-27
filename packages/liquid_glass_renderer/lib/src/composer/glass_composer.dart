@@ -121,7 +121,6 @@ final class GlassComposer implements GlassPlanner {
     }
     final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
     if (!inImage) _settle(form, _last!);
-    form.seedMasks();
     for (final node in form.siteNodes) {
       node.frameSite.endFrame();
     }
@@ -175,6 +174,16 @@ final class GlassComposer implements GlassPlanner {
     if (_asked == 0) _askedFrom = now;
     _asked++;
     scheduler.scheduleFrame();
+  }
+
+  // Glass that left its scene emptied its slots, so its plan stands for no
+  // frame that holds it again.
+  @override
+  void leftScene() {
+    if (_last == null) return;
+    _last = null;
+    PlanLedgerEdits().applyTo(_ledger, _form.frame);
+    _emit.leftScene();
   }
 
   @override

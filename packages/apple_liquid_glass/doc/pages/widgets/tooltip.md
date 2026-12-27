@@ -1,7 +1,7 @@
 ---
 title: Tooltip
 words: hint, Tooltip, help tag
-names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawTooltipClaim, RawTooltipScope
+names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawGlassTooltipClaim, RawGlassTooltipScope
 ---
 
 # Tooltip
@@ -336,7 +336,7 @@ an arrow that points up, as in the yellow bubble, needs a child with room below.
 
 If you want a hint that behaves in a different way, you can still name controls the way this one
 does. A glass button makes a semantics node of its own, so a label on a widget around it lands on a
-node that nobody visits. `RawTooltipScope` hands the message down, and the control under it puts it
+node that nobody visits. `RawGlassTooltipScope` hands the message down, and the control under it puts it
 on its own node:
 
 ```dart
@@ -364,7 +364,7 @@ class _HintState extends State<Hint> {
     valueListenable: _claims,
     builder: (context, claims, child) =>
         Semantics(tooltip: claims == 0 ? widget.message : null, child: child),
-    child: RawTooltipScope(
+    child: RawGlassTooltipScope(
       message: widget.message,
       claims: _claims,
       child: widget.child,
@@ -378,10 +378,10 @@ itself, or the name would be read twice.
 
 `RawGlassButton`, `RawGlassListRow`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and
 `GlassMenuAnchor` take the message. A control of yours with its own semantics node does it too, once its state mixes in
-`RawTooltipClaim`:
+`RawGlassTooltipClaim`:
 
 ```dart
-class _DialState extends State<Dial> with RawTooltipClaim {
+class _DialState extends State<Dial> with RawGlassTooltipClaim {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
@@ -441,5 +441,5 @@ Parameters of `GlassTooltip`:
 - GlassTooltipDetails: What a `GlassTooltip` gives the builder of its panel.
 - GlassTooltipMetrics: The geometry of a `GlassTooltip`: its panel and where the panel stands.
 - GlassTooltipStyle: The look of a `GlassTooltip`; a null field leaves it to the theme's style, then the default.
-- RawTooltipClaim: Takes the message of the `RawTooltipScope` around a control as its own, counted while it stands there.
-- RawTooltipScope: The message a tooltip names its child with, for a control under it that reads it as its own tooltip: a glass button's semantics node is its own, and a tooltip around it would name a node the screen reader passes by.
+- RawGlassTooltipClaim: Takes the message of the `RawGlassTooltipScope` around a control as its own, counted while it stands there.
+- RawGlassTooltipScope: The message a tooltip names its child with, for a control under it that reads it as its own tooltip: a glass button's semantics node is its own, and a tooltip around it would name a node the screen reader passes by.

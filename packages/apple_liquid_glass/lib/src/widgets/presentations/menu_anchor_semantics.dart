@@ -54,7 +54,7 @@ class const MenuControlSemantics({
 
 class _MenuControlSemanticsState()
     extends State<MenuControlSemantics>
-    with RawTooltipClaim<MenuControlSemantics> {
+    with RawGlassTooltipClaim<MenuControlSemantics> {
   @override
   Widget build(BuildContext context) => _ControlSemantics(
     expanded: widget.expanded,

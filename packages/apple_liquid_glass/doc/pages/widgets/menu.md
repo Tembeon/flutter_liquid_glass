@@ -997,7 +997,7 @@ Parameters of `GlassMenuWidget`:
 
 - `builder`: `WidgetBuilder`, required. Builds the row's content.
 - `height`: `double?`. The height of the row; measured when null.
-- `id`: `Object?`. The identity the measured height is kept under across builds; the row's place in the menu when null.
+- `id`: `Object?`. Tells the row from the menu's other free-form rows as they come and go, so that its measured height and what its content holds go along with it; its place among them when null.
 
 - GlassMenuAnchor: Wraps a control, such as a `GlassButton`, whose glass grows into a menu of `menuChildren`, as a `UIButton` with a menu does on iOS 27.
 - GlassMenuAnchorChildBuilder: Builds the control a `GlassMenuAnchor` wraps, given the anchor's `controller` and its `child`.

@@ -223,7 +223,7 @@ Fields of `GlassBadgeStyle`:
 
 Parameters of `GlassBadge.count`:
 
-- `count`: `int`, required. The number shown, or null.
+- `count`: `int`, required. The number a `GlassBadge.count` shows; null in the other badges.
 - `style`: `GlassBadgeStyle?`. The look, over the theme's and the badge's defaults.
 
 - GlassBadge: A badge on a tab: a count, a short text or a dot.

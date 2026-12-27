@@ -419,6 +419,10 @@ height goes first, and the width 0.13 seconds after it. `morph` starts either wa
 to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
+`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `makeRoom` sends it either way on a
+spring of 0.338 seconds with no overshoot, and it sets off with the width of the glass: at once as the sidebar
+comes, 0.13 seconds late as it goes. So call it after `morph`.
+
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
 
@@ -722,7 +726,7 @@ answer to a pointer. Each is a `Presence`, and under Reduce Motion it switches a
 - TabBarLayout: How a floating tab bar sizes itself and its tabs as on iOS 27.
 - TabBarMinimizeMotion: The motion of a minimizing tab bar: the scroll-away interaction (`ScrollAway`), the hint scale it drives and the morph between the expanded bar and its minimized circle.
 - TabCircleMotion: How a tab bar's circle, a prominent tab's or an action's, comes and goes beside the bar: it slides in from half its width toward the trailing side while it fades in, on a critically damped 0.3 s spring, as UIKit's `setProminentTabIdentifier(_:animated:)` brings its circle in while the platter shrinks.
-- TabSidebarMotion: How a tab scaffold's chrome on a regular width moves: the glass of the sidebar's button becoming the tab sidebar and back, and the side folding into its rail.
+- TabSidebarMotion: How a tab scaffold's chrome on a regular width moves: the glass of the sidebar's button becoming the tab sidebar and back, the content making room for the side, and the side folding into its rail.
 - ZoomPageMotion: The zoom of a pushed page out of its source and back, in the page's coordinates.
 - ZoomPlacement: Where content is drawn in a zoom's container: laid out at its own size, scaled uniformly about its top left, and shifted.
 - glassBarTitleMinWidth: The narrowest a navigation bar's title truncates to before it goes whole, at every text size.

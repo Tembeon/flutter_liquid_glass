@@ -510,7 +510,7 @@ Parameters of `GlassPicker`:
 
 Parameters of `GlassPickerColumn`:
 
-- `titles`: `List<String>`, required. The rows' titles, or null for a wheel of built rows.
+- `titles`: `List<String>`, required. The rows' titles; null in a `GlassPickerColumn.builder`.
 - `value`: `int`, required. The selected row.
 - `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still.
 - `looping`: `bool`, by default `false`. Whether the rows repeat past the last one.

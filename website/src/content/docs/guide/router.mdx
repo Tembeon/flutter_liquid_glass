@@ -324,8 +324,8 @@ router takes the page away, and the page that comes takes the next touch.
 
 ## Ask before leaving
 
-A `PopScope` in the page holds it still under a finger, as
-[Ask before leaving](/widgets/page-route/#ask-before-leaving) shows. It cannot refuse a `context.go`.
+A `PopScope` in the page, or `canPop: false` on its `GlassPage`, holds it still under a finger, as
+[Ask before leaving](/widgets/page-route/#ask-before-leaving) shows. Neither can refuse a `context.go`.
 
 The router's `onExit` can, and it is asked for a pop as well. For a swipe that is once the finger has
 lifted, so the page follows the finger first and comes back if the answer is no. Use both where a link

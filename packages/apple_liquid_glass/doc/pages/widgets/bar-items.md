@@ -1,7 +1,7 @@
 ---
 title: Bar items
 words: actions, overflow menu
-names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer
+names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer, GlassTitleItemWidth
 ---
 
 # Bar items
@@ -390,6 +390,10 @@ that has loaded does, the capsule takes the new width in the same frame. The bar
 a control inside works as it does on a page. Give it a `key`, since the bar can't tell what a custom child
 is. Without one it fades at every page change.
 
+The child keeps its state while another page covers its own: a text field its text, a player its place.
+If the next page has an item with the same `key` and the same kind of widget in it, both pages show one
+child, whose state goes along with the push.
+
 On a `GlassPageRoute` the child is built in the shared bar, above the page. An inherited widget that
 stands inside the page, such as a provider around the scaffold, isn't above the child, and looking it
 up there finds nothing. Put it above the navigator, or read the value in the page and pass it in.
@@ -690,3 +694,4 @@ Values of `GlassBarItemPriority`:
 - GlassBarItemStyle: The look of a bar's items; a null field leaves it to the default.
 - GlassBarSearchItem: A toolbar's search field: iOS 27's bottom search bar, the field filling the room between the items before and after it.
 - GlassBarSpacer: A break between capsules.
+- GlassTitleItemWidth: How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other capsules leave it.

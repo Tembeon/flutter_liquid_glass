@@ -103,3 +103,20 @@ List<LiquidGlassSettings> lenses(double lift) => [
 ];
 
 const pill = LiquidRoundedSuperellipse.capsule;
+
+List<Object> ofOtherLibraries(
+  LiquidGlassBackdropEffect effect,
+  LiquidGlassBackdropCause cause,
+  LiquidGlassPassKind kind,
+  LiquidGlassPassWork work,
+) => [
+  effect is LiquidGlassFrostBand,
+  cause == LiquidGlassBackdropCause.fades,
+  kind == LiquidGlassPassKind.glass,
+  work + const LiquidGlassPassWork(passes: 1),
+  const LiquidGlassContentBend(amount: 4, depth: 8),
+  LiquidGlassContentBend.shownDepthThrough,
+  LiquidGlassOutlineRings(const Size(40, 40), 8),
+  LiquidGlassFrostFill.none,
+  LiquidGlassFrostTaper.followsMask,
+];
