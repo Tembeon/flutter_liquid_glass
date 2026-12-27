@@ -109,22 +109,26 @@ final class const _PageId(
   int get hashCode => Object.hash(identityHashCode(page), declaredBy, identity);
 }
 
-/// Whether [widget] is what a bar draws [item] with, the key of an item
-/// ([GlassBarItem.key]), the first of that key on its bar, or the title a
-/// screen reader reads for one, its label as a rule: how a test finds a bar
-/// item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item
-/// the bar has no room for is none.
+/// The key and the title of the bar item that [widget] draws, or null for a
+/// widget that draws none: how a test finds a bar item, as `find.glassBarItem`
+/// of `apple_liquid_glass_test` does. An item the bar has no room for is none.
 ///
-/// False in release builds, as Flutter's members for tests answer nothing
+/// The key is the item's [GlassBarItem.key], where it is the first of that key
+/// on its bar; the title is what a screen reader reads for it, its label as a
+/// rule.
+///
+/// Null in release builds, as Flutter's members for tests answer nothing
 /// there.
-bool debugIsGlassBarItem(Widget widget, Object item) {
-  if (kReleaseMode || widget is! _BarItem) return false;
-  if (!widget.bar.itemFrames.containsKey(widget.id)) return false;
-  if (item is LocalKey) return _explicitKeyOf(widget.id) == item;
-  return switch (widget.button.item) {
-    final GlassBarItem shown => _BandState._labelOf(shown) == item,
-    _ => false,
-  };
+({LocalKey? key, String? title})? debugGlassBarItemOf(Widget widget) {
+  if (kReleaseMode || widget is! _BarItem) return null;
+  if (!widget.bar.itemFrames.containsKey(widget.id)) return null;
+  return (
+    key: _explicitKeyOf(widget.id),
+    title: switch (widget.button.item) {
+      final GlassBarItem shown => _BandState._labelOf(shown),
+      _ => null,
+    },
+  );
 }
 
 // The key an item carries, when the app gave it one.

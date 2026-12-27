@@ -1288,8 +1288,8 @@ void main() {
     );
     await tester.settleMotion();
     const shown =
-        ': "Cancel", [<\'share\'>] ("Share"), [<\'edit\'>] ("Edit"), '
-        "[<'count'>]";
+        ': [<\'edit\'>] ("Edit"), [<\'count\'>], "Cancel", '
+        '[<\'share\'>] ("Share")';
     await failsWith('share', shown);
     await failsWith(const ValueKey('save'), shown);
     await failsWith(0, shown);
