@@ -1211,7 +1211,17 @@ Widget _section(
         : itemBuilder(context, i),
   );
 
-  final indexOf = {for (final (i, id) in (ids ?? const []).indexed) id: i};
+  // Looked for from the last row found on: a list asks for its rows in their
+  // order, and only for those it shows.
+  var found = 0;
+  int? rowIndex(Object id) {
+    if (ids == null) return null;
+    var at = ids.indexOf(id, found);
+    if (at < 0) at = ids.indexOf(id);
+    if (at < 0) return null;
+    return found = at;
+  }
+
   final pins = !box && layout == GlassListLayout.plain && header != null;
   final scope = pins ? PinnedHeaderScope.maybeOf(context) : null;
   final slivers = [
@@ -1234,7 +1244,7 @@ Widget _section(
           label: header,
         ),
       ),
-    if (ids case final ids?)
+    if (ids != null)
       RawGlassList(
         key: _rowsKey,
         ids: ids,
@@ -1257,7 +1267,7 @@ Widget _section(
                 parted: parted,
                 rows: rows,
               ),
-        itemBuilder: (context, id) => piece(context, indexOf[id]),
+        itemBuilder: (context, id) => piece(context, rowIndex(id)),
       )
     else
       _SliverCardFill(
