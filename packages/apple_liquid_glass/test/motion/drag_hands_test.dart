@@ -1,6 +1,7 @@
 // What a list and a grid do under the hand: which gap opens, what scrolls into
 // view, what the hand shows, and what may be picked up at all.
 
+import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:apple_liquid_glass/motion.dart';
@@ -656,73 +657,139 @@ void main() {
     },
   );
 
-  testWidgets('the gap the keys have opened stays with the row after it as the '
-      'app changes the list', (tester) async {
-    late StateSetter change;
-    var items = ['a', 'b', 'c', 'd'];
-    final dropped = <int>[];
-    await tester.pumpWidget(
-      dragApp(
-        StatefulBuilder(
-          builder: (context, setState) {
-            change = setState;
-            return Row(
-              children: [
-                MotionDragSource<String>(
-                  item: 'thing',
-                  child: dragTile('thing'),
-                ),
-                Expanded(
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverMotionDragList<String>(
-                        items: items,
-                        itemBuilder: (context, item) => dragTile(item),
-                        onDrop: (drop) => dropped.add(drop.index),
+  for (final inPlace in [false, true]) {
+    testWidgets(
+      'the gap the keys have opened stays with the row after it as the '
+      'app changes the list${inPlace ? ' in place' : ''}',
+      (tester) async {
+        late StateSetter change;
+        var items = ['a', 'b', 'c', 'd'];
+        final dropped = <int>[];
+        await tester.pumpWidget(
+          dragApp(
+            StatefulBuilder(
+              builder: (context, setState) {
+                change = setState;
+                return Row(
+                  children: [
+                    MotionDragSource<String>(
+                      item: 'thing',
+                      child: dragTile('thing'),
+                    ),
+                    Expanded(
+                      child: CustomScrollView(
+                        slivers: [
+                          SliverMotionDragList<String>(
+                            items: items,
+                            itemBuilder: (context, item) => dragTile(item),
+                            onDrop: (drop) => dropped.add(drop.index),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-    Future<void> check(List<String> after, {required String? before}) async {
-      change(() => items = ['a', 'b', 'c', 'd']);
-      await tester.pumpAndSettle(dragFrame);
-      dropped.clear();
-      dragPlaces(
-        tester,
-      ).homes.firstWhere((home) => home.item == 'thing').takeFocus();
-      await tester.pump(dragFrame);
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pump(dragFrame);
-      await _press(tester, LogicalKeyboardKey.arrowRight);
-      while (dragPlaces(tester).held!.site!
-              .positionOf(dragPlaces(tester).held!) !=
-          (3, 5)) {
-        await _press(tester, LogicalKeyboardKey.arrowUp);
-      }
-      change(() => items = after);
-      await tester.pumpAndSettle(dragFrame);
-      final gap = dragPlaces(tester).held!.lead.motion.frame.target.top;
-      final index = before == null ? after.length : after.indexOf(before);
-      expect(gap, 60.0 * index, reason: '$after');
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(dropped, [index], reason: '$after');
-      await tester.pumpAndSettle(dragFrame);
-    }
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+        Future<void> check(
+          List<String> after, {
+          required String? before,
+        }) async {
+          change(() => items = ['a', 'b', 'c', 'd']);
+          await tester.pumpAndSettle(dragFrame);
+          dropped.clear();
+          dragPlaces(
+            tester,
+          ).homes.firstWhere((home) => home.item == 'thing').takeFocus();
+          await tester.pump(dragFrame);
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pump(dragFrame);
+          await _press(tester, LogicalKeyboardKey.arrowRight);
+          while (dragPlaces(tester).held!.site!
+                  .positionOf(dragPlaces(tester).held!) !=
+              (3, 5)) {
+            await _press(tester, LogicalKeyboardKey.arrowUp);
+          }
+          change(() {
+            if (inPlace) {
+              items.replaceRange(0, items.length, after);
+            } else {
+              items = after;
+            }
+          });
+          await tester.pumpAndSettle(dragFrame);
+          final gap = dragPlaces(tester).held!.lead.motion.frame.target.top;
+          final index = before == null ? after.length : after.indexOf(before);
+          expect(gap, 60.0 * index, reason: '$after');
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          expect(dropped, [index], reason: '$after');
+          await tester.pumpAndSettle(dragFrame);
+        }
 
-    // It opened between b and c.
-    await check(['z', 'a', 'b', 'c', 'd'], before: 'c');
-    await check(['b', 'c', 'd'], before: 'c');
-    await check(['a', 'b', 'd'], before: 'd');
-    await check(['a', 'b'], before: null);
-    await check(['c', 'a', 'b', 'd'], before: 'c');
-    expectDragRest(tester);
-  });
+        // It opened between b and c.
+        await check(['z', 'a', 'b', 'c', 'd'], before: 'c');
+        await check(['b', 'c', 'd'], before: 'c');
+        await check(['a', 'b', 'd'], before: 'd');
+        await check(['a', 'b'], before: null);
+        await check(['c', 'a', 'b', 'd'], before: 'c');
+        expectDragRest(tester);
+      },
+    );
+  }
+
+  testWidgets(
+    'a drop into a list the app has emptied in place in the same frame '
+    'lands in it',
+    (tester) async {
+      late StateSetter change;
+      final items = [for (var i = 0; i < 6; i++) 'row $i'];
+      await tester.pumpWidget(
+        dragApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              change = setState;
+              return Row(
+                children: [
+                  MotionDragSource<String>(
+                    item: 'thing',
+                    child: dragTile('thing'),
+                  ),
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverMotionDragList<String>(
+                          items: items,
+                          itemBuilder: (context, item) => dragTile(item),
+                          onDrop: (drop) => setState(() {
+                            items.insert(
+                              math.min(drop.index, items.length),
+                              drop.items.single,
+                            );
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      final to = dragCenter(tester, 'row 4');
+      final finger = await liftThing(tester, 'thing');
+      await finger.moveTo(to);
+      await tester.pump(dragFrame);
+      change(items.clear);
+      await finger.moveTo(to + const Offset(0, 40));
+      await finger.up();
+      await tester.pumpAndSettle(dragFrame);
+      expect(items, ['thing']);
+      expectDragRest(tester);
+    },
+  );
 
   testWidgets(
     'under Reduce Motion a thing flies nowhere: it goes from the hand as '
