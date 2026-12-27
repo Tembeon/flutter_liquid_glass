@@ -147,11 +147,13 @@ class const GlassListSelection<T extends Object>({
 typedef _RowPick = ({bool selected, bool ringed, Set<Object?>? chosen});
 
 class _GlassListSelectionState<T extends Object>()
-    extends State<GlassListSelection<T>> {
-  FocusNode? _ownFocus;
-  FocusNode get _focus =>
-      widget.focusNode ??
-      (_ownFocus ??= FocusNode(debugLabel: 'GlassListSelection'));
+    extends State<GlassListSelection<T>>
+    with ControlFocus<GlassListSelection<T>> {
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
+
+  @override
+  FocusNode createFocusNode() => FocusNode(debugLabel: 'GlassListSelection');
 
   bool _autofocused = false;
 
@@ -196,7 +198,7 @@ class _GlassListSelectionState<T extends Object>()
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_autofocused && widget.autofocus) {
-      FocusScope.of(context).autofocus(_focus);
+      FocusScope.of(context).autofocus(focusNode);
     }
     _autofocused = true;
   }
@@ -226,7 +228,6 @@ class _GlassListSelectionState<T extends Object>()
   void dispose() {
     _letGo(widget.controller);
     KeyboardUse.changes.removeListener(_tellRows);
-    _ownFocus?.dispose();
     super.dispose();
   }
 
@@ -290,7 +291,7 @@ class _GlassListSelectionState<T extends Object>()
     final selected = widget.controller.value.contains(id);
     return (
       selected: selected,
-      ringed: id == _lead && _focus.hasPrimaryFocus && KeyboardUse.inUse,
+      ringed: id == _lead && focusNode.hasPrimaryFocus && KeyboardUse.inUse,
       chosen: menu && selected ? widget.controller.value : null,
     );
   }
@@ -298,7 +299,7 @@ class _GlassListSelectionState<T extends Object>()
   // A row's tap: a click, a finger's, or a screen reader's.
   void tapped(Object id, double t) {
     if (id is! T) return;
-    _focus.requestFocus();
+    focusNode.requestFocus();
     final again =
         id == _clicked &&
         t - _clickedAt <= kDoubleTapTimeout.inMicroseconds / 1e6;
@@ -334,7 +335,7 @@ class _GlassListSelectionState<T extends Object>()
   void menuOpened(Object id) {
     if (_apple || id is! T) return;
     // The menu gives the keys back to what had them as it opened.
-    _focus.requestFocus();
+    focusNode.requestFocus();
     if (!widget.controller.value.contains(id)) _only(id);
   }
 
@@ -402,7 +403,7 @@ class _GlassListSelectionState<T extends Object>()
   }
 
   bool _answers(_ListKeyIntent intent) {
-    if (!_focus.hasPrimaryFocus || widget.ids.isEmpty) return false;
+    if (!focusNode.hasPrimaryFocus || widget.ids.isEmpty) return false;
     return switch (intent.key) {
       _ListKey.act => widget.onPrimaryAction != null,
       _ListKey.toggle => _lead != null,
@@ -640,7 +641,7 @@ class _GlassListSelectionState<T extends Object>()
         includeSemantics: false,
         onFocusChange: (_) => _tellRows(),
         child: TypeSelectFocus(
-          focusNode: _focus,
+          focusNode: focusNode,
           onType: _type,
           takesSpace: _typesSpace,
           child: MotionDragScope(
@@ -695,7 +696,7 @@ class _ListKeyAction(final _GlassListSelectionState<Object> _list)
 class _MenuItemAction(final _GlassListSelectionState<Object> _list)
     extends Action<MenuItemIntent> {
   @override
-  bool isEnabled(MenuItemIntent intent) => _list._focus.hasPrimaryFocus;
+  bool isEnabled(MenuItemIntent intent) => _list.focusNode.hasPrimaryFocus;
 
   @override
   void invoke(MenuItemIntent intent) {
@@ -710,7 +711,7 @@ class _PickUpLead(final _GlassListSelectionState<Object> _list)
   static const _lift = MotionPickUpIntent(fromWithin: true);
 
   BuildContext? get _source {
-    if (!_list._focus.hasPrimaryFocus) return null;
+    if (!_list.focusNode.hasPrimaryFocus) return null;
     final row = _list._leadRow;
     if (row == null) return null;
     final own = Actions.maybeFind<MotionPickUpIntent>(row.context);
