@@ -2607,8 +2607,6 @@ extension on WidgetTester {
     ),
   );
 
-  // Taps the control inside [outer] a screen reader reads as [label], or
-  // fails with [missing].
   // What a screen reader reads for the control [name] of [listRow].
   String _rowControlLabel(Finder listRow, String name) {
     final row = widget<GlassListRow>(listRow);
@@ -2617,6 +2615,8 @@ extension on WidgetTester {
     ).rowControlLabel(name, glassLabelTextOf(row.title ?? row.child));
   }
 
+  // Taps the control inside [outer] a screen reader reads as [label], or
+  // fails with [missing].
   Future<void> _tapLabeled(Finder outer, String label, String missing) async {
     final semantics = await _readSemantics();
     try {
