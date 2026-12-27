@@ -1390,7 +1390,12 @@ class const _BarItem({
     }
     final action = _actionOf(button);
     final menu = action.menu;
-    if (menu == null) return _ItemBox(bar: bar, id: id, child: glyph);
+    final controller = bar.inputOf(id).menu;
+    // A menu that goes with its page closes into the item, which may have none
+    // on the next.
+    if (menu == null && !controller.goesWithPage) {
+      return _ItemBox(bar: bar, id: id, child: glyph);
+    }
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
     // menu lies in its semantics, so they are read while it shows.
@@ -1402,23 +1407,27 @@ class const _BarItem({
         id: id,
         child: ExcludeFocusTraversal(
           child: MenuControlRead(
-            controller: bar.inputOf(id).menu,
+            controller: controller,
             child: LargeContentScope(
               shows: GlassTextScale.of(context).isAccessibilitySize,
               child: GlassMenuAnchor(
                 key: ValueKey(bar.inputOf(id).menuPlace),
-                menuChildren: menu,
+                menuChildren: menu ?? const [],
                 menuOrder: action.order,
-                semanticLabel: _BandState._labelOf(item!),
-                controller: bar.inputOf(id).menu,
+                enabled: menu != null,
+                onClose: menu == null ? bar.rebuild : null,
+                semanticLabel: item == null ? null : _BandState._labelOf(item),
+                controller: controller,
                 scalesOnTouch: false,
                 sourceOf: (overlay) => bar.menuSource(id, overlay),
                 heldSource: zones.sourceOf(id),
                 sourceLook: _capsuleLook(context, id),
-                child: _ItemSource(
-                  onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
-                  child: glyph,
-                ),
+                child: menu == null
+                    ? glyph
+                    : _ItemSource(
+                        onPressed: action.onPressed ?? controller.open,
+                        child: glyph,
+                      ),
               ),
             ),
           ),
@@ -1523,7 +1532,7 @@ class const _BarItem({
               child: ClipRect(
                 child: Text(
                   title,
-                  style: text,
+                  style: text.alone,
                   textScaler: scale.scaler,
                   maxLines: 1,
                   softWrap: false,
@@ -1701,7 +1710,11 @@ class const _CapsuleLook({
   final Glass? glass,
 }) extends StatelessWidget implements MenuFadingLook {
   @override
-  ValueListenable<double>? get fade => bar.fade;
+  double get presence => switch (bar._capsuleOf(item)) {
+    null => 0,
+    BarCapsuleFrame(leaving: true, :final opacity) => opacity,
+    BarCapsuleFrame() => 1,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -1723,7 +1736,13 @@ class const _CapsuleLook({
             child: Flow.unwrapped(
               delegate: _CapsuleItems(bar, item, items, zooms: glass != null),
               clipBehavior: Clip.none,
-              children: [for (final id in items) glyphs[id]!],
+              children: [
+                for (final id in items)
+                  if (glass == null)
+                    _ItemCopy(bar: bar, id: id, child: glyphs[id])
+                  else
+                    glyphs[id]!,
+              ],
             ),
           ),
         ],
@@ -1759,32 +1778,16 @@ class _CapsuleItems(
         maxHeight: bar.itemFrames[ids[i]]?.size.height ?? constraints.maxHeight,
       );
 
-  // What was last drawn. The bar lets go of an item once its capsule is gone,
-  // while the menu it was held by still shows the look, which fades out as it
-  // stood.
-  List<({int child, double opacity, Matrix4 transform})> _drawn = const [];
-
   @override
   void paintChildren(FlowPaintingContext context) {
-    if (bar._capsuleOf(item) case final capsule?) {
-      _drawn = _standing(context, capsule);
-    }
-    for (final (:child, :opacity, :transform) in _drawn) {
-      context.paintChild(child, opacity: opacity, transform: transform);
-    }
-  }
-
-  List<({int child, double opacity, Matrix4 transform})> _standing(
-    FlowPaintingContext context,
-    BarCapsuleFrame capsule,
-  ) {
+    final capsule = bar._capsuleOf(item);
+    if (capsule == null) return;
     final corner =
         context.size.center(Offset.zero) -
         (zooms
             ? capsule.rect.size.center(Offset.zero)
             : bar.menuLookMiddle(item, capsule));
     final leaves = bar.itemFrames[item]?.leaving ?? false;
-    final standing = <({int child, double opacity, Matrix4 transform})>[];
     for (final (id, center) in bar.lookItems(item)) {
       final child = ids.indexOf(id);
       final frame = bar.itemFrames[id]!;
@@ -1796,23 +1799,22 @@ class _CapsuleItems(
       final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
       if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
         final corner = at - half;
-        standing.add((
-          child: child,
+        context.paintChild(
+          child,
           opacity: share,
           transform: Matrix4.translationValues(corner.dx, corner.dy, 0),
-        ));
+        );
       } else if (frame.presence > 0) {
-        standing.add((
-          child: child,
+        context.paintChild(
+          child,
           opacity: frame.presence * share,
           transform: Matrix4.translationValues(at.dx, at.dy, 0)
             ..rotateZ(frame.rotation)
             ..scaleByDouble(frame.scale, frame.scale, 1, 1)
             ..translateByDouble(-half.dx, -half.dy, 0, 1),
-        ));
+        );
       }
     }
-    return standing;
   }
 
   @override

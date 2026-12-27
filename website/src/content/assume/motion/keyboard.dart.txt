@@ -28,6 +28,12 @@ class const FanButton({
   State<FanButton> createState() => throw UnimplementedError();
 }
 
+class const FanDial({final FocusNode? focusNode, super.key})
+    extends StatefulWidget {
+  @override
+  State<FanDial> createState() => throw UnimplementedError();
+}
+
 class const DeleteIntent() extends Intent {}
 
 final List<Interaction> _interactions = [PressInteraction()];

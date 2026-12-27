@@ -161,7 +161,9 @@ final List<Entry> registry = [
         height: 80,
         child: ColoredBox(
           color: Color(0xFF3478F6),
-          child: Center(child: Text('Photo')),
+          child: Center(
+            child: Text('Photo', style: TextStyle(inherit: false)),
+          ),
         ),
       ),
     ),
