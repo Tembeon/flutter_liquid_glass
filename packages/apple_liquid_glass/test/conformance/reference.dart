@@ -112,6 +112,7 @@ final List<Entry> references = [
     'reference.bad.restless',
     covers: const [],
     fails: const {
+      'language-switch': 'stays in the old language: "More"',
       'rests': 'it draws 20 frames in 2 s at rest',
       'rests-unseen':
           'a timer of reference.dart wakes the app in the background',
@@ -248,7 +249,6 @@ final List<Entry> references = [
           'found 1.36 for a font size of 17.0',
       'key-escape': 'Escape leaves it open',
       'key-remap-dismiss': 'a key the app maps to DismissIntent leaves it open',
-      'language-switch': 'stays in the old language: "Close"',
       'no-leaks': 'leaks FocusNode',
       'overlay-focus-in': 'opening leaves focus outside',
       'overlay-focus-return': 'it could not be closed',
@@ -260,34 +260,27 @@ final List<Entry> references = [
     marker: find.text(overlayText),
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
-      show: (context) {
-        final close = GlassLocalizations.of(context).closeButtonLabel;
-        Overlay.of(context).insert(
-          OverlayEntry(
-            builder: (context) => Positioned(
-              key: ObjectKey(FocusNode()),
-              left: 100,
-              top: 300,
-              child: Column(
-                children: [
-                  Semantics(
-                    label: close,
-                    child: const SizedBox.square(dimension: 20),
-                  ),
-                  Text(
-                    overlayText,
-                    style: TextStyle(fontSize: 17, color: _faint(context)),
-                  ),
-                  ProbeButton(
-                    label: 'Inside',
-                    onPressed: () => probe.add('inside'),
-                  ),
-                ],
-              ),
+      show: (context) => Overlay.of(context).insert(
+        OverlayEntry(
+          builder: (context) => Positioned(
+            key: ObjectKey(FocusNode()),
+            left: 100,
+            top: 300,
+            child: Column(
+              children: [
+                Text(
+                  overlayText,
+                  style: TextStyle(fontSize: 17, color: _faint(context)),
+                ),
+                ProbeButton(
+                  label: 'Inside',
+                  onPressed: () => probe.add('inside'),
+                ),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     ),
   ),
 ];
@@ -904,7 +897,8 @@ class const _GoodBadge() extends StatelessWidget {
   );
 }
 
-// Builds itself again ten times a second.
+// Builds itself again ten times a second, and keeps a word in the language it
+// was first built in.
 class const _Restless({required final Widget child}) extends StatefulWidget {
   @override
   State<_Restless> createState() => _RestlessState();
@@ -912,6 +906,7 @@ class const _Restless({required final Widget child}) extends StatefulWidget {
 
 class _RestlessState() extends State<_Restless> {
   late final Timer _timer;
+  late final String _more = GlassLocalizations.of(context).moreLabel;
 
   @override
   void initState() {
@@ -929,7 +924,8 @@ class _RestlessState() extends State<_Restless> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      Semantics(hint: _more, child: widget.child);
 }
 
 // A badge that answers a tap: it takes focus, plays a haptic and offers a
