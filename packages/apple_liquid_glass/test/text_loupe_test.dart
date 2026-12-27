@@ -393,27 +393,32 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a press on a field ends as the field stops taking input or '
-      'another takes the focus', (tester) async {
+      'selecting, or another takes the focus', (tester) async {
     final controller = TextEditingController(text: 'Hello wide world');
     final other = FocusNode();
     addTearDown(controller.dispose);
     addTearDown(other.dispose);
-    Future<void> pumpField({bool readOnly = false, bool enabled = true}) =>
-        tester.pumpWidget(
-          _app(
-            Focus(
-              focusNode: other,
-              child: GlassTextField(
-                controller: controller,
-                readOnly: readOnly,
-                enabled: enabled,
-              ),
-            ),
+    Future<void> pumpField({
+      bool readOnly = false,
+      bool enabled = true,
+      bool selects = true,
+    }) => tester.pumpWidget(
+      _app(
+        Focus(
+          focusNode: other,
+          child: GlassTextField(
+            controller: controller,
+            readOnly: readOnly,
+            enabled: enabled,
+            enableInteractiveSelection: selects,
           ),
-        );
+        ),
+      ),
+    );
     for (final (name, change) in [
       ('read-only', () => pumpField(readOnly: true)),
       ('disabled', () => pumpField(enabled: false)),
+      ('not selecting', () => pumpField(selects: false)),
       ('unfocused', () async => other.requestFocus()),
     ]) {
       await pumpField();
