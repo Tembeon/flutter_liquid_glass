@@ -3,9 +3,19 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/widgets.dart'
     show MotionClockScope, revealOffsetOf;
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+
+/// How long what a text shows takes to scroll into view, as Flutter scrolls its
+/// caret there.
+@internal
+const Duration caretRevealDuration = Duration(milliseconds: 100);
+
+/// The curve it goes there on.
+@internal
+const Curve caretRevealCurve = Curves.fastOutSlowIn;
 
 /// The glide that brings what a text shows into view, which the keyboard comes
 /// into the middle of.
@@ -13,11 +23,12 @@ import 'package:flutter/widgets.dart';
 /// Flutter glides there as the text takes the focus, and in every frame of the
 /// keyboard goes there at once: the first of those would end the glide in one
 /// jump. They go on with it instead, to where the text has to be by then, until
-/// its time is over.
+/// its time is over. A text that kept the focus out of view glides from the
+/// first of those frames.
 @internal
 class RevealGlide(final BuildContext _context) {
-  Duration _duration = Duration.zero;
-  Curve _curve = Curves.linear;
+  Duration _duration = caretRevealDuration;
+  Curve _curve = caretRevealCurve;
 
   // The part of its time that the glide is in: in the frame of _since, or in
   // the next one while that is null.
@@ -45,22 +56,28 @@ class RevealGlide(final BuildContext _context) {
   /// Goes on with the glide after a frame, to where [rect] of [text] is in view
   /// now: by the next frame's share of what is left at once, and by the rest on
   /// its own. False where less than a frame of it is left then, or nothing
-  /// glides.
+  /// glides and the text only has to keep above the keyboard.
   bool goOn(RenderObject text, Rect rect) {
-    if (_part >= 1) return false;
     final time = SchedulerBinding.instance.currentFrameTimeStamp;
     final past = time - (_since ?? time);
+    var now = _part + past.inMicroseconds / _duration.inMicroseconds;
+    final glides = now < 1;
+    if (!glides) {
+      _duration = caretRevealDuration;
+      _curve = caretRevealCurve;
+      now = 0;
+    }
     final period = MotionClockScope.of(_context).framePeriod;
     final takes = _duration.inMicroseconds;
-    final now = _part + past.inMicroseconds / takes;
     final frame = period * Duration.microsecondsPerSecond / takes;
     final next = now + frame;
     if (next + frame > 1) {
       _part = 1;
       return false;
     }
+    final ways = <(ScrollPosition, double)>[];
     final share = _After(_curve, now).transform(frame / (1 - now));
-    var (box, shown) = (text, rect);
+    var (box, shown, inside) = (text, rect, _context);
     var view = _context.findAncestorStateOfType<ScrollableState>();
     while (view != null) {
       final position = view.position;
@@ -73,16 +90,7 @@ class RevealGlide(final BuildContext _context) {
       // one shows the edge of it that the text comes to.
       if (position.allowImplicitScrolling) {
         final to = revealOffsetOf(position, box, rect: shown);
-        final left = to - position.pixels;
-        if (left != 0) {
-          position
-            ..jumpTo(position.pixels + left * share)
-            ..animateTo(
-              to,
-              duration: _duration * (1 - next),
-              curve: _After(_curve, next),
-            ).ignore();
-        }
+        if (to != position.pixels) ways.add((position, to));
         shown = place.shift(
           axisDirectionToAxis(position.axisDirection) == Axis.vertical
               ? Offset(0, _wayInto(around.size.height, place.top, place.bottom))
@@ -91,11 +99,37 @@ class RevealGlide(final BuildContext _context) {
       } else {
         shown = place;
       }
-      box = around;
+      shown = RevealInsets.past(inside, view.context).inflateRect(shown);
+      (box, inside) = (around, view.context);
       view = view.context.findAncestorStateOfType<ScrollableState>();
+    }
+    if (!glides && !ways.any(_leaps)) return false;
+    for (final (position, to) in ways) {
+      final from = position.pixels;
+      position
+        ..jumpTo(from + (to - from) * share)
+        ..animateTo(
+          to,
+          duration: _duration * (1 - next),
+          curve: _After(_curve, next),
+        ).ignore();
     }
     _goesOnFrom(next);
     return true;
+  }
+
+  // Whether the keyboard alone does not ask for a way: it comes over a page
+  // from below, and has come no further than it stands high.
+  bool _leaps((ScrollPosition, double) way) {
+    final (position, to) = way;
+    final by = to - position.pixels;
+    final view = View.of(_context);
+    final keyboard = view.viewInsets.bottom / view.devicePixelRatio;
+    return switch (position.axisDirection) {
+      AxisDirection.down => by < 0 || by > keyboard,
+      AxisDirection.up => by > 0 || -by > keyboard,
+      AxisDirection.left || AxisDirection.right => true,
+    };
   }
 }
 

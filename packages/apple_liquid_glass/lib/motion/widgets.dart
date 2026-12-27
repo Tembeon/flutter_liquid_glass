@@ -6,7 +6,8 @@
 /// `ScrollHandoffController`), and for the author of a control, whose input
 /// goes through one widget, `InputRegion` for a box or `InputZones` for the
 /// many moving parts one render object paints, and whose states live in one
-/// controller, `ControlStates` (`InputZonesController` for zones). A touch
+/// controller, `ControlStates` (`InputZonesController` for zones), and whose
+/// focus in one node, `ControlFocus`. A touch
 /// where no region lies yet reaches a control through `InputCapture`, and
 /// `ScrollThrough` lays a control over a scroll view that scrolls on under
 /// it. `MotionScope` keeps a motion on the clock while it is in the tree,
@@ -44,8 +45,9 @@
 /// `AdjustRange` and the intents a control's keys send; `MotionFollow` and
 /// `RenderMotionFollowMixin`, how a render object follows motion,
 /// `MotionResolveHost`, where it places what was just laid out,
-/// `RenderLastPresented`, where it was drawn at its last paint, and
-/// `MotionCarrier`, what takes it to a new place;
+/// `RenderLastPresented`, where it was drawn at its last paint,
+/// `MotionCarrier`, what takes it to a new place, and `MotionVeil`, what fades
+/// it on the way;
 /// `MotionPlatformTraits`, the motion preferences of the platform that
 /// Flutter does not report; and `InheritedThemeChain`, which carries every
 /// nested scope of a kind into a presentation.
@@ -67,6 +69,7 @@ export '../src/motion/widgets/content_transition.dart'
         MotionAnimation,
         MotionContentTransition,
         MotionPose;
+export '../src/motion/widgets/control_focus.dart' show ControlFocus;
 export '../src/motion/widgets/control_states.dart' show ControlStates;
 export '../src/motion/widgets/controlled_value.dart' show ControlledValue;
 export '../src/motion/widgets/copy.dart' show MotionCopy;
@@ -85,11 +88,7 @@ export '../src/motion/widgets/drag_list.dart'
 export '../src/motion/widgets/drag_target.dart'
     show MotionDragSource, MotionDropTarget, MotionSpringLoading;
 export '../src/motion/widgets/drawn.dart'
-    show
-        MotionFadeHost,
-        MotionHitPolicy,
-        MotionSemanticsPolicy,
-        MotionTransitionLayer;
+    show MotionHitPolicy, MotionSemanticsPolicy, MotionTransitionLayer;
 export '../src/motion/widgets/driven.dart' show MotionDriven;
 export '../src/motion/widgets/edge_scroll.dart' show MotionEdgeScroll;
 export '../src/motion/widgets/flight.dart' show showMotionFlight;
@@ -210,6 +209,7 @@ export '../src/motion/widgets/value_builder.dart'
         MotionValue,
         MotionValueBuilder,
         MotionValueWidgetBuilder;
+export '../src/motion/widgets/veil.dart' show MotionVeil;
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
 export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
 export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;

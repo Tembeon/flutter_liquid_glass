@@ -35,7 +35,7 @@ final class _ZoneTarget<T extends Object>(final _ZoneState<T> zone)
   Offset get centre => zone.bounds.center;
 
   @override
-  FocusNode get focusNode => zone.node;
+  FocusNode get focusNode => zone.focusNode;
 
   @override
   bool get focusable => zone._focusable;

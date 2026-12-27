@@ -13,17 +13,8 @@ const _behind = TextStyle(
   fontFamilyFallback: [tallScript],
 );
 
-// Every role with the tall font behind the system's.
-const _theme = GlassThemeData(
-  textTheme: GlassTextTheme(
-    headline: _behind,
-    body: _behind,
-    subheadline: _behind,
-    footnote: _behind,
-    caption1: _behind,
-    caption2: _behind,
-  ),
-);
+// Every text with the tall font behind the system's.
+const _theme = GlassThemeData(textTheme: GlassTextTheme(base: _behind));
 
 Future<void> _pump(
   WidgetTester tester,
@@ -40,10 +31,7 @@ Future<void> _pump(
       localizationsDelegates: [const _AnyLocale(), _Strings(strings)],
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => DefaultTextStyle.merge(
-        style: _behind,
-        child: GlassTestScope(theme: _theme, child: child!),
-      ),
+      builder: (context, child) => GlassTestScope(theme: _theme, child: child!),
       home: Center(child: child),
     ),
   );
@@ -128,8 +116,8 @@ void main() {
     expect(rowOf(tallWord), greaterThan(17 * 2.5 + 13 * 2.5));
   });
 
-  testWidgets("a badge is as wide and as tall as a script the app's default "
-      'text style brings a font for', (tester) async {
+  testWidgets('a badge is as wide and as tall as a script the theme brings a '
+      'font for', (tester) async {
     await _pump(tester, const GlassBadge.text(tallWord));
     _expectWhole(tester, tallWord);
   });

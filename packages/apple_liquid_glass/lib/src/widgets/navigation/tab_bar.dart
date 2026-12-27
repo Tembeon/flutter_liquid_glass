@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart'
     show GlassSelectorItemDetailsInternal;
@@ -621,7 +622,10 @@ class const GlassTabBar({
 
   /// A title beside its glyph, in a wide bar: 12 points, no text style's
   /// size, at every text size (tab bar passport).
-  static const _wideTitle = TextStyle(fontSize: 12);
+  static const _wideTitle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+  );
   static const _wideSelectedTitle = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,

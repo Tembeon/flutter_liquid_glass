@@ -301,8 +301,8 @@ const _rules = LayerRules(
           'values, and a fill by LiquidShape.paintInterior; only the clip '
           "picks Flutter's clip widget for each shape.",
       allowedIn: {
+        'lib/src/painting/drawn_shape.dart',
         'lib/src/painting/liquid_shape.dart',
-        'lib/src/rendering/drawn_values.dart',
         'lib/src/widgets/optimized_clip.dart',
       },
     ),

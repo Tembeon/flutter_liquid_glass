@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
@@ -140,8 +141,12 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// content for about half a second as it pulses, its glass fused in its
 /// group, none under Reduce Motion.
 ///
-/// Islands closer than the spacing fuse into one body on liquid and fake
-/// glass; the flat renderer draws each island on its own.
+/// Islands closer than the spacing fuse into one body, clear ones with clear
+/// ones and regular with regular.
+///
+/// An island on a page of a [Navigator] inside the container, or in the overlay
+/// child of an [OverlayPortal], such as a menu's, is outside of it, as one with
+/// no container around: it shows where the container draws no glass.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
@@ -769,18 +774,23 @@ final class _UnionSlot(
   // in that frame takes the body with it.
   ({double at, Set<(MotionNamespace, Object)> identities})? left;
 
-  // From the screen into the body's box as its bounds stand now, and the
-  // box's size.
+  // From the screen into the body's box, of the size it comes to rest at about
+  // where its middle is now, and that size: a body that still grows into place
+  // is lifted as the one it becomes.
   (Matrix4, Size)? _place() {
     final host = _container._host;
     final bounds = motion.boundsAt(_container._clock.now);
-    if (host == null || !host.attached || bounds == null) return null;
+    final rest = motion.restBounds;
+    if (host == null || !host.attached || bounds == null || rest == null) {
+      return null;
+    }
     final toHost = _fromScreen(host);
     if (toHost == null) return null;
-    final body = GlassIslandLaw.unionRect(shape, bounds);
+    final size = GlassIslandLaw.unionRect(shape, rest).size;
+    final corner = bounds.center - size.center(Offset.zero);
     return (
-      Matrix4.translationValues(-body.left, -body.top, 0)..multiply(toHost),
-      body.size,
+      Matrix4.translationValues(-corner.dx, -corner.dy, 0)..multiply(toHost),
+      size,
     );
   }
 
@@ -2777,10 +2787,11 @@ class _GlassContainerState()
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
       _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
     }
+    final lifted = {
+      for (final members in _frame.unions.values) ...members.keys,
+    };
     for (final island in wasIn.keys) {
-      if (_islands.contains(island) && island._union == null) {
-        island._dropLift();
-      }
+      if (!lifted.contains(island)) island._dropLift();
     }
     for (final MapEntry(key: union, value: members) in freed.entries) {
       final rect = stood[union];
@@ -5368,9 +5379,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final container = context
-        .dependOnInheritedWidgetOfExactType<_ContainerScope>()
-        ?.state;
+    final container = dependOnInPlace<_ContainerScope>(context)?.state;
     if (!identical(container, _container)) {
       _leaveContainer();
       _container = container;

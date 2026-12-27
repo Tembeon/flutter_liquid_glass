@@ -489,10 +489,11 @@ void main() {
             child: const Text('Cancel'),
             onPressed: () => ran.add('cancel'),
           ),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: 'Delete',
             isDefaultAction: true,
             onPressed: () => ran.add('delete'),
+            destructive: true,
             child: const Text('Delete'),
           ),
         ],
@@ -850,6 +851,42 @@ void main() {
     expect(done, isFalse);
   });
 
+  testWidgets('a finger that stops the gliding buttons of an alert chooses '
+      'none of them; the next tap does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    int? chosen;
+    unawaited(
+      showGlassAlert<int>(
+        context: _context(navigator),
+        title: const Text('Pick'),
+        actions: [
+          for (var i = 0; i < 30; i++)
+            GlassAlertAction(value: i, child: Text('Button $i')),
+        ],
+      ).then((value) => chosen = value),
+    );
+    await tester.settleMotion();
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+    await tester.fling(find.text('Button 6'), const Offset(0, -150), 1200);
+    await tester.pump(glassPumpStep);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    expect(scroll.position.isScrollingNotifier.value, isTrue);
+    const at = Offset(201, 437);
+    await tester.tapAt(at);
+    final stopped = scroll.position.pixels;
+    await tester.settleMotion();
+    expect(scroll.position.pixels, stopped);
+    expect(find.text('Pick'), findsOneWidget);
+
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(chosen, isNotNull);
+  });
+
   testWidgets('a tap outside an alert does nothing; outside an action sheet '
       'it cancels', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -949,9 +986,10 @@ void main() {
         title: const Text('Delete?'),
         actions: const [
           GlassAlertCancel(child: Text('Cancel')),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: 'Delete',
             isDefaultAction: true,
+            destructive: true,
             child: Text('Delete'),
           ),
         ],

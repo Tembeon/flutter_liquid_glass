@@ -12,7 +12,7 @@ class const DeleteTrip({super.key}) extends StatelessWidget {
       message: const Text('Its 48 photos stay in your library.'),
       actions: const [
         GlassAlertCancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(value: true, child: Text('Delete')),
+        GlassAlertAction(value: true, destructive: true, child: Text('Delete')),
       ],
     );
     if (delete ?? false) debugPrint('The trip is gone.');

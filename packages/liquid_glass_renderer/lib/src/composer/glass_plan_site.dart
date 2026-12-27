@@ -220,6 +220,9 @@ final class GlassPlanSite extends TrackedPlanSite {
     final appearance = appearances.face;
     final answer = SiteAsk(
       drawn: drawn,
+      casts: glass.glassShadowPicture == null
+          ? null
+          : MatrixUtils.transformRect(screen, glass.paintBounds),
       reads: shifted.inflate(
         levelled == null ? backdropBlurReach(sigma) : need.reachAt(dpr),
       ),
@@ -395,8 +398,9 @@ final class GlassPlanSite extends TrackedPlanSite {
 
   @override
   void leftScene() {
+    super.leftScene();
     _painter.leftScene();
-    _rigFill.hide();
+    _rigFill.leaveScene();
   }
 
   @override
@@ -798,12 +802,8 @@ final class GlassPainter implements ReadPainter {
     return path;
   }
 
-  late CornerRead _shownCorner;
-  late ui.ImageFilter _shownFilter;
-  ui.Path? _shownClip;
-  late Matrix4 _shownToCanvas;
-  List<(ui.Picture, Offset)> _shownUnder = const [];
-  Object? _shownKey;
+  // Equal while a read of the scene draws the same.
+  List<Object?>? _shownKey;
 
   void _showScene(GlassRead read, _Frame frame, CornerRead corner) {
     final inPlace = corner.inPlace.filter;
@@ -824,36 +824,27 @@ final class GlassPainter implements ReadPainter {
     ];
     final rig = owner._rigFill;
     final readLayer = rig.readLayer;
-    final held = _shownKey;
     final changed =
-        read.changed ||
-        readLayer.parent == null ||
-        held is! List<Object?> ||
-        !listEquals(held, key);
-    _shownCorner = corner;
-    _shownFilter = filter;
-    _shownClip = clip;
-    _shownToCanvas = toCanvas;
-    _shownUnder = under;
+        read.changed || readLayer.parent == null || !listEquals(_shownKey, key);
     _shownKey = key;
+    ui.EngineLayer? add(ui.SceneBuilder builder) {
+      for (final (picture, offset) in under) {
+        builder.addPicture(offset, picture);
+      }
+      return corner.addToScene(
+        builder,
+        filter,
+        toCanvas,
+        readLayer.retained,
+        clip: clip,
+      );
+    }
+
     // Shadows added beside the engine layer are not in what it retains.
-    readLayer.show(_addRead, changed: changed || under.isNotEmpty);
+    readLayer.show(add, changed: changed || under.isNotEmpty);
     rig.show(
       readLayer,
       under: owner._shadowsUnder,
-    );
-  }
-
-  ui.EngineLayer? _addRead(ui.SceneBuilder builder) {
-    for (final (picture, offset) in _shownUnder) {
-      builder.addPicture(offset, picture);
-    }
-    return _shownCorner.addToScene(
-      builder,
-      _shownFilter,
-      _shownToCanvas,
-      owner._rigFill.readLayer.retained,
-      clip: _shownClip,
     );
   }
 
@@ -1028,8 +1019,10 @@ final class GlassPainter implements ReadPainter {
     );
   }
 
-  /// Lets go of the shared atlas and of the filters that read one.
+  /// Lets go of what it last showed, of the shared atlas and of the filters
+  /// that read one.
   void leftScene() {
+    _shownKey = null;
     _inSceneFilters.clear();
     releaseShared();
   }

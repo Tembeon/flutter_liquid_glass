@@ -333,11 +333,21 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final held = _heldItemsNow();
     if (setEquals(held, _heldItems)) return;
     _heldItems = held;
-    motion.endHandOver();
+    _endHandOver();
     _leaveAtOnce();
     if (items != null) publish();
     _islandsCut();
     rebuild();
+  }
+
+  // A menu took hold of a capsule, or let go of one: nothing changes hands any
+  // longer, but for what a menu drew that went with its page.
+  void _endHandOver() {
+    motion.endHandOver();
+    for (final item in _dropped) {
+      motion.takeBack(host._now, item);
+    }
+    _dropped = const {};
   }
 
   // The glass a presentation draws leaves at once, and with it that of [gone].
@@ -533,6 +543,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return MenuCapsuleSource(
       capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
+      laidOutSize: capsule.laidOutSize,
       height: metrics.buttonHeight,
       alone:
           capsuleItems(item)
@@ -634,22 +645,29 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _inputs.putIfAbsent(item, () => _ItemInput(item));
 
   /// The page of the bar's items gives the bar to another, and their menus go
-  /// with it: one that shows fades out where it stands, as any does whose place
-  /// is gone, and one that a touch is about to open does not. A menu on its way
-  /// out, as one whose row has just opened the other page, goes on into its
-  /// capsule.
+  /// with it: one that stands open fades out there, as any does whose place is
+  /// gone, and one that a touch is about to open does not. One that still opens
+  /// goes back into its capsule, and one on its way out, as one whose row has
+  /// just opened the other page, goes on into it, whatever the item opens on
+  /// that page.
   ///
   /// NEAR, ours: what iOS does with the open menu of a page that goes is not
   /// measured.
   void dropMenus() {
     var dropped = false;
-    for (final input in _inputs.values) {
-      if (!input.menu.staysOpen) continue;
+    for (final MapEntry(key: item, value: input) in _inputs.entries) {
+      if (input.menu.leaveWithPage() || !input.menu.staysOpen) continue;
       input.menuPlace++;
       dropped = true;
+      if (_heldItems.contains(item)) {
+        _dropped = {..._dropped, for (final (id, _) in capsuleItems(item)) id};
+      }
     }
     if (dropped) rebuild();
   }
+
+  // The items the menus that go with their page draw, until those let go.
+  Set<Object> _dropped = const {};
 
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
@@ -720,8 +738,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       ..translateByDouble(-slice.left, -slice.top, 0, 1);
   }
 
-  // How a press lifted each item as the latest change came at [_liftsAt], and
-  // from the next frame on, with that null, how much of it the glass took from
+  // How a press lifted each item as the latest change came, in the frame at
+  // [_liftsAt], whose islands hear of it once they are laid out, and from the
+  // next frame on, with that null, how much of it the glass took from
   // the item: a capsule that comes apart hands its press on to one of its
   // parts, or to none.
   Map<Object, Matrix4> _lifts = const {};
@@ -741,7 +760,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     };
     _lifts = lifts;
     if (lifts.isEmpty) return;
-    _liftsAt = time;
+    _liftsAt = host._now;
     final still = Matrix4.identity();
     motion.lostLift.lose(
       time,
@@ -2049,7 +2068,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final held = _heldItemsNow();
     // What a menu held is gone with its capsule, and what stays shows again.
     final letGo = !held.containsAll(_heldItems);
-    if (letGo) motion.endHandOver();
+    if (letGo) _endHandOver();
     _heldItems = held;
     _leftOf.removeWhere((item, _) => !held.contains(item));
     // An item that left for good under its menu keeps its last frame there.

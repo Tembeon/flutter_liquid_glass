@@ -15,7 +15,7 @@ final class GlassMerge {
   const GlassMerge.none() : spacing = null;
 
   /// The members fuse into one body where they come within about [spacing]
-  /// of each other, on liquid and fake glass; flat glass keeps them apart.
+  /// of each other.
   const GlassMerge.spacing(double this.spacing);
 
   /// How close members come before they fuse; null in a [GlassMerge.none],
@@ -44,8 +44,13 @@ final class GlassMerge {
 /// It declares belonging only; how the members are drawn together is the
 /// renderer's: the liquid renderer draws them on one glass layer per kind
 /// of glass, clear and regular, so they read what lies behind them once,
-/// and fuses each kind as [merge] says. The subtree keeps its state when
-/// the renderer changes.
+/// and fuses each kind as [merge] says, as the flat renderer does. The subtree
+/// keeps its state when the renderer changes.
+///
+/// A group draws its glass below everything it holds, so glass that shows
+/// elsewhere is no part of it: on a page of a [Navigator] inside the group,
+/// which has a ground and comes and goes on its own, or in the overlay child
+/// of an [OverlayPortal], such as a menu's. That glass draws where it stands.
 ///
 /// See also:
 ///

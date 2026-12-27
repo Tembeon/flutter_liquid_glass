@@ -18,6 +18,7 @@ ContentTransition
 ContextHoldMotion
 ContextMenuInput
 ContextMenuIntent
+ControlFocus
 ControlStates
 ControlledValue
 DatePickerCalendarMotion
@@ -649,7 +650,6 @@ MotionDrop
 MotionDropPhase
 MotionDropTarget
 MotionEdgeScroll
-MotionFadeHost
 MotionFollow
 MotionHaptic
 MotionHapticCall
@@ -705,6 +705,7 @@ MotionValue
 MotionValueAnimation
 MotionValueBuilder
 MotionValueWidgetBuilder
+MotionVeil
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection
@@ -893,6 +894,7 @@ ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
+debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
 debugWarnWastedFrames
 followsMotion

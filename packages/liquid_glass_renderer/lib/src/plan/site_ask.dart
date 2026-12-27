@@ -115,6 +115,7 @@ final class SiteAsk {
   const SiteAsk({
     required this.drawn,
     required this.reads,
+    this.casts,
     this.seenPast,
     this.look = FilterLook.none,
     this.role,
@@ -135,6 +136,7 @@ final class SiteAsk {
   /// none of it.
   const SiteAsk.inPlace({required this.drawn, required this.paints})
     : reads = drawn,
+      casts = null,
       seenPast = null,
       look = FilterLook.none,
       role = null,
@@ -153,6 +155,7 @@ final class SiteAsk {
   const SiteAsk._none()
     : drawn = Rect.zero,
       reads = Rect.zero,
+      casts = null,
       seenPast = null,
       look = FilterLook.none,
       role = null,
@@ -174,6 +177,10 @@ final class SiteAsk {
 
   /// What it paints.
   final Rect drawn;
+
+  /// Where the shadows it casts reach, [drawn] included, or null where it
+  /// casts none.
+  final Rect? casts;
 
   /// What it paints of [drawn], shape by shape, where its shapes lie apart,
   /// so that what lies between two of them, as a bar's title between its
@@ -294,6 +301,7 @@ final class SiteAsk {
   bool plansAs(SiteAsk other) =>
       other.drawn == drawn &&
       other.reads == reads &&
+      other.casts == casts &&
       other.seenPast == seenPast &&
       other.look == look &&
       other.role == role &&
@@ -333,17 +341,20 @@ final class SiteAsk {
           (final now?, final was?) => now.isMoveOf(was, by),
           _ => false,
         } &&
-        switch ((clip, other.clip)) {
-          (null, null) => true,
-          (final now?, final was?) => isMoveOf(now, was, by),
-          _ => false,
-        } &&
+        _moved(clip, other.clip, by) &&
+        _moved(casts, other.casts, by) &&
         parts.length == other.parts.length &&
         parts.indexed.every(
           (part) => isMoveOf(part.$2, other.parts[part.$1], by),
         );
     return same ? by : null;
   }
+
+  static bool _moved(Rect? now, Rect? was, Offset by) => switch ((now, was)) {
+    (null, null) => true,
+    (final now?, final was?) => isMoveOf(now, was, by),
+    _ => false,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -353,6 +364,7 @@ final class SiteAsk {
   int get hashCode => Object.hash(
     drawn,
     reads,
+    casts,
     seenPast,
     look,
     role,
@@ -456,6 +468,13 @@ abstract base class SiteFacts {
   Rect get drawnInClip => switch (clip) {
     final clip? => ask.drawn.intersect(clip),
     null => ask.drawn,
+  };
+
+  /// Where the shadows it casts reach, inside its [clip], or null where it
+  /// casts none.
+  Rect? get castsInClip => switch ((ask.casts, clip)) {
+    (final casts?, final clip?) => casts.intersect(clip),
+    (final casts, _) => casts,
   };
 
   /// Its index in the frame's sites and in [GlassPlan.fates].

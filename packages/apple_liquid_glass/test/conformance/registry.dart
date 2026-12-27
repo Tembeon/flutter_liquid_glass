@@ -161,7 +161,9 @@ final List<Entry> registry = [
         height: 80,
         child: ColoredBox(
           color: Color(0xFF3478F6),
-          child: Center(child: Text('Photo')),
+          child: Center(
+            child: Text('Photo', style: TextStyle(inherit: false)),
+          ),
         ),
       ),
     ),
@@ -1237,7 +1239,7 @@ final List<Entry> registry = [
     part: find.text('Edit'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: const Text('Inbox'),
@@ -1265,7 +1267,7 @@ final List<Entry> registry = [
     part: find.text('Thread'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: const Text('Inbox'),
@@ -1288,7 +1290,7 @@ final List<Entry> registry = [
     part: find.text('Edit'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       toolbar: GlassToolbar(
         items: [
@@ -1325,7 +1327,7 @@ final List<Entry> registry = [
     inside: find.text('First item'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       toolbar: GlassToolbar(
         items: [
@@ -1413,7 +1415,7 @@ final List<Entry> registry = [
         'columns (resizable: false)',
     part: _divider,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => _resizableSplit(probe),
   ),
   Entry(
@@ -1426,7 +1428,7 @@ final List<Entry> registry = [
         'columns (resizable: false)',
     part: _divider,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => _resizableSplit(
       probe,
       style: const GlassSplitViewStyle(
@@ -1448,7 +1450,7 @@ final List<Entry> registry = [
         'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.beside),
   ),
@@ -1462,7 +1464,7 @@ final List<Entry> registry = [
         'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.secondaryOnly),
   ),
@@ -1472,7 +1474,7 @@ final List<Entry> registry = [
     kind: Kind.pressable,
     part: find.byKey(const Key('own sidebar button')),
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => _splitOf(
       probe,
       mode: GlassSplitViewMode.beside,
@@ -1492,7 +1494,7 @@ final List<Entry> registry = [
         "as a navigation bar's back button has none",
     part: find.backButton(),
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.stacked),
   ),
@@ -2050,15 +2052,6 @@ const _fieldWidth = {
   Axis.horizontal:
       "a text field spans the width it is given, as Flutter's TextField "
       "needs a bounded width",
-};
-
-const _page = {
-  Axis.horizontal:
-      "a page fills its route, as Flutter's Scaffold needs bounded "
-      "constraints",
-  Axis.vertical:
-      "a page fills its route, as Flutter's Scaffold needs bounded "
-      "constraints",
 };
 
 const _sidebarBounds = {

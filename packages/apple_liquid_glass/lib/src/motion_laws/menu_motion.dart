@@ -283,7 +283,7 @@ final class MenuMotion._({
   late final MotionValue<double> _radius;
   late final GlassPressMotion _press = own(
     GlassPressMotion(
-      size: _source.shape.size,
+      size: _source.laidOutSize,
       law: FlexLaw(stretches: false, activationDelay: _tuning.pressDelay),
     ),
   );
@@ -523,7 +523,7 @@ final class MenuMotion._({
     _sourceAt = null;
     _bounds = bounds;
     _padding = padding;
-    _press.size = source.shape.size;
+    _press.size = source.laidOutSize;
     _root = _build(reversed: _reversed);
     _rootHeight.snap(now, _visibleRoot(_root));
     _place(_press.scaleAt(now));
@@ -537,24 +537,38 @@ final class MenuMotion._({
   // the menu last took the source: null until it is told after a layout.
   Rect? _sourceAt;
 
+  /// How much of what shows the source is there, from 0 to 1
+  /// ([SourceGeometry.opacity]): less than 1 in a page on its way out, whose
+  /// menu closes into a control as faint as the page.
+  ///
+  /// NEAR: not measured, as the zooms of pages and sheets go.
+  double get sourceOpacity => followed(_sourceOpacity);
+  double _sourceOpacity = 1;
+
   /// What shows the source is at [geometry] at time [t]: while the menu is
   /// shown, it carries [source] along as that moves and scales from where
   /// it stood when the menu took the source, so that the button shape closes
   /// into the control where it stands now, as into a pop-up button whose
-  /// title took the chosen item, while the menu stays where it was placed.
-  /// One gone keeps its last place.
+  /// title took the chosen item, while the menu stays where it was placed,
+  /// and as faint as it is there ([sourceOpacity]). One gone keeps its last
+  /// place.
   ///
-  /// Ignored while idle, where [relayout] places the menu.
+  /// Moves nothing while idle, where [relayout] places the menu.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == null) return;
+    if (geometry.opacity != _sourceOpacity) {
+      advance(t);
+      _sourceOpacity = geometry.opacity;
+      changed();
+    }
     final at = geometry.rect.shift(-origin);
     final from = _sourceAt;
     _sourceAt = at;
     if (from == null || from == at || _phase == _Phase.idle) return;
     advance(t);
     _source = _source.carried(from, at);
-    _press.size = _source.shape.size;
+    _press.size = _source.laidOutSize;
     _prefetchedFrom = null;
     _frameMemo = null;
     changed();
@@ -575,7 +589,7 @@ final class MenuMotion._({
       at(t + 0.1, (_) {}, slot: _sourceSlot);
     }
     _source = source;
-    _press.size = source.shape.size;
+    _press.size = source.laidOutSize;
     _prefetchedFrom = null;
     _frameMemo = null;
     changed();
@@ -1160,7 +1174,7 @@ final class MenuMotion._({
   @override
   bool leaveWithPage(double t) {
     advance(t);
-    if (_phase == _Phase.opening && _progress.valueAt(t) >= _openedProgress) {
+    if (isOpenInFull) {
       _fading = _leftWithPage = true;
       _sourceTaken = _shift == Offset.zero;
     }
@@ -1705,6 +1719,10 @@ extension MenuMotionInternal on MenuMotion {
   /// more.
   set opens(bool Function()? value) => _opens = value;
 
+  /// Whether the menu is open and no longer on its way there.
+  bool get isOpenInFull =>
+      isOpen && _progress.valueAt(now) >= MenuMotion._openedProgress;
+
   /// What the menu grew out of is [source] now, at time [t]: a capsule of a
   /// bar that took or lost items under the menu, or does so as it closes.
   ///
@@ -1918,10 +1936,15 @@ extension MenuMotionInternal on MenuMotion {
   /// again from the close that follows on.
   void takeSource() => _sourceTaken = true;
 
-  /// How present the preview of a context menu is: in full, however far it is
-  /// on its way back to the held view, unless that goes with its page.
-  double get previewOpacity =>
-      followed(_leftWithPage ? progress.clamp(0.0, 1.0) : 1);
+  /// How present the preview of a context menu is: in full over an open menu
+  /// and as the held view is once it is back there ([sourceOpacity]), unless
+  /// that goes with its page.
+  double get previewOpacity {
+    final shown = progress.clamp(0.0, 1.0);
+    return followed(
+      _leftWithPage ? shown : 1 - (1 - shown) * (1 - sourceOpacity),
+    );
+  }
 
   /// How far the page has taken the held view of a context menu that goes with
   /// it: its preview goes along, over it.

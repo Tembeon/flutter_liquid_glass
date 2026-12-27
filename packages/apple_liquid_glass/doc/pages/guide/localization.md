@@ -110,66 +110,94 @@ dependencies:
 
 One class then writes the dates of every locale `intl` knows:
 
-```dart
-final class IntlGlassLocalizations extends DefaultGlassLocalizations {
-  const IntlGlassLocalizations(this.locale);
+`website/demos/lib/demos/localization/_intl.dart`
 
-  final String locale;
+```dart
+final class const IntlGlassLocalizations(final String locale)
+    extends DefaultGlassLocalizations {
+  String get _language => Intl.shortLocale(locale);
+
+  String _format(String skeleton, DateTime date) =>
+      DateFormat(skeleton, locale).format(date);
 
   // intl counts from 0 for Monday, DateTime from 1.
   @override
   int get firstDayOfWeek => DateFormat.E(locale).dateSymbols.FIRSTDAYOFWEEK + 1;
 
   @override
-  String monthName(int month) => DateFormat.LLLL(locale).format(DateTime(2026, month));
+  String monthName(int month) => _format('LLLL', DateTime(2026, month));
 
   @override
-  String monthYear(DateTime month) => DateFormat.yMMMM(locale).format(month);
+  String monthYear(DateTime month) => _format('yMMMM', month);
 
+  // The short names of these languages are whole words, too long for a column.
   // The 1st of June 2026 is a Monday.
   @override
   String weekdayAbbreviation(int weekday) =>
-      DateFormat.E(locale).format(DateTime(2026, 6, weekday));
+      const {'ar', 'fa', 'my'}.contains(_language)
+      ? weekdayNarrow(weekday)
+      : _format('E', DateTime(2026, 6, weekday));
 
   @override
   String weekdayNarrow(int weekday) =>
-      DateFormat('EEEEE', locale).format(DateTime(2026, 6, weekday));
+      _format('EEEEE', DateTime(2026, 6, weekday));
+
+  // Only a screen reader says it. The word for today is yours to translate.
+  @override
+  String dayLabel(DateTime date, {required bool today}) =>
+      '${_format('yMMMMEEEEd', date)}${today ? ', Today' : ''}';
 
   @override
-  String compactDate(DateTime date) => DateFormat.yMMMd(locale).format(date);
+  String compactDate(DateTime date) => _format('yMMMd', date);
 
   @override
-  String compactNumericDate(DateTime date) => DateFormat.yMd(locale).format(date);
+  String compactNumericDate(DateTime date) => _format('yMd', date);
+
+  // intl writes 12 hours only for the locales that count them, and some
+  // languages say the half of the day first.
+  @override
+  String compactTime(DateTime time, {required bool use24HourFormat}) {
+    final clock = DateFormat.Hm(locale).pattern!;
+    if (use24HourFormat) return _format(clock, time);
+    final hours = clock.contains('H.mm') ? 'h.mm' : 'h:mm';
+    return _format(switch (_language) {
+      'ja' || 'zh' => 'a$hours',
+      'hu' || 'ko' || 'my' || 'si' || 'tr' => 'a $hours',
+      _ => '$hours a',
+    }, time);
+  }
 
   @override
-  String compactTime(DateTime time, {required bool use24HourFormat}) =>
-      DateFormat(use24HourFormat ? 'HH:mm' : 'h:mm a', locale).format(time);
+  String get anteMeridiemAbbreviation => _format('a', DateTime(2026));
 
   @override
-  String get anteMeridiemAbbreviation => DateFormat('a', locale).format(DateTime(2026));
+  String get postMeridiemAbbreviation => _format('a', DateTime(2026, 1, 1, 12));
 
   @override
-  String get postMeridiemAbbreviation => DateFormat('a', locale).format(DateTime(2026, 1, 1, 12));
-
-  @override
-  String yearName(int year) => DateFormat.y(locale).format(DateTime(year));
+  String yearName(int year) => _format('y', DateTime(year));
 
   @override
   String formatDigits(int number, {int minimumDigits = 1}) =>
       NumberFormat('0' * minimumDigits, locale).format(number);
 
   @override
-  String formatDecimal(int number) => NumberFormat.decimalPattern(locale).format(number);
+  String formatDecimal(int number) =>
+      NumberFormat.decimalPattern(locale).format(number);
+
+  @override
+  String percentValue(double fraction) =>
+      NumberFormat.percentPattern(locale).format(fraction);
 }
 ```
 
 Its delegate loads the data of `intl` first. Until then `DateFormat` throws, so `isSupported` must not
 ask it:
 
-```dart
-class IntlGlassDelegate extends LocalizationsDelegate<GlassLocalizations> {
-  const IntlGlassDelegate();
+`website/demos/lib/demos/localization/_intl.dart`
 
+```dart
+class const IntlGlassDelegate()
+    extends LocalizationsDelegate<GlassLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 
@@ -203,8 +231,8 @@ GlassApp(
 )
 ```
 
-The words stay English until you override them too, `dayLabel` among them, which a screen reader says
-for each day.
+The words stay English until you override them too, the one for today in `dayLabel` among them, which
+a screen reader says for each day.
 
 Some of these change more than words:
 
@@ -217,7 +245,8 @@ Some of these change more than words:
   `GlassLocalizations.formatDecimal` writes the number in a badge, grouped.
 - `GlassLocalizations.yearName` names a year on its wheel: `2026年`, or `2569` for Thailand's calendar.
 - `GlassLocalizations.weekdayAbbreviation` heads a column 42 points wide. A longer word ends in an
-  ellipsis, so give the shortest form your language has.
+  ellipsis, so give the shortest form your language has: the class above takes the letters of
+  `weekdayNarrow` where `intl` shortens nothing, as in Arabic.
 
 **What stays the same everywhere.** The calendar is the Gregorian one: there is no Persian, Islamic or
 Hebrew calendar. The wheels stand month before year, and hour, minute and AM/PM in that order, in every
@@ -243,8 +272,8 @@ along.
 Nastaliq, Tibetan, Burmese and Arabic have taller lines than Latin. Buttons, rows, menus, alerts and
 text views grow with them. Controls of a fixed height, such as a segmented control, a wheel's row or a
 text field of one line, keep it and let the line reach past its box. If your app
-brings a font for a script, name it as the `fontFamilyFallback` of the roles in `GlassTextTheme` and
-of the `DefaultTextStyle` around the app.
+brings a font for a script, name it as a `fontFamilyFallback` in the `base` of `GlassTextTheme`:
+every text on glass and the plain text below the scope take it.
 
 A label too long for its place wraps in buttons, rows, menus, toasts and the text of an alert. It ends in
 an ellipsis in bars, tabs, segments, badges, pop-up buttons and the buttons of an alert.
