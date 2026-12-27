@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -136,31 +137,34 @@ class const GlassScope({
   this;
 
   @override
-  Widget build(BuildContext context) => FrameCadenceScope(
-    child: GlassPlatformScopeInternal.configured(
-      barColumnBehavior: barColumnBehavior,
-      keyboardReader: keyboardReader,
-      child: GlassTraitsOverride(
-        data: traits,
-        child: GlassThemeSpring(
-          data: theme,
-          spring: themeSpring,
-          child: GlassRendererScope(
-            renderer: renderer,
-            child: Builder(
-              builder: (context) => themedLiquidGlass(
-                context,
-                GlassTraitsCarrier(
-                  carry: carryTraitsToLiquidGlass,
-                  child: GlassTintAdjustmentInternal.window(
-                    child: GlassPlaceStyle(
-                      decoration: TextDecoration.none,
-                      // A text puts its edit menu away while what it stands
-                      // in scrolls, and hears of it from here.
-                      child: ScrollNotificationObserver(
-                        child: MotionDragScope(
-                          look: const GlassDragLook(),
-                          child: child,
+  Widget build(BuildContext context) {
+    debugTellScopeAboveApp(context, isScope: (widget) => widget is GlassScope);
+    return FrameCadenceScope(
+      child: GlassPlatformScopeInternal.configured(
+        barColumnBehavior: barColumnBehavior,
+        keyboardReader: keyboardReader,
+        child: GlassTraitsOverride(
+          data: traits,
+          child: GlassThemeSpring(
+            data: theme,
+            spring: themeSpring,
+            child: GlassRendererScope(
+              renderer: renderer,
+              child: Builder(
+                builder: (context) => themedLiquidGlass(
+                  context,
+                  GlassTraitsCarrier(
+                    carry: carryTraitsToLiquidGlass,
+                    child: GlassTintAdjustmentInternal.window(
+                      child: GlassPlaceStyle(
+                        decoration: TextDecoration.none,
+                        // A text puts its edit menu away while what it stands
+                        // in scrolls, and hears of it from here.
+                        child: ScrollNotificationObserver(
+                          child: MotionDragScope(
+                            look: const GlassDragLook(),
+                            child: child,
+                          ),
                         ),
                       ),
                     ),
@@ -171,8 +175,8 @@ class const GlassScope({
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

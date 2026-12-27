@@ -177,7 +177,8 @@ CupertinoApp(
 
 Why there and not around one page: a sheet, a menu and a pushed page are built by the navigator, so
 they see what is above the navigator and nothing of the page that opened them. With the scope lower
-down, the page would be glass and its sheets flat.
+down, the page would be glass and its sheets flat. Around the whole app is too high: `MaterialApp`
+then sets its own text style below the scope, and plain text on a glass page comes out red.
 
 `GlassToaster` is where [toasts](widgets/toast) show. Leave it out if you never call
 `showGlassToast`.
