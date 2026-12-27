@@ -106,6 +106,58 @@ double _natural(GlassBarCapsuleSpec spec) => layoutGlassBar(
 ).single.rect.width;
 
 void main() {
+  test('a bar has its More button exactly while its menu has a row, and what '
+      'has gone with no row does not come back beside it', () {
+    final random = math.Random(19);
+    for (var n = 0; n < _cases; n++) {
+      final bar = _bar(random);
+      final ids = [
+        for (final c in [...bar.leading, ...bar.trailing])
+          for (final b in c.buttons) b.id,
+      ];
+      final unlisted = {
+        for (final id in ids)
+          if (random.nextInt(3) > 0) id,
+      };
+      final kind = random.nextBool()
+          ? GlassBarTitleKind.text
+          : GlassBarTitleKind.menu;
+      GlassNavigationBarOverflow overflow(Set<Object> unlisted) =>
+          overflowGlassNavigationBar(
+            fixed: const [],
+            leading: bar.leading,
+            trailing: bar.trailing,
+            leadingPriorities: bar.leadingPriorities,
+            trailingPriorities: bar.trailingPriorities,
+            more: const GlassBarButtonSpec('more', 22, GlassBarButtonKind.icon),
+            width: 200 + n % 300,
+            leadingInset: _inset,
+            trailingInset: _inset,
+            metrics: GlassBarMetrics.navigation,
+            title: glassBarTitleMinWidth,
+            titleKind: kind,
+            unlisted: unlisted,
+          );
+      final shown = overflow(unlisted);
+      final listed = overflow(const {});
+      final titleFolds = kind == GlassBarTitleKind.menu && shown.title <= 0;
+      final rows = shown.overflowed.toSet().difference(unlisted);
+      expect(shown.more, rows.isNotEmpty || titleFolds, reason: 'case $n');
+      expect(
+        [
+          for (final c in [...shown.leading, ...shown.trailing])
+            for (final b in c.buttons) b.id,
+        ],
+        shown.more ? contains('more') : isNot(contains('more')),
+      );
+      if (shown.more) {
+        expect(shown, listed);
+      } else {
+        expect(listed.overflowed, containsAll(shown.overflowed));
+      }
+    }
+  });
+
   test('the capsules a bar shows after its overflow never overlap, and are '
       'mirrored exactly in right to left', () {
     final random = math.Random(7);

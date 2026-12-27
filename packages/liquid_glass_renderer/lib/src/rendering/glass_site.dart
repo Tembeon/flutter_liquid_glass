@@ -43,6 +43,10 @@ abstract interface class FrameSite {
 
   /// The frame's plan is drawn: what held for the frame lets go.
   void endFrame();
+
+  /// The layer whose read of its own backdrop the site draws from this frame,
+  /// in the pass around that layer, or null where it reads none.
+  Layer? get reader;
 }
 
 /// What a planner hangs on a tracked render object to draw it from copies,

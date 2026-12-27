@@ -155,6 +155,23 @@ Hand `showGlassActionSheet` an `anchor` and it grows out of the button with an a
 panel follows the button if the page moves, and stands on whichever side has room;
 `permittedArrowDirections` narrows that down.
 
+A bar item gives you no context. Give it a `MotionSource` as its `zoomSource` and point at that:
+
+```dart
+GlassBarItem(
+  icon: const Icon(CupertinoIcons.trash),
+  semanticLabel: 'Delete',
+  zoomSource: trash,
+  onPressed: () => showGlassActionSheet<bool>(
+    context: context,
+    anchor: GlassAnchor.source(trash),
+    actions: const [
+      GlassAlertAction.destructive(value: true, child: Text('Delete Photo')),
+    ],
+  ),
+)
+```
+
 It shows no cancel button, since a tap beside it cancels and the future gives null. List a
 `GlassAlertCancel` when that tap has an `onPressed` to run, or when the sheet can also stand without an
 `anchor`.

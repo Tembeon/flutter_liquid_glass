@@ -45,8 +45,8 @@ abstract interface class PlanScenery {
 
   /// Where on the screen [site] hides all that was painted under it, given a
   /// copy that is opaque ([SiteAsk.covers]): a rect of what it draws that no
-  /// clip around it cuts, a pixel off the edges of both, which cover their
-  /// last one in part, or null for none.
+  /// clip around it cuts and no scroll edge's mask fades, a pixel off the edges
+  /// of them all, which cover their last one in part, or null for none.
   Rect? coverOf(SiteFacts site);
 
   /// Whether what was painted after [after] and before [before] may read the

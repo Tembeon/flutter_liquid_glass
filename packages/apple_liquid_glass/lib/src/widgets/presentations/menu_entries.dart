@@ -344,8 +344,9 @@ final class const GlassMenuWidget({
   /// The height of the row; measured when null.
   final double? height,
 
-  /// The identity the measured height is kept under across builds; the
-  /// row's place in the menu when null.
+  /// Tells the row from the menu's other free-form rows as they come and go,
+  /// so that its measured height and what its content holds go along with it;
+  /// its place among them when null.
   final Object? id,
 }) extends GlassMenuEntry {
   /// Creates a free-form row.
