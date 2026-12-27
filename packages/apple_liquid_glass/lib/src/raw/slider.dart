@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart'
     show SliderMotionSteps;
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -645,24 +646,22 @@ class _RawGlassSliderState()
         reach: widget.showsThumb
             ? RawGlassSlider._thumbReach
             : glassTargetReach,
-        // The ticks of the first frame need the width at build; the motion
-        // hears it from MotionMeasure after layout, where it may change.
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.hasBoundedWidth
-                ? constraints.maxWidth
-                : 200.0;
-            return MotionMeasure(
-              onSize: _measured,
-              child: SizedBox(
-                width: width,
-                height: widget.metrics.height,
+        child: LimitedBox(
+          maxWidth: 200,
+          child: SizedBox(
+            width: double.infinity,
+            height: widget.metrics.height,
+            // The ticks of the first frame need the width at build; the motion
+            // hears it from MotionMeasure after layout, where it may change.
+            child: ScopedRepaintBoundary(
+              builder: (context, constraints) => MotionMeasure(
+                onSize: _measured,
                 child: withStates(
-                  (context, states) => _visualFor(width, states),
+                  (context, states) => _visualFor(constraints.maxWidth, states),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

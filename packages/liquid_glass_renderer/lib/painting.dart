@@ -12,7 +12,8 @@
 /// the app's, or the band of a scroll edge), `LiquidGlassField` the outline of
 /// a body its owner computed itself, `LiquidGlassGlow` the light a finger
 /// raises on a shape, `LiquidGlassSilhouette` the outline glass casts its
-/// shadows by, `LiquidGlassContentBend` how a shape bends what is drawn over
+/// shadows by, `LiquidGlassFusion` the body that shapes close to each other run
+/// together into, `LiquidGlassContentBend` how a shape bends what is drawn over
 /// it at its rim, `LiquidGlassOutlineRings` the mesh that shades or bends near
 /// a shape's outline, `LiquidGlassShapeFrame` and `LiquidGlassLayerFrame` one
 /// frame of a live shape and of a live layer, and `LiquidGlassBody` where a
@@ -55,6 +56,8 @@ export 'src/painting/liquid_glass_color_model.dart'
 export 'src/painting/liquid_glass_content_bend.dart'
     show LiquidGlassContentBend;
 export 'src/painting/liquid_glass_field.dart' show LiquidGlassField;
+export 'src/painting/liquid_glass_fusion.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
 export 'src/painting/liquid_glass_glow.dart' show LiquidGlassGlow;
 export 'src/painting/liquid_glass_layer_frame.dart' show LiquidGlassLayerFrame;
 export 'src/painting/liquid_glass_lens.dart' show LiquidGlassLens;

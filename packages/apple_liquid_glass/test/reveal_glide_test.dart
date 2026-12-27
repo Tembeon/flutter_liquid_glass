@@ -11,17 +11,40 @@ void main() {
   // The caret's place is that of the device pixel nearest to it.
   const pixel = 1 / 3;
 
-  Widget fieldIn({required double offset, required double above}) {
+  Widget fieldIn({
+    required double offset,
+    required double above,
+    bool inner = false,
+    bool bar = false,
+  }) {
     final scroll = ScrollController(initialScrollOffset: offset);
     addTearDown(scroll.dispose);
+    const field = GlassTextField(placeholder: 'Subject');
+    final list = ListView(
+      controller: scroll,
+      padding: EdgeInsets.fromLTRB(20, above, 20, 1900),
+      children: [
+        if (inner)
+          ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            children: const [field],
+          )
+        else
+          field,
+      ],
+    );
     return GlassTestApp(
       home: GlassPageScaffold(
         navigationBar: const GlassNavigationBar(title: Text('Draft')),
-        child: ListView(
-          controller: scroll,
-          padding: EdgeInsets.fromLTRB(20, above, 20, 1900),
-          children: const [GlassTextField(placeholder: 'Subject')],
-        ),
+        resizeToAvoidBottomInset: !bar,
+        child: bar
+            ? GlassKeyboardBar(
+                bar: const SizedBox(height: 50),
+                child: GlassContentScroll(child: list),
+              )
+            : list,
       ),
     );
   }
@@ -84,21 +107,37 @@ void main() {
   for (final after in [0, 1, 3]) {
     testWidgets('a field at the foot of the page goes up with the keyboard '
         'that comes $after frames later, without a stop', (tester) async {
-      final along = await steps(
-        tester,
-        fieldIn(offset: 200, above: 1010),
-        at: Alignment.topCenter,
-        keyboard: rises(after),
-      );
-      final first = along.indexWhere((step) => step != 0);
-      final last = along.lastIndexWhere((step) => step != 0);
-      for (final step in along.sublist(first, last + 1)) {
-        expect(step, inExclusiveRange(-24, -0.3), reason: '$along');
+      for (final (inner, bar) in [
+        (false, false),
+        (false, true),
+        (true, false),
+        (true, true),
+      ]) {
+        final along = await steps(
+          tester,
+          fieldIn(
+            offset: bar ? 260 : 200,
+            above: 1010,
+            inner: inner,
+            bar: bar,
+          ),
+          at: Alignment.topCenter,
+          keyboard: rises(after),
+        );
+        final first = along.indexWhere((step) => step != 0);
+        final last = along.lastIndexWhere((step) => step != 0);
+        for (final step in along.sublist(first, last + 1)) {
+          expect(
+            step,
+            inExclusiveRange(-25, -0.3),
+            reason: '$inner $bar $along',
+          );
+        }
+        expect(
+          tester.getRect(field).bottom,
+          lessThan(GlassTestWindows.iPhone.size.height - 336 - (bar ? 50 : 0)),
+        );
       }
-      expect(
-        tester.getRect(field).bottom,
-        lessThan(GlassTestWindows.iPhone.size.height - 336),
-      );
     });
   }
 

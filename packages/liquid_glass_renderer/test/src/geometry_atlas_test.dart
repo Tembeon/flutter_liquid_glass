@@ -4,10 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
@@ -89,7 +90,7 @@ ShapeSet _scene(
     final cx = groupX + (random.nextDouble() - 0.5) * 80;
     final cy = groupY + (random.nextDouble() - 0.5) * 80;
     shapes.addAll(
-      ShapeSet.row(
+      ShapeRow.floatsOf(
         type: type,
         width: w,
         height: h,
@@ -190,7 +191,7 @@ void main() {
   test('a rounded rectangle reads its distance through the table', () async {
     final renderer = await createGeometryRenderer();
     final shapes = ShapeSet.rows(
-      shapes: ShapeSet.row(
+      shapes: ShapeRow.floatsOf(
         type: RawShapeType.roundedRectangle,
         width: 100,
         height: 60,

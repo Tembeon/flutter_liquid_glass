@@ -970,8 +970,9 @@ final class const _IndicatorBehavior(
       return child;
     }
     if (context.getInheritedWidgetOfExactType<_InVerticalScroll>() != null) {
-      // The bars lie over the scroll view around it.
-      final inner = RevealInsets(insets: EdgeInsets.zero, child: child);
+      final inner = InnerReveal(
+        child: RevealInsets(insets: EdgeInsets.zero, child: child),
+      );
       if (!shows) return inner;
       return GlassScrollIndicator(
         controller: controller,

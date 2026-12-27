@@ -158,6 +158,14 @@ class RigFill {
     rig.fillSlot(null);
   }
 
+  /// Leaves the slot empty as its layers left the scene, and has them let go
+  /// of what they drew there.
+  void leaveScene() {
+    hide();
+    _read.layer = null;
+    if (rig.slot case final slot?) GlassSlotLayer.letGoOfScene(slot);
+  }
+
   /// Releases every layer.
   void dispose() {
     _dropImage();

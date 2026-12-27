@@ -201,8 +201,9 @@ GoldenCell _alert(
           title: const Text('Delete the note?'),
           message: const Text('It cannot be restored.'),
           actions: const [
-            GlassAlertAction.destructive(
+            GlassAlertAction(
               value: 'Delete',
+              destructive: true,
               child: Text('Delete'),
             ),
             GlassAlertCancel(child: Text('Cancel')),
@@ -213,8 +214,9 @@ GoldenCell _alert(
           title: const Text('The photo'),
           actions: const [
             GlassAlertAction(value: 'Duplicate', child: Text('Duplicate')),
-            GlassAlertAction.destructive(
+            GlassAlertAction(
               value: 'Delete',
+              destructive: true,
               child: Text('Delete'),
             ),
             GlassAlertCancel(child: Text('Cancel')),
@@ -226,8 +228,9 @@ GoldenCell _alert(
           title: const Text('The photo'),
           actions: const [
             GlassAlertAction(value: 'Duplicate', child: Text('Duplicate')),
-            GlassAlertAction.destructive(
+            GlassAlertAction(
               value: 'Delete',
+              destructive: true,
               child: Text('Delete'),
             ),
             GlassAlertCancel(child: Text('Cancel')),

@@ -52,8 +52,9 @@ void main() {
             onPressed: () => log.add('onSave'),
             child: const Text('Save'),
           ),
-          const GlassAlertAction.destructive(
+          const GlassAlertAction(
             value: _Draft.discard,
+            destructive: true,
             child: Text('Discard'),
           ),
           GlassAlertCommand(
@@ -127,7 +128,7 @@ void main() {
             title: title,
             actions: [
               const .new(value: true, child: Text('Yes')),
-              const .destructive(value: false, child: Text('No')),
+              const .new(value: false, destructive: true, child: Text('No')),
               cancel,
             ],
           ),
