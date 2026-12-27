@@ -167,7 +167,8 @@ those on disk, so this spares the first launch after an install, and costs a lit
 
 The engine compiles each shader it loads, and the frame being drawn waits for it. So a shader loads the
 first time glass draws with it, which takes a few of them for the first page, and the rest follow once
-that page shows, one at a time while nothing moves.
+that page shows, one at a time while nothing moves. What a menu opens with comes first, on a page that
+never stops moving too.
 
 At the other end is the page that rests. A frame that isn't asked for costs nothing, and glass never asks
 for one: the renderer has no ticker and no animation of its own. If something else on the page moves,
