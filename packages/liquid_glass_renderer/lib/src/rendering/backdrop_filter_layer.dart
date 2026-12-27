@@ -278,6 +278,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
 
   SceneStandIn? _standIn;
 
+  // Whether the layer was in its view's scene in the last frame.
+  bool _inScene = false;
+
   // The clips other than rects that the layers above add, outermost first,
   // which the backdrop read adds again around itself (see [HeldClip]).
   List<HeldClip> _heldClips = const [];
@@ -653,6 +656,13 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// What the view's planner adds in the layer's place, if it draws it.
   SceneStandIn? get standIn => _standIn;
   set standIn(SceneStandIn? value) => _standIn = value;
+
+  /// Notes, once a frame is planned, whether the frame's scene holds this
+  /// layer.
+  void noteScene() {
+    if (_inScene && !attached) _standIn?.leftScene();
+    _inScene = attached;
+  }
 
   /// Has the layer added to the scene again: what its [standIn] adds
   /// changed.
