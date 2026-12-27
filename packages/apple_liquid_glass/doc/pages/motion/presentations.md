@@ -142,7 +142,8 @@ void sourceMoved(double t, SourceGeometry? geometry) {
 The rect is in the coordinates of the screen. `SourceGeometry.borderRadius` has the corners, as you gave them to
 the `MotionSourceBox`. A pressed button or a page that recedes shows the source at another size than its own, so a
 motion that draws a copy of it lays the copy out at `SourceGeometry.laidOutSize` and scales it to the rect: its text
-then breaks where the source's does. The geometry is null once the source has left the tree, and the card then needs
+then breaks where the source's does. A `MotionCopy` around the copy keeps what is in it
+[in one place](motion/matched#draw-something-a-second-time). The geometry is null once the source has left the tree, and the card then needs
 another way out.
 
 ### Follow the back gesture

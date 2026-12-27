@@ -327,7 +327,7 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   bool get needsFullFrameRate => true;
 
   /// How far the page has come in, 0 hidden to 1 shown: a slide's
-  /// progress, a zoom's reach.
+  /// progress, a zoom's reach and what a finger that drags it leaves of that.
   double get progress;
 
   /// The page's opacity and the opacity of the page below it while the page
