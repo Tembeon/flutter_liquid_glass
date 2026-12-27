@@ -209,6 +209,8 @@ void main() {
           expect(stage.log, [
             if (holder case _Holder.button || _Holder.context) 'closed',
           ]);
+          final focused = FocusManager.instance.primaryFocus!.context!;
+          expect(ModalRoute.of(focused)!.isCurrent, isTrue);
         });
 
         testWidgets('$name does not open for a touch from before', (

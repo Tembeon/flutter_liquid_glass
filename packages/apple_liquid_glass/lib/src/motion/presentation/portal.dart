@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
@@ -320,12 +322,15 @@ class _PresentationPortalState()
     // focus until the build that ends its leave; a scope node asked before
     // that drops the request, and the clock's publish phase may come first.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!identical(_session.motion, motion) || _session.isDismissing) return;
-      // A page presented over the portal's in this frame asked for the focus
-      // before: it gets it back.
-      FocusManager.instance.applyFocusChangesIfNeeded();
-      if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
-      _scope.requestFocus();
+      // Once the frame is over: a page presented over the portal's in it, or a
+      // field there, asked for the focus before, and gets it back.
+      scheduleMicrotask(() {
+        if (!mounted || !identical(_session.motion, motion)) return;
+        if (_session.isDismissing) return;
+        FocusManager.instance.applyFocusChangesIfNeeded();
+        if (!_scope.hasFocus) _restore = FocusManager.instance.primaryFocus;
+        _scope.requestFocus();
+      });
     });
   }
 
