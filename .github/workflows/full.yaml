@@ -244,6 +244,32 @@ jobs:
       - name: Run the tests without Impeller
         run: melos run test-without-impeller
 
+  random_walks:
+    name: Random walks (${{ matrix.shard }})
+    # What the tests of a change walk with a few seeds each time, on seeds that
+    # the day names: menus, sheets, zooms, bars and lists driven at random, where
+    # nothing may jump and the screen at rest is the one built there. A walk that
+    # fails names its seed, which repeats it.
+    needs: plan
+    if: needs.plan.outputs.nightly == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
+
+      - name: Walk
+        run: tool/ci/walks.sh ${{ matrix.shard }}
+
   gles_device:
     name: OpenGL ES Device Tour
     # The gallery's tour on the Linux desktop engine, which draws with

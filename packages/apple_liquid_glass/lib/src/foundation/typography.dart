@@ -502,7 +502,7 @@ final class const GlassTextScale._(
     !followsBoldText,
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
     readerTextStyleOf(context, followsBoldText: followsBoldText),
-    Localizations.maybeLocaleOf(context),
+    textLocaleOf(context),
   );
 
   /// Whether the text size setting is one of the five accessibility sizes,

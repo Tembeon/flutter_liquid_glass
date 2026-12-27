@@ -745,6 +745,13 @@ final class _PageControlInput(final _RawGlassPageControlState state)
   @override
   bool get dragged => _touching && state._motion.isScrubbing;
 
+  // A finger that has not rested on the dots yet only taps them, and a swiped
+  // row around them may take it; one that scrubs is theirs whichever way it
+  // goes, as UIKit's long press has it.
+  @override
+  Set<Axis> get dragAxes =>
+      dragged ? const {Axis.horizontal, Axis.vertical} : const {};
+
   @override
   double? get nextDue {
     if (_felt.isNotEmpty) return _felt.first.time;
