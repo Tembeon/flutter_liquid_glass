@@ -109,6 +109,23 @@ void main() {
       );
     });
 
+    test('a color matrix that only fades leaves its backdrop', () {
+      List<double> matrix({double alpha = 1, double red = 1, double add = 0}) =>
+          [
+            ...[red, 0, 0, 0, add],
+            ...[0, 1, 0, 0, 0],
+            ...[0, 0, 1, 0, 0],
+            ...[0, 0, 0, alpha, 0],
+          ];
+      bool leaves(List<double> matrix) => backdropEffectLeavesBackdrop(
+        LiquidGlassFilterEffect.colorMatrix(matrix),
+      );
+      expect(leaves(matrix()), isTrue);
+      expect(leaves(matrix(alpha: 0.5)), isTrue);
+      expect(leaves(matrix(red: 0.5)), isFalse);
+      expect(leaves(matrix(add: 20)), isFalse);
+    });
+
     test('a band that leaves its backdrop keeps its layer as its presence '
         'steps', () {
       LiquidGlassFrostBand band({double saturation = 1, double presence = 1}) =>
