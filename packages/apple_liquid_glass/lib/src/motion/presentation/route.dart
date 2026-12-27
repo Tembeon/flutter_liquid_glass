@@ -300,6 +300,34 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     });
   }
 
+  // The navigator, this route's own or one around it, whose top route lies over
+  // this one and is modal.
+  NavigatorState? _covering() {
+    final content = subtreeContext;
+    if (content == null) return null;
+    final own = FocusScope.of(content, createDependency: false);
+    NavigatorState? covering;
+    for (
+      var at = navigator;
+      at != null;
+      at = at.context.findAncestorStateOfType<NavigatorState>()
+    ) {
+      final top = focusableTop(at);
+      if (top == null ||
+          top.scope == own ||
+          own.ancestors.contains(top.scope)) {
+        continue;
+      }
+      final beside = switch (top.route) {
+        final PresentationRouteMixin<Object?> route =>
+          !route._session.modal.value,
+        _ => false,
+      };
+      if (!beside) covering = at;
+    }
+    return covering;
+  }
+
   // Out of sight nothing shows of the way in or back, and nothing is left to
   // show below: the push would only keep the pages that were taken from under
   // this one, as its motion stands still until it shows, and the navigator's
@@ -957,6 +985,7 @@ class _ContentRootState() extends State<_ContentRoot> {
         edges: () =>
             route.traversalEdgeBehavior ??
             route.navigator?.widget.routeTraversalEdgeBehavior,
+        covering: route._covering,
         child: widget.child,
       ),
     );
