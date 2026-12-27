@@ -653,6 +653,38 @@ void _cases() {
     expect(find.byKey(_page), findsNothing);
   });
 
+  testWidgets('a finger that takes a page still fading in under Reduce Motion '
+      'and throws it away never hides its source beside it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: true),
+        child: _app(navigator, link),
+      ),
+    );
+    navigator.currentState!.push(_route(link));
+    await tester.pump();
+    await tester.pumpMotionFrames(6);
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump(glassPumpStep);
+      expect(link.isHidden, isFalse, reason: 'under the finger, frame $i');
+    }
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    await gesture.up();
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      expect(link.isHidden, isFalse, reason: 'let go, frame $i');
+    }
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsNothing);
+  });
+
   testWidgets('a bar button zooms the page out of its place in the bar', (
     tester,
   ) async {

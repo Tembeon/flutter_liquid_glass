@@ -347,6 +347,9 @@ final class ZoomPageMotion({
   // Whether the page fades in its place, as under Reduce Motion without a
   // finger, in place of zooming.
   bool _inPlace = false;
+  // Whether the source stays shown: the page came in its place, and may not
+  // cover it as a finger takes it on the way in, though it zooms from there.
+  bool _leavesSource = false;
   // Whether the push runs under Reduce Motion: read as it commits, where the
   // source's lease reads [hidesSource].
   bool _reduced = false;
@@ -443,7 +446,7 @@ final class ZoomPageMotion({
 
   @override
   bool get hidesSource =>
-      followed(_started || _pulled ? !_inPlace : !traits.reduceMotion);
+      followed(_started || _pulled ? !_leavesSource : !traits.reduceMotion);
 
   /// The source is at [geometry] at [t]: a page zooming back into it is
   /// drawn moved along with it as far as it has shrunk into it
@@ -701,7 +704,7 @@ final class ZoomPageMotion({
   void _open(double t) {
     if (commits) return _commit(t);
     if (_reduced) {
-      _inPlace = true;
+      _inPlace = _leavesSource = true;
       _set(t, _page);
       _reach.snap(t, 1);
       _fade.retarget(t, 1, spring: ZoomPageTuning.reducedOpenSpring);
@@ -880,7 +883,7 @@ final class ZoomPageMotion({
     if (presence != PresenceStatus.shown) return;
     // As it stands under a page that zooms, while this one still covers it.
     if (_inPlace && !traits.reduceMotion) _dim.snap(t, 1);
-    _inPlace = inPlace;
+    _inPlace = _leavesSource = inPlace;
   }
 
   void _retarget(double t, Rect to) {

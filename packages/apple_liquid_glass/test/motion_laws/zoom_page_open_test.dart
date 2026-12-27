@@ -336,4 +336,23 @@ void main() {
       expect(page.hidesSource, !now);
     }
   });
+
+  test('a finger that takes a page still fading in leaves its source shown, '
+      'though the page goes back into it', () {
+    final page = opened(reduceMotion: true)
+      ..start(0)
+      ..advance(0.1);
+    expect(page.fade, inExclusiveRange(0, 1));
+    page
+      ..dragStart(0.1, const Offset(200, 300))
+      ..dragUpdate(0.11, const Offset(200, 320))
+      ..dragUpdate(0.12, const Offset(200, 500))
+      ..advance(0.4);
+    expect(page.hidesSource, isFalse);
+    expect(page.rect.width, lessThan(395));
+    page.leave(0.4);
+    expect(page.hidesSource, isFalse);
+    page.advance(3);
+    expect((page.rect.center - source.rect.center).distance, lessThan(1));
+  });
 }
