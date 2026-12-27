@@ -107,6 +107,24 @@ extension GlassMenuControllerInternal on GlassMenuController {
     return motion != null &&
         (motion.isOpen && !motion.isAboutToClose || motion.isArming);
   }
+
+  /// The page the menu opened from gives its place to another, which stays
+  /// under the menu. One on its way out goes on, one about to close does so at
+  /// once, and one that still opens turns back, all with the rows they have
+  /// ([goesWithPage]): true for these. One that stands open, or that a touch
+  /// may yet open, is left alone.
+  bool leaveWithPage() {
+    final host = _host;
+    final motion = host?._motion;
+    if (motion == null || !motion.isPresented) return false;
+    if (motion.isOpenInFull && !motion.isAboutToClose) return false;
+    host!._keepsRows = true;
+    if (motion.isOpen) close();
+    return true;
+  }
+
+  /// Whether the menu is on its way out with the page it opened from.
+  bool get goesWithPage => _host?._keepsRows ?? false;
 }
 
 /// The state of a widget whose menu shows on the overlay: the motion, the
@@ -180,6 +198,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   // until it has gone, as it could not lay out again.
   bool _roomLeft = false;
 
+  // Whether the menu goes with its page while its place is another's already:
+  // it keeps the rows it has until it opens again.
+  bool _keepsRows = false;
+
   // The change under the open menu that the next frame answers.
   _MenuChange? _change;
   VoidCallback? _cancelChange;
@@ -207,7 +229,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   /// How present the place of the source is that [_sourceLook] pictures.
   double get _sourceFade => switch (_sourceLook) {
-    MenuFadingLook(:final fade?) => fade.value.clamp(0.0, 1.0),
+    MenuFadingLook(:final presence) => presence.clamp(0.0, 1.0),
     _ => 1,
   };
 
@@ -296,10 +318,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       loadingLabel: GlassLocalizations.of(context).loadingLabel,
       rtl: context.isRightToLeft,
     );
-    _content
-      ..entries = now.entries
-      ..order = now.order
-      ..selection = now.selection;
+    if (_keepsRows) return;
+    _list();
     if (old == null) return;
     if (!now.reads(old)) _onEnvironmentChanged(_MenuChange.text);
     if (!now.lists(old)) _contentChanged(animate: true);
@@ -310,6 +330,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         if (mounted && !_enabled) _close();
       });
     }
+  }
+
+  // The menu lists the rows of its place as it was built last.
+  void _list() {
+    _keepsRows = false;
+    _content
+      ..entries = _said.entries
+      ..order = _said.order
+      ..selection = _said.selection;
   }
 
   /// Lets go of [old], the controller before this build's.
@@ -514,6 +543,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   // What changed as [motion] closed left its rows alone until it opens again;
   // one of another width closes as the change is answered.
   void _layReopened(MenuMotion motion) {
+    _list();
     if (_overlayBox case final overlayBox?) {
       final measured = _measuredIn(motion, overlayBox);
       if (measured.metrics.width == motion.menuWidth) _layIn(measured);
@@ -972,6 +1002,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         _cancelChange?.call();
         _cancelChange = null;
         _returnMirrored();
+        if (_keepsRows) _list();
         _shown(false);
       },
     ),
