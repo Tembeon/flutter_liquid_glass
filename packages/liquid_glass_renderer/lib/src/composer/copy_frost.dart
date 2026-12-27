@@ -401,8 +401,8 @@ ui.ImageFilter frostFilter(
 final class CopyFrost extends PinnedPasses {
   const CopyFrost._(super.filters, this.program, {required this.reads});
 
-  /// What frosts a layer as [sampling] says, or null before its program is
-  /// loaded: one pass of nine reads, a pass an axis over every pixel of the
+  /// What frosts a layer as [sampling] says, or null where its program did not
+  /// load: one pass of nine reads, a pass an axis over every pixel of the
   /// copy the frost reaches, or sparse taps for a frost too wide for eight
   /// pairs of them ([frostLatticeOf]).
   static CopyFrost? of(FrostSampling sampling) {
@@ -449,8 +449,8 @@ typedef InPlaceFrost = ({CopyFrost? filter, double sigma});
 /// copy then holds.
 ///
 /// The one place a copy comes to hold a frost: that frost where a filter
-/// draws it, none where there is none to hold or the frost's program is not
-/// loaded yet, and the glass over the copy frosts it fragment by fragment.
+/// draws it, none where there is none to hold or the frost's program did not
+/// load, and the glass over the copy frosts it fragment by fragment.
 @internal
 InPlaceFrost frostInPlace(CopyPlace place) {
   final sigma = place.baked;
