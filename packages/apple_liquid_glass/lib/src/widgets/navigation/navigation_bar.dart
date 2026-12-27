@@ -204,10 +204,10 @@ class const GlassNavigationBar({
   /// a change settles. As the bar narrows, the trailing buttons and then the
   /// leading ones go into the overflow menu before the capsule narrows below
   /// [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's: under
-  /// one key it morphs into the next page's title item, and into an island
-  /// of that key in [maybeNamespaceOf]. [title] still names the page for the
-  /// back button of a page above; [titleMenu] and [largeTitleInBar] do not go
-  /// with it.
+  /// one key it morphs into the next page's title item, what it shows
+  /// dissolving into what that shows, and into an island of that key in
+  /// [maybeNamespaceOf]. [title] still names the page for the back button of a
+  /// page above; [titleMenu] and [largeTitleInBar] do not go with it.
   ///
   /// Fidelity. This package's: UIKit's `titleView` sizes itself and draws no
   /// glass. The room it fills and the order it gives room up in are not
@@ -632,7 +632,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // The toolbar's search has the bar out of the way: the row, the large
   // title and the page rise by the bar's height, the large title gone by
   // half the way and the items fading with the rise; a cancel stands the
-  // bar back at once and fades the items and the inline title in from there.
+  // bar back at once and fades the items and the inline title in from there,
+  // and a search that opens again meanwhile has them out from where they
+  // stand.
   ValueNotifier<double>? _searching;
   ValueNotifier<double>? _pageLift;
   final _rowRise = ValueNotifier<double>(0);
@@ -650,6 +652,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   bool _sized = false;
   late final _searchedBy = MotionSignal<double>(0, clock: _clock);
   bool _risen = false;
+  // The items' fade as the search set out.
+  double _itemsFrom = 1;
   late final _itemsFade = MotionValue<double>(
     1,
     converter: MotionConverter.opacity,
@@ -744,7 +748,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final t = _clock.now;
     _searchedBy.write(t, f);
     if (f > 0) {
-      _itemsFade.snap(t, 1 - f.clamp(0.0, 1.0));
+      if (!_risen) _itemsFrom = _itemsFade.valueAt(t);
+      _itemsFade.snap(t, _itemsFrom * (1 - f.clamp(0.0, 1.0)));
     } else if (_risen) {
       _itemsFade.retarget(
         t,

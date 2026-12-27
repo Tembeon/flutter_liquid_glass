@@ -376,13 +376,25 @@ class _SheetViewState()
     }
   }
 
-  // Whether what the sheet was shown from draws itself under it: a card's
-  // sheet does not either.
+  // Whether the sheet stacks on the one below, and the one shown from it on
+  // the sheet, follows where each of them stands. A card takes no part in it
+  // wherever it goes, over a keyboard or as its content grows.
+  void _stoodElsewhere(SheetStance was) {
+    if (was is FormSheetStance && _stance is FormSheetStance) return;
+    widget.sheet.motion.restacked();
+    if (_stackedOn case GlassSheetStackHost(:final _sheet?)) {
+      _sheet._stack._moved();
+    }
+    if (_stack._shown case _SheetPresence(:final _sheet)) {
+      _sheet.widget.sheet.motion.restacked();
+    }
+  }
+
+  // Whether what the sheet was shown from draws itself under it.
   bool get _stacks =>
       _stacked &&
       switch (_stackedOn) {
-        GlassSheetStackHost(:final _sheet?) =>
-          _sheet._stance is! FormSheetStance,
+        GlassSheetStackHost(:final _sheet?) => _sheet._stack._takes(this),
         _ => true,
       };
 
@@ -402,10 +414,10 @@ class _SheetViewState()
     );
     if (place == _stands && !detentsChanged) return false;
     final size = _sizeAt(place);
-    final was = _stands?.stance is FormSheetStance;
+    final was = _stands?.stance;
     _stands = place;
     _restack();
-    if (was != _stance is FormSheetStance) _stack.restacked();
+    if (was != null && was != _stance) _stoodElsewhere(was);
     widget.sheet.motion.preferredRadius = place.cornerRadius;
     return _layout(_now, size);
   }

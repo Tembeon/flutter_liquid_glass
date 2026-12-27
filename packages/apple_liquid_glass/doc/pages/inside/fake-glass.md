@@ -172,6 +172,12 @@ One term doesn't fit. In full glass, the highlight brightens the face it lies on
 on how bright that face already is. Here the face belongs to a filter, and the paint can't see it. It
 takes the face as it is over a mid grey, and adds the light that would be right for that.
 
+The [tint](inside/shader#tint) meets the same wall, and there it is easier to see. Full glass gives a
+tint a darker tone where the face under it is dark and a lighter one where it is bright. The paint has
+one tone for the whole shape, so it takes the one for the page such glass lies on most: white under light
+glass, black under dark glass, a mid grey under clear glass. On that page a blue button is the same blue
+in both. Over a dark photo in the light theme the fake one stays bright.
+
 Adding has to be meant literally. Painted the normal way, a translucent white covers some of what is
 below. Light doesn't cover anything. So the edge is painted in two layers, one for all that covers and
 darkens, and one for the light, in a blend mode that only adds.
