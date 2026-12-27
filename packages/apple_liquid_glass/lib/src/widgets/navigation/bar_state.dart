@@ -974,13 +974,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Takes the content widths the view measured in a bar [width] wide and
   /// applies the waiting changes, each at its own time. The content of a fitted
-  /// title item is measured by [fit] in the room the others leave it.
+  /// title item is measured by [fit] in the room the others leave it. The bar
+  /// [shows] where it is in sight and was in the frame it was measured last.
   void measured(
     Map<Object, double> widths,
     double width, {
     required double Function(Object item, double room) fit,
     required bool rtl,
     required double sideInset,
+    required bool shows,
     double bottomInset = 0,
   }) {
     final sized =
@@ -997,10 +999,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final wider = turned ? 0.0 : width - this.width;
     final inwards = turned ? 0.0 : sideInset - this.sideInset;
     // A width that moves by itself, as that of a split view's column, folds and
-    // lets out items as a change of theirs does; a step of the window at once.
-    // NEAR, ours: iOS's own way of it is not measured.
+    // lets out items as a change of theirs does; a step of the window at once,
+    // as all the width did out of sight. NEAR, ours: iOS's own way of it is not
+    // measured.
     final glides =
-        width != this.width && !turned && !_restyled && !window.taken;
+        width != this.width && !turned && !_restyled && !window.taken && shows;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;

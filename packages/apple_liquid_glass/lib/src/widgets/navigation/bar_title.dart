@@ -122,6 +122,9 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
     };
     final by = stood.at + carried - at;
     if (by.abs() <= precisionErrorTolerance) return;
+    // Beside the items before it, it stands in the middle just as it comes to
+    // fit there: the width alone takes it on.
+    if (move.follows && by.abs() <= wider.abs()) return;
     _away = (by: by, on: move.on);
     _bar._items?.scheduleResolve();
   }

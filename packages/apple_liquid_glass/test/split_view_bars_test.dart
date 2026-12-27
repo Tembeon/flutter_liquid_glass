@@ -48,21 +48,30 @@ class _Split(
   /// The bar of the second column's page.
   final ValueNotifier<GlassNavigationBar> secondary;
 
+  final _inSight = ValueNotifier(true);
   late final GlassContinuityProbe probe;
 
   Future<void> show() async {
     _window.apply(tester);
     addTearDown(controller.dispose);
+    addTearDown(_inSight.dispose);
     addTearDown(primary.dispose);
     addTearDown(secondary.dispose);
     await tester.pumpWidget(
       GlassTestApp(
         textDirection: direction,
         traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
-        home: GlassSplitView(
-          controller: controller,
-          primary: _page(primary),
-          secondary: _page(secondary),
+        home: ValueListenableBuilder(
+          valueListenable: _inSight,
+          builder: (context, inSight, child) => Offstage(
+            offstage: !inSight,
+            child: TickerMode(enabled: inSight, child: child!),
+          ),
+          child: GlassSplitView(
+            controller: controller,
+            primary: _page(primary),
+            secondary: _page(secondary),
+          ),
         ),
       ),
     );
@@ -87,6 +96,16 @@ class _Split(
   Future<void> bringBack() async {
     controller.show(GlassSplitViewColumn.primary);
     await probe.pump(90);
+  }
+
+  /// Takes the view out of sight for [frames], as a tab that is left does.
+  Future<void> takeAway({required int frames}) async {
+    _inSight.value = false;
+    for (var i = 0; i < frames; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    _inSight.value = true;
+    await tester.pump(glassPumpStep);
   }
 
   /// Drags the edge between the columns by [by] points a frame.
@@ -213,6 +232,25 @@ void main() {
       split.secondary.value = bar(leading: [barIcon('a')]);
       await split.probe.pump(90);
       expect(split.probe.takeJumps(), isEmpty);
+    });
+
+    testWidgets('what the width of a column moved out of sight stands in its '
+        'place as it comes back (${direction.name})', (tester) async {
+      final split = _Split(
+        tester,
+        secondary: _bar(
+          title: 'A title much longer than its column has',
+          trailing: [for (final id in 'abcdefghijklmnopqrst'.split('')) barIcon(id)],
+        ),
+        direction: direction,
+      );
+      await split.show();
+      split.controller.hide(GlassSplitViewColumn.primary);
+      await split.probe.pump(2);
+      await split.takeAway(frames: 90);
+      final back = (split.probe..sample(cut: true)).drawn;
+      await tester.settleMotion();
+      expect(back, (split.probe..sample(cut: true)).drawn);
     });
   }
 }

@@ -53,6 +53,10 @@ class _RenderBarItems(
         RenderBoxContainerDefaultsMixin<RenderBox, _ItemData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
+  // The frame in which the bar was laid out first since it came into sight, or
+  // null out of sight.
+  double? _seenFrom;
+
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -207,6 +211,12 @@ class _RenderBarItems(
     }
     // Once a frame: two pages may show one item, in rooms of their own.
     final fitted = <Object, double>{};
+    final now = bar.host._now;
+    if (!following) {
+      _seenFrom = null;
+    } else {
+      _seenFrom ??= now;
+    }
     bar.measured(
       widths,
       size.width,
@@ -214,6 +224,7 @@ class _RenderBarItems(
       rtl: _rtl,
       sideInset: _sideInset,
       bottomInset: _bottomInset,
+      shows: (_seenFrom ?? now) < now,
     );
     child = firstChild;
     while (child != null) {
