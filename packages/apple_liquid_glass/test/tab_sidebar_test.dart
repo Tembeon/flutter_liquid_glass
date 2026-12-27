@@ -873,6 +873,52 @@ void main() {
     expect(states.value, {WidgetState.focused});
   });
 
+  testWidgets('a finger that stops the gliding rows selects none of them; the '
+      'next tap does', (tester) async {
+    int? selected;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, _) => GlassTestScope(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 280,
+              height: 400,
+              child: GlassTabSidebar(
+                destinations: [
+                  for (var i = 0; i < 40; i++)
+                    GlassTabDestination(
+                      icon: const SizedBox.square(dimension: 24),
+                      label: Text('Tab $i'),
+                    ),
+                ],
+                selectedIndex: 0,
+                onDestinationSelected: (index) => selected = index,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    const at = Offset(140, 200);
+    await tester.flingFrom(at, const Offset(0, -100), 1200);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(list.position.isScrollingNotifier.value, isTrue);
+    await tester.tapAt(at);
+    final stopped = list.position.pixels;
+    await tester.settleMotion();
+    expect(list.position.pixels, stopped);
+    expect(selected, isNull);
+
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(selected, isNotNull);
+  });
+
   testWidgets('a sidebar scrolls to the row a screen reader comes to', (
     tester,
   ) async {

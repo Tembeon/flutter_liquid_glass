@@ -39,9 +39,9 @@ abstract interface class PlanScenery {
     required Rect drawn,
   });
 
-  /// What a copy of [seen] shows of what lies in it from [ground] to before
-  /// [order].
-  ReadSight sightOver(PlanGround ground, int order, Rect seen);
+  /// What a copy of [seen] shows of what lies in it from [ground], if any, to
+  /// before [order].
+  ReadSight sightOver(PlanGround? ground, int order, Rect seen);
 
   /// Where on the screen [site] hides all that was painted under it, given a
   /// copy that is opaque ([SiteAsk.covers]): a rect of what it draws that no
