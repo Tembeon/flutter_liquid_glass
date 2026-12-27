@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
 import 'package:apple_liquid_glass_test/src/frame_work.dart';
+import 'package:apple_liquid_glass_test/src/whole_image.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, clampDouble, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
@@ -2100,7 +2101,7 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
     final asFrame = debugPlansImagesAsFrames;
     debugPlansImagesAsFrames = true;
     try {
-      return await layer.toImage(whole);
+      return await wholeImage(layer, whole);
     } finally {
       debugPlansImagesAsFrames = asFrame;
     }

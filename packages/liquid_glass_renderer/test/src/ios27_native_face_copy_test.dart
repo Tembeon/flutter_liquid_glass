@@ -12,9 +12,8 @@ void main() {
 
 /// Shared host/device workload: the native face table of
 /// ios27_native_face_test.dart over glass that reads what lies under it,
-/// which a device reads from a copy of the frame. flutter_tester reads a
-/// backdrop filter, which it draws only in its first render, so the host
-/// skips it.
+/// which a device reads from a copy of the frame and flutter_tester with a
+/// backdrop filter.
 void runNativeFaceCopyTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
     ..captureEachAt(nativeFaceView.width, nativeFaceView.height);
@@ -64,6 +63,6 @@ void runNativeFaceCopyTests(TestWidgetsFlutterBinding testBinding) {
       );
       expect(off, isEmpty, reason: off.join('\n'));
     },
-    skip: binding.isFlutterTester,
+    skip: skipProperGlassTests,
   );
 }

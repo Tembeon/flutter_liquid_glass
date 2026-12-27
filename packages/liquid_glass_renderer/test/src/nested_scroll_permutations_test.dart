@@ -52,11 +52,9 @@ void main() {
       }
       final reference = await binding.nextFramePixels(tester);
 
-      final pendingBuilder = ui.SceneBuilder()
-        ..addRetained(
-          tester.binding.renderViews.single.debugLayer!.engineLayer!,
-        );
-      final pending = pendingBuilder.build();
+      final pending = sceneAgain(
+        tester.binding.renderViews.single.debugLayer!.engineLayer!,
+      );
       controller.jumpTo(75);
       await tester.pump(const Duration(milliseconds: 16));
       final submitted = await tester.runAsync(() => pending.toImage(420, 440));

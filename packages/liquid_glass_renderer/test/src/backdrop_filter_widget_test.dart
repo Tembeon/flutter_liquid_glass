@@ -591,13 +591,10 @@ void main() {
 }
 
 /// Shared host/device workload: the filter drawn from a copy against the
-/// same filter reading its backdrop, under a rounded clip. flutter_tester
-/// draws a backdrop filter only in its first render, so the host checks
-/// only that a copy is drawn; a device compares the pixels.
+/// same filter reading its backdrop, under a rounded clip.
 void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
     ..captureEachAt(_view.width, _view.height);
-  final onDevice = testBinding is LiveTestWidgetsFlutterBinding;
 
   Future<Uint8List> capture(
     WidgetTester tester, {
@@ -723,8 +720,7 @@ void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
         }
       }
     },
-    // flutter_tester draws a backdrop filter only in its first render.
-    skip: skipProperGlassTests || !onDevice,
+    skip: skipProperGlassTests,
     tags: 'composer',
   );
 }
