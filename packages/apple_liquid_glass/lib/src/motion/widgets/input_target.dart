@@ -495,24 +495,26 @@ abstract class InputTarget(
     }
   }
 
-  FocusNode? _closed;
+  FocusNode? _awaited;
 
   // Whether what is around [node] lets it take the focus. A route's scope
   // lets nothing while a hand drags a page, and tells its own listeners
-  // alone when it does again, so the target listens to it until then.
+  // alone when it does again, so the target listens to it until then. The
+  // scope of a portal that is gone, whose content fades on, never does.
   bool _isOpen(FocusNode node) {
     final closed = node.ancestors
         .where((ancestor) => !ancestor.descendantsAreFocusable)
         .firstOrNull;
-    if (!identical(closed, _closed)) {
-      _closed?.removeListener(_closedTold);
-      _closed = closed?..addListener(_closedTold);
+    final awaited = closed?.parent == null ? null : closed;
+    if (!identical(awaited, _awaited)) {
+      _awaited?.removeListener(_awaitedTold);
+      _awaited = awaited?..addListener(_awaitedTold);
     }
     return closed == null;
   }
 
-  void _closedTold() {
-    if (_closed case final closed? when closed.descendantsAreFocusable) {
+  void _awaitedTold() {
+    if (_awaited case final awaited? when awaited.descendantsAreFocusable) {
       describedChanged();
     }
   }
@@ -548,7 +550,7 @@ abstract class InputTarget(
   /// its range.
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
-    _closed?.removeListener(_closedTold);
+    _awaited?.removeListener(_awaitedTold);
     _drop(PointerCancelReason.platform);
     _disposed = true;
     _cancelDue?.call();
