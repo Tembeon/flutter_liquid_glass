@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion_laws.dart' show GlassPickerCylinder;
@@ -296,6 +297,33 @@ class const RawGlassWheel({
 @internal
 class const WheelTurnEnd() extends Notification {}
 
+/// The wheels whose turn is over while a build of the app's is on its way.
+///
+/// A turn is told by the number of its row. An app that has just changed the
+/// rows would hear a number of the old ones, so a turn ends after the build
+/// that gives the wheel the new. What the app does with one end may change the
+/// rows of another wheel, as a month does those of its days: each frame tells
+/// of one.
+abstract final class _TurnEnds() {
+  static final _waiting = <_RawGlassWheelState>[];
+
+  static void add(_RawGlassWheelState wheel) {
+    _waiting.add(wheel);
+    if (_waiting.length == 1) _await();
+  }
+
+  static void _await() => SchedulerBinding.instance
+    ..addPostFrameCallback(_tell)
+    ..ensureVisualUpdate();
+
+  static void _tell(Duration _) {
+    while (_waiting.isNotEmpty) {
+      if (_waiting.removeAt(0)._end()) break;
+    }
+    if (_waiting.isNotEmpty) _await();
+  }
+}
+
 class _RawGlassWheelState()
     extends State<RawGlassWheel>
     with
@@ -473,32 +501,45 @@ class _RawGlassWheelState()
     if (_turnFrom == null || _endAsked) return;
     _endAsked = true;
     scheduleMicrotask(() {
-      _endAsked = false;
-      if (!mounted || _pointers > 0 || _stepTarget != null) return;
-      final controller = _controller;
-      if (controller.hasClients &&
-          controller.position.isScrollingNotifier.value) {
-        return;
+      final binding = SchedulerBinding.instance;
+      if (binding.schedulerPhase == SchedulerPhase.idle &&
+          !binding.hasScheduledFrame) {
+        _end();
+      } else {
+        _TurnEnds.add(this);
       }
-      _endTurn(notifyChanged);
     });
   }
 
+  // Whether the app heard of an end.
+  bool _end() {
+    _endAsked = false;
+    if (!mounted || _pointers > 0 || _stepTarget != null) return false;
+    final controller = _controller;
+    if (controller.hasClients &&
+        controller.position.isScrollingNotifier.value) {
+      return false;
+    }
+    return _endTurn(notifyChanged);
+  }
+
   // The turn is over, or goes with the wheel, on the row it has come to.
-  void _endTurn(void Function(VoidCallback call) tell) {
+  bool _endTurn(void Function(VoidCallback call) tell) {
     final from = _turnFrom;
-    if (from == null) return;
+    if (from == null) return false;
     _turnFrom = null;
     _turning.value = false;
-    if (!_turned) return;
+    if (!_turned) return false;
     runOutsideBuild(() => const WheelTurnEnd().dispatch(context));
     final controller = _controller;
     final item = controller.hasClients ? controller.selectedItem : _item;
     final row = item % _count;
     // An app's value that is the row under the finger looks like the app's
     // answer to [RawGlassWheel.onRowChanged], and leaves [from] as it was.
-    if (item == from && row == widget.value) return;
-    tell(() => widget.onChanged?.call(row));
+    if (item != from || row != widget.value) {
+      tell(() => widget.onChanged?.call(row));
+    }
+    return true;
   }
 
   void _selected(int item) {
