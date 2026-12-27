@@ -459,7 +459,7 @@ void main() {
     await tester.pump();
     expect(tester.getBottomLeft(find.text('Row 39')).dy, 874 - 76);
     final edges = tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((edge) => edge.details.edge);
     expect(edges, isNot(contains(AxisDirection.down)));
   });
@@ -574,7 +574,8 @@ void main() {
     await tester.pump();
     final band = find.byWidgetPredicate(
       (widget) =>
-          widget is ScrollEdgeBand && widget.details.edge == AxisDirection.down,
+          widget is GlassScrollEdgeBand &&
+          widget.details.edge == AxisDirection.down,
     );
     expect(band, findsOneWidget);
     final box = tester.getRect(
@@ -626,7 +627,8 @@ void main() {
     await tester.pump();
     final band = find.byWidgetPredicate(
       (widget) =>
-          widget is ScrollEdgeBand && widget.details.edge == AxisDirection.down,
+          widget is GlassScrollEdgeBand &&
+          widget.details.edge == AxisDirection.down,
     );
     final box = tester.getRect(
       find.descendant(of: band, matching: find.byType(SizedBox)).first,
