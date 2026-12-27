@@ -411,9 +411,11 @@ extension PageMotionInternal on PageMotion {
   /// has [settled]: one that leaves is hidden once nothing keeps it there
   /// either ([staysFor]).
   PresenceStatus presenceOf({required bool shown, required bool settled}) =>
-      PresenceStatus.of(
-        shown: shown,
-        settled: settled && (shown || !(_staysFor?.value ?? false)),
+      followed(
+        PresenceStatus.of(
+          shown: shown,
+          settled: settled && (shown || !(_staysFor?.value ?? false)),
+        ),
       );
 }
 
@@ -574,8 +576,7 @@ final class PageSlideMotion({
   bool get awaitsStart => followed(!_started && (_shown || _leavesAfterPush));
 
   @override
-  PresenceStatus get presence =>
-      followed(presenceOf(shown: _shown, settled: _arrived));
+  PresenceStatus get presence => presenceOf(shown: _shown, settled: _arrived);
 
   // A slide ends where it first reaches its end, as the interactive
   // spring's overshoot does, or where it rests.
