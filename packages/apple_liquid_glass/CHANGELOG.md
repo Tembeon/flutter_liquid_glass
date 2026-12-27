@@ -164,6 +164,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- A screen reader hears which row a control of a `GlassListRow` acts on:
+  "Delete, Note", "Reorder, Note", "More info, Network", "Expand, Garden". A
+  test of yours that finds one by "Delete" alone names the row too, or uses
+  `apple_liquid_glass_test`, whose actions do. A `semanticLabel` you gave stays,
+  and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
   longer moves the page's bars, and none of them lies over it: a list in a
   `GlassContentScroll` there dissolves at the rim instead, and a

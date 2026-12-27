@@ -90,6 +90,7 @@ class _CompactLabelState()
         enabled: widget.enabled,
         focusNode: widget.focusNode,
         statesController: widget.statesController,
+        reach: glassTargetReach,
         semantics: SemanticsProperties(
           label: label == null
               ? widget.text
@@ -325,6 +326,14 @@ class _RenderLabelRow(var TextDirection _textDirection)
       timeLeft,
       (size.height - time.size.height) / 2,
     );
+  }
+
+  // A label takes a finger above and below its own box too.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!hitTestChildren(result, position: position)) return false;
+    result.add(BoxHitTestEntry(this, position));
+    return true;
   }
 
   @override
