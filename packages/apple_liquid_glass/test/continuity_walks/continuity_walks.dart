@@ -121,7 +121,7 @@ const _walked = {
   'bars': [9, 5024],
   'a menu': [3, 8],
   'a sheet': [13],
-  'a popover': [0],
+  'a popover': [0, 5000006],
   'a zoom from a row': [7],
   'controls': [0],
   'islands': [8, 13, 71009, 71013],
