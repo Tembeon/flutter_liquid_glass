@@ -69,6 +69,43 @@ void main() {
     expect(results.failures, isEmpty);
   });
 
+  test('a widget test tells what was thrown, not that it is in the log', () {
+    final results = Results.read(
+      _report([
+        _suite(0, '$_root/packages/glass/test/a_test.dart'),
+        _start(1, 0, 0),
+        {
+          'type': 'print',
+          'testID': 1,
+          'message':
+              '== EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ==\n'
+              'The following TestFailure was thrown running a test:\n'
+              'Expected: <5>\n'
+              '  Actual: <0>\n'
+              '\n'
+              'When the exception was thrown, this was the stack:\n'
+              '#4 main (file://$_root/packages/glass/test/a_test.dart:4:45)\n'
+              'This was caught by the test expectation on the following line:\n'
+              '  file://$_root/packages/glass/test/a_test.dart line 4\n',
+        },
+        {
+          'type': 'error',
+          'testID': 1,
+          'error': 'Test failed. See exception logs above.\nThe test',
+        },
+        _done(1, 10, result: 'error'),
+      ]),
+      path: 'packages/glass',
+    );
+    expect(
+      results.failures.single.error,
+      'The following TestFailure was thrown running a test:\n'
+      'Expected: <5>\n'
+      '  Actual: <0>\n'
+      'at packages/glass/test/a_test.dart line 4\n',
+    );
+  });
+
   test('a file in a bundle has its own time, and its failure its name', () {
     const file = 'test/a_test.dart';
     final results = Results.read(

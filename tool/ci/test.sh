@@ -10,7 +10,7 @@
 #
 # With TEST_RESULTS, a folder, it leaves a report there for bin/report.dart.
 #
-# With TEST_TOGETHER=true the files run many to a process, which takes half the time: each process
+# With TEST_TOGETHER=true the files run many to a process, which takes a third less: each process
 # compiles Flutter and the package anew (bin/bundle.dart). They share static state then, so the
 # run that is to find a test that leans on another file goes without (full.yaml).
 #

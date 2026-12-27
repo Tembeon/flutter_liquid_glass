@@ -3,15 +3,20 @@ import 'dart:math';
 /// The test files that one job runs of one package, the longest first: one
 /// started last would run on alone. Each has the seconds it took, null where
 /// they are not known.
-class const Run(final String package, final Map<String, double?> files);
+class const Run(final String package, final Map<String, double?> files) {
+  Map<String, Object?> toJson() => {'package': package, 'files': files};
+}
 
-/// One job of the tests.
-class const Job(final String name, final List<Run> runs) {
+/// One job of the tests, as tool/ci/test_job.sh runs it.
+class const Job(
+  final String name,
+  final Processes processes,
+  final List<Run> runs,
+) {
   Map<String, Object?> toJson() => {
     'name': name,
-    'runs': [
-      for (final run in runs) {'package': run.package, 'files': run.files},
-    ],
+    'together': processes == Processes.together,
+    'runs': runs,
   };
 }
 
@@ -99,7 +104,7 @@ List<Job> dealJobs(
   }
   return [
     for (final job in jobs)
-      Job(_nameOf(job), [
+      Job(_nameOf(job), processes, [
         for (final part in job) Run(part.package, part.files),
       ]),
   ];

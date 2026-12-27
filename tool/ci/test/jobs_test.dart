@@ -74,10 +74,11 @@ void main() {
     };
     List<Job> dealt(Processes processes) =>
         dealJobs({_glass: files}, times, processes: processes);
-    expect(
-      dealt(Processes.alone).length,
-      greaterThan(2 * dealt(Processes.together).length),
-    );
+    final alone = dealt(Processes.alone);
+    final together = dealt(Processes.together);
+    expect(alone.length, greaterThan(2 * together.length));
+    expect({for (final job in alone) job.toJson()['together']}, {false});
+    expect({for (final job in together) job.toJson()['together']}, {true});
   });
 
   test('short packages share a job, and a package without tests has none', () {

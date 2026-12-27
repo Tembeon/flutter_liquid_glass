@@ -7,9 +7,10 @@
 // a base outside the head's history, every package is picked.
 //
 // CI reads the outputs from $GITHUB_OUTPUT and the reason from the step
-// summary. $WORKFLOW is the workflow that runs, and $TEST_TIMES the file with
-// the seconds each test file took (bin/times.dart). `--print` gives one output
-// as a comma-separated list instead, for `melos run test:changed` and
+// summary. $WORKFLOW is the workflow that runs, $TEST_TIMES the file with the
+// seconds each test file took (bin/times.dart), and with $TOGETHER false each
+// test file has a process of its own. `--print` gives one output as a
+// comma-separated list instead, for `melos run test:changed` and
 // `analyze:changed`.
 
 import 'dart:convert';
@@ -76,10 +77,9 @@ void main(List<String> arguments) {
         (path: package.path, name: package.name): files,
     },
     _timesIn(environment['TEST_TIMES']),
-    processes: switch (workflow) {
-      'full.yaml' => Processes.alone,
-      _ => Processes.together,
-    },
+    processes: environment['TOGETHER'] == 'false'
+        ? Processes.alone
+        : Processes.together,
   );
   final pixels = [
     for (final package in tests.keys)
