@@ -348,6 +348,7 @@ Widget _field({
   Widget? prefix,
   Widget? suffix,
   GlassClearButtonMode clear = GlassClearButtonMode.never,
+  String? clearLabel,
   bool obscure = false,
   String character = '•',
   int? maxLines = 1,
@@ -365,6 +366,7 @@ Widget _field({
     prefix: prefix,
     suffix: suffix,
     clearButtonMode: clear,
+    clearSemanticLabel: clearLabel,
     obscureText: obscure,
     obscuringCharacter: character,
     maxLines: maxLines,
@@ -412,6 +414,7 @@ Widget _bar({
   Widget? subtitle,
   List<GlassMenuEntry>? titleMenu,
   GlassBarItem? titleItem,
+  GlassTitleItemWidth titleItemWidth = const GlassTitleItemWidth.fill(),
   Widget? largeTitle,
   Widget? largeSubtitle,
   Widget Function(BuildContext, GlassBarItemDetails)? builder,
@@ -423,6 +426,7 @@ Widget _bar({
     subtitle: subtitle,
     titleMenu: titleMenu,
     titleItem: titleItem,
+    titleItemWidth: titleItemWidth,
     largeTitle: largeTitle,
     largeSubtitle: largeSubtitle,
     itemBuilder: builder,
@@ -627,7 +631,7 @@ final Map<String, ChangedControl> changedControls = {
       'onChanged': _segments(enabled: false),
       'semanticLabel': _segments(label: 'other'),
     },
-    unseen: {..._controls, 'onReselected'},
+    unseen: {..._controls, 'onReselected', 'allowsContinuousInteraction'},
   ),
   'GlassSlider': ChangedControl(
     _slider(),
@@ -909,6 +913,17 @@ final Map<String, ChangedControl> changedControls = {
       'autovalidateMode',
       'expands',
       'maxLength',
+      // Shown with a clear button.
+      'clearSemanticLabel',
+    },
+  ),
+  'GlassTextField, with a clear button': ChangedControl(
+    _field(clear: GlassClearButtonMode.always),
+    {
+      'clearSemanticLabel': _field(
+        clear: GlassClearButtonMode.always,
+        clearLabel: 'other',
+      ),
     },
   ),
   'GlassTextView': ChangedControl(
@@ -982,6 +997,7 @@ final Map<String, ChangedControl> changedControls = {
     unseen: {
       'style',
       'titleItem',
+      'titleItemWidth',
       'largeTitleInBar',
       'largeSubtitle',
       'searchField',
@@ -990,6 +1006,28 @@ final Map<String, ChangedControl> changedControls = {
       'previousPageTitle',
       'backButtonDisplayMode',
       'backButtonTooltip',
+    },
+  ),
+  'GlassNavigationBar, a title item': ChangedControl(
+    _bar(titleItem: const GlassBarItem.custom(child: Text('Item'))),
+    {
+      'titleItem': _bar(
+        titleItem: const GlassBarItem.custom(child: Text('Another item')),
+      ),
+      'titleItem.kind': _bar(
+        titleItem: const GlassBarItem(
+          label: Text('Item'),
+          onPressed: _nothing,
+        ),
+      ),
+      'titleItemWidth': _bar(
+        titleItem: const GlassBarItem.custom(child: Text('Item')),
+        titleItemWidth: const GlassTitleItemWidth.fitted(),
+      ),
+      'titleItemWidth.max': _bar(
+        titleItem: const GlassBarItem.custom(child: Text('Item')),
+        titleItemWidth: const GlassTitleItemWidth.fill(max: 120),
+      ),
     },
   ),
   'GlassNavigationBar, a large title': ChangedControl(

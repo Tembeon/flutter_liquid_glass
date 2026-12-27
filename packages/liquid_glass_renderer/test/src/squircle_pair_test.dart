@@ -79,8 +79,6 @@ void main() {
   testWidgets('a squircle pair draws its top and bottom radii', (
     tester,
   ) async {
-    // flutter_tester renders only a process's first backdrop filter
-    // reliably, so the glass renders first; the reference has none.
     final withGlass = await _render(tester, glass: true);
     final backdrop = await _render(tester, glass: false);
     final rect = const Offset(30, 30) & _size;
