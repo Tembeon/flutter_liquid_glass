@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
@@ -13,7 +14,7 @@ List<double> _row(
   double height, {
   required bool first,
   double scale = 1,
-}) => ShapeSet.row(
+}) => ShapeRow.floatsOf(
   type: RawShapeType.roundedRectangle,
   width: width,
   height: height,

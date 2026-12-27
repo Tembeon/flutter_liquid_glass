@@ -22,7 +22,7 @@ class const DeleteTrip({super.key}) extends StatelessWidget {
       message: const Text('Its 48 photos stay in your library.'),
       actions: const [
         GlassAlertCancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(value: true, child: Text('Delete')),
+        GlassAlertAction(value: true, destructive: true, child: Text('Delete')),
       ],
     );
     if (delete ?? false) debugPrint('The trip is gone.');
@@ -42,7 +42,7 @@ class const DeleteTrip({super.key}) extends StatelessWidget {
 `actions`, all optional, and returns a future of the answer:
 
 - `GlassAlertAction` is a plain button. The alert answers with its `value`.
-- `GlassAlertAction.destructive` is red, for what can't be undone.
+- `destructive: true` makes an action red, for what can't be undone.
 - `GlassAlertCancel` is the way out, and answers null. Escape, Android's back and a screen reader's
   dismiss choose it for the user. In an alert without one they do nothing, and neither does a tap beside
   any alert, so give it at least one action.
@@ -57,7 +57,11 @@ final answer = await showGlassAlert(
   title: const Text('Save the draft?'),
   actions: const [
     GlassAlertAction(value: Draft.save, child: Text('Save')),
-    GlassAlertAction.destructive(value: Draft.discard, child: Text('Discard')),
+    GlassAlertAction(
+      value: Draft.discard,
+      destructive: true,
+      child: Text('Discard'),
+    ),
     GlassAlertCancel(child: Text('Cancel')),
   ],
 );
@@ -120,8 +124,9 @@ void _ask(BuildContext context) => showGlassAlert(
       onPressed: _save,
       child: const Text('Save'),
     ),
-    GlassAlertCommand.destructive(
+    GlassAlertCommand(
       onPressed: _discard,
+      destructive: true,
       child: const Text('Discard changes'),
     ),
     const GlassAlertCancel(child: Text('Keep drawing')),
@@ -226,8 +231,9 @@ Future<void> _ask(BuildContext button) async {
         value: Removal.download,
         child: Text('Remove download'),
       ),
-      GlassAlertAction.destructive(
+      GlassAlertAction(
         value: Removal.song,
+        destructive: true,
         child: Text('Delete from library'),
       ),
       GlassAlertCancel(child: Text('Cancel')),
@@ -267,7 +273,11 @@ GlassBarItem(
     context: context,
     anchor: GlassAnchor.source(trash),
     actions: const [
-      GlassAlertAction.destructive(value: true, child: Text('Delete Photo')),
+      GlassAlertAction(
+        value: true,
+        destructive: true,
+        child: Text('Delete Photo'),
+      ),
     ],
   ),
 )
@@ -306,7 +316,7 @@ Future<void> _ask(BuildContext context) async {
     message: const Text('Its 48 photos stay in your library.'),
     actions: const [
       GlassAlertCancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(value: true, child: Text('Delete')),
+      GlassAlertAction(value: true, destructive: true, child: Text('Delete')),
     ],
   );
   if (delete ?? false) debugPrint('The trip is gone.');
@@ -529,6 +539,7 @@ testWidgets('a trip can be deleted', (tester) async {
 - `value`: `T`. What the alert answers with when the user chooses this action; null for a `GlassAlertCancel` and a `GlassAlertCommand`, which have no value.
 - `child`: `Widget`. The button's label.
 - `onPressed`: `VoidCallback?`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
+- `destructive`: `bool`, by default `false`. Whether the action destroys data: its label is red.
 - `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
 - `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
 - `enabledListenable`: `ValueListenable<bool>?`. Whether the button takes taps as it changes while the alert shows, in place of `enabled`: an OK that waits for a field's text (UIKit `isEnabled` set from a text field's handler).
@@ -549,6 +560,7 @@ testWidgets('a trip can be deleted', (tester) async {
 
 - `onPressed`: `VoidCallback`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
 - `child`: `Widget`. The button's label.
+- `destructive`: `bool`, by default `false`. Whether the action destroys data: its label is red.
 - `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
 - `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
 - `enabledListenable`: `ValueListenable<bool>?`. Whether the button takes taps as it changes while the alert shows, in place of `enabled`: an OK that waits for a field's text (UIKit `isEnabled` set from a text field's handler).

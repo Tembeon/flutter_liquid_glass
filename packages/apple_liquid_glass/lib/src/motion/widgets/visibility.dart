@@ -144,6 +144,9 @@ class _RenderVisibility(
   }
 
   @override
+  bool paintsChild(RenderBox child) => _shown || _maintainPaint;
+
+  @override
   void paint(PaintingContext context, Offset offset) {
     if (_shown || _maintainPaint) super.paint(context, offset);
   }

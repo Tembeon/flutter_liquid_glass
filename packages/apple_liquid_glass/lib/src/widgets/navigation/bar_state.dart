@@ -543,6 +543,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return MenuCapsuleSource(
       capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
+      laidOutSize: capsule.laidOutSize,
       height: metrics.buttonHeight,
       alone:
           capsuleItems(item)
