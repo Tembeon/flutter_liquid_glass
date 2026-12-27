@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -653,6 +654,31 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return true;
   }
 
+  // The fingers that came down on the live page beside the presentation.
+  final Set<int> _onPage = {};
+
+  void _pageTouched(PointerDownEvent down) {
+    final router = GestureBinding.instance.pointerRouter;
+    late final PointerRoute ends;
+    ends = (event) {
+      if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
+      router.removeRoute(down.pointer, ends);
+      _onPage.remove(down.pointer);
+    };
+    if (_onPage.add(down.pointer)) router.addRoute(down.pointer, ends);
+  }
+
+  // A navigator cancels every touch on it as a route goes. These are the
+  // page's, which was live and stays: a finger whose scroll closes a popover
+  // goes on with the scroll.
+  void _leavePageTouches() {
+    if (navigator case final navigator?) {
+      for (final pointer in _onPage) {
+        keepTouch(navigator.context, pointer);
+      }
+    }
+  }
+
   /// Completes the push with [result], or with the one the route already
   /// closes with: a dismissal says what the route ends in, and what removes it
   /// before its close is over only cuts the close short.
@@ -660,6 +686,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void didComplete(T? result) {
     final kept = isDismissing ? _session.result as T? : result ?? currentResult;
     _session.result = kept;
+    _leavePageTouches();
     super.didComplete(kept);
   }
 
@@ -909,6 +936,7 @@ class _ContentRootState() extends State<_ContentRoot> {
         session: route._session,
         allows: (trigger) => route.isActive && route._allows(trigger),
         dismiss: route.dismiss,
+        pageTouched: route._pageTouched,
         edges: () =>
             route.traversalEdgeBehavior ??
             route.navigator?.widget.routeTraversalEdgeBehavior,
