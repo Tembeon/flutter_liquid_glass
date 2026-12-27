@@ -29,8 +29,8 @@ const int _quadFloats = 12;
 /// The backend of the Flutter GPU context, and what each does differently
 /// from the others, in the one place the renderer reads it from.
 ///
-/// Flutter GPU names no backend. The geometry bundle holds each shader once a
-/// backend and gives the one the context draws with, so its shader
+/// Flutter GPU names no backend. A shader bundle holds each shader once a
+/// backend and gives the one the context draws with, so the shader
 /// [AtlasShader.backend] tells by the member its uniform block has there.
 enum _GpuBackend {
   metal('uMetal'),
@@ -41,8 +41,7 @@ enum _GpuBackend {
 
   const _GpuBackend(this._member);
 
-  /// The backend [shader], the bundle's [AtlasShader.backend], was compiled
-  /// for.
+  /// The backend [shader], the [AtlasShader.backend], was compiled for.
   factory _GpuBackend.of(gpu.Shader shader) {
     final block = shader.getUniformSlot('Backend');
     return values.firstWhere(
@@ -67,7 +66,7 @@ enum _GpuBackend {
 
   /// Whether a pass draws into one color attachment alone: a pass with
   /// more aborts the process there, so an atlas with looks takes a pass a
-  /// target (`_Pages._onePerTarget`).
+  /// target (`_Pages._passes`).
   bool get oneColorAttachmentPerPass => this == openGLES;
 
   /// Whether a texture carries one filter for every sampler it is bound
@@ -183,7 +182,7 @@ class FlutterGpuGeometryRenderer {
 
   /// The geometry pipeline, which renderers of one bundle share.
   @visibleForTesting
-  Object get debugPipelineIdentity => _bundle._pages.first._pipelines.shapes;
+  Object get debugPipelineIdentity => _bundle._pages.first._passes.first.shapes;
 
   /// How many host-visible buffers the scratch every renderer shares
   /// holds for quads and uniform blocks.
@@ -310,10 +309,8 @@ class FlutterGpuGeometryRenderer {
   @visibleForTesting
   static void debugResetPages() {
     flush();
-    for (final bundle in GeometryBundle._loaded.values) {
-      for (final pages in bundle._pages) {
-        pages.reset();
-      }
+    for (final pages in GeometryBundle._loadedPages) {
+      pages.reset();
     }
   }
 
@@ -355,10 +352,8 @@ class FlutterGpuGeometryRenderer {
       );
       if (!RendererBinding.instance.sendFramesToEngine) return;
       _completedFrames++;
-      for (final bundle in GeometryBundle._loaded.values) {
-        for (final pages in bundle._pages) {
-          pages.dropUnused();
-        }
+      for (final pages in GeometryBundle._loadedPages) {
+        pages.dropUnused();
       }
       _scratch.dropUnused(_completedFrames - keepUnusedFrames);
     });
@@ -368,10 +363,8 @@ class FlutterGpuGeometryRenderer {
   }
 
   static void _dropSpares() {
-    for (final bundle in GeometryBundle._loaded.values) {
-      for (final pages in bundle._pages) {
-        pages.dropSpares();
-      }
+    for (final pages in GeometryBundle._loadedPages) {
+      pages.dropSpares();
     }
     _scratch.dropUnused(_completedFrames);
   }
@@ -379,8 +372,7 @@ class FlutterGpuGeometryRenderer {
   /// Pages kept for atlases to come.
   @visibleForTesting
   static int get debugSparePages => [
-    for (final bundle in GeometryBundle._loaded.values)
-      for (final pages in bundle._pages) pages._spares.length,
+    for (final pages in GeometryBundle._loadedPages) pages._spares.length,
   ].fold(0, (sum, count) => sum + count);
 
   /// The texture of the page holding the latest atlas, compared by identity
