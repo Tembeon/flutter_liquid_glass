@@ -4531,6 +4531,7 @@ final class GlassSheetDragHandleDetails extends RawGlassSheetDragHandleDetails
     required bool shown,
     required GlassSheetDetent detent,
     required List<GlassSheetDetent> detents,
+    required ValueListenable<Set<WidgetState>> statesListenable,
     required GlassSheetStyle style,
   })
   final GlassSheetStyle style
@@ -7878,10 +7879,12 @@ base class RawGlassSheetDragHandleDetails
     required bool shown,
     required GlassSheetDetent detent,
     required List<GlassSheetDetent> detents,
+    required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final GlassSheetDetent detent
   final List<GlassSheetDetent> detents
   final bool shown
+  final ValueListenable<Set<WidgetState>> statesListenable
 final class RectAnimation
   const RectAnimation.all(MotionAnimation animation)
   const RectAnimation({

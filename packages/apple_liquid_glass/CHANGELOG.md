@@ -58,6 +58,9 @@ Windows and Linux, with fake glass on the web.
   `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `GlassSheetDragHandleDetails` has a `statesListenable`, which a test that makes
+  one has to give. A drag handle of your own shows with it that the keyboard is
+  there, in a `GlassHighlightPaint` for one.
 - The actions of a swiped row come in whole, scaled about their middles, as on
   iOS: a look of your own is laid out at its full width from the start.
   `SwipeActionsMotion.buttons` places them, each with a `center`, a `width`, a

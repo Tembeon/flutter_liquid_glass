@@ -111,6 +111,11 @@ base class const RawGlassSheetDragHandleDetails({
 
   /// The sheet's detents.
   required final List<GlassSheetDetent> detents,
+
+  /// The band's states as they change, focused while the keyboard steps the
+  /// detents there: what the builder draws shows its focus from them (a
+  /// `GlassHighlightPaint` does), also where [shown] is false.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) {
   /// Describes a sheet's drag handle.
   this;

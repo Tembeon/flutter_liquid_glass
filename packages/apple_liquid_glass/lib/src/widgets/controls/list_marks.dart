@@ -218,6 +218,7 @@ class const _EditMark({
   /// What a screen reader calls the disc; null for the ring, which it does
   /// not read.
   required final String? label,
+  final Color? focusColor,
   final VoidCallback? onPressed,
   final WidgetStatesController? statesController,
   final FocusNode? focusNode,
@@ -226,9 +227,12 @@ class const _EditMark({
   State<_EditMark> createState() => _EditMarkState();
 }
 
-class _EditMarkState() extends State<_EditMark> {
+class _EditMarkState() extends State<_EditMark> with ControlStates<_EditMark> {
   late final _tap = TapInteraction(onTap: (_, _) => widget.onPressed?.call());
   late final List<Interaction> _interactions = [_tap];
+
+  @override
+  WidgetStatesController? get statesController => widget.statesController;
 
   @override
   Widget build(BuildContext context) {
@@ -239,8 +243,8 @@ class _EditMarkState() extends State<_EditMark> {
           start: _Metrics.editMarkStart,
         ),
         child: switch (widget.kind) {
-          _EditKind.delete => const GlassListRowMark.delete(),
-          _EditKind.insert => const GlassListRowMark.insert(),
+          _EditKind.delete => _ringed(const GlassListRowMark.delete()),
+          _EditKind.insert => _ringed(const GlassListRowMark.insert()),
           _EditKind.select => GlassListRowMark.multiselect(
             isSelected: widget.picked,
           ),
@@ -252,12 +256,20 @@ class _EditMarkState() extends State<_EditMark> {
     return InputRegion(
       interactions: _interactions,
       enabled: widget.onPressed != null,
-      statesController: widget.statesController,
+      statesController: widgetStates,
       focusNode: widget.focusNode,
       semantics: SemanticsProperties(label: label, button: true),
       child: mark,
     );
   }
+
+  Widget _ringed(Widget mark) => GlassHighlightPaint(
+    statesListenable: widgetStates,
+    focusColor: widget.focusColor,
+    hoverColor: const Color(0x00000000),
+    shape: const LiquidOval(),
+    child: mark,
+  );
 }
 
 class const _EditMarkPainter({
