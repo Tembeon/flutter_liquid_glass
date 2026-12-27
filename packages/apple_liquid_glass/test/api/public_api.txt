@@ -2948,6 +2948,7 @@ final class GlassMenuMetrics with Diagnosticable
     double subtitleRowHeight = ...,
     double extraLineHeight = ...,
     double extraSubtitleLineHeight = ...,
+    double subtitleGap = ...,
     double imageCenter = ...,
     double titleStart = ...,
     double selectionCheckCenter = ...,
@@ -2997,6 +2998,7 @@ final class GlassMenuMetrics with Diagnosticable
     double? subtitleRowHeight,
     double? extraLineHeight,
     double? extraSubtitleLineHeight,
+    double? subtitleGap,
     double? imageCenter,
     double? titleStart,
     double? selectionCheckCenter,
@@ -3075,6 +3077,7 @@ final class GlassMenuMetrics with Diagnosticable
   final double separatorInset
   final double smallCellHeight
   final int smallPerRow
+  final double subtitleGap
   final double subtitleRowHeight
   final double titleEnd
   final int titleLines
@@ -11688,10 +11691,9 @@ final class MenuLayout
     TextDirection textDirection = ...,
     MenuRowSpec? header,
     int? headerLines,
-    ({double height, int lines}) Function(String, double, int)? headerText,
+    double? tallest,
+    ({double height, int lines}) Function(String, MenuTextPart, double, int)? measure,
     double? Function(Object)? widgetHeight,
-    int Function(String, double, int, {required bool subtitle})? titleLines,
-    double Function(MenuRowSpec, double, int)? textHeight,
     double Function(String)? trailingWidth,
   })
   const MenuLayout({
@@ -11822,7 +11824,7 @@ final class MenuMotion extends Motion with Presented, Sourced
     GlassMenuMetrics? metrics,
     MenuAttachment? attachment,
   })
-  void releaseBeforeOpen(double t, Offset position)
+  void releaseEarlyTouch(double t, Offset position)
   MenuBlob get rootBlob
   MenuBody get rootBody
   GlassTouchGlow? get rootGlow
@@ -11924,6 +11926,10 @@ enum MenuTargetKind
   action,
   submenu,
   back,
+enum MenuTextPart
+  title,
+  subtitle,
+  header,
 final class MenuWidgetSpec extends MenuSpec
   const MenuWidgetSpec({double? height, Object? key, Object? entry})
   final double? height

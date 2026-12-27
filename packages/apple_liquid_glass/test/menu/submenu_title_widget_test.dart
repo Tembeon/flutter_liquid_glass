@@ -238,4 +238,36 @@ void main() {
     expect(first.top, greaterThan(header.rect.bottom));
     expect(first.bottom, lessThan(_card(tester).bottom));
   });
+
+  testWidgets('and in a menu that opened over a keyboard, once that has gone '
+      'and the menu is opened again on its way out', (tester) async {
+    final title = List.filled(4, _short).join(' ');
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 500 * tester.view.devicePixelRatio,
+    );
+    final controller = await _open(
+      tester,
+      context: false,
+      scale: _largest,
+      title: title,
+    );
+    tester.view.resetViewInsets();
+    await tester.pump(glassPumpStep);
+    controller.close();
+    await tester.pump(glassPumpStep * 6);
+    controller.open();
+    await tester.settleMotion();
+    await tester.dragFrom(
+      menuLayerMotion(tester)!.menuRect.center,
+      const Offset(0, -60),
+    );
+    await tester.settleMotion();
+    await tester.tapAt(menuLayerMotion(tester)!.menuRect.center);
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.cards, hasLength(2));
+    final first = tester.getRect(find.text('One'));
+    expect(first.top, greaterThan(_drawn(tester, title).last.rect.bottom));
+    expect(first.bottom, lessThan(_card(tester).bottom));
+  });
 }

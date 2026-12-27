@@ -628,6 +628,7 @@ MenuSpec
 MenuSpecSize
 MenuTarget
 MenuTargetKind
+MenuTextPart
 MenuWidgetSpec
 Motion
 MotionAnimation
