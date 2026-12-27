@@ -293,7 +293,8 @@ library has two. `PageSlideMotion` slides the page in from the side, follows a f
 `release`, and turns into a cross-fade, a `PageFadeOpacity`, where the system asks for one. It takes Android's back
 gesture as a `PredictiveBack`; a page that zooms does not. `ZoomPageMotion` grows the page out of a thumbnail. Its
 height runs on a slower spring than its center and width, and `contentPlacement` is the `ZoomPlacement` that keeps your
-content in proportion inside it.
+content in proportion inside it. Draw the source's look at `lookOpacity` under your content, which comes in over it at
+`fade`, or over the content where `isLookOnTop` says so.
 
 [`GlassPageRoute`](/widgets/page-route/) runs them for you: the zoom where you give it a `source`, the slide
 everywhere else. In a route of your own mind that they start in two steps. `open` puts the page at its beginning, and

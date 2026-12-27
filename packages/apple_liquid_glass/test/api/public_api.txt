@@ -7017,11 +7017,13 @@ class GlassZoomSource extends StatefulWidget
     required MotionSource source,
     required Widget child,
     BorderRadiusGeometry borderRadius = ...,
+    Color? backgroundColor,
     bool isPreview = ...,
     Route<Object?> Function()? openRoute,
     AxisDirection? pullToOpen,
     Key? key,
   })
+  final Color? backgroundColor
   final BorderRadiusGeometry borderRadius
   final Widget child
   final bool isPreview
@@ -12737,6 +12739,7 @@ final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   })
   double get fade
   bool get isDragging
+  bool get isLookOnTop
   double get lookOpacity
   ZoomPlacement get lookPlacement
   Size get lookSize
