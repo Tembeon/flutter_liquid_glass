@@ -130,6 +130,22 @@ scale, a `Directionality`, a `GlassTraitsOverride` with the traits. Under a plai
 into `WidgetsApp.builder` the same way. A test about one trait can give it to the `traits` of
 `GlassTestApp` instead.
 
+To test your own app, wrap all of it. The toasts of a `GlassApp` stand above its `builder`, so a
+setting laid there doesn't reach them:
+
+```dart
+for (final setting in GlassAccessibilitySettings.all) {
+  testWidgets('the app in ${setting.name}', (tester) async {
+    await tester.pumpWidget(setting.wrap(const GardenApp()));
+    await tester.settleMotion();
+
+    expect(find.byType(BedsPage), findsOneWidget);
+  });
+}
+```
+
+The reading direction is the one thing the app still sets itself, by its language.
+
 ## Windows
 
 `GlassTestWindow.apply` sizes the test's view, sets its safe areas and its fold, and puts everything

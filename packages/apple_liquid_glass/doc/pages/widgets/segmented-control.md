@@ -183,7 +183,8 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `value` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows. A segment whose
+own value is null, such as System in a `GlassSegmentedControl<Brightness?>`, is what null selects.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -246,8 +247,9 @@ jumps.
 ## Make it larger
 
 Labels keep their 13 points at every text size and under Bold Text. That is what iOS does, measured
-up to the largest accessibility size. Where the choice has to be easy to read or to hit, set the
-text styles and the metrics together:
+up to the largest accessibility size. At the accessibility sizes a held segment
+[shows large](guide/accessibility#what-stays-small) in the middle of the window. Where the choice has to
+be easy to read or to hit without that, set the text styles and the metrics together:
 
 *Recording: A tall control with the numbers 1, 2, 4 and 6 in large type. The lens is dragged from 2 to 4.*
 

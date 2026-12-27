@@ -115,6 +115,10 @@ range of a text field, or its caret. `GlassAnchor.context` also takes a `rect` i
 GlassAnchor.rect(wordOnPage)
 ```
 
+A button of a navigation bar or a toolbar is such a place: the bar draws it, and its `onPressed` gets no
+context. Give the item a `MotionSource` as its `zoomSource`, and the popover the same one through
+`GlassAnchor.source`.
+
 An anchor that leaves the page while the popover is up keeps its last place.
 
 ## Keep the page in use

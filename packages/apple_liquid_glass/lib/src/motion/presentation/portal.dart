@@ -160,10 +160,14 @@ class _PresentationPortalState()
   late final PresentationSession _session;
   ModalRoute<Object?>? _route;
 
-  // The page it shows from, while it does, and whether the end of the frame is
-  // to ask it.
+  // The page it shows from, while it does.
   PageWatch? _page;
-  bool _asksPage = false;
+  late final PlaceFollower _place = PlaceFollower(
+    // One that is about to end by itself goes on to.
+    shows: () => mounted && _session.motion != null && !_canPop.value,
+    goes: () => _page?.leaves ?? false,
+    leaves: () => _leave(null, withPage: true),
+  );
   FocusNode? _restore;
 
   // The overlay the presentation shows on and what it shows there, which
@@ -223,22 +227,6 @@ class _PresentationPortalState()
     final route? => PageWatch(route),
     null => null,
   };
-
-  // Asks the page after each frame that is drawn while this shows, as nothing
-  // tells of a page that comes over it.
-  void _followPage() {
-    if (_asksPage) return;
-    _asksPage = true;
-    // After the frame: the one a page starts to go in shows it still in place,
-    // and both move from the next on.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _asksPage = false;
-      // One that is about to end by itself goes on to.
-      if (!mounted || _session.motion == null || _canPop.value) return;
-      if (!(_page?.leaves ?? false)) return _followPage();
-      _leave(null, withPage: true);
-    });
-  }
 
   @override
   void activate() {
@@ -307,7 +295,7 @@ class _PresentationPortalState()
       _canPop.value = false;
       _session.reopen();
       _page = _watchPage();
-      _followPage();
+      _place.follow();
     } else {
       _session.commit(PresentationEnvironment.of(context));
       _restore = FocusManager.instance.primaryFocus;
@@ -317,7 +305,7 @@ class _PresentationPortalState()
       if (!_isCarried) setState(() => _isCarried = true);
       _overlay.show();
       _page = _watchPage();
-      _followPage();
+      _place.follow();
     }
     // Presented from a page that is covered, or a tab that is not shown.
     if (!followsMotion(context)) return _placeLeft();

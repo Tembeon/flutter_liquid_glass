@@ -507,7 +507,8 @@ mixin GlassEditable<T extends StatefulWidget>
         selects &&
         !readOnly &&
         defaultTargetPlatform == TargetPlatform.iOS;
-    if (!editable || readOnly) _caret.drop();
+    // The space bar moves the caret of a text no finger selects too.
+    if (!editable || readOnly || (!selects && _caret.isHeld)) _caret.drop();
     if (pressesCaret && !_pressesCaret) {
       // Flutter's long press leaves the gestures of a read-only text that
       // takes input again, under the finger too, and never tells its end.
@@ -533,7 +534,7 @@ mixin GlassEditable<T extends StatefulWidget>
     _caretFade
       ..color = cursorColor
       ..check();
-    final controls = !editable || !overlay
+    final controls = !editable || !selects || !overlay
         ? null
         : selectionControls ??
               (touch

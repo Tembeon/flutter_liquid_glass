@@ -74,7 +74,9 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// Below them all is `motion/app_calls`, the one door to an app's callbacks
 /// (`tellApp`), which every library that calls one goes through: it has no
 /// library file, as what an app builds its own controls on (the interactions,
-/// `ControlledValue`, a presentation) goes through it already.
+/// `ControlledValue`, a presentation) goes through it already. Beside it is
+/// `motion/list_order`, where each row of a list stands, which the lists of
+/// every library keep the same way.
 ///
 /// `docs` is the commands `dart run apple_liquid_glass:docs` and `:doctor`, no
 /// part of an app: it imports no library here and none imports it.
@@ -86,9 +88,15 @@ final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
     'motion/app_calls': {},
+    'motion/list_order': {},
     'motion/animation': {'motion/app_calls'},
     'motion/input': {'motion/app_calls', 'motion/animation'},
-    'motion/widgets': {'motion/app_calls', 'motion/animation', 'motion/input'},
+    'motion/widgets': {
+      'motion/app_calls',
+      'motion/list_order',
+      'motion/animation',
+      'motion/input',
+    },
     'motion/presentation': {
       'motion/app_calls',
       'motion/animation',
@@ -121,6 +129,7 @@ final _rules = LayerRules(
       'foundation',
       'motion_laws',
       'motion/app_calls',
+      'motion/list_order',
       'motion/animation',
       'motion/input',
       'motion/widgets',
@@ -131,6 +140,7 @@ final _rules = LayerRules(
       'surfaces',
       'raw',
       'motion/app_calls',
+      'motion/list_order',
       ..._motion,
     },
     'app': {'foundation', 'surfaces', 'liquid', 'widgets'},
@@ -147,7 +157,7 @@ final _rules = LayerRules(
   },
   otherUmbrellas: const {'motion': _motion},
   unchecked: const {'motion/testing'},
-  sourceOnly: const {'docs', 'motion/app_calls'},
+  sourceOnly: const {'docs', 'motion/app_calls', 'motion/list_order'},
   sourceSharedWithin: const {'motion'},
   otherLibrariesThroughSource: true,
   closedNamespaces: const {'motion'},
@@ -163,6 +173,13 @@ final _rules = LayerRules(
   forbidden: const {
     everyLibrary: [_material, _cupertino],
     'motion/app_calls': [
+      _widgets,
+      _rendering,
+      _services,
+      _gestures,
+      ..._beyondFlutter,
+    ],
+    'motion/list_order': [
       _widgets,
       _rendering,
       _services,
@@ -815,10 +832,14 @@ const _glassBans = [
     r'\brootOverlay\b',
     reason:
         'The portal decides which overlay a presentation shows on: '
-        'PresentationPortalController.overlay answers it. A text loupe is '
-        'no presentation: it stands on the root overlay, where Flutter '
-        'places its magnifier.',
-    allowedIn: {'lib/src/raw/text_loupe_stage.dart'},
+        'PresentationPortalController.overlay answers it. A text loupe and '
+        'the large content of a held control are no presentations: they '
+        'stand on the root overlay, the loupe where Flutter places its '
+        'magnifier, the content in the middle of the window.',
+    allowedIn: {
+      'lib/src/raw/large_content.dart',
+      'lib/src/raw/text_loupe_stage.dart',
+    },
   ),
   Ban(
     'a part settled by hand',

@@ -63,6 +63,9 @@ class _Throws extends LeafRenderObjectWidget {
 class _RenderThrows extends RenderProxyBox
     with TransformTrackingRenderObjectMixin {
   @override
+  Layer? get backdropReader => null;
+
+  @override
   void onTransformChanged() {}
 
   @override
