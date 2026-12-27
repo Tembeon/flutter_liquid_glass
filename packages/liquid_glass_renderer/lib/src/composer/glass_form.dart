@@ -566,8 +566,8 @@ final class GlassForm implements PlanScenery {
   }
 
   @override
-  ReadSight sightOver(PlanGround ground, int order, Rect seen) =>
-      _SightWalk(ground.order, order, seen, _glassShown).from(_top!);
+  ReadSight sightOver(PlanGround? ground, int order, Rect seen) =>
+      _SightWalk(ground?.order ?? 0, order, seen, _glassShown).from(_top!);
 
   @override
   int passesUnder(
