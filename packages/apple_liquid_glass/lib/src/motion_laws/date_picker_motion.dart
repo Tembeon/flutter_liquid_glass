@@ -776,5 +776,5 @@ extension DatePickerCalendarMotionInternal on DatePickerCalendarMotion {
   /// The turn that takes the page now out back, 1 forward or -1 back: of one
   /// a finger holds, should it let go here, or let go of short of its turn; 0
   /// where the month [onTurn] took last stays.
-  int get turnsBack => _turnsBack;
+  int get turnsBack => followed(_turnsBack);
 }
