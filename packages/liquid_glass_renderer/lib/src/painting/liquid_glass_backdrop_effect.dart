@@ -22,7 +22,8 @@ sealed class LiquidGlassBackdropEffect {
 /// A [LiquidGlassBackdropEffect] that filters what lies under its clip and
 /// adds nothing over it, as `LiquidGlassBackdropFilter` and
 /// `RenderLiquidGlassBackdropFilter` draw it: any image filter
-/// ([LiquidGlassFilterEffect.image]), a blur and a color matrix the
+/// ([LiquidGlassFilterEffect.image]), a color matrix
+/// ([LiquidGlassFilterEffect.colorMatrix]), a blur and a color matrix the
 /// renderer can draw with a shader of its own
 /// ([LiquidGlassFilterEffect.frost]), or a fragment shader of the app's
 /// ([LiquidGlassFilterEffect.shader]).
@@ -38,6 +39,12 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect {
     ui.ImageFilter filter, {
     required double reach,
   }) = LiquidGlassImageFilterEffect._;
+
+  /// The color [matrix], as [ui.ColorFilter.matrix] takes it. One that adds
+  /// as much to red, green and blue is drawn with no read of the backdrop
+  /// wherever that gives the same ([LiquidGlassColorMatrixFilterEffect]).
+  const factory LiquidGlassFilterEffect.colorMatrix(List<double> matrix) =
+      LiquidGlassColorMatrixFilterEffect._;
 
   /// A Gaussian blur by [sigma] logical pixels along both axes, then
   /// [colorMatrix] as [ui.ColorFilter.matrix] takes it, or none.
@@ -84,6 +91,36 @@ final class LiquidGlassImageFilterEffect extends LiquidGlassFilterEffect {
 
   @override
   String toString() => 'LiquidGlassFilterEffect.image($filter, reach: $reach)';
+}
+
+/// A color matrix ([LiquidGlassFilterEffect.colorMatrix]): what
+/// [LiquidGlassFilterEffect.image] draws of a [ui.ColorFilter.matrix], but the
+/// renderer can tell what the matrix does.
+///
+/// A matrix that keeps every channel and adds the same to red, green and blue
+/// lightens what lies under it, which a paint does with no read of the
+/// backdrop: composited with [ui.BlendMode.srcOver] such a filter adds its
+/// color to the frame in place ([ui.BlendMode.plus]), and glass over it shows
+/// it in its copy as it does a picture. It takes what lies under it for
+/// opaque, as a page is. Under a layer that draws what it holds in a pass of
+/// its own, as an opacity does, there is nothing to add to, and it reads
+/// the backdrop as any other matrix does.
+final class LiquidGlassColorMatrixFilterEffect extends LiquidGlassFilterEffect {
+  const LiquidGlassColorMatrixFilterEffect._(this.matrix) : super._();
+
+  /// The color matrix, row by row.
+  final List<double> matrix;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidGlassColorMatrixFilterEffect &&
+      listEquals(other.matrix, matrix);
+
+  @override
+  int get hashCode => Object.hashAll(matrix);
+
+  @override
+  String toString() => 'LiquidGlassFilterEffect.colorMatrix($matrix)';
 }
 
 /// A Gaussian blur followed by a color matrix
@@ -248,6 +285,9 @@ ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
         color: filter is ui.ColorFilter ? filter : null,
         reach: reach,
       ),
+      LiquidGlassColorMatrixFilterEffect(:final matrix) => resolveFilterEffect(
+        LiquidGlassFilterEffect.image(ui.ColorFilter.matrix(matrix), reach: 0),
+      ),
       final LiquidGlassFrostFilterEffect frost => (
         filter: _frostFilter(frost),
         frost: frost,
@@ -256,6 +296,30 @@ ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
       ),
       LiquidGlassShaderFilterEffect() => null,
     };
+
+/// The color that, painted with [ui.BlendMode.plus] over what is opaque, does
+/// what [effect] does to it, or null where none does: [effect] is a color
+/// matrix that keeps every channel and adds the same to red, green and blue.
+@internal
+ui.Color? addedColorOf(LiquidGlassBackdropEffect effect) => switch (effect) {
+  LiquidGlassColorMatrixFilterEffect(
+    matrix: [_, _, _, _, final added, ...] && final matrix,
+  )
+      when added > 0 &&
+          listEquals(matrix, <double>[
+            1, 0, 0, 0, added, //
+            0, 1, 0, 0, added, //
+            0, 0, 1, 0, added, //
+            0, 0, 0, 1, 0, //
+          ]) =>
+    ui.Color.from(
+      alpha: math.min(added / 255, 1),
+      red: 1,
+      green: 1,
+      blue: 1,
+    ),
+  _ => null,
+};
 
 /// The frost a shader may draw for [effect] on a screen of
 /// [devicePixelRatio]: a frost itself, a band's at half resolution, and
@@ -368,12 +432,17 @@ ResolvedBackdropFilter? resolveBackdropEffect(
 
 /// Whether [effect], composited with [ui.BlendMode.srcOver], leaves what
 /// lies under it as it was: a band that does not blur and whose color
-/// matrix only fades it, as a scroll edge under Reduce Transparency is.
+/// matrix only fades it, as a scroll edge under Reduce Transparency is, or
+/// the identity matrix, as a fill at none of its strength is.
 @internal
 bool backdropEffectLeavesBackdrop(LiquidGlassBackdropEffect effect) =>
     switch (effect) {
       final LiquidGlassFrostBand band =>
         !band.blurs && _onlyFades(band.colorMatrix ?? identityColorMatrix),
+      LiquidGlassColorMatrixFilterEffect(:final matrix) => listEquals(
+        matrix,
+        identityColorMatrix,
+      ),
       _ => false,
     };
 
