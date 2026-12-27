@@ -164,9 +164,9 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   }
 
   /// Where shapes of its blend groups run together, for glass that draws each
-  /// shape by itself.
+  /// shape by itself, or null for glass that draws them as one body.
   @protected
-  List<GlassJoin> get joins => const [];
+  List<GlassJoin>? get joins => null;
 
   /// Called after [field] changed, before [markNeedsPaint].
   @protected
@@ -699,6 +699,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// Whether a drawn shape is partly visible.
   @internal
   bool get glassShadowsFade => _shadows.fading;
+
+  /// Where [recordGlassShadows] last found shapes run together, for tests.
+  @visibleForTesting
+  List<GlassJoin> get debugShadowJoins => _shadows.foundJoins;
 
   /// The picture [recordGlassShadows] last recorded, wherever it lies now.
   @internal

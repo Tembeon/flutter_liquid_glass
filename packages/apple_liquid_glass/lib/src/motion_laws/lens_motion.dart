@@ -230,6 +230,10 @@ final class LensMotion._({
 
   _Pointer? _pointer;
 
+  // The press or the tap that lifted the lens last, which alone lands it: one
+  // that comes before the lens has landed from another keeps it up.
+  Object? _lifter;
+
   /// Whether the slot at an index can be selected; null makes every slot
   /// selectable.
   ///
@@ -476,9 +480,8 @@ final class LensMotion._({
       _flagOn(t);
       final liftAt = t + _tuning.pressDelay;
       pointer.unliftNotBefore = t + _tuning.pressHang;
-      at(liftAt, (s) {
-        if (!pointer.cancelled) _raise(s);
-      });
+      _lifter = pointer;
+      at(liftAt, (s) => _raise(s, pointer));
     } else if (_tuning.selectsOnPointerDown) {
       pointer.pressedSelected = true;
       pointer.fromSelected = true;
@@ -501,9 +504,8 @@ final class LensMotion._({
     _pressChrome(t, pointer, Offset(x, y));
     _flagOn(t);
     pointer.unliftNotBefore = t + _tuning.pressHang;
-    at(t + _tuning.pressDelay, (s) {
-      if (!pointer.cancelled) _raise(s);
-    });
+    _lifter = pointer;
+    at(t + _tuning.pressDelay, (s) => _raise(s, pointer));
     _loop.wake(t);
   }
 
@@ -552,8 +554,7 @@ final class LensMotion._({
         t + _tuning.releaseDelay,
         pointer.unliftNotBefore,
       );
-      at(unliftAt - _tuning.flagLead, (s) => _flag = false);
-      at(unliftAt, (s) => _lift.retarget(s, 0));
+      _landAt(unliftAt, pointer);
     } else {
       _selectWithLift(t, index);
     }
@@ -565,9 +566,9 @@ final class LensMotion._({
     final pointer = _pointer;
     _pointer = null;
     if (pointer == null) return;
-    pointer.cancelled = true;
     _releaseChrome(t, pointer, lag: _tuning.chromeReleaseLag);
     if (!pointer.pressedSelected) return;
+    _lifter = null;
     final slot = _slots[_selected];
     _travelTo(t, slot);
     _restWidth = slot.width;
@@ -694,16 +695,16 @@ final class LensMotion._({
         _tuning.hangTimePerPixel *
             math.max(0, distance - _tuning.hangReferenceDistance);
     _restWidth = slot.width;
+    final lifter = _lifter = holder ?? Object();
     at(start, (s) {
       _travelTo(s, _slot);
-      if (holder == null || !holder.cancelled) _raise(s);
+      _raise(s, lifter);
     });
     final landing = (_tuning.hangFromTouch ? t : start) + hang;
     if (holder != null) {
       holder.unliftNotBefore = landing;
     } else {
-      at(landing - _tuning.flagLead, (s) => _flag = false);
-      at(landing, (s) => _lift.retarget(s, 0));
+      _landAt(landing, lifter);
     }
   }
 
@@ -726,7 +727,18 @@ final class LensMotion._({
     });
   }
 
-  void _raise(double t) => _lift.retarget(t, _reduced ? 0 : 1);
+  void _raise(double t, Object lifter) {
+    if (identical(_lifter, lifter)) _lift.retarget(t, _reduced ? 0 : 1);
+  }
+
+  void _landAt(double t, Object lifter) {
+    at(t - _tuning.flagLead, (_) {
+      if (identical(_lifter, lifter)) _flag = false;
+    });
+    at(t, (s) {
+      if (identical(_lifter, lifter)) _lift.retarget(s, 0);
+    });
+  }
 
   void _setSelected(int index) {
     _selected = index;
@@ -772,7 +784,6 @@ class _Pointer({
   // or, where the lens never lifts, stands for.
   bool fromSelected = false;
   bool dragging = false;
-  bool cancelled = false;
   bool inert = false;
   double unliftNotBefore = 0;
   double swellsAt = 0;

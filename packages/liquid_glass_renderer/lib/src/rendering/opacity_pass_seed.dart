@@ -84,7 +84,8 @@ class OpacityPassSeed {
   /// registered as one that fades ([layerDraws]).
   ///
   /// Where the glass reads its backdrop in a pass it does not seed, it has the
-  /// pass begin where [passOriginAt] says it does.
+  /// pass begin where [passOriginAt] says it does; where it seeds one, that the
+  /// engine opens the pass around it ([passCornerIn]).
   void syncOpacityPass(double devicePixelRatio) {
     final layer = _layer.layer;
     if (layer == null) return;
@@ -132,11 +133,11 @@ class OpacityPassSeed {
   void placePassCorner(double devicePixelRatio) {
     final layer = _layer.layer;
     if (layer == null) return;
-    layer
-      ..passCorner = _suppressed || _insideOpacityPass
-          ? null
-          : passCornerAround(layer, devicePixelRatio)
-      ..pinPass(devicePixelRatio);
+    layer.placeCorner(
+      _suppressed ? null : passAround(layer),
+      devicePixelRatio,
+      countsFromPass: !_insideOpacityPass,
+    );
   }
 
   /// Whether the pass the glass reads its backdrop in was painted again since
@@ -179,24 +180,33 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     markNeedsAddToScene();
   }
 
-  /// The pixel that has the pass the glass reads its backdrop in begin where it
-  /// has to, if it reads in one ([passCornerAround]).
-  PassCorner? get passCorner => _passCorner;
+  // The pixel this layer adds to the pass the glass reads its backdrop in.
   PassCorner? _passCorner;
-  set passCorner(PassCorner? value) {
-    if (value == _passCorner) return;
-    _passCorner = value;
+  final _pin = PassCornerPin();
+
+  /// Has the pass [around] the glass be there and, where the glass
+  /// [countsFromPass], begin where it has to ([passCornerIn], [PassCornerPin]).
+  /// Null where it reads no backdrop, or reads it in the screen's own pass.
+  void placeCorner(
+    PassAround? around,
+    double devicePixelRatio, {
+    required bool countsFromPass,
+  }) {
+    _pin.pin(around, this, devicePixelRatio, countsFromPass: countsFromPass);
+    final corner = around == null
+        ? null
+        : passCornerIn(
+            around,
+            this,
+            devicePixelRatio,
+            countsFromPass: countsFromPass,
+          );
+    if (corner == _passCorner) return;
+    _passCorner = corner;
     markNeedsAddToScene();
   }
 
-  final _pin = PassCornerPin();
-
-  /// Has that pass begin there also where a clip inside it cuts off what this
-  /// layer draws ([PassCornerPin]).
-  void pinPass(double devicePixelRatio) =>
-      _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
-
-  /// Whether the pass was painted again since [pinPass] had it begin there.
+  /// Whether the pass was painted again since [placeCorner] had it begin there.
   bool get lostPin => _pin.isLost;
 
   @override
