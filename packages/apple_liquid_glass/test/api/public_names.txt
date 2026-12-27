@@ -478,6 +478,7 @@ GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
+GlassTitleItemWidth
 GlassToast
 GlassToastAction
 GlassToastEntry

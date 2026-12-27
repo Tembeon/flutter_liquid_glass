@@ -561,6 +561,8 @@ Windows and Linux, with fake glass on the web.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
 - `GlassBarItemStyle.transition`: the items of a navigation bar or a toolbar come
   and go in a `ContentTransition` of your own.
+- `GlassNavigationBar.titleItemWidth` makes a title item as wide as its content,
+  or keeps it to a width of its own in the room the bar's buttons leave.
 - `GlassTextFieldStyle` styles the label, the helper and the error of a field,
   `GlassDatePickerStyle.backgroundColor` tints the glass a compact picker opens,
   and `GlassListContextMenu` takes a `style` for its rows' menus.
