@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -247,6 +248,7 @@ final List<Entry> references = [
           'found 1.36 for a font size of 17.0',
       'key-escape': 'Escape leaves it open',
       'key-remap-dismiss': 'a key the app maps to DismissIntent leaves it open',
+      'language-switch': 'stays in the old language: "Close"',
       'no-leaks': 'leaks FocusNode',
       'overlay-focus-in': 'opening leaves focus outside',
       'overlay-focus-return': 'it could not be closed',
@@ -258,27 +260,34 @@ final List<Entry> references = [
     marker: find.text(overlayText),
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
-      show: (context) => Overlay.of(context).insert(
-        OverlayEntry(
-          builder: (context) => Positioned(
-            key: ObjectKey(FocusNode()),
-            left: 100,
-            top: 300,
-            child: Column(
-              children: [
-                Text(
-                  overlayText,
-                  style: TextStyle(fontSize: 17, color: _faint(context)),
-                ),
-                ProbeButton(
-                  label: 'Inside',
-                  onPressed: () => probe.add('inside'),
-                ),
-              ],
+      show: (context) {
+        final close = GlassLocalizations.of(context).closeButtonLabel;
+        Overlay.of(context).insert(
+          OverlayEntry(
+            builder: (context) => Positioned(
+              key: ObjectKey(FocusNode()),
+              left: 100,
+              top: 300,
+              child: Column(
+                children: [
+                  Semantics(
+                    label: close,
+                    child: const SizedBox.square(dimension: 20),
+                  ),
+                  Text(
+                    overlayText,
+                    style: TextStyle(fontSize: 17, color: _faint(context)),
+                  ),
+                  ProbeButton(
+                    label: 'Inside',
+                    onPressed: () => probe.add('inside'),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   ),
 ];
