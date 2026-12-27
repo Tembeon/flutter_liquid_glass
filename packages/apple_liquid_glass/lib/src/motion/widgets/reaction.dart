@@ -98,10 +98,11 @@ class MotionReaction<T> extends StatefulWidget {
   /// What the movement answers to: another value, compared by `==`, plays it.
   final T trigger;
 
-  /// The ready movement played, or null for [keyframes].
+  /// The ready movement played; null in a [MotionReaction.keyframes].
   final DiscreteSymbolEffect? effect;
 
-  /// The movement of your own played, or null for [effect].
+  /// The movement of your own that a [MotionReaction.keyframes] plays; null in
+  /// a reaction of a ready [effect].
   final MotionKeyframes<MotionPose>? keyframes;
 
   /// Whether a change from one trigger to the next plays, every change when
