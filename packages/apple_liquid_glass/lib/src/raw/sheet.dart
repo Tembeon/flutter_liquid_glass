@@ -414,22 +414,8 @@ final class GlassSheetStackHost() implements GlassStackHost {
 /// another side of the window: the lower one would vanish from beside it. A
 /// window that grows or shrinks makes a form sheet a card or a column, or a
 /// page sheet of the stack.
-///
-/// A page sheet over a page sheet is stacked in every window
-/// ([glassSheetAlwaysStacks]).
 @internal
 bool glassSheetStacks(GlassSheetStackHost own) => own._sheet?._stacks ?? false;
-
-/// Whether a sheet of [sizing] shown on [below] stacks on it in every window:
-/// neither is a form sheet, which some windows make a card or a column.
-@internal
-bool glassSheetAlwaysStacks(GlassStackHost below, GlassSheetSizing sizing) =>
-    sizing != GlassSheetSizing.form &&
-    switch (below) {
-      GlassSheetStackHost(:final _sheet?) =>
-        _sheet._spec.sizing != GlassSheetSizing.form,
-      _ => true,
-    };
 
 /// What the content of the sheet around [context] sits on, from 0 on the
 /// sheet's docked fill to 1 on its glass, for the material scope the glass
