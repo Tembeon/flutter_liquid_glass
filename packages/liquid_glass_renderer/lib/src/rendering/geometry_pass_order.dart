@@ -76,7 +76,7 @@ abstract final class _PassOrder {
       picture.dispose();
       final pixel = _drawnAtOnce(image) ? await image.toByteData() : null;
       image.dispose();
-      if (pixel != null) _waits = pixel.getUint32(0) != 0xFF00FFFF;
+      if (pixel != null) _waits ??= pixel.getUint32(0) != 0xFF00FFFF;
     } on Object {
       // Not known: an image drawn at once counts as lacking the passes.
     }

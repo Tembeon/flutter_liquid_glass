@@ -9,8 +9,10 @@ import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/composer/liquid_glass_underlay.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 
@@ -478,6 +480,67 @@ void main() {
   });
 
   group('asks', () {
+    test('a site that paints in place is what lies under a site over it, and '
+        'changes it as it repaints', () {
+      const filled = Rect.fromLTWH(10, 10, 100, 44);
+      const over = Rect.fromLTWH(60, 0, 60, 60);
+      const beside = Rect.fromLTWH(10, 100, 60, 60);
+      List<double> lightens(double by) => [
+        ...[1, 0, 0, 0, by],
+        ...[0, 1, 0, 0, by],
+        ...[0, 0, 1, 0, by],
+        ...[0, 0, 0, 1, 0],
+      ];
+      LiquidGlassBackdropFilterLayer frost(Rect clip) =>
+          LiquidGlassBackdropFilterLayer(
+            effect: const LiquidGlassFilterEffect.frost(sigma: 2),
+            clip: clip,
+          );
+      final fill = LiquidGlassBackdropFilterLayer(
+        effect: LiquidGlassFilterEffect.colorMatrix(lightens(20)),
+        clip: filled,
+      );
+      final root = ContainerLayer()
+        ..append(
+          LiquidGlassGroundLayer(_screen, color: const Color(0xFFFFFFFF)),
+        )
+        ..append(fill)
+        ..append(frost(over))
+        ..append(frost(beside));
+      final form = GlassForm();
+      void lower() => form
+        ..lower(root, _dpr, _screen)
+        ..askSites(const ViewPixels(_dpr));
+
+      lower();
+      final [painted, onIt, next] = form.sites;
+      expect(painted.ask.inPlace, isTrue);
+      expect(onIt.floor, painted.order);
+      expect(next.floor, lessThan(painted.order));
+
+      int changedUnder(SiteFacts site) {
+        final SiteFacts(:order, ask: SiteAsk(:reads)) = site;
+        return form.lastChangedUnder(
+          order,
+          reads,
+          ground: form.groundUnder(
+            order,
+            reads,
+            reads,
+            glass: order,
+            drawn: reads,
+          ),
+        );
+      }
+
+      lower();
+      expect(changedUnder(onIt), lessThan(form.frame));
+      fill.effect = LiquidGlassFilterEffect.colorMatrix(lightens(30));
+      lower();
+      expect(changedUnder(onIt), form.frame);
+      expect(changedUnder(next), lessThan(form.frame));
+    });
+
     test('a site under another clip or state changes', () {
       final form = GlassForm();
       final root = ContainerLayer();

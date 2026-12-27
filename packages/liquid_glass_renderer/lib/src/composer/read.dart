@@ -204,7 +204,11 @@ final class _Replay {
           }
           out.mark();
           site.enter(out, rect);
-          if (site.site.outputsInPlace) {
+          if (site.facts.ask case SiteAsk(inPlace: true, :final drawn)) {
+            if (meets(drawn, rect) && !read.leavesOut(drawn)) {
+              site.site.addOutput(out, at);
+            }
+          } else if (site.site.outputsInPlace) {
             copy._addRetainedSite(site.site, out, at);
           }
           final through = site.site.drawsChildren
