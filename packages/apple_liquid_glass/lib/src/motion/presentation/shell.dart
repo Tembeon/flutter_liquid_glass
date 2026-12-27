@@ -83,6 +83,10 @@ class const PresentationRoot({
   /// The content.
   required final Widget child,
 
+  /// The navigator whose top route lies over the presentation and leaves
+  /// nothing below to the user, or null.
+  final NavigatorState? Function()? covering,
+
   /// The tap region group of the content and what counts as inside it.
   final Object? tapRegion,
 
@@ -120,6 +124,7 @@ class const PresentationRoot({
           child: _FocusIn(
             focusNode: presentation.focusNode,
             initialFocus: presentation.initialFocus,
+            covering: covering,
             child: child,
           ),
         ),
@@ -265,9 +270,14 @@ class _EdgesState() extends State<_Edges> {
 /// falls back to it when a focused node inside goes, then to the named
 /// node, or to the first focusable one while the keyboard is in use. What
 /// the content focuses itself wins.
+///
+/// A presentation that comes in under one that covers it leaves the focus
+/// there, and gets it once that one has gone: to a route it pushes and to an
+/// `autofocus` in it Flutter gives the focus wherever they are.
 class const _FocusIn({
   required final FocusNode? focusNode,
   required final FocusNode? initialFocus,
+  required final NavigatorState? Function()? covering,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -278,6 +288,13 @@ class _FocusInState() extends State<_FocusIn> {
   FocusNode? _made;
   FocusScopeNode? _scope;
   bool _held = false;
+
+  // The frame that built the content: until the next one, what focuses itself
+  // there does so as it comes, and nobody asked for it since.
+  final _built = WidgetsBinding.instance.currentSystemFrameTimeStamp;
+
+  bool get _comes =>
+      WidgetsBinding.instance.currentSystemFrameTimeStamp == _built;
 
   FocusNode get _node =>
       widget.focusNode ??
@@ -317,6 +334,11 @@ class _FocusInState() extends State<_FocusIn> {
     if (scope == null) return;
     final entered = scope.hasFocus && !_held;
     _held = scope.hasFocus;
+    if (entered && _comes) {
+      if (widget.covering?.call() case final covering?) {
+        return focusTop(covering);
+      }
+    }
     final node = _node;
     if (!scope.hasPrimaryFocus && !(entered && node.hasPrimaryFocus)) return;
     assert(
@@ -640,12 +662,25 @@ Route<Object?>? topRouteOf(NavigatorState navigator) {
 /// the scope turns focusable again only when the route rebuilds. This does
 /// now what the route would have done without the gesture.
 void focusTop(NavigatorState navigator) {
-  if (topRouteOf(navigator) case ModalRoute(
-    :final subtreeContext?,
-    requestFocus: true,
-  )) {
-    final scope = FocusScope.of(subtreeContext, createDependency: false);
+  if (focusableTop(navigator) case (route: _, :final scope)?) {
     scope.canRequestFocus = true;
     navigator.focusNode.enclosingScope?.setFirstFocus(scope);
   }
 }
+
+/// The route on top of [navigator] and its scope, or null where that one has
+/// yet to build or takes no focus.
+({ModalRoute<Object?> route, FocusScopeNode scope})? focusableTop(
+  NavigatorState navigator,
+) => switch (topRouteOf(navigator)) {
+  final ModalRoute<Object?> route &&
+      ModalRoute(
+        :final subtreeContext?,
+        requestFocus: true,
+      ) =>
+    (
+      route: route,
+      scope: FocusScope.of(subtreeContext, createDependency: false),
+    ),
+  _ => null,
+};
