@@ -18,9 +18,7 @@ const _height = 160;
 const _offstageSpot = (x: 180, y: 80);
 
 void main() {
-  final binding = SubmittedSceneBinding()
-    ..captureWidth = _width
-    ..captureHeight = _height;
+  final binding = SubmittedSceneBinding()..captureEachAt(_width, _height);
   int differingBytes(RgbaImage a, RgbaImage b) {
     var count = 0;
     for (var i = 0; i < a.bytes.length; i++) {

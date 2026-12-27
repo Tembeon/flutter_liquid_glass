@@ -3,3 +3,5 @@ tags:
     description: "Compare captured glass pixels within tolerances measured on macOS without seeded passes; the macOS CI job runs them"
   golden:
     description: "Golden grids of the widgets, compared pixel for pixel with references rendered on macOS 27.2.1; the macOS golden job runs them"
+  alone:
+    description: "A test that takes a process of its own; the others share one (tool/ci/lib/src/bundles.dart)"
