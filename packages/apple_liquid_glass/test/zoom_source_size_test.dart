@@ -1,0 +1,155 @@
+import 'dart:async';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
+    show ZoomSourceLook;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// What a presentation draws of its source is laid out as the source is, however
+// large the source shows at the moment, and is drawn as large as it shows.
+
+const _card = Key('card');
+const _cardSize = Size(200, 80);
+
+// Two lines at the card's own width, and more at a narrower one.
+const _words = 'Ranunculus asiaticus, the Persian buttercup, in a pot';
+
+final _look = find.byType(ZoomSourceLook);
+
+Widget _opened(BuildContext _) =>
+    const ColoredBox(color: Color(0xFFFFFFFF), child: SizedBox.expand());
+
+Widget _cardOf(MotionSource source) => GlassZoomSource(
+  source: source,
+  child: SizedBox.fromSize(
+    size: _cardSize,
+    child: const ColoredBox(
+      key: _card,
+      color: Color(0xFF3478F6),
+      child: Text(_words),
+    ),
+  ),
+);
+
+Route<void> _sheet(BuildContext context, MotionSource source) =>
+    glassSheetRoute<void>(context: context, source: source, builder: _opened);
+
+// The sizes the look is laid out at, frame by frame until the motion rests; a
+// sheet at rest gives it none.
+Future<Set<Size>> _laid(WidgetTester tester) async {
+  final sizes = <Size>{};
+  for (var frame = 0; frame < 120; frame++) {
+    await tester.pump(glassPumpStep);
+    for (final look in _look.evaluate()) {
+      if (!look.size!.isEmpty) sizes.add(look.size!);
+    }
+  }
+  await tester.settleMotion();
+  return sizes;
+}
+
+void main() {
+  for (final (what, open)
+      in <(String, Route<void> Function(BuildContext, MotionSource))>[
+        ('a sheet', _sheet),
+        (
+          'a sheet at the medium detent',
+          (context, source) => glassSheetRoute<void>(
+            context: context,
+            source: source,
+            detents: const [GlassSheetDetent.medium],
+            builder: _opened,
+          ),
+        ),
+        (
+          'a page',
+          (_, source) => GlassPageRoute<void>(source: source, builder: _opened),
+        ),
+        (
+          'a full screen page',
+          (_, source) =>
+              glassFullScreenRoute<void>(source: source, builder: _opened),
+        ),
+      ]) {
+    for (final scale in [0.8, 1.0, 1.13]) {
+      testWidgets('$what zooms out of a source shown at $scale of its size and '
+          'back, its look laid out as the source is and drawn as it shows', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final source = MotionSource();
+        final app = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          GlassTestApp(
+            navigatorKey: app,
+            home: Align(
+              alignment: const Alignment(0, -0.5),
+              child: Transform.scale(scale: scale, child: _cardOf(source)),
+            ),
+          ),
+        );
+        final navigator = app.currentState!;
+        final shown = tester.getRect(find.byKey(_card));
+        expect(shown.width, moreOrLessEquals(_cardSize.width * scale));
+
+        unawaited(navigator.push(open(navigator.context, source)));
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getRect(_look), rectMoreOrLessEquals(shown));
+        expect(await _laid(tester), {_cardSize});
+
+        navigator.pop();
+        expect(await _laid(tester), {_cardSize});
+        expect(tester.getRect(find.byKey(_card)), shown);
+      });
+    }
+  }
+
+  for (final (what, inBar) in [('a card', false), ('a bar button', true)]) {
+    testWidgets('a sheet zooms out of $what in a sheet that recedes under it '
+        'and back, its look laid out as the source is', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final source = MotionSource();
+      final app = GlobalKey<NavigatorState>();
+      final page = GlobalKey();
+      await tester.pumpWidget(
+        GlassTestApp(navigatorKey: app, home: const SizedBox.expand()),
+      );
+      final navigator = app.currentState!;
+      unawaited(
+        navigator.push(
+          glassSheetRoute<void>(
+            context: navigator.context,
+            builder: (_) => GlassPageScaffold(
+              key: page,
+              navigationBar: GlassNavigationBar(
+                title: const Text('Plants'),
+                trailing: [
+                  if (inBar)
+                    GlassBarButton(
+                      zoomSource: source,
+                      onPressed: () {},
+                      label: const Text('Compose'),
+                    ),
+                ],
+              ),
+              child: Center(child: inBar ? null : _cardOf(source)),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final rest = source.geometry!.rect;
+
+      unawaited(navigator.push(_sheet(page.currentContext!, source)));
+      expect(await _laid(tester), {rest.size});
+      expect(source.geometry!.rect.width, lessThan(0.95 * rest.width));
+
+      navigator.pop();
+      expect(await _laid(tester), {rest.size});
+      expect(source.geometry!.rect, rest);
+    });
+  }
+}

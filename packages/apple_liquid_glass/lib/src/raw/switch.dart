@@ -335,7 +335,11 @@ final class _SwitchInput({
         return InteractionUpdate.activated(input);
       case PointerDownInput() when accepts(input):
         _mirror = input.readingMirror;
-        motion.pointerDown(input.time, _mirror.map(input).position.dx);
+        motion.pointerDown(
+          input.time,
+          _mirror.map(input).position.dx,
+          contact: input.contactTime,
+        );
       case PointerMoveInput() when input.pointer == pointer:
         motion.pointerMove(input.time, _mirror.map(input).position.dx);
       case PointerUpInput() when input.pointer == pointer:

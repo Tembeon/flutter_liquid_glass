@@ -38,6 +38,7 @@ export 'package:apple_liquid_glass/motion_laws.dart'
         FloatingSheetStance,
         FormSheetStance,
         FullScreenSheetStance,
+        InsetSheetStance,
         SheetStance;
 export 'package:apple_liquid_glass/raw.dart'
     show
@@ -380,6 +381,14 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// nothing on it: a presentation shown from a card leaves it drawn, with no
 /// dim under the presentation (not measured on UIKit).
 ///
+/// On iPhone Duo the sheet stands in from the window's sides at every detent,
+/// docked too, as UIKit's does there: 8 points on the cover display, in the
+/// middle and 653 points wide on the inner one, 8 points under the window's
+/// top or at the safe area's. [sizing] changes nothing but the width class its
+/// content reads, compact in a form sheet, and the dimming covers the whole
+/// window. A phone is a Duo by what its system reports of the window, which a
+/// [GlassPlatformScope] reads.
+///
 /// On a hinge, or a fold half open, that splits the screen from top to
 /// bottom, the sheet stands in the part left of it, up to the band's
 /// center, in either reading direction, its content keeping out of the
@@ -449,14 +458,13 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// detents medium and large, on the iPad Pro 11, Air 11 and Air 13 in both
 /// orientations, and a form sheet's release. A form sheet's size at screen
 /// sizes other than the 11 and 13 inch iPads' follows UIKit's sizes, taken 20
-/// points taller as those measure. NEAR: on the iPhone Duo half open a floating
-/// sheet stands where UIKit's page sheet does, 8 points short of the crease
-/// (fold passport, "Presentations and the crease"); docked it fills the part up
-/// to the crease, where UIKit's page sheet, never docking on that display,
-/// floats. NEAR: on that display open flat the sheet spans the window, as on
-/// any phone, where UIKit's is a centered card 653 points wide, docked 8 points
-/// under the top of a landscape window and lifted 8 points at the medium detent
-/// (same passport). NEAR: a form sheet's release speed and travel lie inside
+/// points taller as those measure. Measured on the iOS 27.2 simulator: a
+/// sheet's frame on iPhone Duo's displays, half open as well (fold passport,
+/// "Presentations and the crease"), and its way between detents there (sheets
+/// passport, "Wide windows and the Duo"). NEAR: its corners there, 40 and at
+/// the bottom of the cover display 47, are one reading each, and a drag of it,
+/// a sheet stacked on it and its capsule on the inner display follow the
+/// phone's law. NEAR: a form sheet's release speed and travel lie inside
 /// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
 /// 660 point card), and whether the travel follows a card of another height is
 /// not measured. NEAR: its glass is the floating page sheet's; UIKit's material

@@ -6,7 +6,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 
-/// Web stand-in for the geometry shader bundle: the web has no
+/// Web stand-in for the geometry's shader bundles: the web has no
 /// `flutter_gpu`, so none loads.
 @internal
 abstract final class GeometryBundle {
@@ -14,10 +14,9 @@ abstract final class GeometryBundle {
   static bool get hasContext => false;
 
   /// Always fails on the web.
-  static Future<GeometryBundle> load(String assetKey) =>
-      Future<GeometryBundle>.error(
-        UnsupportedError('Flutter GPU is not available on the web.'),
-      );
+  static Future<GeometryBundle> load() => Future<GeometryBundle>.error(
+    UnsupportedError('Flutter GPU is not available on the web.'),
+  );
 
   /// Throws: no bundle loads on the web to say what GPU it runs on.
   LiquidGlassDeviceClass get deviceClass =>

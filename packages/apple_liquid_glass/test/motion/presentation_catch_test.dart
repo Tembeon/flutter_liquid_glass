@@ -35,7 +35,7 @@ class _Show({
   );
   late final List<Interaction> _interactions = [
     drag,
-    TapInteraction(onTap: (_) => log.add('tap')),
+    TapInteraction(onTap: (_, _) => log.add('tap')),
   ];
 
   late final presentation = Presentation<void, _Card>(

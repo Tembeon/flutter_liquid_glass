@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/phone_window.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show isOfSamePresentation;
 import 'package:flutter/foundation.dart';
@@ -158,14 +159,6 @@ typedef BarSides = ({double left, double right});
 /// ([GlassEnvironment.occlusions]), as UIKit's bars make room for each.
 @internal
 abstract final class BarRoom() {
-  /// The navigation row's top on a phone without a status bar across its top:
-  /// an iPhone in landscape and the iPhone Duo, whose row shares the status row
-  /// with the status cluster.
-  ///
-  /// Measured on the iOS 27.2 simulator (bars passport, "Landscape on the
-  /// iPhone"; fold passport, "The vertical bar column").
-  static const double statusRowTop = 24;
-
   /// How far a bar's items reach into a side's safe area: UIKit's stand 38
   /// points in from an iPhone's 62 point inset in landscape.
   ///
@@ -180,8 +173,6 @@ abstract final class BarRoom() {
   /// Measured on the iOS 27.2 simulator (fold passport, "Vertical bar knobs").
   static const double coverGap = 4;
 
-  static const double _tolerance = 0.5;
-
   /// The space between the window buttons and the first item past them,
   /// whatever the row's own inset: iOS stands the item's glass 16 past them in
   /// a compact iPad window, whose bar otherwise keeps 20, and in a regular
@@ -194,11 +185,8 @@ abstract final class BarRoom() {
   /// The navigation bar of the window around [context], or the one a
   /// [NavigationBarWindow] gives.
   ///
-  /// The environment has no iPhone Duo of its own: a phone is one where
-  /// its system wants the bar column ([GlassBarColumn.side]), where its
-  /// status cluster stands in the top row ([rowTopOf]), and where it is
-  /// regular both across and up and down, as only the Duo's inner display
-  /// is. A phone in landscape keeps the compact bar, as the 16 Pro's does.
+  /// iPhone Duo's is the taller one ([PhoneWindow.isDuo]); a phone in
+  /// landscape keeps the compact bar, as the 16 Pro's does.
   static NavigationBarSize navigationSizeOf(BuildContext context) {
     if (context.dependOnInheritedWidgetOfExactType<NavigationBarWindow>()
         case final window?) {
@@ -207,9 +195,7 @@ abstract final class BarRoom() {
     final environment = GlassEnvironment.of(context);
     return switch (environment.formFactor) {
       GlassFormFactor.phone =>
-        environment.barColumn.side != null ||
-                _clusterInRow(context) ||
-                (environment.isRegularWidth && environment.isRegularHeight)
+        PhoneWindow.isDuo(context)
             ? NavigationBarSize.tall
             : NavigationBarSize.compact,
       GlassFormFactor.tablet || GlassFormFactor.desktop =>
@@ -273,10 +259,10 @@ abstract final class BarRoom() {
 
   /// The top of the navigation row in the box of [context]: below the top
   /// padding, a little under the edge of a desktop's window without one
-  /// ([GlassWindowControls.rowCenterOf]), or [statusRowTop] on a phone where
-  /// nothing runs across the top: no padding there with a side inset
-  /// (landscape, the Duo's column), or a top padding that only the status
-  /// cluster's occlusion takes (the Duo without its column).
+  /// ([GlassWindowControls.rowCenterOf]), or [PhoneWindow.statusRowTop] on a
+  /// phone where nothing runs across the top: no padding there with a side
+  /// inset (landscape, the Duo's column), or a top padding that only the
+  /// status cluster's occlusion takes (the Duo without its column).
   static double rowTopOf(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final least = context
@@ -288,31 +274,11 @@ abstract final class BarRoom() {
       return GlassWindowControlsInternal.rowTopOf(context);
     }
     if (padding.top <= 0 && (padding.left > 0 || padding.right > 0)) {
-      return statusRowTop;
+      return PhoneWindow.statusRowTop;
     }
-    return _clusterInRow(context) ? statusRowTop : padding.top;
-  }
-
-  // Whether the Duo's status cluster takes the top padding of the box of
-  // [context] beside the row: an occlusion from the top down to the
-  // padding that ends at one side of the box and is short of its width. An
-  // iPhone's status bar band spans the width, and its camera island, which
-  // iOS 27.3 reports beside the band (148 x 62 at 127 of 402 on the 16
-  // Pro), stands clear of both sides.
-  static bool _clusterInRow(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    if (padding.top <= statusRowTop) return false;
-    final width = MediaQuery.sizeOf(context).width;
-    for (final occlusion in GlassEnvironment.of(context).occlusions) {
-      if (occlusion.top <= _tolerance &&
-          occlusion.bottom >= padding.top - _tolerance &&
-          occlusion.width < width - _tolerance &&
-          (occlusion.left <= _tolerance ||
-              occlusion.right >= width - _tolerance)) {
-        return true;
-      }
-    }
-    return false;
+    return PhoneWindow.clusterInRow(context)
+        ? PhoneWindow.statusRowTop
+        : padding.top;
   }
 
   /// The navigation row in the box of [context]: its [rowTopOf] top, and

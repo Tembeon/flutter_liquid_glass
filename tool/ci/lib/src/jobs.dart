@@ -18,8 +18,9 @@ class const Job(final String name, final List<Run> runs) {
 const _atOnce = 3;
 
 /// What a job's tests take, near enough. Past it a job holds up the run;
-/// far below it, setting up another machine costs more than it saves.
-const _jobSeconds = 270.0;
+/// below it, setting up another machine, most of a minute, costs more than it
+/// saves while other runs wait for theirs.
+const _jobSeconds = 360.0;
 
 /// What a package costs a job before its first test: the build of its assets
 /// and the compiler's start.
@@ -55,7 +56,7 @@ List<Job> dealJobs(
         _Part(package.name, count == 1 ? '' : ' ${i + 1}/$count'),
     ];
     for (final (file, seconds) in timed) {
-      split.reduce((a, b) => b.seconds < a.seconds ? b : a).add(file, seconds);
+      split.reduce((a, b) => b.all < a.all ? b : a).add(file, seconds);
     }
     parts.addAll(split);
   }
@@ -92,15 +93,18 @@ String _nameOf(List<_Part> job) {
 
 class _Part(final String package, final String shard) {
   final files = <String>[];
-  double _all = 0;
+
+  /// What its files take one after the other. A file that takes a whole job
+  /// leaves room beside it, so the parts are even by this.
+  double all = 0;
   double _longest = 0;
 
   /// How long the job tests it.
-  double get seconds => _packageSeconds + max(_all / _atOnce, _longest);
+  double get seconds => _packageSeconds + max(all / _atOnce, _longest);
 
   void add(String file, double seconds) {
     files.add(file);
-    _all += seconds;
+    all += seconds;
     _longest = max(_longest, seconds);
   }
 }
