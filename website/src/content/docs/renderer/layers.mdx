@@ -143,8 +143,9 @@ are shared where they can be.
 <Aside type="caution" title="Clips and transforms of your own">
 Glass follows any transform a widget applies, and the clips of Flutter's own widgets. A render object
 of yours that clips has to report it in `describeApproximatePaintClip`, as `RenderClipRect` does.
-Otherwise the glass can show the page shifted by the inset of the clip. A `Flow` moves its children
-at paint time without telling them, so don't put shapes in one.
+Otherwise a shape in it is drawn past the clip, and the glass can show the page shifted by the inset
+of the clip. A `Flow` moves its children at paint time without telling them, so don't put shapes in
+one.
 </Aside>
 
 To fade glass, use `LiquidGlassVisibility`. An `Opacity` between a layer and its shapes fades the

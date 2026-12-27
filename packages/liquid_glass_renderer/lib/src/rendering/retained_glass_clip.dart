@@ -16,32 +16,49 @@ class RetainedGlassClip {
   RenderBox? _owner;
   Offset _paintOffset = Offset.zero;
   final List<_ClipEntry> _entries = [];
+  List<List<RenderObject>> _clipsOfShapes = const [];
   bool _hasIndividualClips = false;
 
   bool get hasIndividualClips => _hasIndividualClips;
 
   void update(RenderBox owner, Iterable<RenderBox> shapes) {
     _owner = owner;
-    List<RenderBox>? common;
-    final all = <RenderBox>{};
-    for (final shape in shapes) {
-      final ancestors = _clipAncestors(shape, owner).toList();
-      all.addAll(ancestors);
-      if (common == null) {
-        common = ancestors.reversed.toList();
-      } else {
-        common.removeWhere((node) => !ancestors.contains(node));
-      }
+    final clipsOfShapes = [
+      for (final shape in shapes) [..._clipsAbove(shape, owner)],
+    ];
+    _clipsOfShapes = [
+      for (final clips in clipsOfShapes) [for (final clip in clips) clip.node],
+    ];
+    final all = {for (final nodes in _clipsOfShapes) ...nodes};
+    final common = [
+      if (clipsOfShapes.firstOrNull case final clips?)
+        for (final clip in clips.reversed)
+          if (_clipsOfShapes.every((nodes) => nodes.contains(clip.node))) clip,
+    ];
+    _hasIndividualClips = all.length != common.length;
+    if (common.length == _entries.length &&
+        common.indexed.every((at) => _entries[at.$1].source == at.$2)) {
+      return;
     }
-    final nodes = common ?? const <RenderBox>[];
-    _hasIndividualClips = all.length != nodes.length;
-    var same = nodes.length == _entries.length;
-    for (var i = 0; same && i < nodes.length; i++) {
-      same = identical(nodes[i], _entries[i].source);
-    }
-    if (same) return;
     _clearClips();
-    _entries.addAll(nodes.map(_ClipEntry.new));
+    _entries.addAll(common.map(_ClipEntry.new));
+  }
+
+  /// Whether the render objects that clip [shapes], those of the last
+  /// [update], are still the ones it found: a box that clips only what
+  /// overflows it starts and stops as it is laid out.
+  bool holds(RenderBox owner, Iterable<RenderBox> shapes) {
+    var shapeAt = 0;
+    for (final shape in shapes) {
+      if (shapeAt == _clipsOfShapes.length) return false;
+      final nodes = _clipsOfShapes[shapeAt++];
+      var at = 0;
+      for (final clip in _clipsAbove(shape, owner)) {
+        if (at == nodes.length || nodes[at++] != clip.node) return false;
+      }
+      if (at != nodes.length) return false;
+    }
+    return true;
   }
 
   void sync() {
@@ -98,11 +115,10 @@ class RetainedGlassClip {
       painter();
       return;
     }
-    final clips = _clipAncestors(shape, owner)
-        .where((source) => !_entries.any((entry) => entry.source == source))
-        .toList()
-        .reversed
-        .toList();
+    final clips = [
+      for (final clip in _clipsAbove(shape, owner))
+        if (!_entries.any((entry) => entry.source.node == clip.node)) clip,
+    ].reversed.toList();
     final clipContext = _CanvasClipContext(canvas);
 
     void paint(int index) {
@@ -110,13 +126,13 @@ class RetainedGlassClip {
         painter();
         return;
       }
-      final source = clips[index];
-      final (shape, behavior) = clipShapeOf(source)!;
+      final clip = clips[index];
+      final (:behavior, :shape) = clipOf(clip.node, clip.child)!;
       final transform = Matrix4.translationValues(
         -effectTranslation.dx,
         -effectTranslation.dy,
         0,
-      )..multiply(transformToNow(source, owner));
+      )..multiply(transformToNow(clip.node, owner));
       final inverse = invertPlane(transform);
       if (inverse == null) return;
       canvas
@@ -127,7 +143,7 @@ class RetainedGlassClip {
         paint(index + 1);
       }
 
-      shape.clipAndPaint(clipContext, behavior, descend);
+      shape().clipAndPaint(clipContext, behavior, descend);
       canvas.restore();
     }
 
@@ -144,13 +160,17 @@ class RetainedGlassClip {
   }
 }
 
-Iterable<RenderBox> _clipAncestors(RenderBox shape, RenderBox owner) sync* {
+// A render object that clips a shape, and its child the shape lies in.
+typedef _ClipSource = ({RenderObject node, RenderObject child});
+
+Iterable<_ClipSource> _clipsAbove(RenderBox shape, RenderBox owner) sync* {
+  RenderObject child = shape;
   for (
     var node = shape.parent;
     node != null && node != owner;
-    node = node.parent
+    child = node, node = node.parent
   ) {
-    if (node is RenderBox && clipOf(node) != null) yield node;
+    if (clipOf(node, child) != null) yield (node: node, child: child);
   }
 }
 
@@ -168,7 +188,7 @@ class _ClipEntry {
     inverse.layer = TransformLayer(transform: Matrix4.identity());
   }
 
-  final RenderBox source;
+  final _ClipSource source;
   final handle = LayerHandle<NativeClipLayer>();
   final forward = LayerHandle<TransformLayer>();
   final inverse = LayerHandle<TransformLayer>();
@@ -181,43 +201,44 @@ class _ClipEntry {
 
   void _reclip() => _clipperPath = null;
 
-  (ClipShape, Clip) _shape() {
-    if (source case RenderClipPath(
-      :final clipper?,
-      :final size,
-      :final clipBehavior,
-    )) {
-      if (!identical(clipper, _clipper)) {
-        final old = _clipper;
-        old?.removeListener(_reclip);
-        clipper.addListener(_reclip);
-        _clipper = clipper;
-        if (old == null ||
-            old.runtimeType != clipper.runtimeType ||
-            clipper.shouldReclip(old)) {
-          _clipperPath = null;
-        }
+  CustomClipper<Path>? get _clipperNow => switch (source.node) {
+    RenderClipPath(:final clipper) ||
+    RenderPhysicalShape(:final clipper) => clipper,
+    _ => null,
+  };
+
+  // A path is a clip of its own each time a clipper gives it.
+  ClipShape _shapeOf(NodeClip clip) {
+    final clipper = _clipperNow;
+    if (clipper == null) return clip.shape();
+    if (!identical(clipper, _clipper)) {
+      final old = _clipper;
+      old?.removeListener(_reclip);
+      clipper.addListener(_reclip);
+      _clipper = clipper;
+      if (old == null ||
+          old.runtimeType != clipper.runtimeType ||
+          clipper.shouldReclip(old)) {
+        _clipperPath = null;
       }
-      if (_clipperPath == null || _clipperSize != size) {
-        _clipperPath = clipper.getClip(size);
-        _clipperSize = size;
-      }
-      return (PathClip(_clipperPath!), clipBehavior);
     }
-    return clipShapeOf(source)!;
+    final size = (source.node as RenderBox).size;
+    if (_clipperPath == null || _clipperSize != size) {
+      _clipperPath = clipper.getClip(size);
+      _clipperSize = size;
+    }
+    return PathClip(_clipperPath!);
   }
 
   void sync(RenderBox owner, Offset offset) {
     final layer = handle.layer!;
-    if (!source.attached) {
-      layer.enabled = false;
-      return;
-    }
-    final (shape, behavior) = _shape();
-    layer.enabled = behavior != Clip.none;
-    if (!layer.enabled) return;
-    layer.clipBehavior = behavior;
-    final transform = transformToNow(source, owner);
+    final node = source.node;
+    final clip = node.attached ? clipOf(node, source.child) : null;
+    layer.enabled = clip != null;
+    if (clip == null) return;
+    final shape = _shapeOf(clip);
+    layer.clipBehavior = clip.behavior;
+    final transform = transformToNow(node, owner);
     if (layer.shape == shape &&
         _offset == offset &&
         MatrixUtils.matrixEquals(_transform, transform)) {
