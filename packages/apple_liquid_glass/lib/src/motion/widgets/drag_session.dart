@@ -1060,6 +1060,23 @@ final class DragSession._({
     }
   }
 
+  /// Sends the things on to where their places are by the end of the frame: the
+  /// carrier resolves before what is deeper than it, and a list that lays its
+  /// rows out anew moves a place after [resolve] has read it. A thing that did
+  /// not hear of it would land there from where the place was.
+  ///
+  /// The carrier calls it once the frame is through its resolve phase. It moves
+  /// nothing in that frame.
+  void didResolve() {
+    if (isHeld) return;
+    for (final item in carried) {
+      if (item.done || item.target == null) continue;
+      if (_endOf(item) case (_, final laidOut) when laidOut != item._laidOut) {
+        _send(item, clock.now);
+      }
+    }
+  }
+
   void _send(CarriedItem item, double t) {
     final motion = item.motion..advance(t);
     final first = item.target == null;
