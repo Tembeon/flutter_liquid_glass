@@ -572,7 +572,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       ];
       final images = _joinImages[i].of(join, [
         for (final appearance in appearances)
-          fakeGlassSurfaceTint(appearance).a,
+          fakeGlassSurfaceTint(_look, appearance).a,
       ]);
       paintFakeGlassJoin(
         canvas,

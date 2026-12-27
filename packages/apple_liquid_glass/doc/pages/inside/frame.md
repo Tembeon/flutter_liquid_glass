@@ -160,6 +160,10 @@ Await `precacheLiquidGlass` before `runApp` and that gap is closed. With `warmUp
 GPU's side of the shaders, which the first frame with glass would otherwise wait for. The system keeps
 those on disk, so this spares the first launch after an install, and costs a little on every launch.
 
+The engine compiles each shader it loads, and the frame being drawn waits for it. So a shader loads the
+first time glass draws with it, which takes a few of them for the first page, and the rest follow once
+that page shows, one at a time while nothing moves.
+
 At the other end is the page that rests. A frame that isn't asked for costs nothing, and glass never asks
 for one: the renderer has no ticker and no animation of its own. If something else on the page moves,
 glass that stayed the same for 64 ms or more can be kept as a finished picture, and its shader doesn't run.

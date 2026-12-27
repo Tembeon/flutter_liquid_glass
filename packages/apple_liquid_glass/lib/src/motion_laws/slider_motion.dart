@@ -61,7 +61,10 @@ abstract final class SliderTuning() {
 /// Past either end the whole track stretches toward the finger on a rubber band
 /// and gets thinner ([stretch]); on release, after [releaseHold], the finger's
 /// travel past the end springs back onto it on [SliderTuning.releaseSpring]
-/// from the release speed, and the stretch follows it through the band.
+/// from the release speed, and the stretch follows it through the band. It
+/// goes back like that too, without the hold, under a touch that catches the
+/// thumb meanwhile, whatever that drags it to, and beside a thumb that travels
+/// to a value set from outside (NEAR: neither is recorded on iOS).
 ///
 /// The fill ends under the thumb center, except within a fiftieth of either
 /// end, where it runs linearly to the track end, so a full slider is filled to
@@ -124,7 +127,7 @@ final class SliderMotion({
   /// filters its motion once per frame of that clock.
   this : _value = value.clamp(0.0, 1.0), _reported = value.clamp(0.0, 1.0) {
     if (_stepped) _value = _reported = _stopNear(_value);
-    _overshoot = own(
+    _returning = own(
       MotionValue<double>(
         0,
         spring: SliderTuning.releaseSpring,
@@ -340,9 +343,10 @@ final class SliderMotion({
   double _value;
   double _reported;
   bool _programmatic = false;
-  // The finger's travel past an end, before the band: a release springs it
-  // back onto the end.
-  late final MotionValue<double> _overshoot;
+  // The finger's travel past an end, before the band.
+  double _past = 0;
+  // What a finger left of it, on its way back onto the end by itself.
+  late final MotionValue<double> _returning;
   bool _releasing = false;
   late final MotionValue<double> _settle;
 
@@ -414,7 +418,7 @@ final class SliderMotion({
     0,
     0,
     dimension: stretchAmount * metrics.scale,
-  ).overshoot(_overshoot.valueAt(t) + _releaseExcess(t));
+  ).overshoot(_past + _returning.valueAt(t) + _releaseExcess(t));
 
   // A release spring that carries the value past an end stretches the track
   // by that excess, as UIKit's unclamped value does: a fling into an end
@@ -513,13 +517,9 @@ final class SliderMotion({
   /// anywhere on a thumbless track.
   void pointerDown(double t, double x) {
     advance(t);
-    if (isScheduled(_release)) {
-      unschedule(_release);
-      _overshoot.retarget(t, 0);
-      lens.follow(t);
-    }
+    if (isScheduled(_release)) _letStretchGo(t);
     if (!hitsThumb(x)) return;
-    _stopGlide();
+    _stopGlide(t);
     _stopProgrammatic(t);
     _press = _Press(t, x);
     lens.lift(t);
@@ -557,7 +557,7 @@ final class SliderMotion({
     }
     final raw = press.from + (x - press.anchor) / width;
     final travel = raw * width;
-    _overshoot.snap(t, travel - travel.clamp(0.0, width));
+    _past = travel - travel.clamp(0.0, width);
     lens.follow(t);
     final clamped = _enabled(raw.clamp(0.0, 1.0));
     _detented = true;
@@ -597,7 +597,7 @@ final class SliderMotion({
       return;
     }
     final v = width > 0 ? velocity / width : 0.0;
-    final past = width > 0 ? _overshoot.target / width : 0.0;
+    final past = width > 0 ? _past / width : 0.0;
     final place = _settle.valueAt(t);
     final target = _caught(
       _enabled(_projection.landing(place + past, v).clamp(0.0, 1.0)),
@@ -643,7 +643,7 @@ final class SliderMotion({
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
     if (!press.dragging) return _resume(t);
     if (revert) {
-      _overshoot.snap(t, 0);
+      _dropStretch(t);
       _set(press.value);
       _detented = false;
       if (_stepped) {
@@ -733,15 +733,19 @@ final class SliderMotion({
   void setValue(double t, double value, {bool animated = false}) {
     advance(t);
     final shown = _positionAt(t);
-    _releasing = false;
+    _stopGlide(t);
     final clamped = value.clamp(0.0, 1.0);
     _value = _stepped ? _stopNear(clamped) : clamped;
     _reported = _value;
     _detented = false;
     changed();
-    unschedule(_release);
-    _overshoot.snap(t, 0);
-    if (animated && !_stepped && shown != _value) {
+    final travels = animated && !_stepped;
+    if (travels || shown == _value) {
+      _letStretchGo(t);
+    } else {
+      _dropStretch(t);
+    }
+    if (travels && shown != _value) {
       if (!_programmatic) _settle.snap(t, shown);
       _programmatic = true;
       _settle.retarget(t, _value, spring: SliderTuning.programmaticSpring);
@@ -773,25 +777,49 @@ final class SliderMotion({
     _set(_caught(_enabled(_valueAt(t))));
   }
 
-  void _stopGlide() {
+  void _stopGlide(double t) {
     if (!_releasing) return;
-    _value = _valueAt(now);
+    final excess = _releaseExcess(t);
+    final speed = excess == 0 ? 0.0 : _settle.velocityAt(t) * width;
+    _value = _valueAt(t);
     _releasing = false;
-    _settle.snap(now, _value);
-    _overshoot.snap(now, 0);
-    lens.follow(now);
+    _settle.snap(t, _value);
+    _past += excess;
+    _letStretchGo(t, speed: speed);
   }
 
   // The travel past an end springs back onto it from the release speed
   // after the hold, and the stretch is its band on every frame.
   void _releaseStretch(double t, double velocity) {
-    if (_overshoot.target == 0 && _overshoot.valueAt(t) == 0) return;
-    at(t + releaseHold, (s) {
-      _overshoot
-        ..setVelocity(s, velocity)
-        ..retarget(s, 0);
-      lens.follow(s);
-    }, slot: _release);
+    if (_past == 0) return;
+    at(
+      t + releaseHold,
+      (s) => _letStretchGo(s, speed: velocity),
+      slot: _release,
+    );
+  }
+
+  // The stretch goes back by itself from now on, beside what the next drag
+  // adds.
+  void _letStretchGo(double t, {double speed = 0}) {
+    unschedule(_release);
+    if (_past != 0) {
+      _returning
+        ..setPresentation(
+          t,
+          _returning.valueAt(t) + _past,
+          velocity: _returning.velocityAt(t) + speed,
+        )
+        ..retarget(t, 0);
+      _past = 0;
+    }
+    lens.follow(t);
+  }
+
+  void _dropStretch(double t) {
+    unschedule(_release);
+    _past = 0;
+    _returning.snap(t, 0);
   }
 
   void _set(double value) {

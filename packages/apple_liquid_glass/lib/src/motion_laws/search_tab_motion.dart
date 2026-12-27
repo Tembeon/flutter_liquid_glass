@@ -105,11 +105,11 @@ final class SearchTabMotion({required var bool _open, super.clock})
       focus.keyboardRose(t, lag: SearchTuning.tabKeyboardLag);
 
   /// The bar rests as a bar and the search circle takes taps.
-  bool get resting => followed(!_open && morph.abs() < 0.001);
+  bool get resting => followed(!_open && _morph.restsAt(now));
 
   /// The search is open and the morph into the field has settled: the
   /// field itself shows.
-  bool get settled => followed(_open && (morph - 1).abs() < 0.001);
+  bool get settled => followed(_open && _morph.restsAt(now));
 
   /// The close button shows: the search open and the field focused or on
   /// its way, the morph into the field still running or not, as the field
