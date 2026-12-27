@@ -5,7 +5,7 @@ import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
 /// The shaders of one program a painter draws one recording with, one per
-/// draw, made once the program has loaded and kept across recordings.
+/// draw, kept across recordings.
 ///
 /// CanvasKit on the web keeps a pointer to a shader's uniforms, not a copy,
 /// so draws of one picture that share a shader all take the uniforms it was
@@ -23,9 +23,10 @@ final class RecordingShaders {
   bool _waiting = false;
   bool _disposed = false;
 
-  /// Whether the program has loaded; starts loading it if not.
+  /// Whether the program is there, loaded now if it was not
+  /// ([GlassShaderPrograms.load]).
   bool ready() {
-    if (GlassShaderPrograms.cached(_program) != null) return true;
+    if (GlassShaderPrograms.load(_program) != null) return true;
     if (!_waiting) {
       _waiting = true;
       GlassShaderPrograms.precacheShader(_program).then((_) {
