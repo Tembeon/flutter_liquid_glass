@@ -50,6 +50,35 @@ void main() {
     },
   );
 
+  test('a zoom is as faint as its source is there, and whole on the page', () {
+    SourceGeometry faint(double opacity) =>
+        SourceGeometry(rect: source.rect, opacity: opacity);
+    final motion = opened(reduceMotion: false);
+    expect(motion.opacity, 1);
+    motion.sourceMoved(0, faint(0.4));
+    expect(motion.opacity, 0.4);
+    motion
+      ..start(0)
+      ..advance(0.1);
+    expect(motion.opacity, closeTo(0.4 + 0.6 * motion.reach, 1e-9));
+    motion.advance(2);
+    expect(motion.opacity, closeTo(1, 1e-9));
+    motion.leave(2);
+    expect(motion.opacity, closeTo(1, 1e-9));
+    motion
+      ..advance(2.1)
+      ..sourceMoved(2.1, faint(0));
+    expect(motion.opacity, motion.reach);
+    motion.advance(5);
+    expect(motion.opacity, 0);
+
+    final inPlace = opened(reduceMotion: true)
+      ..start(0)
+      ..sourceMoved(0, faint(0))
+      ..advance(0.1);
+    expect(inPlace.opacity, 1);
+  });
+
   test('a page and a sheet that zoom back tell at once that their source has '
       'moved, which moves them', () {
     final moved = SourceGeometry(

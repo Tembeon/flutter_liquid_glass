@@ -403,6 +403,9 @@ Windows and Linux, with fake glass on the web.
 - **A zoom that covers what lies under it:** the page fades in over its source,
   which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
   growing page where the source's child does not reach.
+- **A second build of a source:** `MotionCopy` around what a presentation of
+  your own draws a second time keeps the sources and identities in it where the
+  first one stands, as a context menu with a `previewBuilder` does.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

@@ -356,6 +356,7 @@ final class ZoomPageMotion({
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
   Size _lookSize = Size.zero;
+  double _sourceOpacity = 1;
   // Where the fingers touched the page, null while none drags it.
   Offset? _dragFrom;
   Offset _finger = Offset.zero;
@@ -466,10 +467,14 @@ final class ZoomPageMotion({
     final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
     final lookSize = geometry.laidOutSize;
-    if (source != _source || radius != _sourceRadius || lookSize != _lookSize) {
+    if (source != _source ||
+        radius != _sourceRadius ||
+        lookSize != _lookSize ||
+        geometry.opacity != _sourceOpacity) {
       _source = source;
       _sourceRadius = radius;
       _lookSize = lookSize;
+      _sourceOpacity = geometry.opacity;
       // No spring says so where only the place is new: the frame is moved along
       // with it.
       changed();
@@ -1280,6 +1285,17 @@ final class ZoomPageMotion({
         : 0.0;
     return look * (_remains?.valueAt(now).clamp(0.0, 1.0) ?? 1);
   }
+
+  /// The opacity of the whole zoom, the container with its shadow and the
+  /// dimming: the source's own at the source, and full on the page.
+  ///
+  /// A page that goes back into one on its way out itself lands in what is
+  /// gone by then, and goes with it.
+  ///
+  /// NEAR: two zooms back at once are not captured on iOS.
+  double get opacity => followed(
+    _inPlace || _committing ? 1 : lerpDouble(_sourceOpacity, 1, reach)!,
+  );
 
   /// Whether the source's look is drawn over the page's content rather than
   /// under it: while the page commits, and on a page a finger pulls open, from
