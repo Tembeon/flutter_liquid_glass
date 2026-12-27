@@ -32,7 +32,7 @@ void _show() => showPresentation<void>(
 ```
 
 Look at [`showGlassSheet`](widgets/sheet), [`showGlassAlert`](widgets/alert) and
-[`GlassMenu`](widgets/menu) first. This page is for the thing that is none of them.
+[`GlassMenuAnchor`](widgets/menu) first. This page is for the thing that is none of them.
 
 You write two classes. A motion says how it comes and goes, and a widget draws it. A `Presentation` ties
 them together and brings the rest: the dimmed page, a barrier, focus, Escape, Back, and what a screen

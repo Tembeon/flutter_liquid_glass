@@ -226,6 +226,17 @@ Then `Form.validate`, `Form.save` with `onSaved`, `Form.reset` and `Autovalidate
 to, and `onSaved` hands you what was typed. A field with no `validator`, `onSaved` or `initialValue` is no
 part of the form.
 
+An error makes its field taller. For the rows of a [section](widgets/list#add-and-remove-rows) to make room
+on a spring, give the section `ids` and check the form inside `withSpring`, which hands no answer back:
+
+```dart
+void send(GlobalKey<FormState> form) {
+  var valid = false;
+  withSpring(Spring.smooth, () => valid = form.currentState!.validate());
+  if (valid) form.currentState!.save();
+}
+```
+
 What only a server can tell goes into `errorText`. It stands in place of the validator's answer until you
 take it away, and doesn't stop `Form.validate`, so your user can try again.
 
