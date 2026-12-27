@@ -399,8 +399,12 @@ final class GlassContinuityProbe(
         near(was.was?.was, was.was);
         final next = item.next;
         // A body that sets off as it grows may move one edge once: the others
-        // say how it goes on.
-        final setsOff = i < 4 && was.was != null && was.moved < 1;
+        // say how it goes on. It lay still, or its scroll view carried it.
+        final carried = last.scrolled[was.was?.scroller] ?? 0;
+        final setsOff =
+            i < 4 &&
+            was.was != null &&
+            (was.moved < 1 || (was.moved - carried).abs() < 1);
         void goesOn(_Item? a, _Item? b) {
           near(a, b);
           if (!setsOff || a == null || b == null || b.grown < _still) return;
@@ -731,21 +735,25 @@ class _Frame(
   );
 
   // Whether [item] went as far from where it was itself as [made] would from
-  // [old]: of a row that slides by as much as its pitch each comes to stand
-  // where the next one was, and none takes over from another.
+  // [old], and grew by as much: of a row that slides by as much as its pitch,
+  // or flies over and draws together, each comes to stand where the next one
+  // was, and none takes over from another.
   static bool _alongWith(
     _Item made,
     _Item old,
     _Item item,
     Map<(Object, String, Object?), List<_Item>> before,
-  ) => (before[(item.owner, item.kind, item.picture)] ?? const []).any(
-    (own) =>
-        own.sameSize(item) &&
-        ((item.bounds.center - own.bounds.center) -
-                    (made.bounds.center - old.bounds.center))
-                .distance <
-            1,
-  );
+  ) {
+    final step = made.bounds.center - old.bounds.center;
+    final growth = made.bounds.size - old.bounds.size as Offset;
+    return (before[(item.owner, item.kind, item.picture)] ?? const []).any(
+      (own) =>
+          (item.bounds.center - own.bounds.center - step).distance <
+              math.max(1, 0.1 * step.distance) &&
+          ((item.bounds.size - own.bounds.size as Offset) - growth).distance <
+              1,
+    );
+  }
 
   // Whether [made] goes on from where another object was that draws no more in
   // [now], and not from where it was itself: the one that stays of two copies,
