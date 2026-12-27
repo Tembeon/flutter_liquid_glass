@@ -1000,15 +1000,15 @@ final class GlassBarHost {
   }
 
   // Builds the bars that the page has [changed] in the build of [declaring] in
-  // this frame's layout. The bars come after the page in it, in one order
-  // whichever pages they have had.
+  // this frame's layout. The bars come after the page in it, each after all of
+  // the one before it whichever pages they have had.
   void _buildAfter(BuildContext declaring, List<_Bar> changed) {
     final page = declaring.findAncestorRenderObjectOfType<RenderObject>()!;
     var above = page;
-    for (final _Bar(:build) in _bars.values) {
+    for (final _Bar(:build, :items) in _bars.values) {
       if (build == null) continue;
       build.standAfter(above);
-      above = build;
+      above = items != null && items.attached ? items : build;
     }
     for (final bar in changed) {
       bar.buildInLayoutAfter(page);

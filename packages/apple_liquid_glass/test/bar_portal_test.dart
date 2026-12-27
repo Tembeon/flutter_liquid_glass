@@ -362,6 +362,65 @@ void main() {
     });
   }
 
+  // An item in both bars stands for one thing, so its glass shows in one.
+  testWidgets('an item both bars come to have in one frame shows where a page '
+      'that is built with it has it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget page(ValueNotifier<String> name) => ValueListenableBuilder(
+      valueListenable: name,
+      builder: (context, name, _) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Library'),
+          trailing: [barIcon('$name top', key: ValueKey(name))],
+        ),
+        toolbar: GlassToolbar(
+          items: [barIcon('$name foot', key: ValueKey(name))],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    ValueNotifier<String> named(String name) {
+      final notifier = ValueNotifier(name);
+      addTearDown(notifier.dispose);
+      return notifier;
+    }
+
+    Rect glass() => [
+      for (final container in tester.probeGlassContainers())
+        for (final body in container.bodies)
+          if (body.isShown) body.scaledRect,
+    ].single;
+
+    await tester.pumpWidget(_app(home: page(named('flag'))));
+    await tester.settleMotion();
+    final built = glass();
+
+    final navigator = GlobalKey<NavigatorState>();
+    final name = named('add');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(navigator: navigator, home: page(name)));
+    await tester.settleMotion();
+    Future<void> expectBuilt(String next) async {
+      name.value = next;
+      await tester.pump();
+      await tester.settleMotion();
+      expect(glass(), rectMoreOrLessEquals(built, epsilon: 0.01));
+    }
+
+    await expectBuilt('flag');
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page(named('trash'))),
+      ),
+    );
+    await tester.pump();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.settleMotion();
+    await expectBuilt('share');
+  });
+
   for (final around in _Around.values) {
     testWidgets('a page outside a glass page route changes its own bars in the '
         'frame that changes it, in ${around.label}', (tester) async {
