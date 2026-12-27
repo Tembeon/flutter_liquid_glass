@@ -521,7 +521,11 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   }
 
   @override
-  void onReadingAlone() => _sharedRig.fillSlot(_sharedRig.clip);
+  void onReadingAlone() {
+    if (!_sharedRig.hasSlot) return;
+    readBackdropAlone();
+    _sharedRig.fillSlot(_sharedRig.clip);
+  }
 
   @override
   void onCompositorTranslationMissed() => _refreshRetainedFrame();
