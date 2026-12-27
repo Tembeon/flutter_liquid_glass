@@ -3060,6 +3060,13 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     if (_placed) _bounds.shift(_bounds.target, _bounds.target.shift(offset));
   }
 
+  /// Carries the bounds with a layout that moved the islands' own [from] one
+  /// rect [to] another as it animates by itself: they head for those as they
+  /// are now, and are as far from them as they were.
+  void resized({required Rect from, required Rect to}) {
+    if (_placed && from != to) _bounds.shift(from, to);
+  }
+
   /// Whether the union left its container whole and its body still draws.
   bool get leaves => followed(_leaving && !isSettled);
 

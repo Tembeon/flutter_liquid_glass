@@ -5835,6 +5835,10 @@ final class GlassTabLayout
     GlassSplitViewMode list = ...,
     GlassWidthRange listWidth = ...,
   })
+  const GlassTabLayout.column({
+    GlassSplitViewMode list = ...,
+    GlassWidthRange listWidth = ...,
+  })
   const GlassTabLayout.sidebar({
     bool beside = ...,
     bool hides = ...,
@@ -5909,6 +5913,7 @@ final class GlassTabLayoutState
   overrides: ==, hashCode, toString
 enum GlassTabPlacement
   bottom,
+  column,
   sidebar,
 class GlassTabScaffold extends StatefulWidget
   const GlassTabScaffold({
@@ -8047,10 +8052,11 @@ mixin WheelScrollPhysics on ScrollPhysics
   @protected void fingerMoves(ScrollMetrics position)
   @protected double stopFor(
     ScrollMetrics position, {
-    required double nearest,
+    required double Function(double) nearest,
     required double extent,
     double origin = ...,
   })
+  overrides: shouldAcceptUserOffset
 enum WiggleDirection
   horizontal,
   vertical,
@@ -9314,6 +9320,10 @@ abstract base class MotionConverter<T>
   static const MotionConverter<double> single
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
+class MotionCopy extends InheritedWidget
+  const MotionCopy({required Widget child, Key? key})
+  static bool of(BuildContext context)
+  overrides: updateShouldNotify
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
   const MotionDragLook()
@@ -10627,6 +10637,7 @@ class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
+class MotionCopy (see package:apple_liquid_glass/motion.dart)
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDragLook (see package:apple_liquid_glass/motion.dart)
 enum MotionDragNews (see package:apple_liquid_glass/motion.dart)
@@ -12113,8 +12124,9 @@ final class SegmentedSelectorLayout extends SelectorLayout
   final GlassSegmentedControlMetrics metrics
   final bool momentary
   final bool proportional
-  overrides: ==, geometry, hashCode, height, natural, toString
+  overrides: ==, geometry, hashCode, heightOf, natural, toString
 final class SelectorGeometry
+  final Axis axis
   Rect get bar
   final Rect? drawn
   final double lensHeight
@@ -12123,12 +12135,13 @@ final class SelectorGeometry
   final List<Rect> slots
 sealed class SelectorLayout
   const SelectorLayout()
+  Axis get axis
   abstract SelectorGeometry geometry(
     double maxWidth,
     Size Function(Size) constrain,
     List<double> items,
   )
-  abstract double get height
+  abstract double heightOf(int count)
   abstract double natural(List<double> items)
 final class SheetDetentChanged extends SheetEvent
   const SheetDetentChanged(int index, {required bool byUser})
@@ -12651,13 +12664,18 @@ final class TabBarSelectorLayout extends SelectorLayout
   final TabBarHost host
   final GlassTabBarMetrics metrics
   final bool spans
-  overrides: ==, geometry, hashCode, height, natural, toString
+  overrides: ==, geometry, hashCode, heightOf, natural, toString
 final class TabCircleMotion extends Motion
   TabCircleMotion({required bool shown, MotionClock? clock})
   bool get isGone
   void show(double t, {required bool shown, required double away})
   double get shown
   double get slide
+final class TabColumnSelectorLayout extends SelectorLayout
+  const TabColumnSelectorLayout()
+  static const Size button
+  static const double width
+  overrides: ==, axis, geometry, hashCode, heightOf, natural, toString
 final class TabSidebarMotion extends Motion
   TabSidebarMotion({
     MotionClock? clock,
@@ -13807,6 +13825,7 @@ class SwipeGroup extends StatefulWidget
   final Widget child
   overrides: createState
 class TabBarSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
+class TabColumnSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 function revealGlassText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidOval
