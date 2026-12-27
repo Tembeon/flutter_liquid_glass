@@ -681,20 +681,21 @@ extension LayoutMotionHosting on LayoutMotion {
   /// host that lays out only what shows, as an item comes into view that was
   /// there all along. The next [LayoutMotion.layout] moves it from there as one
   /// that stayed. With [beside], an item that moves, it is on its way as that
-  /// one is, and keeps to [edge] of it.
+  /// one is, and keeps to [edge] of it, or has only a [share] of its way to go.
   void stood(
     double t,
     Object id,
     Rect rect, {
     Object? beside,
     Alignment edge = Alignment.center,
+    double share = 1,
   }) {
     advance(t);
     final slot = _own(id, rect)..model = rect;
     final other = _slots[beside];
-    if (other == null || other.frame.settledAt(t)) return;
+    if (other == null || share == 0 || other.frame.settledAt(t)) return;
     slot.restDistance = other.restDistance;
-    slot.frame.goAlong(t, other.frame, to: rect, edge: edge);
+    slot.frame.goAlong(t, other.frame, to: rect, edge: edge, share: share);
   }
 
   /// [id] turns to [rect] at [t] on the springs it moves on, as one whose place

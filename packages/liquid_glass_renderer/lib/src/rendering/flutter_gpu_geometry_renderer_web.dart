@@ -21,6 +21,10 @@ abstract final class GeometryBundle {
   /// Throws: no bundle loads on the web to say what GPU it runs on.
   LiquidGlassDeviceClass get deviceClass =>
       throw UnsupportedError('Flutter GPU is not available on the web.');
+
+  /// Throws: no bundle loads on the web to make pipelines of.
+  Iterable<Object> get pipelines =>
+      throw UnsupportedError('Flutter GPU is not available on the web.');
 }
 
 /// Web stand-in for the Flutter GPU geometry renderer: the web has no
@@ -36,7 +40,10 @@ class FlutterGpuGeometryRenderer {
       );
 
   /// Nothing is ever drawn on the web.
-  static bool flush() => false;
+  static void flush() {}
+
+  /// No pass is submitted on the web.
+  static bool? debugPassesWait = false;
 
   /// No image is taken of an atlas on the web.
   static bool lacksPasses(Image image) => false;

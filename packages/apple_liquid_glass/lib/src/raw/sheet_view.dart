@@ -254,6 +254,9 @@ class _SheetViewState()
   _SheetPlace? _stands;
   _SheetPlace get _place => _stands!;
   SheetStance get _stance => _place.stance;
+  // The size of the container the law lays the sheet out in, null before it is
+  // measured.
+  late Size? _size = widget.sheet.motion.lastLayout?.size;
   bool get _fullScreen => _stance is FullScreenSheetStance;
   // The keyboard the sheet lays out over: where the guide sends it, the
   // keyboard's rest while UIKit announces it moving.
@@ -276,8 +279,6 @@ class _SheetViewState()
   // keyboard covers some of the card, whose content may give it room. A card
   // that followed it would leave more or less of itself to cover.
   double? _cardHeight;
-  // The container's size, as it was last measured.
-  Size? _size;
   // What measures it, anew each time [_fitted] is forgotten: one that stays
   // tells no height it has told.
   Key _fit = UniqueKey();
@@ -375,13 +376,25 @@ class _SheetViewState()
     }
   }
 
-  // Whether what the sheet was shown from draws itself under it: a card's
-  // sheet does not either.
+  // Whether the sheet stacks on the one below, and the one shown from it on
+  // the sheet, follows where each of them stands. A card takes no part in it
+  // wherever it goes, over a keyboard or as its content grows.
+  void _stoodElsewhere(SheetStance was) {
+    if (was is FormSheetStance && _stance is FormSheetStance) return;
+    widget.sheet.motion.restacked();
+    if (_stackedOn case GlassSheetStackHost(:final _sheet?)) {
+      _sheet._stack._moved();
+    }
+    if (_stack._shown case _SheetPresence(:final _sheet)) {
+      _sheet.widget.sheet.motion.restacked();
+    }
+  }
+
+  // Whether what the sheet was shown from draws itself under it.
   bool get _stacks =>
       _stacked &&
       switch (_stackedOn) {
-        GlassSheetStackHost(:final _sheet?) =>
-          _sheet._stance is! FormSheetStance,
+        GlassSheetStackHost(:final _sheet?) => _sheet._stack._takes(this),
         _ => true,
       };
 
@@ -400,12 +413,24 @@ class _SheetViewState()
       cardHeight: fitsCard ? _cardHeight ?? double.infinity : null,
     );
     if (place == _stands && !detentsChanged) return false;
-    final was = _stands?.stance is FormSheetStance;
+    final size = _sizeAt(place);
+    final was = _stands?.stance;
     _stands = place;
     _restack();
-    if (was != _stance is FormSheetStance) _stack.restacked();
+    if (was != null && was != _stance) _stoodElsewhere(was);
     widget.sheet.motion.preferredRadius = place.cornerRadius;
-    return _layout(_now, widget.sheet.motion.lastLayout?.size);
+    return _layout(_now, size);
+  }
+
+  // The container's size at [place]: a window that changes its size lays out a
+  // container across it later in this frame, and the law hears of the size and
+  // the place that belong together. What layout finds otherwise it tells
+  // ([_SheetMeasure]).
+  Size? _sizeAt(_SheetPlace place) {
+    final was = _stands;
+    return was != null && was.window != place.window && _size == was.room
+        ? place.room
+        : _size;
   }
 
   @override
@@ -530,7 +555,7 @@ class _SheetViewState()
   // The position in [detents] of the detent nearest the height the sheet
   // rests at or heads to; the first before the sheet's first layout.
   int _nearestIn(List<GlassSheetDetent> detents) {
-    final size = widget.sheet.motion.lastLayout?.size;
+    final size = _size;
     if (size == null) return 0;
     final resolved = _layoutOf(
       size,
@@ -556,7 +581,7 @@ class _SheetViewState()
   @override
   void invalidateDetents() {
     if (_dismissing) return;
-    if (_layout(_now, widget.sheet.motion.lastLayout?.size, resolve: true)) {
+    if (_layout(_now, _size, resolve: true)) {
       _publish();
     }
   }
@@ -602,18 +627,11 @@ class _SheetViewState()
   }
 
   // The container's size reaches the law in the frame's resolve phase, so
-  // the sheet's first frame draws it where it starts. A sheet that fits its
-  // content waits there for the content's height, measured right after: it
-  // comes in as tall as it stands.
-  void _sized(double t, Size size) {
+  // the sheet's first frame draws it where it starts.
+  void _sized(Size size) {
     if (!mounted) return;
+    final t = _now;
     _readPlace();
-    _size = size;
-    if (_fitted == null &&
-        !widget.sheet.motion.isLaidOut &&
-        detents.any((detent) => detent.isFitted)) {
-      return;
-    }
     _layout(t, size);
     _publish();
   }
@@ -637,12 +655,11 @@ class _SheetViewState()
     if (!mounted || was == height) return;
     final motion = widget.sheet.motion;
     final first = !motion.isLaidOut;
-    final container = motion.lastLayout?.size ?? _size;
     final step = _keyboardStep;
     if (was != null && step.at == _frameTime) {
       final by = height - was;
       _fitted = by.abs() <= step.by ? height : was + step.by * by.sign;
-      _layout(t, container, fittedOver: _liveKeyboard);
+      _layout(t, _size, fittedOver: _liveKeyboard);
     }
     final refits = _fitted != height;
     _fitted = height;
@@ -651,7 +668,7 @@ class _SheetViewState()
         if (mounted) setState(() {});
       });
     }
-    if (refits) _layout(t, container);
+    if (refits) _layout(t, _size);
     if (first) _publish();
   }
 
@@ -693,7 +710,15 @@ class _SheetViewState()
     double? fittedOver,
   }) {
     if (size == null) return false;
+    _size = size;
     final motion = widget.sheet.motion;
+    // One that fits its content waits for the content's height, measured right
+    // after its container: it comes in as tall as it stands.
+    if (_fitted == null &&
+        !motion.isLaidOut &&
+        detents.any((detent) => detent.isFitted)) {
+      return false;
+    }
     // A form sheet's card has the one detent, its frame.
     if (_stance is FormSheetStance) {
       motion.layout(
@@ -1169,8 +1194,8 @@ class _SheetViewState()
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's
       // height less the safe area, which only layout knows.
-      builder: (context, constraints) => MotionMeasure(
-        onSize: _sized,
+      builder: (context, constraints) => _SheetMeasure(
+        view: this,
         child: Stack(
           key: _container,
           children: [
@@ -1251,13 +1276,7 @@ class _SheetViewState()
         detent: _detent,
         child: frame == null
             ? sheet
-            : Padding(
-                padding: EdgeInsets.only(
-                  left: frame.left,
-                  right: media.size.width - frame.right,
-                ),
-                child: sheet,
-              ),
+            : Padding(padding: _place.beside, child: sheet),
       ),
     );
   }

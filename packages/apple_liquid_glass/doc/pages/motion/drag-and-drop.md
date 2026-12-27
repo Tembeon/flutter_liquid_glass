@@ -335,9 +335,11 @@ the others.
 ## Controls inside a thing
 
 A row that opens and a card with a button lift as well: a tap still presses them, and the hold or the mouse that
-drags takes the touch. A control that follows a drag itself, such as a slider or a switch, keeps it, so a finger on
-the slider of a card moves the slider. The [swipe actions](widgets/swipe-actions) of a row go to a quick finger and
-the lift to a still one.
+drags takes the touch. A control that follows a drag itself, such as a slider, a switch, a segmented control or a
+[dial of your own](motion/gestures), keeps it, so a finger on the slider of a card moves the slider, even one that
+rested there first. Where such a control is disabled it lifts the card. The
+[swipe actions](widgets/swipe-actions) of a row go to a quick finger and the lift to a still one. In a text field a
+mouse selects: a row that holds one is lifted beside it.
 
 A thing can have a [context menu](widgets/context-menu) as well. Its hold opens the menu, and a finger that
 goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide

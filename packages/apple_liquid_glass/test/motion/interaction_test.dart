@@ -211,6 +211,24 @@ void main() {
       expect(taps, 1);
     });
 
+    test('leaves a press on text the mouse selects to the text', () {
+      final session = InteractionSession([
+        SecondaryClickInteraction(onClick: (_, _) => fail('It clicked')),
+      ]);
+      final output = session.handle(
+        PointerDownInput(
+          time: 0,
+          pointer: 1,
+          position: regionCenter,
+          regionSize: regionSize,
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+          selectsText: () => true,
+        ),
+      );
+      expect(output.disposition, GestureDisposition.rejected);
+    });
+
     test('a relation takes the wheel when a part does', () {
       bool wheel(Interaction i) => i.takes.contains(InputKind.wheel);
       expect(wheel(PressInteraction()), isFalse);
@@ -809,6 +827,50 @@ void main() {
       expect(end!.time, 0.04);
     });
 
+    test('one that may not start as it passes its slop has failed for that '
+        'touch, whichever way the finger goes from there', () {
+      final asked = <double>[];
+      final started = <double>[];
+      final drag = DragInteraction(
+        axis: Axis.horizontal,
+        canStart: (details) {
+          asked.add(details.translation.dx);
+          return details.translation.dx < 0;
+        },
+        onStart: (details) => started.add(details.translation.dx),
+      );
+      final session = InteractionSession([drag])
+        ..handle(pointerDown(0, regionCenter))
+        ..handle(pointerMove(0.01, const Offset(58, 20)));
+      expect(asked, isEmpty);
+      expect(
+        session.handle(pointerMove(0.02, const Offset(70, 20))).disposition,
+        GestureDisposition.rejected,
+      );
+      session
+        ..handle(pointerMove(0.03, const Offset(20, 20)))
+        ..handle(pointerUp(0.04, const Offset(20, 20)));
+      expect(asked, [10]);
+      expect(started, isEmpty);
+      session
+        ..handle(pointerDown(1, regionCenter))
+        ..handle(pointerMove(1.01, const Offset(30, 20)));
+      expect(asked, [10, -10]);
+      expect(started, [-10]);
+    });
+
+    test('one that contends with controls leaves them the touch on the move '
+        'it may not start on', () {
+      final drag = DragInteraction(
+        axis: Axis.horizontal,
+        contendsWithControls: true,
+        canStart: (details) => details.translation.dx < 0,
+      )..handle(pointerDown(0, regionCenter));
+      expect(drag.contendsAt(pointerMove(0.01, const Offset(60, 20))), isTrue);
+      expect(drag.contendsAt(pointerMove(0.01, const Offset(90, 20))), isFalse);
+      expect(drag.contendsAt(pointerMove(0.01, const Offset(10, 20))), isTrue);
+    });
+
     test('does not hold a touch a scroll view shares its axis with', () {
       final session = InteractionSession([
         DragInteraction(axis: Axis.vertical),
@@ -1097,6 +1159,53 @@ void main() {
         session.handle(pointerMove(0.05, regionCenter + const Offset(40, 0)));
         session.handle(pointerUp(0.1, regionCenter + const Offset(40, 0)));
         expect(heard.isNotEmpty, hears, reason: kind.name);
+      }
+    });
+
+    test('a relation hands a press on text the mouse selects to what no drag '
+        'brings it, and to nothing that drags', () {
+      for (final selects in [false, true]) {
+        final heard = <String>[];
+        Interaction tap() => TapInteraction(onTap: (_, _) => heard.add('tap'));
+        Interaction drag() => DragInteraction(
+          axis: Axis.horizontal,
+          onStart: (_) => heard.add('drag'),
+        );
+        void track(Interaction interaction, {required Offset to}) {
+          final session = InteractionSession([interaction]);
+          session.handle(
+            PointerDownInput(
+              time: 0,
+              pointer: 1,
+              position: regionCenter,
+              regionSize: regionSize,
+              kind: PointerDeviceKind.mouse,
+              selectsText: () => selects,
+            ),
+          );
+          session.handle(pointerMove(0.05, regionCenter + to));
+          session.handle(pointerUp(0.1, regionCenter + to));
+        }
+
+        for (final interaction in [
+          tap().exclusively(drag()),
+          drag().exclusively(tap()),
+        ]) {
+          track(interaction, to: Offset.zero);
+          expect(heard, ['tap'], reason: 'selects $selects');
+          heard.clear();
+          track(interaction, to: const Offset(40, 0));
+          expect(heard, [if (!selects) 'drag'], reason: 'selects $selects');
+          heard.clear();
+        }
+        track(
+          LongPressInteraction(
+            duration: 0.02,
+            onStart: (_) => heard.add('hold'),
+          ).sequenced(drag()),
+          to: const Offset(40, 0),
+        );
+        expect(heard, ['hold', if (!selects) 'drag'], reason: '$selects');
       }
     });
 

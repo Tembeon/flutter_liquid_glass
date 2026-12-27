@@ -36,8 +36,10 @@ import 'package:flutter/widgets.dart';
 /// so does one that scrolls into view while they move; at rest it is placed
 /// without motion, and changes out of view move nothing. The list's length
 /// follows its last row, so the slivers after it slide along and a scroll view
-/// at its end scrolls back as rows leave, both without a jump. The frame's
-/// transaction decides as in `MotionLayout`.
+/// at its end scrolls back as rows leave, both without a jump. Where a
+/// [SliverFillRemaining] fills the rest of the view, give it `fillOverscroll:
+/// true`: with the default the length waits for the scroll to be back. The
+/// frame's transaction decides as in `MotionLayout`.
 ///
 /// Once the start of the list has scrolled out of view, what the reader sees
 /// stays where it is, whatever arrives, leaves or grows before it, in this
@@ -243,46 +245,75 @@ class _SliverMotionListState<T extends Object>()
   }
 
   void _sort(List<Object> ids) {
-    _keeps = listEquals(ids, _ids);
-    if (!_keeps) {
-      _changed = true;
-      _changedAt = motion.clock.now;
-    }
-    final present = ids.toSet();
-    updateGhosts(_ids, present);
-    _arrived = present.difference(_ids.toSet());
+    final (last, now) = _changedBetween(_ids, ids);
+    _keeps = last.isEmpty && now.isEmpty;
+    updateGhosts(last, now);
+    _arrived = now.difference(last);
+    _order = _merge(ids, last, now);
     _ids = ids;
-    _order = _merge(ids);
     if (_keeps) {
       _indexOf.clear();
     } else {
+      _changed = true;
+      _changedAt = motion.clock.now;
       _indexBefore = _indexOf;
       _indexOf = {};
     }
     final semantics = _semantics = <int?>[];
+    final leaves = ghosts.isNotEmpty;
     var semantic = 0;
     for (final (i, id) in _order.indexed) {
       _indexOf[id] = i;
-      semantics.add(ghosts.contains(id) ? null : semantic++);
+      semantics.add(leaves && ghosts.contains(id) ? null : semantic++);
     }
   }
 
-  // A ghost keeps its place after the row that preceded it in the last
-  // order, or the order's start.
-  List<Object> _merge(List<Object> ids) {
-    final order = List<Object>.of(ids);
-    for (var i = 0; i < _order.length; i++) {
+  // The ids of two orders between what they start alike with and what they end
+  // alike with: each that came, went or moved is among them, and in a list of
+  // thousands with one row changed hardly another.
+  static (Set<Object>, Set<Object>) _changedBetween(
+    List<Object> last,
+    List<Object> now,
+  ) {
+    final most = math.min(last.length, now.length);
+    var start = 0;
+    while (start < most && last[start] == now[start]) {
+      start++;
+    }
+    var end = 0;
+    while (end < most - start &&
+        last[last.length - 1 - end] == now[now.length - 1 - end]) {
+      end++;
+    }
+    return (
+      last.getRange(start, last.length - end).toSet(),
+      now.getRange(start, now.length - end).toSet(),
+    );
+  }
+
+  // [ids] with the ghosts, each after the row that preceded it in the last
+  // order, or at the order's start. [last] and [now] are the ids that
+  // [_changedBetween] tells.
+  List<Object> _merge(List<Object> ids, Set<Object> last, Set<Object> now) {
+    if (ghosts.isEmpty) return ids;
+    bool stays(int i) {
       final id = _order[i];
-      if (!ghosts.contains(id) || order.contains(id)) continue;
-      var at = 0;
-      for (var j = i - 1; j >= 0; j--) {
-        final before = order.indexOf(_order[j]);
-        if (before >= 0) {
-          at = before + 1;
-          break;
-        }
+      return ghosts.contains(id) ||
+          now.contains(id) ||
+          _semantics[i] != null && !last.contains(id);
+    }
+
+    final order = List.of(ids);
+    final leaving = [for (final id in ghosts) _indexOf[id]!]..sort();
+    for (final from in leaving) {
+      var before = from - 1;
+      while (before >= 0 && !stays(before)) {
+        before--;
       }
-      order.insert(at, id);
+      order.insert(
+        before < 0 ? 0 : order.indexOf(_order[before]) + 1,
+        _order[from],
+      );
     }
     return order;
   }
@@ -530,20 +561,18 @@ class _SliverMotionListState<T extends Object>()
     // laid out, as the scroll may have come past them in the same frame.
     var (firstShown, lastShown) = (_indexBefore.length, -1);
     var (outStart, outEnd) = (double.infinity, double.negativeInfinity);
-    if (changes) {
-      for (final id in _laid.keys) {
-        if (_indexBefore[id] case final at?) {
-          firstShown = math.min(firstShown, at);
-          lastShown = math.max(lastShown, at);
-        }
-        final (start, end) = host._wasAt(id)!;
-        outStart = math.min(outStart, start);
-        outEnd = math.max(outEnd, end);
+    for (final id in _laid.keys) {
+      if (_indexBefore[id] case final at?) {
+        firstShown = math.min(firstShown, at);
+        lastShown = math.max(lastShown, at);
       }
-      final view = sliver.scrollOffset;
-      outStart = math.max(outStart, view);
-      outEnd = math.min(outEnd, view + sliver.remainingPaintExtent);
+      final (start, end) = host._wasAt(id)!;
+      outStart = math.min(outStart, start);
+      outEnd = math.max(outEnd, end);
     }
+    final view = sliver.scrollOffset;
+    outStart = math.max(outStart, view);
+    outEnd = math.min(outEnd, view + sliver.remainingPaintExtent);
     // Whether the new row at [i] comes over the end of the view, or over its
     // start; null for one that does neither.
     bool? comesFromEnd(int i) {
@@ -577,9 +606,7 @@ class _SliverMotionListState<T extends Object>()
               )
               .firstOrNull;
       // How far from its place the run starts to come in over the edge.
-      final way = !changes
-          ? 0.0
-          : fromEnd
+      final way = fromEnd
           ? outEnd - sliver.along(rects[run.first]!).$1
           : outStart - sliver.along(rects[run.last]!).$2;
       if (beside != null) {
@@ -592,7 +619,12 @@ class _SliverMotionListState<T extends Object>()
         };
         final to = edgeOf(rects[beside]!);
         final drawn = edgeOf(motion.hostItem(beside).rect) - to;
-        if (!changes || followed || (fromEnd ? drawn >= way : drawn <= way)) {
+        final isOut = fromEnd ? drawn >= way : drawn <= way;
+        if (!changes || followed || isOut) {
+          // Beside a row that is far from its place by now, one that shows only
+          // now would come into the midst of the view: it comes in over the
+          // edge, and is there as that row is.
+          final share = changes || isOut ? 1.0 : clampDouble(way / drawn, 0, 1);
           final by = sliver.offsetOf(
             edgeOf(motion.hostLaidOut(beside)!) - to,
           );
@@ -603,6 +635,7 @@ class _SliverMotionListState<T extends Object>()
               rects[id]!.shift(by),
               beside: beside,
               edge: sliver.edge(end: fromEnd),
+              share: share,
             );
           }
           continue;
@@ -992,13 +1025,14 @@ class _RenderSliverRows({required super.childManager})
 
     final from = constraints.scrollOffset + constraints.cacheOrigin;
     var length = 0.0;
+    // Those that leave take no room, and say nothing of how tall a row is.
     var rows = 0;
     // Where the held row belongs: after the rows that took the place it keeps.
     var to = held.to;
     void count(RenderBox before) {
       final extent = paintExtentOf(before);
       length += extent;
-      rows++;
+      if (!(before as _RenderSemanticIndex).probe.ghost) rows++;
       if (indexOf(before) >= held.first) to += extent;
     }
 
@@ -1106,10 +1140,14 @@ class _RenderSemanticIndex(var int? _index) extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) =>
       hitTestChildren(result, position: position);
 
+  // A leaving row is configured too, with no index: it has a node of its own
+  // still, which its height of zero keeps out of the tree. Before 3.49 Flutter
+  // asserts on a row that has none in the very frame its content is left out,
+  // where that content was a node with nothing to show (flutter/flutter#191620).
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
-    if (_index case final index?) config.indexInParent = index;
+    config.indexInParent = index;
   }
 
   @override
@@ -1317,14 +1355,26 @@ class _RenderSliverHost(
       lag = this.lag;
     }
     _scrollBack?.settle(this);
+    final (:spare, :from) =
+        _scrollBack?.holdOf(this, _spare) ?? (spare: 0.0, from: null);
+    if (spare != _spare) {
+      state.motion.aimEnd(
+        state.motion.clock.now,
+        constraints.offsetOf(_spare - spare + (from ?? lag) - lag),
+      );
+      _spare = spare;
+      lag = this.lag;
+    }
     _layOutRows(lag);
     laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) _goAlong(_rowsShifted);
-    final room = _scrollBack?.lengthFor(this) ?? 0;
+    final room =
+        _scrollBack?.roomFor(this, spare) ?? (scrolled: 0.0, drawn: 0.0);
     geometry =
-        lag == 0 && room <= _length || laid.scrollOffsetCorrection != null
+        lag == 0 && room.scrolled <= _length ||
+            laid.scrollOffsetCorrection != null
         ? laid
-        : _lagging(math.max(0, _length + lag), room: room);
+        : _lagging(math.max(room.drawn, _length + lag), room: room.scrolled);
     _rows.paintOffset = constraints.reversed
         ? constraints.offsetOf(_ahead) +
               _alongAxis(geometry!.paintExtent - laid.paintExtent)
@@ -1479,14 +1529,16 @@ class _RenderSliverHost(
   double _seen = 0;
   List<Object>? _ids;
 
-  // The way back of the scroll over the list, where it has one.
+  // The way back of the scroll over the list, where it has one, and how much
+  // longer than its rows that holds the list.
   ScrollBack? _scrollBack;
+  double _spare = 0;
 
   @override
   double get length => _length;
 
   @override
-  double get lag => _along(state.motion.endLag);
+  double get lag => _along(state.motion.endLag) + _spare;
 
   @override
   double get scrollLag => _along(state.motion.scrollLag);

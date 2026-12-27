@@ -11,7 +11,9 @@
 //
 // Seeds from [_wide] on hold more: textures, followers, color filters over
 // glass, a second view beside the first, a device pixel ratio that changes and
-// an app that pauses and is back.
+// an app that pauses and is back. Seeds from [_filled] on hold fills that add
+// their color in place too, and from [_covered] on fills that hide the glass
+// under them.
 //
 // A frame that differs is told by its seed: SEEDS=104 runs that one alone, and
 // SEEDS=10000-10200 all of those.
@@ -42,7 +44,7 @@ import 'shared.dart';
 // page past its clip, glass without its fill, an anchor that moved.
 const _seeds = [
   ...[34, 77, 79, 86, 122, 134, 480],
-  ...[10030, 10250, 10651, 11498],
+  ...[10030, 10250, 10651, 11498, 20041],
 ];
 const _only = String.fromEnvironment('SEEDS');
 
@@ -87,19 +89,22 @@ enum _Kind {
   roundClip,
   shift,
   list,
-  texture(leaf: true, wide: true),
-  follower(wide: true),
-  tint(wide: true);
+  texture(leaf: true, from: _wide),
+  follower(from: _wide),
+  tint(from: _wide),
+  fill(leaf: true, from: _filled);
 
-  const _Kind({this.leaf = false, this.wide = false});
+  const _Kind({this.leaf = false, this.from = 0});
 
   final bool leaf;
 
-  // Whether only the scenes of seeds from [_wide] on hold it.
-  final bool wide;
+  // The seed whose scene is the first to hold it.
+  final int from;
 }
 
 const _wide = 10000;
+const _filled = 20000;
+const _covered = 30000;
 
 // Where a thing stands in a frame, what it paints and how much of it shows.
 typedef _State = ({Rect at, int paint, double amount, bool shown});
@@ -166,7 +171,7 @@ final class _Scene {
   _Thing _make(Size room, int depth) {
     final kind = _pick([
       for (final kind in _Kind.values)
-        if ((kind.leaf || depth < 2) && (_isWide || !kind.wide)) kind,
+        if ((kind.leaf || depth < 2) && seed >= kind.from) kind,
     ]);
     final states = _statesIn(room, whole: kind == _Kind.ground);
     return _Thing(kind, _random.nextInt(1 << 16), states, [
@@ -348,6 +353,24 @@ final class _Scene {
                 ].map((value) => value.toDouble()).toList(),
               ),
         child: held,
+      ),
+      _Kind.fill => LiquidGlassBackdropFilter(
+        effect: LiquidGlassFilterEffect.colorMatrix(
+          seed >= _covered && variant.isOdd
+              ? [
+                  ...[0.8, 0, 0, 0, amount * -20],
+                  ...[0, 0.8, 0, 0, amount * -20],
+                  ...[0, 0, 0.8, 0, amount * -20],
+                  ...[0, 0, 0, 1, 0],
+                ]
+              : [
+                  ...[1, 0, 0, 0, amount * 60],
+                  ...[0, 1, 0, 0, amount * 60],
+                  ...[0, 0, 1, 0, amount * 60],
+                  ...[0, 0, 0, 1, 0],
+                ],
+        ),
+        child: const SizedBox.expand(),
       ),
     };
   }

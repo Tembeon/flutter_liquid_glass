@@ -14,8 +14,8 @@ import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
+import 'package:liquid_glass_renderer/src/rendering/in_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
-import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_pages.dart';
@@ -261,16 +261,13 @@ class FlutterGpuGeometryRenderer {
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
   ///
-  /// Whether it submitted any, which an image taken now may lack
-  /// ([lacksPasses]).
-  static bool flush() {
-    if (_openPages.isEmpty) return false;
+  /// An image taken now may lack them ([lacksPasses]).
+  static void flush() {
     // Each leaves the list first: where one throws, the next flush draws the
     // others.
     while (_openPages.isNotEmpty) {
       _openPages.removeAt(0).flush();
     }
-    return true;
   }
 
   /// Whether [image], taken with `toImageSync` since the last [flush] in the
@@ -290,8 +287,14 @@ class FlutterGpuGeometryRenderer {
 
   /// Whether a submitted pass waits for the thread's next task, or null while
   /// it is not known.
-  @visibleForTesting
+  ///
+  /// What counts what a phone draws sets it to false
+  /// (`LiquidGlassFrameReports.asOnDevice`), before its glass loads or while it
+  /// does: a phone's engine rasters on a thread of its own,
+  /// where [lacksPasses] is false for every image, whichever way this engine
+  /// goes and whenever that is learned.
   static bool? get debugPassesWait => _PassOrder._waits;
+  static set debugPassesWait(bool? value) => _PassOrder._waits = value;
 
   /// Waits until [debugPassesWait] is known, for a run of tests whose first
   /// image is to be drawn as every later one.
@@ -395,6 +398,11 @@ class FlutterGpuGeometryRenderer {
   /// Textures allocated, pages and their looks.
   @visibleForTesting
   static int debugAllocatedTextureCount = 0;
+
+  /// Pipelines made, each as an atlas was first drawn with it or at rest
+  /// ([GeometryBundle.pipelines]).
+  @visibleForTesting
+  static int debugPipelineCount = 0;
 
   /// Fields copied into textures, a layer's own and those of paths.
   @visibleForTesting
