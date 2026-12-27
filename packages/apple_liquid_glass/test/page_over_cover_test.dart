@@ -37,6 +37,9 @@ void _posedPage(BuildContext context, WidgetBuilder page) => _push(
   ),
 );
 
+void _sheet(BuildContext context, WidgetBuilder page) =>
+    showGlassSheet<void>(context: context, builder: page).ignore();
+
 void _alert(BuildContext context, WidgetBuilder _) => showGlassAlert<int>(
   context: context,
   title: const Text('Alert'),
@@ -51,15 +54,12 @@ Widget _plain(BuildContext context) =>
 
 const _mark = Key('mark');
 
-/// Where each frame draws the page that [shows] puts below another one while
-/// that one comes in, for [popsAt] frames where it turns back, and goes: in the
-/// frame where [next] opens, if any.
-Future<List<double>> _way(
+/// Shows what [shows] puts below another page, with [_mark] on it, and returns
+/// a context of the first page.
+Future<BuildContext> _under(
   WidgetTester tester,
   _Shows shows, {
   TextDirection direction = TextDirection.ltr,
-  int? popsAt,
-  _Shows? next,
 }) async {
   GlassTestWindows.iPhone.apply(tester);
   late BuildContext home;
@@ -81,12 +81,29 @@ Future<List<double>> _way(
     (_) => const Center(child: SizedBox.square(key: _mark, dimension: 20)),
   );
   await tester.settleMotion();
+  return home;
+}
+
+double _markAt(WidgetTester tester) =>
+    tester.getCenter(find.byKey(_mark, skipOffstage: false)).dx;
+
+/// Where each frame draws the page that [shows] puts below another one while
+/// that one comes in, for [popsAt] frames where it turns back, and goes: in the
+/// frame where [next] opens, if any.
+Future<List<double>> _way(
+  WidgetTester tester,
+  _Shows shows, {
+  TextDirection direction = TextDirection.ltr,
+  int? popsAt,
+  _Shows? next,
+}) async {
+  final home = await _under(tester, shows, direction: direction);
   _glassPage(home, _plain);
   final way = <double>[];
   Future<void> run(int frames) async {
     for (var i = 0; i < frames; i++) {
       await tester.pumpMotionFrames(1);
-      way.add(tester.getCenter(find.byKey(_mark, skipOffstage: false)).dx);
+      way.add(_markAt(tester));
     }
   }
 
@@ -157,5 +174,37 @@ void main() {
         );
       }
     }
+  }
+
+  for (final (name, shows, pops) in [
+    (
+      'a full-screen cover that leaves with it',
+      _below['full-screen cover']!,
+      2,
+    ),
+    ('a sheet, which stands still,', _sheet, 1),
+  ]) {
+    testWidgets('an alert that comes as a page leaves changes nothing in how '
+        '$name moves under it', (tester) async {
+      final ways = <List<double>>[];
+      for (final alert in [false, true]) {
+        final home = await _under(tester, shows);
+        _glassPage(home, _plain);
+        await tester.pumpMotionFrames(9);
+        for (var i = 0; i < pops; i++) {
+          Navigator.of(home).pop();
+        }
+        await tester.pumpMotionFrames(1);
+        if (alert) _alert(home, _plain);
+        final way = <double>[];
+        for (var i = 0; i < 12; i++) {
+          await tester.pumpMotionFrames(1);
+          way.add(_markAt(tester));
+        }
+        ways.add(way);
+        await tester.settleMotion();
+      }
+      expect(ways.last, ways.first);
+    });
   }
 }

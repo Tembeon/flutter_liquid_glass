@@ -620,46 +620,44 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
         FocusScope.of(context, createDependency: false).canRequestFocus = true;
       }
     }
-    super.didPopNext(nextRoute);
-    _toldNext(nextRoute);
+    _tellOf(nextRoute, () => super.didPopNext(nextRoute));
   }
 
   @override
-  void didChangeNext(Route<Object?>? nextRoute) {
-    super.didChangeNext(nextRoute);
-    _toldNext(nextRoute);
+  void didChangeNext(Route<Object?>? nextRoute) =>
+      _tellOf(nextRoute, () => super.didChangeNext(nextRoute));
+
+  // The presentation over this one whose [delegatedTransition] moves it.
+  WeakReference<PresentationRouteMixin<Object?>>? _mover;
+
+  // The one that moves the route below, while that hears of this one.
+  PresentationRouteMixin<Object?>? _handedOn;
+
+  // Has the framework hear in [tell] that [next] is over this one now. It asks
+  // [next] alone how this one moves: where that says nothing, what moved it
+  // until now does so until it has gone.
+  void _tellOf(Route<Object?>? next, VoidCallback tell) {
+    if (next is! PresentationRouteMixin<Object?>) {
+      _mover = null;
+      return tell();
+    }
+    final moves =
+        next.delegatedTransition != null &&
+        canTransitionTo(next) &&
+        next.canTransitionFrom(this);
+    final mover = moves ? next : _mover?.target;
+    final live = mover?._session.motion == null ? null : mover;
+    _mover = live == null ? null : WeakReference(live);
+    next._handedOn = moves ? null : live;
+    tell();
+    next._handedOn = null;
   }
-
-  // The presentation right over this one, as the navigator told of it last.
-  WeakReference<PresentationRouteMixin<Object?>>? _next;
-
-  void _toldNext(Route<Object?>? route) =>
-      _next = route is PresentationRouteMixin ? WeakReference(route) : null;
-
-  // The one that was right over the route below as this one came between.
-  WeakReference<PresentationRouteMixin<Object?>>? _replaced;
-
-  @override
-  void didChangePrevious(Route<Object?>? previousRoute) {
-    super.didChangePrevious(previousRoute);
-    final over = previousRoute is PresentationRouteMixin
-        ? previousRoute._next
-        : null;
-    _replaced = identical(over?.target, this) ? null : over;
-  }
-
-  // What that one still draws of the route below, until it has gone: the
-  // framework asks this one alone.
-  DelegatedTransitionBuilder? get _handedOn => switch (_replaced?.target) {
-    final replaced? when replaced._session.motion != null =>
-      replaced.delegatedTransition,
-    _ => null,
-  };
 
   /// How this route moves the one below: by default not at all, but what leaves
   /// from between the two moves that one until it has gone.
   @override
-  DelegatedTransitionBuilder? get delegatedTransition => _handedOn;
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _handedOn?.delegatedTransition;
 
   @override
   bool canTransitionTo(TransitionRoute<Object?> nextRoute) =>
