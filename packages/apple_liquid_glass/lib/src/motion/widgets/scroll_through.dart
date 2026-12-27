@@ -15,7 +15,7 @@ import 'package:meta/meta.dart' show internal;
 /// ScrollThrough(
 ///   overlay: Align(
 ///     alignment: Alignment.bottomRight,
-///     child: JumpToLatest(onPressed: _jump),
+///     child: jumpToLatest,
 ///   ),
 ///   child: messages,
 /// )

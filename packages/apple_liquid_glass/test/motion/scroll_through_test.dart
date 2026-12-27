@@ -147,7 +147,6 @@ void main() {
         interactions: [
           DragInteraction(
             contendsWithControls: true,
-            trackpadPans: true,
             onStart: (_) => pulled++,
           ),
         ],
