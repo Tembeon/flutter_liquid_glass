@@ -65,7 +65,9 @@ final class const DragInteractionDetails({
 /// finger, measures in [global] coordinates.
 ///
 /// Two fingers on a trackpad drag as a finger on the screen does, from where
-/// the mouse pointer is, unless [trackpadPans] is false.
+/// the mouse pointer is, unless [trackpadPans] is false. A mouse that drags
+/// over text it selects in the region selects it and drags nothing
+/// ([PointerDownInput.selectsText]).
 ///
 /// See also:
 ///

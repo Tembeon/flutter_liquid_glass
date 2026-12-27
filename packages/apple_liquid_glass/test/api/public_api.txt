@@ -9738,6 +9738,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
+    bool Function()? selectsText,
     Set<Axis>? Function()? contestedAxes,
     bool Function()? waitsForGestureAround,
     DeviceGestureSettings? gestureSettings,
@@ -9758,6 +9759,7 @@ final class PointerDownInput extends TouchInput
   ReadingMirror get readingMirror
   final Size regionSize
   final Set<Axis> scrollAxes
+  bool get selectsText
   double get tapSlop
   final TextDirection textDirection
   bool get waitsForGestureAround
