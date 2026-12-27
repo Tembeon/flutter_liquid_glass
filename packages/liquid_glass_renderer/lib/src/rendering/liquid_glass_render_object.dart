@@ -329,10 +329,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @protected
   bool get insideOpacityPass => _opacityPassSeed.insideOpacityPass;
 
-  /// Whether the pass around this glass has to be asked for anew
-  /// ([OpacityPassSeed.lostPass]).
+  /// Whether the corner of the pass around this glass has to be asked for anew
+  /// ([OpacityPassSeed.lostCorner]).
   @protected
-  bool get lostFilterPass => _opacityPassSeed.lostPass;
+  bool get lostPassCorner => _opacityPassSeed.lostCorner;
 
   /// Where on the screen the pass begins that the filters of this glass run
   /// in ([OpacityPassSeed.passOriginAt]).

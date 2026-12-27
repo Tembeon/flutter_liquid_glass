@@ -26,60 +26,89 @@ typedef HeldClip = ({
   Matrix4 toLayer,
 });
 
-/// The clips other than rects that [from] and the layers above it add
-/// around [layer], outermost first, up to a layer that draws its children in
-/// a pass of their own, a clip that saves a layer among them: a backdrop read
-/// under it restarts only that pass, and the clips above cut the pass as it
-/// is drawn into the one around it. An opacity is no such layer, as the engine
-/// opens none for one that holds the read alone ([LayerDraws.fades]); where it
-/// does, a clip above only cuts the read as it cuts the pass. A rect is left
-/// out: a read is clipped to a rect of its own, which a rect above cuts in
-/// Impeller's coverage all the same.
-@internal
-List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
-  List<HeldClip>? held;
-  var below = layer;
-  for (var above = from; above != null; below = above, above = above.parent) {
-    final draws = layerDraws(above);
-    if (_startsPass(draws)) break;
-    if (!_isHeld(draws)) continue;
-    final toClip = layerToAncestorNow(layer, below);
-    final toLayer = invertPlane(toClip);
-    if (toLayer == null) continue;
-    (held ??= []).add((
-      shape: draws.shape!,
-      behavior: draws.behavior,
-      toClip: toClip,
-      toLayer: toLayer,
-    ));
-  }
-  return held?.reversed.toList() ?? const [];
-}
-
 bool _startsPass(LayerDraws draws) => draws.opensPass && !draws.fades;
 
 bool _isHeld(LayerDraws draws) =>
     draws.shape != null && draws.shape is! RectClip;
 
-/// Pushes [held] onto [builder], outermost first: how many layers to pop
-/// after the read, and the outermost layer pushed, which a retained add of
-/// the reading layer adds again with the read inside.
+/// The clips above a layer that reads its backdrop, which the layer adds again
+/// around all it draws of the read.
+///
+/// They go up to a layer that draws its children in a pass of their own, a clip
+/// that saves a layer among them: a backdrop read under it restarts only that
+/// pass, and the clips above cut the pass as it is drawn into the one around
+/// it. An opacity is no such layer, as the engine opens none for one that holds
+/// the read alone ([LayerDraws.fades]); where it does, a clip above only cuts
+/// the read as it cuts the pass. A rect is left out: a read is clipped to a
+/// rect of its own, which a rect above cuts in Impeller's coverage all the
+/// same.
 @internal
-({int pushed, ui.EngineLayer? outermost}) pushHeldClips(
-  ui.SceneBuilder builder,
-  List<HeldClip> held,
-) {
-  var pushed = 0;
-  ui.EngineLayer? outermost;
-  for (final clip in held) {
-    final moved = !clip.toClip.isIdentity();
-    final into = moved ? builder.pushTransform(clip.toLayer.storage) : null;
-    final shaped = clip.shape.push(builder, clip.behavior);
-    if (moved) builder.pushTransform(clip.toClip.storage);
-    outermost ??= into ?? shaped;
-    pushed += moved ? 3 : 1;
+final class HeldClips {
+  List<HeldClip> _clips = const [];
+
+  // Outermost first.
+  static List<HeldClip> _around(Layer layer) {
+    List<HeldClip>? held;
+    var below = layer;
+    for (
+      var above = layer.parent;
+      above != null;
+      below = above, above = above.parent
+    ) {
+      final draws = layerDraws(above);
+      if (_startsPass(draws)) break;
+      if (!_isHeld(draws)) continue;
+      final toClip = layerToAncestorNow(layer, below);
+      final toLayer = invertPlane(toClip);
+      if (toLayer == null) continue;
+      (held ??= []).add((
+        shape: draws.shape!,
+        behavior: draws.behavior,
+        toClip: toClip,
+        toLayer: toLayer,
+      ));
+    }
+    return held?.reversed.toList() ?? const [];
   }
-  return (pushed: pushed, outermost: outermost);
+
+  /// Works out the clips around [layer], or none while it does not read
+  /// ([reads]): whether they changed, and [layer] has to be added again.
+  ///
+  /// Runs in the update pass, before what follows [layer] is updated: that is
+  /// put inside the clips as well ([HeldClipsLayer]) where the read of [layer]
+  /// [restartsPass].
+  bool update(
+    ContainerLayer layer, {
+    required bool reads,
+    bool restartsPass = true,
+  }) {
+    final clips = reads ? _around(layer) : const <HeldClip>[];
+    if (restartsPass && clips.isNotEmpty) HeldClipsLayer._standAfter(layer);
+    if (listEquals(clips, _clips)) return false;
+    _clips = clips;
+    return true;
+  }
+
+  /// Has [add] add to [builder] inside the clips, outermost first: the
+  /// outermost layer pushed, which a retained add of the reading layer adds
+  /// again with the read inside, or null where there are none.
+  ui.EngineLayer? addAround(ui.SceneBuilder builder, VoidCallback add) {
+    var pushed = 0;
+    ui.EngineLayer? outermost;
+    for (final clip in _clips) {
+      final moved = !clip.toClip.isIdentity();
+      final into = moved ? builder.pushTransform(clip.toLayer.storage) : null;
+      final shaped = clip.shape.push(builder, clip.behavior);
+      if (moved) builder.pushTransform(clip.toClip.storage);
+      outermost ??= into ?? shaped;
+      pushed += moved ? 3 : 1;
+    }
+    add();
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
+    return outermost;
+  }
 }
 
 /// What the layers above a backdrop read add after it, under the shaped clips
@@ -91,16 +120,11 @@ bool _isHeld(LayerDraws draws) =>
 /// glass has turned to a copy, and adds clips that cut what they cut already.
 @internal
 final class HeldClipsLayer extends ContainerLayer {
-  List<HeldClip> _held = const [];
+  final _held = HeldClips();
 
-  /// Has all that follows [read] inside the clips held around it lie in such
-  /// layers: one in each layer from [read]'s parent up to the outermost clip.
-  ///
-  /// Runs in the update pass, as it comes to [read] and has yet to come to what
-  /// follows, and asks the layers as they are then: the clips a filter adds
-  /// around its read are of the last frame whose plan had it, and a plan
-  /// leaves out what lies in a layer of no opacity.
-  static void standAfter(Layer read) {
+  // Has all that follows [read] inside the clips held around it lie in such
+  // layers: one in each layer from [read]'s parent up to the outermost clip.
+  static void _standAfter(Layer read) {
     if (!FullGlass.shaderFilters) return;
     ContainerLayer? outermost;
     for (var above = read.parent; above != null; above = above.parent) {
@@ -138,9 +162,7 @@ final class HeldClipsLayer extends ContainerLayer {
 
   @override
   void updateSubtreeNeedsAddToScene() {
-    final held = heldClipsAround(this, parent);
-    if (!listEquals(held, _held)) {
-      _held = held;
+    if (_held.update(this, reads: true, restartsPass: false)) {
       markNeedsAddToScene();
     }
     super.updateSubtreeNeedsAddToScene();
@@ -148,11 +170,6 @@ final class HeldClipsLayer extends ContainerLayer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
-    final (:pushed, :outermost) = pushHeldClips(builder, _held);
-    addChildrenToScene(builder);
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
-    engineLayer = outermost;
+    engineLayer = _held.addAround(builder, () => addChildrenToScene(builder));
   }
 }

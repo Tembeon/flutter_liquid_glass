@@ -253,7 +253,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
     for (var step = 0; step <= 3; step++) {
       final unmasked = await frame(const [], step * 7.0);
       final masked = await frame(_erase, step * 7.0);
-      expect(_mask(tester).seeded, isTrue);
+      expect(_mask(tester).debugSeeded, isTrue);
       for (final (x, y) in const [(100, 100), (300, 100), (200, 180)]) {
         final drawn = unmasked.rgbaAt(x, y);
         final backdrop = _backdropAt(y.toDouble());
@@ -293,7 +293,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
           _scene(controller, SizedBox(height: _rowHeight, child: _stripes())),
         );
         await binding.nextFramePixels(tester);
-        expect(_mask(tester).seeded, isFalse);
+        expect(_mask(tester).debugSeeded, isFalse);
         expect(binding.backdropIds, isEmpty);
       },
       skip: skipProperGlassTests,
@@ -310,7 +310,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
         final mask = _mask(tester);
         await tester.pumpWidget(_scene(controller, _row(_Rows.flutter)));
         expect(_mask(tester), same(mask));
-        expect(mask.seeded, isTrue);
+        expect(mask.debugSeeded, isTrue);
       },
       skip: skipProperGlassTests,
     );
