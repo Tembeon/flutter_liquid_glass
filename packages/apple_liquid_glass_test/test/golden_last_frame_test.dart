@@ -83,4 +83,65 @@ void main() {
       expect(kept.shots[1], kept.shots[2]);
     },
   );
+
+  testWidgets(
+    'a golden holds all of a page whose last glass lies in a frosted panel',
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(300, 200)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final comparator = goldenFileComparator;
+      final kept = goldenFileComparator = _Keeping();
+      addTearDown(() => goldenFileComparator = comparator);
+      // The engine lost parts of such an image at random, on Linux of three in
+      // four.
+      for (var i = 0; i < 12; i++) {
+        await tester.pumpWidget(_frostedPanel(left: 20.0 + i));
+        await tester.expectGlassGolden(find.byType(GlassTestApp), '$i.png');
+      }
+      final lost = [
+        for (final shot in kept.shots)
+          await tester.runAsync(() => _seeThroughPixels(shot)),
+      ];
+      expect(lost, everyElement(0));
+    },
+  );
+}
+
+Widget _frostedPanel({required double left}) => GlassTestApp(
+  builder: (context, page) =>
+      GlassRendererScope(renderer: const LiquidGlassRenderer(), child: page!),
+  home: Stack(
+    children: [
+      const Positioned.fill(child: ColoredBox(color: Color(0xFF007AFF))),
+      Positioned(
+        left: left,
+        top: 40,
+        width: 200,
+        height: 120,
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+            child: const Center(
+              child: GlassSurface(child: SizedBox(width: 120, height: 60)),
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+Future<int> _seeThroughPixels(Uint8List png) async {
+  final codec = await ui.instantiateImageCodec(png);
+  final image = (await codec.getNextFrame()).image;
+  final bytes = (await image.toByteData())!;
+  image.dispose();
+  codec.dispose();
+  return [
+    for (var alpha = 3; alpha < bytes.lengthInBytes; alpha += 4)
+      if (bytes.getUint8(alpha) != 255) alpha,
+  ].length;
 }

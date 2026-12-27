@@ -380,7 +380,7 @@ void _showAgain(GlassRead read, {required bool changed}) {
     final read = last.reads[at];
     if (read.source is BackdropRead) continue;
     if (_fellOutOfStep(read, frame)) return null;
-    final memo = ledger.reads[read.lead.id];
+    final memo = ledger.memoOf(read.lead.id);
     final ground = _groundOf(scene, basis, read);
     if (memo == null ||
         _hiddenBelow(last.reads, at, ground) != read.hiddenBelow ||
@@ -738,7 +738,7 @@ void _resolveLayouts(
     if (read.source is BackdropRead) continue;
     final ground = read.ground = _groundOf(scene, basis, read);
     read.hiddenBelow = _hiddenBelow(reads, i, ground);
-    read.edge = _edgeOf(basis, read, ground, ledger.reads[read.lead.id]);
+    read.edge = _edgeOf(basis, read, ground, ledger.memoOf(read.lead.id));
     for (var j = 0; j < i; j++) {
       final below = reads[j];
       if (below.source is BackdropRead ||
@@ -924,7 +924,7 @@ int _chooseSources(
       continue;
     }
     final id = read.lead.id;
-    final memo = ledger.reads[id];
+    final memo = ledger.memoOf(id);
     final next = ReadMemo()
       ..seenAt = frame
       ..lastFootprint = read.footprint;
@@ -1235,7 +1235,7 @@ int _chooseShared(
     shown = shown.isEmpty ? reads : shown.expandToInclude(reads);
     read.passesUnder = scene.passesUnder(stop, read.footprint, flat: read.flat);
     spared += read.sparedPasses;
-    final memo = ledger.reads[read.lead.id];
+    final memo = ledger.memoOf(read.lead.id);
     if (memo == null) continue;
     misses = math.max(misses, memo.misses);
     if (memo.lastFootprint case final was?) {
@@ -1268,7 +1268,7 @@ int _chooseShared(
       (holder?.lead.copyFloorMoved ??
           group.any(
             (read) =>
-                read.lead.copyFloorMoved && ledger.reads[read.lead.id] != null,
+                read.lead.copyFloorMoved && ledger.memoOf(read.lead.id) != null,
           )) ||
       nestedChanged;
   final rent = basis.policy.imageRent(
@@ -1301,7 +1301,7 @@ int _chooseShared(
     for (final read in group) {
       changedAt = math.max(
         changedAt,
-        ledger.reads[read.lead.id]?.changedAt ??
+        ledger.memoOf(read.lead.id)?.changedAt ??
             scene.lastChangedUnder(stop, _shownOf(read, screen)),
       );
     }
@@ -1337,13 +1337,13 @@ int _chooseShared(
     read.changed =
         nestedChanged ||
         scene.dirty.meets(stop, _shownOf(read, screen)) ||
-        read.lead.copyFloorMoved && ledger.reads[read.lead.id] != null;
+        read.lead.copyFloorMoved && ledger.memoOf(read.lead.id) != null;
     final by = read.movedBy = read.changed ? null : Offset.zero;
     final next = ReadMemo()
       ..seenAt = frame
       ..lastFootprint = read.footprint
       ..changedAt = changedAt
-      ..askedAt = _askedAt(basis, frame, read, ledger.reads[read.lead.id], by)
+      ..askedAt = _askedAt(basis, frame, read, ledger.memoOf(read.lead.id), by)
       ..misses = misses;
     if (room != null) {
       read
@@ -1407,7 +1407,7 @@ int _keepBudget(
       ..layout = _laidIn(
         read,
         _imageLayoutOf(read, basis),
-        _withRoom(read, ledger.reads[id], rent, basis),
+        _withRoom(read, ledger.memoOf(id), rent, basis),
       );
     final next = edits.writes[id]!;
     if (read.ground case final ground?) {
@@ -1457,8 +1457,10 @@ void _groupBackdropReads(List<GlassRead> reads) {
 
   for (final read in reads) {
     final lead = read.lead;
+    // What fades reads in a pass of its own, which no other read shares.
     if (read.source is! BackdropRead ||
         lead.isBand ||
+        lead.state.fades ||
         !lead.ask.groupsBackdrop) {
       continue;
     }
@@ -1689,7 +1691,7 @@ List<(Object, bool)> _nestedOf(GlassRead read) => [
 bool _holdsOtherwise(PlanLedger ledger, GlassRead read) =>
     switch (read.source) {
       ImageRead(held: true) =>
-        !_sameNested(ledger.reads[read.lead.id]!.nested, _nestedOf(read)) ||
+        !_sameNested(ledger.memoOf(read.lead.id)!.nested, _nestedOf(read)) ||
             read.nested.any(_buys),
       _ => false,
     };

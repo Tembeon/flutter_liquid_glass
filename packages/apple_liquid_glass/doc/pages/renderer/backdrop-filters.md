@@ -136,7 +136,7 @@ class const EffectRow({super.key}) extends StatelessWidget {
 | --- | --- | --- |
 | `LiquidGlassFilterEffect.frost` | a blur, with a color matrix after it if you want one | in the frame, by the renderer's own shader |
 | `LiquidGlassFilterEffect.shader` | your own fragment shader | in the frame while the page moves, as a held image while it rests |
-| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens |
+| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens or darkens |
 | `LiquidGlassFilterEffect.image` with another `ColorFilter` | recoloring with a blend mode | the same as a shader |
 | `LiquidGlassFilterEffect.image` with any other `ImageFilter` | what the others can't do | into an image, made again in every frame in which the page moves |
 
@@ -264,8 +264,8 @@ class RenderSoftEdge(var LiquidGlassFrostBand _band, var double _ratio)
 }
 ```
 
-A band is an effect of the layer and not of the widget, because someone has to paint its fade. The
-render object above does all of it:
+A band is an effect of the layer and not of the widget, because someone has to paint its fade. Both are in
+`rendering.dart`. The render object above does all of it:
 
 1. It mixes in `LiquidGlassBackdropFilterHost` and returns its layer from
    `LiquidGlassBackdropFilterHost.backdropFilterLayer`. Without the mixin nothing plans
@@ -362,10 +362,10 @@ class RenderFadedTop extends RenderProxyBox {
 }
 ```
 
-Putting the page in takes a read of the screen. With the composer it happens only in frames in which
-something inside reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether this is one.
-Without it, it happens in every frame that has a fade. Meanwhile everything the layer holds is cut to
-`LiquidGlassSeededMaskLayer.seedClip`, so give it the viewport and not less.
+Putting the page in takes a read of the screen. It happens only in frames in which something inside
+reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether the last one did. In such
+frames everything the layer holds is cut to `LiquidGlassSeededMaskLayer.seedClip`, so give it the
+viewport and not less.
 
 ## Without the composer
 

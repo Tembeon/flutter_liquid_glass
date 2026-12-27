@@ -365,8 +365,9 @@ void main() {
       _app(
         const GlassTextView(
           style: GlassTextViewStyle(
+            foregroundColor: WidgetStatePropertyAll(Color(0xFF00AA00)),
             textStyle: WidgetStatePropertyAll(
-              TextStyle(fontSize: 21, color: Color(0xFF00AA00)),
+              TextStyle(fontSize: 21, color: Color(0xFFAA0000)),
             ),
             cursorColor: WidgetStatePropertyAll(Color(0xFFFF383C)),
             padding: EdgeInsets.fromLTRB(11, 13, 17, 19),

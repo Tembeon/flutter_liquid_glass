@@ -37,13 +37,19 @@ typedef _Overflow = ({
 
 // A button the bar builds: an item of a page or the back button.
 final class _Button {
-  _Button.item(this.item, this.kind, {this.fills = false, this.look})
-    : back = null;
+  _Button.item(
+    this.item,
+    this.kind, {
+    this.fills = false,
+    this.fitted = false,
+    this.look,
+  }) : back = null;
   _Button.back(_Back this.back)
     : item = null,
       kind = GlassBarButtonKind.back,
       look = null,
-      fills = false;
+      fills = false,
+      fitted = false;
 
   final GlassBarItem? item;
   final _Back? back;
@@ -53,6 +59,9 @@ final class _Button {
   // a title item, laid out as wide as its capsule settles, or a search
   // field, laid out as wide as it is drawn in each frame.
   final bool fills;
+
+  // Whether a title item takes of that room what its content needs.
+  final bool fitted;
 
   // What draws it, or null for the look of its bar: a toolbar's item in a
   // column keeps the toolbar's.
@@ -193,6 +202,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The page that gives each of [buttons].
   final Map<Object, GlassPageBarLink> pageOf = {};
+
+  /// The covered pages whose contents the view keeps ([_Contents]).
+  Set<GlassPageBarLink> coveredPages = const {};
+
   // Whether each prominent capsule's button has an action, by the
   // capsule's layout identity.
   final Map<Object, bool> prominent = {};
@@ -779,6 +792,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     rebuild();
   }
 
+  /// The window the bar's view stands in: in the frame of a step the bar stands
+  /// at once in what its page declares for the new one.
+  final WindowStep window = WindowStep();
+
   /// The space between the bar's box and its outer capsules, as the bar's
   /// view last measured it ([_BarItems.sideInset]).
   double sideInset = 0;
@@ -953,10 +970,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   /// Takes the content widths the view measured in a bar [width] wide and
-  /// applies the waiting changes, each at its own time.
+  /// applies the waiting changes, each at its own time. The content of a fitted
+  /// title item is measured by [fit] in the room the others leave it.
   void measured(
     Map<Object, double> widths,
     double width, {
+    required double Function(Object item, double room) fit,
     required bool rtl,
     required double sideInset,
     double bottomInset = 0,
@@ -966,7 +985,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         rtl != this.rtl ||
         sideInset != this.sideInset ||
         bottomInset != this.bottomInset;
-    final resized = sized || _restyled;
+    final resized = sized || _restyled || window.taken;
     // A bar that had no width, as that of a child its arrangement hid, showed
     // nothing: whatever changed meanwhile or with it stands as it shows.
     final hidden = this.width == 0;
@@ -998,7 +1017,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     for (final page in pages) {
       final runs = this.runs(page);
       final before = _overflows[page];
-      final (:layout, overflow: after) = _layoutOf(page, runs);
+      final (:layout, overflow: after) = _layoutOf(
+        page,
+        runs,
+        fit: (item, room) => this.widths[item] = fit(item, room),
+      );
       page._layouts[kind] = layout;
       for (final capsule in layout) {
         for (final item in capsule.items) {
@@ -1049,9 +1072,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(_overflows[page], layout);
+        final comes = page._comes;
+        page._comes = false;
         if (page.inlineTitle.room.value != room) {
-          final spec = resized
+          final spec = resized || comes
               ? null
+              : identical(page, host._swiped?._below)
+              ? BarTransition.standard
               : changes
                         .where((change) => identical(change.page, page))
                         .lastOrNull
@@ -1080,7 +1107,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final waiting = _pending();
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
-        : waiting;
+        : [
+            for (final change in waiting)
+              if (window.taken && identical(change.page, _stands))
+                _Change(change.page, host._now, null)
+              else
+                change,
+          ];
     final stand = _navigation ? host._stand : null;
     final slides = stand?.rule != null;
     if (stand != null && (slides || _slid)) {
@@ -1348,8 +1381,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // The capsules lean further with the finger. Each island paints where it
   // leans, and its container, which reads where its islands are painted every
   // frame, takes the glass there at once; glass still on its way in a change of
-  // the bar goes on, as much further as its capsule leans.
-  void _leans() {
+  // the bar goes on, as much further as its capsule leans. Where they [turned]
+  // toward another layout, the glass goes there on the spring its capsules do.
+  void _leans({required bool turned}) {
     final was = _leaned;
     _leaned = {
       for (final capsule in islandLayout)
@@ -1358,7 +1392,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               motion.leaning(item.id, capsule.rect).center -
               capsule.rect.center,
     };
-    if (motion.isSettled) {
+    if (turned && was.isNotEmpty) {
+      islands.animate();
+    } else if (motion.isSettled) {
       islands.cut();
     } else {
       final leaned = _leaned;
@@ -1431,13 +1467,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     motion.inOwnLook = look?.itemStyle?.transition != null;
     _keepLifts(time, slicesBefore, animated: change.spec != null);
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
-    motion.setLayout(
+    final turned = motion.setLayout(
       time,
       layout,
       animated: change.spec != null,
       transition: change.spec,
       from: from,
-      leans: _navigation && host._swiped != null,
+      toward: _navigation ? host._leansTo : null,
     );
     final spec = change.spec;
     if (spec != null) {
@@ -1464,6 +1500,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final moves =
         fromEmpty ||
+        turned ||
         !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],
@@ -1678,12 +1715,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // A page's capsules and what its overflow menu holds, from the bar's
   // measures; it writes nothing. A toolbar whose search is focused stands
   // [_focusedInset] from its sides and above the keyboard; [inset] and
-  // [top] place [runs] elsewhere.
+  // [top] place [runs] elsewhere. [fit] tells how wide a fitted title item's
+  // content is in its room.
   ({List<GlassBarCapsuleLayout> layout, _Overflow? overflow}) _layoutOf(
     GlassPageBarLink page,
     List<List<List<(Object, _Button)>>> runs, {
     double? inset,
     double? top,
+    double Function(Object item, double room)? fit,
   }) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
@@ -1697,13 +1736,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     };
     final side = inset ?? standsIn;
     final rowTop = top ?? standsAt;
-    // A title item's capsule is as wide as [title] at least.
-    var title = metrics.titleItemMinWidth;
+    // A title item's capsule is as wide as [title] at least, and [widest] at
+    // most.
+    final titleWidth =
+        page._declaration?.titleItemWidth ?? const GlassTitleItemWidth.fill();
+    var widest = titleWidth.max;
+    var title = math.min(metrics.titleItemMinWidth, widest);
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [
       for (final capsule in run)
         if (capsule case [(final id, final button)] when button.fills)
           GlassBarCapsuleSpec(
             flexible: true,
+            maxWidth: button.field ? double.infinity : widest,
             spaceBefore: gaps[id] ?? 0,
             [
               if (button.field)
@@ -1850,7 +1894,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : null,
       );
     }
-    final layout = layoutGlassBar(
+    List<GlassBarCapsuleLayout> laidOut() => layoutGlassBar(
       leading: leading,
       trailing: trailing,
       center: center,
@@ -1861,6 +1905,32 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       metrics: metrics,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     );
+    var layout = laidOut();
+    if (_sides(page)?.title case [[(final id, final button)]]
+        when button.fitted && fit != null) {
+      final room = layout
+          .expand((capsule) => capsule.items)
+          .firstWhere((item) => item.id == id)
+          .rect
+          .width;
+      final padding = switch (button.kind) {
+        GlassBarButtonKind.label => metrics.labelPadding,
+        GlassBarButtonKind.icon => metrics.iconPadding,
+        _ => 0.0,
+      };
+      final item = GlassBarButtonSpec(
+        id,
+        fit(id, math.max(0, room - 2 * padding)),
+        button.kind,
+      );
+      widest = math.min(
+        widest,
+        glassBarButtonWidth(item, metrics) + 2 * metrics.capsulePadding,
+      );
+      title = math.min(title, widest);
+      center = [for (var i = 1; i < runs.length - 1; i++) specs(runs[i])];
+      layout = laidOut();
+    }
     if (search == null) return (layout: layout, overflow: overflowed);
     final fields = {
       for (final run in runs)

@@ -14,9 +14,12 @@ import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart'
+    show glassBarButtonWidth;
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
@@ -51,6 +54,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_contents.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_edits.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
@@ -290,6 +294,9 @@ final class const GlassBarDeclaration({
   /// The capsule that stands in the title's place, or null for none.
   final GlassBarItem? titleItem,
 
+  /// How wide [titleItem]'s capsule stands.
+  final GlassTitleItemWidth titleItemWidth = const GlassTitleItemWidth.fill(),
+
   /// The menu the page's inline title opens, or null for none; it heads
   /// the overflow menu once the title has no room left.
   final List<GlassMenuEntry>? titleMenu,
@@ -344,6 +351,9 @@ final class GlassPageBarLink._(
   bool _coveredByForeign = false;
   // Whether the page is on its way out: it takes the bars no more.
   bool _leaves = false;
+  // Whether the page is in sight again from the bars' next layout on: its title
+  // stands where its items leave it there, whatever they did meanwhile.
+  bool _comes = false;
 
   // Whether the page is there to stay, not leaving nor put away by another.
   bool get _stays => !_leaves && (route?.isActive ?? true);
@@ -578,12 +588,18 @@ final class GlassBarHost {
       for (final bar in _bars.values) {
         bar.dropMenus();
       }
+      link?._comes = !_shows(link, under: _shown);
     }
     _shown = link;
     // Its search may have opened or closed while no page showed it.
     if (link != null) _bars[GlassBarKind.toolbar]!.standAsControlled(link);
     _stand.went(on: on);
   }
+
+  // Whether [link]'s page is in sight [under] another one, which is not all the
+  // way in.
+  bool _shows(GlassPageBarLink link, {required GlassPageBarLink? under}) =>
+      identical(under?._below, link) && (under!._presence?.value ?? 1) < 1;
 
   /// Tells how [link]'s page has its navigation bar stand out of the way.
   void standsAside(GlassPageBarLink link, GlassBarAside aside) =>
@@ -830,7 +846,11 @@ final class GlassBarHost {
   void finished(GlassPageBarLink link) => _drop(link);
 
   void _drop(GlassPageBarLink link) {
-    if (_pages.remove(link)) _settle();
+    if (!_pages.remove(link)) return;
+    _settle();
+    for (final bar in _bars.values) {
+      if (bar.coveredPages.contains(link)) bar.rebuild();
+    }
   }
 
   // What follows from the live pages and their order, where no push or pop
@@ -860,7 +880,9 @@ final class GlassBarHost {
   /// toward its place there by [glassBarDrift] of the page's way out; the
   /// toolbar stays.
   void swipeStarted(GlassPageBarLink link) {
-    if (!identical(link, _shown) || link._below == null) return;
+    final below = link._below;
+    if (!identical(link, _shown) || below == null) return;
+    below._comes = !_shows(below, under: link);
     _unswipe();
     _swiped = link;
     link._presence?.addListener(_drift);
@@ -886,12 +908,17 @@ final class GlassBarHost {
     final presence = _swiped?._presence;
     if (presence == null) return;
     final bar = _bars[GlassBarKind.navigation]!;
-    bar.motion.setDrift(
-      _swiped?._below?._layouts[GlassBarKind.navigation],
+    final turned = bar.motion.setDrift(
+      _now,
+      _leansTo,
       glassBarDrift * (1 - presence.value).clamp(0.0, 1.0),
     );
-    bar._leans();
+    bar._leans(turned: turned);
   }
+
+  // The layout the navigation bar's capsules lean toward under a finger.
+  List<GlassBarCapsuleLayout>? get _leansTo =>
+      _swiped?._below?._layouts[GlassBarKind.navigation];
 
   // --- the page's declarations --------------------------------------------
 
