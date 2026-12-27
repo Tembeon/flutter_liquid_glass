@@ -136,6 +136,16 @@ GlassPageBarLink? _pageOf(Object id) => switch (id) {
   _ => null,
 };
 
+// What makes a back button as wide as it is.
+typedef _BackLook = ({
+  String? title,
+  String? font,
+  GlassTextTheme? texts,
+  TextStyle? style,
+  bool bold,
+  bool built,
+});
+
 // One bar of a host: its motion, the changes waiting for their layouts,
 // its glass and the buttons its view builds.
 final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
@@ -183,17 +193,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     null => 0,
   };
 
-  final Map<(String?, TextStyle?, bool, {bool built}), double> _backWidths = {};
+  final Map<_BackLook, double> _backWidths = {};
 
   // A back button is as wide as its page's bar draws it: by its title, and by
   // what the app builds of it.
-  static (String?, TextStyle?, bool, {bool built}) _backIn(
-    GlassBarLook? look,
-    String? title,
-  ) => (
-    title,
-    look?.itemStyle?.textStyle,
-    look?.traits.boldText ?? false,
+  static _BackLook _backIn(GlassBarLook? look, String? title) => (
+    title: title,
+    font: look?.theme?.fontFamily,
+    texts: look?.theme?.textTheme,
+    style: look?.itemStyle?.textStyle,
+    bold: look?.traits.boldText ?? false,
     built: look?.itemBuilder != null,
   );
 

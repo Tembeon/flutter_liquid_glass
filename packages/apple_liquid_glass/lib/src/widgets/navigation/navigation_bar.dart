@@ -126,10 +126,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// alone.
 ///
 /// The bar draws in its page's traits: light or dark, contrast and the rest
-/// as a `GlassTraitsOverride` or a `MediaQuery` around the page sets them. The
-/// shared bar takes those of the page a push or a pop heads to as it starts.
-/// [GlassNavigationBarStyle.brightness] gives the bar an appearance of its
-/// own.
+/// as a `GlassTraitsOverride` or a `MediaQuery` around the page sets them, and
+/// in the theme and with the renderer of a [GlassTheme] and a
+/// `GlassRendererScope` around it. The shared bar takes those of the page a push
+/// or a pop heads to as it starts; its language and its reading direction are
+/// the navigator's. [GlassNavigationBarStyle.brightness] gives the bar an
+/// appearance of its own.
 ///
 /// Fidelity. Measured on iOS 27: the row's layout, which matches within 1 point
 /// (bars passport, "Metrics"). Fitted to iPhone 16 Pro frames: the inline

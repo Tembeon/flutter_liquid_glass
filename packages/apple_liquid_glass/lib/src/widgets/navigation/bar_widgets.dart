@@ -528,6 +528,22 @@ class const _Band({required final _Bar bar, final _BarRow? row})
   State<_Band> createState() => _BandState();
 }
 
+// [child] in the traits, the theme and the renderer of a page that wears
+// [look], or in those at [context], which is another place than the one it is
+// drawn at.
+Widget _asAtPage(BuildContext context, GlassBarLook? look, Widget child) {
+  final renderer = look?.renderer ?? GlassRendererScope.maybeOf(context);
+  return GlassTraitsPlace(
+    traits: look?.traits ?? GlassTraits.of(context),
+    child: GlassThemePlace(
+      theme: look?.theme ?? GlassTheme.maybeOf(context),
+      child: renderer == null
+          ? child
+          : GlassRendererScope(renderer: renderer, child: child),
+    ),
+  );
+}
+
 class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   final _zones = InputZonesController<Object>();
   late final _largeContent = LargeContentStage<Object>(
@@ -536,6 +552,8 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     contentOf: _largeContentOf,
     lift: _lift,
   );
+  // The band keeps its state as a renderer comes around it or goes.
+  final _band = GlobalKey();
   Map<Object, _Button> _roster = const {};
   late _Contents _contents = _Contents(bar);
 
@@ -766,15 +784,19 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
             _CoveredContents(covered),
         ],
       );
-      final view = GlassTraitsPlace(
-        traits: bar.look?.traits ?? GlassTraits.of(context),
-        child: MotionScope(
-          motion: bar.motion,
-          child: RepaintBoundary(
-            child: switch (bar.fade) {
-              final fade? => MotionTransition(opacity: fade, child: band),
-              null => band,
-            },
+      final view = _asAtPage(
+        context,
+        bar.look,
+        KeyedSubtree(
+          key: _band,
+          child: MotionScope(
+            motion: bar.motion,
+            child: RepaintBoundary(
+              child: switch (bar.fade) {
+                final fade? => MotionTransition(opacity: fade, child: band),
+                null => band,
+              },
+            ),
           ),
         ),
       );
@@ -1302,13 +1324,10 @@ class const _BarItem({
     if (item case GlassBarButton(zoomSource: final zoom?)) {
       giveZoomLook(
         zoom,
-        GlassTraitsPlace(
-          traits: GlassTraits.of(context),
-          child: _capsuleLook(
-            context,
-            id,
-            glass: bar.capsuleGlassOf(context, id),
-          ),
+        _asAtPage(
+          context,
+          null,
+          _capsuleLook(context, id, glass: bar.capsuleGlassOf(context, id)),
         ),
         by: id,
       );
