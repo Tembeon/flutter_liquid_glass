@@ -240,7 +240,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       _blendMode == BlendMode.srcOver &&
       (backdropEffectLeavesBackdrop(_effect) ||
           switch (_resolved) {
-            final resolved? => !engineKeeps(resolved.filter),
+            final resolved? =>
+              !blurOpensPass(resolved.frost?.sigma ?? 0) &&
+                  !engineKeeps(resolved.filter),
             null => false,
           });
 
