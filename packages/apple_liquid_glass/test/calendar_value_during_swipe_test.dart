@@ -40,6 +40,14 @@ void main() {
     return finger;
   }
 
+  // Held still before it lets go, a short swipe goes back.
+  Future<void> rest(WidgetTester tester, TestGesture finger) async {
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpMotionFrames(6);
+      await finger.moveBy(Offset.zero, timeStamp: now());
+    }
+  }
+
   for (final by in [-90.0, 90.0]) {
     for (final frames in [0, 4, 10]) {
       testWidgets("a value the app sets $frames frames after a swipe by $by is "
@@ -49,16 +57,32 @@ void main() {
         final months = <DateTime>[];
         await show(tester, DateTime(2026, 10, 14), months: months.add);
         final finger = await swipe(tester, by);
-        // Held still, so it goes back.
-        for (var i = 0; i < 3; i++) {
-          await tester.pumpMotionFrames(6);
-          await finger.moveBy(Offset.zero, timeStamp: now());
-        }
+        await rest(tester, finger);
         await finger.up(timeStamp: now());
         await tester.pumpMotionFrames(frames);
         await show(tester, DateTime(2027, 5, 3), months: months.add);
         await tester.settleMotion();
         expect(find.text('May 2027'), findsOneWidget);
+        expect(months, isEmpty);
+      });
+
+      testWidgets('a value the app sets in the month a swipe by $by had out, '
+          '$frames frames after it is let go of, shows that month', (
+        tester,
+      ) async {
+        final months = <DateTime>[];
+        await show(tester, DateTime(2026, 10, 14), months: months.add);
+        final finger = await swipe(tester, by);
+        await rest(tester, finger);
+        await finger.up(timeStamp: now());
+        await tester.pumpMotionFrames(frames);
+        final value = DateTime(2026, by < 0 ? 11 : 9, 7);
+        await show(tester, value, months: months.add);
+        await tester.settleMotion();
+        expect(
+          find.text(by < 0 ? 'November 2026' : 'September 2026'),
+          findsOneWidget,
+        );
         expect(months, isEmpty);
       });
     }
@@ -78,6 +102,54 @@ void main() {
       expect(find.text('May 2027'), findsOneWidget);
     });
   }
+
+  testWidgets('a value the app sets in the month a finger has out stays when '
+      'the finger lets it go back', (tester) async {
+    await show(tester, DateTime(2026, 10, 14));
+    final finger = await swipe(tester, -90);
+    await show(tester, DateTime(2026, 11, 7));
+    await rest(tester, finger);
+    await finger.up(timeStamp: now());
+    await tester.settleMotion();
+    expect(find.text('November 2026'), findsOneWidget);
+  });
+
+  for (final held in [true, false]) {
+    testWidgets('another day of the month a swipe goes back to leaves the page '
+        '${held ? 'under the finger' : 'on its way'}', (tester) async {
+      await show(tester, DateTime(2026, 10, 14));
+      final finger = await swipe(tester, -90);
+      await rest(tester, finger);
+      if (!held) await finger.up(timeStamp: now());
+      await tester.pumpMotionFrames(1);
+      final day = tester.getCenter(find.text('30').last);
+      await show(tester, DateTime(2026, 10, 20));
+      expect(tester.getCenter(find.text('30').last), day);
+      if (held) await finger.up(timeStamp: now());
+      await tester.settleMotion();
+      expect(find.text('October 2026'), findsOneWidget);
+    });
+  }
+
+  testWidgets('taps on an arrow all turn the calendar where the app sets its '
+      'value to each month that comes in', (tester) async {
+    var value = DateTime(2026, 10, 14);
+    Future<void> follow() => show(
+      tester,
+      value,
+      months: (month) => value = DateTime(month.year, month.month, 7),
+    );
+    await follow();
+    for (var tap = 0; tap < 3; tap++) {
+      await tester.tap(find.bySemanticsLabel('Next month'));
+    }
+    for (var frame = 0; frame < 120; frame++) {
+      await tester.pumpMotionFrames(1);
+      await follow();
+    }
+    expect(find.text('January 2027'), findsOneWidget);
+    expect(value, DateTime(2027, 1, 7));
+  });
 
   testWidgets('a value the app sets while a swiped month comes in, or between '
       'two taps on an arrow, shows its month', (tester) async {
@@ -105,10 +177,7 @@ void main() {
     final months = <DateTime>[];
     await show(tester, DateTime(2026, 10, 14), months: months.add);
     final finger = await swipe(tester, -90);
-    for (var i = 0; i < 3; i++) {
-      await tester.pumpMotionFrames(6);
-      await finger.moveBy(Offset.zero, timeStamp: now());
-    }
+    await rest(tester, finger);
     await finger.up(timeStamp: now());
     await tester.pumpMotionFrames(2);
     await show(
@@ -136,10 +205,7 @@ void main() {
     final value = DateTime(2026, 10, 14);
     await show(tester, value, months: months.add);
     final finger = await swipe(tester, -90);
-    for (var i = 0; i < 3; i++) {
-      await tester.pumpMotionFrames(6);
-      await finger.moveBy(Offset.zero, timeStamp: now());
-    }
+    await rest(tester, finger);
     await finger.up(timeStamp: now());
     await tester.pumpMotionFrames(2);
     await show(tester, value, months: months.add, covered: true);
