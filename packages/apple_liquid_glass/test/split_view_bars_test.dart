@@ -240,7 +240,9 @@ void main() {
         tester,
         secondary: _bar(
           title: 'A title much longer than its column has',
-          trailing: [for (final id in 'abcdefghijklmnopqrst'.split('')) barIcon(id)],
+          trailing: [
+            for (final id in 'abcdefghijklmnopqrst'.split('')) barIcon(id),
+          ],
         ),
         direction: direction,
       );
