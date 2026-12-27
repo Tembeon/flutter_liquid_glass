@@ -71,7 +71,7 @@ void main() {
   `pumpMotionFrames(n)` stops part of the way. Neither `settleMotion` nor the
   actions wait for a spinner or a `MotionIdle`, nor for the work behind one:
   pump that time.
-- **Finders.** `find.glassBarItem(keyOrTitle)`, `find.glassTab(tab)`,
+- **Finders.** `find.glassBarItem(keyOrTitle)`, `find.glassTab(idOrTitle)`,
   `find.glassListRow(row)` and `find.semantics.glassMenuItem(title)` find what is
   drawn. The same text can stand on the page twice: a large title and the title
   folded into the bar.

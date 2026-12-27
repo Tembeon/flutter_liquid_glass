@@ -384,7 +384,7 @@ class Card extends Object {
     );
     out.clear();
     expect(command.run(['api', '--short', 'GlassTester']), 0);
-    expect('$out', contains('selectGlassTab(Object tab);'));
+    expect('$out', contains('selectGlassTab(String tab);'));
     expect('$out', isNot(contains('async')));
     out.clear();
     expect(command.run(['api', '--short', 'GlassSwitch']), 0);
