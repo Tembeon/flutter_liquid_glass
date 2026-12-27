@@ -591,12 +591,10 @@ void _showTrail(BuildContext context) => showGlassSheet<void>(
   showDragHandle: true,
   builder: (context) => GlassListBackground(
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
 ```
 
 In a sheet that floats, `GlassListBackground` is clear and the cards let the glass through. Both turn
-solid as the sheet reaches the edges of the screen. Give the scroll view
-`GlassSheet.scrollControllerOf`, so that one drag scrolls the list and then moves the sheet.
+solid as the sheet reaches the edges of the screen. One drag moves the sheet and then scrolls the list.
 
 ## Make it yours
 

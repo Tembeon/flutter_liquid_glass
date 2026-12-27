@@ -809,6 +809,7 @@ ScrollEdgeMasked
 ScrollGlide
 ScrollHandoff
 ScrollHandoffController
+ScrollHandoffRegion
 ScrollIndicatorMotion
 ScrollStep
 ScrollThrough

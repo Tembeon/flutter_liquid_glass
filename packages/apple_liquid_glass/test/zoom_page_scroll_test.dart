@@ -295,6 +295,32 @@ void main() {
     }
   });
 
+  testWidgets('a card that takes the drags of the list in it keeps a swipe '
+      'down from its top', (tester) async {
+    var pulled = 0.0;
+    final handoff = ScrollHandoff.drag(
+      DragInteraction(
+        axis: Axis.vertical,
+        onUpdate: (drag) => pulled = drag.translation.dy,
+      ),
+    );
+    await open(
+      tester,
+      ScrollHandoffRegion(
+        handoff: handoff,
+        child: ListView(children: rows),
+      ),
+    );
+    for (final step in [3.0, 24.0]) {
+      pulled = 0;
+      final finger = await drag(tester, Offset(0, step));
+      expect(tester.getRect(find.byKey(_page)), _window);
+      expect(pulled, greaterThan(80));
+      await finger.up();
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets('a slider in a list at its top keeps a finger along its track', (
     tester,
   ) async {

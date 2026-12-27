@@ -20,7 +20,12 @@ enum _SheetPull() {
 /// To add another way to drag a sheet, give it a [_SheetPull] and go through
 /// [_begin], [_drag], [_release] and [_cancel].
 final class _SheetFingers(final _SheetViewState _sheet) {
-  late final scroll = ScrollHandoffController(_SheetHandoff(this));
+  /// What the scroll views inside ask, whatever their controllers.
+  ///
+  /// Their region stands around the sheet's own, which stamps an event
+  /// ([_stamp]) before the content's pull answers it.
+  late final handoff = _SheetHandoff(this);
+  late final scroll = ScrollHandoffController(handoff);
 
   // NEAR: over a control or a list that wants the touch too, the drag
   // starts past the gesture arena's 18 point slop, where UIKit's pan,
@@ -394,6 +399,8 @@ final class _ExteriorPan(final _SheetFingers fingers) extends Interaction {
 /// A form sheet's card does not follow a finger, through its content
 /// either: the content scrolls and bounces as in any page, and content too
 /// short to scroll leaves a swipe to the card, which it may dismiss.
+///
+/// Content that a pull refreshes keeps its drags, as on iOS.
 final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
   // 1 where a finger that goes down moves the scroll view by a positive delta,
   // and -1 over a list that grows from the bottom.
@@ -404,7 +411,9 @@ final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
 
   @override
   bool takes(ScrollPosition position, double delta, {required bool begins}) {
-    if (fingers._sheet._stance is FormSheetStance || fingers._heldBeside) {
+    if (fingers._sheet._stance is FormSheetStance ||
+        fingers._heldBeside ||
+        hasRefreshControl(position)) {
       return false;
     }
     _down = position.downward(1);
