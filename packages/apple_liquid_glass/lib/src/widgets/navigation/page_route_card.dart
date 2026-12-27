@@ -472,21 +472,38 @@ class _RenderCovered({
     super.attach(owner);
     _covers.addListener(_covered);
     _covered();
+    _movedIn = true;
   }
 
-  /// The route whose page moves out of this one as this one goes.
+  /// The route whose page moves into this one as this one comes, and out of it
+  /// as it goes.
   Route<Object?>? around;
 
-  // The page keeps its semantics as it moves, and they their parent in this
-  // card until its new place is read, which it is not under another page: the
-  // next layout in it then sent the framework's geometry pass into the card
-  // that had gone, which asserts. A page that shows is read in its new place at
-  // once, and keeps its nodes, one of which a screen reader may stand on.
+  bool _movedIn = false;
+
+  // The page keeps its semantics as it moves, and they their parent where it
+  // was until its new place is read, which it is not under another page: the
+  // next layout in it then sent the framework's geometry pass to what had
+  // gone, which asserts. A page that shows is read in its new place at once,
+  // and keeps its nodes, one of which a screen reader may stand on.
+  void _moveSemantics() {
+    if (around case final route? when !route.isCurrent) child?.clearSemantics();
+  }
+
+  @override
+  void performLayout() {
+    if (_movedIn) {
+      _movedIn = false;
+      _moveSemantics();
+    }
+    super.performLayout();
+  }
+
   @override
   void detach() {
     _covers.removeListener(_covered);
     super.detach();
-    if (around case final route? when !route.isCurrent) child?.clearSemantics();
+    _moveSemantics();
   }
 }
 
