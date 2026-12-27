@@ -150,7 +150,7 @@ void main() {
         left = now;
       }
       expect(left, moreOrLessEquals(290, epsilon: 0.5), reason: reason);
-      expect(most, open ? 52 : lessThan(20), reason: reason);
+      expect(most, open ? 52 : lessThan(6), reason: reason);
     }
   });
 
