@@ -134,6 +134,8 @@ final List<Entry> references = [
       'tap-target':
           'expected tap target size of at least Size(44.0, 44.0), but found '
           'Size(300.0, 20.0)',
+      'text-of-its-own':
+          '"Bad control label" takes the text style of the page around it',
       'zero-size': 'A RenderFlex overflowed by 288 pixels on the right.',
     },
     kind: Kind.pressable,
@@ -207,7 +209,11 @@ final List<Entry> references = [
           child: Center(
             child: Text(
               'Photo',
-              style: TextStyle(fontSize: 17, color: _ink(context)),
+              style: TextStyle(
+                inherit: false,
+                fontSize: 17,
+                color: _ink(context),
+              ),
             ),
           ),
         ),
@@ -256,7 +262,11 @@ final List<Entry> references = [
               children: [
                 Text(
                   overlayText,
-                  style: TextStyle(fontSize: 17, color: _faint(context)),
+                  style: TextStyle(
+                    inherit: false,
+                    fontSize: 17,
+                    color: _faint(context),
+                  ),
                 ),
                 ProbeButton(
                   label: 'Inside',
@@ -301,7 +311,11 @@ Future<void> _dialog(
             children: [
               Text(
                 title,
-                style: TextStyle(fontSize: 17, color: _ink(context)),
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 17,
+                  color: _ink(context),
+                ),
               ),
               ProbeButton(label: inside, onPressed: () => probe.add('inside')),
             ],
@@ -378,7 +392,11 @@ class _GoodContextMenuState() extends State<_GoodContextMenu> {
                   child: ExcludeSemantics(
                     child: Text(
                       'Photo',
-                      style: TextStyle(fontSize: 17, color: ink),
+                      style: TextStyle(
+                        inherit: false,
+                        fontSize: 17,
+                        color: ink,
+                      ),
                     ),
                   ),
                 ),
@@ -464,7 +482,11 @@ class _GoodButtonState() extends State<_GoodButton> {
                   child: ExcludeSemantics(
                     child: Text(
                       'Reference',
-                      style: TextStyle(fontSize: 17, color: ink),
+                      style: TextStyle(
+                        inherit: false,
+                        fontSize: 17,
+                        color: ink,
+                      ),
                     ),
                   ),
                 ),
@@ -856,7 +878,10 @@ class _GridState() extends State<_Grid> {
           ),
           child: Center(
             child: ExcludeSemantics(
-              child: Text('$n', style: TextStyle(fontSize: 17, color: ink)),
+              child: Text(
+                '$n',
+                style: TextStyle(inherit: false, fontSize: 17, color: ink),
+              ),
             ),
           ),
         ),
@@ -875,7 +900,11 @@ class const _GoodBadge() extends StatelessWidget {
         child: Center(
           child: Text(
             '3',
-            style: TextStyle(fontSize: 17, color: _ink(context)),
+            style: TextStyle(
+              inherit: false,
+              fontSize: 17,
+              color: _ink(context),
+            ),
           ),
         ),
       ),
@@ -901,7 +930,11 @@ class const _BadBadge() extends StatelessWidget {
               child: Center(
                 child: Text(
                   '3',
-                  style: TextStyle(fontSize: 17, color: Color(0xFF000000)),
+                  style: TextStyle(
+                    inherit: false,
+                    fontSize: 17,
+                    color: Color(0xFF000000),
+                  ),
                 ),
               ),
             ),

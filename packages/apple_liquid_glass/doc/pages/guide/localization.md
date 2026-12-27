@@ -243,8 +243,8 @@ along.
 Nastaliq, Tibetan, Burmese and Arabic have taller lines than Latin. Buttons, rows, menus, alerts and
 text views grow with them. Controls of a fixed height, such as a segmented control, a wheel's row or a
 text field of one line, keep it and let the line reach past its box. If your app
-brings a font for a script, name it as the `fontFamilyFallback` of the roles in `GlassTextTheme` and
-of the `DefaultTextStyle` around the app.
+brings a font for a script, name it as a `fontFamilyFallback` in the `base` of `GlassTextTheme`:
+every text on glass and the plain text below the scope take it.
 
 A label too long for its place wraps in buttons, rows, menus, toasts and the text of an alert. It ends in
 an ellipsis in bars, tabs, segments, badges, pop-up buttons and the buttons of an alert.

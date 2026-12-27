@@ -1395,7 +1395,7 @@ class const _BarItem({
               child: ClipRect(
                 child: Text(
                   title,
-                  style: text,
+                  style: text.alone,
                   textScaler: scale.scaler,
                   maxLines: 1,
                   softWrap: false,

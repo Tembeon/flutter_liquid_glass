@@ -47,7 +47,10 @@ class _CompactLabelState()
     final label = widget.semanticLabel;
     final color = widget.open ? look.accentColor! : look.labelColor!;
     final enabled = widget.enabled;
-    final style = scale.resolve(look.labelTextStyle!).copyWith(color: color);
+    final style = scale
+        .resolve(look.labelTextStyle!)
+        .copyWith(color: color)
+        .alone;
     final live = _motion.select((m) {
       final dim = enabled ? m.highlight.clamp(0.0, 1.0) : 1.0;
       return dim >= 1

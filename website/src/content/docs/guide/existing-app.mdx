@@ -98,7 +98,8 @@ Widget scoped(BuildContext context, Widget? child) {
   switch for it, pass it as a trait. In a `MaterialApp` it is `Theme.of(context).brightness`.
 - **Accent.** `primaryColor` colors prominent buttons, the selected tab, sliders and the cursor.
 - **Font.** Text on glass is San Francisco on Apple's systems and the platform's font elsewhere,
-  until you name one.
+  until you name one. The font of a `ThemeData`, or of a `DefaultTextStyle` around a control, does not
+  reach the control's labels.
 
 The scope also sets the style of plain `Text` and the color of plain `Icon`s below it. A Material
 `Scaffold` sets its text again and does not notice, but its bare icons and its `IconButton`s turn black,

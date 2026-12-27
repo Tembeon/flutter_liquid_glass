@@ -273,6 +273,8 @@ const phone = iPhoneWithoutSafeArea;
 /// setting's, wraps the navigator under the root. The subject takes the
 /// entry's width and height, or [box]; with [unbounded] it takes neither and
 /// lies in a row or a column that leaves it unbounded along that axis.
+/// [around] is the text style of an app and a page of another library, set
+/// above the root and on the home page.
 Widget app(
   Entry entry,
   Probe probe, {
@@ -286,6 +288,7 @@ Widget app(
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
+  TextStyle? around,
 }) {
   final built = entry.build(probe, enabled: enabled);
   final body = KeyedSubtree(
@@ -299,10 +302,13 @@ Widget app(
     Axis.horizontal => Row(mainAxisSize: MainAxisSize.min, children: [body]),
     Axis.vertical => Column(mainAxisSize: MainAxisSize.min, children: [body]),
   };
+  Widget onPage(Widget child) =>
+      around == null ? child : DefaultTextStyle(style: around, child: child);
   return RepaintBoundary(
     key: _screenKey,
     child: WidgetsApp(
       color: const Color(0xFF000000),
+      textStyle: around,
       shortcuts: shortcuts,
       pageRouteBuilder: entry.glassRoutes
           ? <T>(settings, builder) =>
@@ -324,21 +330,23 @@ Widget app(
           ),
         ),
       ),
-      home: _Background(
-        key: homeKey,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              child: Semantics(
-                label: behindLabel,
-                container: true,
-                child: const SizedBox(width: 4, height: 4),
+      home: onPage(
+        _Background(
+          key: homeKey,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                child: Semantics(
+                  label: behindLabel,
+                  container: true,
+                  child: const SizedBox(width: 4, height: 4),
+                ),
               ),
-            ),
-            Positioned.fill(child: Center(child: placed)),
-          ],
+              Positioned.fill(child: Center(child: placed)),
+            ],
+          ),
         ),
       ),
     ),
@@ -410,6 +418,7 @@ Future<Probe> pumpEntry(
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
   Axis? unbounded,
+  TextStyle? around,
 }) async {
   phone.apply(tester);
   final probe = Probe();
@@ -426,6 +435,7 @@ Future<Probe> pumpEntry(
       renderer: renderer,
       wrap: wrap,
       unbounded: unbounded,
+      around: around,
     ),
   );
   await tester.pumpMotionFrames(entryFrames);

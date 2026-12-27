@@ -524,7 +524,7 @@ class const _SegmentLabel({
     final label = scale.apply(
       IconTheme.merge(
         data: IconThemeData(color: iconColor),
-        child: DefaultTextStyle.merge(
+        child: GlassTextOfRole(
           style: scale.resolve(
             look.textStyle!.resolve(states)!.copyWith(color: color),
           ),

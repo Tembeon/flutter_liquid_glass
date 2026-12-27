@@ -159,7 +159,7 @@ class GlassBadge extends StatelessWidget {
     final line = scale
         .measure(
           label,
-          DefaultTextStyle.of(context).style.merge(drawn),
+          drawn,
           textDirection: Directionality.of(context),
           maxLines: 1,
         )
@@ -179,12 +179,12 @@ class GlassBadge extends StatelessWidget {
         decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()),
         child: ExcludeSemantics(
           child: scale.apply(
-            Text(
-              label,
+            GlassTextOfRole(
+              style: drawn,
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              style: drawn,
+              child: Text(label),
             ),
           ),
         ),

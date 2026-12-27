@@ -256,13 +256,61 @@ enum GlassTextRole(
   }
 }
 
-/// Merges a [GlassTextRole] into the default text style of [child], scaled
-/// on that role's own Dynamic Type curve.
+/// [child] with its default text in [style], a role's with what a component
+/// lays over it.
 ///
-/// Flutter: `DefaultTextStyle.merge`.
+/// The text stands on [style] alone, and what that leaves open is the
+/// platform's. Merged over the style around it, it would take what a page of
+/// another library sets for its own text: a Material `Scaffold` a line height,
+/// a letter spacing and a font, a `MaterialApp` the monospaced font of its
+/// warning. Only the color comes from around it where [style] has none, since
+/// what glass lies on decides it. How the text wraps and ends does too, as
+/// `DefaultTextStyle.merge` takes it.
+@internal
+class const GlassTextOfRole({
+  required final TextStyle style,
+  required final Widget child,
+  final TextAlign? textAlign,
+  final bool? softWrap,
+  final int? maxLines,
+  final TextOverflow? overflow,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final around = DefaultTextStyle.of(context);
+    return DefaultTextStyle(
+      style: style.color == null
+          ? style.copyWith(color: around.style.color)
+          : style,
+      textAlign: textAlign ?? around.textAlign,
+      softWrap: softWrap ?? around.softWrap,
+      overflow: overflow ?? around.overflow,
+      maxLines: maxLines ?? around.maxLines,
+      textWidthBasis: around.textWidthBasis,
+      child: child,
+    );
+  }
+}
+
+/// What a glass control draws its own text in.
+@internal
+extension GlassOwnTextStyle on TextStyle {
+  /// This style as all a `Text` is drawn in: nothing of the page around it, as
+  /// [GlassTextOfRole] gives a label it was handed.
+  TextStyle get alone => copyWith(inherit: false);
+}
+
+/// Makes a [GlassTextRole] the default text style of [child], scaled on that
+/// role's own Dynamic Type curve.
+///
+/// Flutter: `DefaultTextStyle`.
 ///
 /// The role's style is the theme's ([GlassTheme.textStyleOf]): an app's
-/// override of the role in [GlassThemeData.textTheme] applies.
+/// override of the role in [GlassThemeData.textTheme] applies. Of the text
+/// style around it the text takes the color alone, where neither the role nor
+/// [style] has one: a Material page's font, line height and letter spacing
+/// stay with its own text.
 ///
 /// Text below takes the role's size at the ambient text size setting
 /// instead of Flutter's single linear scale; other sizes below scale by the
@@ -280,7 +328,7 @@ enum GlassTextRole(
 ///
 ///  * [GlassTextRole], the styles it applies.
 ///  * [GlassTextScale], the scale glass text draws at.
-///  * [DefaultTextStyle], Flutter's, which it merges into.
+///  * [DefaultTextStyle], Flutter's, which it sets.
 class const GlassDefaultTextStyle({
   /// The text style.
   required final GlassTextRole role,
@@ -314,7 +362,7 @@ class const GlassDefaultTextStyle({
     final scale = GlassTextScale.of(context, max: maxTextScale, role: role);
     final merged = GlassTheme.textStyleOf(context, role).merge(style);
     return scale.apply(
-      DefaultTextStyle.merge(
+      GlassTextOfRole(
         style: scale.resolve(
           merged.copyWith(
             color: GlassDynamicColor.maybeResolve(merged.color, context),
