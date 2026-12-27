@@ -335,6 +335,11 @@ Windows and Linux, with fake glass on the web.
 - `KeyboardUse.togglesSelection` and `KeyboardUse.extendsSelection` say what a
   click means with the keys held now, for a grid to select in of your own, and
   `RawGlassListRow.isFocused` shows the ring on a row whose keys are its list's.
+- A mouse that drags over the text of a field selects it, on iOS and Android
+  too, where a sheet, a page, a row with swipe actions or a thing to drag moved
+  with it, and a right click there opens the text's menu, not the one of a
+  `GlassContextMenu` around. `PointerDownInput.selectsText` tells it to a
+  gesture of yours.
 - On macOS, Windows and Linux a submenu opens under a mouse that stays on its
   row.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
