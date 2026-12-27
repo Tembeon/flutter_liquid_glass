@@ -331,6 +331,25 @@ void main() {
     expect(MotionClock.instance.frameRate, 120);
   });
 
+  testWidgets("the frame period is the display's until frames come steadily, "
+      'and theirs from then on', (tester) async {
+    addTearDown(tester.view.display.resetRefreshRate);
+    tester.view.display.refreshRate = 120;
+    await tester.pumpWidget(const SizedBox());
+    final clock = MotionClock.instance;
+    final driver = _Stepped();
+    expect(clock.framePeriod, 1 / 120);
+    clock.startStepping(driver);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(clock.framePeriod, 1 / 120);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(clock.framePeriod, closeTo(0.016, 1e-9));
+    clock.stopStepping(driver);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a change ends a doze', (tester) async {
     await tester.pumpWidget(const SizedBox());
     const frame = Duration(microseconds: 16667);
