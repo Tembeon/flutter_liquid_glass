@@ -82,7 +82,7 @@ class const GlassNestedNavigator({
 
   /// How changed pages come and go.
   final TransitionDelegate<Object?> transitionDelegate =
-      const DefaultTransitionDelegate<Object?>(),
+      const GlassStackTransitions(),
 
   /// Whether the back goes to the stack while its tab shows.
   final bool active = true,
@@ -106,6 +106,40 @@ class const GlassNestedNavigator({
         transitionDelegate: transitionDelegate,
         onDidRemovePage: onDidRemovePage,
       ),
+    );
+  }
+}
+
+/// How changed pages of a stack come and go: of those taken off its top the
+/// last one goes out, over the page that stays, and the others are gone.
+///
+/// [DefaultTransitionDelegate] counts a route that is on its way out already as
+/// that last one, so a page taken from under it stands where it is until that
+/// route is gone, and is then gone in one frame (flutter/flutter#111137). Here
+/// it goes out after the other, as with [Navigator.pop] twice.
+@internal
+class const GlassStackTransitions() extends DefaultTransitionDelegate<Object?> {
+  @override
+  Iterable<RouteTransitionRecord> resolve({
+    required List<RouteTransitionRecord> newPageRouteHistory,
+    required Map<RouteTransitionRecord?, RouteTransitionRecord>
+    locationToExitingPageRoute,
+    required Map<RouteTransitionRecord?, List<RouteTransitionRecord>>
+    pageRouteToPagelessRoutes,
+  }) {
+    RouteTransitionRecord? last;
+    var page = locationToExitingPageRoute[newPageRouteHistory.lastOrNull];
+    while (page != null) {
+      for (final route in [page, ...?pageRouteToPagelessRoutes[page]]) {
+        if (route.isWaitingForExitingDecision) last = route;
+      }
+      page = locationToExitingPageRoute[page];
+    }
+    last?.markForPop(last.route.currentResult);
+    return super.resolve(
+      newPageRouteHistory: newPageRouteHistory,
+      locationToExitingPageRoute: locationToExitingPageRoute,
+      pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,
     );
   }
 }
