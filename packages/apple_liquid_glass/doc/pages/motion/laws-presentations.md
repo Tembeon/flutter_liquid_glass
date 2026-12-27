@@ -519,7 +519,8 @@ What you act on goes to `onEvent` as a `MenuEvent`. `MenuHighlightChanged` is th
 `dismissOnSelect` says otherwise.
 
 An open submenu is a `MenuCard` in `cards`, on top of the list it came from. `cardGlow` and `cardFlex`, a `MenuFlexShape`,
-are the touch on it.
+are the touch on it. `cardBlur` is how blurred it is: as the row it lies on when it comes and goes, and sharp once it
+stands open.
 
 ### Its source
 
