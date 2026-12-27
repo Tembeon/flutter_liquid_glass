@@ -466,4 +466,33 @@ void main() {
     await tester.settleMotion();
     await tester.expectFramesRest();
   });
+
+  testWidgets('an item that dissolves may go with the window it stood in', (
+    tester,
+  ) async {
+    final screen = _Screen(tester);
+    Widget page(Color color) => Builder(
+      builder: (context) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Thread'),
+          trailing: [if (MediaQuery.widthOf(context) < 500) _button(color)],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    final item = find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color == _green,
+    );
+    await screen.pump(page(_red));
+    screen.push(page(_green));
+    await tester.pumpMotionFrames(8);
+    expect(item, findsOneWidget);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpMotionFrames(1);
+    expect(item, findsNothing);
+    await tester.settleMotion();
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.settleMotion();
+    expect(item, findsOneWidget);
+  });
 }

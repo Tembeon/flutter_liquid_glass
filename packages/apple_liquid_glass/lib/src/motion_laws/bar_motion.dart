@@ -1276,6 +1276,11 @@ final class BarItemMotion({
         _known[item.id] = _Item(capsules[k]);
       }
     }
+    _turned.removeWhere((id, shown) {
+      if (_known.containsKey(id)) return false;
+      disown(shown);
+      return true;
+    });
   }
 
   /// The capsules at the current time, leaving ones included.
