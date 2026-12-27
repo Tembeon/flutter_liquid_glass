@@ -920,12 +920,12 @@ final class ZoomPageMotion({
     final (fade, change) = (_fade.valueAt(t), _fade.velocityAt(t));
     final from = _landsFrom;
     if (from == null) return (fade, change);
-    final (reach, speed) = (_reach.valueAt(t), _reach.velocityAt(t));
-    final (landing, lands) = reach >= from
+    final way = _reach.valueAt(t) / from;
+    final (landing, lands) = way >= 1
         ? (1.0, 0.0)
-        : reach <= 0
+        : way <= 0
         ? (0.0, 0.0)
-        : (reach / from, speed / from);
+        : (way * (2 - way), 2 * (1 - way) * _reach.velocityAt(t) / from);
     final left = _remains?.valueAt(t) ?? 1;
     final leaves = _remains?.velocityAt(t) ?? 0;
     return (
