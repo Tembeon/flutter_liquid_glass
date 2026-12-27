@@ -2122,6 +2122,71 @@ void main() {
     );
   });
 
+  testWidgets('leaves alone a look that sets off as it grows out of a row that '
+      'a scroll carries, and names one that jumps', (tester) async {
+    Future<Set<String>> way(List<Rect> looks) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final probe = GlassContinuityProbe(tester);
+      Future<void> frame(double offset, {Rect? look}) async {
+        const box = ColoredBox(color: Color(0xFF204060));
+        if (scroll.hasClients) scroll.jumpTo(offset);
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Stack(
+              children: [
+                ListView(
+                  controller: scroll,
+                  children: [
+                    const SizedBox(height: 259),
+                    Container(
+                      height: 89,
+                      padding: const EdgeInsets.only(left: 10, right: 632),
+                      child: look == null ? box : null,
+                    ),
+                    const SizedBox(height: 3000),
+                  ],
+                ),
+                if (look != null) Positioned.fromRect(rect: look, child: box),
+              ],
+            ),
+          ),
+          duration: glassPumpStep,
+        );
+        probe.sample();
+      }
+
+      await frame(0);
+      await frame(15);
+      await frame(30);
+      for (final (i, look) in looks.indexed) {
+        await frame(45 + i * 15, look: look);
+      }
+      await tester.pumpWidget(const SizedBox());
+      return {for (final jump in probe.takeJumps()) jump.value};
+    }
+
+    // It goes with the row for one frame more, and then it zooms as a photo of
+    // a row does.
+    const taken = Rect.fromLTRB(10, 214, 168, 303);
+    expect(
+      await way(const [
+        taken,
+        Rect.fromLTWH(8.8, 202.3, 190.7, 107.3),
+        Rect.fromLTWH(7.6, 189.1, 218.3, 122.8),
+        Rect.fromLTWH(6.5, 172.7, 246.5, 138.6),
+        Rect.fromLTWH(5.4, 154.6, 272.9, 153.5),
+      ]),
+      isEmpty,
+    );
+    const jumped = Rect.fromLTRB(10, 199, 168, 320);
+    expect(
+      await way(const [taken, jumped, jumped, jumped, jumped]),
+      contains('bottom'),
+    );
+  });
+
   testWidgets('names what leaps out of its clip, and not what slides out of '
       'it', (tester) async {
     Future<Set<String>> way(List<double> course) async => {
@@ -2497,6 +2562,78 @@ void main() {
       ]),
       isNotEmpty,
     );
+  });
+
+  testWidgets('leaves alone draws that fly over and shrink as one, and names '
+      'one that goes as another comes to its place', (tester) async {
+    // As the items of a bar in a window that turned to the other direction: on
+    // the way each stands about where the one before it was going, and one that
+    // grows comes after them.
+    const leaving = [
+      (21.4, 1.0),
+      (20.4, 0.9),
+      (18.9, 0.79),
+      (17.2, 0.67),
+      (15.4, 0.56),
+      (13.7, 0.45),
+      (12.1, 0.37),
+      (10.7, 0.29),
+      (9.5, 0.24),
+    ];
+    const coming = [
+      (5.0, 0.04),
+      (6.8, 0.13),
+      (9.0, 0.24),
+      (11.4, 0.36),
+      (13.7, 0.47),
+      (15.8, 0.56),
+      (17.6, 0.65),
+      (19.0, 0.71),
+      (20.2, 0.77),
+    ];
+    const ways = [
+      (
+        coming,
+        [625.9, 571.0, 503.7, 434.6, 369.6, 311.5, 261.3, 219.0, 184.0],
+      ),
+      (
+        leaving,
+        [575.4, 500.5, 428.3, 362.7, 305.6, 257.1, 216.7, 183.6, 156.8],
+      ),
+      (
+        leaving,
+        [599.3, 518.1, 441.2, 372.3, 312.6, 262.2, 220.5, 186.4, 158.8],
+      ),
+      (
+        leaving,
+        [551.4, 482.9, 415.3, 353.2, 298.6, 251.9, 212.9, 180.8, 154.8],
+      ),
+    ];
+    Future<List<GlassJump>> fly({double astray = 0}) => run(tester, [
+      for (var i = 0; i < leaving.length; i++)
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (at, (looks, way)) in ways.indexed)
+                Positioned(
+                  key: ValueKey(at),
+                  left: way[i] + (at == 2 && i > 3 ? astray : 0),
+                  top: 46 - looks[i].$1 / 2,
+                  child: Opacity(
+                    opacity: looks[i].$2,
+                    child: ColoredBox(
+                      color: const Color(0xFF70B060),
+                      child: SizedBox.square(dimension: looks[i].$1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ]);
+    expect(await fly(), isEmpty);
+    expect(await fly(astray: 200), isNotEmpty);
   });
 
   testWidgets('leaves alone a line pressed flat that goes, and names a whole '

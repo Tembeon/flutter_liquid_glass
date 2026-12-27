@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scroll_cache.dart';
 import 'fixtures/frames.dart';
 
 /// Changes longer than what a list lays out: a row that shows goes out over the
@@ -73,6 +73,55 @@ void main() {
     }
   }
 
+  // The rows left are too few to fill the view, and of those before the first
+  // that shows the list has laid out none, or not all.
+  for (final (name, scrolled, first, heights, stay) in [
+    (
+      'one row before the first in view',
+      62.0,
+      1,
+      const [70, 50, 50, 50, 70, 90, 30, 30, 50, 70, 30, 50],
+      const [1, 2, 4, 5, 10, 11],
+    ),
+    (
+      'two rows before those that leave',
+      104.0,
+      6,
+      const [30, 70, 70, 50, 70, 70, 90, 50, 70, 90, 70, 70, 50],
+      const [1, 6, 9, 10, 12],
+    ),
+    (
+      'two rows out of view',
+      340.0,
+      6,
+      const [50, 50, 30, 30, 90, 90, 90, 70, 90, 50, 50, 90, 30, 90, 70],
+      const [3, 4, 6],
+    ),
+  ]) {
+    for (final direction in AxisDirection.values) {
+      testWidgets('all but a few rows leave, $name, ${direction.name}', (
+        tester,
+      ) async {
+        final walk = _Walk(
+          tester,
+          direction,
+          cache: 0,
+          heightOf: (id) => heights[id].toDouble(),
+        );
+        await walk.start([
+          for (var i = 0; i < heights.length; i++) i,
+        ], scrolled: scrolled);
+        final at = walk._drawn()[first]!.start;
+        walk.change(stay);
+        await tester.pump(frame);
+        expect(tester.takeException(), isNull);
+        expect(walk._drawn()[first]?.start, closeTo(at, 8));
+        await walk.watch();
+        expect(walk.scroll.offset, 0);
+      });
+    }
+  }
+
   for (var seed = _from; seed < _from + _seeds; seed++) {
     testWidgets('changes one after another ($seed)', (tester) async {
       final random = math.Random(seed);
@@ -131,6 +180,7 @@ class _Walk(
   final WidgetTester tester,
   final AxisDirection direction, {
   final double cache = 250,
+  final double Function(int id) heightOf = _heightOf,
 }) {
   final ScrollController scroll = ScrollController();
   List<int> ids = [];
@@ -158,14 +208,14 @@ class _Walk(
                   controller: scroll,
                   scrollDirection: axisDirectionToAxis(direction),
                   reverse: axisDirectionIsReversed(direction),
-                  scrollCacheExtent: ScrollCacheExtent.pixels(cache),
+                  scrollCacheExtent: scrollCache(cache),
                   slivers: [
                     SliverMotionList<int>(
                       ids: ids,
                       itemBuilder: (context, id) => SizedBox(
                         key: ValueKey(id),
-                        width: _vertical ? null : _heightOf(id),
-                        height: _vertical ? _heightOf(id) : null,
+                        width: _vertical ? null : heightOf(id),
+                        height: _vertical ? heightOf(id) : null,
                       ),
                     ),
                   ],

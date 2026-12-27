@@ -157,7 +157,8 @@ its height.
 
 It takes what a [text field](widgets/text-field#set-the-keyboard-up) takes of the keyboard. Return
 starts a new line until you give the key another job: with a `textInputAction` it submits, and
-`onSubmitted` gets the text.
+`onSubmitted` gets the text. `TextInputAction` and `TextCapitalization` come from
+`package:flutter/services.dart`.
 
 ```dart
 GlassTextView(

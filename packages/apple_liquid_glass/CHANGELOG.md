@@ -309,8 +309,9 @@ Windows and Linux, with fake glass on the web.
   own.
 - `revealGlassText` scrolls a range of a field into view, clear of the bars:
   the match a search steps to.
-- `revealOffsetOf` is where a scroll view shows a part of its content clear of
-  the bars over it, in a list that grows from the bottom too.
+- `revealOffsetOf` is where a scroll view shows a part of its content, or a
+  `rect` of that part, clear of the bars over it, in a list that grows from the
+  bottom too.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
@@ -335,6 +336,12 @@ Windows and Linux, with fake glass on the web.
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours. A navigation bar's back button has
   its hint from `GlassNavigationBar.backButtonTooltip`.
+- At the accessibility text sizes a finger that rests on a tab, a segment or a
+  button of a bar brings it up large in the middle of the window, as iOS's large
+  content viewer does, and slides on to the next. `GlassLargeContentViewer` does
+  so for a control of yours that does not grow with the text, and
+  `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
+  opens a bar button's menu a second later then.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.
@@ -347,6 +354,7 @@ Windows and Linux, with fake glass on the web.
   with it, and a right click there opens the text's menu, not the one of a
   `GlassContextMenu` around. `PointerDownInput.selectsText` tells it to a
   gesture of yours.
+- Of context menus inside each other a right click opens the inner one alone.
 - On macOS, Windows and Linux a submenu opens under a mouse that stays on its
   row.
 - `GlassSwitchRow` is a row with a switch, which assistive technologies read as
