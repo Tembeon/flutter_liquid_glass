@@ -189,8 +189,9 @@ class _PresentationPortalState()
   // moved on the way out leaves its place twice.
   bool _looksAfterLayout = false;
 
-  // Whether the focus was in the presentation as the portal went.
-  bool _hadFocus = false;
+  // What had asked for the focus in the frame the portal leaves its place: the
+  // nodes in it that have the focus come before it again as they leave.
+  FocusNode? _asked;
 
   @override
   void initState() {
@@ -241,8 +242,8 @@ class _PresentationPortalState()
   @override
   void deactivate() {
     _active = false;
+    _asked = _focusedNext;
     final motion = _session.motion;
-    _hadFocus = _scope.hasFocus;
     if ((motion, _shownOn)
         case (
           final motion?,
@@ -255,6 +256,7 @@ class _PresentationPortalState()
       runAfterLayout(view, () {
         _looksAfterLayout = false;
         if (_active || !box.attached) return;
+        _letFocusGo();
         final stays = showPortalRemains(
           overlay: overlay,
           key: _shown,
@@ -273,23 +275,9 @@ class _PresentationPortalState()
     }
     _route?.unregisterPopEntry(this);
     if (_session.end()) widget.presentation.dismissed(_session.result);
-    if (_hadFocus) {
-      // After the frame: the nodes in what goes hand the focus to one another
-      // while they do.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final focus = FocusManager.instance;
-        focus.applyFocusChangesIfNeeded();
-        final now = focus.primaryFocus;
-        if (now == null || !_isInFocusTree(now)) _returnFocus();
-      });
-    }
     _session.dispose();
     _canPop.dispose();
-    // What stays to fade out takes no focus, such as that of a portal which
-    // goes with this one.
-    _scope
-      ..descendantsAreFocusable = false
-      ..dispose();
+    _scope.dispose();
     super.dispose();
   }
 
@@ -397,10 +385,47 @@ class _PresentationPortalState()
   // to what had it before: that may be another than the portal's own, which
   // it covers, and a covered page must not get the keys.
   void _restoreFocus() {
-    if (!_scope.hasFocus) return;
+    if (!_scope.hasFocus || _focusedNext != null) return;
     if (_restores) return _restore!.requestFocus();
     _scope.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
     if (_route?.navigator case final navigator?) focusTop(navigator);
+  }
+
+  // The portal goes, in this frame. What it shows takes no focus from here on,
+  // where it stays to fade out too, and hands on what it has.
+  void _letFocusGo() {
+    final hadFocus = _scope.hasFocus;
+    final asked = _focusedNext ?? _asked;
+    _scope.canRequestFocus = false;
+    if (!hadFocus) return;
+    final handedTo = _focusedLast;
+    // After the frame: the nodes that go in it hand on the focus once more, and
+    // what had it before may be one of them.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final focus = FocusManager.instance..applyFocusChangesIfNeeded();
+      if (!identical(focus.primaryFocus, handedTo)) return;
+      if (asked == null || !_isInFocusTree(asked)) return _returnFocus();
+      asked.requestFocus();
+    });
+  }
+
+  // What has asked in this frame for the focus that is in the presentation.
+  FocusNode? get _focusedNext {
+    if (!_scope.hasFocus) return null;
+    final last = _focusedLast;
+    final isInside = last == _scope || last.ancestors.contains(_scope);
+    return isInside ? null : last;
+  }
+
+  // What was last asked to take the focus, whether it has it yet or not.
+  static FocusNode get _focusedLast {
+    FocusNode node = FocusManager.instance.rootScope;
+    while (node is FocusScopeNode) {
+      final child = node.focusedChild;
+      if (child == null) break;
+      node = child;
+    }
+    return node;
   }
 
   // Once the portal, and its scope with it, is gone.
