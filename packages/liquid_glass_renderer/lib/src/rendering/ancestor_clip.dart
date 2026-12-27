@@ -1,81 +1,150 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart' show RenderTwoDimensionalViewport;
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 
-Rect? _approximateClip(RenderObject ancestor, RenderObject child) =>
-    switch (ancestor.describeApproximatePaintClip(child)) {
-      final clip? => finiteRect(clip),
-      null => null,
-    };
+/// How a render object clips what it paints: how it cuts, and what it keeps,
+/// worked out when called.
+typedef NodeClip = ({Clip behavior, ClipShape Function() shape});
+
+/// How [node] clips its [child] as it is laid out now, or null where it does
+/// not: the one list of the clip render objects glass knows.
+///
+/// A box that is not in it, one of an app's own say, clips to the rect its
+/// [RenderObject.describeApproximatePaintClip] tells.
+NodeClip? clipOf(RenderObject node, RenderObject child) {
+  final clip = switch (node) {
+    RenderClipRect() => _rectClip(node),
+    RenderClipRRect() => _roundedClip(node),
+    RenderClipRSuperellipse() => _superellipseClip(node),
+    RenderClipOval() => _ovalClip(node),
+    RenderClipPath() => _pathClip(node.clipBehavior, node.clipper, node.size),
+    RenderPhysicalShape() => _pathClip(
+      node.clipBehavior,
+      node.clipper,
+      node.size,
+    ),
+    RenderPhysicalModel() => _modelClip(node),
+    // What it tells of itself is meant for the semantics of its slivers.
+    RenderViewportBase() =>
+      _overflows(node) ? _boxClip(node.clipBehavior, node.size) : null,
+    RenderFlow() => _boxClip(node.clipBehavior, node.size),
+    // These clip what overflows them and do not tell of it.
+    RenderFittedBox() => _overflowClip(node.clipBehavior, node),
+    RenderAnimatedSize() => _overflowClip(node.clipBehavior, node),
+    RenderWrap() => _overflowClip(node.clipBehavior, node),
+    RenderTwoDimensionalViewport() => _overflowClip(node.clipBehavior, node),
+    RenderStack() => _toldClip(node.clipBehavior, node, child),
+    RenderFlex() => _toldClip(node.clipBehavior, node, child),
+    RenderConstraintsTransformBox() => _toldClip(
+      node.clipBehavior,
+      node,
+      child,
+    ),
+    RenderListWheelViewport() => _toldClip(node.clipBehavior, node, child),
+    _ => _toldClip(Clip.hardEdge, node, child),
+  };
+  return clip == null || clip.behavior == Clip.none ? null : clip;
+}
+
+NodeClip _rectClip(RenderClipRect node) => (
+  behavior: node.clipBehavior,
+  shape: () => RectClip(
+    node.clipper?.getClip(node.size) ?? Offset.zero & node.size,
+  ),
+);
+
+NodeClip _roundedClip(RenderClipRRect node) => (
+  behavior: node.clipBehavior,
+  shape: () => RRectClip(
+    node.clipper?.getClip(node.size) ??
+        node.borderRadius
+            .resolve(node.textDirection)
+            .toRRect(Offset.zero & node.size),
+  ),
+);
+
+NodeClip _superellipseClip(RenderClipRSuperellipse node) => (
+  behavior: node.clipBehavior,
+  shape: () => RSuperellipseClip(
+    node.clipper?.getClip(node.size) ??
+        node.borderRadius
+            .resolve(node.textDirection)
+            .toRSuperellipse(Offset.zero & node.size),
+  ),
+);
+
+NodeClip _ovalClip(RenderClipOval node) => (
+  behavior: node.clipBehavior,
+  shape: () => OvalClip(
+    node.clipper?.getClip(node.size) ?? Offset.zero & node.size,
+  ),
+);
+
+NodeClip _pathClip(Clip behavior, CustomClipper<Path>? clipper, Size size) => (
+  behavior: behavior,
+  shape: () => switch (clipper?.getClip(size)) {
+    final path? => PathClip(path),
+    null => RectClip(Offset.zero & size),
+  },
+);
+
+NodeClip _modelClip(RenderPhysicalModel node) => (
+  behavior: node.clipBehavior,
+  shape: () => switch (node.shape) {
+    BoxShape.rectangle => RRectClip(
+      (node.borderRadius ?? BorderRadius.zero).toRRect(
+        Offset.zero & node.size,
+      ),
+    ),
+    BoxShape.circle => OvalClip(Offset.zero & node.size),
+  },
+);
+
+NodeClip _boxClip(Clip behavior, Size size) =>
+    _rectOf(behavior, Offset.zero & size);
+
+NodeClip? _overflowClip(Clip behavior, RenderBox node) =>
+    behavior != Clip.none && _laysPastItself(node)
+    ? _boxClip(behavior, node.size)
+    : null;
+
+NodeClip? _toldClip(Clip behavior, RenderObject node, RenderObject child) {
+  final clip = node.describeApproximatePaintClip(child);
+  return clip == null ? null : _rectOf(behavior, clip);
+}
+
+NodeClip _rectOf(Clip behavior, Rect clip) =>
+    (behavior: behavior, shape: () => RectClip(finiteRect(clip)));
 
 /// The clip [ancestor] paints around [child], in [ancestor]'s coordinates,
 /// or `null` when it does not clip: the clip layers the framework pushes,
 /// which Impeller derives a pass's coverage from.
-///
-/// A viewport counts only while its content overflows, mirroring
-/// [RenderViewportBase.paint]; its approximate clip API reports per-sliver
-/// semantics instead.
 Rect? paintClipOfAncestor(RenderObject ancestor, RenderObject child) =>
-    switch (clipShapeOf(ancestor)) {
-      (_, Clip.none) => null,
-      (final shape, _) => shape.bounds,
-      null => switch (ancestor) {
-        RenderView(:final size) => Offset.zero & size,
-        _ => _approximateClip(ancestor, child),
-      },
+    switch (ancestor) {
+      RenderView(:final size) => Offset.zero & size,
+      _ => clipOf(ancestor, child)?.shape().bounds,
     };
 
-/// How [node] clips what it paints, worked out when called, or null for a
-/// render object that does not clip: the one list of the clip render
-/// objects glass knows.
-(ClipShape, Clip) Function()? clipOf(RenderObject node) => switch (node) {
-  final RenderClipRect clip => () => (
-    RectClip(clip.clipper?.getClip(clip.size) ?? Offset.zero & clip.size),
-    clip.clipBehavior,
-  ),
-  final RenderClipRRect clip => () => (
-    RRectClip(
-      clip.clipper?.getClip(clip.size) ??
-          clip.borderRadius
-              .resolve(clip.textDirection)
-              .toRRect(Offset.zero & clip.size),
-    ),
-    clip.clipBehavior,
-  ),
-  final RenderClipRSuperellipse clip => () => (
-    RSuperellipseClip(
-      clip.clipper?.getClip(clip.size) ??
-          clip.borderRadius
-              .resolve(clip.textDirection)
-              .toRSuperellipse(Offset.zero & clip.size),
-    ),
-    clip.clipBehavior,
-  ),
-  final RenderClipOval clip => () => (
-    OvalClip(clip.clipper?.getClip(clip.size) ?? Offset.zero & clip.size),
-    clip.clipBehavior,
-  ),
-  final RenderClipPath clip => () => (
-    switch (clip.clipper?.getClip(clip.size)) {
-      final path? => PathClip(path),
-      null => RectClip(Offset.zero & clip.size),
-    },
-    clip.clipBehavior,
-  ),
-  final RenderViewportBase viewport => () => (
-    RectClip(Offset.zero & viewport.size),
-    // As RenderViewportBase.paint does.
-    _overflows(viewport) ? viewport.clipBehavior : Clip.none,
-  ),
-  _ => null,
-};
-
-/// The shape a clip render object paints, in its own coordinates, with the
-/// behavior it paints it with, or null for a render object that is not a
-/// clip.
-(ClipShape, Clip)? clipShapeOf(RenderObject node) => clipOf(node)?.call();
+/// Whether [box] lays a child of its own past its bounds.
+bool _laysPastItself(RenderBox box) {
+  final bounds = (Offset.zero & box.size).inflate(ScreenPlace.tolerance);
+  var past = false;
+  box.visitChildren((child) {
+    if (past || child is! RenderBox || !child.hasSize || child.size.isEmpty) {
+      return;
+    }
+    final place = Matrix4.identity();
+    box.applyPaintTransform(child, place);
+    past = !encloses(
+      bounds,
+      MatrixUtils.transformRect(place, Offset.zero & child.size),
+    );
+  });
+  return past;
+}
 
 /// Whether [viewport]'s content paints past its bounds, by the rule the
 /// viewport's own `hasVisualOverflow` follows: a sliver laid out with visual
