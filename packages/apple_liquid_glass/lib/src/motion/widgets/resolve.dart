@@ -62,17 +62,6 @@ mixin MotionResolveHost on RenderObject {
   /// from where what it follows stands then. It asks for no frames.
   bool get resolvesEveryFrame => false;
 
-  /// Whether each frame of the view lays it out, whatever else the frame
-  /// changed: for a layout that reads what moves without marking it, or that
-  /// has to know when the frame's layout reaches it.
-  ///
-  /// It is asked at the end of a frame, for the next one, and asks for no
-  /// frames. As after any layout, what it paints into is painted again. A frame
-  /// held back from the engine ([RendererBinding.deferFirstFrame]) whose
-  /// semantics are still to be gathered asks nothing: the one after it lays out
-  /// what was marked.
-  bool get laysOutEveryFrame => false;
-
   /// Called on every host of the view once the rounds of a frame are over, if
   /// any host resolved in it, whether this one did or not.
   ///
@@ -270,7 +259,6 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   @override
   void flushPaint() {
     super.flushPaint();
-    if (_view.semanticsOwner == null) _markForNextFrame();
     if (_held.isEmpty) return;
     final now = _frameTime;
     final more = SchedulerBinding.instance.hasScheduledFrame;
@@ -286,21 +274,6 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       return true;
     });
     if (_idle) _leave(flushing: true);
-  }
-
-  // The semantics are gathered from what is laid out, so what the next frame
-  // lays out in any case is marked after them.
-  @override
-  void flushSemantics() {
-    super.flushSemantics();
-    _markForNextFrame();
-  }
-
-  // Marked while a frame draws, a layout asks for no frame of its own.
-  void _markForNextFrame() {
-    for (final host in _hosts) {
-      if (host.laysOutEveryFrame && _inView(host)) host.markNeedsLayout();
-    }
   }
 
   // Goes from the view with its last host. A host may be the last to go in a
@@ -365,9 +338,6 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   List<MotionResolveHost> _sortHosts() =>
       _inOrder = _hosts.toList()..sort((a, b) => a.depth - b.depth);
 
-  bool _inView(MotionResolveHost host) =>
-      host.attached && identical(host.owner, _view);
-
   bool _resolving = false;
 
   @override
@@ -401,9 +371,10 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       }
       final scheduled = Set<MotionResolveHost>.of(_scheduled);
       _scheduled.clear();
+      bool inView(MotionResolveHost host) =>
+          host.attached && identical(host.owner, _view);
       bool asks(MotionResolveHost host) =>
-          _inView(host) &&
-          (scheduled.contains(host) || host.resolvesEveryFrame);
+          inView(host) && (scheduled.contains(host) || host.resolvesEveryFrame);
       final hosts = _hostsInOrder();
       final first = hosts.indexWhere(asks);
       if (first < 0) {

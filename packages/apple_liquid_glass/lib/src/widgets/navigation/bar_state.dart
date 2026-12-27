@@ -797,19 +797,35 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
-  /// Builds the view where [rebuild] left it to the items' resolve phase: that
-  /// phase does, and so does a page that declares while the framework still
-  /// builds, before the frame lays out.
+  /// What builds the bar in a frame's layout, or null while no view shows it.
+  _RenderBarBuild? build;
+
+  // Whether the view builds again in this frame's layout.
+  bool _rebuildInLayout = false;
+
+  /// Builds the view in this frame's layout where [rebuild] left it to the
+  /// items' resolve phase, once what builds in [page] has changed the bar.
   ///
-  /// The view then builds in that layout, and the items' content is laid out
-  /// once a frame, which `OverlayPortal.overlayChildLayoutBuilder` asserts of
-  /// its overlay child. A page that builds in the frame's layout, as one in a
-  /// [LayoutBuilder], a [PageView] or a lazy list may, comes too late for it.
-  void buildNow() {
-    if (!_rebuildInResolve) return;
+  /// So the items' content is laid out once a frame, which
+  /// `OverlayPortal.overlayChildLayoutBuilder` asserts of its overlay child.
+  void buildInLayoutAfter(RenderObject page) {
+    final build = this.build;
+    if (!_rebuildInResolve || build == null) return;
     _rebuildInResolve = false;
-    final view = this.view;
-    if (view != null && view.mounted) view.markNeedsBuild();
+    _rebuildInLayout = true;
+    build.buildAfter(page);
+  }
+
+  /// Builds the view again as the bar is laid out, where [buildInLayoutAfter]
+  /// asked.
+  void buildInLayout() {
+    if (!_rebuildInLayout) return;
+    _rebuildInLayout = false;
+    _markView();
+  }
+
+  void _markView() {
+    if (view case final view? when view.mounted) view.markNeedsBuild();
   }
 
   // What a page's bar put off to the coming resolve phase.
@@ -840,7 +856,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _islandsDirty = false;
       islandsView?.markNeedsBuild();
     }
-    buildNow();
+    if (!_rebuildInResolve) return;
+    _rebuildInResolve = false;
+    _markView();
   }
 
   // A page's sides and runs, made once while what they are made of holds:

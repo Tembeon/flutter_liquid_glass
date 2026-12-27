@@ -9498,7 +9498,6 @@ final class MotionRect extends MotionPart
   overrides: dueAfter, restFrom, restTime, restsAt, subparts
 mixin MotionResolveHost on RenderObject
   void didResolve()
-  bool get laysOutEveryFrame
   abstract void resolve()
   bool get resolvesEveryFrame
   void scheduleResolve()

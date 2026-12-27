@@ -174,9 +174,6 @@ paint. There you may read where anything is, set targets and mark yourself for p
 once more. Answer `resolvesEveryFrame` with true while you follow something that moves without
 laying you out, such as a box under a scroll view.
 
-Flutter lays out only what was marked. If your layout has to run in each frame that is drawn, answer
-`laysOutEveryFrame` with true: it runs then without asking for frames of its own.
-
 What resolves after you can still move you: a deeper render object, or a second round of layout. If you
 keep where something stands for your next frame, read it in `didResolve`. It runs when the frame's last
 round is over, also on a page that another one covers and that paints nothing.
