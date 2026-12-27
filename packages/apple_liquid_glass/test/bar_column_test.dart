@@ -531,6 +531,65 @@ void main() {
     }
   });
 
+  testWidgets("a toolbar's box ends where the row it keeps does", (
+    tester,
+  ) async {
+    for (final (items, height) in [
+      ([barIcon('trash')], 0.0),
+      (
+        [
+          barIcon('trash'),
+          GlassBarItem(label: const Text('Select'), onPressed: () {}),
+        ],
+        58.0,
+      ),
+    ]) {
+      await _pump(tester, duoCover, _page(toolbar: items));
+      expect(tester.getSize(find.byType(GlassToolbar)).height, height);
+    }
+  });
+
+  testWidgets("a toolbar's button in the column takes a new theme", (
+    tester,
+  ) async {
+    final colors = ValueNotifier(const Color(0xFF112233));
+    addTearDown(colors.dispose);
+    final page = GlassPageScaffold(
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem.prominent(
+            icon: const SizedBox.square(dimension: 22),
+            semanticLabel: 'done',
+            onPressed: () {},
+          ),
+        ],
+      ),
+      child: const SizedBox.expand(),
+    );
+    duoCover.window.apply(tester);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: colors,
+        builder: (_, color, child) => GlassTheme(
+          data: GlassThemeData(primaryColor: color),
+          child: child!,
+        ),
+        child: duoApp(page, duoCover),
+      ),
+    );
+    await tester.settleMotion();
+    Set<Color> tints() => {
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        ?surface.frame?.value.tint,
+    };
+    expect(tints(), {const Color(0xFF112233)});
+    colors.value = const Color(0xFF445566);
+    await tester.settleMotion();
+    expect(tints(), {const Color(0xFF445566)});
+  });
+
   testWidgets('a toolbar that goes leaves the groups over it where they '
       'stood', (tester) async {
     Widget page({required bool toolbar}) => _page(
