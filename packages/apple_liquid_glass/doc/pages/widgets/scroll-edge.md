@@ -1,7 +1,7 @@
 ---
 title: Scroll edge effects
 words: status bar, fade under the bar
-names: GlassBarEdge, GlassScaffoldBar, GlassScrollEdgeEffect, GlassScrollEdgeEffects, GlassScrollEdgeMask, RenderScrollEdge, RenderScrollEdgeMasked, ScrollEdgeBand, ScrollEdgeMasked
+names: GlassBarEdge, GlassScaffoldBar, GlassScrollEdgeBand, GlassScrollEdgeEffect, GlassScrollEdgeEffects, GlassScrollEdgeMask, GlassScrollEdgeMasked, RenderGlassScrollEdge, RenderGlassScrollEdgeMasked
 ---
 
 # Scroll edge effects
@@ -64,7 +64,7 @@ The first demo shows two pages side by side, which takes a `Navigator` for each.
 ## Soft or hard
 
 - `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar, none under a floating toolbar or tab bar, soft under any other bar or the status bar. At the rim of glass that floats over a page, as `soft`.
-- `soft`: A light blur over a band reaching `ScrollEdgeBand.softReach` past the bar, fading into the background along it. Where the rim of floating glass cuts the content, with no bar at it, the content dissolves whole instead (`ScrollEdgeMasked.above`).
+- `soft`: A light blur over a band reaching `GlassScrollEdgeBand.softReach` past the bar, fading into the background along it. Where the rim of floating glass cuts the content, with no bar at it, the content dissolves whole instead (`GlassScrollEdgeMasked.above`).
 - `hard`: The thin film of a navigation bar: a blur with raised saturation over the bar's own band and a hairline at its edge.
 - `hidden`: None.
 
@@ -164,8 +164,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 
 `GlassContentScroll` does this by itself wherever it lies on glass. A scroll view you build from
 the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to the bands through
-`GlassScrollEdgeDetails.mask`, and a `ScrollEdgeMasked` around the content, whose
-`RenderScrollEdgeMasked` erases it under each band.
+`GlassScrollEdgeDetails.mask`, and a `GlassScrollEdgeMasked` around the content, whose
+`RenderGlassScrollEdgeMasked` erases it under each band.
 
 ## In a floating panel
 
@@ -190,7 +190,7 @@ What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's
 page's bars go on following the page, and a [`GlassSafeAreaBar`](widgets/safe-area-bar) in the panel belongs to the
 panel: the rows fade under it as they do under a bar on a sheet.
 
-`ScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
+`GlassScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
 `below` how much of the content lies past each end.
 
 ## Tell a page about a bar of your own
@@ -254,14 +254,14 @@ renderer blur the content, the flat one only fades it. To draw another band, ove
 Widget buildScrollEdge(
   BuildContext context,
   GlassScrollEdgeDetails details,
-) => ScrollEdgeBand(
+) => GlassScrollEdgeBand(
   details: details,
   paint: CustomPaint(painter: _Halftone(details)),
 );
 ```
 
-`GlassScrollEdgeDetails` says what to draw, and `ScrollEdgeBand` lays your painter out where the
-band belongs, 40 points longer for a soft one (`ScrollEdgeBand.softReach`):
+`GlassScrollEdgeDetails` says what to draw, and `GlassScrollEdgeBand` lays your painter out where the
+band belongs, 40 points longer for a soft one (`GlassScrollEdgeBand.softReach`):
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under a navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) over a toolbar.
 - `hard`: `bool`. Whether the effect is UIKit's hard one, the thin film of a navigation bar: a blur with raised saturation and brightness over the bar's own band, a uniform fade toward `background` and a hairline at the bar's edge.
@@ -270,23 +270,23 @@ band belongs, 40 points longer for a soft one (`ScrollEdgeBand.softReach`):
 - `background`: `Color`. What lies behind the content, resolved: the color the content fades toward under the bar.
 - `systemExtent`: `double`. How much of `extent` the system's own bar takes at the edge: the status bar's height at the top of a full-screen scroll view, 0 elsewhere.
 - `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by; null for nothing past it.
-- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderScrollEdge` draws fades it by its own fade.
+- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderGlassScrollEdge` draws fades it by its own fade.
 
 `presence` changes on every frame of a fade. Listen to it from a painter's `repaint`, as the dots do,
 and nothing rebuilds.
 
-To add to the stock band instead, extend `RenderScrollEdge`, the render object that paints the fade
+To add to the stock band instead, extend `RenderGlassScrollEdge`, the render object that paints the fade
 and the hairline:
 
-- `RenderScrollEdge.bandAt` gives the whole recipe at a presence, a `LiquidGlassHardFrostBand` or a
+- `RenderGlassScrollEdge.bandAt` gives the whole recipe at a presence, a `LiquidGlassHardFrostBand` or a
   `LiquidGlassSoftFrostBand`: the blur's sigma, the fade and the line.
-- `RenderScrollEdge.fadeAt` is how much of the content the band takes at its edge, half in light and 60
-  percent in dark. On glass the content itself fades by it.
-- `RenderScrollEdge.paintBand` is where you put layers of your own around the fade. The liquid
+- `RenderGlassScrollEdge.fadeAt` is how much of the content the band takes at its edge, half in light and
+  60 percent in dark. On glass the content itself fades by it.
+- `RenderGlassScrollEdge.paintBand` is where you put layers of your own around the fade. The liquid
   renderer adds its blur there.
-- `RenderScrollEdge.updateBand` moves those layers to a new presence without a repaint. Return false
+- `RenderGlassScrollEdge.updateBand` moves those layers to a new presence without a repaint. Return false
   when they need one.
-- `RenderScrollEdge.dropBand` lets go of them.
+- `RenderGlassScrollEdge.dropBand` lets go of them.
 
 A band made this way also fades content on glass. A painter alone does not, so keep a renderer like
 the one with the dots to pages, away from floating sheets.
@@ -325,17 +325,17 @@ testWidgets('the diary slides under its bar', (tester) async {
 - `top`: `GlassScrollEdgeEffect`. The effect at the top edge.
 - `bottom`: `GlassScrollEdgeEffect`. The effect at the bottom edge.
 
-### ScrollEdgeBand
+### GlassScrollEdgeBand
 
 - `details`: `GlassScrollEdgeDetails`. What to draw.
 - `paint`: `Widget`. The render object widget that draws the band.
 
 - GlassBarEdge: How a page's scroll edge meets a bar, which picks the edge effect a `GlassContentScroll` draws there when its effect is `GlassScrollEdgeEffect.automatic`.
 - GlassScaffoldBar: A bar a `GlassPageScaffold` places in its navigation bar or toolbar slot, pads its page by and gives an edge effect.
+- GlassScrollEdgeBand: The band of a scroll edge effect as `details` describe it, laid out at its edge of the scroll view: the bar's extent, and for the soft effect `softReach` past it, no farther than `ScrollEdgeTuning.softPocket` past the system's own inset, but under Reduce Transparency, where both effects cover the bar alone.
 - GlassScrollEdgeEffect: How a `GlassContentScroll` separates its content where it passes under a bar.
 - GlassScrollEdgeEffects: The edge effects of the top and bottom edges of a `GlassContentScroll`.
 - GlassScrollEdgeMask: The content a scroll view's bands lie over on glass, faded by each band toward what lies under the content rather than toward a color: a floating sheet's pocket shows the sheet's glass through the content scrolled under its bar (iOS 27.2).
-- RenderScrollEdge: The fade toward the background and the hairline of a scroll edge effect, faded as one by its presence through an opacity layer.
-- RenderScrollEdgeMasked: The render object of `ScrollEdgeMasked`: its child in one shader mask layer for each band of `mask` that shows and each end the content dissolves toward, each erasing the child as far as it fades it, or in one layer of every fade where a renderer whose fills read the backdrop under the bands made one (`layerOfScrollEdgeFades`).
-- ScrollEdgeBand: The band of a scroll edge effect as `details` describe it, laid out at its edge of the scroll view: the bar's extent, and for the soft effect `softReach` past it, no farther than `ScrollEdgeTuning.softPocket` past the system's own inset, but under Reduce Transparency, where both effects cover the bar alone.
-- ScrollEdgeMasked: Paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) faded by the bands of `mask` that show over it, and dissolved toward its `above` and `below` ends; plainly without any of them, so content keeps its place whether it lies on glass.
+- GlassScrollEdgeMasked: Paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) faded by the bands of `mask` that show over it, and dissolved toward its `above` and `below` ends; plainly without any of them, so content keeps its place whether it lies on glass.
+- RenderGlassScrollEdge: The fade toward the background and the hairline of a scroll edge effect, faded as one by its presence through an opacity layer.
+- RenderGlassScrollEdgeMasked: The render object of `GlassScrollEdgeMasked`: its child in one shader mask layer for each band of `mask` that shows and each end the content dissolves toward, each erasing the child as far as it fades it, or in one layer of every fade where a renderer whose fills read the backdrop under the bands made one (`layerOfScrollEdgeFades`).

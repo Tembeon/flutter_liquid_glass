@@ -1038,7 +1038,7 @@ void main() {
     );
     await tester.pump();
     final top = tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((edge) => edge.details)
         .firstWhere((details) => details.edge == AxisDirection.up);
     expect(top.hard, isTrue);

@@ -275,7 +275,7 @@ class _LiquidLensState() extends State<_LiquidLens> {
   @override
   Widget build(BuildContext context) {
     final details = widget.details;
-    return LiquidLensContent(
+    return LiquidGlassLensContent(
       details: details,
       child: Stack(
         fit: StackFit.passthrough,

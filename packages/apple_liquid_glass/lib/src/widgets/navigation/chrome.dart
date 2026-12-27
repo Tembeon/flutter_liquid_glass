@@ -22,10 +22,10 @@ enum GlassScrollEdgeEffect() {
   /// [soft].
   automatic,
 
-  /// A light blur over a band reaching [ScrollEdgeBand.softReach] past the
+  /// A light blur over a band reaching [GlassScrollEdgeBand.softReach] past the
   /// bar, fading into the background along it. Where the rim of floating glass
   /// cuts the content, with no bar at it, the content dissolves whole instead
-  /// (`ScrollEdgeMasked.above`).
+  /// (`GlassScrollEdgeMasked.above`).
   soft,
 
   /// The thin film of a navigation bar: a blur with raised saturation over

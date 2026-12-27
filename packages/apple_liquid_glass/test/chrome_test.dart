@@ -95,8 +95,8 @@ Widget _rows(ScrollController controller) => GlassContentScroll(
 );
 
 List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
-  for (final edge in tester.widgetList<ScrollEdgeBand>(
-    find.byType(ScrollEdgeBand),
+  for (final edge in tester.widgetList<GlassScrollEdgeBand>(
+    find.byType(GlassScrollEdgeBand),
   ))
     edge.details,
 ];
@@ -130,9 +130,9 @@ void main() {
         );
         await tester.settleMotion();
         double shown() => tester
-            .renderObjectList<RenderScrollEdge>(
+            .renderObjectList<RenderGlassScrollEdge>(
               find.byElementPredicate(
-                (element) => element.renderObject is RenderScrollEdge,
+                (element) => element.renderObject is RenderGlassScrollEdge,
               ),
             )
             .fold(0, (shown, edge) => math.max(shown, edge.presence));
@@ -364,14 +364,14 @@ void main() {
     );
     double topBand() {
       final band = tester
-          .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+          .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
           .firstWhere((band) => band.details.edge == AxisDirection.up);
       return tester.getSize(find.byWidget(band.paint)).height;
     }
 
     await tester.pumpWidget(_app(_page(edgeEffects: soft)));
     await tester.pump();
-    expect(topBand(), 62 + 54 + ScrollEdgeBand.softReach);
+    expect(topBand(), 62 + 54 + GlassScrollEdgeBand.softReach);
     await tester.pumpWidget(
       _app(_page(edgeEffects: soft), reduceTransparency: true),
     );
