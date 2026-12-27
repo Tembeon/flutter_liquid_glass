@@ -137,7 +137,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// layout stands the sidebar beside the content
 /// ([GlassTabLayout.sidebarBeside]) it shows by itself, and the content
 /// gets its width as its leading safe area, a list tab's column running
-/// under it, the sidebar's width wider; elsewhere it covers the content,
+/// under it, the sidebar's width wider; the safe area comes and goes on a
+/// spring as the sidebar does. Elsewhere it covers the content,
 /// dimmed, until a tap on the content or its button hides it. The button
 /// alone stands where the first item of the content's navigation bar would
 /// stand, the content's bars starting past it as they start past the window
@@ -201,24 +202,23 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// the automatic policy stands it beside from 1024 points wide in landscape
 /// (tab sidebar passport, "Landscape"; iPad window passport, "Tab sidebar in a
 /// window"). Fitted to iOS 27.2 simulator frames: the glass's morph between the
-/// button and the sidebar, on the springs UIKit's bar at the top morphs on (tab
-/// sidebar passport, "A split view in each tab"). NEAR: the content's safe area
-/// takes the sidebar's width at once, where UIKit moves the content beside it
-/// with the sidebar; the search page's bar stacks its field under the titles,
-/// where UIKit puts a search button at the bar's end. Not ported: UIKit's bar
-/// of the tabs at the top, left out as it takes the content's first row; where
-/// UIKit puts one (834 and 1032 point wide portraits) this scaffold keeps the
-/// bottom bar, laid out wide. An iPhone Duo keeps the bottom bar too, where
-/// UIKit stands its bars along the trailing edge (fold passport). The sidebar
-/// has no Edit mode, groups, swipes or menus. Not ported in the bar: iOS's
-/// large content viewer, the card with a tab's glyph and title that a long
-/// press shows at the accessibility text sizes; and the four tabs and More that
-/// UIKit shows in place of more than five. Not measured: the dimming, how the
-/// button's and the sidebar's content fade as the glass morphs, the press of a
-/// row, whether UIKit's tab sidebar resizes, and what UIKit draws where its
-/// sidebar's glass meets the window's edges. The sidebar's edge, its rail and
-/// their numbers, the flush and floating panels, their margin and the sidebar's
-/// button alone are this package's own.
+/// button and the sidebar, on the springs UIKit's bar at the top morphs on, and
+/// the content's way out of the sidebar's and back (tab sidebar passport, "A
+/// split view in each tab"). NEAR: the search page's bar stacks its field under
+/// the titles, where UIKit puts a search button at the bar's end. Not ported:
+/// UIKit's bar of the tabs at the top, left out as it takes the content's first
+/// row; where UIKit puts one (834 and 1032 point wide portraits) this scaffold
+/// keeps the bottom bar, laid out wide. An iPhone Duo keeps the bottom bar too,
+/// where UIKit stands its bars along the trailing edge (fold passport). The
+/// sidebar has no Edit mode, groups, swipes or menus. Not ported in the bar:
+/// iOS's large content viewer, the card with a tab's glyph and title that a
+/// long press shows at the accessibility text sizes; and the four tabs and More
+/// that UIKit shows in place of more than five. Not measured: the dimming, how
+/// the button's and the sidebar's content fade as the glass morphs, the press
+/// of a row, whether UIKit's tab sidebar resizes, and what UIKit draws where
+/// its sidebar's glass meets the window's edges. The sidebar's edge, its rail
+/// and their numbers, the flush and floating panels, their margin and the
+/// sidebar's button alone are this package's own.
 ///
 /// See also:
 ///

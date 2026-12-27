@@ -12657,13 +12657,17 @@ final class TabSidebarMotion extends Motion
     required double side,
     double Function()? acrossRest,
     double Function()? downRest,
+    double Function()? roomRest,
   })
   double get across
   double get down
   void fold(double t, {required double to})
   void jump(double t, {required bool toSidebar})
+  void jumpRoom(double t, {required bool beside})
   void jumpSide(double t, {required double to})
+  void makeRoom(double t, {required bool beside})
   void morph(double t, {required bool toSidebar})
+  double get room
   double get side
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})

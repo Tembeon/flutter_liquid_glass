@@ -76,6 +76,18 @@ typedef _Place = ({
   Color? tint,
 });
 
+// How far from the edge the side's button stands at the content's bars start:
+// past the [button], and past the window's [own] buttons once the content has
+// made room for the side; the reach of the window's buttons at the [other]
+// edge, and the [line] of them all.
+typedef _Reserve = ({
+  double button,
+  double own,
+  double? other,
+  double line,
+  bool rtl,
+});
+
 // The corner radius of a side [margin] from the window's edges: concentric
 // with the window's where they are known, the button's elsewhere.
 double _floatingRadius(BuildContext context, double margin) {
