@@ -318,8 +318,8 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// on its [trailing] actions first and on the [leading] ones with the next
 /// press, and give the focus to the side's first action; Escape closes the row
 /// and gives it back. A row that holds no control is a Tab stop of its own for
-/// that, under its [focusDecoration]. Where a context menu
-/// takes the keys, around the row or in it, they open that menu.
+/// that, under its [focusDecoration]. Where a context menu takes the keys,
+/// around the row or in it, they open that menu.
 ///
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
@@ -871,7 +871,6 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _scroll = scroll;
       scroll?.isScrollingNotifier.addListener(_scrolled);
     }
-    _focus.stops = MotionDragScope.takesFocusAt(context);
     _hearLift(MotionDragSource.liftOf(context));
     final leaving = MotionLayout.leavingOf(context);
     _follow(leaving ? MotionLayout.maybeItemOf(context) : null);
@@ -1373,6 +1372,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           semantics: SemanticsProperties(label: action.title, button: true),
         );
     final actions = [...widget.trailing, ...widget.leading];
+    _focus.stops = actions.isNotEmpty && MotionDragScope.takesFocusAt(context);
     // The row's region neither activates nor adjusts, so the actions'
     // zones inside it keep their Space and Enter. A row with no actions
     // takes no swipe, focus or action, as UIKit's table view leaves a row

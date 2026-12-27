@@ -10,7 +10,8 @@ import 'package:flutter/widgets.dart';
 /// [HeldStops] or [HeldStopsHost] tells assistive technology of the change.
 @internal
 class HeldStopNode({super.debugLabel}) extends FocusNode {
-  /// Whether it may be a stop at all: not in a list with keys of its own.
+  /// Whether it may be a stop at all: not in a list with keys of its own, nor
+  /// where a key would do nothing.
   bool stops = true;
 
   @override
