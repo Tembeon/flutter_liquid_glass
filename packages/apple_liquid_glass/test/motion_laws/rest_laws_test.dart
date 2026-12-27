@@ -36,6 +36,7 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../menu/menu_stage.dart' show MenuCards;
 import 'support/bar_capsules.dart';
 
 typedef _Command = void Function(double t);
@@ -680,7 +681,7 @@ void main() {
       bounds: const Size(402, 874),
       padding: const EdgeInsets.only(top: 62, bottom: 34),
       clock: clock,
-    )..submenuLayout = content.submenu;
+    )..cardsFrom(content);
     Offset at() => Offset(
       100 + random.nextDouble() * 200,
       100 + random.nextDouble() * 400,
