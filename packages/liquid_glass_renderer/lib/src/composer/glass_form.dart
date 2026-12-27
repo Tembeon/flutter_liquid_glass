@@ -535,13 +535,19 @@ final class GlassForm implements PlanScenery {
   @override
   Rect? coverOf(SiteFacts site) {
     final node = _siteNodes[site.index];
-    if (!site.ask.covers || site.ask.clip != null || !site.state.keepsOpaque) {
+    if (!site.ask.covers ||
+        site.ask.clip != null ||
+        !site.state.keepsOpaqueApart) {
       return null;
     }
     final pixel = 1 / _dpr;
     Rect? cover = site.ask.drawn.deflate(pixel);
     for (var at = node.parent; at != null && cover != null; at = at.parent) {
-      if (at is ClipNode) cover = at.heldIn(cover, pixel);
+      cover = switch (at) {
+        ClipNode() => at.heldIn(cover, pixel),
+        SeedMaskNode() => at.heldIn(cover, pixel),
+        _ => cover,
+      };
     }
     return cover;
   }
