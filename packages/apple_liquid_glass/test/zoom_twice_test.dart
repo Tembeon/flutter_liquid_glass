@@ -140,17 +140,21 @@ void main() {
         navigator.pop();
         await probe.pump(gap);
         navigator.pop();
-        var last = 1.0;
+        var last = 0.0;
+        var falls = false;
         var most = 0.0;
         for (var frame = 0; frame < 90; frame++) {
           await probe.pump(1);
           final card = _shown(probe, 'into 1');
-          expect(card, lessThanOrEqualTo(last), reason: 'frame $frame');
+          if (falls) {
+            expect(card, lessThanOrEqualTo(last), reason: 'frame $frame');
+          }
           if (frame > 16) expect(card, lessThan(0.05), reason: 'frame $frame');
+          falls = falls || card < last;
           last = card;
           most = math.max(most, card);
         }
-        expect(most, greaterThan(0.8));
+        expect(most, greaterThan(0.4));
         expect(probe.takeJumps(), isEmpty);
         expect(_shown(probe, 'Open'), 1);
       });

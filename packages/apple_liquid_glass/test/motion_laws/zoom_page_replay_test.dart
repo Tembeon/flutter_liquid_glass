@@ -102,6 +102,10 @@ const _card = Rect.fromLTWH(121.33, 250, 160, 100);
 const _simDrag = 'test/fixtures/ios27/push_zoom/slow-drag.jsonl';
 const _simPage = Rect.fromLTWH(0, 0, 440, 956);
 
+// How much of the page the film shows where the look is.
+double _seenOfPage(ZoomPageMotion motion) =>
+    motion.fade * (motion.isLookOnTop ? 1 - motion.lookOpacity : 1);
+
 void main() {
   group('device replay', () {
     for (final segment in _list(_fixture()['segments'])) {
@@ -133,7 +137,7 @@ void main() {
           if (fade != null) {
             fadeError = math.max(
               fadeError,
-              (motion.seenAt(t).fade - fade.toDouble()).abs(),
+              (_seenOfPage(motion.seenAt(t)) - fade.toDouble()).abs(),
             );
           }
         }
