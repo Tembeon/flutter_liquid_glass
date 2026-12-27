@@ -275,7 +275,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       _blendMode == BlendMode.srcOver &&
       (backdropEffectLeavesBackdrop(_effect) ||
           switch (_resolved) {
-            final resolved? => !engineKeeps(resolved.filter),
+            final resolved? =>
+              !blurOpensPass(resolved.frost?.sigma ?? 0) &&
+                  !engineKeeps(resolved.filter),
             null => false,
           });
 
@@ -338,16 +340,25 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       if (_band != null && _resolve()) markNeedsAddToScene();
     }
     _placeShift();
-    final held = _leavesBackdrop || _shifts
-        ? const <HeldClip>[]
-        : heldClipsAround(this, parent);
-    if (!listEquals(held, _heldClips)) {
-      _heldClips = held;
-      markNeedsAddToScene();
-    }
+    _placeHeldClips();
     _placeShaderRect(walk);
     _placeMatrix(walk);
     _placePassCorner();
+  }
+
+  void _readAlone() {
+    _setReadsAlone(true);
+    _placeHeldClips();
+    placeRead();
+  }
+
+  void _placeHeldClips() {
+    final held = _leavesBackdrop || _shiftsInPlace
+        ? const <HeldClip>[]
+        : heldClipsAround(this, parent);
+    if (listEquals(held, _heldClips)) return;
+    _heldClips = held;
+    markNeedsAddToScene();
   }
 
   void _placeShaderRect([SiteWalk? walk]) {
@@ -394,7 +405,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   @override
   void updateSubtreeNeedsAddToScene() {
     planUnlessPlanned(this);
-    if (drawsInOwnPass) HeldClipsLayer.standAfter(this, _heldClips);
+    if (drawsInOwnPass && _heldClips.isNotEmpty) {
+      HeldClipsLayer.standAfter(this);
+    }
     super.updateSubtreeNeedsAddToScene();
   }
 
@@ -754,7 +767,7 @@ final class _FilterSite implements FrameSite {
       _layer._prepare(view, walk);
 
   @override
-  void readOwnBackdrop() => _layer._setReadsAlone(true);
+  void readOwnBackdrop() => _layer._readAlone();
 
   @override
   void endFrame() {}

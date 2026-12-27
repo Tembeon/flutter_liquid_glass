@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/test_part.dart';
 
 import 'support/gallery.dart';
 
@@ -24,7 +25,14 @@ const _movesForever = <Object, String>{
   GalleryTab.glass: 'its first stage sweeps a bar to and fro behind glass',
 };
 
-void main() {
+void main() => galleryMatrixTests(TestPart(0, of: galleryMatrixParts));
+
+/// How many files the pages are split over (gallery_matrix_1_test.dart).
+const galleryMatrixParts = 2;
+
+/// The pages whose turn it is in [part].
+void galleryMatrixTests(TestPart part) {
+  final testWidgets = part.testWidgets;
   for (final renderer in GalleryRenderer.values) {
     group(renderer.title, () {
       for (final (_, _, title, _, _) in ComponentsPage.all) {

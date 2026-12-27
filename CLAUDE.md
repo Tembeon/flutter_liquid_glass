@@ -27,7 +27,8 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
   their own bans; below them two source-only libraries, `motion/app_calls` with the one door to an
   app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over, and
-  `motion/list_order` with where each row of a list stands), and the
+  `motion/list_order` with where each row of a list stands; one more on `animation` alone,
+  `motion/reader_focus`, which sends a screen reader back to what opened a presentation), and the
   glass libraries reach the motion ones only through their public library files, so the widgets
   build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
@@ -245,6 +246,8 @@ The project uses `build_runner` for code generation. Always run `melos run gener
 `merge`, `copyWith`, `lerp`, `==`, `hashCode` and diagnostics from `tool/glass_style_generator`: a style mixes in `_$` and
 its own name, and its library holds the generated `<library>.style.g.dart` part. Each field merges
 and lerps by its type (the rules are the table in `tool/glass_style_generator/test/emit_test.dart`).
+The controls' metrics (`GlassSliderMetrics` and the like) ask the same way for all of it but `merge`:
+their fields are never null, so there is nothing to fill.
 Regenerate after changing a style's fields (`dart run build_runner build` in the package); CI
 regenerates and fails on a diff.
 
@@ -318,7 +321,7 @@ screen.
 
 ## CI/CD Workflows
 
-- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, generated code, the tests and web builds, for the packages a change touches and their dependents (`tool/ci/bin/plan.dart`, through **changes.yaml**), and an example's app alone where only it changed. The plan deals the test files to jobs that take about as long, by the seconds each took in the last push run (`tool/ci/lib/src/jobs.dart`): one file holds up a job for as long as it runs, so split a file that takes minutes (`TestPart` in the renderer's tests, `testRegistryFaults`). `test_job.sh` runs a job and its summary names the failures and the slowest files. `CI passed` is the one check that tells of all. A draft PR gets the title check and Analyze alone, the rest when it is marked ready for review: open one while you still push to it. Its header holds the table of tiers
+- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, generated code, the tests and web builds, for the packages a change touches and their dependents (`tool/ci/bin/plan.dart`, through **changes.yaml**), and an example's app alone where only it changed. The plan deals the test files to jobs that take about as long, by the seconds each took in the last push run (`tool/ci/lib/src/jobs.dart`): one file holds up a job for as long as it runs, so split a file that takes minutes (`TestPart` of `package:liquid_glass_test/test_part.dart`, `testRegistryFaults`). `test_job.sh` runs a job and its summary names the failures and the slowest files. `CI passed` is the one check that tells of all. A draft PR gets the title check and Analyze alone, the rest when it is marked ready for review: open one while you still push to it. Its header holds the table of tiers
 - **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label; for beta at the first push of its day): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, `apple_liquid_glass`'s random walks on seeds of the day (`tool/ci/walks.sh`), the OpenGL ES gallery tour, the renderer's macOS device tests, tier 4
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests in one job on the `xcode-27` runner
 - **docs.yaml**: `npm run check` of the documentation site and the demos played, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")

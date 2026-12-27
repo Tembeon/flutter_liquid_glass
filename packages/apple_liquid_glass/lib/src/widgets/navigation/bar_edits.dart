@@ -196,6 +196,8 @@ _Edit _editOfItems(
     final before when _movesGlass(before, after) => _Edit.glass,
     final before
         when before.itemStyle != after.itemStyle ||
+            before.theme != after.theme ||
+            before.renderer != after.renderer ||
             !identical(before.itemBuilder, after.itemBuilder) =>
       _Edit.drawing,
     _ => _Edit.none,

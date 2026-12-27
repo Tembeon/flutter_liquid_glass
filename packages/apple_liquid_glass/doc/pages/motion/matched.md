@@ -322,9 +322,9 @@ out. For corners that only layout knows, such as those of a capsule, `measureBor
 render box of the source and answers them.
 
 A control that paints its own parts can show a source without a box, with a `MotionSourceView` that
-answers where the part is painted. The motion of a presentation you write mixes in `Sourced` and
-hears in `sourceMoved` where its source has gone. [Presenting over a page](motion/presentations)
-uses all of it.
+answers where the part is painted, and paint as much of the part as `MotionSource.shown` says. The motion
+of a presentation you write mixes in `Sourced` and hears in `sourceMoved` where its source has gone.
+[Presenting over a page](motion/presentations) uses all of it.
 
 ## Draw something a second time
 

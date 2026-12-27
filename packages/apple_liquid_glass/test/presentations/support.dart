@@ -165,27 +165,27 @@ Widget sheetOpener(
   ),
 );
 
-/// The black dims presentations lay over the page, one for each that dims.
-Finder get pageDims => find.byWidgetPredicate(
-  (widget) => widget is ColoredBox && widget.color == const Color(0xFF000000),
-);
+/// The black dims that show over the page, one for each presentation that dims
+/// it: one that stacks on another holds a clear one.
+Finder get pageDims =>
+    find.byElementPredicate((dim) => _isDim(dim) && _opacityOf(dim) > 0);
 
 /// The opacity of the black dim a presentation lays over the page.
-double pageDim(WidgetTester tester) => tester
-    .widget<MotionTransition>(
-      find
-          .ancestor(of: pageDims, matching: find.byType(MotionTransition))
-          .first,
-    )
-    .opacity!
-    .value;
+double pageDim(WidgetTester tester) =>
+    _opacityOf(find.byElementPredicate(_isDim).evaluate().first);
 
-/// The opacity of each of [pageDims], read from the transition that holds
-/// it, in the order the finder finds them.
+/// The opacity of each of [pageDims], in the order the finder finds them.
 List<double> pageDimOpacities(WidgetTester tester) => [
-  for (final dim in pageDims.evaluate())
-    dim.findAncestorWidgetOfExactType<MotionTransition>()!.opacity!.value,
+  for (final dim in pageDims.evaluate()) _opacityOf(dim),
 ];
+
+bool _isDim(Element element) => switch (element.widget) {
+  ColoredBox(:final color) => color == const Color(0xFF000000),
+  _ => false,
+};
+
+double _opacityOf(Element dim) =>
+    dim.findAncestorWidgetOfExactType<MotionTransition>()!.opacity!.value;
 
 /// Whether the semantics node labelled [label] has the input focus.
 bool isFocusedLabel(WidgetTester tester, String label) =>

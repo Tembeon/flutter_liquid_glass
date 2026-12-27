@@ -89,6 +89,19 @@ class _TabFocus(
 
   void take() => super.requestFocus();
 
+  // What lets go of the focus in a tab leaves it there, as it does in a page,
+  // whose scope hands it on to the page: a second `unfocus` would take it out
+  // to the page around the tabs, where Tab starts over from the sidebar.
+  @override
+  void unfocus({UnfocusDisposition disposition = UnfocusDisposition.scope}) {
+    if (hasPrimaryFocus &&
+        canRequestFocus &&
+        disposition == UnfocusDisposition.scope) {
+      return;
+    }
+    super.unfocus(disposition: disposition);
+  }
+
   // The tab [shows], or is hidden. A hidden one takes no focus and Tab passes
   // over it: its pages put themselves first in the scopes over them as they
   // are built anew, where the window grows and they move beside their list,
@@ -132,12 +145,12 @@ class _SelectTab(final _GlassTabScaffoldState _state)
 ///  * [GlassToggleSidebarIntent], which shows and hides the sidebar.
 ///  * [GlassTabController], which holds the selected tab.
 final class const GlassSelectTabIntent._({
-  /// The id of the tab to select ([GlassTab.id]), or null for the tab at
-  /// [position].
+  /// The id ([GlassTab.id]) of the tab a [GlassSelectTabIntent.new] selects;
+  /// null in a [GlassSelectTabIntent.at].
   final String? tab,
 
-  /// The position of the tab to select in [GlassTabScaffold.tabs], or null
-  /// for the tab [tab].
+  /// The position in [GlassTabScaffold.tabs] of the tab a
+  /// [GlassSelectTabIntent.at] selects; null in a [GlassSelectTabIntent.new].
   final int? position,
 }) extends Intent {
   /// Creates the intent of selecting the tab [tab].

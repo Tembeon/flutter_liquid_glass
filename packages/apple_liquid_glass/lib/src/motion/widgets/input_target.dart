@@ -239,6 +239,12 @@ abstract class InputTarget(
       _interactions.any((i) => i.goesBeforeDrags) ||
       mounted && (ContestScope.goesFirstAround(context)?.call() ?? false);
 
+  /// Whether an interaction of the target goes before the scroll views inside
+  /// it for a finger that moves along [axis] now
+  /// ([Interaction.goesBeforeScrolls]).
+  bool goesBeforeScrolls(Axis axis) =>
+      _interactions.any((i) => i.goesBeforeScrolls(axis));
+
   /// Carries out what the session made of an input: plays the events'
   /// haptics, publishes pressed and dragged, hands over to rebuilt
   /// interactions once the session is idle, and waits for the next timed

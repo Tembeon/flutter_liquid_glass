@@ -19,6 +19,8 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/src/composer/pinned_layer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
+import '../support/as_on_device.dart';
+
 const _frame = Duration(milliseconds: 16);
 const _screen = Size(411, 914);
 const _dpr = 2.625;
@@ -324,13 +326,10 @@ Future<void> _open(WidgetTester tester, String tab) async {
     bottom: 34 * _dpr,
   );
   addTearDown(tester.view.reset);
-  debugLiquidGlassReadsCopies = true;
-  addTearDown(() => debugLiquidGlassReadsCopies = false);
+  countGlassAsOnDevice();
   // No read buys an image, so every frame shows what its reads issue.
   debugGlassPolicy = const PlanPolicy(imagePasses: 10000000);
   addTearDown(() => debugGlassPolicy = const PlanPolicy());
-  // A frost drawn before its program is loaded is one layer of sparse taps,
-  // which the plan counts as the two it becomes.
   await tester.runAsync(precacheGlass);
   await tester.pumpWidget(
     const GalleryApp(home: StandHome()),

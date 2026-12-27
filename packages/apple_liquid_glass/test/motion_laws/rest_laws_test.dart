@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/motion_laws/refresh_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/scroll_indicator_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_tab_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart';
@@ -36,6 +37,7 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../menu/menu_stage.dart' show MenuCards;
 import 'support/bar_capsules.dart';
 
 typedef _Command = void Function(double t);
@@ -465,15 +467,22 @@ void main() {
   });
 
   _settlesOnItsState('a sheet', (clock, random) {
-    var heights = const [200.0, 400.0, 800.0];
-    final motion = SheetMotion(
-      heights: heights,
-      width: 402,
-      initial: 0,
-      dockedIndex: 2,
-      dismissible: false,
-      clock: clock,
-    )..present(0);
+    SheetLayout layout(double lowest) {
+      final detent = GlassSheetDetent.height(lowest);
+      return SheetLayout(
+        size: const Size(402, 800),
+        detents: [
+          detent,
+          const GlassSheetDetent.height(400),
+          GlassSheetDetent.large,
+        ],
+        selected: detent,
+      );
+    }
+
+    final motion = SheetMotion.presented(dismissible: false, clock: clock)
+      ..layout(0, layout(200))
+      ..open(0);
     double y() => 500 + (random.nextDouble() - 0.5) * 700;
     return (
       motion: motion,
@@ -490,17 +499,13 @@ void main() {
         'animate': (t) => motion.animateTo(t, random.nextInt(3)),
         'pick': (t) => motion.pick(t, random.nextInt(3)),
         'tap': motion.tapDragHandle,
-        'resize': (t) => motion.relayout(
-          t,
-          heights = [150.0 + random.nextInt(100), 400, 800],
-          402,
-        ),
+        'resize': (t) => motion.layout(t, layout(150.0 + random.nextInt(100))),
       },
       letGo: motion.dragCancel,
       rest: () {
         final docked = motion.index == 2;
         return {
-          'height': (motion.height, heights[motion.index]),
+          'height': (motion.height, motion.heights[motion.index]),
           'offset': (motion.offset, 0),
           'swell and stretch': (motion.stretch, 1),
           'dock': (motion.dock, _flag(docked)),
@@ -680,7 +685,7 @@ void main() {
       bounds: const Size(402, 874),
       padding: const EdgeInsets.only(top: 62, bottom: 34),
       clock: clock,
-    )..submenuLayout = content.submenu;
+    )..cardsFrom(content);
     Offset at() => Offset(
       100 + random.nextDouble() * 200,
       100 + random.nextDouble() * 400,

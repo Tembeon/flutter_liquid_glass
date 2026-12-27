@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         GlassZoomSource,
         ZoomSourceLook,
         zoomGlassOf,
+        zoomLookOf,
         zoomSourceOf,
         zoomsFromGlass;
 import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
@@ -276,14 +277,14 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// it closes the sheet with a result. `detents` lists the heights it rests
 /// at, such as [GlassSheetDetent.medium] and [GlassSheetDetent.large];
 /// `showDragHandle` adds the handle, and `isDismissible` false keeps the
-/// sheet up until the app closes it. A vertical scroll view in the content
-/// with no controller of its own hands its drags to the sheet on Android
-/// and iOS, where Flutter gives such a view the primary scroll controller;
-/// elsewhere, below a nested navigator, or with a controller of its own, it
-/// passes [GlassSheet.scrollControllerOf] as its controller to do so, as
-/// the sample does to hand off on every platform. The [context] needs a
-/// [Navigator] above it, as any `WidgetsApp` gives; with `level` at its
-/// default the sheet covers the whole app, bars and tabs included.
+/// sheet up until the app closes it. A drag of any vertical scroll view in
+/// the content moves the sheet too: up it expands the sheet before the
+/// content scrolls, and down from the content's top it takes the sheet along.
+/// A scroll view with a `GlassSliverRefreshControl` keeps its drags, as on
+/// iOS, and so does one in a `ScrollHandoffRegion` with `ScrollHandoff.none`,
+/// as another refresh indicator needs. The [context] needs a [Navigator] above
+/// it, as any `WidgetsApp` gives; with `level` at its default the sheet covers
+/// the whole app, bars and tabs included.
 ///
 /// ```dart
 /// Future<void> showFilters(BuildContext context) async {
@@ -291,10 +292,7 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 ///     context: context,
 ///     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
 ///     showDragHandle: true,
-///     builder: (context) => ListView(
-///       controller: GlassSheet.scrollControllerOf(context),
-///       children: const [Text('Filters')],
-///     ),
+///     builder: (context) => ListView(children: const [Text('Filters')]),
 ///   );
 /// }
 /// ```
@@ -701,10 +699,6 @@ PresentationRoute<T> _sheetRoute<T>(
         ),
         null => false,
       };
-  final alwaysStacks =
-      below != null &&
-      glassSheetAlwaysStacks(below, spec.sizing) &&
-      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -726,7 +720,13 @@ PresentationRoute<T> _sheetRoute<T>(
           clock: environment.clock,
         );
         if (spec.source case final source?) {
-          motion.landing = _sheetOf[source];
+          final lookOf = zoomLookOf(source);
+          motion
+            ..lookOf = lookOf
+            ..preview = (zoomSourceOf(source)?.isPreview ?? false)
+                ? lookOf()
+                : null
+            ..landing = _sheetOf[source];
           _sheetOf[source] = motion;
         }
         return motion;
@@ -749,11 +749,9 @@ PresentationRoute<T> _sheetRoute<T>(
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: alwaysStacks
-          ? null
-          : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
-                ? motion.dimOpacity * motion.dimming
-                : 0,
+      dim: (motion) => motion.isLaidOut && !glassSheetStacks(stack)
+          ? motion.dimOpacity * motion.dimming
+          : 0,
       dimBuilder: (context) => dimmingFill(
         context,
         GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
@@ -993,7 +991,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         final source? when zoomSourceOf(source) != null => _part(
           MatchedZoomPart.look,
           source,
-          ZoomSourceLook(source),
+          // Stretched to all of the container, however large that is.
+          ZoomSourceLook(
+            source,
+            placed: (size) =>
+                Matrix4.diagonal3Values(1 / size.width, 1 / size.height, 1),
+          ),
         ),
         _ => null,
       },

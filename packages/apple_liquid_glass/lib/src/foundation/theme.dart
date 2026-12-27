@@ -655,9 +655,37 @@ final class const GlassThemeData({
       other.fontFamily == fontFamily &&
       other.textTheme == textTheme &&
       other.colorScheme == colorScheme &&
-      (identical(other.styles, styles) ||
-          mapEquals(_byType(other.styles), _byType(styles))) &&
+      _sameStyles(other.styles, styles) &&
       _sameVariants(other.variants, variants);
+
+  static bool _sameStyles(
+    List<GlassStyle<Object>> a,
+    List<GlassStyle<Object>> b,
+  ) => identical(a, b) || mapEquals(_byType(a), _byType(b));
+
+  // What this theme sets that [from] does not.
+  GlassThemeData _apart(GlassThemeData? from) {
+    if (from == null) return this;
+    if (identical(this, from)) return const GlassThemeData();
+    T? apart<T>(T? Function(GlassThemeData) of) =>
+        of(this) == of(from) ? null : of(this);
+    return GlassThemeData(
+      primaryColor: apart((at) => at.primaryColor),
+      primaryContrastingColor: apart((at) => at.primaryContrastingColor),
+      fontFamily: apart((at) => at.fontFamily),
+      textTheme: apart((at) => at.textTheme),
+      colorScheme: apart((at) => at.colorScheme),
+      styles: [
+        for (final style in styles)
+          if (style != from._style(style._type)) style,
+      ],
+      variants: {
+        for (final MapEntry(key: name, value: styles) in variants.entries)
+          if (!_sameStyles(styles, from.variants[name] ?? const []))
+            name: styles,
+      },
+    );
+  }
 
   static bool _sameVariants(
     Map<Object, List<GlassStyle<Object>>> a,
@@ -1043,6 +1071,27 @@ class _GlassThemeState() extends State<GlassTheme> {
       ),
     );
   }
+}
+
+/// [child] in [theme], the theme of another place, as `GlassTraitsPlace` draws
+/// it in the traits of one: only what differs from the theme here is set, so
+/// what is shown from under it follows the rest as that changes.
+///
+/// [child] keeps its place in the tree as [theme] changes.
+@internal
+class const GlassThemePlace({
+  /// The merged theme of the other place, or null for the one here.
+  required final GlassThemeData? theme,
+
+  /// What is drawn here.
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassTheme(
+    data: theme?._apart(GlassTheme.maybeOf(context)) ?? const GlassThemeData(),
+    child: child,
+  );
 }
 
 /// The ground a page or a sheet [given] a color stands on: iOS's gray behind

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
@@ -75,7 +76,10 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
-      _FlatGroup(spacing: details.merge.spacing, child: details.child);
+      _FlatGroup(
+        spacing: details.merge.spacing,
+        child: _FlatGroupScope(child: details.child),
+      );
 
   @override
   bool operator ==(Object other) => other is FlatGlassRenderer;
@@ -124,7 +128,9 @@ class FlatGlassSurface extends StatelessWidget {
       lens: details.lens,
       underGlass: _underGlass,
     ),
-    joins: _FlatJoins.of(details.role, details.glass),
+    joins: _FlatGroupScope.holds(context)
+        ? _FlatJoins.of(details.role, details.glass)
+        : _FlatJoins.none,
     child: details.child,
   );
 
@@ -369,10 +375,10 @@ class RenderFlatGlass({
   required var ValueListenable<GlassFrame> _frame,
   required var FlatGlassLook _look,
   required var _FlatJoins _joins,
-}) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
+}) extends RenderProxyBox
+    with RenderMotionFollowMixin, RenderGlassBodyContent, _FlatLayer {
   /// Creates a body that follows [frame].
-  this
-    : _fading = _frame.value.opacity < 1, _blurring = _blursIn(_frame.value) {
+  this {
     _hear();
   }
 
@@ -412,34 +418,31 @@ class RenderFlatGlass({
 
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
-  bool _fading;
-  bool _blurring;
-
-  static bool _blursIn(GlassFrame frame) =>
-      GlassFrame.visibleBlur(frame.blur) > 0 ||
-      GlassFrame.visibleBlur(frame.contentBlur) > 0;
-
-  // A partly present body draws through an opacity layer of its own, and a
-  // blurred one, or one whose content blurs, through a blur.
-  void _framed() {
+  // Whether its frame moves, fades or blurs it. A lens stands off its box at
+  // rest too, and moves in the layer of its control.
+  bool get _moves {
     final frame = _frame.value;
-    final fading = frame.opacity < 1;
-    final blurring = _blursIn(frame);
-    if (fading != _fading || blurring != _blurring) {
-      _fading = fading;
-      _blurring = blurring;
-      markNeedsCompositingBitsUpdate();
-    }
+    final stands = frame.rect == null && frame.scaleX == 1 && frame.scaleY == 1;
+    return !stands && _look.liftRim == null ||
+        frame.opacity < 1 ||
+        GlassFrame.visibleBlur(frame.blur) > 0 ||
+        GlassFrame.visibleBlur(frame.contentBlur) > 0;
+  }
+
+  @override
+  bool get _wantsLayer =>
+      _moves || (identical(_drawer, this) && _shared!.moves);
+
+  void _framed() {
+    _takeLayer();
+    _drawer?._takeLayer();
     _markPaint();
     bodyFramed();
   }
 
-  // What draws the body is not always this.
   void _markPaint() {
     markNeedsPaint();
-    if (_shared case final shared?) {
-      (shared.painter ?? _group!).markNeedsPaint();
-    }
+    _drawer?.markNeedsPaint();
   }
 
   // The group of surfaces it belongs to, and the body it runs together into
@@ -447,9 +450,16 @@ class RenderFlatGlass({
   _RenderFlatGroup? _group;
   _SharedBody? _shared;
 
+  // What draws the body it runs together into.
+  _FlatLayer? get _drawer => switch (_shared) {
+    null => null,
+    final shared => shared.painter ?? _group,
+  };
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
+    _takeLayer();
     _group = _RenderFlatGroup.around(this)?..members.add(this);
   }
 
@@ -480,6 +490,7 @@ class RenderFlatGlass({
     final last = _shared;
     if (identical(value, last)) return;
     _shared = value;
+    _takeLayer();
     if (last == null ||
         value == null ||
         identical(last.painter, this) ||
@@ -487,9 +498,6 @@ class RenderFlatGlass({
       markNeedsPaint();
     }
   }
-
-  @override
-  bool get alwaysNeedsCompositing => _fading || _blurring;
 
   /// How the body is painted.
   FlatGlassLook get look => _look;
@@ -499,6 +507,7 @@ class RenderFlatGlass({
       _turnsFrom = _look.untinted == null ? null : _look.fill;
     }
     _look = value;
+    _takeLayer();
     _markPaint();
   }
 

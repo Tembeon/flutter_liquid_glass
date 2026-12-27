@@ -3,14 +3,15 @@
 //
 // A failure names its scene, its seed, the frame and what was done before it.
 // The suite walks the seeds that found a jump since fixed. To walk others, when
-// hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with
-// CONTINUITY_FROM, or those of CONTINUITY_LIST=9003,9018, in one scene with
+// hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with FROM, or
+// those of CONTINUITY_LIST=9003,9018, in one scene with
 // CONTINUITY_SCENE. Not every jump such a
 // walk names is one to fix: a jump small beside what moves, or two changes in
 // the frames of one another, takes a look at what was drawn:
 // CONTINUITY_TRACE=240-250 prints that of those frames, and all that was done.
-// The environment takes the same names, where nothing is compiled again. The
-// tests of this folder share the walks among them: run them all.
+// The environment takes the same names, FROM as CONTINUITY_FROM, where nothing
+// is compiled again. The tests of this folder share the walks among them: run
+// them all.
 //
 // From seed 1000000 on, each step of a walk draws its own numbers, so that a
 // failure can be cut down: with CONTINUITY_CUT set, a walk that found a jump
@@ -44,6 +45,7 @@ import '../support/continuity_scenes.dart';
 import '../support/device_time.dart';
 import '../support/duo_column.dart';
 import '../support/screen_at_rest.dart';
+import '../support/walk_from.dart';
 
 String _set(String name, String defined) =>
     Platform.environment[name] ?? defined;
@@ -54,12 +56,7 @@ final int _seeds = int.parse(
     const String.fromEnvironment('CONTINUITY_SEEDS', defaultValue: '0'),
   ),
 );
-final int _from = int.parse(
-  _set(
-    'CONTINUITY_FROM',
-    const String.fromEnvironment('CONTINUITY_FROM', defaultValue: '0'),
-  ),
-);
+final int _from = int.parse(_set('CONTINUITY_FROM', '$walkFrom'));
 final String _list = _set(
   'CONTINUITY_LIST',
   const String.fromEnvironment('CONTINUITY_LIST'),
@@ -121,7 +118,7 @@ const _walked = {
   'bars': [9, 5024],
   'a menu': [3, 8],
   'a sheet': [13],
-  'a popover': [0],
+  'a popover': [0, 5000006],
   'a zoom from a row': [7],
   'controls': [0],
   'islands': [8, 13, 71009, 71013],
@@ -133,12 +130,12 @@ const _walked = {
   'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129, 130006],
   'a resized split view': [6, 120037, 1000023],
-  'a page list': [1, 3, 7, 12],
+  'a page list': [1, 3, 7, 12, 1000121, 1000410],
   'cards and their menus': [1000013],
   'bars and their menus': [1000021, 1000044],
   'a form in a sheet': [1000002],
   'a form in a resized window': [1000057],
-  'zooms out of zooms': [1000043],
+  'zooms out of zooms': [1000043, 5000008],
   'tabs with a player': [1000027],
   'tabs in a resized window': [1000000, 1000040],
   'a list put in order by hand': [1000001],
@@ -224,6 +221,11 @@ class _Walk(
             scene.types &&
             const {'left', 'right'}.contains(jump.value) &&
             jump.widget.contains('_Editable <') ||
+        // One whose line the list draws no more, as behind the keyboard, has
+        // nothing to stand by.
+        jump.value == 'opacity' &&
+            (jump.from == 0 || jump.to == 0) &&
+            jump.widget.contains('_SelectionHandleOverlay') ||
         // They stand by whatever is selected.
         jump.frame < _chosen &&
             jump.widget.contains('_SelectionHandleOverlay') ||
@@ -256,7 +258,27 @@ class _Walk(
         // (`_Bar.dropMenus`), over its button or title, back at once.
         jump.frame < _menuDropped &&
             jump.value == 'appears' &&
-            jump.widget.contains(RegExp('_ItemSource|_CutTitleMenu')) ||
+            jump.widget.contains(
+              RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
+            ) ||
+        // Beside a column of bars the row of the title "goes away with the
+        // content, 58 points of it, faded out by then" (`GlassNavigationBar`).
+        scene.poses.isNotEmpty &&
+            jump.frame < _scrolledUntil &&
+            jump.value == 'opacity' &&
+            jump.widget.contains(RegExp('_BarItems|GlassBarTitleNode')) ||
+        // "The speed a push or pop without a finger starts at"
+        // (`NavigationTuning.pushVelocity`) moves a menu over a bar along.
+        jump.frame < _menuDropped &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.size < 12 &&
+            jump.widget.contains('GlassMenuRow') ||
+        // "The close kicks the menu shape away from the button"
+        // (`MenuTuning.closeKickImpulse`), one on its way in as well.
+        jump.frame < _letGo &&
+            const {'top', 'bottom'}.contains(jump.value) &&
+            jump.size < 8 &&
+            jump.widget.contains('GlassMenuRow') ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
@@ -330,6 +352,11 @@ class _Walk(
             jump.value == 'vanishes' &&
             jump.widget.startsWith('fill (_RenderColoredBox') &&
             jump.widget.contains('GlassZoomSource < _Unclaimed') ||
+        // A submenu low in its menu opens in strides too, up to where its card
+        // has room: the chevron of its row goes along with the title.
+        scene.name == 'cards and their menus' &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains('< CustomPaint < GlassMenuRow <') ||
         // "At once where no change does" (`GlassInlineTitle.shown`): a title
         // that a hand on the edge of its column leaves no room.
         scene.name == 'a resized split view' &&
@@ -369,6 +396,7 @@ class _Walk(
   int switchedUntil = 0;
   int _pagesMoving = 0;
   int _menuDropped = 0;
+  int _letGo = 0;
   int _menuOut = 0;
   Route<void>? _page;
   bool pushed = false;
@@ -401,6 +429,7 @@ class _Walk(
   Object? _beside;
   bool _editing = false;
   double _scrolled = 0;
+  int _scrolledUntil = 0;
   bool _glided = false;
   int _dividedUntil = -1;
   int _inBars = 0;
@@ -440,6 +469,13 @@ class _Walk(
     } else {
       GlassTestWindows.iPhone.apply(tester);
     }
+    final router = GestureBinding.instance.pointerRouter;
+    void letGo(PointerEvent event) {
+      if (event is PointerUpEvent) _letGo = probe.frame + 5;
+    }
+
+    router.addGlobalRoute(letGo);
+    addTearDown(() => router.removeGlobalRoute(letGo));
     addTearDown(stage.dispose);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
@@ -552,6 +588,9 @@ class _Walk(
       top = (route, stage.pages);
       return true;
     });
+    if (stage.tabs.selectedTab case final tab? when scene.name == 'tabs') {
+      top = (top, tab, stage.tabs.pagesOf(tab).length);
+    }
     if (this.pushed != pushed || drawn != _drawn || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
@@ -657,6 +696,7 @@ class _Walk(
     // ignore: invalid_use_of_protected_member, a jump ends it
     final glides = position.activity is DrivenScrollActivity;
     final ended = _glided && step >= const Duration(milliseconds: 100);
+    if (by > 5) _scrolledUntil = probe.frame + 3;
     _scrolled = position.pixels;
     _glided = glides;
     return glides || ended ? by : 0;
@@ -838,7 +878,11 @@ class _Walk(
         if (name == 'reduced') {
           switchedUntil = math.max(
             // A menu that opened before goes as it came, once it is told to.
-            probe.frame + (scene.name == 'bars and their menus' ? 60 : 30),
+            probe.frame +
+                (scene.name == 'bars and their menus' ||
+                        scene.name.startsWith('a form in a')
+                    ? 60
+                    : 30),
             _pagesMoving,
           );
         }

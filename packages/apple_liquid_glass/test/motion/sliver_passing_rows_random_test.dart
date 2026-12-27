@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/scroll_cache.dart';
+import '../support/walk_from.dart';
 import 'fixtures/frames.dart';
 
 // Changes far longer than the view, one into the other, in lists that scroll,
@@ -15,7 +16,6 @@ import 'fixtures/frames.dart';
 // More of them: --dart-define=SEEDS=400 --dart-define=FROM=1000
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 30);
-const _from = int.fromEnvironment('FROM');
 const _spring = Spring.response(0.4);
 
 /// The seeds that left something over before what they found was fixed.
@@ -23,8 +23,8 @@ const _found = [1287, 120071];
 
 void main() {
   for (final seed in [
-    for (var i = 0; i < _seeds; i++) _from + i,
-    if (_from == 0) ..._found,
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
+    if (walkFrom == 0) ..._found,
   ]) {
     testWidgets('changes and scrolls $seed', (tester) => _run(tester, seed));
   }

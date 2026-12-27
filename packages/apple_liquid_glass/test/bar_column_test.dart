@@ -433,6 +433,61 @@ void main() {
     expect(heard, ['add', 'trash']);
   });
 
+  for (final reduced in [false, true]) {
+    testWidgets('the menu of a button whose group takes or loses another as it '
+        'opens closes into the group as it is'
+        '${reduced ? ', under Reduce Motion' : ''}', (tester) async {
+      GlassBarItem item(String name, int color, {bool menu = false}) =>
+          GlassBarItem(
+            key: ValueKey(name),
+            icon: SizedBox.square(
+              key: Key(name),
+              dimension: 22,
+              child: ColoredBox(color: Color(color)),
+            ),
+            semanticLabel: name,
+            onPressed: menu ? null : _nothing,
+            menuChildren: menu
+                ? const [GlassMenuItem(title: 'Copy', onPressed: _nothing)]
+                : null,
+          );
+      Widget app({required bool extra}) => duoApp(
+        MotionTraitsOverride(
+          reduceMotion: reduced,
+          child: _page(
+            trailing: [
+              if (extra) item('extra', 0xFFFF0000),
+              item('add', 0xFF00FF00),
+              item('more', 0xFF0000FF, menu: true),
+            ],
+          ),
+        ),
+        duoCover,
+      );
+      duoCover.window.apply(tester);
+      for (final extra in [true, false]) {
+        for (final (before, open) in [(3, 18), (3, 60), (12, 10)]) {
+          await tester.pumpWidget(app(extra: extra));
+          await tester.settleMotion();
+          final probe = GlassContinuityProbe(tester)..sample();
+          await tester.pumpWidget(app(extra: !extra));
+          await probe.pump(before);
+          await tester.tapAt(_at(tester, 'more'));
+          await probe.pump(open);
+          expect(find.text('Copy'), findsOneWidget);
+          await tester.tapAt(const Offset(150, 500));
+          await probe.pump(90);
+          expect(
+            probe.takeJumps(),
+            isEmpty,
+            reason: '${extra ? 'goes' : 'comes'}, $before, $open',
+          );
+          expect(find.text('Copy'), findsNothing);
+        }
+      }
+    });
+  }
+
   testWidgets('a button of the navigation bar that comes or goes leaves the '
       "toolbar's as they are, whatever the app draws them with", (
     tester,

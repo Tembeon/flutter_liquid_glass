@@ -362,7 +362,7 @@ class _ContextMenuState()
   FocusNode? get givenFocusNode => widget.focusNode;
 
   @override
-  FocusNode createFocusNode() => _AnchorFocusNode();
+  FocusNode createFocusNode() => HeldStopNode(debugLabel: 'GlassContextMenu');
 
   // What the region reports of the keyboard focus and the mouse.
   WidgetStatesController get _states =>
@@ -490,9 +490,6 @@ class _ContextMenuState()
     clock: MotionClockScope.of(context),
   );
 
-  // The room the preview, its accessory and the menu stand in.
-  Rect _room = Rect.zero;
-
   // The size the lifted copy lies at in [rect], and how much larger it is
   // drawn: as the held view where it lands, as the one that was lifted in the
   // open preview, and in proportion between them.
@@ -511,6 +508,12 @@ class _ContextMenuState()
     final own = held.width == lifted.width || scale <= 0;
     return (own ? held : rect.size / scale, scale);
   }
+
+  // The size the copy of the held view lies at under the app's own preview: as
+  // [_liftedIn], which a window that changes makes another where it lands than
+  // the one that was lifted.
+  Size get _copySize =>
+      Size.lerp(_heldSize, _liftedHeld, (_motion?.progress ?? 0).clamp(0, 1))!;
 
   // How much a hold of [growth] points along its longest side grows the held
   // view.
@@ -598,18 +601,14 @@ class _ContextMenuState()
   static Size _liftedSize(Size held) =>
       held * GlassContextMenuInternal.previewScale(held);
 
-  MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) {
-    _room = padding
-        .deflateRect(Offset.zero & bounds)
-        .deflate(MenuTuning.contextMargin);
-    return MenuMotionInternal.attachmentTo(
-      held,
-      preferred: _preferredPreview(_heldSize),
-      accessory: _preferredAccessory,
-      bounds: bounds,
-      padding: padding,
-    );
-  }
+  MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) =>
+      MenuMotionInternal.attachmentTo(
+        held,
+        preferred: _preferredPreview(_heldSize),
+        accessoryHeight: _preferredAccessory,
+        bounds: bounds,
+        padding: padding,
+      );
 
   // Lifted from the size [held] has in its page, which may still grow to it;
   // at the pointer nothing is.
@@ -640,7 +639,7 @@ class _ContextMenuState()
     motion.attachedAgain(
       t,
       preferred: _preferredPreview(_liftedHeld),
-      accessory: _preferredAccessory,
+      accessoryHeight: _preferredAccessory,
     );
     _previewRect = _previewOf(motion);
   }
@@ -850,9 +849,10 @@ class _ContextMenuState()
     ];
   }
 
-  _AccessoryPlace get _accessoryPlace => _AccessoryPlace(
+  _AccessoryPlace _accessoryPlaceIn(MenuMotion motion) => _AccessoryPlace(
     preview: _previewNow(),
-    room: _room.shift(_motion?.previewCarry ?? Offset.zero),
+    room: motion.attachedRoom!.shift(motion.previewCarry),
+    gap: motion.attachment!.gap,
     toward: switch (widget.accessoryAlignment) {
       GlassMenuAccessoryAlignment.start => _said.rtl ? 1 : -1,
       GlassMenuAccessoryAlignment.center => 0,
@@ -866,7 +866,7 @@ class _ContextMenuState()
   ) => menuDriven(
     frames,
     (motion) {
-      final place = _accessoryPlace;
+      final place = _accessoryPlaceIn(motion);
       final shown = motion.progress;
       final scale = motion.traits.reduceMotion || motion.fadesInPlace
           ? 1.0
@@ -896,9 +896,11 @@ class _ContextMenuState()
   @override
   bool _isBeside(Offset at) {
     final size = _accessory.currentContext?.size;
+    final motion = _motion;
     return size != null &&
-        (_motion?.areaAt(at) == MenuArea.off) &&
-        _accessoryPlace.rectOf(size).contains(at);
+        motion != null &&
+        motion.areaAt(at) == MenuArea.off &&
+        _accessoryPlaceIn(motion).rectOf(size).contains(at);
   }
 
   Widget _liftedChild(MotionSelection<MenuMotion> frames) {
@@ -992,8 +994,9 @@ class _ContextMenuState()
           filling(
             () => 1 - shown(),
             MotionCopy(
-              child: SizedBox.fromSize(
-                size: _heldSize,
+              child: menuDriven(
+                frames,
+                (_) => SizedBox.fromSize(size: _copySize),
                 child: _grounded(frames, _copy),
               ),
             ),
@@ -1060,16 +1063,20 @@ class _ContextMenuState()
             motion: _holdGrowth,
             child: menuDriven(
               _growth,
-              (_) => Transform(
-                alignment: Alignment.center,
-                transform: _growthTransform(),
+              // In a layer of its own: the page around it stays as it was
+              // painted while the view lifts.
+              (_) => RepaintBoundary(
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: _growthTransform(),
+                ),
               ),
               child: GlassHighlightPaint(
                 statesListenable: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
-                child: _HeldStops(
-                  node: focusNode,
+                child: HeldStops(
+                  stop: focusNode,
                   anchor: () => context.findRenderObject(),
                   child: RowActions(
                     actions: actions,
@@ -1097,13 +1104,14 @@ class _ContextMenuState()
 class const _AccessoryPlace({
   required final Rect preview,
   required final Rect room,
+  required final double gap,
   required final double toward,
 }) extends SingleChildLayoutDelegate {
   Rect rectOf(Size size) {
     final left = preview.left + (preview.width - size.width) * (1 + toward) / 2;
     return Offset(
           math.max(room.left, math.min(left, room.right - size.width)),
-          preview.top - MenuTuning.contextGap - size.height,
+          preview.top - gap - size.height,
         ) &
         size;
   }
@@ -1123,6 +1131,7 @@ class const _AccessoryPlace({
   bool shouldRelayout(_AccessoryPlace oldDelegate) =>
       preview != oldDelegate.preview ||
       room != oldDelegate.room ||
+      gap != oldDelegate.gap ||
       toward != oldDelegate.toward;
 }
 
@@ -1227,65 +1236,6 @@ class _RenderPreviewBox(var Size _window, var Size _lifted)
   }
 }
 
-/// The focus of a context menu's anchor: a Tab stop of its own, where the
-/// context menu key lands, unless what it holds has one. From a stop inside
-/// it, a row under the menu, the key opens the menu all the same.
-class _AnchorFocusNode() extends FocusNode {
-  this : super(debugLabel: 'GlassContextMenu');
-
-  @override
-  bool get skipTraversal => super.skipTraversal || _holdsStop(this);
-
-  // Focus writes back what it read here at each build, which would outlast the
-  // stop inside.
-  @override
-  set skipTraversal(bool value) {}
-}
-
-/// Has what is around [child] up to the [anchor] say itself anew to assistive
-/// technology as a Tab stop under the anchor's [node] comes or goes, in the
-/// frame it does: what the anchor says of its own focus goes by them, and a
-/// node tells nothing of those under it.
-class const _HeldStops({
-  required final FocusNode node,
-  required final RenderObject? Function() anchor,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderHeldStops createRenderObject(BuildContext context) =>
-      _RenderHeldStops(node, anchor);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderHeldStops renderObject,
-  ) => renderObject.node = node;
-}
-
-class _RenderHeldStops(
-  var FocusNode node,
-  final RenderObject? Function() _anchor,
-) extends RenderProxyBox with MotionResolveHost {
-  bool _holds = false;
-
-  @override
-  bool get resolvesEveryFrame => _holdsStop(node) != _holds;
-
-  @override
-  void resolve() {
-    _holds = _holdsStop(node);
-    final anchor = _anchor();
-    for (var above = parent; above != null; above = above.parent) {
-      above.markNeedsSemanticsUpdate();
-      if (identical(above, anchor)) return;
-    }
-  }
-}
-
-/// Whether a Tab stop lies inside [node].
-bool _holdsStop(FocusNode node) =>
-    node.descendants.any((node) => node.canRequestFocus && !node.skipTraversal);
-
 /// What the ring and the hover wash around a context menu's anchor follow:
 /// its region's states, not hovered while it holds a Tab stop, whose control
 /// answers the pointer itself.
@@ -1298,7 +1248,7 @@ class _AnchorStates(
   }
 
   @override
-  Set<WidgetState> get value => _holdsStop(_focus)
+  Set<WidgetState> get value => holdsStop(_focus)
       ? _states.value.difference(const {WidgetState.hovered})
       : _states.value;
 

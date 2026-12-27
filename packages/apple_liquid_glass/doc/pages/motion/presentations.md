@@ -32,7 +32,7 @@ void _show() => showPresentation<void>(
 ```
 
 Look at [`showGlassSheet`](widgets/sheet), [`showGlassAlert`](widgets/alert) and
-[`GlassMenu`](widgets/menu) first. This page is for the thing that is none of them.
+[`GlassMenuAnchor`](widgets/menu) first. This page is for the thing that is none of them.
 
 You write two classes. A motion says how it comes and goes, and a widget draws it. A `Presentation` ties
 them together and brings the rest: the dimmed page, a barrier, focus, Escape, Back, and what a screen
@@ -126,7 +126,7 @@ Add the `Sourced` mixin, give the `Presentation` a `MotionSource`, and wrap the 
 `MotionSourceBox`. The motion then hears where the button is, before the first frame and whenever it moves.
 
 `MotionSourceBox` hides the button while the card stands for it. Override `Presented.hidesSource` to keep
-it in sight.
+it in sight, or `Presented.sourceShown` to bring it back by degrees while the card goes away somewhere else.
 
 The card above does it with one `MotionRect` from the button's rect to its own:
 
@@ -172,7 +172,7 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 - `dim`: `double Function(M motion)?`. The opacity of the dim behind the content, 0 to 1; none when null.
 - `dimColor`: `Color`, by default `const Color(0xFF000000)`. The color of the dim at opacity 1, black by default.
 - `dimBuilder`: `WidgetBuilder?`. Builds the dim at opacity 1 in place of `dimColor`, filling the place the presentation shows in: a color that follows the theme while the presentation is up, or a gradient.
-- `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps; always when null.
+- `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps and hides what is below from screen readers; always when null.
 - `dismissResult`: `T?`. What a dismissal without a result completes with, such as the value a picker opened with.
 - `onDismissAttempt`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
 - `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the handler of the chosen action, or of its cancel action, here.
@@ -250,7 +250,8 @@ whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below 
 
 What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
 portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
-back into the source looks wrong while the source slides away: a menu fades where it stands.
+back into the source looks wrong while the source slides away: a menu fades where it stands, and its button comes back
+on the page by as much.
 
 A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
 a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also

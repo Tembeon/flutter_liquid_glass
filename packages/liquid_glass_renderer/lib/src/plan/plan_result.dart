@@ -279,8 +279,9 @@ final class GlassRead {
   bool clipsToGlass = false;
 
   /// The device pixels of the screen a site painted over its glass hides
-  /// ([SiteAsk.covers]), which the glass drawn from an image of it leaves out:
-  /// rects apart from each other. A copy that holds its glass holds it whole.
+  /// ([SiteAsk.keepsOpaque]), which the glass drawn from an image of it leaves
+  /// out: rects apart from each other. A copy that holds its glass holds it
+  /// whole.
   List<DeviceBox> covered = const [];
 
   /// Whether every glass drawn from it blurs what it shows by [flatBlur]
@@ -367,8 +368,8 @@ sealed class SiteFate {
   const SiteFate();
 }
 
-/// Idle, on no pixel of the screen inside its clips, or painted in place with
-/// no read ([SiteAsk.inPlace]). Glass off the screen whose shadows show
+/// Idle, on no pixel of the screen inside its clips, or painted with no read
+/// ([SiteAskKind.paintsOver]). Glass off the screen whose shadows show
 /// ([SiteAsk.casts]) still draws with glass beside it that shows, if any.
 final class HiddenFate extends SiteFate {
   /// Creates the fate.

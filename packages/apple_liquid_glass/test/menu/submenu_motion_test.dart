@@ -41,7 +41,7 @@ MenuMotion _motion(
     bounds: const Size(402, 874),
     padding: const EdgeInsets.only(top: 62, bottom: 34),
   );
-  motion.submenuLayout = content.submenu;
+  motion.cardsFrom(content);
   return motion;
 }
 
@@ -262,7 +262,7 @@ void main() {
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
       );
-      motion.submenuLayout = content.submenu;
+      motion.cardsFrom(content);
       final rows = menuRecording('mm-resize');
       final t0 = rows
           .firstWhere(
@@ -326,7 +326,7 @@ void main() {
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
       );
-      motion.submenuLayout = content.submenu;
+      motion.cardsFrom(content);
       motion.open(0, sourceScale: 1);
       motion.advance(1);
       return motion;
@@ -373,7 +373,7 @@ void main() {
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
       );
-      motion.submenuLayout = content.submenu;
+      motion.cardsFrom(content);
       motion.open(0, sourceScale: 1);
       motion.advance(1);
       motion.openCard(
@@ -522,7 +522,7 @@ void main() {
         layout: content.root,
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
-      )..submenuLayout = content.submenu;
+      )..cardsFrom(content);
       motion
         ..sameEntry = MenuContent.sameRow
         ..open(0, sourceScale: 1)
@@ -1075,7 +1075,7 @@ void main() {
         layout: content.root,
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
-      )..submenuLayout = content.submenu;
+      )..cardsFrom(content);
       motion.sameEntry = MenuContent.sameRow;
       Set<int> covered() => motion.coveredTargets(motion.cardIdentity(0));
       void kept(double t, Set<int> rows, {required int leaving}) {

@@ -44,6 +44,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'ContentInsertionConfiguration': 'heldContent',
     'ContentTransition': 'const ContentTransition.fade()',
     'DateTime': 'DateTime(2026)',
+    'Decoration': 'heldDecoration',
     'DiscreteSymbolEffect': 'const BounceSymbolEffect()',
     'Duration': 'const Duration(milliseconds: 40)',
     'EdgeInsets': 'const EdgeInsets.all(3)',

@@ -29,9 +29,11 @@ part of 'list.dart';
 ///
 /// The [title] reads 17 points in the label color with an optional 15 point
 /// [subtitle] below it; a [detail] in the secondary color sits at the trailing
-/// edge when the text and the detail fit side by side on one line each, and 4
+/// edge when the title and the detail fit side by side on one line each, and 4
 /// points under the text, from its start, when they do not and at the
-/// accessibility text sizes, as UIKit's value cell stacks them; a [leading]
+/// accessibility text sizes, as UIKit's value cell stacks them; a subtitle too
+/// long for a line there wraps beside the detail where that leaves it half of
+/// the row, and else has the detail under it (NEAR: not captured); a [leading]
 /// symbol takes a 24 point slot where the text would start and moves the text
 /// and the separator 40 points further in; a leading image wider than the
 /// slot widens it and moves the text and separator along. A custom
@@ -870,6 +872,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     // and one that has just gone out of the list still fades.
     final highlights =
         acts ||
+        states.contains(WidgetState.focused) ||
         widget.onPressed != null ||
         widget.isSelected ||
         details.highlight.value > 0;
@@ -929,50 +932,46 @@ class _GlassListRowState() extends State<GlassListRow> {
         ],
       ),
     );
-    final row = ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: widget.header
-            ? _Metrics.headerRowHeight
-            : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+    final row = _AccessoryRow(
+      minHeight: widget.header
+          ? _Metrics.headerRowHeight
+          : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+      insets: _EditInsets(
+        progress: _progress,
+        editing: _editing ?? false,
+        start: start,
+        end: restEnd,
+        editStart: editStart,
+        editEnd: editEnd,
       ),
-      child: _AccessoryRow(
-        insets: _EditInsets(
-          progress: _progress,
-          editing: _editing ?? false,
-          start: start,
-          end: restEnd,
-          editStart: editStart,
-          editEnd: editEnd,
-        ),
-        leading: leading == null
-            ? 0
-            : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
-        textSize: body,
-        children: [
-          text,
-          for (final accessory in shown)
-            switch (accessory._kind) {
-              _AccessoryKind.custom => GlassSolidBackdrop(
-                color: card,
-                child: accessory.child!,
-              ),
-              _AccessoryKind.checkmark => _Glyph.checkmark(
-                look.iconColor!.resolve(_enabledLook(states))!,
-                size: glyphs.checkmark,
-              ),
-              _AccessoryKind.detail => const SizedBox.square(
-                dimension: _Metrics.infoSize,
-              ),
-              _AccessoryKind.outlineDisclosure => const SizedBox.square(
-                dimension: _Metrics.outlineSize,
-              ),
-              _ => _Chevron(
-                color: color(look.disclosureColor),
-                size: glyphs.chevron,
-              ),
-            },
-        ],
-      ),
+      leading: leading == null
+          ? 0
+          : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
+      textSize: body,
+      children: [
+        text,
+        for (final accessory in shown)
+          switch (accessory._kind) {
+            _AccessoryKind.custom => GlassSolidBackdrop(
+              color: card,
+              child: accessory.child!,
+            ),
+            _AccessoryKind.checkmark => _Glyph.checkmark(
+              look.iconColor!.resolve(_enabledLook(states))!,
+              size: glyphs.checkmark,
+            ),
+            _AccessoryKind.detail => const SizedBox.square(
+              dimension: _Metrics.infoSize,
+            ),
+            _AccessoryKind.outlineDisclosure => const SizedBox.square(
+              dimension: _Metrics.outlineSize,
+            ),
+            _ => _Chevron(
+              color: color(look.disclosureColor),
+              size: glyphs.chevron,
+            ),
+          },
+      ],
     );
     final lift = HeldLift.maybeOf(context) ?? MotionDragSource.liftOf(context);
     final separated =
@@ -999,7 +998,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final shownEdit = _shownEdit;
     final rtl = context.isRightToLeft;
     final slide = _Metrics.editingInset - start;
-    final marked = Stack(
+    final marked = _RowStack(
       children: [
         surface,
         if (shownEdit != null)

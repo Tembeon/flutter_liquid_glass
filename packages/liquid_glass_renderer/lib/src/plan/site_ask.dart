@@ -103,6 +103,20 @@ final class FilterLook {
   int get hashCode => Object.hash(key, need, imageRead, glass);
 }
 
+/// What a site does with what lies under it.
+enum SiteAskKind {
+  /// It draws over a read of it.
+  reads,
+
+  /// It paints over it as a picture does, with no read: a copy for glass over
+  /// it holds what it paints, and glass under it shares no read with glass over
+  /// it.
+  paintsOver,
+
+  /// It draws nothing this frame.
+  nothing,
+}
+
 /// What a site asks of a frame, in the screen's logical pixels.
 ///
 /// A site makes one each frame and the form keeps the last while they are
@@ -111,7 +125,7 @@ final class FilterLook {
 /// over it what they hold changed.
 @immutable
 final class SiteAsk {
-  /// Creates the ask of a site that draws this frame.
+  /// Creates the ask of a site that draws what it reads.
   const SiteAsk({
     required this.drawn,
     required this.reads,
@@ -125,16 +139,18 @@ final class SiteAsk {
     this.clip,
     this.backdropOnly,
     this.pointwise = false,
-    this.covers = false,
+    this.keepsOpaque = false,
     this.displaces = false,
     this.glows = 0,
     this.parts = const [],
-  }) : hidden = false,
-       inPlace = false;
+  }) : kind = SiteAskKind.reads;
 
   /// Creates the ask of a site that paints over what lies under it and reads
   /// none of it.
-  const SiteAsk.inPlace({required this.drawn, required this.paints})
+  const SiteAsk.paintsOver({required Rect drawn, required Object? paints})
+    : this._readsNothing(SiteAskKind.paintsOver, drawn, paints);
+
+  const SiteAsk._readsNothing(this.kind, this.drawn, this.paints)
     : reads = drawn,
       casts = null,
       seenPast = null,
@@ -144,36 +160,24 @@ final class SiteAsk {
       groupsBackdrop = false,
       backdropOnly = null,
       pointwise = false,
-      covers = false,
+      keepsOpaque = false,
       displaces = false,
       clip = null,
       glows = 0,
-      parts = const [],
-      hidden = false,
-      inPlace = true;
-
-  const SiteAsk._none()
-    : drawn = Rect.zero,
-      reads = Rect.zero,
-      casts = null,
-      seenPast = null,
-      look = FilterLook.none,
-      role = null,
-      noJoin = null,
-      groupsBackdrop = false,
-      backdropOnly = null,
-      pointwise = false,
-      covers = false,
-      displaces = false,
-      paints = null,
-      clip = null,
-      glows = 0,
-      parts = const [],
-      hidden = true,
-      inPlace = false;
+      parts = const [];
 
   /// A site that draws nothing this frame.
-  static const SiteAsk none = SiteAsk._none();
+  static const SiteAsk none = SiteAsk._readsNothing(
+    SiteAskKind.nothing,
+    Rect.zero,
+    null,
+  );
+
+  /// What it does with what lies under it.
+  final SiteAskKind kind;
+
+  /// Whether it takes no read.
+  bool get readsNothing => kind != SiteAskKind.reads;
 
   /// What it paints.
   final Rect drawn;
@@ -263,9 +267,9 @@ final class SiteAsk {
   /// Impeller draws a backdrop through it.
   final bool pointwise;
 
-  /// Whether nothing under it shows through where it draws a copy that is
-  /// opaque there.
-  final bool covers;
+  /// Whether it draws what is opaque opaque: nothing under it shows through
+  /// where it draws a copy that is opaque there.
+  final bool keepsOpaque;
 
   /// Whether it may draw anywhere what lies anywhere in what it [reads], as a
   /// filter that magnifies does: glass beside it shows in it as glass under it
@@ -288,17 +292,10 @@ final class SiteAsk {
   /// share lights at most `glowSlotCount` of all of theirs.
   final int glows;
 
-  /// Whether it draws nothing this frame.
-  final bool hidden;
-
-  /// Whether it paints over what lies under it as a picture does, with no
-  /// read: a copy for glass over it holds what it paints, and glass under it
-  /// shares no read with glass over it.
-  final bool inPlace;
-
   /// Whether [other] asks the plan for what this ask does: equal in all but
   /// what they [paints].
   bool plansAs(SiteAsk other) =>
+      other.kind == kind &&
       other.drawn == drawn &&
       other.reads == reads &&
       other.casts == casts &&
@@ -309,18 +306,16 @@ final class SiteAsk {
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
       other.pointwise == pointwise &&
-      other.covers == covers &&
+      other.keepsOpaque == keepsOpaque &&
       other.displaces == displaces &&
       other.clip == clip &&
       other.glows == glows &&
-      listEquals(other.parts, parts) &&
-      other.hidden == hidden &&
-      other.inPlace == inPlace;
+      listEquals(other.parts, parts);
 
   /// How far on the screen this ask lies from [other], in logical pixels,
   /// where it asks and [paints] the same but for that move, or null.
   Offset? movedFrom(SiteAsk other) {
-    if (hidden || other.hidden) return null;
+    if (kind == SiteAskKind.nothing || other.kind != kind) return null;
     final by = drawn.topLeft - other.drawn.topLeft;
     final same =
         isMoveOf(drawn, other.drawn, by) &&
@@ -331,10 +326,9 @@ final class SiteAsk {
         other.groupsBackdrop == groupsBackdrop &&
         other.backdropOnly == backdropOnly &&
         other.pointwise == pointwise &&
-        other.covers == covers &&
+        other.keepsOpaque == keepsOpaque &&
         other.displaces == displaces &&
         other.glows == glows &&
-        other.inPlace == inPlace &&
         other.paints == paints &&
         switch ((role, other.role)) {
           (null, null) => true,
@@ -362,6 +356,7 @@ final class SiteAsk {
 
   @override
   int get hashCode => Object.hash(
+    kind,
     drawn,
     reads,
     casts,
@@ -372,14 +367,12 @@ final class SiteAsk {
     groupsBackdrop,
     backdropOnly,
     pointwise,
-    covers,
+    keepsOpaque,
     displaces,
     paints,
     clip,
     glows,
     Object.hashAll(parts),
-    hidden,
-    inPlace,
   );
 }
 

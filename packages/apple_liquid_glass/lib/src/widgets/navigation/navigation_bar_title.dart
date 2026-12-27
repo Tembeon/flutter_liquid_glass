@@ -12,6 +12,10 @@ class _TitleLayout(
   /// Where the bar's items stand in the row.
   required final BarSides sides,
 
+  /// The nearest the title itself comes to the sides of the row
+  /// ([BarRoom.navigationRowOf]).
+  required final BarSides titles,
+
   /// How far the bar's items stand in from the sides of its box, before
   /// what covers them ([BarRoom.navigationInsetOf]).
   required final double inset,
@@ -46,10 +50,12 @@ class _TitleLayout(
   GlassTitleRoom _roomIn(Size size) {
     final bandLeft = sides.left - inset;
     final room = link.inlineTitle.room.value;
-    if (room == null) {
-      return (start: sides.left, end: size.width - sides.right);
-    }
-    return (start: bandLeft + room.start, end: bandLeft + room.end);
+    final (start, end) = (titles.left, size.width - titles.right);
+    if (room == null) return (start: start, end: end);
+    return (
+      start: math.max(start, bandLeft + room.start),
+      end: math.min(end, bandLeft + room.end),
+    );
   }
 
   @override
@@ -63,28 +69,33 @@ class _TitleLayout(
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final place = _placeOf(size, childSize);
+    final (:place, :centered) = _placeOf(size, childSize);
     final inset = line?.inset ?? 0;
-    link.inlineTitle.stands(switch (direction) {
-      TextDirection.ltr => place.dx + inset,
-      TextDirection.rtl => place.dx + childSize.width - inset,
-    }, from: direction);
+    link.inlineTitle.stands(
+      switch (direction) {
+        TextDirection.ltr => place.dx + inset,
+        TextDirection.rtl => place.dx + childSize.width - inset,
+      },
+      from: direction,
+      centered: centered,
+      width: size.width,
+    );
     return place;
   }
 
-  Offset _placeOf(Size size, Size childSize) {
+  ({Offset place, bool centered}) _placeOf(Size size, Size childSize) {
     final room = _roomIn(size);
     final first = direction == TextDirection.rtl
         ? room.end - childSize.width
         : room.start;
     final top = this.top ?? capsuleCenter - childSize.height / 2;
-    if (leads) return Offset(first, top);
+    if (leads) return (place: Offset(first, top), centered: false);
     final box = _boxIn(size);
     final center = (box.left + box.right) / 2;
     final half = childSize.width / 2;
     final fits =
         center - half >= room.start - 0.01 && center + half <= room.end + 0.01;
-    return Offset(fits ? center - half : first, top);
+    return (place: Offset(fits ? center - half : first, top), centered: fits);
   }
 
   @override
@@ -95,6 +106,7 @@ class _TitleLayout(
       !identical(link, oldDelegate.link) ||
       direction != oldDelegate.direction ||
       sides != oldDelegate.sides ||
+      titles != oldDelegate.titles ||
       inset != oldDelegate.inset ||
       capsuleCenter != oldDelegate.capsuleCenter ||
       covered != oldDelegate.covered;

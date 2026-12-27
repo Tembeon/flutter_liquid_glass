@@ -84,17 +84,8 @@ typedef _SheetPlace = ({
 });
 
 extension on _SheetPlace {
-  // The sheet's frame in the window, or null where it takes the window's
-  // width.
-  Rect? get frame => switch (stance) {
-    FloatingSheetStance(:final frame) ||
-    FormSheetStance(:final frame) ||
-    InsetSheetStance(:final frame) => frame,
-    EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
-  };
-
   // How far the sheet's container stands in from the window's sides.
-  EdgeInsets get beside => switch (frame) {
+  EdgeInsets get beside => switch (stance.frame) {
     null => EdgeInsets.zero,
     final frame => EdgeInsets.only(
       left: frame.left,
@@ -104,14 +95,6 @@ extension on _SheetPlace {
 
   // The size of the container of a sheet laid out across the window.
   Size get room => beside.deflateSize(window);
-
-  // Whether the sheet stands clear of the window's bottom edge too.
-  bool get detached => switch (stance) {
-    FloatingSheetStance() || FormSheetStance() => true,
-    EdgeAttachedSheetStance() ||
-    InsetSheetStance() ||
-    FullScreenSheetStance() => false,
-  };
 }
 
 /// The safe area of the window at [context], which a keyboard leaves as it is,
@@ -241,9 +224,8 @@ SheetStance _stanceAt(
     regularHeight: environment.isRegularHeight,
     phone: environment.formFactor == GlassFormFactor.phone,
     duo: PhoneWindow.isDuo(context),
-    form: sizing == GlassSheetSizing.form,
+    card: sizing == GlassSheetSizing.form ? formSize : null,
     keyboard: keyboard,
-    cardSize: formSize,
   );
 }
 

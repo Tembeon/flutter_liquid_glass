@@ -75,7 +75,7 @@ Future<TestGesture> _scroll(WidgetTester tester, double by) async {
 
 double _band(WidgetTester tester, AxisDirection edge) {
   final band = tester
-      .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+      .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
       .firstWhere((band) => band.details.edge == edge);
   return tester.getSize(find.byWidget(band.paint)).height;
 }
@@ -586,7 +586,7 @@ void main() {
       ),
     );
     ValueListenable<double> presence() => tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .firstWhere((band) => band.details.edge == AxisDirection.up)
         .details
         .presence;

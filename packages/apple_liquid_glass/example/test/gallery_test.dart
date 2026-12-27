@@ -13,16 +13,21 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/test_part.dart';
 
 import 'support/gallery.dart';
 
 // Real glass with `--enable-impeller --enable-flutter-gpu`, fake without.
-void main() => galleryTests();
+void main() => galleryTests(part: TestPart(0, of: galleryParts));
+
+/// How many files the host splits the tour into (gallery_1_test.dart).
+const galleryParts = 3;
 
 /// The gallery's tour; [onDevice] when a device's engine draws it
 /// (integration_test/gallery_device_test.dart), which leaves out what only
 /// holds on the host.
-void galleryTests({bool onDevice = false}) {
+void galleryTests({bool onDevice = false, TestPart? part}) {
+  final testWidgets = (part ?? TestPart.all()).testWidgets;
   testWidgets('the gallery opens on the catalog of components, with the '
       'material and the motion in tabs beside it', (tester) async {
     await launchGallery(tester, renderer: GalleryRenderer.liquid);

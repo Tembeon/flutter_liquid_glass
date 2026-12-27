@@ -208,8 +208,7 @@ extension type const ViewPixels(double devicePixelRatio) {
   );
 
   double _nearest(double edge) =>
-      (edge * devicePixelRatio + 0.5 + _hair).floorToDouble() /
-      devicePixelRatio;
+      _nearestPixel(edge * devicePixelRatio) / devicePixelRatio;
 
   /// [rect] (logical pixels) grown outward to multiples of 64 device pixels,
   /// for a render target that would otherwise change size every frame.
@@ -238,11 +237,11 @@ Rect? onWholeDevicePixels(Rect rect, Matrix4 toDevice, {bool inward = false}) =>
 /// either. Null where [toDevice] turns it ([Turned]).
 @internal
 Rect? toNearestDevicePixels(Rect rect, Matrix4 toDevice) =>
-    _snapped(rect, toDevice, start: _near, end: _near);
+    _snapped(rect, toDevice, start: _nearestPixel, end: _nearestPixel);
 
 double _up(double pixel) => pixel.ceilToDouble();
 double _down(double pixel) => pixel.floorToDouble();
-double _near(double pixel) => (pixel + 0.5).floorToDouble();
+double _nearestPixel(double pixel) => (pixel + 0.5 + _hair).floorToDouble();
 
 Rect? _snapped(
   Rect rect,

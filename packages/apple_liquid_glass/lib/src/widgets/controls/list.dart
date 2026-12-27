@@ -29,7 +29,7 @@ import 'package:apple_liquid_glass/src/raw/list.dart'
     show ListRowEnds, listRowEndsOf, listRowLiftOf, listRowPlaceOf;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
-    show SwipeLine, SwipePlace;
+    show SwipeLine, SwipePlace, openSwipedRow;
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;
@@ -624,15 +624,7 @@ Widget _card(
         );
   // A lift changes only what lies under the row, which keeps its place in
   // the tree and with it the finger that holds it.
-  if (fills) {
-    card = Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(child: fill),
-        card,
-      ],
-    );
-  }
+  if (fills) card = _CardRow(fill: fill, row: card);
   // The same widgets around a row in every layout: it keeps its state as the
   // layout changes.
   return ClipRSuperellipse(
@@ -1370,7 +1362,7 @@ class const _SliverRow({
       top: at == 0 ? radius : Radius.zero,
       bottom: last ? radius : Radius.zero,
     );
-    return _LiftShadow(
+    final piece = _LiftShadow(
       lift: lift,
       radius: layout == GlassListLayout.insetGrouped
           ? corners
@@ -1414,6 +1406,7 @@ class const _SliverRow({
         ),
       ),
     );
+    return fills ? MotionItemSize(axis: Axis.vertical, child: piece) : piece;
   }
 }
 

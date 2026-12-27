@@ -313,8 +313,8 @@ it returns, as ink does. Without that call keyboard users can't see where they a
 one another draws them all from here. Ink doesn't, so its islands slide and reshape without a neck.
 
 **Scroll edges.** `GlassScrollEdgeDetails` describes the band under a bar. Lay your painter out with
-`ScrollEdgeBand`, which knows how far the band reaches, or extend `RenderScrollEdge` and add to its
-fade. [Scroll edge effect](widgets/scroll-edge) builds one.
+`GlassScrollEdgeBand`, which knows how far the band reaches, or extend `RenderGlassScrollEdge` and add to
+its fade. [Scroll edge effect](widgets/scroll-edge) builds one.
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under a navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) over a toolbar.
 - `hard`: `bool`. Whether the effect is UIKit's hard one, the thin film of a navigation bar: a blur with raised saturation and brightness over the bar's own band, a uniform fade toward `background` and a hairline at the bar's edge.
@@ -323,7 +323,7 @@ fade. [Scroll edge effect](widgets/scroll-edge) builds one.
 - `background`: `Color`. What lies behind the content, resolved: the color the content fades toward under the bar.
 - `systemExtent`: `double`. How much of `extent` the system's own bar takes at the edge: the status bar's height at the top of a full-screen scroll view, 0 elsewhere.
 - `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by; null for nothing past it.
-- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderScrollEdge` draws fades it by its own fade.
+- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderGlassScrollEdge` draws fades it by its own fade.
 
 ## Put it to work
 

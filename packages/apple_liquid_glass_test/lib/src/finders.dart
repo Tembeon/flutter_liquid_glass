@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/widgets.dart' show debugGlassBarItemOf;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -133,54 +134,15 @@ Set<String> glassTabsShown() => {
 };
 
 /// The bar items [GlassFinders.glassBarItem] finds now, each as it takes it,
-/// by its key and by what it reads, for a failure that looked for another: the
-/// button of a bar's overflow menu last.
-Set<String> glassBarItemsShown() {
-  bool shows(Object item) => find.glassBarItem(item).evaluate().isNotEmpty;
-  final bars = find
-      .byWidgetPredicate(
-        (widget) => widget is GlassNavigationBar || widget is GlassToolbar,
-      )
-      .evaluate();
-  final entries = [
-    for (final bar in bars)
-      ...switch (bar.widget) {
-        GlassNavigationBar(:final leading, :final trailing) => [
-          ...leading,
-          ...trailing,
-        ],
-        GlassToolbar(:final items) => items,
-        _ => const <GlassBarEntry>[],
-      },
-  ];
-  return {
-    for (final item in entries.whereType<GlassBarItem>())
-      ?_named(
-        switch (item.key) {
-          final key? when shows(key) => '$key',
-          _ => null,
-        },
-        switch (item) {
-          GlassBarButton(
-            :final semanticLabel,
-            :final label,
-            :final icon,
-            :final tooltip,
-          ) =>
-            [
-              semanticLabel,
-              glassLabelTextOf(label),
-              glassLabelTextOf(icon),
-              tooltip,
-            ].nonNulls.where(shows).firstOrNull,
-          _ => null,
-        },
-      ),
-    for (final bar in bars)
-      if (GlassLocalizations.of(bar).moreLabel case final more when shows(more))
-        '"$more"',
-  };
-}
+/// by its key and by what it reads, for a failure that looked for another.
+Set<String> glassBarItemsShown() => {
+  for (final element
+      in find
+          .byWidgetPredicate((widget) => debugGlassBarItemOf(widget) != null)
+          .evaluate())
+    if (debugGlassBarItemOf(element.widget) case (:final key, :final title)?)
+      ?_named(key?.toString(), title),
+};
 
 String? _named(String? identity, String? reading) => switch (reading) {
   null => identity,
@@ -200,7 +162,11 @@ extension GlassFinders on CommonFinders {
   /// there.
   Finder glassBarItem(Object item, {bool skipOffstage = true}) =>
       byWidgetPredicate(
-        (widget) => debugIsGlassBarItem(widget, item),
+        (widget) => switch (debugGlassBarItemOf(widget)) {
+          (:final key, title: _)? when item is LocalKey => key == item,
+          (key: _, :final title)? => title == item,
+          null => false,
+        },
         description: 'the bar item $item',
         skipOffstage: skipOffstage,
       );

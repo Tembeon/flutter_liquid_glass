@@ -238,6 +238,77 @@ void main() {
     }
   });
 
+  for (final (what, home, other, page) in [
+    ('over a page without one', false, false, true),
+    ('over a page of another kind', true, true, true),
+    ('under a page without one', true, false, false),
+  ]) {
+    testWidgets('it fades in its place with a page that cross-fades $what, and '
+        'rides with it under a finger', (tester) async {
+      final now = pinDeviceTime(tester);
+      GlassTestWindows.iPhone.apply(tester);
+      Widget named(String name, {required bool bar}) => GlassPageScaffold(
+        navigationBar: bar ? GlassNavigationBar(leading: [_icon('Add')]) : null,
+        child: Center(child: Text(name)),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          traits: const GlassTraitsOverrideData(
+            reduceMotion: true,
+            prefersCrossFade: true,
+          ),
+          home: named('below', bar: home),
+        ),
+      );
+      if (other) {
+        unawaited(
+          navigator.currentState!.push(
+            PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) =>
+                  const ColoredBox(color: Color(0xFFFFFFFF)),
+            ),
+          ),
+        );
+      }
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      final icon = find.byKey(const ValueKey('icon Add'));
+      Future<Set<double>> places() async {
+        final places = <double>{};
+        for (var i = 0; i < 40; i++) {
+          await probe.pump(1);
+          if (icon.evaluate().isNotEmpty) places.add(at(tester, 'Add').dx);
+        }
+        return places;
+      }
+
+      await probe.pump(3);
+      push(named('above', bar: page));
+      final pushed = await places();
+      expect(pushed, hasLength(1));
+      navigator.currentState!.pop();
+      expect(await places(), pushed);
+      expect(probe.takeJumps(), isEmpty);
+
+      push(named('above', bar: page));
+      await tester.settleMotion();
+      final finger = await tester.startGesture(const Offset(2, 400));
+      for (var i = 0; i < 15; i++) {
+        await finger.moveBy(const Offset(14, 0), timeStamp: now());
+        await tester.pump(glassPumpStep);
+      }
+      final aside = tester.getCenter(find.text('above')).dx - 201;
+      expect(aside, greaterThan(150));
+      expect(
+        at(tester, 'Add').dx - pushed.single,
+        moreOrLessEquals(page ? aside : aside - 402, epsilon: 1),
+      );
+      await finger.cancel(timeStamp: now());
+      await tester.settleMotion();
+    });
+  }
+
   testWidgets(
     'a bar a search has out of the way stays so as a page without one '
     'comes over it, and goes back under a finger',

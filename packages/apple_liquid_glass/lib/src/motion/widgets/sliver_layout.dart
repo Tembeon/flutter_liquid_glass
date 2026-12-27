@@ -365,7 +365,7 @@ class _SliverMotionListState<T extends Object>()
         index: semanticIndex,
         child: LayoutProbe(
           key: entry.key,
-          create: _RenderProbe.new,
+          create: _newProbe,
           motion: motion,
           entry: entry,
           ghost: ghost,
@@ -377,6 +377,20 @@ class _SliverMotionListState<T extends Object>()
     );
     _made[entry] = (made, row);
     return row;
+  }
+
+  _RenderProbe _newProbe(
+    LayoutMotion motion,
+    LayoutItemEntry entry, {
+    required bool ghost,
+  }) => _RenderProbe(motion, entry, ghost: ghost, gone: _probeGone);
+
+  // The scroll has let go of a row, and with it goes all its item holds: the
+  // widgets it last built among it. A row that comes back is a new one.
+  void _probeGone(LayoutItemEntry entry) {
+    if (entry.probe == null && identical(entries[entry.id], entry)) {
+      entries.remove(entry.id);
+    }
   }
 
   // Each item's row as it was last made, and from what: one made from the same
@@ -425,7 +439,7 @@ class _SliverMotionListState<T extends Object>()
       final was = motion.hostLaidOut(probe.id);
       final now = probe.acrossOf(was);
       if (now == null || now == was) continue;
-      motion.refit(motion.clock.now, probe.id, now);
+      motion.refitItem(motion.clock.now, probe.id, now);
       probe.markNeedsCompositedLayerUpdate();
     }
     for (final id in motion.ids.toList()) {
@@ -501,7 +515,7 @@ class _SliverMotionListState<T extends Object>()
         final from = isAfter ? start + moved : end + moved - extent;
         final to = now.shift(sliver.offsetOf(from - sliver.along(now).$1));
         by = isAfter ? from + extent - end : from - start;
-        if (from != start || extent != end - start) motion.refit(t, id, to);
+        if (from != start || extent != end - start) motion.refitItem(t, id, to);
       }
       motion.aim(t, id, now);
     }
@@ -1012,6 +1026,10 @@ class _RenderSliverRows({required super.childManager})
     _layouts++;
     _sift(lets: true);
     if (_holdMoved() case final moved when moved != 0) return goAlong(moved);
+    if (ScrollBack.takesAlong(_host, takeRowsBefore()) case final moved
+        when moved != 0) {
+      return goAlong(moved);
+    }
     super.performLayout();
     _sift(lets: false);
     if (geometry!.scrollOffsetCorrection == null) _layOutPassing();
@@ -1463,11 +1481,16 @@ class _RenderSliverHost(
       return _heldAt(row, start);
     }
     final isBare = shown.isEmpty;
-    if (isBare && after == null) {
-      // The view has not come here just now, far past the rows laid out.
-      final wasHere =
-          _ended || state._laid.keys.any((id) => _wasAt(id)!.$2 > scroll);
-      return before == null || !wasHere ? null : _heldAt(before.$1, before.$2);
+    if (isBare) {
+      // The view has not come here just now, far from the rows laid out.
+      final laid = state._laid.keys.map((id) => _wasAt(id)!);
+      if (!laid.any((was) => was.$2 > scroll) ||
+          !laid.any((was) => was.$1 < end)) {
+        return null;
+      }
+      if (after == null) {
+        return before == null ? null : _heldAt(before.$1, before.$2);
+      }
     }
     if (isBare) shown.add(after!);
     shown.sort((a, b) => a.$2.compareTo(b.$2));
@@ -1703,9 +1726,21 @@ class _RenderSliverHost(
   }
 }
 
-class _RenderProbe(super.motion, super.entry, {required super.ghost})
-    extends LayoutProbeBox {
+class _RenderProbe(
+  super.motion,
+  super.entry, {
+  required super.ghost,
+
+  /// Told the item once nothing can show the probe again.
+  required final ValueChanged<LayoutItemEntry> gone,
+}) extends LayoutProbeBox {
   BoxConstraints? _lastConstraints;
+
+  @override
+  void dispose() {
+    gone(entry);
+    super.dispose();
+  }
 
   // A sliver ghost takes no room and is not read, so its flip lays it out
   // and reads its semantics again.

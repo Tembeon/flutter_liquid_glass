@@ -361,6 +361,20 @@ abstract class CardMotion {
   void release(double t, double velocity);
 }
 
+# lib/src/motion/widgets/scroll_handoff_region.dart
+class Header extends _AppPage {
+  const Header();
+}
+
+late CardMotion card;
+late List<Widget> rows;
+
+abstract class CardMotion {
+  void grab(double t);
+  void pull(double t, double by);
+  void release(double t, double velocity);
+}
+
 # lib/src/motion/widgets/scroll_posed.dart
 late List<Widget> cards;
 
@@ -532,6 +546,7 @@ late Widget compose;
 
 # lib/src/widgets/navigation/page_route.dart
 final _source = MotionSource();
+const ImageProvider _photo = AssetImage('photo.jpg');
 
 class PlayerPage extends _AppPage {
   const PlayerPage();

@@ -48,8 +48,11 @@ void main() {
     } else {
         scene = sceneSample(position, first, count);
     }
+    // Past the reach a texel says no more than that. A shape that is cut off
+    // lies past everything one texel from its own depth, and a read that rounds
+    // off between the two takes a share of what stands there.
     fragColor = encodeGeometry(
-        scene.distance,
+        min(scene.distance, reach),
         scene.opticalNormal,
         scene.halfMinor
     );

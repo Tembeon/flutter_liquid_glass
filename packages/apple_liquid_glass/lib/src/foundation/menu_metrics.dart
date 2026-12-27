@@ -1,6 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
+
+part 'package:apple_liquid_glass/src/foundation/menu_metrics.style.g.dart';
 
 /// The measured layout of the inside of an iOS 27 menu, and its corners.
 ///
@@ -48,6 +51,11 @@ final class const GlassMenuMetrics({
   /// Measured on the iOS 27.2 simulator (menu-api passport, "Element size,
   /// title lines, image visibility, order, highlight handler").
   final double extraSubtitleLineHeight = 18,
+
+  /// The space between a row's title and its subtitle.
+  ///
+  /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
+  final double subtitleGap = 2.67,
 
   /// The center of a row's glyph.
   final double imageCenter = 40,
@@ -180,7 +188,7 @@ final class const GlassMenuMetrics({
   /// into these corners on the way. A menu that is open keeps those it opened
   /// with.
   final double cornerRadius = 32,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassMenuMetrics {
   /// Creates metrics from explicit values.
   this;
 
@@ -263,6 +271,7 @@ final class const GlassMenuMetrics({
       subtitleRowHeight: subtitleRowHeight * growth + titleRoom + subtitleRoom,
       extraLineHeight: title,
       extraSubtitleLineHeight: subtitle,
+      subtitleGap: subtitleGap,
       imageCenter: imageCenter,
       titleStart: titleStart + titleShift,
       selectionCheckCenter: selectionCheckCenter,
@@ -304,108 +313,8 @@ final class const GlassMenuMetrics({
     );
   }
 
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('width', width))
-      ..add(DoubleProperty('topInset', topInset))
-      ..add(DoubleProperty('bottomInset', bottomInset))
-      ..add(DoubleProperty('rowHeight', rowHeight))
-      ..add(DoubleProperty('subtitleRowHeight', subtitleRowHeight))
-      ..add(DoubleProperty('extraLineHeight', extraLineHeight))
-      ..add(DoubleProperty('extraSubtitleLineHeight', extraSubtitleLineHeight))
-      ..add(DoubleProperty('imageCenter', imageCenter))
-      ..add(DoubleProperty('titleStart', titleStart))
-      ..add(DoubleProperty('selectionCheckCenter', selectionCheckCenter))
-      ..add(DoubleProperty('selectionImageCenter', selectionImageCenter))
-      ..add(DoubleProperty('selectionTitleStart', selectionTitleStart))
-      ..add(DoubleProperty('selectionOnlyTitleStart', selectionOnlyTitleStart))
-      ..add(DoubleProperty('plainTitleStart', plainTitleStart))
-      ..add(IntProperty('titleLines', titleLines))
-      ..add(DoubleProperty('titleEnd', titleEnd))
-      ..add(DoubleProperty('chevronCenter', chevronCenter))
-      ..add(DoubleProperty('headerHeight', headerHeight))
-      ..add(DoubleProperty('headerLabelTop', headerLabelTop))
-      ..add(DoubleProperty('headerStart', headerStart))
-      ..add(DoubleProperty('selectionHeaderStart', selectionHeaderStart))
-      ..add(DoubleProperty('rowsAfterHeader', rowsAfterHeader))
-      ..add(DoubleProperty('cellsAfterHeader', cellsAfterHeader))
-      ..add(DoubleProperty('sectionInset', sectionInset))
-      ..add(DoubleProperty('separatorHeight', separatorHeight))
-      ..add(DoubleProperty('separatorInset', separatorInset))
-      ..add(DoubleProperty('paletteCellWidth', paletteCellWidth))
-      ..add(DoubleProperty('paletteMaxCellWidth', paletteMaxCellWidth))
-      ..add(DoubleProperty('paletteCellHeight', paletteCellHeight))
-      ..add(DoubleProperty('paletteImageSize', paletteImageSize))
-      ..add(DoubleProperty('palettePlatter', palettePlatter))
-      ..add(DoubleProperty('palettePlatterRadius', palettePlatterRadius))
-      ..add(DoubleProperty('cellInset', cellInset))
-      ..add(DoubleProperty('smallCellHeight', smallCellHeight))
-      ..add(IntProperty('smallPerRow', smallPerRow))
-      ..add(DoubleProperty('mediumCellHeight', mediumCellHeight))
-      ..add(IntProperty('mediumPerRow', mediumPerRow))
-      ..add(DoubleProperty('mediumLabelTop', mediumLabelTop))
-      ..add(DoubleProperty('cardHeaderHeight', cardHeaderHeight))
-      ..add(DoubleProperty('widgetInset', widgetInset))
-      ..add(DoubleProperty('maxHeight', maxHeight))
-      ..add(DoubleProperty('cornerRadius', cornerRadius));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassMenuMetrics && listEquals(other._values, _values);
-
-  @override
-  int get hashCode => Object.hashAll(_values);
-
   /// Whether these are the metrics of an accessibility text size.
   bool get _large => titleLines == _unlimitedLines;
-
-  List<num> get _values => [
-    width,
-    topInset,
-    bottomInset,
-    rowHeight,
-    subtitleRowHeight,
-    extraLineHeight,
-    extraSubtitleLineHeight,
-    imageCenter,
-    titleStart,
-    selectionCheckCenter,
-    selectionImageCenter,
-    selectionTitleStart,
-    selectionOnlyTitleStart,
-    plainTitleStart,
-    titleLines,
-    titleEnd,
-    chevronCenter,
-    headerHeight,
-    headerLabelTop,
-    headerStart,
-    selectionHeaderStart,
-    rowsAfterHeader,
-    cellsAfterHeader,
-    sectionInset,
-    separatorHeight,
-    separatorInset,
-    paletteCellWidth,
-    paletteMaxCellWidth,
-    paletteCellHeight,
-    paletteImageSize,
-    palettePlatter,
-    palettePlatterRadius,
-    cellInset,
-    smallCellHeight,
-    smallPerRow,
-    mediumCellHeight,
-    mediumPerRow,
-    mediumLabelTop,
-    cardHeaderHeight,
-    widgetInset,
-    maxHeight,
-    cornerRadius,
-  ];
 
   // A title's size at the default text size and at the third accessibility
   // one, how many times taller a plain row is there, and how far the menu
@@ -425,6 +334,14 @@ final class const GlassMenuMetrics({
 
   // [titleLines] with no limit a title reaches.
   static const int _unlimitedLines = 1 << 16;
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassMenuMetrics? lerp(
+    GlassMenuMetrics? a,
+    GlassMenuMetrics? b,
+    double t,
+  ) => _$lerpGlassMenuMetrics(a, b, t);
 }
 
 /// Package-internal members of [GlassMenuMetrics].
