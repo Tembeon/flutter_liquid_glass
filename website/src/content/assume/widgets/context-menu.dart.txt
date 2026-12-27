@@ -7,3 +7,26 @@ class AlbumPage extends StatelessWidget {
 
 const Widget errandList = SizedBox();
 void remove(Set<String> errands) {}
+
+class LakePreview extends StatelessWidget {
+  const LakePreview({super.key});
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class LakePage extends StatelessWidget {
+  const LakePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class LakeRow extends StatelessWidget {
+  const LakeRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+final MotionSource source = MotionSource();

@@ -215,6 +215,22 @@ answers where the part is painted. The motion of a presentation you write mixes 
 hears in `sourceMoved` where its source has gone. [Presenting over a page](/motion/presentations/)
 uses all of it.
 
+## Draw something a second time
+
+A presentation that starts as its source builds the source's child once more, to fade it into something
+else. An id or a `MotionSourceBox` in that child would then be in two places. Put a `MotionCopy` around the
+second one:
+
+```dart
+MotionCopy(child: SizedBox.fromSize(size: geometry.laidOutSize, child: card))
+```
+
+It draws as before, and the first one still says where the thing is: a page grows out of there, and an id
+flies from there. A `GlassContextMenu` with a `previewBuilder` and a zooming page do it themselves.
+
+Leave it out where the copy is what the thing has become. A card that you lift off the page is where the
+finger holds it, not in the gap it left.
+
 ## Reference
 
 ### Matched
@@ -224,5 +240,9 @@ uses all of it.
 ### MotionSourceBox
 
 <Params of="MotionSourceBox" />
+
+### MotionCopy
+
+<Params of="MotionCopy" />
 
 <ApiIndex />
