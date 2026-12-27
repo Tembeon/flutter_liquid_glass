@@ -203,6 +203,34 @@ void main() {
     expect(again.lookOpacity, closeTo(1, 0.01));
   });
 
+  test('a page pushed again as the one before it goes back into a source that '
+      'has grown draws the look of it on from there', () {
+    const grown = SourceGeometry(rect: Rect.fromLTWH(20, 100, 240, 200));
+    final page = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(2)
+      ..leave(2)
+      ..advance(2.05);
+    expect(page.lookSize, source.rect.size);
+    page
+      ..sourceMoved(2.05, grown)
+      ..advance(2.1);
+    final before = page.lookPlacement.scale;
+    page.advance(2.101);
+    expect(page.lookSize.width, inExclusiveRange(150, 230));
+    final again =
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: page.clock,
+          )
+          ..landing = page
+          ..sourceMoved(2.101, grown)
+          ..open(2.101);
+    expect(again.lookPlacement.scale, closeTo(before, 0.02 * before));
+    page.advance(5);
+    expect(page.lookSize, grown.rect.size);
+  });
+
   test('a page pushed again over one that a finger pulled out and let go shows '
       'as much of its content as that did', () {
     double seen(ZoomPageMotion page) =>

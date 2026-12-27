@@ -305,6 +305,43 @@ abstract final class ZoomFrame() {
       : ZoomPlacement(scale: frame.width / size.width, shift: Offset.zero);
 }
 
+/// The size a zoom lays its source's look out at: the source's own
+/// ([SourceGeometry.laidOutSize]), which it may change while the look is drawn,
+/// as one that its list builds anew in a window that has turned.
+///
+/// The look stays as it is under what comes over it, and goes to the source's
+/// size beside the container that goes back into the source, so that what it
+/// shows keeps the size it is drawn at.
+///
+/// NEAR: not captured on iOS.
+@internal
+final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
+  final MotionValue<Size> _size = own(
+    MotionValue<Size>(Size.zero, converter: MotionConverter.size),
+  );
+
+  /// The size at time [t].
+  Size valueAt(double t) {
+    final Size(:width, :height) = _size.valueAt(t);
+    return Size(math.max(0, width), math.max(0, height));
+  }
+
+  /// The source is laid out at [source] at time [t], as its look is [drawn] or
+  /// not; what goes back into the source has its size on [back].
+  void follow(
+    double t,
+    Size source, {
+    required bool drawn,
+    MotionAnimation? back,
+  }) {
+    if (!drawn) {
+      _size.snap(t, source);
+    } else if (back != null && _size.target != source) {
+      _size.animate(t, source, animation: back);
+    }
+  }
+}
+
 /// Where content is drawn in a zoom's container: laid out at its own size,
 /// scaled uniformly about its top left, and shifted.
 ///
