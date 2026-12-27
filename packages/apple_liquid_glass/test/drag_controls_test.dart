@@ -241,6 +241,71 @@ void main() {
     }
   });
 
+  testWidgets('a segmented control in a row of a drag list goes by a mouse and '
+      'by a finger along it, and a quick finger across it scrolls the list', (
+    tester,
+  ) async {
+    final changes = <int>[];
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: CustomScrollView(
+          controller: scroll,
+          slivers: [
+            SliverMotionDragList<int>(
+              items: [for (var i = 0; i < 30; i++) i],
+              label: 'list',
+              itemBuilder: (context, item) => Padding(
+                key: ValueKey(item),
+                padding: const EdgeInsets.all(16),
+                child: GlassSegmentedControl<int>(
+                  segments: [
+                    GlassSegment(value: 0, label: Text('A $item')),
+                    GlassSegment(value: 1, label: Text('B $item')),
+                    GlassSegment(value: 2, label: Text('C $item')),
+                  ],
+                  value: 0,
+                  onChanged: changes.add,
+                ),
+              ),
+              onDrop: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    Future<bool> drag(PointerDeviceKind kind, Offset by) async {
+      changes.clear();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('A 3')),
+        kind: kind,
+      );
+      await tester.pump(glassPumpStep);
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(by);
+        await tester.pump(glassPumpStep);
+      }
+      final lifted = DragPlaces.of(tester.view).held != null;
+      await gesture.up();
+      await tester.settleMotion();
+      return lifted;
+    }
+
+    for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+      expect(await drag(kind, const Offset(7, 0)), isFalse, reason: kind.name);
+      expect(changes, [1], reason: kind.name);
+      expect(scroll.offset, 0);
+    }
+    expect(
+      await drag(PointerDeviceKind.touch, const Offset(0, -7)),
+      isFalse,
+    );
+    expect(changes, isEmpty);
+    expect(scroll.offset, greaterThan(100));
+  });
+
   testWidgets('a mouse that drags from a segmented control does the same '
       'however far apart its moves come', (tester) async {
     for (final way in const [Offset(1, 0), Offset(0, 1)]) {
