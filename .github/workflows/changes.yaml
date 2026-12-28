@@ -50,11 +50,6 @@ on:
         description: Whether the workflows or their scripts changed.
         value: ${{ jobs.pick.outputs.workflows }}
 
-# A silent fetch fails and is tried again (main.yaml).
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: 1000
-  GIT_HTTP_LOW_SPEED_TIME: 30
-
 jobs:
   pick:
     name: Pick the packages
@@ -73,11 +68,22 @@ jobs:
       web: ${{ steps.pick.outputs.web }}
       workflows: ${{ steps.pick.outputs.workflows }}
     steps:
+      # A fetch that hangs is tried again (main.yaml).
       - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          # Every commit to compare with, and the files of this one alone.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Checkout, tried again
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v4
         timeout-minutes: 5
         with:
-          # Every commit to compare with, and the files of this one alone.
           fetch-depth: 0
           filter: blob:none
 
