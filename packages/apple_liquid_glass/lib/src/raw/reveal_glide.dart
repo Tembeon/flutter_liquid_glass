@@ -17,11 +17,11 @@ const Duration caretRevealDuration = Duration(milliseconds: 100);
 @internal
 const Curve caretRevealCurve = Curves.fastOutSlowIn;
 
-/// How long a page takes to bring a text that takes the focus into view, as
-/// UIKit animates the offset of a scroll view.
+/// How long a page takes to bring a text in the focus into view, as UIKit
+/// animates the offset of a scroll view.
 ///
-/// Measured on the iOS 27.3 simulator, for ways of 116 to 516 points back from
-/// under a navigation bar.
+/// Measured on the iOS 27.3 simulator, for ways of 110 to 516 points back from
+/// under a navigation bar and up from under the keyboard.
 @internal
 const Duration fieldRevealDuration = Duration(milliseconds: 300);
 
@@ -30,14 +30,20 @@ const Duration fieldRevealDuration = Duration(milliseconds: 300);
 @internal
 const Curve fieldRevealCurve = Cubic(0.3642, 0, 0.6358, 1);
 
-/// The glide that brings what a text shows into view, which the keyboard comes
-/// into the middle of.
+/// How long the keyboard has to stand still before the page brings the text in
+/// the focus above it.
+///
+/// Measured on the iOS 27.3 simulator: the page stands while the keyboard
+/// rises, and sets out 0.03 s after it.
+@internal
+const Duration keyboardRestPause = Duration(milliseconds: 30);
+
+/// The glide that brings what a text shows into view.
 ///
 /// Flutter glides there as the text takes the focus, and in every frame of the
-/// keyboard goes there at once: the first of those would end the glide in one
-/// jump. They go on with it instead, to where the text has to be by then, until
-/// its time is over. A text that kept the focus out of view glides from the
-/// first of those frames.
+/// keyboard goes there at once. On iOS the page goes twice: as the text takes
+/// the focus, to where it shows without the keyboard, and once the keyboard
+/// stands, to where it shows above that.
 @internal
 class RevealGlide(final BuildContext _context) {
   Duration _duration = fieldRevealDuration;
@@ -47,6 +53,12 @@ class RevealGlide(final BuildContext _context) {
   // the next one while that is null.
   double _part = 1;
   Duration? _since;
+
+  // What waits for the keyboard to stand still, where that was last seen, and
+  // since when it is there.
+  VoidCallback? _next;
+  late double _keyboard;
+  late Duration _stands;
 
   /// Hears that the scroll views around the text glide to what it shows, over
   /// [duration] on [curve].
@@ -66,22 +78,49 @@ class RevealGlide(final BuildContext _context) {
     );
   }
 
+  /// Calls [then], in place of what still waits, after the frame in which the
+  /// keyboard, which moved in this one, has stood still for
+  /// [keyboardRestPause].
+  void onceKeyboardStands(VoidCallback then) {
+    final waits = _next != null;
+    _next = then;
+    _keyboardMoved();
+    if (!waits) _lookAgain();
+  }
+
+  double get _keyboardNow => View.of(_context).viewInsets.bottom;
+
+  void _keyboardMoved() {
+    _keyboard = _keyboardNow;
+    _stands = SchedulerBinding.instance.currentFrameTimeStamp;
+  }
+
+  void _lookAgain() => SchedulerBinding.instance
+    // After the frame: it only starts a glide, whose first frame is the next.
+    ..addPostFrameCallback((time) {
+      if (!_context.mounted) return;
+      if (_keyboardNow != _keyboard) {
+        _keyboardMoved();
+      } else if (time - _stands >= keyboardRestPause) {
+        final then = _next!;
+        _next = null;
+        then();
+        return;
+      }
+      _lookAgain();
+    })
+    ..scheduleFrame();
+
   /// Goes on with the glide after a frame, to where [rect] of [text] is in view
   /// now: by the next frame's share of what is left at once, and by the rest on
   /// its own. False where less than a frame of it is left then, or nothing
-  /// glides and the text only has to keep above the keyboard.
+  /// glides.
   bool goOn(RenderObject text, Rect rect) {
     final time = SchedulerBinding.instance.currentFrameTimeStamp;
     final past = time - (_since ?? time);
-    var now = _part + past.inMicroseconds / _duration.inMicroseconds;
-    final glides = now < 1;
-    if (!glides) {
-      _duration = fieldRevealDuration;
-      _curve = fieldRevealCurve;
-      now = 0;
-    }
-    final period = MotionClockScope.of(_context).framePeriod;
     final takes = _duration.inMicroseconds;
+    final now = _part + past.inMicroseconds / takes;
+    final period = MotionClockScope.of(_context).framePeriod;
     final frame = period * Duration.microsecondsPerSecond / takes;
     final next = now + frame;
     if (next + frame > 1) {
@@ -89,9 +128,7 @@ class RevealGlide(final BuildContext _context) {
       return false;
     }
     final share = _After(_curve, now).transform(frame / (1 - now));
-    final ways = _waysTo(text, rect);
-    if (!glides && !ways.any(_leaps)) return false;
-    for (final (position, to) in ways) {
+    for (final (position, to) in _waysTo(text, rect)) {
       final from = position.pixels;
       position
         ..jumpTo(from + (to - from) * share)
@@ -104,22 +141,6 @@ class RevealGlide(final BuildContext _context) {
     _goesOnFrom(next);
     return true;
   }
-
-  /// Whether the page goes to [rect] of [text] by itself as the text takes the
-  /// focus. A text at the foot of the page goes up with the keyboard, which may
-  /// be about to come.
-  ///
-  /// NEAR: how iOS brings up a field that stands there is not measured.
-  bool goesByItself(RenderObject text, Rect rect) => _waysTo(text, rect).any(
-    (way) =>
-        _leaps(way) &&
-        (_keyboard > 0 ||
-            switch (way.$1.axisDirection) {
-              AxisDirection.down => way.$2 < way.$1.pixels,
-              AxisDirection.up => way.$2 > way.$1.pixels,
-              AxisDirection.left || AxisDirection.right => true,
-            }),
-  );
 
   // Where the scroll views around the text have to go for [rect] of [text] to
   // be in view, those that are not there.
@@ -152,23 +173,6 @@ class RevealGlide(final BuildContext _context) {
       view = view.context.findAncestorStateOfType<ScrollableState>();
     }
     return ways;
-  }
-
-  double get _keyboard {
-    final view = View.of(_context);
-    return view.viewInsets.bottom / view.devicePixelRatio;
-  }
-
-  // Whether the keyboard alone does not ask for a way: it comes over a page
-  // from below, and has come no further than it stands high.
-  bool _leaps((ScrollPosition, double) way) {
-    final (position, to) = way;
-    final by = to - position.pixels;
-    return switch (position.axisDirection) {
-      AxisDirection.down => by < 0 || by > _keyboard,
-      AxisDirection.up => by > 0 || -by > _keyboard,
-      AxisDirection.left || AxisDirection.right => true,
-    };
   }
 }
 
