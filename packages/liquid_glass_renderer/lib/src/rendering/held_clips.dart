@@ -117,10 +117,15 @@ final class HeldClips {
 /// a decoration over the whole card, filled the card's corners otherwise.
 ///
 /// It goes as the layer it is in paints again. Until then it stays where the
-/// glass has turned to a copy, and adds clips that cut what they cut already.
+/// glass has turned to a copy, and adds what it holds alone: the pass is as it
+/// was, and each clip costs its whole area once more.
 @internal
 final class HeldClipsLayer extends ContainerLayer {
   final _held = HeldClips();
+
+  // Whether a read before it restarts the pass this frame, which each such
+  // read says in the update pass, ahead of what follows it.
+  bool _followsRead = false;
 
   // Has all that follows [read] inside the clips held around it lie in such
   // layers: one in each layer from [read]'s parent up to the outermost clip.
@@ -151,8 +156,8 @@ final class HeldClipsLayer extends ContainerLayer {
       )
         LayerHandle<Layer>(at),
     ];
-    if (moved.isEmpty) return;
-    final around = standing ?? HeldClipsLayer();
+    if (standing == null && moved.isEmpty) return;
+    final around = (standing ?? HeldClipsLayer()).._followsRead = true;
     for (final handle in moved) {
       around.append(handle.layer!..remove());
       handle.layer = null;
@@ -162,7 +167,9 @@ final class HeldClipsLayer extends ContainerLayer {
 
   @override
   void updateSubtreeNeedsAddToScene() {
-    if (_held.update(this, reads: true, restartsPass: false)) {
+    final reads = _followsRead;
+    _followsRead = false;
+    if (_held.update(this, reads: reads, restartsPass: false)) {
       markNeedsAddToScene();
     }
     super.updateSubtreeNeedsAddToScene();
