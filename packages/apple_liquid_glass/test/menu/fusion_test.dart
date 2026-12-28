@@ -325,11 +325,17 @@ void main() {
     }
   });
 
-  test('a body whose top corners are rounder or less round than its bottom '
-      'ones fuses each half with its own radius', () {
+  test('a body with a radius of its own at each corner fuses each quarter '
+      'with its own', () {
     double box(RRect s, double x, double y) {
       final half = math.min(s.width, s.height) / 2;
-      final r = math.min(y < s.center.dy ? s.tlRadiusX : s.blRadiusX, half);
+      final right = x >= s.center.dx;
+      final r = math.min(
+        y < s.center.dy
+            ? (right ? s.trRadiusX : s.tlRadiusX)
+            : (right ? s.brRadiusX : s.blRadiusX),
+        half,
+      );
       final qx = (x - s.center.dx).abs() - (s.width / 2 - r);
       final qy = (y - s.center.dy).abs() - (s.height / 2 - r);
       final ox = math.max(qx, 0);
@@ -345,17 +351,16 @@ void main() {
       final reach = MenuFusion.reachOf(radius);
       final width = 160 + random.nextDouble() * 160;
       final height = 200 + random.nextDouble() * 300;
-      final upper = Radius.circular(random.nextDouble() * 60);
-      final lower = Radius.circular(random.nextDouble() * 60);
+      Radius corner() => Radius.circular(random.nextDouble() * 60);
       final g = RRect.fromLTRBAndCorners(
         70,
         300,
         70 + width,
         300 + height,
-        topLeft: upper,
-        topRight: upper,
-        bottomLeft: lower,
-        bottomRight: lower,
+        topLeft: corner(),
+        topRight: corner(),
+        bottomLeft: corner(),
+        bottomRight: corner(),
       );
       final d = 12 + random.nextDouble() * 30;
       final cx = 70 + random.nextDouble() * width;
@@ -408,9 +413,8 @@ void main() {
             for (final (dx, dy) in [(f, 0.0), (-f, 0.0), (0.0, f), (0.0, -f)])
               math.min(box(g, x + dx, y + dy), box(s, x + dx, y + dy)),
           ];
-          if (around.any((d) => d <= band && d >= -math.max(band, 24))) {
-            continue;
-          }
+          final blurs = -math.max(band, 24) - 1e-9;
+          if (around.any((d) => d <= band && d >= blurs)) continue;
           final gx = (around[0] - around[1]) / (2 * f);
           final gy = (around[2] - around[3]) / (2 * f);
           boxes.opticalTurn(0, x, y, turn, 0);
@@ -569,18 +573,17 @@ void main() {
       expect(FusionWorker.debugHasReady, isFalse);
     });
 
-    test('of a body rounder below than above is its fusion too', () async {
-      const upper = Radius.circular(38);
-      const lower = Radius.circular(54);
+    test('of a body with a radius of its own at each corner is its fusion '
+        'too', () async {
       final sheet = RRect.fromLTRBAndCorners(
         20,
         300,
         380,
         820,
-        topLeft: upper,
-        topRight: upper,
-        bottomLeft: lower,
-        bottomRight: lower,
+        topLeft: const Radius.circular(38),
+        topRight: const Radius.circular(51),
+        bottomLeft: const Radius.circular(8),
+        bottomRight: const Radius.circular(54),
       );
       final drop = RRect.fromLTRBR(
         180,

@@ -235,7 +235,7 @@ class _BareSheetState() extends State<BareSheet> {
   late final _glass = widget.motion.select(
     (sheet) => GlassFrame(
       shape: LiquidRoundedSuperellipse(
-        radius: sheet.topRadius * sheet.scale,
+        radius: sheet.borderRadius.topLeft.x * sheet.scale,
       ),
       rect: sheet.visibleRect(_height),
     ),
@@ -363,7 +363,7 @@ over it. Then draw what the motion says:
 late final _glass = widget.motion.select(
   (sheet) => GlassFrame(
     shape: LiquidRoundedSuperellipse(
-      radius: sheet.topRadius * sheet.scale,
+      radius: sheet.borderRadius.topLeft.x * sheet.scale,
     ),
     rect: sheet.visibleRect(_height),
   ),
@@ -382,7 +382,7 @@ late final _top = widget.motion.select(
 | `dimming` | The shade on the page behind, 0 to 1, to multiply with the opacity of your color |
 | `recede` | How far a docked sheet beneath steps back |
 | `scale` | How much smaller than the page it is drawn while it floats, with the swell under a finger |
-| `bottomRadius`, `topRadius` | Its corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
+| `borderRadius` | Its four corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
 the top back to the smallest. `onEvent` tells you what happened:
@@ -404,7 +404,7 @@ A window decides the form of a sheet, and `SheetStance.of` says which. It gives 
 | Stance | How the sheet stands |
 | --- | --- |
 | `EdgeAttachedSheetStance` | On the bottom edge and as wide as the window: a phone held upright, a narrow tablet window |
-| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo |
+| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
 | `FloatingSheetStance` | Clear of the edges at every height, all corners 32 points: a wide tablet window |
 | `FormSheetStance` | A card in the middle that stays put under a finger. It leaves when the drag ends 450 points down or faster than 1000 a second |
 | `FullScreenSheetStance` | Over everything: a window too low for more, such as a phone on its side |

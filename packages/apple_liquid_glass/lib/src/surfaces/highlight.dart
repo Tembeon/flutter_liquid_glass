@@ -369,15 +369,18 @@ final class GlassHighlight({
     final box = body.inflate(by);
     if (box.isEmpty) return null;
     final drawn = glassCornerRadii(shape, body.size);
-    double grown(double radius) => radius <= 0 ? 0 : math.max(0, radius + by);
+    double grown(Radius radius) =>
+        radius.x <= 0 ? 0 : math.max(0, radius.x + by);
 
     return switch (shape) {
-      LiquidRoundedSuperellipse() => LiquidRoundedSuperellipse.vertical(
-        top: grown(drawn.top),
-        bottom: grown(drawn.bottom),
+      LiquidRoundedSuperellipse() => LiquidRoundedSuperellipse.only(
+        topLeft: grown(drawn.topLeft),
+        topRight: grown(drawn.topRight),
+        bottomLeft: grown(drawn.bottomLeft),
+        bottomRight: grown(drawn.bottomRight),
       ),
       LiquidRoundedRectangle() => LiquidRoundedRectangle(
-        radius: grown(drawn.top),
+        radius: grown(drawn.topLeft),
       ),
       LiquidOval() || LiquidPathShape() => shape,
     }.getOuterPath(box);

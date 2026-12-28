@@ -564,8 +564,8 @@ void main() {
           epsilon: 1e-6,
         ),
       );
-      expect(motion.bottomRadius, 32);
-      expect(motion.topRadius, 32);
+      expect(motion.borderRadius.bottomLeft.x, 32);
+      expect(motion.borderRadius.topLeft.x, 32);
       motion.animateTo(3, 1);
       motion.advance(6);
       expect(
@@ -577,7 +577,7 @@ void main() {
       );
       expect(motion.fill, 0);
       expect(motion.dock, 0);
-      expect(motion.bottomRadius, 32);
+      expect(motion.borderRadius.bottomLeft.x, 32);
     });
 
     test('hides below the window, past the safe area it stands on', () {
@@ -635,19 +635,23 @@ void main() {
         ..open(0)
         ..layout(0, layoutOf(stance))
         ..advance(3);
-      expect(motion.topRadius, own, reason: '$stance');
+      expect(motion.borderRadius.topLeft.x, own, reason: '$stance');
       motion.preferredRadius = 24;
-      expect(motion.topRadius, 24, reason: '$stance');
+      expect(motion.borderRadius.topLeft.x, 24, reason: '$stance');
       motion.preferredRadius = null;
-      expect(motion.topRadius, own, reason: '$stance');
+      expect(motion.borderRadius.topLeft.x, own, reason: '$stance');
       motion
         ..animateTo(3, 0)
         ..advance(6);
-      expect(motion.topRadius, moreOrLessEquals(atPeek), reason: '$stance');
+      expect(
+        motion.borderRadius.topLeft.x,
+        moreOrLessEquals(atPeek),
+        reason: '$stance',
+      );
       motion
         ..layout(6, layoutOf(const FullScreenSheetStance()))
         ..advance(9);
-      expect(motion.topRadius, 62, reason: '$stance');
+      expect(motion.borderRadius.topLeft.x, 62, reason: '$stance');
     }
   });
 
@@ -751,7 +755,10 @@ void main() {
         final rect = motion.visibleRect(window.height);
         expect(rect.width, 653);
         expect(669 - rect.bottom, moreOrLessEquals(8 * (1 - way)));
-        expect(motion.bottomRadius, moreOrLessEquals(40 * (1 - way)));
+        expect(
+          motion.borderRadius.bottomLeft.x,
+          moreOrLessEquals(40 * (1 - way)),
+        );
       }
       expect(steps, greaterThan(10));
     });

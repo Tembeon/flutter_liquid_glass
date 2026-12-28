@@ -1028,7 +1028,7 @@ class _SourcePress(final MotionSource source) {
       ),
       radius: shape == LiquidShape.capsule
           ? null
-          : glassCornerRadii(shape, inner.size).top,
+          : glassCornerRadii(shape, inner.size).topLeft.x,
       tint: description.tint,
       pressed: ({at}) => drawnPartOf(glass, at: at),
     ),
@@ -1260,11 +1260,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
     );
     final glass = _glassBodyIn(_body, at)?.body.description;
     if (glass == null) return null;
-    final radii = glassCornerRadii(glass.shape, box.size);
-    return BorderRadius.vertical(
-      top: Radius.circular(radii.top),
-      bottom: Radius.circular(radii.bottom),
-    );
+    return glassCornerRadii(glass.shape, box.size);
   }
 
   @override

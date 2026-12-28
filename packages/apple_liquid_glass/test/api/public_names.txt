@@ -131,7 +131,6 @@ GlassContainerVariant
 GlassContentScroll
 GlassContextMenu
 GlassControlSize
-GlassCornerRadii
 GlassCountDownPicker
 GlassDateBounds
 GlassDatePicker

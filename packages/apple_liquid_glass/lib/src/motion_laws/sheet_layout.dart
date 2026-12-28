@@ -245,20 +245,27 @@ final class const SheetLayout({
     );
   }
 
-  /// The radius of the corners of a sheet on iPhone Duo, but of the bottom
-  /// ones where they stand in the display's ([insetCornerRadius]).
+  /// The radius of the corners of a sheet on iPhone Duo, but of those that
+  /// stand in the display's ([concentricRadius]).
   ///
-  /// NEAR: one reading on each display of the iOS 27.2 simulator (sheets
-  /// passport, "Wide windows and the Duo").
+  /// Measured on both displays, half open too, on the iOS 27.3 simulator.
   static const double insetRadius = 40;
 
-  /// The radius of the bottom corners of a sheet on iPhone Duo that floats
-  /// [sheetFloatingInset] from the window's sides, in the display's corners.
+  /// The least radius of a corner of a sheet on iPhone Duo.
   ///
-  /// NEAR: one reading, on the cover display of the iOS 27.2 simulator, whose
-  /// own corners it gives as 59; in portrait on the inner display, and at the
-  /// crease of one half open, it was not read.
-  static const double insetCornerRadius = 47;
+  /// Measured on the iOS 27.3 simulator at the side of the cover display's
+  /// hinge, 8 and 18 points from its corner alike.
+  static const double _leastInsetRadius = 8;
+
+  /// The radius of a corner of a sheet on iPhone Duo that stands [gap] points,
+  /// the farther of its two sides, from a corner of the display that has the
+  /// radius [display]: concentric with it, and 8 points at least; [insetRadius]
+  /// where [display] is 0, as it is for a corner that stands in none.
+  ///
+  /// Measured on the iOS 27.3 simulator: 51 and 41 at 8 and 18 points from the
+  /// cover display's 59, 47 and 27 at 8 and 28 from the inner one's 55.
+  static double concentricRadius(double display, double gap) =>
+      display <= 0 ? insetRadius : math.max(_leastInsetRadius, display - gap);
 
   /// The share of the page's dim a stacked sheet lays over the sheet it
   /// stacks on, in step with its own dim: 0.12 under the page's 0.2.
@@ -650,8 +657,10 @@ final class const SheetRecede({
 sealed class const SheetStance._() {
   /// The stance of a sheet in a [window] with the safe area [padding] and
   /// the view's padding [viewPadding], on a [phone] or not, and on an iPhone
-  /// [duo]; [regularWidth] and [regularHeight] are the window's size classes,
-  /// regular across and down or compact.
+  /// [duo], whose display has [displayCorners] in the window's, 0 where a
+  /// corner of the window is none of the display's; [regularWidth] and
+  /// [regularHeight] are the window's size classes, regular across and down or
+  /// compact.
   ///
   /// A [card] asks for the form sizing with a card of that size, UIKit's
   /// ([formSize]) or the app's, which a phone or a window compact in either
@@ -671,6 +680,7 @@ sealed class const SheetStance._() {
     required bool regularHeight,
     required bool phone,
     bool duo = false,
+    BorderRadius displayCorners = BorderRadius.zero,
     Size? card,
     double keyboard = 0,
   }) {
@@ -680,12 +690,30 @@ sealed class const SheetStance._() {
       );
     }
     if (!regularHeight) return const FullScreenSheetStance();
-    if (duo) return InsetSheetStance(SheetLayout.insetFrame(window, padding));
+    if (duo) {
+      final frame = SheetLayout.insetFrame(window, padding);
+      return InsetSheetStance(
+        frame,
+        displayCorners: _cornersAround(frame, displayCorners),
+      );
+    }
     if (regularWidth && !phone) {
       final frame = SheetLayout.detachedFrame(window, viewPadding);
       if (frame != null) return FloatingSheetStance(frame);
     }
     return const EdgeAttachedSheetStance();
+  }
+
+  // Those of [display] that the corners of a sheet at [frame] stand in: the
+  // sheet reaches its floating inset from the window's edges on both sides of
+  // them.
+  static BorderRadius _cornersAround(Rect frame, BorderRadius display) {
+    if (frame.left > sheetFloatingInset) return BorderRadius.zero;
+    if (frame.top <= sheetFloatingInset) return display;
+    return BorderRadius.only(
+      bottomLeft: display.bottomLeft,
+      bottomRight: display.bottomRight,
+    );
   }
 
   /// A form sheet's card on a screen whose longer side is [screen] points:
@@ -798,20 +826,29 @@ final class const EdgeAttachedSheetStance() extends SheetStance {
 final class const InsetSheetStance(
   /// Where the sheet stands in the window at its large detent
   /// ([SheetLayout.insetFrame]).
-  final Rect frame,
-) extends SheetStance {
+  final Rect frame, {
+
+  /// The radii of the display's corners that the sheet's own stand in, the
+  /// bottom ones as it floats and the top ones at its large detent: each is
+  /// concentric with its own ([SheetLayout.concentricRadius]). 0 for a corner
+  /// that stands in none.
+  final BorderRadius displayCorners = BorderRadius.zero,
+}) extends SheetStance {
   /// Creates the stance.
   this : super._();
 
   @override
   bool operator ==(Object other) =>
-      other is InsetSheetStance && other.frame == frame;
+      other is InsetSheetStance &&
+      other.frame == frame &&
+      other.displayCorners == displayCorners;
 
   @override
-  int get hashCode => Object.hash(InsetSheetStance, frame);
+  int get hashCode => Object.hash(InsetSheetStance, frame, displayCorners);
 
   @override
-  String toString() => 'InsetSheetStance($frame)';
+  String toString() =>
+      'InsetSheetStance($frame, displayCorners: $displayCorners)';
 }
 
 /// A sheet with detents that stands clear of the window's edges at [frame],
