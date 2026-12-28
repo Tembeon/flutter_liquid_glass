@@ -78,15 +78,17 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
 - The iOS 27 kinds (`LiquidGlassSettings.ios27Regular()`, `ios27Clear()` and
   the lifted lenses) take no numbers. For your own refraction, blur or
   shadows, use `LiquidGlassSettings.custom(colorModel: ...)`.
-- The nearest `LiquidGlassTheme` gives the appearance, Increase Contrast, the
-  Liquid Glass slider, Reduce Transparency, Reduce Motion and the fake-glass
-  policy. Without a theme, the appearance, contrast and Reduce Motion follow
-  `MediaQuery`. Flutter reports neither the slider nor Reduce Transparency, so
-  pass them once, above the glass, with
+- The nearest `LiquidGlassTheme` above the layer gives the appearance, Increase
+  Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion and the
+  fake-glass policy. Without a theme, the appearance, contrast and Reduce Motion
+  follow `MediaQuery`. Flutter reports neither the slider nor Reduce
+  Transparency, so pass them once, above the glass, with
   `LiquidGlassTheme.merge(sliderPosition: ..., reduceTransparency: ...)`.
-- The shapes are `LiquidRoundedSuperellipse` (also `.capsule`, and `.vertical`
-  with a top and a bottom radius), `LiquidOval`, `LiquidRoundedRectangle` and
-  `LiquidPathShape`. No shape takes a radius per corner.
+- A theme between a layer and its shape does nothing. Dark glass beside light
+  glass goes on a layer of its own, under its own theme.
+- The shapes are `LiquidRoundedSuperellipse` (also `.capsule`, `.vertical` with
+  a top and a bottom radius, and `.only` with a radius for each corner),
+  `LiquidOval`, `LiquidRoundedRectangle` and `LiquidPathShape`.
 - Any other closed outline is a `LiquidPathShape(pathOf)`, `pathOf` a top-level
   or static function from a `Size` to a `Path`: glass, shadow, clip and hit test
   follow it. It fuses in a blend group as the others do. A closure made in
@@ -178,6 +180,7 @@ Widget clearToolbar() => LiquidGlassTheme.merge(
     child: LiquidGlassBlendGroup(
       blend: 24,
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           LiquidGlass(
             shape: LiquidOval(),
