@@ -60,7 +60,8 @@ picking the date is what the page is for.
 Each one shows the `value` you pass and hands the new one to `onChanged`. Store it there with
 `setState`. Set the value first, then save it: a picker goes back to the old value if the app has not
 set the new one by the next frame. To refuse a value, leave yours as it is. Without `onChanged` a
-picker is disabled.
+picker is disabled, but a wheel that a finger turns at that moment is turned to the end, and the
+`onChanged` the picker had gets its value.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.
@@ -675,7 +676,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 ### GlassTimePicker
 
 - `value`: `DateTime`. The time shown; its day is kept when a wheel turns.
-- `onChanged`: `ValueChanged<DateTime>?`. Called with the new time when a wheel comes to rest on a new row; null disables the wheels.
+- `onChanged`: `ValueChanged<DateTime>?`. Called with the new time when a wheel comes to rest on a new row; null disables the wheels, but for a turn under way: it ends under the finger, and the callback the picker had hears it.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
 - `use24HourFormat`: `bool?`. Whether times use 24 hours; null follows the platform's [`MediaQueryData.alwaysUse24HourFormat`](https://api.flutter.dev/flutter/widgets/MediaQueryData/alwaysUse24HourFormat.html) (the device's 24-Hour Time setting on iOS), as UIKit follows the locale's.
 - `minimumDate`: `DateTime?`. The earliest moment that can be picked; null for no limit.
@@ -688,7 +689,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 ### GlassCountDownPicker
 
 - `value`: `Duration`. The duration shown, as `shownFor` gives it.
-- `onChanged`: `ValueChanged<Duration>?`. Called with the duration when a wheel comes to rest on a new row; null disables the wheels.
+- `onChanged`: `ValueChanged<Duration>?`. Called with the duration when a wheel comes to rest on a new row; null disables the wheels, but for a turn under way: it ends under the finger, and the callback the picker had hears it.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
 - `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the hours'. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
@@ -698,7 +699,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 ### GlassMonthYearPicker
 
 - `value`: `DateTime`. The month shown, moved into `minimumDate` and `maximumDate` by month; its day and time are not read.
-- `onChanged`: `ValueChanged<DateTime>?`. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
+- `onChanged`: `ValueChanged<DateTime>?`. Called with the first day of the month a wheel comes to rest on; null disables the wheels, but for a turn under way: it ends under the finger, and the callback the picker had hears it.
 - `minimumDate`: `DateTime?`. The earliest month that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest month that can be picked; null for no limit.
 - `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel. Null makes one.
