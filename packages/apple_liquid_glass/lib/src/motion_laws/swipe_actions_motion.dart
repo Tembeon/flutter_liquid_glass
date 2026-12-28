@@ -974,11 +974,14 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
 /// How far a destructive first action's content has gone to its edge toward the
 /// row, as a full swipe stretches the action ([turn]).
 ///
-/// UIKit moves it inside the commit's animation. Not measured: the curve. NEAR:
-/// it goes there and back on the spring that has a first action that does not
-/// destroy cover the others at its commit.
+/// Measured on the iOS 27.3 simulator: it sets out in the very frame the swipe
+/// becomes full, on a spring of response 0.14 to 0.15 and damping 0.90 to 0.92,
+/// the one the row and the button's edge jump on there. NEAR: it goes back to
+/// the middle on the same spring, a way not measured.
 @internal
 final class SwipeContentMotion({super.clock}) extends Motion {
+  static const _spring = Spring.response(0.145, dampingRatio: 0.91);
+
   late final _edge = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
@@ -994,7 +997,7 @@ final class SwipeContentMotion({super.clock}) extends Motion {
     final to = atEdge ? 1.0 : 0.0;
     if (_edge.target == to) return;
     advance(t);
-    _edge.retarget(t, to, spring: SwipeActionsMotion._trackSpring);
+    _edge.retarget(t, to, spring: _spring);
   }
 }
 

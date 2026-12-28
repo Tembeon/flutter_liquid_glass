@@ -204,13 +204,13 @@ final class const GlassSwipeActionsMotionStyle({
 /// actions passport, "Geometry" and "Look"), and that the separators above and
 /// below a swiped row of a list hide, as in UIKit's list layout, where a table
 /// keeps the one below; on the iOS 27.3 simulator: how the actions come in and
-/// go. Fitted to the same frames: the springs. NEAR: the separators come back
-/// as the row starts home, with its own ground, a frame not measured; a
-/// stretched action's content goes to its edge from the commit on a spring of
-/// 0.18 s, where UIKit's moves inside the commit's animation, on a curve not
-/// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
-/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
-/// draws 31.33 and 37.33), as if from the strip's whole points.
+/// go, and how a stretched one's content goes to its edge from the commit on.
+/// Fitted to the same frames: the springs. NEAR: the separators come back as
+/// the row starts home, with its own ground, a frame not measured; a stretched
+/// action's content goes back to its middle as it came, a way not measured; in
+/// rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a title
+/// beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this draws
+/// 31.33 and 37.33), as if from the strip's whole points.
 ///
 /// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
 /// measured at Large and AX3; in between it grows with the body text, and past

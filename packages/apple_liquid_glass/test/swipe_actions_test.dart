@@ -482,6 +482,48 @@ void main() {
       expect(log, ['Delete']);
     });
 
+    testWidgets('the frame a swipe becomes full sets the title of a '
+        'destructive first action out to its edge toward the row, as fast as '
+        'on iOS 27.3', (tester) async {
+      // How far the title is on its way, frame by frame at 60 a second.
+      const shares = [0.169, 0.446, 0.674, 0.826, 0.915, 0.963];
+      for (final direction in TextDirection.values) {
+        final toward = direction == TextDirection.ltr ? -1.0 : 1.0;
+        await tester.pumpWidget(_app([], direction: direction));
+        Rect button() => tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Delete'),
+                matching: find.byType(ClipRRect),
+              )
+              .first,
+        );
+        final row = tester.getRect(find.byType(GlassSwipeActions));
+        final finger = await tester.startGesture(
+          Offset(toward < 0 ? row.right - 6 : row.left + 6, row.center.dy),
+        );
+        await finger.moveBy(Offset(toward * 345, 0));
+        await tester.pump(swipeCatchUp);
+        await finger.moveBy(Offset(toward * 10, 0));
+        for (final (i, share) in shares.indexed) {
+          await tester.pump(const Duration(microseconds: 16667));
+          final (room, title) = (button(), tester.getRect(find.text('Delete')));
+          final middle = (room.width - title.width) / 2 - 16;
+          final left = toward < 0
+              ? title.left - room.left - 16
+              : room.right - title.right - 16;
+          expect(
+            1 - left / middle,
+            moreOrLessEquals(share, epsilon: 0.025),
+            reason: '${direction.name}, frame ${i + 1}',
+          );
+        }
+        await finger.up();
+        await tester.settleMotion();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('a full swipe brought back under the commit and released '
         'moving back closes the row, wherever it stands', (tester) async {
       final clock = ManualMotionClock();
