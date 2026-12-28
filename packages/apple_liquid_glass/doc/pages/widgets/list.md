@@ -401,11 +401,6 @@ In the plain layout the header of a sliver section pins: it stays right under th
 scroll past, and the last row pushes it out. The header of a `GlassListSection` scrolls away with its
 rows in every layout.
 
-**A pinned header under a navigation bar** The bar's edge effect grows by the height of the pinned header, and today it lies over the header as
-  well as the rows, so the header's text all but fades away. For headers that stay readable, leave
-  `header` out and put the section into a [`GlassPinnedSection`](widgets/page-scaffold#pin-section-headers),
-  with a header that paints the page's color behind its text and a soft edge at the top.
-
 For letters along the edge to jump between sections, add a [section index](widgets/section-index).
 For a refresh by pulling, see [Pull to refresh](widgets/refresh).
 

@@ -113,11 +113,13 @@ on a page without a `GlassPageScaffold`, needs a `GlassContentScroll` of its own
 
 ## Under a pinned header
 
-A section header that pins under the bar makes the band longer by its own height. The band lies over
-the header as well as the rows, so under the hard film, which is what a navigation bar gets, the
-header's text all but disappears. Ask for a soft edge at the top, and give the header a background
-that hides the rows behind it: [Pin section headers](/widgets/page-scaffold/#pin-section-headers) does
-both.
+A section header that pins under the bar makes the band longer by its own height, so the rows blur
+under the header as they do under the bar. The header itself is drawn over the band and stays sharp,
+with a hard edge as with a soft one. [Pin section headers](/widgets/page-scaffold/#pin-section-headers)
+shows one.
+
+In a list with such headers the band is part of the list: it goes where the list goes, and what you
+stack over the list, such as a button near the bar, lies over the band too.
 
 ## On a sheet
 
