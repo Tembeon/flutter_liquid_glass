@@ -170,7 +170,8 @@ Values of `GlassIslandTransition`:
 A matched island comes out of its neighbor's glass: its own is whole from the first frame and one body
 with that, and its content alone fades in. The neighbor swells once as it gives way. One that covers a
 third of the new island's area or less is passed over, so a wide panel never comes out of a small dot.
-So is one that an earlier change still moves: beside it the new island materializes where it stands.
+A neighbor that an earlier change still moves counts from where it is drawn: the new island comes out
+of it there and rides along, and materializes in its own place where that is farther off than `spacing`.
 
 The islands of the first frame stand in place, without a transition. A leaving island takes its
 content along as a picture of its last frame. If a video or a counter should go on running until it
