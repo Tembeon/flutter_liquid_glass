@@ -40,6 +40,14 @@ class const MotionCopy({
   /// lifted off its page: what is in [child] says where it is, as anywhere, and
   /// leaves to the first build only what one of the two can have.
   final bool standsIn = false,
+
+  /// How much of a `MotionSource` in [child] shows in the copy while a
+  /// presentation leases it, from 0 to 1; null for none, as in its other
+  /// places.
+  ///
+  /// A copy that is lifted off its page goes back under what grows out of the
+  /// source in its place, as `GlassContextMenu`'s does.
+  final ValueListenable<double>? leasedShown,
   super.key,
 }) extends StatelessWidget {
   /// Marks [child] as a copy.
@@ -56,6 +64,9 @@ class const MotionCopy({
   Widget build(BuildContext context) => _MotionCopyScope(
     isCopy: (enabled && !standsIn) || of(context),
     isBuiltAgain: enabled || isBuiltAgain(context),
+    leasedShown: enabled && leasedShown != null
+        ? leasedShown
+        : leasedShownIn(context),
     child: child,
   );
 
@@ -64,7 +75,14 @@ class const MotionCopy({
     super.debugFillProperties(properties);
     properties
       ..add(FlagProperty('enabled', value: enabled, ifFalse: 'not a copy'))
-      ..add(FlagProperty('standsIn', value: standsIn, ifTrue: 'stands in'));
+      ..add(FlagProperty('standsIn', value: standsIn, ifTrue: 'stands in'))
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'leasedShown',
+          leasedShown,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -80,12 +98,21 @@ bool isBuiltAgain(BuildContext context, {bool listen = true}) =>
         ?.isBuiltAgain ??
     false;
 
+/// How much of a leased source shows where [context] is
+/// ([MotionCopy.leasedShown]).
+@internal
+ValueListenable<double>? leasedShownIn(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<_MotionCopyScope>()?.leasedShown;
+
 class const _MotionCopyScope({
   required final bool isCopy,
   required final bool isBuiltAgain,
+  required final ValueListenable<double>? leasedShown,
   required super.child,
 }) extends InheritedWidget {
   @override
   bool updateShouldNotify(_MotionCopyScope oldWidget) =>
-      isCopy != oldWidget.isCopy || isBuiltAgain != oldWidget.isBuiltAgain;
+      isCopy != oldWidget.isCopy ||
+      isBuiltAgain != oldWidget.isBuiltAgain ||
+      !identical(leasedShown, oldWidget.leasedShown);
 }
