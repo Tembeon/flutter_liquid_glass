@@ -380,12 +380,7 @@ class const _TitleMenuGlyph() extends StatelessWidget {
   /// the title's size: NEAR at every other size.
   static double sizeOf(BuildContext context) {
     const role = GlassTextRole.headline;
-    final scale = GlassTextScale.of(
-      context,
-      max: glassBarMaxTextScale,
-      role: role,
-    );
-    final title = scale.scaler.scale(role.size);
+    final title = glassBarTextScaleOf(context, role).scaler.scale(role.size);
     return _size + (title - role.size) * (25 - _size) / (21 - 17);
   }
 

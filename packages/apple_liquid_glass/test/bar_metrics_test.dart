@@ -83,43 +83,67 @@ void main() {
     expect(title - rowTop, moreOrLessEquals(20, epsilon: 0.5));
   });
 
-  testWidgets("at AX3 a bar's item labels and inline title stop at their "
-      'extra extra large size, 21 points', (tester) async {
-    GlassTestWindows.iPhone.apply(tester);
-    await tester.pumpWidget(
-      MediaQuery(
-        data: MediaQueryData(
-          size: GlassTestWindows.iPhone.size,
-          devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
-          padding: GlassTestWindows.iPhone.padding,
-          viewPadding: GlassTestWindows.iPhone.padding,
-          textScaler: const TextScaler.linear(40 / 17),
-        ),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: GlassTestScope(
-            child: GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                title: const Text('Title'),
-                trailing: [
-                  GlassBarItem(label: const Text('Done'), onPressed: () {}),
-                ],
+  // The size of body text on the iOS 27.3 simulator at each setting, from extra
+  // small to the largest accessibility one, and that of text in a bar there.
+  const barText = {
+    14: 17,
+    15: 17,
+    16: 17,
+    17: 17,
+    19: 19,
+    21: 21,
+    23: 21,
+    28: 21,
+    33: 21,
+    40: 21,
+    47: 21,
+    53: 21,
+  };
+  for (final MapEntry(key: body, value: size) in barText.entries) {
+    testWidgets("a bar's title, its item's label and the field of a toolbar "
+        'draw at $size points where body text does at $body', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: GlassTestWindows.iPhone.size,
+            devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+            padding: GlassTestWindows.iPhone.padding,
+            viewPadding: GlassTestWindows.iPhone.padding,
+            textScaler: TextScaler.linear(body / 17),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassTestScope(
+              child: GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: const Text('Title'),
+                  trailing: [
+                    GlassBarItem(label: const Text('Done'), onPressed: () {}),
+                  ],
+                ),
+                toolbar: GlassToolbar(
+                  items: [GlassBarSearchItem(controller: search)],
+                ),
+                child: const SizedBox.expand(),
               ),
-              child: const SizedBox.expand(),
             ),
           ),
         ),
-      ),
-    );
-    await tester.settleMotion();
-    double drawn(String text) {
-      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
-      return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
-    }
+      );
+      await tester.settleMotion();
+      double drawn(String text) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+      }
 
-    expect(drawn('Done'), moreOrLessEquals(21, epsilon: 0.01));
-    expect(drawn('Title'), moreOrLessEquals(21, epsilon: 0.01));
-  });
+      for (final text in ['Done', 'Title', 'Search']) {
+        expect(drawn(text), moreOrLessEquals(size.toDouble(), epsilon: 0.01));
+      }
+    });
+  }
 
   test("a landscape phone's toolbar holds 36 point buttons 4 in from its 44 "
       'point capsules', () {
