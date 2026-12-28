@@ -32,7 +32,7 @@ class const _SearchCircle({
         role: GlassRole.bar,
         frame: details.body,
         statesListenable: details.statesListenable,
-        child: details.label,
+        child: TabContentShown.around(context, details.label),
       ),
       child: CustomMultiChildLayout(
         delegate: _CircleLayout(

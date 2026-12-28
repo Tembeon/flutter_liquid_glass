@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion_laws/row_scroll_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/row_search_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
@@ -112,11 +113,12 @@ enum GlassNavigationSearchPlacement() {
 /// their own each under the status cluster. The row keeps the titles at its
 /// leading end, 20 points in, a [largeTitle] on it at 28 points, and the items
 /// with text and an app's own before the column; it goes away with the content,
-/// 58 points of it, faded out by then, and the column stays. Where the column
-/// has no room for all its items, an ellipsis button ends the trailing group,
-/// and its menu takes the toolbar's items first, then the trailing ones by
-/// their `visibilityPriority`, and the leading ones only where nothing else is
-/// left to go.
+/// 58 points of it, fading on its way, and the column stays. It comes back as
+/// the content is scrolled back, wherever in it that is, and let go on its way
+/// it goes on by itself. Where the column has no room for all its items, an
+/// ellipsis button ends the trailing group, and its menu takes the toolbar's
+/// items first, then the trailing ones by their `visibilityPriority`, and the
+/// leading ones only where nothing else is left to go.
 ///
 /// Where the bar's items leave the title no room, it truncates, down to
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
@@ -170,7 +172,7 @@ enum GlassNavigationSearchPlacement() {
 /// column, what the row keeps beside it and how many of them stay beside its
 /// ellipsis (fold passport, "The vertical bar column" and "Vertical bar
 /// knobs"). NEAR there: a subtitle, a title menu and a title item beside the
-/// column, the fade of a row the content takes away, and the leading items
+/// column, the edge effect under a row that came back, and the leading items
 /// going into the menu. Measured on the iOS 27.3 simulator: which of a
 /// toolbar's items stay there, where the ellipsis and the menus stand, and the
 /// height of the large title's area at every text size. NEAR, not confirmed on
@@ -704,7 +706,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   ValueListenable<MotionScroll?>? _active;
   MotionScroll? _scroll;
   MotionSelection<ScrollMetrics?>? _metrics;
-  MotionSelection<double>? _scrolledBy;
+  MotionSelection<({double by, MotionScrollPhase phase})>? _scrolledBy;
+  MotionScrollPhase _scrollPhase = MotionScrollPhase.idle;
+  (double, double)? _scrollEnds;
   late final _offset = MotionSignal<double>(0, clock: _clock);
   MotionSelection<double>? _away;
   double? _awayDelay;
@@ -728,12 +732,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // stand.
   ValueNotifier<double>? _searching;
   PageRise? _pageLift;
+  ValueNotifier<double>? _pageRowAway;
   final _rowRise = ValueNotifier<double>(0);
 
-  // How much of the row shows as the content takes it away, which stops with a
-  // part of the row still in the window, as iOS's does. NEAR: that it fades by
-  // then, over the second half of its way.
+  // How much of the row shows on its way, which ends with a part of the row
+  // still in the window.
   final _rowShown = ValueNotifier<double>(1);
+  late final _rowScroll = RowScrollMotion(clock: _clock);
+  late final _rowAway = _rowScroll.select((motion) => motion.away);
 
   // How far the search stacked under the row lifts the page: the lift is that
   // of the search that lifts it farther, as one may go while the other is open.
@@ -800,6 +806,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void initState() {
     super.initState();
     _clock = MotionClockScope.of(context);
+    _rowAway.addRenderListener(_rise);
   }
 
   @override
@@ -817,10 +824,13 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _stackedSearch = StackedSearchMetrics.of(context);
-    _besideColumn = GlassNavigationBar._standsBesideColumn(context);
+    final besideColumn = GlassNavigationBar._standsBesideColumn(context);
+    final joins = besideColumn && !_besideColumn;
+    _besideColumn = besideColumn;
     _titleLeads = _besideColumn || BarRoom.titlesLeadIn(context);
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
+    _pageRowAway = PageLift.rowAwayOf(context);
     final searching = PageLift.searchingOf(context);
     if (!identical(searching, _searching)) {
       _searching?.removeListener(_searched);
@@ -830,7 +840,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     }
     _rise();
     final active = GlassContentScroll.maybeFollowedOf(context);
-    if (identical(active, _active)) return;
+    if (identical(active, _active)) {
+      if (joins) _placeRow();
+      return;
+    }
     _active?.removeListener(_follow);
     _active = active;
     active?.addListener(_follow);
@@ -895,8 +908,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     // on the iOS 27.3 simulator.
     final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
     _scaleTitle();
-    _rowShown.value = (2 - 2 * away / _rowHeight).clamp(0.0, 1.0);
+    _rowShown.value = (1 - away / _rowHeight).clamp(0.0, 1.0);
     _rowRise.value = -math.max(travel * f, away);
+    _pageRowAway?.value = away;
     final page = _pageLift;
     if (page == null) return;
     final passed = math.min(_passed, _largeHeight * f);
@@ -939,7 +953,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     }
     _field = stacked;
     _searchesInRow = inRow;
-    if (moved) _rise();
+    if (!moved) return;
+    if (_besideColumn) _scrollRow(stands: true);
+    _rise();
   }
 
   void _turnSearch(bool active) {
@@ -951,14 +967,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     }
   }
 
-  // How far the content has the row away beside the column: point by point once
-  // the search field under it has folded, until it has gone.
-  //
-  // Measured on the iOS 27.2 simulator (fold passport, "Hidden tab bar and
-  // minimize"), where it goes to.
-  double get _scrolledAway => _besideColumn
-      ? ((_scrolledBy?.value ?? 0) - _fieldFold).clamp(0.0, _rowHeight)
-      : 0;
+  // How far the content has the row away beside the column, once the search
+  // field under it has folded.
+  double get _scrolledAway => _besideColumn ? _rowScroll.away : 0;
 
   double get _fieldFold => _field == null ? 0 : _stackedSearch.addedHeight;
 
@@ -1026,16 +1037,69 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _scroll = next;
     final metrics = _metrics = next?.select((s) => s.metrics);
     metrics?.addRenderListener(_scrolled);
-    final scrolledBy = _scrolledBy = next?.select(_offsetIn);
+    final scrolledBy = _scrolledBy = next?.select(_scrollIn);
     scrolledBy?.addRenderListener(_moved);
-    _moved();
+    _offset.write(_clock.now, scrolledBy?.value.by ?? 0);
+    if (_besideColumn) _placeRow();
     _laidOut = false;
     _scrolled();
   }
 
+  ({double by, MotionScrollPhase phase}) _scrollIn(MotionScroll scroll) =>
+      (by: _offsetIn(scroll), phase: scroll.phase);
+
+  // How far [_scroll] has the row's content, inside its ends and past the field
+  // that folds first.
+  double get _rowScrolled {
+    final scroll = _scroll;
+    final metrics = scroll?.metrics;
+    if (scroll == null || metrics == null || !metrics.hasContentDimensions) {
+      return 0;
+    }
+    return _offsetIn(scroll) + math.min(0, metrics.toBottom) - _fieldFold;
+  }
+
+  static (double, double)? _endsOf(MotionScroll? scroll) =>
+      switch (scroll?.metrics) {
+        final metrics? when metrics.hasContentDimensions => (
+          metrics.minScrollExtent,
+          metrics.maxScrollExtent,
+        ),
+        _ => null,
+      };
+
+  void _placeRow() {
+    _scrollPhase = _scrolledBy?.value.phase ?? MotionScrollPhase.idle;
+    _scrollEnds = _endsOf(_scroll);
+    _rowScroll.place(_clock.now, _rowScrolled, height: _rowHeight);
+    _rise();
+  }
+
+  void _scrollRow({required bool stands}) => _rowScroll.scroll(
+    _clock.now,
+    _rowScrolled,
+    height: _rowHeight,
+    stands: stands,
+  );
+
   void _moved() {
-    _offset.write(_clock.now, _scrolledBy?.value ?? 0);
-    if (_besideColumn) _rise();
+    final (:by, :phase) = _scrolledBy!.value;
+    final t = _clock.now;
+    // A finger that only comes down moves nothing, and a write repaints.
+    if (by != _offset.value) _offset.write(t, by);
+    if (!_besideColumn) return;
+    final idle = phase == MotionScrollPhase.idle;
+    final ends = _scrollEnds;
+    _scrollEnds = _endsOf(_scroll);
+    // Content at rest goes elsewhere with its ends as it is laid out anew, and
+    // with its ends where they were in a drag that begins and ends in a frame.
+    _scrollRow(
+      stands:
+          idle && _scrollPhase == MotionScrollPhase.idle && _scrollEnds != ends,
+    );
+    if (idle) _rowScroll.rest(t, height: _rowHeight);
+    _scrollPhase = phase;
+    _rise();
   }
 
   // The large title moves with the content once a stacked search field
