@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +9,20 @@ void main() {
   const source = SourceGeometry(
     rect: Rect.fromLTWH(20, 100, 120, 120),
   );
+  // [source] on a page that stands back by [recede].
+  SourceGeometry receded(double recede) {
+    final scale = ZoomPageTuning.recedeScale(402, recede);
+    const middle = Offset(201, 437);
+    return SourceGeometry(
+      rect: Rect.fromCenter(
+        center: middle + (source.rect.center - middle) * scale,
+        width: source.rect.width * scale,
+        height: source.rect.height * scale,
+      ),
+      laidOutSize: source.rect.size,
+    );
+  }
+
   ZoomPageMotion opened({required bool reduceMotion}) =>
       ZoomPageMotion(
           page: Offset.zero & const Size(402, 874),
@@ -80,15 +93,15 @@ void main() {
   });
 
   test('a page and a sheet that zoom back tell at once that their source has '
-      'scrolled, which moves them', () {
+      'moved, which takes them along', () {
     final moved = SourceGeometry(
       rect: source.rect.shift(const Offset(0, 300)),
-      scrolled: const Offset(0, -300),
     );
     final page = opened(reduceMotion: false)
       ..start(0)
       ..advance(2)
       ..leave(2)
+      ..advance(2.05)
       ..advance(2.1);
     final sheet = SheetMotion.presented(clock: ManualMotionClock())
       ..sourceMoved(0, source)
@@ -103,15 +116,19 @@ void main() {
       ..open(0)
       ..advance(2)
       ..leave(2)
+      ..advance(2.05)
       ..advance(2.1);
     for (final (drawn, move) in [
       (page.select((m) => m.rect), page.sourceMoved),
       (sheet.select((m) => m.zoom!.rect), sheet.sourceMoved),
     ]) {
       drawn.addListener(() {});
-      final top = drawn.value.top;
+      final before = drawn.value;
       move(2.1, moved);
-      expect(drawn.value.top, greaterThan(top + 1));
+      expect(
+        drawn.value,
+        rectMoreOrLessEquals(before.shift(const Offset(0, 300)), epsilon: 1e-6),
+      );
     }
   });
 
@@ -126,155 +143,6 @@ void main() {
       ),
     )
     ..open(0);
-
-  // How fast the center of what [drawn] reads goes over the millisecond after
-  // [t].
-  Offset speed(double t, Motion motion, Rect Function() drawn) {
-    final from = drawn().center;
-    motion.advance(t + 0.001);
-    return (drawn().center - from) / 0.001;
-  }
-
-  test('a page and a sheet opened again as they zoom back into a source that '
-      'has moved go on as fast as they were drawn', () {
-    final moved = SourceGeometry(
-      rect: source.rect.shift(const Offset(200, 500)),
-    );
-    final page = opened(reduceMotion: false)
-      ..start(0)
-      ..advance(2)
-      ..leave(2)
-      ..sourceMoved(2, moved)
-      ..advance(2.1);
-    var before = speed(2.1, page, () => page.rect);
-    final again =
-        ZoomPageMotion(
-            page: Offset.zero & const Size(402, 874),
-            clock: page.clock,
-          )
-          ..landing = page
-          ..sourceMoved(2.101, moved)
-          ..open(2.101);
-    expect(
-      (speed(2.101, again, () => again.rect) - before).distance,
-      lessThan(0.05 * before.distance),
-    );
-
-    for (final glass in [null, const ZoomGlass()]) {
-      final sheet = presented()..glassSource = () => glass;
-      sheet
-        ..advance(2)
-        ..leave(2)
-        ..sourceMoved(2, moved)
-        ..advance(2.1);
-      Rect drawn() => sheet.liquid?.rect ?? sheet.zoom!.rect;
-      before = speed(2.1, sheet, drawn);
-      sheet.open(2.101);
-      expect(
-        (speed(2.101, sheet, drawn) - before).distance,
-        lessThan(0.05 * before.distance),
-        reason: '$glass',
-      );
-    }
-  });
-
-  test('a page pushed again as the one before it fades out with a source that '
-      'had gone shows as much of its look, and comes back from there', () {
-    final page = opened(reduceMotion: false)
-      ..start(0)
-      ..advance(2)
-      ..leave(2)
-      ..sourceMoved(2.02, null)
-      ..advance(2.25)
-      // The source is back, as in a list that was scrolled past it.
-      ..sourceMoved(2.25, source)
-      ..advance(2.27);
-    final left = page.lookOpacity;
-    expect(left, inExclusiveRange(0.02, 0.5));
-    final again =
-        ZoomPageMotion(
-            page: Offset.zero & const Size(402, 874),
-            clock: page.clock,
-          )
-          ..landing = page
-          ..sourceMoved(2.271, source)
-          ..open(2.271);
-    expect(again.lookOpacity, closeTo(left, 0.05));
-    again.advance(3);
-    expect(again.lookOpacity, closeTo(1, 0.01));
-  });
-
-  test('a page pushed again as the one before it goes back into a source that '
-      'has grown draws the look of it on from there', () {
-    const grown = SourceGeometry(rect: Rect.fromLTWH(20, 100, 240, 200));
-    final page = opened(reduceMotion: false)
-      ..start(0)
-      ..advance(2)
-      ..leave(2)
-      ..advance(2.05);
-    expect(page.lookSize, source.rect.size);
-    page
-      ..sourceMoved(2.05, grown)
-      ..advance(2.1);
-    final before = page.lookPlacement.scale;
-    page.advance(2.101);
-    expect(page.lookSize.width, inExclusiveRange(150, 230));
-    final again =
-        ZoomPageMotion(
-            page: Offset.zero & const Size(402, 874),
-            clock: page.clock,
-          )
-          ..landing = page
-          ..sourceMoved(2.101, grown)
-          ..open(2.101);
-    expect(again.lookPlacement.scale, closeTo(before, 0.02 * before));
-    page.advance(5);
-    expect(page.lookSize, grown.rect.size);
-  });
-
-  test('a page pushed again over one that a finger pulled out and let go shows '
-      'as much of its content and of the look over it as that did, and goes on '
-      'as fast', () {
-    for (final after in [0.0, 0.03, 0.06, 0.1, 0.15, 0.3]) {
-      final t = 1 + after;
-      final page = opened(reduceMotion: false);
-      page
-        ..pullStarted(0, AxisDirection.up)
-        ..open(0)
-        ..pullMoved(0, 0)
-        ..pullMoved(0.01, 140)
-        ..advance(1)
-        ..leave(1)
-        ..advance(t);
-      expect(page.isLookOnTop, isTrue);
-      final (fade, look) = (page.fade, page.lookOpacity);
-      page.advance(t + 0.001);
-      final (faded, looked) = (page.fade - fade, page.lookOpacity - look);
-      final again =
-          ZoomPageMotion(
-              page: Offset.zero & const Size(402, 874),
-              clock: page.clock,
-            )
-            ..landing = page
-            ..sourceMoved(t + 0.001, source)
-            ..open(t + 0.001);
-      expect(again.isLookOnTop, isTrue);
-      expect(again.fade, closeTo(fade + faded, 1e-6), reason: '$after');
-      expect(again.lookOpacity, closeTo(look + looked, 1e-6), reason: '$after');
-      again.advance(t + 0.002);
-      expect(again.fade, closeTo(fade + 2 * faded, 0.002), reason: '$after');
-      expect(
-        again.lookOpacity,
-        closeTo(look + 2 * looked, 0.002),
-        reason: '$after',
-      );
-      again
-        ..start(t + 0.002)
-        ..advance(t + 1);
-      expect(again.fade, closeTo(1, 1e-3));
-      expect(again.lookOpacity, closeTo(0, 1e-3));
-    }
-  });
 
   test('a page that a finger lets go where it took it shows nothing beneath '
       'the look', () {
@@ -359,23 +227,10 @@ void main() {
       }
       expect(last, closeTo(1, 1e-3), reason: '$back');
     }
-
-    final page = left()..advance(2.1);
-    final again =
-        ZoomPageMotion(
-            page: Offset.zero & const Size(402, 874),
-            clock: page.clock,
-          )
-          ..landing = page
-          ..sourceMoved(2.1, source)
-          ..open(2.1);
-    expect(again.lookOpacity, closeTo(0, 1e-3));
-    again.advance(3);
-    expect(again.lookOpacity, closeTo(1, 0.01));
   });
 
-  test('a page rests at once as the one pushed again takes its picture over, '
-      'also one whose source changed its size or went meanwhile', () {
+  test('a page rests at once as another comes in its place, also one whose '
+      'source changed its size or went meanwhile', () {
     for (final change in [
       null,
       SourceGeometry(
@@ -411,79 +266,142 @@ void main() {
     }
   });
 
-  test('a page whose source has gone fades out with the look over it', () {
-    final motion = opened(reduceMotion: false)
-      ..start(0)
-      ..advance(2)
-      ..leave(2)
-      ..sourceMoved(2, null)
-      ..advance(2.1);
-    expect(motion.fade, inExclusiveRange(0.2, 0.8));
-    expect(motion.lookOpacity, lessThan(motion.fade));
-    motion.advance(3);
-    expect(motion.fade, closeTo(0, 1e-3));
-    expect(motion.lookOpacity, closeTo(0, 1e-3));
+  test('a page whose source goes on its way back lands where that was, whole, '
+      'and is gone', () {
+    List<(Rect, double, double, double)> run({required bool goes}) {
+      final motion = opened(reduceMotion: false)
+        ..start(0)
+        ..advance(2)
+        ..leave(2);
+      final frames = <(Rect, double, double, double)>[];
+      for (var t = 2 + 1 / 120; t < 3.5; t += 1 / 120) {
+        motion
+          ..advance(t)
+          // The page below still stands back.
+          ..sourceMoved(t, goes && t > 2.1 ? null : receded(motion.recede));
+        frames.add((
+          motion.rect,
+          motion.fade,
+          motion.lookOpacity,
+          motion.opacity,
+        ));
+      }
+      expect(motion.presence, PresenceStatus.hidden);
+      return frames;
+    }
+
+    final stays = run(goes: false);
+    final goes = run(goes: true);
+    for (final (frame, (rect, fade, look, opacity)) in goes.indexed) {
+      final (stood, faded, looked, shown) = stays[frame];
+      expect(rect.center, offsetMoreOrLessEquals(stood.center, epsilon: 15));
+      expect(fade, closeTo(faded, 1e-6));
+      expect(look, closeTo(looked, 1e-6));
+      expect(opacity, shown);
+    }
+    expect(goes.last.$1, rectMoreOrLessEquals(source.rect, epsilon: 0.1));
+    expect(goes.last.$3, closeTo(1, 1e-3));
+    expect(goes.last.$4, 1);
   });
 
-  test('a page pushed again over one that zooms back turns around from where '
-      'it was last drawn, though its opening counts from the push', () {
-    for (final after in [0.0, 0.03, 0.1, 0.2]) {
-      final pushed = 2 + after;
-      final page = opened(reduceMotion: false)
+  // What is left of a page that goes back into its source at 2.1.
+  final leaving = <(String, ZoomPageMotion Function())>[
+    (
+      'zooms back',
+      () => opened(reduceMotion: false)
         ..start(0)
         ..advance(2)
         ..leave(2)
-        ..advance(pushed);
-      final again =
-          ZoomPageMotion(
-              page: Offset.zero & const Size(402, 874),
-              clock: page.clock,
-            )
-            ..landing = page
-            ..sourceMoved(pushed, source)
-            ..open(pushed)
-            ..advance(pushed + 0.016);
-      final before = (again.rect, again.fade, again.reach, again.dimming);
-      again.start(pushed);
-      expect(
-        (again.rect, again.fade, again.reach, again.dimming),
-        before,
-        reason: '$after',
-      );
-      again.advance(3);
-      expect(again.rect.height, closeTo(874, 1));
-    }
-  });
-
-  test('a page pushed again over one that zooms back turns around from where '
-      'it was last drawn, though its opening counts from the push', () {
-    for (final after in [0.0, 0.03, 0.1, 0.2]) {
-      final pushed = 2 + after;
-      final page = opened(reduceMotion: false)
+        ..advance(2.1),
+    ),
+    (
+      'zooms back into a source that has moved and grown',
+      () => opened(reduceMotion: false)
         ..start(0)
         ..advance(2)
         ..leave(2)
-        ..advance(pushed);
-      final again =
-          ZoomPageMotion(
-              page: Offset.zero & const Size(402, 874),
-              clock: page.clock,
-            )
-            ..landing = page
-            ..sourceMoved(pushed, source)
-            ..open(pushed)
-            ..advance(pushed + 0.016);
-      final before = (again.rect, again.fade, again.reach, again.dimming);
-      again.start(pushed);
-      expect(
-        (again.rect, again.fade, again.reach, again.dimming),
-        before,
-        reason: '$after',
+        ..advance(2.05)
+        ..sourceMoved(
+          2.05,
+          const SourceGeometry(rect: Rect.fromLTWH(120, 500, 240, 200)),
+        )
+        ..advance(2.1),
+    ),
+    (
+      'fades out with nothing at its source',
+      () => opened(reduceMotion: false)
+        ..start(0)
+        ..advance(1.5)
+        ..sourceMoved(1.5, null)
+        ..advance(2)
+        ..leave(2)
+        ..advance(2.1),
+    ),
+    (
+      'goes back from where a finger pulled it out to',
+      () => opened(reduceMotion: false)
+        ..pullStarted(0, AxisDirection.up)
+        ..open(0)
+        ..pullMoved(0, 0)
+        ..pullMoved(0.01, 140)
+        ..advance(2)
+        ..leave(2)
+        ..advance(2.1),
+    ),
+  ];
+
+  for (final (how, leaves) in leaving) {
+    test('a page opened again as the last one $how comes out of the source as '
+        'any other, that one gone, and what lies below goes on', () {
+      final below = <double>[];
+      List<(Rect, double, double, double, bool)> run(ZoomPageMotion motion) {
+        final frames = <(Rect, double, double, double, bool)>[];
+        below.clear();
+        void take() {
+          frames.add((
+            motion.rect,
+            motion.fade,
+            motion.lookOpacity,
+            motion.reach,
+            motion.isLookOnTop,
+          ));
+          below.add(motion.recede);
+        }
+
+        motion
+          ..sourceMoved(2.1, source)
+          ..open(2.1);
+        take();
+        motion.start(2.1);
+        for (var t = 2.1 + 1 / 120; t < 4; t += 1 / 120) {
+          motion.advance(t);
+          take();
+        }
+        return frames;
+      }
+
+      final page = leaves();
+      ZoomPageMotion next() => ZoomPageMotion(
+        page: Offset.zero & const Size(402, 874),
+        clock: page.clock,
       );
-      again.advance(3);
-      expect(again.rect.height, closeTo(874, 1));
-    }
-  });
+      final alone = run(next());
+
+      final (recede, dimming) = (page.recede, page.dimming);
+      final again = next()..landing = page;
+      expect(run(again), alone);
+      expect(
+        (page.fade, page.lookOpacity, page.dimming, page.isSettled),
+        (0, 0, 0, true),
+      );
+      expect(below.first, closeTo(recede, 1e-6));
+      expect(recede, dimming);
+      for (var i = 1; i < below.length; i++) {
+        expect(below[i], closeTo(below[i - 1], 0.12), reason: '$i');
+      }
+      expect(below.last, closeTo(1, 1e-3));
+    });
+  }
 
   test('a sheet that leaves on its way out of its source goes back into it '
       'though Reduce Motion was turned on meanwhile', () {

@@ -446,7 +446,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// to fit the container from its top leading corner, its corners turning
 /// from the source's to the sheet's, and the source's look, stretched over
 /// the container, crossfades into it; dismissed, it zooms back into the
-/// source wherever the source has moved, the source hidden meanwhile.
+/// source and goes along with it, as a zoomed page does, the source hidden
+/// meanwhile, and one opened again on its way back takes its place at once.
 /// Dragged below its smallest detent it shrinks under the finger instead of
 /// sliding, as the zoomed page of a [GlassPageRoute] does, and let go far or
 /// fast enough it zooms into the source from there. Under Reduce Motion it

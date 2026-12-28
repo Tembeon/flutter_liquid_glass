@@ -180,25 +180,6 @@ abstract final class LiquidZoomTuning() {
 /// nothing to tell.
 @internal
 abstract final class ZoomFrame() {
-  /// How far a container that zooms back into a source, which has moved from
-  /// [from] to [source] since, is drawn moved along with it at [reach]: the
-  /// source's move as far as the zoom has gone back, so that at its end the
-  /// container rides the source as one, as a menu closing into a moving source
-  /// does.
-  static Offset carried(Rect from, Rect source, double reach) =>
-      (source.center - from.center) * (1 - reach.clamp(0.0, 1.0));
-
-  /// How fast [carried] moves the container where [reach] changes by [speed] a
-  /// second, with the source where it is.
-  static Offset carriedVelocity(
-    Rect from,
-    Rect source,
-    double reach,
-    double speed,
-  ) => reach < 0 || reach > 1
-      ? Offset.zero
-      : (source.center - from.center) * -speed;
-
   /// The radius of a container's corners at [reach], from the source's [from]
   /// to [to].
   ///
