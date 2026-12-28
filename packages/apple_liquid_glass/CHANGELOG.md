@@ -132,7 +132,9 @@ Windows and Linux, with fake glass on the web.
   source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
   one of your own around it.
 - A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
-  after the finger rested there. A control of your own in such a row keeps the
+  after the finger rested there, and so it does on a stepper, on a momentary
+  segmented control, which calls its segment first, and on a switch that the
+  finger did not hold before. A control of your own in such a row keeps the
   finger that drags it where its interaction names the axis in
   `Interaction.dragAxes`.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
