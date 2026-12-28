@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu/menu_stage.dart';
 import 'support/bar_items.dart';
 
 final _barMenuOpens = Duration(
@@ -1268,6 +1269,77 @@ void main() {
     await tester.settleMotion();
     expect(pressed, ['Lead 2']);
   });
+
+  for (final toolbar in [false, true]) {
+    final name = toolbar ? 'toolbar' : 'navigation bar';
+    // Items of a bar too narrow for them: views 110 points wide, those of
+    // [rows] with one in the menu, and icons.
+    Widget page(List<Object> items, {Set<int> rows = const {}}) {
+      final entries = [
+        for (final (i, item) in items.indexed)
+          if (item == #icon)
+            GlassBarItem(
+              icon: const SizedBox.square(dimension: 22),
+              semanticLabel: 'Icon $i',
+              onPressed: () {},
+            )
+          else
+            GlassBarItem.custom(
+              menuRepresentation: rows.contains(i)
+                  ? GlassMenuItem(title: 'Row $i', onPressed: () {})
+                  : null,
+              child: SizedBox(key: ValueKey(i), width: 110, height: 22),
+            ),
+      ];
+      return GlassPageScaffold(
+        navigationBar: toolbar
+            ? null
+            : GlassNavigationBar(title: const Text('Title'), trailing: entries),
+        toolbar: toolbar ? GlassToolbar(items: entries) : null,
+        child: const SizedBox.expand(),
+      );
+    }
+
+    testWidgets('a $name whose views have no room shows the overflow button, '
+        'and with no row for its menu a tap opens nothing', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(page([#view, #view, #view, #view])));
+      await tester.settleMotion();
+      expect(tester.getRect(find.byKey(const ValueKey(1))).width, 110);
+      final more = tester.getRect(find.bySemanticsLabel('More'));
+      expect(more.width, greaterThan(0));
+      expect(
+        more.center.dx - tester.getRect(find.byKey(const ValueKey(1))).right,
+        // In the views' capsule, 16 points on; or in a circle of its own.
+        closeTo(toolbar ? 5 + 12 + 24 : 16 + 19, 0.5),
+      );
+      for (final hold in [false, true]) {
+        final touch = await tester.startGesture(more.center);
+        if (hold) await tester.pump(const Duration(seconds: 1));
+        await touch.up();
+        await tester.pump(_barMenuOpens);
+        await tester.settleMotion();
+        expect(menuLayerMotion(tester), isNull);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("a $name's overflow menu lists only what has a row", (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(page([#icon, #view, #icon, #view, #icon, #view], rows: {5})),
+      );
+      await tester.settleMotion();
+      await tester.tap(find.bySemanticsLabel('More'));
+      await tester.pump(_barMenuOpens);
+      await tester.settleMotion();
+      expect(find.text('Icon 4'), findsOneWidget);
+      expect(find.text('Row 5'), findsOneWidget);
+      expect(menuLayerMotion(tester)!.layout.elements, hasLength(2));
+    });
+  }
 
   group('a title with a menu', () {
     // An item that went into the menu keeps an empty node.

@@ -2050,15 +2050,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               ),
       );
     }
-    // The buttons the overflow menu has no row for.
-    final unlisted = {
-      for (final run in runs)
-        for (final capsule in run)
-          for (final (id, button) in capsule)
-            if (button.item case final item?
-                when !_BarRuns._hasOverflowRow(item))
-              id,
-    };
     if (kind == GlassBarKind.toolbar) {
       final overflow = overflowGlassToolbar(
         leading: leading,
@@ -2075,7 +2066,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: side,
         metrics: metrics,
         apart: apart(runs.expand((run) => run)),
-        unlisted: unlisted,
       );
       if (overflow.overflowed.isNotEmpty) {
         leading = overflow.leading;
@@ -2122,7 +2112,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
-        unlisted: unlisted,
       );
       leading = overflow.leading;
       trailing = overflow.trailing;
