@@ -48,8 +48,7 @@ void main() {
     countGlassAsOnDevice();
     await tester.pumpWidget(const GalleryApp(home: StandHome()));
     // Glass over a photo that repaints reads it again, which a photo still on
-    // its way hides, and a fill that darkens reads its backdrop until it is
-    // known what the GPU blends in place.
+    // its way hides.
     await tester.runAsync(() async {
       await precacheLiquidGlass();
       for (final wallpaper in Wallpaper.values) {

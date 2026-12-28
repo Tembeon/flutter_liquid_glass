@@ -13,7 +13,8 @@
 // glass, a second view beside the first, a device pixel ratio that changes and
 // an app that pauses and is back. Seeds from [_filled] on hold fills that add
 // their color in place too, from [_covered] on fills that hide the glass under
-// them, and from [_darkened] on fills that take a color in place.
+// them, and from [_darkened] on fills that take a color, which read what lies
+// under them.
 //
 // A frame that differs is told by its seed: SEEDS=104 runs that one alone, and
 // SEEDS=10000-10200 all of those.

@@ -44,8 +44,8 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect {
     required double reach,
   }) = LiquidGlassImageFilterEffect._;
 
-  /// The color [matrix], as [ui.ColorFilter.matrix] takes it. One that moves
-  /// red, green and blue by one amount is drawn with no read of the backdrop
+  /// The color [matrix], as [ui.ColorFilter.matrix] takes it. One that adds
+  /// as much to red, green and blue is drawn with no read of the backdrop
   /// wherever that gives the same ([LiquidGlassColorMatrixFilterEffect]).
   const factory LiquidGlassFilterEffect.colorMatrix(List<double> matrix) =
       LiquidGlassColorMatrixFilterEffect._;
@@ -115,13 +115,10 @@ final class LiquidGlassImageFilterEffect extends LiquidGlassFilterEffect {
 /// lightens what lies under it, which a paint does with no read of the
 /// backdrop: composited with [ui.BlendMode.srcOver] such a filter adds its
 /// color to the frame in place ([ui.BlendMode.plus]), and glass over it shows
-/// it in its copy as it does a picture. One that takes the same from the three
-/// is painted in place too, on a GPU that blends a paint with what its pass
-/// has drawn before: an Apple GPU, and nearly every phone that draws with
-/// Vulkan. Both take what lies under them for opaque, as a page is. Under a
-/// layer that draws what it holds in a pass of its own, as an opacity does,
-/// nothing of the page lies under them, and they read the backdrop as any other
-/// matrix does.
+/// it in its copy as it does a picture. It takes what lies under it for
+/// opaque, as a page is. Under a layer that draws what it holds in a pass of
+/// its own, as an opacity does, there is nothing to add to, and it reads
+/// the backdrop as any other matrix does.
 final class LiquidGlassColorMatrixFilterEffect extends LiquidGlassFilterEffect {
   const LiquidGlassColorMatrixFilterEffect._(this.matrix) : super._();
 
@@ -349,15 +346,15 @@ ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
       LiquidGlassShaderFilterEffect() => null,
     };
 
-/// How far [effect] moves red, green and blue of what is opaque, all three by
-/// as many levels of 255 and toward black where that is less than 0, or null
-/// where it is no color matrix or one that does anything else.
+/// How far [effect] lightens red, green and blue of what is opaque, all three
+/// by as many levels of 255, or null where it is no color matrix or one that
+/// does anything else.
 @internal
 double? colorShiftOf(LiquidGlassBackdropEffect effect) => switch (effect) {
   LiquidGlassColorMatrixFilterEffect(
     matrix: [_, _, _, _, final added, ...] && final matrix,
   )
-      when added != 0 &&
+      when added > 0 &&
           listEquals(matrix, <double>[
             1, 0, 0, 0, added, //
             0, 1, 0, 0, added, //
