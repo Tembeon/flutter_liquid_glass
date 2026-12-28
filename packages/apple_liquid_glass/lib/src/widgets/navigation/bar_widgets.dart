@@ -1570,11 +1570,7 @@ class const _BarItem({
                     : _disabledIconColor),
             context,
           );
-    final scale = GlassTextScale.of(
-      context,
-      max: glassBarMaxTextScale,
-      role: GlassTextRole.body,
-    ).inRow;
+    final scale = glassBarTextScaleOf(context, GlassTextRole.body).inRow;
     final text = scale.resolve(
       barLabelStyleOf(context)
           .copyWith(fontWeight: prominent ? FontWeight.w600 : null)

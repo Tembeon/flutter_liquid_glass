@@ -464,6 +464,29 @@ final class const GlassTextMeasure({
   }
 }
 
+/// The text size settings a bar's text follows, as shares of body text's size:
+/// its titles, its items' labels and a search field in it are as large at the
+/// smaller settings as at the default one, and stop at the extra extra large
+/// one, each on its role's curve (17 to 21 points for body text).
+///
+/// Measured on the iOS 27.3 simulator at each of the twelve settings: the
+/// inline title, an item's label and the text of a search field in a toolbar.
+/// Measured before, at AX3 alone: the subtitles, 19 and 16 points (bars
+/// passport, "Static layout and the 27.x API"). NEAR: a search field in the
+/// other bars.
+@internal
+const ({double min, double max}) glassBarTextSizes = (min: 1, max: 21 / 17);
+
+/// The scale of a bar's text of [role] at [context] ([glassBarTextSizes]).
+@internal
+GlassTextScale glassBarTextScaleOf(BuildContext context, GlassTextRole role) =>
+    GlassTextScale.of(
+      context,
+      min: glassBarTextSizes.min,
+      max: glassBarTextSizes.max,
+      role: role,
+    );
+
 /// The text scale glass text draws at, and the one way glass widgets
 /// resolve, measure and scale text at it.
 ///
