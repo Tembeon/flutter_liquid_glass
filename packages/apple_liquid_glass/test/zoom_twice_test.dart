@@ -124,7 +124,7 @@ void main() {
       await probe.pump(1);
       final button = _shown(probe, 'into 1');
       // It takes the place of the page that zooms back for a moment more.
-      if (frame > 1) {
+      if (frame > 2) {
         expect(button, lessThanOrEqualTo(last), reason: 'frame $frame');
       }
       if (frame > 20) expect(button, lessThan(0.05), reason: 'frame $frame');

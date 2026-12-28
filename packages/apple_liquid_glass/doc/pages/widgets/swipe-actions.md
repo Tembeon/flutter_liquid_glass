@@ -170,6 +170,9 @@ it. Take its id out of the section's `ids` inside `withSpring`: the button stret
 rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
 flag for one, the row springs home by itself, and so it does after every action on the leading side.
 
+A tap on a destructive button that leaves the row in the list shows that something went wrong: the row starts
+out under the button, turns and comes back, as in a list on iOS. Only the first action of the side does that.
+
 `destructive` is about the row and not about the color. An archive takes the row away as well, so it is
 destructive with a `backgroundColor` of its own:
 
@@ -182,9 +185,9 @@ GlassSwipeAction(
 )
 ```
 
-Do that in `onPressed` itself. A tapped row starts to close as its action runs, so the button does not
-stretch over one that your app takes out later, when a server has answered. To wait for the server, do it in
-`confirm`, which holds the row where it is.
+Do that in `onPressed` itself. A tapped row is on its way back as soon as its action has run, so the button does
+not stretch over one that your app takes out later, when a server has answered. To wait for the server, do it in
+`confirm`, which holds the row off its place.
 
 A quick flick only opens the row, however fast it is: the full swipe is reached by a finger that
 stays down. Set `trailingFullSwipe` or `leadingFullSwipe` to false for a side whose first action
@@ -192,9 +195,10 @@ should always take a tap.
 
 ## Ask before it happens
 
-`confirm` runs before `onPressed` and answers with a `Future<bool>`. An open row stays
-open while it waits, and one that a trailing `destructive` action swept away stays away. After any other
-full swipe the row springs home at once. Until the answer comes it takes no swipe and runs no other action.
+`confirm` runs before `onPressed` and answers with a `Future<bool>`. While it waits a `destructive` first action
+on the trailing side keeps the row away, its button across the whole row, after a tap and after a full swipe
+alike. A tap on any other action leaves the row open, and any other full swipe sends it home at once. Until the
+answer comes the row takes no swipe and runs no other action.
 
 *Recording: A long swipe on a diary entry opens an alert that asks whether to delete it. Keep closes the alert and the row slides back.*
 
@@ -225,7 +229,7 @@ Widget _day(String day) => GlassSwipeActions(
 );
 ```
 
-True runs the action. False closes the row, and so does an error, which goes to
+True runs the action. False brings the row back and closes it, and so does an error, which goes to
 `FlutterError.reportError`.
 
 ### Ask with a menu
@@ -307,7 +311,6 @@ class _SnoozeRowState() extends State<SnoozeRow> {
         title: 'Snooze',
         icon: const Icon(CupertinoIcons.clock_fill),
         backgroundColor: GlassColors.systemIndigo,
-        destructive: true,
         confirm: _ask,
         onPressed: () => widget.onSnoozed(_until!),
       ),
@@ -321,7 +324,9 @@ class _SnoozeRowState() extends State<SnoozeRow> {
 ```
 
 The [builder](#make-it-yours) puts a `GlassMenuAnchor` around the stock button, and `confirm` opens it and answers
-once it has closed. In a row with several actions, do that for the one whose `details.action` it is.
+once it has closed. In a row with several actions, do that for the one whose `details.action` it is. Such an
+action is not `destructive`, though it takes the letter away: a destructive one would stretch over the row under
+its own menu.
 
 There is a button only while the row is open. A screen reader runs an action on a closed row, so there the same
 question comes as an [action sheet](widgets/alert#offer-choices-from-a-button), which needs no more than the row.
@@ -585,7 +590,7 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 - `side`: `GlassSwipeSide`. The side the action stands on.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The action's states as they change: pressed, hovered and focused.
 - `shown`: `ValueListenable<double>`. How much of the action shows, in every frame: 0 gone, 1 all of it, and past 1 on the overshoot of a bouncy spring.
-- `fullSwiped`: `ValueListenable<bool>`. Whether a full swipe stretches the action past the others: the first of its side, once the swipe passes the commit and while the release performs it, as long as the row stands past the side's strip.
+- `fullSwiped`: `ValueListenable<bool>`. Whether a full swipe stretches the action past the others: the first of its side, once the swipe passes the commit and while the release performs it, as long as the row stands past the side's strip. A pressed action that sweeps the row off its place (`GlassSwipeAction.destructive`) stretches as one a full swipe performs.
 - `compact`: `ValueListenable<bool>`. Whether the row is too narrow for the actions of this side at their own widths, so each stands as narrow as it goes: its least intrinsic width.
 
 Your widget fills the room of the action, and its natural width decides how wide the side opens. The row scales
@@ -688,7 +693,7 @@ testWidgets('a letter is deleted', (tester) async {
 - `confirm`: `Future<bool> Function()?`. Asked before the action runs, or null to run it at once.
 - `icon`: `Widget?`. Shown before `title`, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html): the button is then a capsule 12 + 20 + 4 + the title's width + 12 points wide, the icon centered in a 20 point room, as UIKit draws an action with an image and a title.
 - `showsTitle`: `bool`, by default `true`. Whether an action with an `icon` shows its `title` beside it; false draws the icon alone in a capsule 60 points wide, as UIKit draws an action with an image and no title.
-- `destructive`: `bool`, by default `false`. Whether the action destroys, as a delete does (UIKit `.destructive`): a full swipe of a side whose first action destroys commits nearer the row's far edge (`SwipeActionsMotion.commitDistance`), and the iOS look fills it with systemRed.
+- `destructive`: `bool`, by default `false`. Whether the action destroys, as a delete does (UIKit `.destructive`), and so takes its row away.
 - `backgroundColor`: `Color?`. The action's fill, over the look's: systemRed for a destructive action, systemGray3 otherwise, by default.
 - `foregroundColor`: `Color?`. The color of the action's label, over the look's: by default white on the system fills, as UIKit draws it, and on a `backgroundColor` of the app's white or black, whichever reads on it (the prominent glass button's rule, not measured on an action).
 

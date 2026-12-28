@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
@@ -71,8 +72,9 @@ final class const GlassPopUpButtonDetails({
 /// values of [T], at the top or in sections, submenus and deferred groups,
 /// beside any other entry. The button shows the title of the first option
 /// holding [value], on as many lines as it takes, and, 4 points after it,
-/// UIKit's up and down chevrons, 12.33 by 14.67: two strokes 8.67 wide, 5 tall,
-/// in the label's color. An option inside a [GlassMenuDeferred] gives its title
+/// UIKit's up and down chevrons, 12.33 by 14.67 beside text of 17 points and
+/// larger with it: two strokes 8.67 wide, 5 tall, in the label's color. An
+/// option inside a [GlassMenuDeferred] gives its title
 /// once the menu has loaded it; until then the label is empty. The button keeps
 /// that answer under the group's [GlassMenuDeferred.cacheKey], as the menu's
 /// cache does, so a group whose `load` is a closure made in every build needs
@@ -84,8 +86,9 @@ final class const GlassPopUpButtonDetails({
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the chevrons' box, ink and
 /// place, on gray and glass pop-up buttons (button passport, "Pop-up
-/// chevrons"). NEAR: a title of more than one line, and the size of the
-/// chevrons beside larger text, which here is the same at every text size.
+/// chevrons"); on the iOS 27.3 simulator: the lines of a long title and the
+/// chevrons' box beside text of 17, 23, 28 and 53 points. NEAR: the box
+/// beside other sizes, and the ink in a larger one, which grows with it.
 ///
 /// See also:
 ///
@@ -346,18 +349,50 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
   }
 }
 
-/// UIKit's `chevron.up.chevron.down` of a pop-up button: two chevrons 8.67
-/// wide and 5 tall in a 12.33 by 14.67 box, 1.67 in from its leading side,
-/// the upper from 1 point down, the lower from 8.67 (screenshot of the iOS
-/// 27.2 simulator at 3x).
+/// UIKit's `chevron.up.chevron.down` of a pop-up button: beside text of 17
+/// points two chevrons 8.67 wide and 5 tall in a 12.33 by 14.67 box, 1.67 in
+/// from its leading side, the upper from 1 point down, the lower from 8.67
+/// (screenshot of the iOS 27.2 simulator at 3x).
 class const _PopUpChevrons() extends StatelessWidget {
   static const double gap = 4;
   static const Size size = Size(12.33, 14.67);
 
+  // The box beside text of each size, as `sizeBeside` says.
+  static const List<(double, Size)> _boxes = [
+    (17, size),
+    (23, Size(16.67, 20.67)),
+    (28, Size(19.67, 25)),
+    (53, Size(38, 47)),
+  ];
+
+  /// The box beside text drawn [text] points tall.
+  ///
+  /// Measured on the iOS 27.3 simulator at the default text size, the largest
+  /// standard one and the first and the fifth accessibility ones. NEAR: on a
+  /// line between two of them, and in proportion to the text past the ends.
+  static Size sizeBeside(double text) {
+    final (least, smallest) = _boxes.first;
+    if (text <= least) return smallest * (text / least);
+    for (var i = 1; i < _boxes.length; i++) {
+      final (from, under) = _boxes[i - 1];
+      final (to, over) = _boxes[i];
+      if (text <= to) {
+        return Size.lerp(under, over, (text - from) / (to - from))!;
+      }
+    }
+    final (most, largest) = _boxes.last;
+    return largest * (text / most);
+  }
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
-      size: size,
+      size: sizeBeside(
+        GlassTextScale.of(context).scaler.scale(
+          DefaultTextStyle.of(context).style.fontSize ??
+              GlassTextRole.body.size,
+        ),
+      ),
       painter: _ChevronsPainter(glyphColorOf(context)),
     ),
   );
@@ -368,6 +403,7 @@ class _ChevronsPainter(final Color color) extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    const box = _PopUpChevrons.size;
     const half = _stroke / 2;
     const left = 1.67 + half;
     const right = 1.67 + 8.67 - half;
@@ -379,6 +415,7 @@ class _ChevronsPainter(final Color color) extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas
+      ..scale(size.width / box.width, size.height / box.height)
       ..drawPath(
         Path()
           ..moveTo(left, 6 - half)

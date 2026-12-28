@@ -385,8 +385,8 @@ final class const GlassNavigationBarOverflow({
   /// The width the title resolves to, at or below 0 where it has none.
   required final double title,
 
-  /// Whether the more button shows: whether its menu has a row, one of a
-  /// button with no room or the title's menu.
+  /// Whether the more button shows: whether a button has no room, or the
+  /// title's menu.
   required final bool more,
 }) {
   /// Creates the overflow.
@@ -441,20 +441,17 @@ final class const GlassNavigationBarOverflow({
 /// reading order) and then from the leading side, until one would make the
 /// side wider than its room: it and every one after it go into the menu.
 /// The kept buttons keep their order and capsules; [more] joins the last
-/// capsule when that is not flexible and holds only icons and none of
-/// [apart], the buttons that stand in a capsule of their own (a prominent
-/// one, one with no shared glass), else stands alone in a round capsule.
-///
-/// The menu has no row for the buttons of [unlisted], an app's own content
-/// that brings none. Where it would have no row at all, [more] takes no
-/// place and the buttons come back beside none.
+/// capsule when that is not flexible and holds only icons and content of the
+/// app's own and none of [apart], the buttons that stand in a capsule of
+/// their own (a prominent one, one with no shared glass), else stands alone in
+/// a round capsule. It shows whatever has no room, also where nothing of that
+/// has a row for its menu.
 ///
 /// Returns the sides as they show, the buttons with no room, the width the
 /// title resolves to and whether [more] shows.
 ///
 /// Measured on the iOS 27.2 simulator (bars passport, "Recheck: overflow,
-/// styles, title menu, back modes"). NEAR: a menu with no row is not
-/// captured.
+/// styles, title menu, back modes"), and views of an app's own on iOS 27.3's.
 ///
 /// See also:
 ///
@@ -475,7 +472,6 @@ GlassNavigationBarOverflow overflowGlassNavigationBar({
   GlassBarTitleKind titleKind = GlassBarTitleKind.text,
   bool regularWidth = false,
   Set<Object> apart = const {},
-  Set<Object> unlisted = const {},
 }) {
   final leadingButtons = [for (final c in leading) ...c.buttons];
   final trailingButtons = [for (final c in trailing) ...c.buttons];
@@ -560,43 +556,34 @@ GlassNavigationBarOverflow overflowGlassNavigationBar({
   }
   final every = {for (var i = 0; i < trailingButtons.length; i++) i};
   final trailingOrder = _admission(trailingPriorities);
-  GlassNavigationBarOverflow resolved({required bool withMore}) {
-    List<GlassBarCapsuleSpec> keeping(Set<int> kept) => withMore
-        ? _keeping(trailing, kept, more, apart)
-        : _kept(trailing, kept);
-    final target = resolve(
-      _runWidth(keeping(every), metrics),
-      _runWidth(keeping(const {}), metrics),
-    );
-    var kept = <int>{};
-    var shown = keeping(kept);
-    for (final i in trailingOrder) {
-      final next = {...kept, i};
-      final run = keeping(next);
-      if (_runWidth(run, metrics) > target.trailing + _slack) break;
-      kept = next;
-      shown = run;
-    }
-    final keepsLeading = target.leading >= leadingWidth - _slack;
-    return GlassNavigationBarOverflow(
-      leading: [...fixed, if (keepsLeading) ...leading],
-      trailing: shown,
-      overflowed: [
-        if (!keepsLeading)
-          for (final i in _admission(leadingPriorities)) leadingButtons[i].id,
-        for (final i in trailingOrder)
-          if (!kept.contains(i)) trailingButtons[i].id,
-      ],
-      title: target.title,
-      more: withMore,
-    );
+  List<GlassBarCapsuleSpec> keeping(Set<int> kept) =>
+      _keeping(trailing, kept, more, apart, joinsContent: true);
+  final target = resolve(
+    _runWidth(keeping(every), metrics),
+    _runWidth(keeping(const {}), metrics),
+  );
+  var kept = <int>{};
+  var shown = keeping(kept);
+  for (final i in trailingOrder) {
+    final next = {...kept, i};
+    final run = keeping(next);
+    if (_runWidth(run, metrics) > target.trailing + _slack) break;
+    kept = next;
+    shown = run;
   }
-
-  final out = resolved(withMore: true);
-  final titleFolds = titleMenu && title > 0 && out.title <= 0;
-  return titleFolds || !unlisted.containsAll(out.overflowed)
-      ? out
-      : resolved(withMore: false);
+  final keepsLeading = target.leading >= leadingWidth - _slack;
+  return GlassNavigationBarOverflow(
+    leading: [...fixed, if (keepsLeading) ...leading],
+    trailing: shown,
+    overflowed: [
+      if (!keepsLeading)
+        for (final i in _admission(leadingPriorities)) leadingButtons[i].id,
+      for (final i in trailingOrder)
+        if (!kept.contains(i)) trailingButtons[i].id,
+    ],
+    title: target.title,
+    more: true,
+  );
 }
 
 /// What of a toolbar shows and what goes into its menu as it overflows.
@@ -618,13 +605,13 @@ final class const GlassToolbarOverflow({
   /// The ids of the buttons with no room, in reading order; none when all
   /// fit.
   required final List<Object> overflowed,
-
-  /// Whether the more button shows, at the end of the last run that shows:
-  /// whether a button with no room has a row in its menu.
-  required final bool more,
 }) {
   /// Creates the overflow.
   this;
+
+  /// Whether the more button shows, at the end of the last run that shows:
+  /// whether a button has no room.
+  bool get more => overflowed.isNotEmpty;
 
   @override
   bool operator ==(Object other) {
@@ -637,8 +624,7 @@ final class const GlassToolbarOverflow({
     }
     return listEquals(other.leading, leading) &&
         listEquals(other.trailing, trailing) &&
-        listEquals(other.overflowed, overflowed) &&
-        other.more == more;
+        listEquals(other.overflowed, overflowed);
   }
 
   @override
@@ -647,13 +633,12 @@ final class const GlassToolbarOverflow({
     Object.hashAll([for (final run in center) Object.hashAll(run)]),
     Object.hashAll(trailing),
     Object.hashAll(overflowed),
-    more,
   );
 
   @override
   String toString() =>
       'GlassToolbarOverflow(leading: $leading, center: $center, '
-      'trailing: $trailing, overflowed: $overflowed, more: $more)';
+      'trailing: $trailing, overflowed: $overflowed)';
 }
 
 /// Which buttons of a toolbar keep their place in a bar [width] wide, and
@@ -672,14 +657,14 @@ final class const GlassToolbarOverflow({
 /// first, then from the leading side). The kept buttons keep their order
 /// and capsules; [more] joins the last capsule when that is not flexible and
 /// holds only icons and none of [apart], else stands alone in a round
-/// capsule. The menu has no row for the buttons of [unlisted], and [more]
-/// takes no place while only those have gone.
+/// capsule.
 ///
-/// Returns the runs as they show, the buttons with no room and whether
-/// [more] shows.
+/// Returns the runs as they show and the buttons with no room.
 ///
-/// Measured (toolbar passport, "Overflow, leading spill and centre groups").
-/// Not measured: the toolbar's own overflow.
+/// Measured (toolbar passport, "Overflow, leading spill and centre groups"),
+/// and views of an app's own, alone and among icons, on the iOS 27.3
+/// simulator. NEAR: which of several runs overflows first, and [more] in the
+/// capsule of icons alone, are not captured.
 ///
 /// See also:
 ///
@@ -696,7 +681,6 @@ GlassToolbarOverflow overflowGlassToolbar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   Set<Object> apart = const {},
-  Set<Object> unlisted = const {},
 }) {
   final runs = [leading, ...center, trailing];
   final buttons = [
@@ -715,17 +699,19 @@ GlassToolbarOverflow overflowGlassToolbar({
     for (final run in buttons) {for (var i = 0; i < run.length; i++) i},
   ];
 
+  var overflows = false;
+
   // The runs as they show with [kept], [more] at the end of the last one
-  // that shows when [withMore].
-  List<List<GlassBarCapsuleSpec>> shown({required bool withMore}) {
+  // that shows once the bar [overflows].
+  List<List<GlassBarCapsuleSpec>> shown() {
     var last = -1;
     for (var r = 0; r < runs.length; r++) {
       if (kept[r].isNotEmpty) last = r;
     }
-    if (withMore && last < 0) last = runs.length - 1;
+    if (last < 0) last = runs.length - 1;
     return [
       for (var r = 0; r < runs.length; r++)
-        if (withMore && r == last)
+        if (overflows && r == last)
           _keeping(runs[r], kept[r], more, apart)
         else
           _kept(runs[r], kept[r]),
@@ -748,16 +734,15 @@ GlassToolbarOverflow overflowGlassToolbar({
     runs.length - 1,
     0,
   ];
-  var withMore = false;
   outer:
   for (final r in order) {
     for (final i in _admission(priorities[r]).reversed) {
-      if (fits(shown(withMore: withMore))) break outer;
+      if (fits(shown())) break outer;
       kept[r].remove(i);
-      withMore = withMore || !unlisted.contains(buttons[r][i].id);
+      overflows = true;
     }
   }
-  final out = shown(withMore: withMore);
+  final out = shown();
   return GlassToolbarOverflow(
     leading: out.first,
     center: out.sublist(1, out.length - 1),
@@ -767,7 +752,6 @@ GlassToolbarOverflow overflowGlassToolbar({
         for (var i = 0; i < buttons[r].length; i++)
           if (!kept[r].contains(i)) buttons[r][i].id,
     ],
-    more: withMore,
   );
 }
 
@@ -933,14 +917,18 @@ List<GlassBarCapsuleSpec> _keeping(
   List<GlassBarCapsuleSpec> run,
   Set<int> kept,
   GlassBarButtonSpec more,
-  Set<Object> apart,
-) {
+  Set<Object> apart, {
+  bool joinsContent = false,
+}) {
   final out = _kept(run, kept);
   final last = out.isEmpty ? null : out.last;
   if (last != null &&
       !last.flexible &&
       last.buttons.every(
-        (b) => b.kind == GlassBarButtonKind.icon && !apart.contains(b.id),
+        (b) =>
+            (b.kind == GlassBarButtonKind.icon ||
+                joinsContent && b.kind == GlassBarButtonKind.custom) &&
+            !apart.contains(b.id),
       )) {
     out[out.length - 1] = GlassBarCapsuleSpec([
       ...last.buttons,

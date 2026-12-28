@@ -10,7 +10,7 @@ Widget _accessoryContent(BuildContext context, Widget child) => Semantics(
   container: true,
   child: GlassTextScale.of(
     context,
-    max: _restingTextScale.max,
+    max: glassBarTextSizes.max,
   ).apply(child),
 );
 

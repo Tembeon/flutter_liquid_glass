@@ -92,7 +92,9 @@ extension BarEdgeScroll on MotionScroll {
 ///
 /// In glass that floats over a page, such as a list in a [GlassSurface] or a
 /// popover of the app's, it is none of the page's content: the page's bars go
-/// on following the page, and none of them lies over it. There the rows
+/// on following the page, and none of them lies over it; nor do they follow
+/// one in a presentation shown from the page, such as a sheet on
+/// [PresentationLevel.page]. In floating glass the rows
 /// dissolve toward the rim that cuts them, over as many points as have gone
 /// past it, at most [GlassScrollEdgeBand.softReach], and show whole at the
 /// start and the end of the list. A `GlassSafeAreaBar` around it in that glass
@@ -182,14 +184,17 @@ class const GlassContentScroll({
 
   /// The scroll view the bars around [context] follow, the latest onstage
   /// [GlassContentScroll] to claim the page, the floating tab bar or the tab
-  /// scaffold [context] is in, or null outside them.
+  /// scaffold [context] is in, or null outside them and in a presentation
+  /// shown from one, such as a sheet, that has no page of its own.
   ///
   /// An app's own bar minimizes or fades a title from it, as UIKit's bars
   /// observe `contentScrollView(for:)`. It changes without a rebuild:
   /// listen to it.
   static ValueListenable<MotionScroll?>? maybeFollowedOf(
     BuildContext context,
-  ) => GlassChrome.maybeOf(context)?.active;
+  ) => GlassChrome.isPresentedAt(context)
+      ? null
+      : GlassChrome.maybeOf(context)?.active;
 
   /// Notifies in the frame of each tap on the status bar that sends a
   /// scroll view around [context] to its top, before the scroll view moves,
@@ -252,7 +257,9 @@ class const GlassContentScroll({
 /// without the app marking it.
 ///
 /// It follows the outermost vertical scroll view that passes under the page's
-/// bars, from its first layout until it leaves the tree. A [GlassContentScroll]
+/// bars, from its first layout until it leaves the tree: the one at the top of
+/// the page, or, where a page with no bar at its top has none there, one that
+/// passes under the bar at its bottom. A [GlassContentScroll]
 /// of the app's in the page keeps its scroll views to itself, and with it, or
 /// with no such scroll view, this one follows nothing and draws nothing.
 @internal
@@ -294,6 +301,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final _below = _pastEnd((metrics) => metrics.toBottom);
   GlassChrome? _chrome;
   bool _floats = false;
+  bool _liesOver = false;
   final _tapBand = GlobalKey(debugLabel: 'GlassContentScroll');
   // The scroll view keeps its state as a region comes around it or goes.
   final _scrollView = GlobalKey(debugLabel: 'GlassContentScroll scroll view');
@@ -318,10 +326,13 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _floats = GlassChrome.floatsAt(context);
+    final liesOver = GlassChrome.liesOverAt(context);
     final chrome = _floats ? null : GlassChrome.maybeOf(context);
-    final sameBars = _followedBySameBars(chrome, _chrome);
+    final sameBars =
+        liesOver == _liesOver && _followedBySameBars(chrome, _chrome);
     if (!sameBars) _release();
     _chrome = chrome;
+    _liesOver = liesOver;
     _scrolled();
     final wasShown = _shown;
     _shown = isShownAt(context);
@@ -363,11 +374,12 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   static bool _followedBySameBars(GlassChrome? a, GlassChrome? b) {
     if (a == null || b == null) return identical(a, b);
     return identical(a.active, b.active) &&
-        a.floats == b.floats &&
+        a.liesOver == b.liesOver &&
         _followedBySameBars(a.outer, b.outer);
   }
 
-  Iterable<GlassChrome> get _followers => _chrome?.followers ?? const [];
+  Iterable<GlassChrome> get _followers =>
+      _liesOver ? const [] : _chrome?.followers ?? const [];
 
   // The bars follow the claimed scroll view by swapping their render
   // listeners, without building, so the claim takes effect at once.
@@ -498,6 +510,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   /// fully explained", iOS 27.2 simulator).
   static const double _floatingReach = 10;
 
+  static double _pastOf(GlassBarScrollEdge? bar) =>
+      bar != null && bar.floats ? _floatingReach : 0;
+
   /// The band [style] draws over [bar]: none, or whether it is hard and
   /// how far it reaches past the bar's extent.
   static ({bool hard, double past})? _band(
@@ -505,19 +520,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     GlassBarScrollEdge? bar,
   ) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
-    (GlassScrollEdgeEffect.soft, GlassBarScrollEdge.floating) => (
-      hard: false,
-      past: _floatingReach,
-    ),
-    (GlassScrollEdgeEffect.soft, _) => (hard: false, past: 0),
-    (GlassScrollEdgeEffect.hard, GlassBarScrollEdge.floating) => (
-      hard: true,
-      past: _floatingReach,
-    ),
-    (GlassScrollEdgeEffect.hard, _) => (hard: true, past: 0),
-    (_, GlassBarScrollEdge.navigation) => (hard: true, past: 0),
-    (_, GlassBarScrollEdge.floating) => null,
-    _ => (hard: false, past: 0),
+    (GlassScrollEdgeEffect.automatic, GlassBarScrollEdge.floating) => null,
+    (GlassScrollEdgeEffect.soft, _) => (hard: false, past: _pastOf(bar)),
+    (GlassScrollEdgeEffect.hard, _) ||
+    (
+      _,
+      GlassBarScrollEdge.navigation || GlassBarScrollEdge.floatingBare,
+    ) => (hard: true, past: _pastOf(bar)),
+    (_, GlassBarScrollEdge.plain || null) => (hard: false, past: 0),
   };
 
   /// Whether the content dissolves toward the rim of the glass it floats in: a
@@ -564,21 +574,37 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   }
 
   bool _isUnderBars(RenderObject? scrolled) {
-    final viewport = _viewportIn(scrolled);
     final content = context.findRenderObject();
     final edges = _chrome?.edges;
-    if (viewport == null ||
-        viewport is RenderListWheelViewport ||
-        content is! RenderBox ||
-        edges == null ||
-        !_holds(content, viewport)) {
+    if (content is! RenderBox || edges == null) return false;
+    final viewport = _viewportIn(scrolled, content);
+    if (viewport == null) return false;
+    bool startsAtTop(RenderBox viewport) =>
+        viewport.localToGlobal(Offset.zero, ancestor: content).dy <
+        edges.topExtent - 0.5;
+    if (startsAtTop(viewport)) return true;
+    final bottom = Offset(0, viewport.size.height);
+    if (edges.top != null ||
+        viewport.localToGlobal(bottom, ancestor: content).dy <=
+            content.size.height - edges.bottomExtent + 0.5) {
       return false;
     }
-    final top = viewport.localToGlobal(Offset.zero, ancestor: content).dy;
-    if (top < edges.topExtent - 0.5) return true;
-    return edges.top == null &&
-        top + viewport.size.height >
-            content.size.height - edges.bottomExtent + 0.5;
+    // Beside a list that fills the page it is a panel in it.
+    return !_scrollViews.any((scrollView) {
+      if (!scrollView.isShown) return false;
+      final other = _viewportIn(scrollView.context.findRenderObject(), content);
+      return other != null && other.hasSize && startsAtTop(other);
+    });
+  }
+
+  // The viewport in [scrolled], which [content] holds and which is no wheel.
+  static RenderBox? _viewportIn(RenderObject? scrolled, RenderBox content) {
+    final viewport = _findViewport(scrolled);
+    return viewport == null ||
+            viewport is RenderListWheelViewport ||
+            !_holds(content, viewport)
+        ? null
+        : viewport;
   }
 
   // The list of a menu or a popover is heard through its anchor in the page,
@@ -590,10 +616,10 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     return false;
   }
 
-  static RenderBox? _viewportIn(RenderObject? object) {
+  static RenderBox? _findViewport(RenderObject? object) {
     if (object is RenderBox && object is RenderAbstractViewport) return object;
     RenderBox? found;
-    object?.visitChildren((child) => found ??= _viewportIn(child));
+    object?.visitChildren((child) => found ??= _findViewport(child));
     return found;
   }
 
@@ -1006,16 +1032,23 @@ final class const _IndicatorBehavior(
         context.getInheritedWidgetOfExactType<_InVerticalScroll>() != null) {
       return built;
     }
-    return _InVerticalScroll(
-      child: switch (context) {
-        StatefulElement(state: final ScrollableState scrollable) => _Followable(
+    if (context case StatefulElement(state: final ScrollableState scrollable)) {
+      final lift = LiftedRoom.liftOf(context);
+      return _InVerticalScroll(
+        child: _Followable(
           scrollable: scrollable,
           follower: follower,
-          child: built,
+          child: lift == null
+              ? built
+              : LiftedScrollRoom(
+                  lift: lift,
+                  position: scrollable.position,
+                  child: built,
+                ),
         ),
-        _ => built,
-      },
-    );
+      );
+    }
+    return _InVerticalScroll(child: built);
   }
 
   @override
@@ -1027,24 +1060,8 @@ final class const _IndicatorBehavior(
       super.shouldNotify(oldDelegate);
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) {
-    final physics = WholePixelScrollPhysics(
-      parent: super.getScrollPhysics(context),
-    );
-    return switch (context.widget) {
-      Scrollable(:final axis) => LiftedRoomScrollPhysics.over(
-        physics,
-        scrollable: context,
-        lift:
-            axis == Axis.vertical &&
-                context.getInheritedWidgetOfExactType<_InVerticalScroll>() ==
-                    null
-            ? LiftedRoom.liftOf(context)
-            : null,
-      ),
-      _ => physics,
-    };
-  }
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      WholePixelScrollPhysics(parent: super.getScrollPhysics(context));
 
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(

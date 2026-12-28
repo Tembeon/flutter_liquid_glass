@@ -209,10 +209,6 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   );
   late final _placeholder = _motion.select((m) => m.placeholder);
   final _room = _SearchRoom();
-  // The circle's text grows into the field's, which follows larger text sizes.
-  late final _placeholderScale = _motion.select(
-    (m) => 1 + (_room._fieldText - 1) * m.morph.clamp(0.0, 1.0),
-  );
   late final _closeScale = _motion.select(
     (m) => SearchMotion.appearScaleFor(m.focus.progress),
   );
@@ -307,7 +303,6 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     _collapse
       ..rtl = rtl
       ..metrics = widget.metrics;
-    _room._fieldText = _fieldTextOver(context);
     final glyph = GlassTheme.colorsOf(context).label;
     assert(
       widget.search.field is! GlassSearchField ||
@@ -443,7 +438,6 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                                       child: _SearchCircle(
                                         q: _q,
                                         placeholder: _placeholder,
-                                        placeholderScale: _placeholderScale,
                                         room: _room,
                                         glyph: glyph,
                                         field: switch (widget.search.field) {

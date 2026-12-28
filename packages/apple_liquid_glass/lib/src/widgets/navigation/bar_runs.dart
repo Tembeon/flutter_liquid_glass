@@ -422,11 +422,6 @@ extension _BarRuns on _Bar {
     );
   }
 
-  // Whether the overflow menu has a row for [item]: an app's own content has
-  // only the one the app gives it.
-  static bool _hasOverflowRow(GlassBarItem item) =>
-      item is GlassBarButton || item.menuRepresentation != null;
-
   // The row of an item in the overflow menu, as UIKit's: its own
   // menuRepresentation; else its title (or semantic label) and icon, its
   // selection as the row's mark, disabled without an action; an item with a
