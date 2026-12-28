@@ -34,6 +34,11 @@ on:
       - beta
     types: [labeled, synchronize, reopened]
 
+# A silent fetch fails and is tried again (main.yaml).
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   plan:
     name: Plan
