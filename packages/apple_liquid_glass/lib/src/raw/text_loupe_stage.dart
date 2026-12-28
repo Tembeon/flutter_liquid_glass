@@ -13,7 +13,7 @@ import 'package:flutter/widgets.dart';
 /// caret, and lowers it as the gesture ends.
 ///
 /// The gesture tells of the finger alone. What moves the field under it or lays
-/// its text out anew, the loupe goes along with frame by frame ([follow]).
+/// its text out anew, the loupe goes along with frame by frame.
 @internal
 final class TextLoupeStage(
   /// The field's state.
@@ -65,9 +65,6 @@ final class TextLoupeStage(
 
   /// Whether a gesture holds a loupe up.
   bool get isRaised => _raised != null;
-
-  /// Whether the loupe shows, held up or on its way down.
-  bool get isShown => _portal.isShowing;
 
   /// The look of the loupe, or null for none; the field says it in its build.
   GlassTextLoupeBuilder? look;
@@ -139,12 +136,12 @@ final class TextLoupeStage(
     }
   }
 
-  /// Keeps the loupe over its text in this frame, once all is laid out: along
-  /// with a field that the keyboard, a scroll or a sheet moves under the
-  /// finger, and over the caret where the text around it changed.
-  ///
-  /// NEAR: UIKit's loupe over a field that moves is not measured.
-  void follow() {
+  // Keeps the loupe over its text in this frame, once all is laid out: along
+  // with a field that the keyboard, a scroll or a sheet moves under the finger,
+  // and over the caret where the text around it changed.
+  //
+  // NEAR: UIKit's loupe over a field that moves is not measured.
+  void _follow() {
     final text = this.text();
     final root = _root;
     if (text == null || root == null) return;
@@ -229,10 +226,13 @@ final class TextLoupeStage(
     );
     return IgnorePointer(
       child: ExcludeSemantics(
-        // A layer of its own keeps the app's ground under the overlay as it
-        // was painted, but one off the view's corner would move a backdrop's
-        // magnification ([_placeOf]).
-        child: _origin == Offset.zero ? RepaintBoundary(child: loupe) : loupe,
+        child: _FollowsText(
+          _follow,
+          // A layer of its own keeps the app's ground under the overlay as it
+          // was painted, but one off the view's corner would move a backdrop's
+          // magnification ([_placeOf]).
+          child: _origin == Offset.zero ? RepaintBoundary(child: loupe) : loupe,
+        ),
       ),
     );
   }
@@ -254,6 +254,32 @@ final class TextLoupeStage(
     _raised?.info.removeListener(_move);
     _shown?.removeListener(_shownChanged);
   }
+}
+
+// Calls [_follow] in every frame, once all is laid out.
+class const _FollowsText(
+  final VoidCallback _follow, {
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFollowsText(_follow);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFollowsText renderObject,
+  ) => renderObject.follow = _follow;
+}
+
+class _RenderFollowsText(var VoidCallback follow)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  @override
+  bool get resolvesEveryFrame => true;
+
+  @override
+  void resolve() => follow();
 }
 
 // Where a gesture has the caret and the finger, in the coordinates of the root

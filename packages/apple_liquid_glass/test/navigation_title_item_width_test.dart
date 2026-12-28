@@ -186,19 +186,27 @@ void main() {
   testWidgets('a fitted button title item is as wide as the same button among '
       'the trailing items', (tester) async {
     _window(tester, 820);
-    GlassBarItem button(String name) => GlassBarItem(
-      key: ValueKey(name),
-      label: Text('Thread', key: Key(name)),
-      onPressed: () {},
-    );
-    await tester.pumpWidget(
-      _app(_page(titleItem: button('title'), trailing: [button('side')])),
-    );
-    await tester.settleMotion();
-    expect(
-      _capsuleAt(tester, find.byKey(const Key('title'))).width,
-      _near(_capsuleAt(tester, find.byKey(const Key('side'))).width),
-    );
+    for (final button in [
+      (String name) => GlassBarItem(
+        key: ValueKey(name),
+        label: Text('Thread', key: Key(name)),
+        onPressed: () {},
+      ),
+      (String name) => GlassBarItem(
+        key: ValueKey(name),
+        icon: SizedBox(key: Key(name), width: 60, height: 20),
+        onPressed: () {},
+      ),
+    ]) {
+      await tester.pumpWidget(
+        _app(_page(titleItem: button('title'), trailing: [button('side')])),
+      );
+      await tester.settleMotion();
+      expect(
+        _capsuleAt(tester, find.byKey(const Key('title'))).width,
+        _near(_capsuleAt(tester, find.byKey(const Key('side'))).width),
+      );
+    }
   });
 
   testWidgets('the capsule follows its content in the frame that lays it out '

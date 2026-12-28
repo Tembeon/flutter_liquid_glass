@@ -285,7 +285,7 @@ const _libBans = [
   ),
   Ban(
     'transform-through-the-screen',
-    r'\btryInvert\(\s*\w+\.getTransformTo\(null\)',
+    r'\btryInvert\(\s*(?:\w+\.)?getTransformTo\(null\)',
     reason:
         'The way from one render object to another is transformBetween '
         '(foundation/transform_between.dart), which goes through what holds '
@@ -293,6 +293,8 @@ const _libBans = [
     allowedIn: {
       // A place that comes from the screen.
       'lib/src/motion/widgets/drag_carrier.dart',
+      // Stays below foundation.
+      'lib/src/motion/widgets/drag_home.dart',
     },
   ),
   Ban(
