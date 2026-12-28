@@ -195,6 +195,13 @@ Windows and Linux, with fake glass on the web.
   `screen` and `cardSize`: `form: true, screen: side` is
   `card: SheetStance.formSize(side)`. `dart fix` renames `cardSize`; take the
   `form` beside it away.
+- The corners of a sheet are a `borderRadius` with one radius each, in a
+  `SheetMotion` and a `SheetZoom`, in place of `topRadius` and `bottomRadius`:
+  on an iPhone Duo the left ones differ from the right ones.
+  `SheetMotion.floatingRadius` and `dockedRadius` are gone, as `borderRadius`
+  has them where the sheet floats and where it docks. `glassCornerRadii` answers
+  a `BorderRadius` too, in place of a `GlassCornerRadii`: its `top` is
+  `topLeft.x`.
 - `SheetMotion.relayout` is gone: tell the motion the new `SheetLayout`, as its
   host does.
 - On an iPhone Duo an app has the column at the side of the screen, with the

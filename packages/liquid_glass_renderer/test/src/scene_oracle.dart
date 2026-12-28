@@ -15,9 +15,9 @@ import 'path_outlines.dart';
 /// A shape as a test places it: a box of [width] x [height] in its own
 /// units with corners of [radius] ([bottomRadius] at the bottom of a pair),
 /// mapped into buffer pixels by [basis] `(xx, xy, yx, yy)` around
-/// ([centerX], [centerY]). A path is the outline [field] measured in the box, a
-/// squircle with left corners unlike its right ones has [corners]. A clip leaves
-/// of it what lies in [cut], in buffer pixels.
+/// ([centerX], [centerY]). A path is the outline [field] measured in the box,
+/// and a squircle with left corners unlike its right ones has [corners]. A clip
+/// leaves of it what lies in [cut], in buffer pixels.
 final class OracleShape {
   OracleShape({
     required this.type,

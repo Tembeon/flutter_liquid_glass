@@ -33,7 +33,7 @@ class _BareSheetState() extends State<BareSheet> {
   late final _glass = widget.motion.select(
     (sheet) => GlassFrame(
       shape: LiquidRoundedSuperellipse(
-        radius: sheet.topRadius * sheet.scale,
+        radius: sheet.borderRadius.topLeft.x * sheet.scale,
       ),
       rect: sheet.visibleRect(_height),
     ),
