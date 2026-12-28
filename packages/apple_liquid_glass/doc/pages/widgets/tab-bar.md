@@ -220,7 +220,8 @@ class const Atlas({super.key}) extends StatelessWidget {
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
-A window gets this bar from 668 points of width, and so does an iPhone held sideways.
+A window gets this bar from 668 points of width, and so does an iPhone held sideways. An iPhone Duo
+keeps the compact bar on both of its displays.
 `GlassTabBar.metricsOf` gives the sizes of a bar at your context: `GlassTabBarMetrics.compact`,
 `GlassTabBarMetrics.wide`, or [your own](#another-size).
 

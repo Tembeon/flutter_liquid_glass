@@ -156,23 +156,23 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// column, what the row keeps beside it and how many of them stay beside its
 /// ellipsis (fold passport, "The vertical bar column" and "Vertical bar
 /// knobs"). NEAR there: a subtitle, a title menu and a title item beside the
-/// column, the fade of a row the content takes away, fixed spaces between the
-/// column's items, which it leaves out, and the leading items going into the
-/// menu. Measured on the iOS 27.3 simulator: the height of the large title's
-/// area at every text size. NEAR, not confirmed on the iOS 27.2 simulator:
-/// the leading side's overflow; a title menu's section in the overflow menu; a
-/// lone trailing item going into the menu once the ellipsis shows; a title with
-/// a menu counting its circle in its width, heading the menu once its room runs
-/// out short of going whole, keeping its room under a large title at rest, and
-/// cut at a room narrower than its circle. NEAR, not measured on the iPad or
-/// the Duo: an iPad's large title and stacked search field, kept 16 points in;
-/// an iPad's sheets and popovers, kept on the compact bar; the Duo's inline
-/// title line, kept on its capsules' centers, its icons' spacing by their
-/// glyphs, and its search tab's bar shrinking to 54 while active. Not ported:
-/// UIKit's center item groups; the bar sliding away in 0.2 s as a page hides
-/// it, where it goes at once here with the scaffold's `navigationBar`; and iOS
-/// 27's `navigationBarMinimization`, which shrinks the bar as the content
-/// scrolls.
+/// column, the fade of a row the content takes away, and the leading items
+/// going into the menu. Measured on the iOS 27.3 simulator: which of a
+/// toolbar's items stay there, where the ellipsis and the menus stand, and the
+/// height of the large title's area at every text size. NEAR, not confirmed on
+/// the iOS 27.2 simulator: the leading side's overflow; a title menu's section
+/// in the overflow menu; a lone trailing item going into the menu once the
+/// ellipsis shows; a title with a menu counting its circle in its width,
+/// heading the menu once its room runs out short of going whole, keeping its
+/// room under a large title at rest, and cut at a room narrower than its
+/// circle. NEAR, not measured on the iPad or the Duo: an iPad's large title and
+/// stacked search field, kept 16 points in; an iPad's sheets and popovers, kept
+/// on the compact bar; the Duo's inline title line, kept on its capsules'
+/// centers, its icons' spacing by their glyphs, and its search tab's bar
+/// shrinking to 54 while active. Not ported: UIKit's center item groups; the
+/// bar sliding away in 0.2 s as a page hides it, where it goes at once here
+/// with the scaffold's `navigationBar`; and iOS 27's
+/// `navigationBarMinimization`, which shrinks the bar as the content scrolls.
 ///
 /// See also:
 ///
@@ -469,10 +469,7 @@ class const GlassNavigationBar({
   /// An app's own control on the row stands inside it to line up with the bar's
   /// items, after the window buttons on the same gap.
   static EdgeInsets itemPaddingOf(BuildContext context) {
-    final sides = BarRoom.navigationRowOf(
-      context,
-      besideColumn: _standsBesideColumn(context),
-    ).sides;
+    final sides = BarRoom.navigationRowOf(context).sides;
     return EdgeInsets.only(left: sides.left, right: sides.right);
   }
 
@@ -721,12 +718,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // it.
   bool _besideColumn = false;
 
-  // Whether the inline title stands at the leading end of the row wherever it
-  // fits: beside the window's column, and on iPhone Duo in a box compact across
-  // such as its cover or the primary column of a split view.
-  //
-  // Measured on the iOS 27.2 simulator (fold passport, "Vertical bar knobs" and
-  // "Split view in a tab"). NEAR: a sheet's title there.
+  // Whether an inline title of text stands at the leading end of the row
+  // wherever it fits: beside the window's column, and where all titles do
+  // ([BarRoom.titlesLeadIn]).
   bool _titleLeads = false;
 
   // The height of the large title's area at the page's text size, and whether
@@ -778,10 +772,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);
-    _titleLeads =
-        _besideColumn ||
-        BarRoom.navigationSizeOf(context).isTall &&
-            !GlassEnvironment.of(context).isRegularWidth;
+    _titleLeads = _besideColumn || BarRoom.titlesLeadIn(context);
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
     final searching = PageLift.searchingOf(context);
@@ -1159,11 +1150,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     Color color,
     BuildContext context,
   ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: _titleLeads
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+    return _TitleLines(
+      leads: _titleLeads,
       children: [
         _line(
           context,
@@ -1297,17 +1285,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _bar.withdraw(aside: _aside);
     }
     final standalone = _bar.standalone;
-    final (top: rowTop, :sides, :titles) = BarRoom.navigationRowOf(
-      context,
-      besideColumn: _besideColumn,
-    );
+    final (top: rowTop, :sides, :titles) = BarRoom.navigationRowOf(context);
     final inset = BarRoom.navigationInsetOf(context);
     final margin = BarRoom.navigationMarginOf(context);
-    final below = BarRoom.sidesOf(
-      context,
-      inset: margin,
-      besideColumn: _besideColumn,
-    );
+    final below = BarRoom.sidesOf(context, inset: margin);
     final capsuleCenter = metrics.capsuleHeight / 2;
     final row = SizedBox(
       height: _rowHeight,
@@ -1342,7 +1323,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                   titles: titles,
                   inset: inset,
                   capsuleCenter: capsuleCenter,
-                  covered: GlassBarInset.of(context),
+                  beside: BarRoom.titlesBesideOf(context),
                   leads: true,
                   top: _besideColumn ? null : _Metrics.inBarTitleTop,
                 ),
@@ -1368,8 +1349,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     titles: titles,
                     inset: inset,
                     capsuleCenter: capsuleCenter,
-                    covered: GlassBarInset.of(context),
-                    line: _titleLeads ? null : _lineStart,
+                    beside: BarRoom.titlesBesideOf(context),
+                    line: _lineStart,
                     leads: _titleLeads,
                   ),
                   child: MotionTransition(

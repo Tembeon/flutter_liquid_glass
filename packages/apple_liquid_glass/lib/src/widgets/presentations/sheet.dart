@@ -10,11 +10,15 @@ import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart'
+    show glassColumnWidth;
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart'
+    show GlassSharedBars;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
@@ -403,6 +407,13 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// changes nothing but the width class its content reads, compact in a form
 /// sheet, and the dimming covers the whole window. A phone is a Duo by what its
 /// system reports of the window, which a [GlassPlatformScope] reads.
+///
+/// On the cover display it stands over the column of the page's bars and has
+/// one of its own in the same place, as UIKit's has: the bars and the tabs of a
+/// `GlassPageScaffold` and a `GlassTabScaffold` in it stand there, and its
+/// content ends before it. Under a sheet so low that it is a capsule the column
+/// is one button. On the inner display the sheet stands beside the page's
+/// column and has its bars in rows.
 ///
 /// On a hinge, or a fold half open, that splits the screen from top to
 /// bottom, the sheet stands in the part left of it, up to the band's
@@ -817,9 +828,10 @@ class const _SheetAssembly({
 
 class _SheetAssemblyState() extends State<_SheetAssembly> {
   // The app's content, one widget for the sheet's life: a new wrapper
-  // around it leaves the app's builder alone.
+  // around it leaves the app's builder alone, and its key keeps its state where
+  // the window comes to have a column.
   late final Widget _app = switch ((
-    Builder(builder: widget.spec.builder),
+    Builder(key: GlobalKey(), builder: widget.spec.builder),
     widget.spec.source,
   )) {
     (final app, final source?) => _part(MatchedZoomPart.page, source, app),
@@ -834,6 +846,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
   Color? _pageColor;
+  BarColumnBox? _column;
   WidgetBuilder? _content;
   // The parts the content shares with the look of its source.
   late final _shared = MatchedZoom(
@@ -912,21 +925,24 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     };
   }
 
-  // A sheet is no part of the window's first row or of the Duo's column:
-  // its bars lie flat, as UIKit's do, in the bar size of the place it
-  // stands in. Its pages fill with [pageColor], or with their own.
+  // A sheet is no part of the window's first row: its bars lie flat, as UIKit's
+  // do, in the bar size of the place it stands in, but for what [column] takes
+  // of them, the window's. Its pages fill with [pageColor], or with their own.
   WidgetBuilder _contentOf(
     NavigationBarSize bars,
+    BarColumnBox? column,
     TextStyle? textStyle,
     Color? pageColor,
   ) {
     if (_content case final content?
         when bars == _bars &&
+            column.isSameAs(_column) &&
             textStyle == _textStyle &&
             pageColor == _pageColor) {
       return content;
     }
     _bars = bars;
+    _column = column;
     _textStyle = textStyle;
     _pageColor = pageColor;
     return _content = (context) => NavigationBarWindow(
@@ -941,7 +957,16 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
           glass: glassSheetGlassOf(context),
           child: GlassLookText(
             style: textStyle,
-            child: GlassPageBackground(color: pageColor, child: _app),
+            child: GlassPageBackground(
+              color: pageColor,
+              child: column == null
+                  ? _app
+                  : _SheetColumn(
+                      motion: widget.motion,
+                      window: column,
+                      child: _app,
+                    ),
+            ),
           ),
         ),
       ),
@@ -971,6 +996,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       motion: widget.motion,
       builder: _contentOf(
         BarRoom.presentedSizeOf(context),
+        BarRoom.columnBoxOf(context),
         look.textStyle,
         look.backgroundColor == background ? null : look.backgroundColor,
       ),
@@ -1193,4 +1219,93 @@ abstract final class _Colors() {
     color: Color(0x4D3C3C43),
     darkColor: Color(0x4DEBEBF5),
   );
+}
+
+// Gives the pages of a sheet the part of iPhone Duo's column of bars, the one
+// of [window], that the sheet stands over, as on the cover display, whose
+// column stays where it is as a sheet comes: under the status cluster and as
+// far from the window's edges as a page's, but from the sheet's top as far as
+// from its side.
+//
+// A sheet beside the column, as on the inner display, has its bars in rows.
+//
+// Measured on the iOS 27.3 simulator at 70 points and at the medium and the
+// large detent. NEAR: a sheet over the whole of a window compact in height, and
+// a sheet between two detents.
+class const _SheetColumn({
+  required final SheetMotion motion,
+  required final BarColumnBox window,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_SheetColumn> createState() => _SheetColumnState();
+}
+
+class _SheetColumnState() extends State<_SheetColumn> {
+  late final _place = widget.motion.select((m) => m.place);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _place,
+    builder: (context, _) => LayoutBuilder(
+      builder: (context, constraints) => _inColumn(
+        context,
+        Size(
+          constraints.maxWidth,
+          constraints.hasTightHeight
+              ? constraints.maxHeight
+              : widget.motion.laidHeight,
+        ),
+      ),
+    ),
+  );
+
+  // The bars in the box of [size] the content has, all it is laid out in.
+  Widget _inColumn(BuildContext context, Size size) {
+    final box = _boxOf(size);
+    final column = box?.column ?? GlassBarColumn.none;
+    final media = MediaQuery.of(context);
+    EdgeInsets clear(EdgeInsets insets) => switch (column.side) {
+      GlassBarColumnSide.left => insets.copyWith(
+        left: math.max(insets.left, column.reservedWidth),
+      ),
+      GlassBarColumnSide.right => insets.copyWith(
+        right: math.max(insets.right, column.reservedWidth),
+      ),
+      null => insets,
+    };
+    return MediaQuery(
+      data: media.copyWith(
+        padding: clear(media.padding),
+        viewPadding: clear(media.viewPadding),
+      ),
+      child: GlassEnvironmentOverride(
+        barColumn: column,
+        child: GlassSharedBars(box: box, child: widget.child),
+      ),
+    );
+  }
+
+  BarColumnBox? _boxOf(Size size) {
+    final (:column, size: window, :occlusions, below: _, outside: _) =
+        widget.window;
+    final place = _place.value;
+    final side = (window.width - size.width) / 2;
+    final reserved = column.reservedWidth - side;
+    if (place == null || reserved < glassColumnWidth) return null;
+    final outside = EdgeInsets.fromLTRB(
+      side,
+      side,
+      side,
+      (window.height - place.bottom).clamp(0, side),
+    );
+    final to = Offset(-side, -place.top);
+    return (
+      column: GlassBarColumn(side: column.side!, reservedWidth: reserved),
+      size: size,
+      occlusions: [for (final occlusion in occlusions) occlusion.shift(to)],
+      below: 0.0,
+      outside: outside,
+    );
+  }
 }

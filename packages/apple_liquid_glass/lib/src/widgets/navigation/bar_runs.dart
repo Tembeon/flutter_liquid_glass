@@ -95,25 +95,22 @@ extension _BarRuns on _Bar {
     );
   }
 
-  // What it has at its foot: every item of the toolbar alone.
+  // What it has at its foot: the toolbar's items, a space of either kind
+  // between two of them parting their groups.
   //
-  // Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
-  // controllers").
+  // Measured on the iOS 27.3 simulator.
   List<List<(Object, _Button)>> _columnFoot(
     GlassPageBarLink page,
     Map<Object, int> seen,
     Map<Object, double> gaps,
-  ) => [
-    for (final entry in page._toolbar ?? const <GlassBarEntry>[])
-      ..._capsules(
-        page,
-        _entriesIn(page._column, [entry], inColumn: true),
-        seen,
-        gaps,
-        declaredBy: GlassBarKind.toolbar,
-        look: page._toolbarLook,
-      ),
-  ];
+  ) => _capsules(
+    page,
+    _entriesIn(page._column, page._toolbar ?? const [], inColumn: true),
+    seen,
+    gaps,
+    declaredBy: GlassBarKind.toolbar,
+    look: page._toolbarLook,
+  );
 
   // A toolbar's runs while its search is focused: in each run only the
   // field's capsule, and the close button at the end of the last run, as
@@ -190,19 +187,15 @@ extension _BarRuns on _Bar {
     final declaration = page._declaration;
     if (declaration == null) return null;
     final column = declaration.column;
-    // What a column leaves in the row stands together at its trailing end.
-    List<GlassBarEntry> left(List<GlassBarEntry> entries) => column == null
-        ? const []
-        : _entriesIn(column, entries, inColumn: false);
+    final leading = _entriesIn(column, declaration.leading, inColumn: false);
+    final leads = column?.leads ?? true;
     return (
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
         if (column == null && declaration.hasBack) ..._back(page, declaration),
       ],
-      leading: column == null
-          ? _capsules(page, declaration.leading, seen, gaps)
-          : const [],
+      leading: leads ? _capsules(page, leading, seen, gaps) : const [],
       title: [
         for (final capsule in _capsules(
           page,
@@ -225,7 +218,7 @@ extension _BarRuns on _Bar {
           ],
       ],
       trailing: [
-        ..._capsules(page, left(declaration.leading), seen, gaps),
+        if (!leads) ..._capsules(page, leading, seen, gaps),
         ..._capsules(
           page,
           _entriesIn(column, declaration.trailing, inColumn: false),
@@ -410,6 +403,9 @@ extension _BarRuns on _Bar {
       GlassBarButton(
         icon: const _MoreGlyph(),
         semanticLabel: moreLabel,
+        // A column's menu goes on with the column, whichever way it opens
+        // (iOS 27.3 simulator).
+        menuOrder: _column ? GlassMenuOrder.fixed : GlassMenuOrder.automatic,
         menuChildren: [
           if (overflow != null && overflow.titleFolds)
             if (page._declaration?.titleMenu case final menu?)

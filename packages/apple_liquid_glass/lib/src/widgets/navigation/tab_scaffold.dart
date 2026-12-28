@@ -109,14 +109,13 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// Where the window has iPhone Duo's column of bars, which
 /// `GlassScope.barColumnBehavior` turns off, the tabs stand at its foot
 /// ([GlassTabPlacement.column]), one under another on a glass of their own 24
-/// points above the window's bottom, under the items of the page's bars. The
-/// cover display shows their glyphs alone and the inner one their titles too;
-/// screen readers hear the titles on both. They open under a finger that rests
-/// on them or goes along them, larger and with their titles on either display,
-/// and the tab it is on as it lifts is selected. The search tab is one tab
-/// more, the circle of the [action] stands over the tabs, the [bottomAccessory]
-/// lies over the content's bottom beside the column, and the tabs never
-/// minimize.
+/// points above the window's bottom, under the items of the page's bars. They
+/// show their glyphs alone, and screen readers hear their titles. They open
+/// under a finger that rests on them or goes along them, larger and with their
+/// titles, and the tab it is on as it lifts is selected. The search tab is one
+/// tab more, a [GlassTab.prominent] tab and the [action] stand in a circle of
+/// their own under the others, the [bottomAccessory] lies over the content's
+/// bottom beside the column, and the tabs never minimize.
 ///
 /// Where the layout stands a list beside its pages ([GlassTabLayout.list]),
 /// a tab with a [GlassTab.detailPlaceholderBuilder] shows its root page as a
@@ -232,8 +231,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// keeps the bottom bar, laid out wide. Measured on the iOS 27.2 simulator: the
 /// tabs of iPhone Duo's column, their places and sizes, a page that hides them
 /// among them (fold passport, "Tabs of navigation controllers" and "Hidden tab
-/// bar and minimize"). NEAR: a prominent tab in the column, which stands with
-/// the others, and the [action]'s circle and the [bottomAccessory] beside it.
+/// bar and minimize"), and on the iOS 27.3 simulator a prominent tab there, in
+/// a circle under the others, and the [bottomAccessory] beside it. NEAR: the
+/// [action]'s circle, which stands as a prominent tab's.
 /// The sidebar has no Edit mode, groups, swipes or menus. Not ported in the
 /// bar: the four tabs and More that UIKit shows in place of more than five. Not
 /// measured: the dimming, how the button's and the sidebar's content fade as
@@ -1235,7 +1235,11 @@ class _GlassTabScaffoldState()
         child: LayoutBuilder(
           builder: (context, constraints) {
             final size = constraints.biggest;
-            final column = BarRoom.columnOf(context, tabs: 0);
+            final column = BarRoom.columnOf(
+              context,
+              tabs: 0,
+              box: GlassBarColumnScope.maybeOf(context)?.box,
+            );
             final layout = switch (widget.layout.resolve(
               GlassEnvironment.of(context),
               size,

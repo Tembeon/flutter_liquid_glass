@@ -489,9 +489,9 @@ final class MenuSource {
 /// where the item does.
 ///
 /// Measured on an iPhone 16 Pro (menu-button passport, "What morphs, and
-/// where it lands"). In the column of an iPhone Duo the capsule stands, and
-/// the menu lands beside the tapped item: the item may lie far below the
-/// capsule's top, where the menu would not reach it.
+/// where it lands"). In the column of an iPhone Duo the menu lands over the
+/// column, up to the capsule's side, its end at the tapped item's: measured on
+/// the iOS 27.3 simulator.
 final class MenuCapsuleSource({
   required Rect capsule,
   required Rect item,
@@ -499,6 +499,10 @@ final class MenuCapsuleSource({
 
   /// Whether the tapped item is the only one in the capsule.
   required final bool alone,
+
+  /// The way the capsule's bar runs: along a row, or down the column of an
+  /// iPhone Duo.
+  final Axis axis = Axis.horizontal,
   super.laidOutSize,
 }) extends MenuSource {
   /// The capsule's [capsule] rect with its tapped [item]'s slot in it.
@@ -530,6 +534,7 @@ extension MenuSourceCarried on MenuSource {
         item: rect(body),
         height: height * sy,
         alone: capsule.alone,
+        axis: capsule.axis,
         laidOutSize: laidOut,
       ),
       _ => MenuSource(
@@ -557,6 +562,7 @@ extension MenuSourceCarried on MenuSource {
         item: Rect.lerp(body, to.body, share)!,
         height: height,
         alone: capsule.alone,
+        axis: capsule.axis,
         laidOutSize: laidOut,
       ),
       _ => MenuSource(

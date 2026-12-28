@@ -110,24 +110,33 @@ extension _MenuMorph on MenuMotion {
   // iOS 27.2 simulator's [136, 62, 250, 188] under a capsule ending at 386.
   double _capsuleLanding(MenuCapsuleSource capsule) {
     if (_reduced) return 0;
+    if (capsule.axis == Axis.vertical) {
+      return capsule.alone
+          ? _tuning.columnAloneLanding
+          : _tuning.columnSharedLanding;
+    }
     if (_pointer?.openedByHold ?? false) return _tuning.capsuleHoldLanding;
     return capsule.alone
         ? _tuning.capsuleAloneLanding
         : _tuning.capsuleSharedLanding;
   }
 
-  // What a menu lands on: the capsule, or the tapped item's part of one that
-  // stands. NEAR: iOS's menus of the column are not captured.
+  // What a menu lands on: the capsule, or the tapped item's part of one in a
+  // column, as round as a capsule of it alone.
   Rect _landingOf(MenuCapsuleSource capsule) {
     final Rect(:left, :top, :right, :bottom) = capsule.shape;
-    final stands = capsule.shape.height > capsule.shape.width;
     final past = _capsuleLanding(capsule);
-    return Rect.fromLTRB(
-      left - past,
-      stands ? capsule.body.top : top,
-      right + past,
-      stands ? capsule.body.bottom : bottom,
-    );
+    final at = capsule.body.center.dy;
+    final half = capsule.shape.width / 2;
+    return switch (capsule.axis) {
+      Axis.horizontal => Rect.fromLTRB(left - past, top, right + past, bottom),
+      Axis.vertical => Rect.fromLTRB(
+        left,
+        math.max(top, at - half),
+        right,
+        math.min(bottom, at + half) + past,
+      ),
+    };
   }
 
   void _place(double sourceScale) {

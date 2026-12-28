@@ -298,10 +298,11 @@ Windows and Linux, with fake glass on the web.
   and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
   longer moves the page's bars, and none of them lies over it: the rim cuts the
-  rows of a list there, as on iOS, and a `GlassSafeAreaBar` there stands at the
-  edge of its glass. For a while a `GlassContentScroll` there dissolved the rows
-  toward the rim: `GlassScrollEdgeMasked` has no `above` and `below` any more,
-  which `dart fix` takes out.
+  rows of a list there, as on iOS, a header pinned at it has the edge effect
+  behind it, and a `GlassSafeAreaBar` there stands at the edge of its glass. For
+  a while a `GlassContentScroll` there dissolved the rows toward the rim:
+  `GlassScrollEdgeMasked` has no `above` and `below` any more, which `dart fix`
+  takes out.
 - `GlassBarCapsuleSpec` asserts that only a flexible capsule has a `maxWidth`: a
   capsule of a fixed width never read it, so leave it out there.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
@@ -449,6 +450,7 @@ Windows and Linux, with fake glass on the web.
   its card pale.
 - At those sizes a finger that holds a `GlassSegmentedControl` opens its segments
   in a bubble, one under the other in large text, and a tap on a row selects it.
+  Rows that do not fit in the window scroll.
 - `GlassBackdropFill.blur` blurs what lies under the box before the matrix, and
   `GlassTextScale.measure` takes a `textWidthBasis`, so that a text that wraps
   can measure as wide as its longest line.

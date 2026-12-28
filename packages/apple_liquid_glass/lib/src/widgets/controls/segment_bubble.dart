@@ -5,10 +5,12 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/popover.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
@@ -50,12 +52,16 @@ abstract final class SegmentBubbleTuning() {
   static const double disabledOpacity = 0.3;
 
   /// How far the bubble keeps from the window's sides, past a popover's own
-  /// margin.
-  ///
-  /// NEAR: seen once, 28 points from the window's side.
+  /// margin: 28 points from an iPhone's at every size.
   static const margin = EdgeInsets.symmetric(
     horizontal: 28 - PopoverMotion.margin,
   );
+
+  /// How far it keeps from the window's bottom edge, the home indicator's
+  /// room and all.
+  ///
+  /// NEAR: seen on an iPhone Duo's cover on its side alone.
+  static const double bottomMargin = 8;
 }
 
 /// One row of a [SegmentBubble].
@@ -157,27 +163,30 @@ class _SegmentBubbleState() extends State<SegmentBubble> {
     final pressed = _pressed;
     _pressed = null;
     unawaited(
-      showGlassPopover<void>(
-        context: context,
-        anchor: GlassAnchor.context(context),
-        adaptation: GlassPopoverAdaptation.none,
-        permittedArrowDirections: const {
-          GlassPopoverArrowDirection.down,
-          GlassPopoverArrowDirection.up,
-        },
-        canOverlapAnchor: true,
-        style: const GlassPopoverStyle(
-          motion: SegmentBubbleTuning.motion,
-          margin: SegmentBubbleTuning.margin,
-        ),
-        semanticLabel: widget.semanticLabel,
-        onDismissed: () {
-          if (mounted) _shown.value = null;
-        },
-        builder: (_) => _Rows(
-          bubble: _shown,
-          pressed: pressed,
-          choose: _choose,
+      showPresentation(
+        context,
+        popoverRoute<void>(
+          context: context,
+          anchor: GlassAnchor.context(context),
+          safeArea: (window) =>
+              window.copyWith(bottom: SegmentBubbleTuning.bottomMargin),
+          permittedArrowDirections: const {
+            GlassPopoverArrowDirection.down,
+            GlassPopoverArrowDirection.up,
+          },
+          style: const GlassPopoverStyle(
+            motion: SegmentBubbleTuning.motion,
+            margin: SegmentBubbleTuning.margin,
+          ),
+          semanticLabel: widget.semanticLabel,
+          onDismissed: () {
+            if (mounted) _shown.value = null;
+          },
+          builder: (_) => _Rows(
+            bubble: _shown,
+            pressed: pressed,
+            choose: _choose,
+          ),
         ),
       ),
     );
@@ -229,6 +238,8 @@ class _RowsState() extends State<_Rows> {
   // The control as it was last, which its rows still show once it is gone or
   // the bubble closes.
   late SegmentBubble _bubble = widget.bubble.value!;
+  late final int _opensAt = widget.pressed ?? _bubble.selectedIndex ?? 0;
+  final _scroll = ScrollController();
   int? _chosen;
 
   @override
@@ -240,6 +251,7 @@ class _RowsState() extends State<_Rows> {
   @override
   void dispose() {
     widget.bubble.removeListener(_told);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -288,14 +300,19 @@ class _RowsState() extends State<_Rows> {
     final selected = _chosen ?? widget.pressed ?? _bubble.selectedIndex;
     return SizedBox(
       width: widest + SegmentBubbleTuning.titleSpace,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (index, row) in rows.indexed)
-            Flexible(
-              child: SizedBox(
-                height: rowHeight,
-                child: _row(
+      child: GlassScrollIndicator(
+        controller: _scroll,
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: ListView(
+            controller: _scroll,
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            itemExtent: rowHeight,
+            physics: _OpensAtRow(_opensAt, rowHeight),
+            children: [
+              for (final (index, row) in rows.indexed)
+                _row(
                   index,
                   row,
                   title: titles[index],
@@ -304,9 +321,9 @@ class _RowsState() extends State<_Rows> {
                   style: index == selected ? selectedStyle : style,
                   glyphSide: glyphSide,
                 ),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -385,4 +402,35 @@ class _RowsState() extends State<_Rows> {
       ),
     );
   }
+}
+
+// Rows that do not all fit open scrolled as far as shows the middle of [row] at
+// the lower edge, and keep to that while the bubble takes its size, until a
+// finger scrolls them. NEAR: seen once, with the last of five rows.
+class const _OpensAtRow(final int row, final double rowHeight, {super.parent})
+    extends ScrollPhysics {
+  @override
+  _OpensAtRow applyTo(ScrollPhysics? ancestor) =>
+      _OpensAtRow(row, rowHeight, parent: buildParent(ancestor));
+
+  double _opening(ScrollMetrics metrics) => clampDouble(
+    (row + 0.5) * rowHeight - metrics.viewportDimension,
+    metrics.minScrollExtent,
+    metrics.maxScrollExtent,
+  );
+
+  @override
+  double adjustPositionForNewDimensions({
+    required ScrollMetrics oldPosition,
+    required ScrollMetrics newPosition,
+    required bool isScrolling,
+    required double velocity,
+  }) => !isScrolling && oldPosition.pixels == _opening(oldPosition)
+      ? _opening(newPosition)
+      : super.adjustPositionForNewDimensions(
+          oldPosition: oldPosition,
+          newPosition: newPosition,
+          isScrolling: isScrolling,
+          velocity: velocity,
+        );
 }

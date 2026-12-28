@@ -9261,6 +9261,7 @@ abstract base class MatchParticipant
   MatchRole get role
   abstract void scheduleDecision()
   bool get shows
+  SourceGeometry standingGeometry()
   void taken()
   MotionTraits get traits
 class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9273,7 +9274,8 @@ base class MatchedParticipant extends MatchParticipant
   bool get drawsFlight
   MatchMembership? get membership
   void presentedChanged(SourceGeometry? local)
-  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leaves, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
+  SourceGeometry? get standsAt
+  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leaves, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, standingGeometry, traits
 final class MatchedZoom
   MatchedZoom({required ValueListenable<double> progress})
   final ValueListenable<double> progress
@@ -11206,7 +11208,9 @@ final class GlassIslandMomentum
     required double presence,
     double presenceVelocity = ...,
     RectVelocity velocity = ...,
+    double denseFrom = ...,
   })
+  final double denseFrom
   final double presence
   final double presenceVelocity
   GlassIslandMomentum under(double opacity)
@@ -11232,6 +11236,7 @@ final class GlassIslandMotion extends Motion
     double t,
     MotionAnimation animation, {
     GlassIslandAppearance appearance = ...,
+    bool fuses = ...,
     double delay = ...,
   })
   void fadeInFrom(
@@ -11639,9 +11644,11 @@ final class MenuCapsuleSource extends MenuSource
     required Rect item,
     required double height,
     required bool alone,
+    Axis axis = ...,
     Size? laidOutSize,
   })
   final bool alone
+  final Axis axis
 final class MenuCard
   const MenuCard({
     required MenuLayout layout,

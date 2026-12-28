@@ -625,7 +625,28 @@ class RenderMatched({
   SourceGeometry? _lastPresented() {
     final rect = lastPresented();
     if (rect == null) return null;
-    return SourceGeometry(rect: rect, borderRadius: _borderRadius);
+    return _standing(SourceGeometry(rect: rect, borderRadius: _borderRadius));
+  }
+
+  // Where the participant stands ([MatchedParticipant.standsAt]) in the box
+  // that is at [place].
+  SourceGeometry _standing(SourceGeometry place) {
+    final own = _participant.standsAt;
+    if (own == null || size.isEmpty) return place;
+    final SourceGeometry(:rect, :borderRadius) = place;
+    final SourceGeometry(rect: shown, :velocity) = own.transformed(
+      Matrix4.translationValues(rect.left, rect.top, 0)..scaleByDouble(
+        rect.width / size.width,
+        rect.height / size.height,
+        1,
+        1,
+      ),
+    );
+    return SourceGeometry(
+      rect: shown,
+      borderRadius: borderRadius,
+      velocity: velocity,
+    );
   }
 
   double get _opacity => _participant._away
@@ -759,6 +780,12 @@ base class MatchedParticipant() extends MatchParticipant {
   /// moves there; null at the box's own place.
   void presentedChanged(SourceGeometry? local) {}
 
+  /// Where it has the identity in its box, in the box's coordinates, with how
+  /// fast it moves there, while no flight does: as one that brings the
+  /// identity in by a motion of its own, from which a flight to another
+  /// participant goes on. Null at the box's own place.
+  SourceGeometry? get standsAt => null;
+
   /// Whether it stands aside while its box stays built: it gives the
   /// identity up as though the box had left the tree, and the box draws
   /// nothing, takes no touch and is not read. Back again, it comes in as a
@@ -834,6 +861,11 @@ base class MatchedParticipant() extends MatchParticipant {
   @nonVirtual
   @override
   SourceGeometry restGeometry() => _taking.restGeometry();
+
+  @nonVirtual
+  @override
+  SourceGeometry standingGeometry() =>
+      _taking._standing(_taking.restGeometry());
 
   @nonVirtual
   @override

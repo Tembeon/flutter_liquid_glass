@@ -252,7 +252,14 @@ class _Walk(final WidgetTester tester, final math.Random random) {
     if (error != null) fail(why('$error'));
 
     final laid = _tops();
-    final scrolled = (list.scroll.offset - offset).abs();
+    // Rows above that turn out taller than was thought move the offset and
+    // leave the page to go on at its speed.
+    // ignore: invalid_use_of_protected_member, only the activity knows it
+    final speed = list.scroll.position.activity!.velocity;
+    final scrolled = math.max(
+      (list.scroll.offset - offset).abs(),
+      speed.abs() * step.inMicroseconds / 1e6,
+    );
     offset = list.scroll.offset;
     // A row held on a scroll passes others, which give way.
     if (list.dragged && scrolled > 0) {

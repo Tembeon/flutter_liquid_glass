@@ -637,8 +637,7 @@ void main() {
     GlassTestWindows.duoInner,
   ]) {
     testWidgets(
-      "$window: the tabs and the search of iPhone Duo's column of bars, with "
-      'their titles and without',
+      "$window: the tabs and the search of iPhone Duo's column of bars",
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
       (tester) async {
         final search = GlassSearchController();
@@ -655,10 +654,7 @@ void main() {
         );
         await tester.settleMotion();
         expect(find.byType(GlassTabBar), findsNothing);
-        expect(
-          find.text('Drafts').evaluate().isEmpty,
-          window == GlassTestWindows.duoCover,
-        );
+        expect(find.text('Drafts'), findsNothing);
         for (final (tab, page) in [
           ('drafts', 'Drafts page'),
           ('Sent', 'Sent page'),
@@ -728,8 +724,8 @@ void main() {
       );
       await tester.settleMotion();
       await tester.tapGlassBarItem('Add');
-      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Trash');
-      expect(tapped, ['Add', 'Trash']);
+      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Reply');
+      expect(tapped, ['Add', 'Reply']);
       await tester.popGlassPage();
       expect(find.text('Notes page'), findsOneWidget);
     },

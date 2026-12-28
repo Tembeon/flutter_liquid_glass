@@ -647,11 +647,14 @@ class const GlassTabBar({
   /// The record a tab bar at [context] lays itself out by: [style]'s
   /// metrics, else the theme's ([GlassTabBarStyle.metrics]), else the
   /// window's: wide where the window is regular across, or compact up and
-  /// down and at least [GlassTabBarMetrics.wideFrom] wide, compact
-  /// elsewhere. In a sheet that ends above the window's bottom the record's
-  /// [GlassTabBarMetrics.sheetBottomInset] stands for its bottom inset and
-  /// its side inset clamps that between
+  /// down and at least [GlassTabBarMetrics.wideFrom] wide, compact elsewhere
+  /// and on iPhone Duo. In a sheet that ends above the window's bottom the
+  /// record's [GlassTabBarMetrics.sheetBottomInset] stands for its bottom inset
+  /// and its side inset clamps that between
   /// [GlassTabBarMetrics.sheetSideInset] and the record's own.
+  ///
+  /// Measured on the iOS 27.3 simulator: iPhone Duo's, on both displays. NEAR:
+  /// on its cover turned on its side.
   static GlassTabBarMetrics metricsOf(
     BuildContext context, {
     GlassTabBarStyle? style,
@@ -659,10 +662,12 @@ class const GlassTabBar({
     final metrics =
         style?.metrics ??
         GlassTheme.styleOf<GlassTabBarStyle>(context)?.metrics ??
-        GlassTabBarMetrics.of(
-          GlassEnvironment.of(context),
-          MediaQuery.sizeOf(context).width,
-        );
+        (BarRoom.navigationSizeOf(context).isTall
+            ? GlassTabBarMetrics.compact
+            : GlassTabBarMetrics.of(
+                GlassEnvironment.of(context),
+                MediaQuery.sizeOf(context).width,
+              ));
     if (!NavigationBarWindow.sheetOf(context) ||
         MediaQuery.viewPaddingOf(context).bottom > 0) {
       return metrics;
@@ -754,31 +759,8 @@ class const GlassTabBar({
       style,
       _defaults(context, metrics),
     );
-    final prominent = destinations.indexWhere((tab) => tab.prominent);
     final trailing = this.trailing;
-    assert(
-      destinations.where((tab) => tab.prominent).length <= 1 &&
-          (prominent < 0 || trailing == null),
-      'One prominent tab at most, in a bar without a trailing.',
-    );
-    final onDestination = onDestinationSelected;
-    // The bar shows the tabs but a prominent one, which its circle shows.
-    final tabs = prominent < 0
-        ? destinations
-        : [
-            ...destinations.take(prominent),
-            ...destinations.skip(prominent + 1),
-          ];
-    int toBar(int index) =>
-        prominent >= 0 && index > prominent ? index - 1 : index;
-    int fromBar(int index) =>
-        prominent >= 0 && index >= prominent ? index + 1 : index;
-    final onSelected = onDestination == null
-        ? null
-        : (int index) => onDestination(fromBar(index));
-    final barSelection = selectedIndex == prominent
-        ? null
-        : toBar(selectedIndex);
+    final (:tabs, :selected, :onSelected, :prominent) = _split();
     Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
         _selector(
           context,
@@ -790,7 +772,7 @@ class const GlassTabBar({
           ),
           collapse: collapse,
           tabs: tabs,
-          selected: barSelection,
+          selected: selected,
           onSelected: onSelected,
           look: look,
           contentOf: (item) => _TabContent(
@@ -829,22 +811,19 @@ class const GlassTabBar({
         metrics: metrics,
       ),
       GlassTabBarSearch() => null,
-      null when prominent >= 0 => _ProminentCircle(
-        destination: destinations[prominent],
-        selected: selectedIndex == prominent,
+      null when prominent != null => _ProminentCircle(
+        destination: prominent.tab,
+        selected: prominent.selected,
         metrics: metrics,
-        onPressed: onDestination == null
-            ? null
-            : () {
-                // The selected circle of a minimized bar expands it and stays
-                // selected, as UIKit's.
-                if (selectedIndex == prominent &&
-                    (collapse?.takesFinger ?? false)) {
-                  collapse!.activate();
-                } else {
-                  onDestination(prominent);
-                }
-              },
+        // The selected circle of a minimized bar expands it and stays
+        // selected, as UIKit's.
+        onPressed: switch (prominent.onSelected) {
+          null => null,
+          final onSelected =>
+            () => prominent.selected && (collapse?.takesFinger ?? false)
+                ? collapse!.activate()
+                : onSelected(),
+        },
       ),
       null => null,
     };
@@ -867,12 +846,48 @@ class const GlassTabBar({
         accessory: accessory,
         accessoryBuilder: accessoryBuilder,
         search: search,
-        circleBuilder: search == null && (trailing != null || prominent >= 0)
+        circleBuilder: search == null && (trailing != null || prominent != null)
             ? circleFor
             : null,
         metrics: metrics,
         look: look,
         bar: bar,
+      ),
+    );
+  }
+
+  // The tabs of the bar as its selector has them, and the prominent one, which
+  // stands in a circle of its own.
+  _SplitTabs _split() {
+    final at = destinations.indexWhere((tab) => tab.prominent);
+    assert(
+      destinations.where((tab) => tab.prominent).length <= 1 &&
+          (at < 0 || trailing == null),
+      'One prominent tab at most, in a bar without a trailing.',
+    );
+    final onSelected = onDestinationSelected;
+    if (at < 0) {
+      return (
+        tabs: destinations,
+        selected: selectedIndex,
+        onSelected: onSelected,
+        prominent: null,
+      );
+    }
+    return (
+      tabs: [...destinations.take(at), ...destinations.skip(at + 1)],
+      selected: selectedIndex == at
+          ? null
+          : selectedIndex > at
+          ? selectedIndex - 1
+          : selectedIndex,
+      onSelected: onSelected == null
+          ? null
+          : (index) => onSelected(index >= at ? index + 1 : index),
+      prominent: (
+        tab: destinations[at],
+        selected: selectedIndex == at,
+        onSelected: onSelected == null ? null : () => onSelected(at),
       ),
     );
   }
@@ -1038,6 +1053,15 @@ abstract final class TabBarLook() {
 }
 
 final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
+
+// What [GlassTabBar._split] makes of a bar's tabs.
+typedef _SplitTabs = ({
+  List<GlassTabDestination> tabs,
+  int? selected,
+  ValueChanged<int>? onSelected,
+  ({GlassTabDestination tab, bool selected, VoidCallback? onSelected})?
+  prominent,
+});
 
 // What a tab bar of [style] builds, in the brightness the style gives it.
 class const _BarTraits({

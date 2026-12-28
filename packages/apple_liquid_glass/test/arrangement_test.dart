@@ -372,7 +372,7 @@ void main() {
           expect(GlassEnvironment.of(secondary).barColumn, column);
           expect(
             BarRoom.sidesOf(secondary, inset: 16),
-            ltr ? (left: 16.0, right: 88.0) : (left: 88.0, right: 16.0),
+            ltr ? (left: 16.0, right: 84.0) : (left: 84.0, right: 16.0),
           );
         },
       );

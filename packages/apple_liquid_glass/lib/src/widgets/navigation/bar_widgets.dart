@@ -427,32 +427,22 @@ class _RenderPageSemantics(var EdgeInsets _insets) extends RenderProxyBox {
 typedef _BarRow = ({BarSides sides, double inset, double bottom});
 
 // The row of [bar] in the window of [context]. With the column beside it a
-// toolbar's stands at the navigation bar's inset, and as high above the
-// window's bottom as the column's groups end.
+// toolbar's stands as high above the window's bottom as the column's groups
+// end.
 //
 // Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
 // controllers").
 _BarRow _rowOf(BuildContext context, _Bar bar) {
   final beside = bar.host._beside;
-  final besideColumn = beside != null;
-  final inset = glassBarSideInsetOf(
-    context,
-    besideColumn && bar.kind == GlassBarKind.toolbar
-        ? GlassBarKind.navigation
-        : bar.kind,
-  );
+  final inset = glassBarSideInsetOf(context, bar.kind);
   return switch (bar.kind) {
     GlassBarKind.navigation => (
-      sides: BarRoom.navigationRowOf(context, besideColumn: besideColumn).sides,
+      sides: BarRoom.navigationRowOf(context).sides,
       inset: inset,
       bottom: 0,
     ),
     GlassBarKind.toolbar => (
-      sides: BarRoom.sidesOf(
-        context,
-        inset: inset,
-        besideColumn: besideColumn,
-      ),
+      sides: BarRoom.itemSidesOf(context, inset: inset),
       inset: inset,
       bottom:
           beside?.foot ??
@@ -470,8 +460,8 @@ _BarRow _rowOf(BuildContext context, _Bar bar) {
 }
 
 /// A bar of [host]: the navigation bar's row under the status bar or the
-/// toolbar's row 28 points above the screen's bottom (24 in a window compact in
-/// height), under a keyboard as a [GlassToolbar] stands, with its capsules and
+/// toolbar's row above the screen's bottom ([GlassToolbar.bottomInsetOf]),
+/// under a keyboard as a [GlassToolbar] stands, with its capsules and
 /// their buttons; with [sides], filling the box it is given. With the toolbar
 /// comes what the two bars give iPhone Duo's column.
 ///
