@@ -87,6 +87,17 @@ final class PageCovers<P extends R, R extends Object>({
     ]);
   }
 
+  /// [page] is the next page over [gone]. Where the app put it in the place of
+  /// that one, which waits under it until it has come in, [page] comes over it
+  /// as over a page that stays; one that [leaves] by a pop goes its own way.
+  ///
+  /// The navigator tells only [gone] of it, not [page].
+  void replace(R gone, P page, {required bool leaves}) {
+    if (leaves || isActive(gone)) return;
+    final lie = (over: page, under: gone);
+    if (!_lies.contains(lie)) _write([..._lies, lie]);
+  }
+
   bool _leavingBetween(P page, R under) {
     for (
       var between = _under[page];
