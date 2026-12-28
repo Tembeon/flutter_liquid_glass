@@ -11,7 +11,8 @@ part of 'date_picker.dart';
 /// stands right-aligned before its unit, "hour" or "hours" and "min" in 17
 /// point semibold, which stay where they are while the wheels turn. The
 /// minutes stand in one place in every language, and the hours as far before
-/// them as the language's longest word for the hours is wide. A wheel coming
+/// them as the widest of the units and of the hour's name
+/// ([GlassLocalizations.hourLabel]) needs. A wheel coming
 /// to rest on a new row calls [onChanged] once with the duration; a
 /// count-down never rests at zero: wheels that stop on 0:00 report one
 /// [minuteInterval] and the minute wheel turns on to it. A [value] between two
@@ -200,25 +201,18 @@ class _CountDownState()
         GlassTextRole.headline,
       ).merge(TextStyle(color: look.labelColor)),
     );
-    // By the longest word, so that the minutes stay as the hours turn.
-    final widest =
-        {
-              for (var hours = 0; hours < _hourRows; hours++)
-                loc.countDownHoursUnit(hours),
-            }
-            .map(
-              (word) => fixed
-                  .measure(
-                    word,
-                    unit,
-                    textDirection: Directionality.of(context),
-                    maxLines: 1,
-                  )
-                  .size
-                  .width,
-            )
-            .reduce(math.max);
-    final hoursUnit = _CountDownMetrics.minutesStart - widest;
+    double widest(Iterable<String> words) =>
+        _widestOf(words, scale: fixed, style: unit, context: context);
+    // By the longest word, so that the numbers stay as the hours turn.
+    final hoursRoom = math.max(
+      widest([
+        for (var hours = 0; hours < _hourRows; hours++)
+          loc.countDownHoursUnit(hours),
+        loc.countDownMinutesUnit,
+      ]),
+      math.min(widest([loc.hourLabel]), _CountDownMetrics.longestName),
+    );
+    final hoursUnit = _CountDownMetrics.minutesStart - hoursRoom;
     Widget column({
       required double start,
       required double end,
@@ -352,15 +346,23 @@ class _CountDownState()
 /// leading edge: the band's hours stand within two points of UIKit's, its
 /// minutes about 5 points before them (NEAR).
 ///
-/// The hours' unit ends where their column does, whatever its width: measured
-/// on the iOS 27.3 simulator in English, French, Swedish, Japanese and Korean,
-/// "hours" from 112.67 on. German and Hungarian keep 25 and 9 points free after
-/// their short words, by what is not known; here those too end at the column's
-/// (NEAR).
+/// The hours' unit has room for the widest of its words, of the minutes' unit
+/// and of the hour's name, and begins where that room does, which ends with the
+/// column: 45.7 points for "hours" in English, 35.7 in Hungarian, whose "óra"
+/// is narrower than "perc", and 56.7 in German, whose "Std." has the room of
+/// "Stunde". NEAR: the places are measured on the iOS 27.3 simulator, in
+/// English, French, Swedish, Japanese, Korean, German and Hungarian; what iOS
+/// compares there is read off the widths. The German minutes stand 1 point
+/// further out there.
 abstract final class _CountDownMetrics() {
   static const double minutesEnd = 188.33;
   static const double unitGap = 9.34;
   static const double unitTop = 98.33;
   static const double minutesStart = 158;
   static const double minutesColumnEnd = 243;
+
+  /// The most room the hour's name gets, which nothing draws: the number, 29
+  /// points wide in the band, stays on it.
+  static const double longestName =
+      minutesStart - unitGap - 29 - _WheelMetrics.bandInset;
 }

@@ -82,6 +82,27 @@ Widget _wheel({
   );
 }
 
+/// How wide the widest of [words] is on one line of [style], at [scale].
+double _widestOf(
+  Iterable<String> words, {
+  required GlassTextScale scale,
+  required TextStyle style,
+  required BuildContext context,
+}) => words
+    .toSet()
+    .map(
+      (word) => scale
+          .measure(
+            word,
+            style,
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )
+          .size
+          .width,
+    )
+    .reduce(math.max);
+
 /// The state of a compound picker whose value its app keeps: once the wheels
 /// reported one, they show in the next build what the app answered, the same
 /// value, another or none.
@@ -371,12 +392,24 @@ abstract final class _WheelMetrics() {
   );
 }
 
+/// Where the months and the years stand: the boxes of their wheels, the space
+/// before the names in the months' and around their highlight.
+typedef _MonthYearPlaces = ({
+  _WheelColumn month,
+  double monthStart,
+  EdgeInsetsGeometry monthHighlight,
+  _WheelColumn year,
+});
+
 /// The layout of the calendar's month and year wheels on an iPhone 16 Pro (the
 /// 320 x 332 calendar, fixture ios27-device/date_picker/month-year.json): the
 /// picker 288 x 216 at 16 x 76.84 in the platter, the band 288 x 34 across its
 /// middle, the month names left-aligned at 54 points from the platter's leading
 /// edge in the band (57.95 outside it), the years centered 230 points in.
 abstract final class _MonthYearMetrics() {
+  /// The width of the wheels.
+  static const double width = 288;
+
   static const double band = 34;
 
   /// The center of the month wheel's box, from the wheels' leading edge:
@@ -385,48 +418,68 @@ abstract final class _MonthYearMetrics() {
   /// the center sits where 1 + 2.5 / 21 of that offset lands: 75.13.
   static const double _monthCenter = 75.13;
 
-  /// The month wheel's box, as far from its center as the year wheel's box
-  /// stands: a month's name has 132 points, about UIKit's column of 133.
-  static const _WheelColumn monthColumn = (
-    left: 2 * _monthCenter - _yearLeft,
-    width: 2 * (_yearLeft - _monthCenter),
-  );
-
-  /// The space before the month names in [monthColumn].
-  static const double monthStart = 41.95 - (2 * _monthCenter - _yearLeft);
-
-  /// The space between the sides of [monthColumn] and its highlight, 152 wide.
-  static const monthHighlight = EdgeInsets.symmetric(
-    horizontal: _yearLeft - _monthCenter - 76,
-  );
-
   static const double _yearLeft = 213.9 - 40;
 
-  /// The year wheel's box, centered on the years (213.9 points in).
-  static const _WheelColumn yearColumn = (left: _yearLeft, width: 80);
-
-  /// [yearColumn] where a language puts the year first.
+  /// The wheels where the months stand first.
   ///
-  /// UIKit stands its columns, 133 points of months and 75 of years, 5 apart in
-  /// the middle of the picker: as they change places, each moves by the
-  /// other's width and the gap (NEAR: the order is measured on the iOS 27.3
-  /// simulator, the places are not).
-  static const _WheelColumn leadingYearColumn = (
-    left: _yearLeft - 133 - 5,
-    width: 80,
+  /// The year wheel's box is centered on the years (213.9 points in), and the
+  /// month wheel's as far from its center as that one stands: a month's name
+  /// has 132 points, about UIKit's column of 133. Its highlight is 152 wide.
+  static const _MonthYearPlaces monthFirst = (
+    month: (
+      left: 2 * _monthCenter - _yearLeft,
+      width: 2 * (_yearLeft - _monthCenter),
+    ),
+    monthStart: 41.95 - (2 * _monthCenter - _yearLeft),
+    monthHighlight: EdgeInsets.symmetric(
+      horizontal: _yearLeft - _monthCenter - 76,
+    ),
+    year: (left: _yearLeft, width: 80),
   );
 
-  /// [monthColumn] after [leadingYearColumn], which lies over its start.
-  static const _WheelColumn trailingMonthColumn = (
-    left: 2 * _monthCenter - _yearLeft + 75 + 5,
-    width: 2 * (_yearLeft - _monthCenter),
-  );
+  /// The wheels where a language puts the year first, for its widest year and
+  /// month of [year] and [month] points at the rows' size.
+  ///
+  /// Each column is [_columnRoom] wider than its widest word, and the two stand
+  /// [_columnGap] apart in the middle, the years in the middle of theirs and
+  /// the months from the start of theirs. NEAR: a law of ours for the places
+  /// measured on the iOS 27.3 simulator in Japanese, Korean and Hungarian,
+  /// which it meets within about 3 points in the band; the Hungarian months
+  /// outside it begin 4 points before those in it there.
+  ///
+  /// The month wheel's box reaches as far before its column as over it, under
+  /// the years': the wheel magnifies its band about its box's middle, so all of
+  /// its words begin at one place.
+  static _MonthYearPlaces yearFirst({
+    required double year,
+    required double month,
+  }) {
+    final yearWidth = math.min(year + _columnRoom, width / 2);
+    final monthWidth = math.min(
+      month + _columnRoom,
+      width - yearWidth - _columnGap,
+    );
+    final left = (width - yearWidth - _columnGap - monthWidth) / 2;
+    return (
+      month: (
+        left: left + yearWidth + _columnGap - monthWidth,
+        width: 2 * monthWidth,
+      ),
+      monthStart: monthWidth,
+      // From where the years end.
+      monthHighlight: EdgeInsetsDirectional.only(
+        start: monthWidth - _columnGap,
+      ),
+      year: (left: left, width: yearWidth),
+    );
+  }
 
-  /// The space around the highlight of [trailingMonthColumn], which begins
-  /// where the years end.
-  static const trailingMonthHighlight = EdgeInsetsDirectional.only(
-    start: 2 * (_yearLeft - _monthCenter) - 133 - 5,
-  );
+  /// What a column is wider than its widest word: UIKit's are 133 points for
+  /// the months and 75 for the years in English.
+  static const double _columnRoom = 24;
+
+  /// The space between the columns, UIKit's.
+  static const double _columnGap = 5;
 
   /// The cylinder of a 216 point picker, its neighbours 31.4, 58.4, 77.7
   /// and 87.2 points from the middle (the device's 31.3, 58.3, 77.6 and

@@ -34,6 +34,29 @@ final class const _Korean() extends DefaultGlassLocalizations {
   String yearName(int year) => '$year년';
 }
 
+/// Years with [yearMark] after them before months with [monthMark], or before
+/// the twelve [months].
+final class const _YearFirst(
+  final String yearMark, {
+  final String monthMark = '',
+  final List<String> months = const [],
+}) extends DefaultGlassLocalizations {
+  @override
+  bool get yearComesFirst => true;
+
+  @override
+  String monthName(int month) =>
+      months.isEmpty ? '$month$monthMark' : months[month - 1];
+
+  @override
+  String yearName(int year) => '$year$yearMark';
+}
+
+const _hungarianMonths = [
+  ...['január', 'február', 'március', 'április', 'május', 'június', 'július'],
+  ...['augusztus', 'szeptember', 'október', 'november', 'december'],
+];
+
 class const _Strings(final GlassLocalizations strings)
     extends LocalizationsDelegate<GlassLocalizations> {
   @override
@@ -136,6 +159,47 @@ void main() {
     }
     expect(at.first, at.last);
   });
+
+  // Measured on the iOS 27.3 simulator in the band of the wheels, 288 points
+  // wide. Roboto's digits are narrower than San Francisco's, and so is its box
+  // for a letter it does not have.
+  for (final (language, strings, year, month) in const [
+    ('Japanese', _YearFirst('年', monthMark: '月'), 108.2, 163.0),
+    ('Korean', _YearFirst('년', monthMark: '월'), 109.1, 162.0),
+    ('Hungarian', _YearFirst('.', months: _hungarianMonths), 71.6, 116.0),
+  ]) {
+    testWidgets('a year before its month stands with it in the middle, as far '
+        'in as their words leave it, in $language', (tester) async {
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          _app(
+            GlassMonthYearPicker(
+              value: DateTime(2026, 12),
+              onChanged: (_) {},
+            ),
+            strings: strings,
+            direction: direction,
+          ),
+        );
+        await settlePicker(tester);
+        final yearAt = band(
+          tester,
+          GlassMonthYearPicker,
+          strings.yearName(2026),
+        );
+        final monthAt = band(
+          tester,
+          GlassMonthYearPicker,
+          strings.monthName(12),
+        );
+        final (center, start) = direction == TextDirection.ltr
+            ? (yearAt.center.dx, monthAt.left)
+            : (288 - yearAt.center.dx, 288 - monthAt.right);
+        expect(center, closeTo(year, 5), reason: direction.name);
+        expect(start, closeTo(month, 5), reason: direction.name);
+      }
+    });
+  }
 
   for (final direction in TextDirection.values) {
     testWidgets('the year stands before the month, both whole and apart, '
