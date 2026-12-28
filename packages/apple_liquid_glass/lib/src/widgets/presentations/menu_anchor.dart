@@ -915,12 +915,24 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   // A view split by a hinge keeps the menu on the source's part. The insets
-  // are the overlay's, not those of the column the source may stand in.
-  EdgeInsets _paddingFor(RenderBox overlayBox, MenuSource source) =>
-      GlassInsets.overlayPaddingOf(
-        _overlay?.context ?? context,
-        anchorPoint: overlayBox.localToGlobal(source.shape.center),
-      );
+  // are the overlay's, not those of the column the source may stand in. The
+  // menu of a bar item in iPhone Duo's column stands over that column.
+  EdgeInsets _paddingFor(RenderBox overlayBox, MenuSource source) {
+    final padding = GlassInsets.overlayPaddingOf(
+      _overlay?.context ?? context,
+      anchorPoint: overlayBox.localToGlobal(source.shape.center),
+    );
+    if (source is! MenuCapsuleSource || source.axis == Axis.horizontal) {
+      return padding;
+    }
+    return padding.copyWith(
+      left: math.max(0, math.min(padding.left, source.shape.left)),
+      right: math.max(
+        0,
+        math.min(padding.right, overlayBox.size.width - source.shape.right),
+      ),
+    );
+  }
 
   /// The finger the menu follows is at [global] at time [t]; true where it
   /// took what the menu holds away with it, and is the menu's no more.
