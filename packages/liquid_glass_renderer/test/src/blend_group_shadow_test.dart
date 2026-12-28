@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 
@@ -372,6 +373,20 @@ void main() {
     expect(layer().debugShadowJoins, hasLength(1));
     await _draw(tester, _pair(60), fake: false);
     expect(layer().debugShadowJoins, isEmpty);
+  });
+
+  testWidgets('a frame that moves its shapes looks for their necks once', (
+    tester,
+  ) async {
+    await _draw(tester, _pair(12), fake: false);
+    for (final gap in [10.0, 8.0, 6.0]) {
+      GlassJoins.debugSampled = 0;
+      await _draw(tester, _pair(gap), fake: false, frames: 1);
+      expect(GlassJoins.debugSampled, 1, reason: 'a gap of $gap');
+    }
+    GlassJoins.debugSampled = 0;
+    await _draw(tester, _pair(6, at: const Offset(9, 4)), fake: false);
+    expect(GlassJoins.debugSampled, 0, reason: 'moved as one');
   });
 
   testWidgets('glass that covers its shadows casts one of all it is', (
