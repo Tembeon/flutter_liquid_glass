@@ -55,6 +55,9 @@ class FlutterGpuGeometryRenderer {
   /// No image is taken of an atlas on the web.
   static bool lacksPasses(Image image) => false;
 
+  /// No image is taken of an atlas on the web.
+  static void rasterMayMove() {}
+
   /// No atlas is bound on the web.
   static FilterQuality get atlasTableFilter => FilterQuality.none;
 
