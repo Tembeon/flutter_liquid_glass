@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,17 +27,21 @@ void main() {
     );
     final list = ListView(
       controller: scroll,
-      padding: EdgeInsets.fromLTRB(20, above, 20, 1900),
+      padding: const EdgeInsets.fromLTRB(20, 130, 20, 1900),
       children: [
-        if (inner)
-          ListView(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [field],
-          )
-        else
-          field,
+        // One child, so that the list lays the field out where it stands also
+        // while that is far below what the keyboard leaves of the page.
+        Padding(
+          padding: EdgeInsets.only(top: above - 130),
+          child: inner
+              ? ListView(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [field],
+                )
+              : field,
+        ),
       ],
     );
     return GlassTestApp(
@@ -86,7 +91,7 @@ void main() {
     }
     final steps = <double>[];
     var from = tester.getTopLeft(field);
-    for (var frame = 0; frame < 34; frame++) {
+    for (var frame = 0; frame < 56; frame++) {
       if (keyboard != null) {
         tester.view.viewInsets = FakeViewPadding(
           bottom: keyboard(frame) * tester.view.devicePixelRatio,
@@ -176,9 +181,40 @@ void main() {
     });
   }
 
+  // Holds that the field goes on the measured law, and returns how far it went.
+  double expectGlide(List<double> along) {
+    final way = sum(along);
+    final started = along.indexWhere((step) => step.abs() > pixel);
+    var gone = sum(along.sublist(0, started));
+    // The second frame shows less of the way than a pixel where that is short.
+    final first = gone == 0 ? 1 : 2;
+    for (final (i, step) in along.skip(started).indexed) {
+      gone += step;
+      expect(
+        gone,
+        moreOrLessEquals(
+          due(way, i + first),
+          epsilon: way.abs() * 0.01 + pixel,
+        ),
+        reason: 'frame ${i + 1} of $along',
+      );
+    }
+    return way;
+  }
+
+  // Holds that the field stands until the keyboard does, `stands` frames in,
+  // and then goes as expectGlide has it.
+  double expectAfterKeyboard(List<double> along, {required int stands}) {
+    expect(along.take(stands), everyElement(0), reason: '$along');
+    final started = along.indexWhere((step) => step.abs() > pixel);
+    // The first frame of a glide shows no way yet, and the second hardly any.
+    expect(started - stands, inInclusiveRange(3, 5), reason: '$along');
+    return expectGlide(along);
+  }
+
   for (final after in [0, 1, 3]) {
-    testWidgets('a field at the foot of the page goes up with the keyboard '
-        'that comes $after frames later, without a stop', (tester) async {
+    testWidgets('a field at the foot of the page goes up once the keyboard '
+        'stands, which comes $after frames later', (tester) async {
       for (final (inner, bar) in [
         (false, false),
         (false, true),
@@ -189,22 +225,15 @@ void main() {
           tester,
           fieldIn(
             offset: bar ? 260 : 200,
-            above: 1010,
+            above: 930,
             inner: inner,
             bar: bar,
           ),
           at: Alignment.topCenter,
           keyboard: rises(after),
         );
-        final first = along.indexWhere((step) => step != 0);
-        final last = along.lastIndexWhere((step) => step != 0);
-        for (final step in along.sublist(first, last + 1)) {
-          expect(
-            step,
-            inExclusiveRange(-25, -0.3),
-            reason: '$inner $bar $along',
-          );
-        }
+        final way = expectAfterKeyboard(along, stands: after + 19);
+        expect(way, lessThan(-100), reason: '$inner $bar');
         expect(
           tester.getRect(field).bottom,
           lessThan(GlassTestWindows.iPhone.size.height - 336 - (bar ? 50 : 0)),
@@ -217,9 +246,10 @@ void main() {
     ('under the bar', 130.0, 60.0),
     ('above the page', 330.0, 500.0),
     ('below the page', 1000.0, 0.0),
+    ('under the keyboard', 1000.0, 420.0),
   ]) {
     testWidgets('a field in the focus that the page has scrolled $where glides '
-        'into view as the keyboard comes', (tester) async {
+        'into view once the keyboard stands', (tester) async {
       final along = await steps(
         tester,
         fieldIn(offset: math.max(0, above - 300), above: above),
@@ -227,11 +257,8 @@ void main() {
         keyboard: rises(0),
         first: () => scrollTo(tester, offset),
       );
-      final way = sum(along).abs();
-      expect(way, greaterThan(50));
-      final started = along.indexWhere((step) => step != 0);
-      expect(fastest(along.sublist(0, started + 1)), lessThan(way / 8));
-      expect(fastest(along), lessThan(way * 0.4), reason: '$along');
+      final way = expectAfterKeyboard(along, stands: 19);
+      expect(way.abs(), greaterThan(50));
       final rect = tester.getRect(field);
       expect(rect.top, greaterThan(100));
       expect(
@@ -241,20 +268,42 @@ void main() {
     });
   }
 
-  testWidgets('a field in the focus that only the keyboard comes over stays '
-      'right above it', (tester) async {
+  testWidgets(
+    'a field below the page that takes the focus goes twice: into the '
+    'page at once, and above the keyboard once that stands',
+    (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final along = await steps(
+        tester,
+        fieldIn(offset: 0, above: 1200, focusNode: focus),
+        at: Alignment.center,
+        keyboard: rises(0),
+        focus: focus,
+      );
+      expect(expectGlide(along.sublist(0, 21)), lessThan(-300));
+      expect(expectGlide(along.sublist(21)), inExclusiveRange(-336, -250));
+      expect(
+        tester.getRect(field).bottom,
+        lessThan(GlassTestWindows.iPhone.size.height - 336),
+      );
+    },
+  );
+
+  testWidgets('a field that loses the focus as the keyboard rises stays where '
+      'it is', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
     final along = await steps(
       tester,
-      fieldIn(offset: 400, above: 1000),
-      at: Alignment.center,
-      keyboard: rises(0),
-      first: () => scrollTo(tester, 420),
+      fieldIn(offset: 200, above: 930, focusNode: focus),
+      at: Alignment.topCenter,
+      keyboard: (frame) {
+        if (frame == 12) focus.unfocus();
+        return rises(0)(frame);
+      },
     );
-    final first = along.indexWhere((step) => step != 0);
-    final last = along.lastIndexWhere((step) => step != 0);
-    for (final step in along.sublist(first + 1, last)) {
-      expect(step, moreOrLessEquals(-336 / 20, epsilon: pixel));
-    }
+    expect(sum(along), 0, reason: '$along');
   });
 
   testWidgets('a keyboard that changes once in the middle of the glide leaves '
@@ -320,8 +369,9 @@ void main() {
         expect(outside, isNot(reverse ? 366 : 1060));
         expect(inside, isNot(240));
         final along = await tapped(rises(3));
-        expect(outer.offset, moreOrLessEquals(outside, epsilon: pixel));
-        expect(inner.offset, moreOrLessEquals(inside, epsilon: pixel));
+        const within = pixel + precisionErrorTolerance;
+        expect(outer.offset, moreOrLessEquals(outside, epsilon: within));
+        expect(inner.offset, moreOrLessEquals(inside, epsilon: within));
         expect(
           fastest(along),
           lessThan(fastest(alone) * 1.15),
