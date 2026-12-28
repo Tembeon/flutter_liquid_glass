@@ -251,12 +251,11 @@ their icons alone, and a screen reader reads their labels. Rest a finger on the 
 them, and they open: they grow, their labels come in, and the tab under the finger is selected as it
 lifts.
 
-- The search tab is one tab more, and its field stands beside the title of its page. On the outer
-  display it shows only during a search: the tab opens it with the keyboard, in place of the title, and
-  the close button brings the title back. On the inner display it stays at the end of the row and waits
-  for a tap. Tap the search tab again to go on typing, on either display. The page `searchBuilder`
-  builds needs a `GlassNavigationBar` for it.
-- A `prominent` tab stands in a circle of its own under the others, and so does the `action`.
+- A `prominent` tab stands in a circle of its own under the others, and so do the search tab and the
+  `action`.
+- A tap on the search tab opens the page of `searchBuilder` with the keyboard and the field above it. On
+  the outer display the close button goes back to the tab you came from. On the inner display it puts
+  the keyboard away, and the field waits at the bottom of the page until you tap another tab.
 - The `bottomAccessory` lies at the bottom of the content, in the middle beside the column. Its glass is
   as wide as what you put on it: give it an `Expanded`, or another widget that takes all the room, for a
   strip across the page.

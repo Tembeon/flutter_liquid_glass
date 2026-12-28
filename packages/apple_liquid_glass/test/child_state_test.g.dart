@@ -1654,6 +1654,16 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: _child,
+        largeTitle: heldOther,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
+      ),
+      child: heldOther,
+    ),
     'style': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: _child,
@@ -1790,6 +1800,17 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        subtitle: _child,
+        largeTitle: heldOther,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
+      ),
+      child: heldOther,
+    ),
     'style': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: heldOther,
@@ -1904,6 +1925,16 @@ final Map<String, Map<String, _Change>> _written = {
         title: heldOther,
         largeTitle: _child,
         searchField: on ? heldOther : null,
+      ),
+      child: heldOther,
+    ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: _child,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
       ),
       child: heldOther,
     ),
@@ -2032,6 +2063,17 @@ final Map<String, Map<String, _Change>> _written = {
         largeTitle: heldOther,
         largeSubtitle: _child,
         searchField: on ? heldOther : null,
+      ),
+      child: heldOther,
+    ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        largeSubtitle: _child,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
       ),
       child: heldOther,
     ),
@@ -2169,6 +2211,17 @@ final Map<String, Map<String, _Change>> _written = {
         largeTitle: heldOther,
         backButtonTooltip: on ? 'other' : null,
         searchField: _child,
+      ),
+      child: heldOther,
+    ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        searchField: _child,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
       ),
       child: heldOther,
     ),

@@ -3274,6 +3274,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     GlassBackButtonDisplayMode backButtonDisplayMode = ...,
     String? backButtonTooltip,
     Widget? searchField,
+    GlassNavigationSearchPlacement searchPlacement = ...,
     GlassNavigationBarStyle? style,
     Key? key,
   })
@@ -3294,6 +3295,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   })
   final String? previousPageTitle
   final Widget? searchField
+  final GlassNavigationSearchPlacement searchPlacement
   static double sideInsetOf(BuildContext context)
   final GlassNavigationBarStyle? style
   static GlassNavigationBarStyle styleFrom({
@@ -3348,6 +3350,9 @@ final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   final GlassBarMetrics? metrics
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+enum GlassNavigationSearchPlacement
+  automatic,
+  stacked,
 final class GlassOverlayArrangement extends GlassArrangementLayout
   const GlassOverlayArrangement()
   overrides: ==, hashCode, toString
@@ -12627,6 +12632,7 @@ class Spring (see package:apple_liquid_glass/app.dart)
 final class StackedSearchMotion extends Motion
   StackedSearchMotion({
     required MotionValue<double> barFade,
+    bool presented = ...,
     MotionClock? clock,
   })
   void dismiss(double t)
@@ -14394,6 +14400,7 @@ class GlassMenuWidget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMonthYearPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassNavigationSearchPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPage (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)

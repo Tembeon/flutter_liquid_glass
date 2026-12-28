@@ -1,7 +1,7 @@
 ---
 title: Navigation bar
 words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header, BackButton, CupertinoNavigationBarBackButton, SliverNavigationBar, CupertinoSliverNavigationBar, previousPageTitle
-names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugGlassBarItemOf
+names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, GlassNavigationSearchPlacement, debugGlassBarItemOf
 ---
 
 # Navigation bar
@@ -645,6 +645,12 @@ column.
 
 The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
 
+On the inner display the [`searchField`](#search-in-the-bar) stands in the row too, at its end, and
+grows a little as the search starts. The title gets smaller for as long as it lasts. To keep the field
+under the title there, as on the outer display, set `searchPlacement` to
+`GlassNavigationSearchPlacement.stacked`. A search that is open when the phone folds or unfolds goes
+on, with its text and the keyboard.
+
 ## Accessibility
 
 - **Screen reader.** The title is a heading. Each item is one node over its 44 point target, and the
@@ -698,11 +704,13 @@ golden of two bars in between.
 - `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode, where it is at most 250 points wide; without it the chevron shows alone and assistive technology reads the page below's title.
 - `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
 - `backButtonTooltip`: `String?`. What the hint under the back button says while a mouse rests on it, as `GlassBarButton.tooltip` is an item's; null for no hint. Assistive technology reads it after the button's name.
-- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
+- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or in the row where `searchPlacement` has it there; null for none.
+- `searchPlacement`: `GlassNavigationSearchPlacement`, by default `GlassNavigationSearchPlacement.automatic`. Where `searchField` stands beside iPhone Duo's column of bars.
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
 
 - GlassBackChevron: The chevron of a back button as a bar item's icon, in the icon theme's color and pointing to the leading edge, for an item that goes back where the bar gives no back button, such as the first page of a column's navigator:
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
+- GlassNavigationSearchPlacement: Where a `GlassNavigationBar` has its `GlassNavigationBar.searchField`.
 - debugGlassBarItemOf: The key and the title of the bar item that `widget` draws, or null for a widget that draws none: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.

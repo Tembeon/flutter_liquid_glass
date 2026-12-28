@@ -1,9 +1,9 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 
 // The chrome of iPhone Duo's column of bars: the tabs at its foot, over the
-// content, which fills the window and has the column in its safe area, and the
-// bottom accessory over the content's bottom, beside the column. The groups
-// above the tabs are the pages' own.
+// content, which fills the window and has the column in its safe area, the
+// bottom accessory over the content's bottom, beside the column, and the search
+// tab's field under it. The groups above the tabs are the pages' own.
 //
 // A page that hides the tab bar fades both, the tabs on their way to the
 // window's edge; under Reduce Motion they fade in place.
@@ -41,6 +41,15 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
     clock: _clock,
   );
 
+  // How far the search tab's search has the accessory up.
+  final _lift = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _lift.dispose();
+    super.dispose();
+  }
+
   // The way to the edge the column runs along.
   double get _outward => switch (widget.column.side) {
     GlassBarColumnSide.left => -1,
@@ -71,9 +80,21 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
     final tabsTop = math.max(room.bottom - tabs, room.top + glassColumnWidth);
     final cut = tabsTop + TabColumnSelectorLayout.button.height > height;
     final accessory = bar.bottomAccessory != null;
-    final bottom = accessory
-        ? math.max(media.padding.bottom, foot + TabBarLayout.accessoryHeight)
-        : media.padding.bottom;
+    final (searches, searching) = switch (bar.trailing) {
+      GlassTabBarSearch(:final controller) => (true, controller.isOpen),
+      _ => (false, false),
+    };
+    // NEAR: that the content clears a search's field in the bottom row.
+    final bottom = math.max(
+      media.padding.bottom,
+      switch ((accessory, searching)) {
+        (true, false) => foot + TabBarLayout.accessoryHeight,
+        (true, true) =>
+          foot + TabBarLayout.accessoryHeight + GlassTabColumnSearch.room,
+        (false, true) => foot + glassColumnWidth,
+        (false, false) => 0.0,
+      },
+    );
     final sides = BarRoom.sidesOf(
       context,
       inset: BarRoom.navigationInsetOf(context),
@@ -85,7 +106,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
         top: null,
         topExtent: media.padding.top,
         scrolledUnderAfter: 0,
-        bottom: accessory ? GlassBarScrollEdge.floating : null,
+        bottom: accessory || searching ? GlassBarScrollEdge.floating : null,
         bottomExtent: bottom,
         background: widget.background,
       ),
@@ -112,7 +133,12 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
                 ClearOfToasts(
                   edge: AxisDirection.down,
                   shown: _hiding.takesTouches,
-                  child: _hides(GlassTabColumnAccessory(bar: bar)),
+                  child: _hides(
+                    MotionTransition(
+                      translateY: _lift,
+                      child: GlassTabColumnAccessory(bar: bar),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -135,6 +161,27 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
               ),
             ),
           ),
+          if (searches)
+            Positioned.fill(
+              key: const ValueKey('search'),
+              child: _read(
+                3,
+                _hides(
+                  GlassTabColumnSearch(
+                    bar: bar,
+                    side: side,
+                    inset: switch (side) {
+                      GlassBarColumnSide.left => room.left,
+                      GlassBarColumnSide.right =>
+                        width - room.left - glassColumnWidth,
+                    },
+                    top: tabsTop + tabs - glassColumnWidth,
+                    lift: _lift,
+                  ),
+                  shift: still ? null : _shift,
+                ),
+              ),
+            ),
         ],
       ),
     );

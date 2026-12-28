@@ -672,8 +672,12 @@ void main() {
         expect(search.text, 'lake');
         await tester.closeGlassSearch();
         expect(search.text, isEmpty);
-        expect(_searchFocused(tester), isFalse);
-        expect(find.text('Results page'), findsOneWidget);
+        final stays = window == GlassTestWindows.duoInner;
+        expect(search.isOpen, stays);
+        expect(
+          find.text(stays ? 'Results page' : 'Inbox page'),
+          findsOneWidget,
+        );
         await tester.selectGlassTab('Drafts');
         expect(search.isOpen, isFalse);
         expect(find.text('Drafts page'), findsOneWidget);

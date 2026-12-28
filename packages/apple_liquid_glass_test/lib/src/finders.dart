@@ -90,6 +90,26 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
 bool isGlassTabColumn(Widget widget) =>
     widget is RawGlassSelector && widget.layout is TabColumnSelectorLayout;
 
+/// Whether a search tab may stand in [element]: a tab bar, or a scaffold whose
+/// tabs are iPhone Duo's column, which draws its search tab apart from them.
+bool hasGlassSearchTab(Element element) => switch (element.widget) {
+  GlassTabBar() => true,
+  GlassTabScaffold(search: _?) => _hasTabColumn(element),
+  _ => false,
+};
+
+bool _hasTabColumn(Element element) {
+  var found = false;
+  void look(Element child) {
+    if (found) return;
+    found = isGlassTabColumn(child.widget);
+    child.visitChildren(look);
+  }
+
+  look(element);
+  return found;
+}
+
 Element? _tabColumnAround(Element element) {
   Element? found;
   element.visitAncestorElements((ancestor) {
