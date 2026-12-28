@@ -820,6 +820,55 @@ void main() {
   });
 
   testWidgets(
+    'leaves alone the glass of an island that starts out whole in its '
+    "neighbour's, and names one that is there at once beside it",
+    (
+      tester,
+    ) async {
+      final two = ValueNotifier(false);
+      addTearDown(two.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassContainer(
+            spacing: 40,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: ValueListenableBuilder(
+                valueListenable: two,
+                builder: (context, two, _) => Row(
+                  spacing: 12,
+                  children: [
+                    for (final id in ['one', if (two) 'two'])
+                      GlassIsland(
+                        key: ValueKey(id),
+                        id: id,
+                        child: const SizedBox(width: 90, height: 60),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      withGlassContainerAnimation(() => two.value = true);
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty);
+      withGlassContainerAnimation(() => two.value = false);
+      await probe.pump(80);
+      expect(probe.takeJumps(), isEmpty);
+      withoutAnimation(() => two.value = true);
+      await probe.pump(10);
+      final jumps = probe.takeJumps();
+      expect(jumps.map((jump) => jump.value).toSet(), {'appears'});
+      expect(jumps.first.widget, contains('GlassIsland'));
+    },
+  );
+
+  testWidgets(
     'leaves alone what the next page shows in an item of its bar, and '
     'names what goes from one at once',
     (tester) async {

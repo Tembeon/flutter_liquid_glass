@@ -316,12 +316,11 @@ void main() {
   testWidgets('the body of a union goes on as the body nearest to it, and the '
       'other grows out of that', (tester) async {
     final frames = await open(tester, const _Turns(united: {#tabs, #search}));
-    expect(
-      frames.first.single.rect,
-      near(const Rect.fromLTRB(20, 500, 352, 560)),
-    );
+    final [body, send] = frames.first;
+    expect(body.rect, near(const Rect.fromLTRB(20, 500, 352, 560)));
+    expect(body.rect.expandToInclude(send.rect), body.rect);
     for (final frame in frames) {
-      expect(frame.firstWhere((body) => body.id == #field).opacity, 1);
+      expect(frame.map((body) => body.opacity), everyElement(1));
     }
     expect(frames.last.map((body) => body.id), [#field, #send]);
     expect(frames.last.last.rect, near(_line[#send]!));
@@ -392,10 +391,16 @@ void main() {
 
   testWidgets('glass of another kind, and an island that does not match, go '
       'and come on their own', (tester) async {
-    for (final turns in const [
-      _Turns(glass: {#send: Glass.clear()}),
-      _Turns(transitions: {#send: GlassIslandTransition.materialize}),
-      _Turns(transitions: {#search: GlassIslandTransition.materialize}),
+    for (final (turns, send: whole) in const [
+      (_Turns(glass: {#send: Glass.clear()}), send: false),
+      (
+        _Turns(transitions: {#send: GlassIslandTransition.materialize}),
+        send: false,
+      ),
+      (
+        _Turns(transitions: {#search: GlassIslandTransition.materialize}),
+        send: true,
+      ),
     ]) {
       final frames = await open(tester, turns);
       final (field, send) = (
@@ -403,7 +408,7 @@ void main() {
         frames[4].singleWhere((body) => body.id == #send),
       );
       expect(field.opacity, 1);
-      expect(send.opacity, lessThan(1));
+      expect(send.opacity, whole ? 1 : lessThan(1));
       expect(frames[4], hasLength(3), reason: 'the circle leaves by itself');
       expect(frames.last.map((body) => body.id), [#field, #send]);
     }

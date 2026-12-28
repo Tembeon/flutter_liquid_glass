@@ -214,16 +214,17 @@ materializes. You choose between the last three with a `GlassIslandTransition`.
 
 The timing is a `GlassContainerVariant`:
 
-| Variant | Spring | A new island waits to show |
+| Variant | Spring | A new island waits in its neighbor |
 | --- | --- | --- |
 | `GlassContainerVariant.standard` | 0.5 s, damping 0.7 | 0.1 to 0.3 s, longer the farther it goes |
 | `GlassContainerVariant.toolbar` | 0.416 s, damping 0.75 | 0.083 to 0.249 s |
 | `GlassContainerVariant.search` | 0.25 s, damping 0.9 | 0.1 to 0.3 s |
 
-Only an island that grows out of a neighbor waits. Its shape already moves meanwhile, so the two bodies are seen as
-one that stretches. The neighbor reacts: it swells by about a fifth, 16 points at most, and is pushed toward the
-newcomer by a sixth of the distance between their centers. `GlassPartnerMotionStyle` holds
-that reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
+Only an island that grows out of a neighbor waits, and only out of one that stands still: where the same change moves
+or resizes the neighbor too, the island sets off at once. The neighbor reacts: it swells by about a fifth, 16 points at
+most, and is pushed toward the newcomer by a sixth of the distance between their centers. The newcomer rides that
+while it waits, then grows out, its glass whole all the way and its content fading in. `GlassPartnerMotionStyle` holds
+the reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
 size. Pass your own to a container:
 
 ```dart
