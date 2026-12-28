@@ -195,16 +195,22 @@ void main() {
       }
       var moved = _moved(tester);
       expect(moved, lessThan(-50));
+      // Delete first takes the row further off its place.
+      var turned = title != 'Delete';
       await _untilGone(tester, () {
-        expect(
-          _moved(tester),
-          inInclusiveRange(moved - 0.01, 0.01),
-          reason: 'after $moved',
-        );
-        moved = _moved(tester);
+        final now = _moved(tester);
+        turned = turned || now > moved + 0.01;
+        if (turned) {
+          expect(
+            now,
+            inInclusiveRange(moved - 0.01, 0.01),
+            reason: 'after $moved',
+          );
+        }
+        moved = now;
       });
       // Deleted at once, the rows below cover it before it is all the way home.
-      expect(moved, closeTo(0, after < 100 ? 15 : 5));
+      expect(moved, closeTo(0, after <= 100 ? 15 : 5));
     });
   }
 
@@ -330,6 +336,40 @@ void main() {
       expect(ran, yes ? 1 : 0);
     });
   }
+
+  testWidgets('a tapped Delete that asks takes the row away under its button, '
+      'where the answer yes closes the rows below up over it', (tester) async {
+    final answer = Completer<bool>();
+    await tester.pumpWidget(
+      _Notes(
+        trailing: (remove) => [
+          _action('Delete', remove, confirm: () => answer.future),
+        ],
+      ),
+    );
+    final view = tester.renderObject<RenderBox>(find.byType(_Notes));
+    final row = tester.getRect(find.byType(GlassSwipeActions).at(1));
+    final below = tester.getTopLeft(find.text('c')).dy;
+    await _swipe(tester, 120);
+    await tester.settleMotion();
+    await tester.tap(find.text('Delete'));
+    await tester.settleMotion();
+    expect(_moved(tester), closeTo(-row.width, 0.5));
+    expect(tester.getTopLeft(find.text('c')).dy, below);
+    final button = paintedFills(view, _red).single.whole;
+    expect(button.width, closeTo(row.width - 20, 0.5));
+    expect(
+      tester.getTopLeft(find.text('Delete')).dx - button.left,
+      closeTo(16, 0.1),
+    );
+    answer.complete(true);
+    var last = below;
+    await _untilGone(tester, () {
+      expect(_moved(tester), lessThan(-row.width + 0.5));
+      expect(tester.getTopLeft(find.text('c')).dy, lessThan(last + 0.01));
+      last = tester.getTopLeft(find.text('c')).dy;
+    });
+  });
 
   testWidgets('a row that comes back into its list as another row that had its '
       'controller goes has it again', (tester) async {

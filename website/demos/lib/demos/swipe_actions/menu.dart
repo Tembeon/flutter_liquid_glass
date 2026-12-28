@@ -118,7 +118,6 @@ class _SnoozeRowState() extends State<SnoozeRow> {
         title: 'Snooze',
         icon: const Icon(CupertinoIcons.clock_fill),
         backgroundColor: GlassColors.systemIndigo,
-        destructive: true,
         confirm: _ask,
         onPressed: () => widget.onSnoozed(_until!),
       ),
