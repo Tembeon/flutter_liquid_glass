@@ -172,6 +172,56 @@ void main() {
     });
   }
 
+  testWidgets('a title pressed while its faded menu still goes rises under the '
+      'finger once Reduce Motion is off', (tester) async {
+    final reduced = ValueNotifier(true);
+    addTearDown(reduced.dispose);
+    final probe = await _show(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: reduced,
+        builder: (_, reduced, page) => MotionTraitsOverride(
+          reduceMotion: reduced,
+          prefersCrossFade: false,
+          child: page!,
+        ),
+        child: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Draft'),
+            titleMenu: [GlassMenuItem(title: 'Rename', onPressed: () {})],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await probe.pump(1);
+    double width() => _look(probe)['"Draft"']!.rect.width;
+    final rest = width();
+    final title = tester.getCenter(find.text('Draft'));
+    await tester.tapAt(title);
+    await tester.settleMotion();
+    await tester.tapAt(const Offset(20, 800));
+    reduced.value = false;
+    await probe.pump(20);
+    expect(find.text('Rename'), findsOneWidget);
+    expect(width(), rest);
+    probe.takeJumps();
+    final finger = await tester.startGesture(title);
+    final widths = <double>[];
+    for (var i = 0; i < 12; i++) {
+      await probe.pump(1);
+      widths.add(width());
+    }
+    expect(widths[6], greaterThan(rest * 1.08));
+    expect(widths.last, greaterThan(rest * 1.12));
+    for (final (i, now) in widths.indexed.skip(1)) {
+      expect((now - widths[i - 1]).abs(), lessThan(4), reason: 'frame $i');
+    }
+    expect(probe.takeJumps(), isEmpty);
+    await finger.up();
+    await tester.settleMotion();
+  });
+
   testWidgets('a label that changes in the middle of a control as its menu '
       'closes stays in the middle', (tester) async {
     final controller = GlassMenuController();
