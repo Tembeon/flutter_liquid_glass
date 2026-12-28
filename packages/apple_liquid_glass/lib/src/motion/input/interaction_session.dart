@@ -146,6 +146,8 @@ final class InteractionSession(List<Interaction> interactions) {
   // The controls whose claims wait for the interactions around to give up.
   final Set<Interaction> _waiting = {};
   bool _panLocked = false;
+  // Whether the page goes with the touch of [_down] on it.
+  bool _leaves = false;
 
   // The fingers beside the touch of [_down], each with the interactions that
   // hear it. While one is down no new touch begins: a finger joins them.
@@ -162,6 +164,7 @@ final class InteractionSession(List<Interaction> interactions) {
   /// The time the next held delivery or timed reaction comes due, a
   /// reaction to hover between touches included.
   double? get nextDue {
+    if (_leaves) return null;
     double? due;
     for (final at in _held.values) {
       due = earliestDue(due, at);
@@ -203,6 +206,7 @@ final class InteractionSession(List<Interaction> interactions) {
   /// its own time.
   SessionOutput advance(double time) {
     _time = time;
+    if (_leaves) return SessionOutput.none;
     var output = SessionOutput.none;
     final down = _down;
     while (true) {
@@ -518,6 +522,7 @@ final class InteractionSession(List<Interaction> interactions) {
     _held.clear();
     _ended.clear();
     _waiting.clear();
+    _leaves = false;
     if (_others.isEmpty) _cancelled.clear();
   }
 }
@@ -688,7 +693,9 @@ extension InteractionSessionInternal on InteractionSession {
         if (_others[input.pointer] case final hearing?) {
           return _tellOthers(hearing, input);
         }
-        if (_down?.pointer != input.pointer) return SessionOutput.none;
+        if (_down?.pointer != input.pointer || _leaves) {
+          return SessionOutput.none;
+        }
         _latest = input;
         return _claimWaiting(
           _deliver(
@@ -754,6 +761,38 @@ extension InteractionSessionInternal on InteractionSession {
       reason: PointerCancelReason.taken,
     ),
   );
+
+  /// Whether an interaction shows the touch of [pointer] pressed.
+  bool presses(int pointer) =>
+      _down?.pointer == pointer && _accepting.any((i) => i.pressed) ||
+      (_observing[pointer]?.any((i) => i.pressed) ?? false);
+
+  /// The page of the region goes for good at [time] with the touch of
+  /// [pointer] on it: what shows it pressed does so until the touch ends, and
+  /// hears nothing else of it. The others are cancelled, and nothing comes due.
+  SessionOutput leave(double time, int pointer) {
+    var output = SessionOutput.none;
+    if (_down?.pointer != pointer) return output;
+    _time = time;
+    _leaves = true;
+    for (final interaction in _accepting) {
+      if (interaction.pressed || !_cancelled.add(interaction)) continue;
+      if (_held.remove(interaction) != null) continue;
+      output = _apply(
+        output,
+        interaction,
+        _hear(
+          interaction,
+          PointerCancelInput(
+            time: time,
+            pointer: pointer,
+            reason: PointerCancelReason.platform,
+          ),
+        ),
+      );
+    }
+    return output;
+  }
 
   /// Ends at [time], for [reason], the gestures the wheel made
   /// ([PointerScaleInput]), which no touch ends: they hear a cancel of

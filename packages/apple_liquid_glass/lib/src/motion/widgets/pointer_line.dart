@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -11,6 +12,8 @@ import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/keep_touch.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/leaving_page.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll_handoff.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll_through.dart';
@@ -75,6 +78,9 @@ final class _Touch<P extends InputTarget>(
   bool slides = false;
   P? over;
 
+  // Whether the page goes with the finger on what it pressed.
+  bool leaves = false;
+
   int get pointer => down.pointer;
 
   InputTarget? get base => baseSeat?.target;
@@ -82,6 +88,8 @@ final class _Touch<P extends InputTarget>(
 
   bool get competing =>
       (baseSeat?.competes ?? false) || (partSeat?.competes ?? false);
+
+  Iterable<InputTarget> get targets => [?base, ?part];
 
   bool competes(InputTarget target) => _seatOf(target)?.competes ?? false;
 
@@ -244,21 +252,75 @@ abstract class PointerLine<P extends InputTarget>() {
     });
   }
 
-  // Whether the box shows, heard from the first touch on: a box no finger came
-  // to has nothing to end.
+  // Whether the box shows and whether its page goes, heard from the first touch
+  // on: a box no finger came to has nothing to end.
   ValueListenable<TickerModeData>? _shown;
+  ValueListenable<bool>? _leaves;
 
-  void _hearShown() {
+  void _hearPage() {
     if (!mounted) return;
     final shown = TickerMode.getValuesNotifier(context);
-    if (identical(shown, _shown)) return;
+    final leaves = LeavingPage.around(context);
+    if (identical(shown, _shown) && identical(leaves, _leaves)) return;
     _shown = shown;
-    (_shownFollow ??= MotionFollow.widget(following: true)..attach()).hear([
+    _leaves = leaves;
+    (_pageFollow ??= MotionFollow.widget(following: true)..attach()).hear([
       (shown, _shownChanged),
+      if (leaves != null) (leaves, _pageLeaves),
     ]);
   }
 
-  MotionFollow? _shownFollow;
+  MotionFollow? _pageFollow;
+
+  // A navigator cancels the touches of a page as it is popped, and UIKit once
+  // the page is gone: what a finger holds there stays pressed on the way out.
+  // It does nothing, whenever the finger lifts.
+  //
+  // Measured on the iOS 27.3 simulator: a button held while another finger
+  // swipes its page back. NEAR: a finger that lifts with the button still under
+  // it is not measured.
+  void _pageLeaves() {
+    for (final touch in _touches.values.toList()) {
+      final pointer = touch.pointer;
+      if (touch.origin is! _Landed ||
+          !touch.targets.any((target) => target.session.presses(pointer))) {
+        continue;
+      }
+      touch.leaves = true;
+      keepTouch(context, pointer);
+      // Not at once: another touch may be what pops the page, in the middle of
+      // its own event.
+      scheduleMicrotask(() => _holdLeaving(touch));
+    }
+  }
+
+  // The touch is the box's alone, as nothing else of the page hears it further.
+  void _holdLeaving(_Touch<P> touch) {
+    if (!identical(_touches[touch.pointer], touch)) return;
+    final time = clock.now;
+    clock.input(time, () {
+      for (final target in touch.targets.toList()) {
+        target.answer(target.session.leave(time, touch.pointer));
+      }
+    });
+    if (!touch.claimed) {
+      touch.member?.entry?.resolve(GestureDisposition.accepted);
+    }
+  }
+
+  // What a touch whose page goes makes of [input]: its end is a cancel, as its
+  // finger lifts or comes off the box, which goes from under it.
+  InteractionInput _onTheWayOut(InteractionInput input, int pointer) =>
+      switch (input) {
+        PointerMoveInput(:final position, :final regionBox)
+            when reach.contains(regionBox, position) =>
+          input,
+        _ => PointerCancelInput(
+          time: input.time,
+          pointer: pointer,
+          reason: PointerCancelReason.platform,
+        ),
+      };
 
   // A tab left or a page covered under the finger takes its touches along, as
   // UIKit cancels the touches of a view that leaves its window: nothing
@@ -283,9 +345,10 @@ abstract class PointerLine<P extends InputTarget>() {
 
   /// Lets go of the port.
   void dispose() {
-    _shownFollow?.detach();
-    _shownFollow = null;
+    _pageFollow?.detach();
+    _pageFollow = null;
     _shown = null;
+    _leaves = null;
     _port?.detach(_receive);
     _port = null;
   }
@@ -493,7 +556,7 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     final touch = _touches[event.pointer];
     if (touch == null) return;
-    final InteractionInput input;
+    InteractionInput input;
     PointerMoveInput moved(
       Offset position,
       Offset globalPosition,
@@ -572,6 +635,7 @@ abstract class PointerLine<P extends InputTarget>() {
       default:
         return;
     }
+    if (touch.leaves) input = _onTheWayOut(input, event.pointer);
     _observe(touch, input);
     if (touch.member != null) {
       if (input is PointerMoveInput && _goesBeforeScrolls(touch, input)) {
@@ -713,7 +777,7 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     if (touch.base != null || touch.part != null || touch.slides) {
       _touches[pointer] = touch;
-      _hearShown();
+      _hearPage();
       final target = touch.part ?? touch.base;
       if (target != null && target.mounted && !down.isTrackpadPan) {
         touchBeganHaptics(target.context);

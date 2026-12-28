@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/leaving_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -740,6 +741,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return true;
   }
 
+  // Whether the page goes for good, for the touches on it.
+  final _leaves = ValueNotifier(false);
+
   // The fingers that came down on the live page beside the presentation.
   final Set<int> _onPage = {};
 
@@ -773,6 +777,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     final kept = isDismissing ? _session.result as T? : result ?? currentResult;
     _session.result = kept;
     _leavePageTouches();
+    _leaves.value = true;
     super.didComplete(kept);
   }
 
@@ -811,7 +816,12 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       key: _content,
       builder: (context) => buildContent(_built = context),
     );
-    if (this is PageRoute<T>) content = _PageHeroes(this, child: content);
+    if (this is PageRoute<T>) {
+      content = LeavingPage(
+        leaves: _leaves,
+        child: _PageHeroes(this, child: content),
+      );
+    }
     return _themes?.wrap(content) ?? content;
   }
 
@@ -847,6 +857,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     super.dispose();
     _projection.dispose();
     _session.dispose();
+    _leaves.dispose();
   }
 }
 
