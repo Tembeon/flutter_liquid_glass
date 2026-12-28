@@ -888,10 +888,10 @@ void main() {
   });
 
   for (final sheet in [false, true]) {
+    final kind = sheet ? 'action sheet' : 'alert';
     testWidgets(
-      'a finger holds a button of ${sheet ? 'an action sheet' : 'an '
-                'alert'} and chooses it as it lifts, while a second one drags the '
-      'buttons',
+      'a finger holds a button of an $kind and chooses it as it lifts, while '
+      'a second one drags the buttons',
       (tester) async {
         GlassTestWindows.iPhone.apply(tester);
         final navigator = GlobalKey<NavigatorState>();
