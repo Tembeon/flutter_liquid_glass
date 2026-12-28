@@ -14153,13 +14153,9 @@ final class GlassScrollEdgeMask extends ChangeNotifier
 class GlassScrollEdgeMasked extends SingleChildRenderObjectWidget
   const GlassScrollEdgeMasked({
     required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
     Widget? child,
     Key? key,
   })
-  final ValueListenable<double>? above
-  final ValueListenable<double>? below
   final GlassScrollEdgeMask? mask
   overrides: createRenderObject, updateRenderObject
 class GlassStackHost (see package:apple_liquid_glass/foundation.dart)
@@ -14204,15 +14200,7 @@ class RenderGlassScrollEdge extends RenderBox with RenderMotionFollowMixin
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
 class RenderGlassScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderGlassScrollEdgeMasked({
-    required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
-  })
-  ValueListenable<double>? get above
-  set above(ValueListenable<double>? value)
-  ValueListenable<double>? get below
-  set below(ValueListenable<double>? value)
+  RenderGlassScrollEdgeMasked({required GlassScrollEdgeMask? mask})
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint

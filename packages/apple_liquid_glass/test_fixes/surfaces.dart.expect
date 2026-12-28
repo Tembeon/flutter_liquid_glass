@@ -8,6 +8,12 @@ Widget band(GlassScrollEdgeDetails details) =>
 GlassScrollEdgeMasked masked(GlassScrollEdgeMask mask, Widget child) =>
     GlassScrollEdgeMasked(mask: mask, child: child);
 
+GlassScrollEdgeMasked dissolved(
+  GlassScrollEdgeMask mask,
+  ValueNotifier<double> past,
+  Widget child,
+) => GlassScrollEdgeMasked(mask: mask, child: child);
+
 RenderGlassScrollEdge? edge;
 
 RenderGlassScrollEdgeMasked? content;
