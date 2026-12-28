@@ -116,6 +116,18 @@ final class InteractionSession(List<Interaction> interactions) {
   /// Measured (sheets passport, "Spec - release").
   static const double panHysteresis = 10;
 
+  /// [platform]'s gesture settings with a slop no longer than
+  /// [panHysteresis].
+  ///
+  /// Under them (`MediaQueryData.gestureSettings`) a scroll view starts to drag
+  /// as soon as a pan does. Give them to a container that both a drag and the
+  /// scroll views in it move, as a sheet, so that it follows a finger alike
+  /// wherever the finger is.
+  static DeviceGestureSettings panSettings(DeviceGestureSettings platform) =>
+      DeviceGestureSettings(
+        touchSlop: math.min(platform.touchSlop ?? kTouchSlop, panHysteresis),
+      );
+
   /// The interactions; when two recognize on one input, the first wins.
   final List<Interaction> interactions;
 
