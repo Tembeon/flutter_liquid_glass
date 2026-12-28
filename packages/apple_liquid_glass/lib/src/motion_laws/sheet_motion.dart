@@ -1964,6 +1964,20 @@ extension SheetMotionLiquid on SheetMotion {
   /// The height the sheet is laid out at in this frame: [SheetMotion.height],
   /// or, while a zoom draws the sheet, the one on its way there.
   double get laidHeight => _zoom.draws ? _zoom.laid : height;
+
+  /// Where the sheet stands in its container once it is all the way in, as tall
+  /// as it is laid out in this frame ([laidHeight]): [SheetMotion.visibleRect]
+  /// without its way in and out. Null before the first [SheetMotion.layout].
+  Rect? get place {
+    if (followed(_layout) == null) return null;
+    final slid = _sheetRect.translate(_driftAt(now), -_offset.valueAt(now));
+    return Rect.fromLTRB(
+      slid.left,
+      slid.bottom - slid.height * laidHeight / height,
+      slid.right,
+      slid.bottom,
+    );
+  }
 }
 
 /// What a sheet's laws read off its height and offset: how far it is in, how
