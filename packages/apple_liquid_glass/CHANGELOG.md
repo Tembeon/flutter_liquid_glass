@@ -286,6 +286,8 @@ Windows and Linux, with fake glass on the web.
   `GlassContentScroll` there dissolves at the rim instead, and a
   `GlassSafeAreaBar` there stands at the edge of its glass.
   `GlassScrollEdgeEffect.hidden` leaves the rows whole up to the rim.
+- `GlassBarCapsuleSpec` asserts that only a flexible capsule has a `maxWidth`: a
+  capsule of a fixed width never read it, so leave it out there.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
   of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
   you rename the type where you wrote it out, and `style:` to `shade:` on
@@ -525,6 +527,8 @@ Windows and Linux, with fake glass on the web.
 - **Two fingers:** `PinchInteraction` zooms and turns what they hold, one that
   joins or leaves included, with a trackpad's pinch and Control and the wheel.
   `wheelZooms` zooms with the wheel alone, as over a map.
+  `PointerScrollInput.oneScroll` is the longest pause between two steps of one
+  scroll, for an interaction of your own that counts them.
   An interaction of an app's own hears every finger with `InputKind.pinch`.
   A map or a canvas that fills a page leaves the page's edge to the swipe back
   (`Interaction.goesBeforeDrags`, `PointerDownInput.waitsForGestureAround`).
