@@ -23,7 +23,7 @@ class const MenuMarkPainter({
       return;
     }
     paint.style = PaintingStyle.stroke;
-    paint.strokeWidth = 2.1;
+    paint.strokeWidth = size.height * _checkStroke;
     paint.strokeCap = StrokeCap.round;
     paint.strokeJoin = StrokeJoin.round;
     final path = Path();
@@ -32,6 +32,8 @@ class const MenuMarkPainter({
     path.lineTo(size.width * 0.94, size.height * 0.08);
     canvas.drawPath(path, paint);
   }
+
+  static const _checkStroke = 2.1 / 12.33;
 
   @override
   bool shouldRepaint(MenuMarkPainter oldDelegate) =>
@@ -48,7 +50,7 @@ class const SubmenuChevronPainter({required final Color color})
     final paint = Paint();
     paint.color = color;
     paint.style = PaintingStyle.stroke;
-    paint.strokeWidth = 2;
+    paint.strokeWidth = size.height * _stroke;
     paint.strokeCap = StrokeCap.round;
     paint.strokeJoin = StrokeJoin.round;
     final w = size.width;
@@ -59,6 +61,8 @@ class const SubmenuChevronPainter({required final Color color})
     path.lineTo(w * 0.12, h * 0.92);
     canvas.drawPath(path, paint);
   }
+
+  static const _stroke = 2 / 12.67;
 
   @override
   bool shouldRepaint(SubmenuChevronPainter oldDelegate) =>

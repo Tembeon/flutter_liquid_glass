@@ -149,8 +149,9 @@ class const MenuCardHeader({
               () => values().bold,
             ),
             PositionedDirectional(
-              start: metrics.chevronCenter - MenuLook.markSlot / 2,
-              width: MenuLook.markSlot,
+              start:
+                  metrics.chevronCenter - metrics.chevronSize.longestSide / 2,
+              width: metrics.chevronSize.longestSide,
               top: 0,
               bottom: 0,
               child: Center(
@@ -162,7 +163,7 @@ class const MenuCardHeader({
                       angle: values().turn * math.pi / 2,
                     ),
                     child: CustomPaint(
-                      size: MenuLook.chevronSize,
+                      size: metrics.chevronSize,
                       painter: SubmenuChevronPainter(color: _title),
                     ),
                   ),
