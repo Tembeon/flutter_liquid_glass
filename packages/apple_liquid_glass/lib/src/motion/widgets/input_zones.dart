@@ -509,7 +509,8 @@ class const InputZones<T extends Object>({
   /// finger comes onto it afresh with its next move. The host alone decides
   /// where the finger is: a zone's interactions hold the finger for as long
   /// as they hear it, whatever their [InputZone.reach]. One touch at a time
-  /// slides; another finger reaches no zone.
+  /// slides; another finger that comes meanwhile reaches no zone and scrolls
+  /// nothing in the host, so the first one keeps the zone it holds.
   ///
   /// A control whose finger drags one thing across its parts leaves this
   /// off: a tab bar's lens follows the finger as one drag on a region
