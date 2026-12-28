@@ -116,8 +116,9 @@ final class const GlassPopoverStyle({
 /// and shrinks back into it on one of 0.373; under Reduce Motion it only fades.
 /// A tap outside, Escape, Back (Android's predictive back shrinking it with the
 /// gesture) and a screen reader's dismiss close it, and so does a scroll of
-/// what it was shown from. Screen readers hear a dialog, named by
-/// [semanticLabel] when given, and find the dimming as
+/// what it was shown from. A finger that drags the page beside it scrolls the
+/// page, and the popover closes as that begins. Screen readers hear a dialog,
+/// named by [semanticLabel] when given, and find the dimming as
 /// [GlassLocalizations.popoverDismissLabel].
 ///
 /// With `isDismissible` false only Back and `Navigator.pop` close it, as
@@ -131,8 +132,9 @@ final class const GlassPopoverStyle({
 ///
 /// With `modal` false the page below stays live, as UIKit's
 /// `passthroughViews` let it be: touches outside reach the page and leave
-/// the popover up, which Escape, Back, a scroll or `Navigator.pop` then
-/// close; a finger on the page goes on there meanwhile.
+/// the popover up, as a scroll of the page does; Escape, Back or
+/// `Navigator.pop` then close it, and a finger on the page goes on there
+/// meanwhile.
 /// [GlassPopoverStyle.margin] keeps it further in from the screen's sides. A
 /// popover that adapts to a sheet takes neither: the sheet is modal and spans
 /// the screen.
@@ -174,8 +176,13 @@ final class const GlassPopoverStyle({
 /// default, 375 by 667, only in a window at least 1024 tall, so an iPhone
 /// always takes 320 by 480. Measured on an iPhone 16 Pro: the springs (alerts
 /// passport, "Action sheet popover"). Measured on an iPhone in portrait: a
-/// popover adapts there (presentation passport, "Popover on iPhone"). NEAR:
-/// that the horizontal size class alone decides, so a phone regular across and
+/// popover adapts there (presentation passport, "Popover on iPhone"). Measured
+/// on the iOS 27.3 simulator, with the source in no scroll view: what a finger
+/// that drags the page up does to a popover, modal or not. NEAR: a finger that
+/// goes across that page closes a modal one too; one on a page that does not
+/// scroll leaves it; and with the source in the page that scrolls under it, a
+/// popover that is not modal goes along with it as far as the screen lets it.
+/// NEAR: that the horizontal size class alone decides, so a phone regular across and
 /// compact in height keeps the popover, is UIKit's documented adaptation, not
 /// measured, and so is the adaptation of a popover shown from a compact column
 /// or a form sheet in a regular window.
@@ -259,8 +266,8 @@ Future<T?> showGlassPopover<T>({
 /// navigator's context, so a restored popover points at a `GlassAnchor.rect`
 /// passed in its arguments, as the widget it pointed at is gone, and it
 /// adapts by the size classes at [context]. Pushed by
-/// `Navigator.restorablePush` it does not close on a scroll of what it was
-/// shown from, which only [showPresentation] tells a route.
+/// `Navigator.restorablePush` it closes only on a scroll by a finger beside it:
+/// what it was shown from [showPresentation] alone tells a route.
 ///
 /// See also:
 ///
@@ -349,7 +356,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
           ? null
           : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
-      dismissesOnScroll: isDismissible,
+      dismissesOnScroll: isDismissible && modal,
       dismissesOnOutsideTap: modal,
     ),
   );

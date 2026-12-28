@@ -783,9 +783,10 @@ void main() {
       expect(attempts, 1);
     });
 
-    testWidgets('a scroll of what it was shown from closes a popover that '
-        'is not modal, unless it may not be dismissed, which hears no attempt '
-        'for it', (tester) async {
+    testWidgets('a scroll of what it was shown from leaves a popover that '
+        'is not modal, dismissible or not, which hears no attempt for it', (
+      tester,
+    ) async {
       screenWindow(const Size(1024, 1366)).apply(tester);
       for (final dismissible in [true, false]) {
         var attempts = 0;
@@ -832,7 +833,7 @@ void main() {
         expect(find.text('Hi'), findsOneWidget);
         await tester.dragFrom(const Offset(512, 1000), const Offset(0, -200));
         await tester.settleMotion();
-        expect(find.text('Hi'), dismissible ? findsNothing : findsOneWidget);
+        expect(find.text('Hi'), findsOneWidget);
         expect(attempts, 0);
       }
     });
