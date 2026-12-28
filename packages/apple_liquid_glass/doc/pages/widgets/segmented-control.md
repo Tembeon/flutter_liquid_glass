@@ -248,9 +248,10 @@ jumps.
 ## Make it larger
 
 Labels keep their 13 points at every text size and under Bold Text. That is what iOS does, measured
-up to the largest accessibility size. At the accessibility sizes a held segment
-[shows large](guide/accessibility#what-stays-small) in the middle of the window. Where the choice has to
-be easy to read or to hit without that, set the text styles and the metrics together:
+up to the largest accessibility size. At the accessibility sizes a finger that holds the control for
+0.57 seconds opens a bubble with the segments [one under the other](guide/accessibility#what-stays-small)
+in large text, in the control's own colors, and a tap on a row selects it. Where the choice has to be easy to
+read or to hit without that, set the text styles and the metrics together:
 
 *Recording: A tall control with the numbers 1, 2, 4 and 6 in large type. The lens is dragged from 2 to 4.*
 

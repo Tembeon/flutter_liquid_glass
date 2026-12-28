@@ -429,13 +429,15 @@ Windows and Linux, with fake glass on the web.
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours. A navigation bar's back button has
   its hint from `GlassNavigationBar.backButtonTooltip`.
-- At the accessibility text sizes a finger that rests on a tab, a segment or a
-  button of a bar brings it up large in the middle of the window, as iOS's large
+- At the accessibility text sizes a finger that rests on a tab or a button of a
+  bar brings it up large in the middle of the window, as iOS's large
   content viewer does, and slides on to the next. `GlassLargeContentViewer` does
   so for a control of yours that does not grow with the text, and
   `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
   opens a bar button's menu after 1.3 seconds then, and a disabled button shows
   its card pale.
+- At those sizes a finger that holds a `GlassSegmentedControl` opens its segments
+  in a bubble, one under the other in large text, and a tap on a row selects it.
 - `GlassBackdropFill.blur` blurs what lies under the box before the matrix, and
   `GlassTextScale.measure` takes a `textWidthBasis`, so that a text that wraps
   can measure as wide as its longest line.
