@@ -94,9 +94,10 @@ extension BarEdgeScroll on MotionScroll {
 /// on following the page, and none of them lies over it; nor do they follow
 /// one in a presentation shown from the page, such as a sheet on
 /// [PresentationLevel.page]. In floating glass the rim cuts the rows as they
-/// are, since an edge effect separates them from a bar and draws nothing
-/// without one. A `GlassSafeAreaBar` around it in that glass is its bar, with
-/// an edge effect of its own.
+/// are, since an edge effect separates them from what stands over them: a
+/// header pinned at the rim (`GlassPinnedSection`) has the top one behind it,
+/// for as long as it is there. A `GlassSafeAreaBar` around it in that glass is
+/// its bar, with an edge effect of its own.
 ///
 /// A tap on the status bar sends it to its top ([onScrollToTop]) while its
 /// page is in front, or, outside a page, while its own top is what a touch
@@ -121,7 +122,9 @@ extension BarEdgeScroll on MotionScroll {
 /// [BouncingScrollPhysics], scrolls on those alone.
 ///
 /// Fitted to iPhone 16 Pro frames: the edge effect's spring (bars passport,
-/// "Inline title, large title, edge effect").
+/// "Inline title, large title, edge effect"). Measured on the iOS 27.3
+/// simulator: the rim, and the effect behind a header there at rest. NEAR: that
+/// it comes and goes there on the same spring, and Reduce Transparency.
 ///
 /// See also:
 ///
@@ -459,6 +462,17 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     MotionScrollPhase.idle || MotionScrollPhase.programmatic => false,
   };
 
+  // Whether the glass the content floats in ends at its top with no bar there:
+  // the edge effect lies behind the header pinned at that rim, while one is.
+  bool get _topRim {
+    final edges = _chrome?.edges;
+    return (edges?.rim ?? _floats) && edges?.top == null;
+  }
+
+  bool get _pinsAtRim => _topRim && (_headed?.headers.value ?? 0) > 0;
+  // The [_pinsAtRim] the effect last heard of.
+  bool _heardPinned = false;
+
   void _scrolled() {
     final after = _chrome?.edges.scrolledUnderAfter ?? 0;
     final metrics = _scroll.metrics;
@@ -470,7 +484,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final (above, below) = laidOut && metrics.axis == Axis.vertical
         ? (metrics.fromTop, metrics.toBottom)
         : (0.0, 0.0);
-    _show(_top, above > after + 0.5, appears);
+    _heardPinned = _pinsAtRim;
+    _show(_top, _topRim ? _heardPinned : above > after + 0.5, appears);
     _show(_bottom, below > 0.5, appears);
   }
 
@@ -497,12 +512,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   static double _pastOf(GlassBarScrollEdge? bar) =>
       bar != null && bar.floats ? _floatingReach : 0;
 
-  /// The band [style] draws over [bar]: none, or whether it is hard and
-  /// how far it reaches past the bar's extent.
+  /// The band [style] draws over [bar], or behind the header at the [rim] of
+  /// floating glass: none, or whether it is hard and how far it reaches past
+  /// the bar's extent.
   static ({bool hard, double past})? _band(
     GlassScrollEdgeEffect style,
-    GlassBarScrollEdge? bar,
-  ) => switch ((style, bar)) {
+    GlassBarScrollEdge? bar, {
+    bool rim = false,
+  }) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
     (GlassScrollEdgeEffect.automatic, GlassBarScrollEdge.floating) => null,
     (GlassScrollEdgeEffect.soft, _) => (hard: false, past: _pastOf(bar)),
@@ -511,7 +528,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       _,
       GlassBarScrollEdge.navigation || GlassBarScrollEdge.floatingBare,
     ) => (hard: true, past: _pastOf(bar)),
-    (_, GlassBarScrollEdge.plain || null) => (hard: false, past: 0),
+    (_, GlassBarScrollEdge.plain || null) => (hard: rim, past: 0),
   };
 
   bool get _dismissesOnDrag => switch (widget.keyboardDismissBehavior) {
@@ -619,7 +636,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   bool get _awaitsLayout =>
       _arrived.isNotEmpty ||
       _scroll.isBehindLayout ||
-      !identical(_heading, _headed);
+      !identical(_heading, _headed) ||
+      _pinsAtRim != _heardPinned;
 
   // The scroll view the bars follow, where it has headers to pin: the edge
   // effect of the bar at its top lies in it, under them.
@@ -653,6 +671,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       _arrived.clear();
     }
     _scroll.catchUpWithLayout();
+    if (_pinsAtRim != _heardPinned) _scrolled();
   }
 
   void _gone(ScrollPosition position) {
@@ -793,9 +812,11 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   Widget build(BuildContext context) {
     final renderer = GlassRendererScope.of(context);
     final edges = _chrome?.edges;
+    final topRim = _topRim;
     final top = _band(
       widget.edgeEffects.top,
       edges?.top,
+      rim: topRim,
     );
     final bottom = _band(
       widget.edgeEffects.bottom,
@@ -815,7 +836,6 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final mask = onGlass ? _mask ??= GlassScrollEdgeMask() : null;
     final background = onGlass ? behind.withValues(alpha: 0) : behind;
     // A rim takes nothing of the insets that reach the glass: no bar is there.
-    final topRim = rim && edges?.top == null;
     final bottomRim = rim && edges?.bottom == null;
     final padding = MediaQuery.paddingOf(context);
     final topExtent = topRim ? 0.0 : edges?.topExtent ?? padding.top;
@@ -825,7 +845,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final after = edges?.scrolledUnderAfter ?? 0;
     _covered = (math.max(0, topExtent - after), bottomExtent);
     final headed = _headed = _heading;
-    final topBand = _follows && top != null && topExtent > 0
+    final atRim = topRim ? headed?.headers.last : null;
+    final topBand = _follows && top != null && (topExtent > 0 || atRim != null)
         ? renderer.buildScrollEdge(
             context,
             GlassScrollEdgeDetails(
@@ -838,7 +859,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
               ),
               presence: _top.progressListenable,
               background: background,
-              reach: headed?.headers ?? _pinned,
+              reach: atRim ?? headed?.headers ?? _pinned,
               mask: mask,
             ),
           )

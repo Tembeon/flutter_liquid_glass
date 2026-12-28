@@ -63,7 +63,7 @@ The first demo shows two pages side by side, which takes a `Navigator` for each.
 
 ## Soft or hard
 
-- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar and under a toolbar with something in it that stands on no glass, none under any other floating toolbar or tab bar, soft under any other bar or the status bar.
+- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar and under a toolbar with something in it that stands on no glass, none under any other floating toolbar or tab bar, soft under any other bar or the status bar. In glass that floats over a page, hard behind a header pinned at its rim.
 - `soft`: A light blur over a band reaching `GlassScrollEdgeBand.softReach` past the bar, fading into the background along it.
 - `hard`: The thin film of a navigation bar: a blur with raised saturation over the bar's own band and a hairline at its edge.
 - `hidden`: None.
@@ -93,7 +93,7 @@ there:
 | A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
-| No bar, at the rim of [floating glass](#in-a-floating-panel) | none |
+| No bar, at the rim of [floating glass](#in-a-floating-panel) | none, hard behind a pinned header |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
 to show through to the bottom of the screen. A line of text among them has no glass to keep the content
@@ -185,6 +185,10 @@ GlassSurface(
   ),
 )
 ```
+
+A section header that [pins](widgets/page-scaffold#pin-section-headers) at that rim does get a band,
+since the rows would run through it. The hard one, which `automatic` picks, is as tall as the header.
+The soft one reaches 40 points past it. Either is there only while a header is pinned.
 
 What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's scroll view. The
 page's bars go on following the page, and a [`GlassSafeAreaBar`](widgets/safe-area-bar) in the panel belongs to the
