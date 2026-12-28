@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/focus_scopes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -113,13 +114,7 @@ class _GlassNestedNavigatorState() extends State<GlassNestedNavigator> {
   void _keepFocus(FocusNode held) {
     final stack = widget.navigator.currentState?.focusNode;
     if (stack == null || !held.ancestors.contains(stack)) return;
-    var node = held;
-    while (node.enclosingScope != null) {
-      final scope = node.enclosingScope!;
-      if (!identical(scope.focusedChild, node)) return;
-      node = scope;
-    }
-    held.requestFocus();
+    if (scopesLeadTo(held)) held.requestFocus();
   }
 
   @override

@@ -442,6 +442,12 @@ final class const PointerScrollInput({
   /// Creates a scroll input.
   this;
 
+  /// The seconds between two steps of one scroll at most.
+  ///
+  /// NEAR: longer than the frames between those of a trackpad and shorter than
+  /// the time between two notches turned one by one.
+  static const double oneScroll = 0.1;
+
   /// Where the pointer is, in global coordinates; [position] when the input
   /// did not say.
   Offset get globalPosition => _globalPosition ?? position;

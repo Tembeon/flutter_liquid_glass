@@ -898,7 +898,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final overlayBox = _overlayBox;
     return overlayBox != null &&
         mounted &&
-        ((_motion?.takesSource ?? false) ||
+        ((_motion?.followsSource ?? false) ||
             _hearsChanges && _roomChanged(overlayBox));
   }
 
@@ -906,7 +906,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _resolve() {
     final overlayBox = _overlayBox;
     final motion = _motion;
-    if (overlayBox != null && motion != null && motion.takesSource) {
+    if (overlayBox != null && motion != null && motion.followsSource) {
       if (_sourceAgain(overlayBox) case final source?) {
         motion.sourceChanged(motion.clock.now, source);
       }
