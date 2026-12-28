@@ -12,6 +12,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_texels.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/completed_now.dart';

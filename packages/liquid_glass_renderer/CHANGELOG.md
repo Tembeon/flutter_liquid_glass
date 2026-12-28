@@ -59,6 +59,9 @@ lists the changes that need a hand.
   star, on one layer with the others, that fuses with them in a
   `LiquidGlassBlendGroup` and morphs into any other shape. An exhaustive
   `switch` over `LiquidShape` needs a case for it.
+- **Corners of their own:** `LiquidRoundedSuperellipse.vertical` takes a radius
+  for the top corners and another for the bottom ones,
+  `LiquidRoundedSuperellipse.only` one for each corner.
 - **Shapes by dot shorthand:** `shape: const .roundedSuperellipse(radius: 24)`,
   `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
   parameter takes a `LiquidShape`.

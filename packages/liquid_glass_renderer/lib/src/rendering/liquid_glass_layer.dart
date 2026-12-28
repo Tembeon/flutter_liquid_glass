@@ -361,7 +361,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   // Whether its geometry holds a field: its own, or a path shape's.
-  bool get _drawsFields => field != null || frameShapes.drawsPaths;
+  bool get _drawsFields => field != null || frameShapes.drawsTexels;
 
   // Whether nothing of the glass's own keeps it out of a read other glass
   // shares, as the noJoin of its plan site has it.

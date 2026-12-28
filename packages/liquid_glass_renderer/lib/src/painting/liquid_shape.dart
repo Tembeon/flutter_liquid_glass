@@ -28,8 +28,7 @@ part 'package:liquid_glass_renderer/src/painting/liquid_path_shape.dart';
 /// used as a regular border, for example in a [ShapeDecoration].
 ///
 /// Corner radii are plain numbers, not a [BorderRadiusGeometry]: glass draws
-/// circular corners, all four alike or the top pair apart from the bottom
-/// pair, and nothing else a border radius can say.
+/// circular corners, and nothing else a border radius can say.
 sealed class LiquidShape extends OutlinedBorder {
   const LiquidShape({super.side = BorderSide.none});
 
@@ -115,9 +114,13 @@ sealed class LiquidShape extends OutlinedBorder {
 /// Represents a squircle shape that can be used by a `LiquidGlass` widget.
 ///
 /// Works like a [RoundedSuperellipseBorder], with one radius for all four
-/// corners, or one for the two top corners and another for the two bottom
-/// ones ([LiquidRoundedSuperellipse.vertical]), like a floating iOS sheet
-/// (38 pt on top, 54 pt below on an iPhone 16 Pro).
+/// corners, one for the two top corners and another for the two bottom ones
+/// ([LiquidRoundedSuperellipse.vertical]), like a floating iOS sheet (38 pt on
+/// top, 54 pt below on an iPhone 16 Pro), or one for each
+/// ([LiquidRoundedSuperellipse.only]).
+///
+/// Glass whose left corners differ from its right ones works its outline out in
+/// a pass of its own, as shapes that blend do, where a shape alone needs none.
 final class LiquidRoundedSuperellipse extends LiquidShape {
   /// Creates a new [LiquidRoundedSuperellipse] with four corners of [radius].
   ///
@@ -125,8 +128,10 @@ final class LiquidRoundedSuperellipse extends LiquidShape {
   const LiquidRoundedSuperellipse({
     required double radius,
     super.side = BorderSide.none,
-  }) : topRadius = radius,
-       bottomRadius = radius;
+  }) : topLeft = radius,
+       topRight = radius,
+       bottomLeft = radius,
+       bottomRight = radius;
 
   /// Creates a new [LiquidRoundedSuperellipse] whose two top corners have
   /// the radius [top] and whose two bottom corners the radius [bottom], as
@@ -137,28 +142,52 @@ final class LiquidRoundedSuperellipse extends LiquidShape {
     required double top,
     required double bottom,
     super.side = BorderSide.none,
-  }) : topRadius = top,
-       bottomRadius = bottom;
+  }) : topLeft = top,
+       topRight = top,
+       bottomLeft = bottom,
+       bottomRight = bottom;
+
+  /// Creates a new [LiquidRoundedSuperellipse] with a radius for each corner,
+  /// as [BorderRadius.only] does: a corner without one is sharp.
+  ///
+  /// The glass ignores [side]; see [LiquidShape].
+  const LiquidRoundedSuperellipse.only({
+    this.topLeft = 0,
+    this.topRight = 0,
+    this.bottomLeft = 0,
+    this.bottomRight = 0,
+    super.side = BorderSide.none,
+  });
 
   LiquidRoundedSuperellipse._lerp(
     LiquidRoundedSuperellipse a,
     LiquidRoundedSuperellipse b,
     double t,
-  ) : topRadius = lerpDouble(a.topRadius, b.topRadius, t)!,
-      bottomRadius = lerpDouble(a.bottomRadius, b.bottomRadius, t)!,
+  ) : topLeft = lerpDouble(a.topLeft, b.topLeft, t)!,
+      topRight = lerpDouble(a.topRight, b.topRight, t)!,
+      bottomLeft = lerpDouble(a.bottomLeft, b.bottomLeft, t)!,
+      bottomRight = lerpDouble(a.bottomRight, b.bottomRight, t)!,
       super(side: BorderSide.lerp(a.side, b.side, t));
 
-  /// The radius of the two top corners.
-  final double topRadius;
+  /// The radius of the top left corner.
+  final double topLeft;
 
-  /// The radius of the two bottom corners.
-  final double bottomRadius;
+  /// The radius of the top right corner.
+  final double topRight;
+
+  /// The radius of the bottom left corner.
+  final double bottomLeft;
+
+  /// The radius of the bottom right corner.
+  final double bottomRight;
 
   /// The four corners as a [BorderRadius], for Flutter's clips and paths of
   /// the same outline.
-  BorderRadius get borderRadius => BorderRadius.vertical(
-    top: Radius.circular(topRadius),
-    bottom: Radius.circular(bottomRadius),
+  BorderRadius get borderRadius => BorderRadius.only(
+    topLeft: Radius.circular(topLeft),
+    topRight: Radius.circular(topRight),
+    bottomLeft: Radius.circular(bottomLeft),
+    bottomRight: Radius.circular(bottomRight),
   );
 
   @override
@@ -168,21 +197,27 @@ final class LiquidRoundedSuperellipse extends LiquidShape {
   @override
   LiquidRoundedSuperellipse copyWith({
     BorderSide? side,
-    double? topRadius,
-    double? bottomRadius,
+    double? topLeft,
+    double? topRight,
+    double? bottomLeft,
+    double? bottomRight,
   }) {
-    return LiquidRoundedSuperellipse.vertical(
+    return LiquidRoundedSuperellipse.only(
       side: side ?? this.side,
-      top: topRadius ?? this.topRadius,
-      bottom: bottomRadius ?? this.bottomRadius,
+      topLeft: topLeft ?? this.topLeft,
+      topRight: topRight ?? this.topRight,
+      bottomLeft: bottomLeft ?? this.bottomLeft,
+      bottomRight: bottomRight ?? this.bottomRight,
     );
   }
 
   @override
   LiquidRoundedSuperellipse scale(double t) {
-    return LiquidRoundedSuperellipse.vertical(
-      top: topRadius * t,
-      bottom: bottomRadius * t,
+    return LiquidRoundedSuperellipse.only(
+      topLeft: topLeft * t,
+      topRight: topRight * t,
+      bottomLeft: bottomLeft * t,
+      bottomRight: bottomRight * t,
       side: side.scale(t),
     );
   }
@@ -203,17 +238,27 @@ final class LiquidRoundedSuperellipse extends LiquidShape {
   bool operator ==(Object other) =>
       super == other &&
       other is LiquidRoundedSuperellipse &&
-      other.topRadius == topRadius &&
-      other.bottomRadius == bottomRadius;
+      other.topLeft == topLeft &&
+      other.topRight == topRight &&
+      other.bottomLeft == bottomLeft &&
+      other.bottomRight == bottomRight;
 
   @override
-  int get hashCode => Object.hash(side, topRadius, bottomRadius);
+  int get hashCode =>
+      Object.hash(side, topLeft, topRight, bottomLeft, bottomRight);
 
   @override
-  String toString() => topRadius == bottomRadius
-      ? 'LiquidRoundedSuperellipse(radius: $topRadius, side: $side)'
-      : 'LiquidRoundedSuperellipse.vertical(top: $topRadius, '
-            'bottom: $bottomRadius, side: $side)';
+  String toString() {
+    if (topLeft != topRight || bottomLeft != bottomRight) {
+      return 'LiquidRoundedSuperellipse.only(topLeft: $topLeft, '
+          'topRight: $topRight, bottomLeft: $bottomLeft, '
+          'bottomRight: $bottomRight, side: $side)';
+    }
+    return topLeft == bottomLeft
+        ? 'LiquidRoundedSuperellipse(radius: $topLeft, side: $side)'
+        : 'LiquidRoundedSuperellipse.vertical(top: $topLeft, '
+              'bottom: $bottomLeft, side: $side)';
+  }
 }
 
 /// Represents an ellipse shape that can be used by a `LiquidGlass` widget.
