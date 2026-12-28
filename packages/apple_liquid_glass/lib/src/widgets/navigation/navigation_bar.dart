@@ -1085,7 +1085,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void _moved() {
     final (:by, :phase) = _scrolledBy!.value;
     final t = _clock.now;
-    _offset.write(t, by);
+    // A finger that only comes down moves nothing, and a write repaints.
+    if (by != _offset.value) _offset.write(t, by);
     if (!_besideColumn) return;
     final idle = phase == MotionScrollPhase.idle;
     final ends = _scrollEnds;
