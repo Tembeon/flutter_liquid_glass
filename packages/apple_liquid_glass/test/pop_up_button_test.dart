@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
+
 Widget _app(Widget page) => Directionality(
   textDirection: TextDirection.ltr,
   child: GlassTestScope(
@@ -58,6 +60,93 @@ void main() {
     await tester.settleMotion();
     expect(chosen, ['two']);
   });
+
+  // The box of the chevrons beside each size of text.
+  for (final (text, box) in const [
+    (14.0, Size(12.33 * 14 / 17, 14.67 * 14 / 17)),
+    (17.0, Size(12.33, 14.67)),
+    (23.0, Size(16.67, 20.67)),
+    (28.0, Size(19.67, 25)),
+    (53.0, Size(38, 47)),
+  ]) {
+    testWidgets('the chevrons grow with the title, centered on it, at $text '
+        'points', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = text / 17;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final label = GlobalKey();
+      for (final button in <GlassPopUpButtonBuilder?>[
+        null,
+        (context, details) => GlassButton.gray(
+          onPressed: details.onPressed,
+          child: RepaintBoundary(key: label, child: details.label),
+        ),
+      ]) {
+        await tester.pumpWidget(
+          _app(
+            Center(
+              child: SizedBox(
+                width: 330,
+                child: Center(
+                  child: GlassPopUpButton<int>(
+                    value: 1,
+                    menuChildren: const [
+                      GlassPopUpItem(value: 1, title: 'Every other Thursday'),
+                    ],
+                    onChanged: (_) {},
+                    builder: button,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final title = tester.getRect(find.text('Every other Thursday'));
+        final chevrons = find
+            .descendant(
+              of: find.byType(GlassPopUpButton<int>),
+              matching: find.byType(CustomPaint),
+            )
+            .last;
+        final rect = tester.getRect(chevrons);
+        expect(rect.width, moreOrLessEquals(box.width, epsilon: 0.01));
+        expect(rect.height, moreOrLessEquals(box.height, epsilon: 0.01));
+        expect(rect.left - title.right, moreOrLessEquals(4, epsilon: 0.01));
+        expect(
+          rect.center.dy,
+          moreOrLessEquals(title.center.dy, epsilon: 0.01),
+        );
+        if (button == null) continue;
+        final boundary = tester.getRect(find.byKey(label));
+        const dpr = 3.0;
+        final pixels = await boundaryPixels(
+          tester,
+          find.byKey(label),
+          pixelRatio: dpr,
+        );
+        final place = rect.shift(-boundary.topLeft);
+        Rect? ink;
+        for (var y = (place.top * dpr).ceil(); y < place.bottom * dpr; y++) {
+          for (var x = (place.left * dpr).ceil(); x < place.right * dpr; x++) {
+            if (x >= pixels.width || y >= pixels.height) continue;
+            if (pixels.rgbaAt(x, y).a < 128) continue;
+            final pixel = Rect.fromLTWH(x / dpr, y / dpr, 1 / dpr, 1 / dpr);
+            ink = ink?.expandToInclude(pixel) ?? pixel;
+          }
+        }
+        final across = box.width / 12.33;
+        final down = box.height / 14.67;
+        final expected = Rect.fromLTWH(
+          place.left + 1.67 * across,
+          place.top + down,
+          8.67 * across,
+          12.67 * down,
+        );
+        expect(ink, within(distance: 0.7, from: expected));
+      }
+    });
+  }
 
   for (final (place, wrap) in <(String, Widget Function(Widget))>[
     ('on a page', (button) => Center(child: button)),
