@@ -524,6 +524,13 @@ class const InputZones<T extends Object>({
   /// the list a finger slides over, where an alert's title is not.
   final bool Function(Offset position)? slidesFrom,
 
+  /// Whether a touch that stops a scroll view inside the host reaches the zone
+  /// it lands on, as it does while the scroll view rests.
+  ///
+  /// A finger that stops a menu gliding by chooses the row under it as it
+  /// lifts. In an alert it chooses nothing, as a list has it.
+  final bool takesStops = false,
+
   /// Which zone lies at a position in the host's coordinates, when the
   /// control answers that itself; null finds it from the zones' frames.
   ///
@@ -652,6 +659,9 @@ class const InputZones<T extends Object>({
       ..add(FlagProperty('slides', value: slides, ifTrue: 'slides'))
       ..add(
         ObjectFlagProperty<bool Function(Offset)>.has('slidesFrom', slidesFrom),
+      )
+      ..add(
+        FlagProperty('takesStops', value: takesStops, ifTrue: 'takes stops'),
       )
       ..add(ObjectFlagProperty<T? Function(Offset)>.has('zoneAt', zoneAt))
       ..add(

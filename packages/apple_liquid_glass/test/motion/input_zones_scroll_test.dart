@@ -28,6 +28,7 @@ class const _Rows({
   required final List<int> taps,
   required final Interaction host,
   final bool slides = false,
+  final bool takesStops = false,
 }) extends StatefulWidget {
   @override
   State<_Rows> createState() => _RowsState();
@@ -59,6 +60,7 @@ class _RowsState() extends State<_Rows> {
       frames: widget.scroll,
       slides: widget.slides,
       slidesFrom: (position) => true,
+      takesStops: widget.takesStops,
       interactions: [widget.host],
       child: ListView.builder(
         controller: widget.scroll,
@@ -82,10 +84,19 @@ void main() {
   });
   tearDown(() => scroll.dispose());
 
-  Future<void> show(WidgetTester tester, {bool slides = false}) =>
-      tester.pumpWidget(
-        _Rows(scroll: scroll, taps: taps, host: host, slides: slides),
-      );
+  Future<void> show(
+    WidgetTester tester, {
+    bool slides = false,
+    bool takesStops = false,
+  }) => tester.pumpWidget(
+    _Rows(
+      scroll: scroll,
+      taps: taps,
+      host: host,
+      slides: slides,
+      takesStops: takesStops,
+    ),
+  );
 
   Future<void> glide(WidgetTester tester) async {
     await tester.fling(find.byType(ListView), const Offset(0, -200), 1500);
@@ -116,6 +127,34 @@ void main() {
 
       await tester.tapAt(const Offset(400, 310));
       expect(taps, [(stopped + 310) ~/ _height]);
+    });
+  }
+
+  for (final slides in [false, true]) {
+    final kind = slides ? 'zones a finger slides over' : 'zones';
+    testWidgets('a touch that stops a gliding list presses one of the $kind '
+        'where they take it, unless it drags the list on', (tester) async {
+      await show(tester, slides: slides, takesStops: true);
+      await glide(tester);
+      final finger = await tester.startGesture(const Offset(400, 310));
+      final stopped = scroll.offset;
+      await tester.pump(const Duration(milliseconds: 80));
+      await finger.up();
+      expect(scroll.offset, stopped);
+      expect(taps, [(stopped + 310) ~/ _height]);
+      taps.clear();
+
+      await glide(tester);
+      final caught = await tester.startGesture(const Offset(400, 310));
+      final from = scroll.offset;
+      for (var i = 0; i < 5; i++) {
+        await caught.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(scroll.offset, greaterThan(from + 60));
+      await caught.up();
+      await tester.pumpAndSettle();
+      expect(taps, isEmpty);
     });
   }
 
