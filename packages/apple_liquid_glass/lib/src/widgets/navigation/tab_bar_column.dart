@@ -2,24 +2,20 @@ part of 'tab_bar.dart';
 
 /// The tabs of [bar] as iPhone Duo's column of bars has them at its foot: one
 /// under another on a glass of their own, in the bar's look and with its
-/// motion, and the circle of a [GlassTabBarAction] above them.
+/// motion, each a glyph alone until a finger opens them, and under them the
+/// circle of a prominent tab or of a [GlassTabBarAction].
 ///
-/// Every tab stands on that glass, a prominent one with the others (NEAR: no
-/// reading has one in the column), and the bar never minimizes.
+/// The bar never minimizes.
 ///
-/// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
-/// controllers" and "Hidden tab bar and minimize"). NEAR: where a tab's glyph,
-/// title and badge stand in its button, how wide a title may be and the size of
-/// the glyph, which are a compact bar's, where they stand once a finger has
-/// opened the tabs, and the action's circle, which UIKit has none of.
+/// Measured on the iOS 27.3 simulator: the tabs, their glyphs and badges at
+/// rest, and a prominent tab's circle. NEAR: a badge and the size of the glyph
+/// once a finger has opened the tabs, which are a compact bar's, a badge of a
+/// column read from right to left and one on a circle, and the action's circle,
+/// which UIKit has none of and which takes a prominent tab's place.
 @internal
 class const GlassTabColumn({
   /// The bar whose tabs the column has.
   required final GlassTabBar bar,
-
-  /// Whether a tab's title shows under its glyph, as on the Duo's inner
-  /// display; its cover shows the glyphs alone until a finger opens the tabs.
-  required final bool titled,
   super.key,
 }) extends StatelessWidget {
   /// The tabs of [bar], for the foot of the column.
@@ -27,15 +23,20 @@ class const GlassTabColumn({
 
   static const _layout = TabColumnSelectorLayout();
 
-  /// The space between the tabs and the action's circle.
+  /// The space between the tabs and the circle under them.
   static final double _gap = GlassBarMetrics.toolbar.groupGap;
 
-  /// How tall the tabs of [bar] and the circle of its action are.
-  static double heightOf(GlassTabBar bar) =>
-      _layout.heightOf(bar.destinations.length) +
-      (bar.trailing is GlassTabBarAction ? _gap + glassColumnWidth : 0);
+  /// How tall the tabs of [bar] and the circle under them are.
+  static double heightOf(GlassTabBar bar) {
+    final (:tabs, selected: _, onSelected: _, :prominent) = bar._split();
+    return _layout.heightOf(tabs.length) +
+        (prominent != null || bar.trailing is GlassTabBarAction
+            ? _gap + glassColumnWidth
+            : 0);
+  }
 
-  // A tab's button, as a compact bar has it around the middle of the button.
+  // A tab's button, as a compact bar has it around the middle of the button,
+  // and the badge as far below its top.
   static final GlassTabBarMetrics _metrics = () {
     const compact = GlassTabBarMetrics.compact;
     final height = TabColumnSelectorLayout.button.height;
@@ -44,7 +45,7 @@ class const GlassTabColumn({
       height: height,
       glyphCenter: compact.glyphCenter + lower,
       titleBottom: compact.titleBottom + lower,
-      badgeDrop: compact.badgeDrop + lower,
+      badgeDrop: compact.badgeDrop - TabBarLayout.buttonInset,
       circleSize: glassColumnWidth,
     );
   }();
@@ -59,46 +60,55 @@ class const GlassTabColumn({
         bar.style,
         bar._defaults(context, metrics),
       );
-      final tabs = bar._selector(
-        context,
-        layout: _layout,
-        tabs: bar.destinations,
-        selected: bar.selectedIndex,
-        onSelected: bar.onDestinationSelected,
-        look: look,
-        contentOf: (item) => _TabContent(
-          destination: bar.destinations[item.index],
+      final (:tabs, :selected, :onSelected, :prominent) = bar._split();
+      final circle = switch (bar.trailing) {
+        final GlassTabBarAction action => _ActionCircle(
+          action: action,
           metrics: metrics,
-          look: look,
-          states: item.states,
-          circled: false,
-          morph: null,
-          opening: item.opening,
-          titled: titled,
         ),
-      );
-      return switch (bar.trailing) {
-        final GlassTabBarAction action => Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: _gap,
-          children: [
-            SizedBox.square(
-              dimension: metrics.circleSize,
-              child: _ActionCircle(action: action, metrics: metrics),
-            ),
-            tabs,
-          ],
+        _ when prominent != null => _ProminentCircle(
+          destination: prominent.tab,
+          selected: prominent.selected,
+          metrics: metrics,
+          onPressed: prominent.onSelected,
         ),
-        _ => tabs,
+        _ => null,
       };
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: _gap,
+        children: [
+          bar._selector(
+            context,
+            layout: _layout,
+            tabs: tabs,
+            selected: selected,
+            onSelected: onSelected,
+            look: look,
+            contentOf: (item) => _TabContent(
+              destination: tabs[item.index],
+              metrics: metrics,
+              look: look,
+              states: item.states,
+              circled: false,
+              morph: null,
+              opening: item.opening,
+            ),
+          ),
+          if (circle != null)
+            SizedBox.square(dimension: metrics.circleSize, child: circle),
+        ],
+      );
     },
   );
 }
 
-/// The bottom accessory of [bar] beside iPhone Duo's column of bars: its glass
-/// as large as its box, [TabBarLayout.accessoryHeight] tall.
+/// The bottom accessory of [bar] beside iPhone Duo's column of bars,
+/// [TabBarLayout.accessoryHeight] tall: its glass as wide as its content, in
+/// the middle of its box, which content that takes all the room fills.
 ///
-/// NEAR: no reading has an accessory beside the column.
+/// Measured on the iOS 27.3 simulator. NEAR: a glass of the app's own
+/// ([GlassTabBar.accessoryBuilder]), which has the whole box.
 @internal
 class const GlassTabColumnAccessory({
   /// The bar whose [GlassTabBar.bottomAccessory] it is.
@@ -127,18 +137,23 @@ class const GlassTabColumnAccessory({
           ),
         );
       }
-      return GlassSurface(
-        role: GlassRole.bar,
-        glass: _accessoryGlass(
-          context,
-          GlassTheme.givenStyle(context, bar.style),
-        ),
-        child: Padding(
-          padding: GlassTabBar.metricsOf(
-            context,
-            style: bar.style,
-          ).accessoryPadding,
-          child: content,
+      return Align(
+        child: SizedBox(
+          height: TabBarLayout.accessoryHeight,
+          child: GlassSurface(
+            role: GlassRole.bar,
+            glass: _accessoryGlass(
+              context,
+              GlassTheme.givenStyle(context, bar.style),
+            ),
+            child: Padding(
+              padding: GlassTabBar.metricsOf(
+                context,
+                style: bar.style,
+              ).accessoryPadding,
+              child: content,
+            ),
+          ),
         ),
       );
     },

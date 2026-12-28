@@ -133,7 +133,7 @@ void main() {
     await tester.pumpWidget(_app(duoCover, trailing: few, hidesTabBar: true));
     await tester.settleMotion();
     expect(find.bySemanticsLabel('More'), findsNothing);
-    expect(_at(tester, 'trash').dy, 546 + 24);
+    expect(_at(tester, 'trash').dy, 554 + 24);
     expect(_at(tester, 'reply').dy, 606 + 24);
 
     await tester.pumpWidget(_app(duoCover, trailing: few));

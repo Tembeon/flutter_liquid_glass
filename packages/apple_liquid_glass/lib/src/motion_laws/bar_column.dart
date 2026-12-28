@@ -69,7 +69,7 @@ typedef GlassColumnLayout = ({
 /// A row turned on its side, in the middle of [glassColumnWidth]: its lengths
 /// are [layoutGlassBar]'s, but that a button is no longer than a lone icon's
 /// whatever it shows, and that a fixed space parts two groups and moves neither
-/// (NEAR, not measured: a space of a width).
+/// (iOS 27.3 simulator).
 ///
 /// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
 /// column" and "Vertical bar knobs").

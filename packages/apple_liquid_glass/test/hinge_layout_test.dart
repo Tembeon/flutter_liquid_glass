@@ -102,13 +102,12 @@ void main() {
               "primary's sidebar button at 387.67, 48 wide; the 25 point "
               'glyph centered in it)',
         );
-        final title = tester.getRect(find.text('Secondary'));
         expect(
-          ltr ? title.left : title.right,
-          ltr ? 495.5 + 20 : 455.5 - 20,
+          tester.getCenter(find.text('Secondary')).dx,
+          ltr ? (495.5 + 951) / 2 : 455.5 / 2,
           reason:
-              "the secondary's title stands past its half of the band, 20 in "
-              '(fold passport: at 99 degrees at 515.67)',
+              "the secondary's title stands in the middle of what its half of "
+              'the band leaves it',
         );
 
         tester.view.displayFeatures = [_flat];
