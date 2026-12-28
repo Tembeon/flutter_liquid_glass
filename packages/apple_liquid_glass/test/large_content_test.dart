@@ -899,34 +899,35 @@ void main() {
     });
   });
 
-  group('segments', () {
+  group('the segments of a selector', () {
     var picked = <int>[];
     setUp(() => picked = []);
 
-    Widget segments({
-      bool momentary = false,
-      List<GlassSegment<int>> items = const [
-        GlassSegment(value: 0, label: Text('Day')),
-        GlassSegment(value: 1, label: Text('Week')),
-        GlassSegment(
-          value: 2,
-          label: SizedBox.square(key: Key('glyph Year'), dimension: 20),
-          semanticLabel: 'Year',
-        ),
-      ],
-    }) {
+    const names = ['Day', 'Week', 'Year'];
+    const labels = <Widget>[
+      Text('Day'),
+      Text('Week'),
+      SizedBox.square(key: Key('glyph Year'), dimension: 20),
+    ];
+
+    Widget segments({bool momentary = false}) {
       var value = 0;
       return StatefulBuilder(
         builder: (context, setState) => Center(
           child: SizedBox(
             width: 300,
-            child: GlassSegmentedControl<int>(
-              value: momentary ? null : value,
+            child: RawGlassSelector(
+              itemCount: 3,
+              layout: SegmentedSelectorLayout(momentary: momentary),
+              selectedIndex: momentary ? null : value,
               onChanged: (next) {
                 picked.add(next);
                 setState(() => value = next);
               },
-              segments: items,
+              itemBuilder: (context, item) => labels[item.index],
+              largeContentBuilder: (context, index) =>
+                  LargeContentCard.of(labels[index], title: names[index]),
+              builder: (context, details) => details.items(),
             ),
           ),
         ),
@@ -934,7 +935,7 @@ void main() {
     }
 
     Offset segment(WidgetTester tester, int index) {
-      final rect = tester.getRect(find.byType(GlassSegmentedControl<int>));
+      final rect = tester.getRect(find.byType(RawGlassSelector));
       return Offset(
         rect.left + rect.width * (index + 0.5) / 3,
         rect.center.dy,
@@ -985,7 +986,7 @@ void main() {
             ];
             final finger = await _hold(tester, start);
             await _slide(tester, finger, start, end);
-            expect(_shown(tester), ['Day', 'Week', 'Year'][to]);
+            expect(_shown(tester), names[to]);
             await finger.up();
             await tester.settleMotion();
             expect(_card, findsNothing);
