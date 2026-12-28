@@ -422,7 +422,9 @@ void main() {
 final class _Contested(final List<bool> contested) extends Interaction {
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput) contested.add(input.contested);
+    if (input is PointerDownInput) {
+      contested.add(input.contestedAxes != null);
+    }
     return InteractionUpdate.none;
   }
 }

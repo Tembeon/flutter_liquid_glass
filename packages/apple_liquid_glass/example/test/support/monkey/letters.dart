@@ -180,7 +180,7 @@ class _LettersState() extends ChangeNotifier {
     copy
       ..tabs = (GlassTabController(initialTab: tabs.selectedTab)
         ..layoutState = tabs.layoutState
-        ..sidebarShown = tabs.sidebarShown)
+        ..showsSidebar = tabs.showsSidebar)
       ..selection.value = {...selection.value};
     copy.search.value = search.value;
     copy.subject.value = subject.value;

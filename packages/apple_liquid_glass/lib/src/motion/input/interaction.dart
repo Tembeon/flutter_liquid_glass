@@ -132,8 +132,8 @@ abstract base class Interaction({
   bool get contendsWithControls => false;
 
   /// The axes along which this interaction, where it [contendsWithControls],
-  /// takes a dragging finger from the controls inside its region: its
-  /// [dragAxes], or both where it names none.
+  /// takes a dragging finger from the controls inside its region: by default
+  /// its [dragAxes].
   ///
   /// A finger that drags a control along another axis is the control's, as a
   /// sheet that goes up and down leaves a segmented control its lens. One that
@@ -141,8 +141,7 @@ abstract base class Interaction({
   /// follows ([dragAxes]): a hold, which no travel brings the touch, and the
   /// swipe of a row, which takes the finger from a button and not from a
   /// slider.
-  Set<Axis> get contestedAxes =>
-      dragAxes.isEmpty ? const {Axis.horizontal, Axis.vertical} : dragAxes;
+  Set<Axis> get contestedAxes => dragAxes;
 
   /// Whether this interaction still contends for the touch it follows once the
   /// finger makes [move]; by default as long as it [contendsWithControls].
@@ -209,6 +208,23 @@ abstract base class Interaction({
   ///
   /// A `DragInteraction` follows its axis, or both axes when it is free.
   Set<Axis> get dragAxes => const {};
+
+  /// Whether this control or content, inside a scroll view, hears a touch only
+  /// once the scroll view had its chance to take it
+  /// (`InteractionSession.scrollDelay`), as a row, a button's press and a
+  /// switch do; by default true.
+  ///
+  /// One that answers false hears the touch at contact there too, and a
+  /// control's claim then holds it against the scroll whichever way the finger
+  /// goes, as a slider's thumb does: for a handle so small that a finger on it
+  /// means it. An [InteractionRole.gesture] hears every touch at contact and is
+  /// not asked.
+  ///
+  /// Measured on the iOS 27.3 simulator, in a scroll view that scrolls up and
+  /// down: the thumb of a slider grows 17 to 32 ms after the touch, and a swipe
+  /// from it scrolls nothing; a switch and the selected segment of a segmented
+  /// control wait 152 to 166 ms, and a swipe before that scrolls.
+  bool get waitsForScrolls => true;
 
   /// Answers [input].
   ///

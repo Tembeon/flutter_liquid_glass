@@ -74,8 +74,8 @@ final class const GlassScrollEdgeEffects({
 ///
 /// See also:
 ///
-///  * [GlassScaffoldBar.edge], the edge a bar asks for.
-enum GlassBarEdge() {
+///  * [GlassScaffoldBar.scrollEdge], the one a bar asks for.
+enum GlassBarScrollEdge() {
   /// A navigation bar: a hard edge under it.
   navigation,
 
@@ -92,7 +92,7 @@ enum GlassBarEdge() {
 ///
 /// `GlassNavigationBar` and `GlassToolbar` are scaffold bars; an app's own
 /// bar implements it to take part as they do. A bar that is only a
-/// [PreferredSizeWidget] is a [GlassBarEdge.plain] bar its
+/// [PreferredSizeWidget] is a [GlassBarScrollEdge.plain] bar its
 /// [PreferredSizeWidget.preferredSize] tall.
 ///
 /// [PreferredSizeWidget.preferredSize] stays the bar's size where Flutter's
@@ -101,14 +101,14 @@ enum GlassBarEdge() {
 abstract interface class GlassScaffoldBar() implements PreferredSizeWidget {
   /// How far the bar reaches into the page at [context], from where the page
   /// places it: a top bar from the top of its row, under the status bar; a
-  /// [GlassBarEdge.floating] bottom bar from the page's bottom edge; any
+  /// [GlassBarScrollEdge.floating] bottom bar from the page's bottom edge; any
   /// other bottom bar from the top of the system's bottom inset.
   ///
   /// The page pads its content by it, and by at least the system's inset.
   double extentOf(BuildContext context);
 
   /// How the page's scroll edge meets the bar.
-  GlassBarEdge get edge;
+  GlassBarScrollEdge get scrollEdge;
 
   /// How far the content of a top bar's page at [context] scrolls before it
   /// passes under the bar: what the bar scrolls away first, such as a large
@@ -121,7 +121,7 @@ abstract interface class GlassScaffoldBar() implements PreferredSizeWidget {
 @immutable
 final class const ChromeEdges({
   /// The bar at the top, or null for none.
-  required final GlassBarEdge? top,
+  required final GlassBarScrollEdge? top,
 
   /// The distance from the page's top to the top bar's far edge.
   required final double topExtent,
@@ -130,7 +130,7 @@ final class const ChromeEdges({
   required final double scrolledUnderAfter,
 
   /// The bar at the bottom, or null for none.
-  required final GlassBarEdge? bottom,
+  required final GlassBarScrollEdge? bottom,
 
   /// The distance from the page's bottom to the bottom bar's far edge.
   required final double bottomExtent,
@@ -152,12 +152,13 @@ final class const ChromeEdges({
 
   /// These edges with a bar [height] tall added at [edge] past the page's
   /// bars, as a [GlassSafeAreaBar] adds it: the extent grows by it, and
-  /// the edge takes a plain bar's effect ([GlassBarEdge.plain]) unless a
+  /// the edge takes a plain bar's effect ([GlassBarScrollEdge.plain]) unless a
   /// navigation bar's is there.
   ChromeEdges adding(AxisDirection edge, double height) {
-    GlassBarEdge withBar(GlassBarEdge? bar) => bar == GlassBarEdge.navigation
-        ? GlassBarEdge.navigation
-        : GlassBarEdge.plain;
+    GlassBarScrollEdge withBar(GlassBarScrollEdge? bar) =>
+        bar == GlassBarScrollEdge.navigation
+        ? GlassBarScrollEdge.navigation
+        : GlassBarScrollEdge.plain;
     final top = edge == AxisDirection.up;
     return ChromeEdges(
       top: top ? withBar(this.top) : this.top,
@@ -215,9 +216,17 @@ final class GlassTabBarHiding({
   /// How far the bar shows, from 0 hidden to 1.
   final MotionValue<double> shown;
 
+  /// Whether the bar takes touches: it does unless it hides or is on its way
+  /// to.
+  late final ValueListenable<bool> takesTouches = MotionSelection(
+    () => shown.target == 1,
+    clock: shown.clock,
+  );
+
   /// Whether the bar itself is in front, as the `TickerMode` around it says:
   /// where it is, a page below it that a `TickerMode` mutes is in a tab out of
-  /// sight, and where it is not, the page may only be covered with it.
+  /// sight, and where it is not, the page may only be covered with it. The
+  /// [ChromeHost] of the bar writes it as it builds, before the pages in it.
   bool inFront = true;
 
   /// The place of the bar, which the bar and the pages that hide it take in
@@ -475,18 +484,21 @@ class _ChromeHostState() extends State<ChromeHost> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassChrome(
-    edges: widget.edges,
-    active: _followed,
-    taps: _taps!,
-    band: widget.band,
-    outer: _outer,
-    floats: _floats,
-    tabBar: widget.tabBar,
-    tabBarClearance: widget.tabBarClearance,
-    columnTabs: widget.columnTabs,
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    widget.tabBar?.inFront = followsMotion(context);
+    return GlassChrome(
+      edges: widget.edges,
+      active: _followed,
+      taps: _taps!,
+      band: widget.band,
+      outer: _outer,
+      floats: _floats,
+      tabBar: widget.tabBar,
+      tabBarClearance: widget.tabBarClearance,
+      columnTabs: widget.columnTabs,
+      child: widget.child,
+    );
+  }
 }
 
 /// The chrome of a page: its edges, and the scroll view its bars follow,

@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart'
+    show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 import 'package:flutter/foundation.dart';
@@ -67,17 +69,13 @@ final class GlassTabLayout {
   /// A tab bar over the bottom; a list tab shows its list as [list] says,
   /// [listWidth] wide while it stands beside its pages.
   const GlassTabLayout.bottom({
-    this.list = GlassSplitViewMode.stacked,
-    this.listWidth = defaultListWidth,
-  }) : placement = GlassTabPlacement.bottom,
-       sidebarBeside = false,
-       sidebarHides = true,
-       sidebarFolds = true,
-       sidebarWidth = defaultSidebarWidth,
-       railWidth = defaultRailWidth,
-       minContentWidth = defaultMinContentWidth,
-       sidebarPanel = GlassTabSidebarPanel.glass,
-       sidebarMargin = defaultSidebarMargin;
+    GlassSplitViewMode list = GlassSplitViewMode.stacked,
+    GlassWidthRange listWidth = defaultListWidth,
+  }) : this._bar(
+         GlassTabPlacement.bottom,
+         list: list,
+         listWidth: listWidth,
+       );
 
   /// The tabs at the foot of iPhone Duo's column of bars; a list tab shows its
   /// list as [list] says, [listWidth] wide while it stands beside its pages.
@@ -86,10 +84,21 @@ final class GlassTabLayout {
   /// icon. In a window without the column ([GlassEnvironment.barColumn]) the
   /// scaffold lays out as [GlassTabLayout.bottom] does.
   const GlassTabLayout.column({
-    this.list = GlassSplitViewMode.stacked,
-    this.listWidth = defaultListWidth,
-  }) : placement = GlassTabPlacement.column,
-       sidebarBeside = false,
+    GlassSplitViewMode list = GlassSplitViewMode.stacked,
+    GlassWidthRange listWidth = defaultListWidth,
+  }) : this._bar(
+         GlassTabPlacement.column,
+         list: list,
+         listWidth: listWidth,
+       );
+
+  // Tabs in a bar, whose sidebar is the one a layout with a sidebar has by
+  // default.
+  const GlassTabLayout._bar(
+    this.placement, {
+    required this.list,
+    required this.listWidth,
+  }) : sidebarBeside = false,
        sidebarHides = true,
        sidebarFolds = true,
        sidebarWidth = defaultSidebarWidth,
@@ -347,7 +356,7 @@ GlassTabLayout _barLayout(
   GlassEnvironment environment, {
   required GlassWidthRange listWidth,
   GlassSplitViewMode list = GlassSplitViewMode.stacked,
-}) => environment.barColumn.reservedWidth > 0
+}) => environment.barColumn.hasRoom
     ? GlassTabLayout.column(list: list, listWidth: listWidth)
     : GlassTabLayout.bottom(list: list, listWidth: listWidth);
 
@@ -463,14 +472,14 @@ final class const _CustomTabLayoutPolicy(
 ///  * [GlassSplitViewState], the part of one list tab.
 @immutable
 final class const GlassTabLayoutState({
-  /// See [GlassTabController.sidebarShown].
-  final bool? sidebarShown,
+  /// See [GlassTabController.showsSidebar].
+  final bool? showsSidebar,
 
   /// See [GlassTabController.sidebarWidth].
   final double? sidebarWidth,
 
-  /// See [GlassTabController.sidebarRail].
-  final bool sidebarRail = false,
+  /// See [GlassTabController.showsSidebarAsRail].
+  final bool showsSidebarAsRail = false,
 
   /// The list of each tab that has one, by the tab's id
   /// ([GlassTabController.splitOf]).
@@ -484,9 +493,9 @@ final class const GlassTabLayoutState({
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json) {
     final lists = json['lists'];
     return GlassTabLayoutState(
-      sidebarShown: _bool(json['sidebarShown']),
+      showsSidebar: _bool(json['sidebarShown']),
       sidebarWidth: _width(json['sidebarWidth']),
-      sidebarRail: _bool(json['sidebarRail']) ?? false,
+      showsSidebarAsRail: _bool(json['sidebarRail']) ?? false,
       lists: {
         if (lists is Map<String, Object?>)
           for (final MapEntry(:key, :value) in lists.entries)
@@ -505,9 +514,9 @@ final class const GlassTabLayoutState({
 
   /// The state as JSON values.
   Map<String, Object?> toJson() => {
-    if (sidebarShown case final shown?) 'sidebarShown': shown,
+    if (showsSidebar case final shown?) 'sidebarShown': shown,
     if (sidebarWidth case final width?) 'sidebarWidth': width,
-    if (sidebarRail) 'sidebarRail': true,
+    if (showsSidebarAsRail) 'sidebarRail': true,
     if (lists.isNotEmpty)
       'lists': {
         for (final MapEntry(:key, :value) in lists.entries) key: value.toJson(),
@@ -517,16 +526,16 @@ final class const GlassTabLayoutState({
   @override
   bool operator ==(Object other) =>
       other is GlassTabLayoutState &&
-      other.sidebarShown == sidebarShown &&
+      other.showsSidebar == showsSidebar &&
       other.sidebarWidth == sidebarWidth &&
-      other.sidebarRail == sidebarRail &&
+      other.showsSidebarAsRail == showsSidebarAsRail &&
       mapEquals(other.lists, lists);
 
   @override
   int get hashCode => Object.hash(
-    sidebarShown,
+    showsSidebar,
     sidebarWidth,
-    sidebarRail,
+    showsSidebarAsRail,
     Object.hashAllUnordered(
       lists.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
@@ -534,7 +543,7 @@ final class const GlassTabLayoutState({
 
   @override
   String toString() =>
-      'GlassTabLayoutState(sidebarShown: $sidebarShown, '
-      'sidebarWidth: $sidebarWidth, sidebarRail: $sidebarRail, '
+      'GlassTabLayoutState(showsSidebar: $showsSidebar, '
+      'sidebarWidth: $sidebarWidth, showsSidebarAsRail: $showsSidebarAsRail, '
       'lists: $lists)';
 }

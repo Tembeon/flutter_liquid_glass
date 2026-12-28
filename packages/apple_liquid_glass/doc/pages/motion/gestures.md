@@ -235,7 +235,7 @@ A finger on a dial goes around, and a `DragInteraction` measures along a line. `
 about the middle of its region, in radians and clockwise: through as many turns as the finger makes, with no jump
 where an angle starts over.
 
-- It takes the finger at contact, as a slider's thumb does. In a scroll view the scroll has 0.15 s to begin first.
+- It takes the finger at contact. In a scroll view the scroll has 0.15 s to begin first, as over a switch.
 - `TurnInteractionDetails.velocity` is the speed around the middle. A finger that leaves outward has none. Give it to
   the value and [glide to a stop](motion/follow#glide-to-a-stop), and the dial runs out like a wheel with a
   weight. `pointsPerUnit` is what the rim travels for one unit of your value.

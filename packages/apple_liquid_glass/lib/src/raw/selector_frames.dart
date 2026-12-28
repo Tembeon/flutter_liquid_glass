@@ -78,6 +78,10 @@ final class _SelectorFrames(
   double _lensX(SelectorMotion motion, LensMotion lens) =>
       mirrored ? motion.size.width - lens.center : lens.center;
 
+  // A column's bar is a capsule at rest, whose corners stop growing where a
+  // finger has opened the bar wider.
+  static const _columnShape = LiquidShape.roundedSuperellipse(radius: 30);
+
   /// The bar's glass as nothing collapses it.
   ///
   /// A bar narrower than its box (one that spans, or one given a wider box)
@@ -87,6 +91,7 @@ final class _SelectorFrames(
     final fills = collapse == null && bar == Offset.zero & motion.size;
     final rect = motion.movingBounds ?? (fills ? null : bar);
     return GlassFrame(
+      shape: _onEnd(motion) ? _columnShape : LiquidShape.capsule,
       rect: rect,
       restingSize: _resting(motion),
       glow: motion.tabBar
@@ -100,11 +105,25 @@ final class _SelectorFrames(
   // the container.
   static Size? _resting(SelectorMotion motion) {
     if (!motion.tabBar) return null;
-    final SelectorMotion(:size, :chrome) = motion;
-    if (chrome.scaleX == 1 && chrome.scaleY == 1) return null;
+    final SelectorMotion(:chrome) = motion;
+    // An opened column's bar is larger than its box.
+    final size = motion.isOpen ? motion.bar.size : motion.size;
+    if (size == motion.size && chrome.scaleX == 1 && chrome.scaleY == 1) {
+      return null;
+    }
     final scale = _drawnSize(motion, Size(chrome.scaleX, chrome.scaleY));
     return Size(size.width / scale.width, size.height / scale.height);
   }
+
+  /// Whether the items are laid out opened ([SelectorMotion.isOpen]).
+  late final MotionSelection<bool> open = _motion.select(
+    (motion) => motion.isOpen,
+  );
+
+  /// How far the items have opened ([SelectorMotion.opening]).
+  late final MotionSelection<double> opening = _motion.select(
+    (motion) => motion.opening,
+  );
 
   /// How many items the motion places, ghosts included.
   late final MotionSelection<int> placed = _motion.select(
@@ -166,8 +185,14 @@ final class _SelectorFrames(
   );
 
   late final MotionSelection<Offset> drift = _motion.select((motion) {
-    final lean = motion.chrome.lean;
-    if (_onEnd(motion)) return Offset(lean.dy, lean.dx);
+    final FlexValues(:lean, scaleX: along) = motion.chrome;
+    if (_onEnd(motion)) {
+      // The bar scales about its own center, which is not its box's while a
+      // finger has it open.
+      final center = motion.movingBounds ?? motion.bar;
+      final off = center.center.dy - motion.size.height / 2;
+      return Offset(lean.dy, lean.dx + off * (1 - along));
+    }
     return Offset(mirrored ? -lean.dx : lean.dx, lean.dy);
   });
 

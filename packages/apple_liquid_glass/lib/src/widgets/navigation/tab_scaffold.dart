@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/focus_scopes.dart';
 import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
@@ -20,6 +21,7 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
@@ -32,6 +34,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/floating_tab_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
@@ -103,14 +106,17 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// regular across or short ([GlassTabBar.metricsOf]), with the media query
 /// padding of the pages grown to clear it.
 ///
-/// Where the window has iPhone Duo's column of bars, which an app asks for with
-/// `GlassScope.barColumnBehavior`, the tabs stand at its foot
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the tabs stand at its foot
 /// ([GlassTabPlacement.column]), one under another on a glass of their own 24
 /// points above the window's bottom, under the items of the page's bars. The
 /// cover display shows their glyphs alone and the inner one their titles too;
-/// screen readers hear the titles on both. The search tab is one tab more, the
-/// circle of the [action] stands over the tabs, the [bottomAccessory] lies over
-/// the content's bottom beside the column, and the tabs never minimize.
+/// screen readers hear the titles on both. They open under a finger that rests
+/// on them or goes along them, larger and with their titles on either display,
+/// and the tab it is on as it lifts is selected. The search tab is one tab
+/// more, the circle of the [action] stands over the tabs, the [bottomAccessory]
+/// lies over the content's bottom beside the column, and the tabs never
+/// minimize.
 ///
 /// Where the layout stands a list beside its pages ([GlassTabLayout.list]),
 /// a tab with a [GlassTab.detailPlaceholderBuilder] shows its root page as a
@@ -157,7 +163,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// alone stands where the first item of the content's navigation bar would
 /// stand, the content's bars starting past it as they start past the window
 /// buttons, and keeps the content's safe area; a page that hides the tab
-/// bar leaves the button in place. [GlassTabController.sidebarShown] keeps
+/// bar leaves the button in place. [GlassTabController.showsSidebar] keeps
 /// what the buttons chose.
 ///
 /// The sidebar stands on the layout's [GlassTabLayout.sidebarPanel]:
@@ -184,10 +190,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// button then folds it into the rail and back. The arrow keys on the edge step
 /// it the same way, and a double tap on it brings back the sidebar at its
 /// preferred width. [GlassTabController.sidebarWidth] and
-/// [GlassTabController.sidebarRail] keep what the hand chose; the button shows
-/// the form chosen last, and [GlassTabController.layoutState] keeps it all
-/// across launches. The sidebar stops short of a hinge, or a fold half open,
-/// that splits the window from top to bottom.
+/// [GlassTabController.showsSidebarAsRail] keep what the hand chose; the button
+/// shows the form chosen last, and [GlassTabController.layoutState] keeps it
+/// all across launches. The sidebar stops short of a hinge, or a fold half
+/// open, that splits the window from top to bottom.
 ///
 /// The search tab is a tab of the bar and a row of the
 /// sidebar, and beside the sidebar and in the column of an iPhone Duo its
@@ -287,8 +293,12 @@ class const GlassTabScaffold({
   /// ([GlassTabBar.bottomAccessory]), or null.
   final Widget? bottomAccessory,
 
-  /// Customizes the chrome and surface of [bottomAccessory] above the bar,
-  /// or null for the default glass capsule ([GlassTabBar.accessoryBuilder]).
+  /// Customizes the chrome and surface of [bottomAccessory] above the bar and
+  /// beside iPhone Duo's column of bars, or null for the default glass capsule
+  /// ([GlassTabBar.accessoryBuilder]).
+  ///
+  /// Beside a tab sidebar, where the accessory is as wide as its content, it
+  /// keeps the capsule, on the background of [tabBarStyle].
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
 
   /// The action of a glass circle beside the bar, and of a row of the
@@ -319,24 +329,24 @@ class const GlassTabScaffold({
   /// When the bar minimizes as the content under it scrolls
   /// ([GlassTabBar.minimizeBehavior]); tabs in iPhone Duo's column never do.
   final GlassTabBarMinimizeBehavior minimizeBehavior =
-      GlassTabBarMinimizeBehavior.automatic,
+      GlassTabBarMinimizeBehavior.never,
 
   /// The bar's look, over the theme's and the bar's defaults.
-  final GlassTabBarStyle? style,
+  final GlassTabBarStyle? tabBarStyle,
 
   /// What accessibility reads for the bar as a whole.
-  final String? semanticLabel,
+  final String? tabBarSemanticLabel,
 
   /// Where the bar writes its states, or null for its own
   /// ([GlassTabBar.statesController]).
-  final WidgetStatesController? statesController,
+  final WidgetStatesController? tabBarStatesController,
 
   /// The bar's focus node, or null for its own ([GlassTabBar.focusNode]).
   ///
   /// The scaffold takes no autofocus for its bar: the page of the tab shown
   /// takes the focus as its route comes in. An app gives the bar the focus
   /// through this node.
-  final FocusNode? focusNode,
+  final FocusNode? tabBarFocusNode,
 
   /// The background behind the tabs; the background of
   /// [GlassTheme.colorsOf], systemBackground, by default.
@@ -345,8 +355,9 @@ class const GlassTabScaffold({
   /// Whether a hand resizes the tab sidebar and a list tab's column by
   /// their edges: the sidebar folds into a rail of icons past its minimum
   /// and hides past the rail as the layout allows
-  /// ([GlassTabController.sidebarWidth], [GlassTabController.sidebarRail]),
-  /// the column hides past its minimum where its button shows
+  /// ([GlassTabController.sidebarWidth],
+  /// [GlassTabController.showsSidebarAsRail]), the column hides past its
+  /// minimum where its button shows
   /// ([GlassTabController.splitOf]).
   final bool resizable = true,
 
@@ -435,28 +446,34 @@ class const GlassTabScaffold({
         EnumProperty<GlassTabBarMinimizeBehavior>(
           'minimizeBehavior',
           minimizeBehavior,
-          defaultValue: GlassTabBarMinimizeBehavior.automatic,
+          defaultValue: GlassTabBarMinimizeBehavior.never,
         ),
       )
       ..add(
         DiagnosticsProperty<GlassTabBarStyle>(
-          'style',
-          style,
+          'tabBarStyle',
+          tabBarStyle,
           defaultValue: null,
         ),
       )
-      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        StringProperty(
+          'tabBarSemanticLabel',
+          tabBarSemanticLabel,
+          defaultValue: null,
+        ),
+      )
       ..add(
         DiagnosticsProperty<WidgetStatesController>(
-          'statesController',
-          statesController,
+          'tabBarStatesController',
+          tabBarStatesController,
           defaultValue: null,
         ),
       )
       ..add(
         DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
+          'tabBarFocusNode',
+          tabBarFocusNode,
           defaultValue: null,
         ),
       )
@@ -516,14 +533,13 @@ class const _RouteBack({
         (route?.impliesAppBarDismissal ?? false) &&
         !identical(outer?.back?.value.from?.route, route);
     return GlassBarSupplement(
-      trailing: outer?.trailing,
+      trailing: own ? null : outer?.trailing,
       beforeBack: outer?.beforeBack,
       back: own
           ? GlassBarGift(
               GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context)),
             )
           : outer?.back,
-      backStays: !own && (outer?.backStays ?? false),
       places: outer?.places ?? const [],
       child: child,
     );
@@ -534,7 +550,6 @@ class const _RouteBack({
 typedef _TabContents = ({
   GlassSplitViewMode list,
   GlassWidthRange listWidth,
-  double inset,
   List<GlassPage<Object?>> pages,
   Widget child,
 });
@@ -1010,7 +1025,6 @@ class _GlassTabScaffoldState()
   Widget _contents(
     int index, {
     required GlassTabLayout layout,
-    required double inset,
   }) {
     final id = _ids[index];
     final pages = _navigatorPages(widget.tabs[index]);
@@ -1020,16 +1034,14 @@ class _GlassTabScaffoldState()
         kept != null &&
             kept.list == layout.list &&
             kept.listWidth == layout.listWidth &&
-            kept.inset == inset &&
             listEquals(kept.pages, pages)
         ? kept
         : held.contents = (
             list: layout.list,
             listWidth: layout.listWidth,
-            inset: inset,
             // A copy: the app may change its own list.
             pages: [...pages],
-            child: _contentsOf(index, pages, layout: layout, inset: inset),
+            child: _contentsOf(index, pages, layout: layout),
           );
     return contents.child;
   }
@@ -1038,7 +1050,6 @@ class _GlassTabScaffoldState()
     int index,
     List<GlassPage<Object?>> entries, {
     required GlassTabLayout layout,
-    required double inset,
   }) {
     final tab = widget.tabs[index];
     final id = _ids[index];
@@ -1076,7 +1087,6 @@ class _GlassTabScaffoldState()
     final placeholder = tab.detailPlaceholderBuilder;
     if (placeholder == null) {
       return _Beside(
-        inset: inset,
         child: wrapped(
           GlassNestedNavigator(
             navigator: held.stackKey,
@@ -1096,7 +1106,6 @@ class _GlassTabScaffoldState()
     }
     return wrapped(
       _TabInset(
-        settled: inset,
         builder: (inset, detail) => GlassSplitView(
           controller: controller.splitOf(id),
           mode: layout.list,
@@ -1161,10 +1170,10 @@ class _GlassTabScaffoldState()
       destinations: tabs,
       selectedIndex: math.max(0, selected),
       onDestinationSelected: onSelected,
-      style: widget.style,
-      statesController: widget.statesController,
-      focusNode: widget.focusNode,
-      semanticLabel: widget.semanticLabel,
+      style: widget.tabBarStyle,
+      statesController: widget.tabBarStatesController,
+      focusNode: widget.tabBarFocusNode,
+      semanticLabel: widget.tabBarSemanticLabel,
       minimizeBehavior: widget.minimizeBehavior,
       bottomAccessory: widget.bottomAccessory,
       accessoryBuilder: widget.accessoryBuilder,
@@ -1172,7 +1181,6 @@ class _GlassTabScaffoldState()
     );
     Widget tabs({
       required GlassTabLayout layout,
-      required double inset,
       required bool pageSearch,
     }) => _RouteBack(
       onLeave: _leave,
@@ -1190,7 +1198,7 @@ class _GlassTabScaffoldState()
                     held,
                     key: _TabKey(_ids[i]),
                     shown: !searching && i == selected,
-                    child: _contents(i, layout: layout, inset: inset),
+                    child: _contents(i, layout: layout),
                   ),
               if (_heldSearch.built && searchBuilder != null)
                 _keptTab(
@@ -1198,7 +1206,6 @@ class _GlassTabScaffoldState()
                   key: const ValueKey('search'),
                   shown: searching,
                   child: _Beside(
-                    inset: inset,
                     child: GlassSearchSupplement(
                       field: switch (widget.search) {
                         final search? when pageSearch =>
@@ -1258,7 +1265,7 @@ class _GlassTabScaffoldState()
                       trailing: widget.search ?? widget.action,
                     ),
                     backgroundColor: background,
-                    child: tabs(layout: layout, inset: 0, pageSearch: false),
+                    child: tabs(layout: layout, pageSearch: false),
                   ),
                 ),
                 GlassTabPlacement.column => _keys(
@@ -1272,7 +1279,7 @@ class _GlassTabScaffoldState()
                     ),
                     column: column!,
                     background: background,
-                    child: tabs(layout: layout, inset: 0, pageSearch: true),
+                    child: tabs(layout: layout, pageSearch: true),
                   ),
                 ),
                 GlassTabPlacement.sidebar => _regular(
@@ -1305,7 +1312,6 @@ class _GlassTabScaffoldState()
     required VoidCallback? listToggle,
     required Widget Function({
       required GlassTabLayout layout,
-      required double inset,
       required bool pageSearch,
     })
     tabs,
@@ -1344,11 +1350,11 @@ class _GlassTabScaffoldState()
           );
     final minWidth = math.min(range.min, maxWidth);
     _Side sideNow() {
-      final rail = layout.sidebarFolds && controller.sidebarRail;
+      final rail = layout.sidebarFolds && controller.showsSidebarAsRail;
       return (
         shown:
             !layout.sidebarHides ||
-            (controller.sidebarShown ?? (beside || rail)),
+            (controller.showsSidebar ?? (beside || rail)),
         rail: rail,
         width: (controller.sidebarWidth ?? range.preferredIn(size.width)).clamp(
           minWidth,
@@ -1357,18 +1363,8 @@ class _GlassTabScaffoldState()
       );
     }
 
-    final (:shown, :rail, :width) = sideNow();
-    final content = tabs(
-      layout: layout,
-      inset: !shown
-          ? 0
-          : rail
-          ? layout.railWidth + 2 * margin
-          : beside
-          ? width + 2 * margin
-          : 0,
-      pageSearch: true,
-    );
+    final side = sideNow();
+    final (:shown, :rail, width: _) = side;
     final count = widget.tabs.length;
     final quiet =
         !searching &&
@@ -1379,7 +1375,7 @@ class _GlassTabScaffoldState()
     final strings = GlassLocalizations.of(context);
     final sideToggle = layout.sidebarHides
         ? (
-            onPressed: () => controller.sidebarShown = false,
+            onPressed: () => controller.showsSidebar = false,
             semanticLabel: strings.hideSidebarLabel,
           )
         : layout.sidebarFolds
@@ -1395,19 +1391,17 @@ class _GlassTabScaffoldState()
           listToggle ??
           (shown
               ? sideToggle?.onPressed
-              : () => controller.sidebarShown = true),
+              : () => controller.showsSidebar = true),
       child: _RegularChrome(
         size: size,
         items: _listed(context),
         selected: searching ? count : (selected < 0 ? null : selected),
         onSelected: _selectListed,
         beside: beside,
-        sidebarShown: shown,
-        onSidebar: (value) => controller.sidebarShown = value,
-        rail: rail,
+        side: side,
+        onSidebar: (value) => controller.showsSidebar = value,
         onRail: (value) => controller._showSidebar(rail: value),
         toggle: sideToggle,
-        sidebarWidth: width,
         minSidebarWidth: minWidth,
         maxSidebarWidth: maxWidth,
         railWidth: layout.railWidth,
@@ -1420,8 +1414,12 @@ class _GlassTabScaffoldState()
         margin: margin,
         opaque: panel == GlassTabSidebarPanel.flush && beside,
         quiet: quiet,
-        look: GlassTheme.resolveStyle(context, widget.style, _barDefaults),
-        semanticLabel: widget.semanticLabel,
+        look: GlassTheme.resolveStyle(
+          context,
+          widget.tabBarStyle,
+          _barDefaults,
+        ),
+        semanticLabel: widget.tabBarSemanticLabel,
         accessory: widget.bottomAccessory,
         action: widget.action,
         header: widget.sidebarHeader,
@@ -1430,7 +1428,7 @@ class _GlassTabScaffoldState()
         rowBuilder: widget.sidebarRowBuilder,
         sidebarStyle: widget.sidebarStyle,
         background: background,
-        child: content,
+        child: tabs(layout: layout, pageSearch: true),
       ),
     );
   }

@@ -228,8 +228,7 @@ void main() {
     await finger.down(40, steps: 4);
     await finger.down(-140, steps: 14);
     expect(told.last, ('end', Offset.zero));
-    // The step that brings the container home scrolls the content too.
-    expect(scroll.offset, 110);
+    expect(scroll.offset, 100);
     final ended = told.length;
     await finger.up();
     await tester.pumpAndSettle();
@@ -397,10 +396,102 @@ void main() {
     expect(told.last, ('by', const Offset(0, 40)));
     await finger.down(-60, steps: 6);
     expect(told.last, ('end', Offset.zero));
-    expect((outer.offset, inner.offset), (30, 0));
+    expect((outer.offset, inner.offset), (20, 0));
     await finger.up(after: const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
   });
+
+  for (final region in [true, false]) {
+    for (final (name, reverse, axis, direction, tellsAway) in const [
+      ('', false, Axis.vertical, TextDirection.ltr, false),
+      (
+        ' whose container says when it is away',
+        false,
+        Axis.vertical,
+        TextDirection.ltr,
+        true,
+      ),
+      (
+        ' that grows from the bottom',
+        true,
+        Axis.vertical,
+        TextDirection.ltr,
+        false,
+      ),
+      (' to the right', false, Axis.horizontal, TextDirection.ltr, false),
+      (' to the left', false, Axis.horizontal, TextDirection.rtl, false),
+    ]) {
+      testWidgets(
+        'every move of a finger goes to the container and to a list$name, and '
+        'none of it is lost or told twice ${region ? 'in a region' : 'under a '
+                  'controller'}',
+        (tester) async {
+          final told = <(String, Offset)>[];
+          Offset toStart(double by) => switch ((axis, direction)) {
+            (Axis.vertical, _) => Offset(0, reverse ? -by : by),
+            (_, TextDirection.ltr) => Offset(by, 0),
+            (_, TextDirection.rtl) => Offset(-by, 0),
+          };
+          double pulled() {
+            final (what, by) = told.lastOrNull ?? ('end', Offset.zero);
+            final along = toStart(1);
+            return what == 'end' ? 0 : by.dx * along.dx + by.dy * along.dy;
+          }
+
+          final handoff = _handoff(
+            told,
+            isAway: tellsAway ? () => pulled() > 0 : null,
+          );
+          final scroll = region
+              ? ScrollController()
+              : ScrollHandoffController(handoff);
+          addTearDown(scroll.dispose);
+          final list = _list(
+            controller: scroll,
+            reverse: reverse,
+            axis: axis,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+          );
+          await tester.pumpWidget(
+            _window(
+              region
+                  ? ScrollHandoffRegion(
+                      handoff: handoff,
+                      axis: axis,
+                      child: list,
+                    )
+                  : list,
+              direction: direction,
+            ),
+          );
+          scroll.jumpTo(100);
+          await tester.pump();
+
+          final finger = await _Finger.lands(tester);
+          await finger.move([toStart(20)]);
+          var at = pulled() - scroll.offset;
+          for (final step in const [
+            // Through the start by a part of a move, and back by another.
+            37.0, 37.0, 37.0, 37.0, -31.0, -31.0, -31.0, 45.0, 45.0,
+            // By a move that ends at the start.
+            -38.0, -40.0, 40.0, 10.0,
+            // Back and forth over it.
+            -70.0, 90.0, -110.0,
+          ]) {
+            await finger.move([toStart(step)]);
+            final now = pulled() - scroll.offset;
+            expect(now - at, moreOrLessEquals(step), reason: 'moved by $step');
+            expect(scroll.offset, greaterThanOrEqualTo(0));
+            expect(pulled() == 0 || scroll.offset == 0, isTrue);
+            at = now;
+          }
+          await finger.up();
+        },
+      );
+    }
+  }
 
   testWidgets('a wheel, a list across the axis and a list in a region that '
       'hands on nothing keep their drags', (tester) async {

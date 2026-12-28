@@ -310,6 +310,11 @@ class GlassPageRoute<T>({
   bool _presenting = false;
   Route<Object?>? _previous;
 
+  // Whether a sheet or another route between this page and the one below went
+  // while this one moves. That one stood in its place under them, and stays
+  // there until this one covers it: it would jump to where this one has it.
+  bool _apart = false;
+
   // The time of the finger's lift that committed a swipe's pop.
   double? _lifted;
 
@@ -329,6 +334,11 @@ class GlassPageRoute<T>({
           crossFades: () => _crossFades,
         );
     super.install();
+    animation!.addStatusListener((status) {
+      if (!_apart || !status.isCompleted) return;
+      _apart = false;
+      _stack.put(this, _previous);
+    });
   }
 
   @override
@@ -368,15 +378,23 @@ class GlassPageRoute<T>({
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
+    final under = previousRoute is PageRoute ? previousRoute : null;
+    final parted = !_presenting && (_apart || _previous is! PageRoute);
     _previous = previousRoute;
-    if (previousRoute is GlassPageRoute) {
-      if (_presenting) _comesBackOver(previousRoute);
+    if (_presenting && previousRoute is GlassPageRoute) {
+      _comesBackOver(previousRoute);
     }
-    _stack.put(this, previousRoute is PageRoute ? previousRoute : null);
+    _apart = parted && under != null && _progress.value < 1;
+    _stack.put(this, _apart ? null : under);
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
       if (_motion case ZoomPageMotion(isPulled: true)) return;
       _presenting = false;
+      if (_motion case final PageSlideMotion slide) {
+        slide.comesOverOneComing =
+            previousRoute is ModalRoute &&
+            previousRoute.animation?.isCompleted == false;
+      }
       _bar.host.presented(
         _bar,
         below: below,
@@ -816,30 +834,28 @@ class _ZoomSourceLookState() extends State<ZoomSourceLook> {
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(widget.source);
-    return MotionCopy(
-      child: ExcludeFocus(
-        child: ListenableBuilder(
-          listenable: shown,
-          builder: (context, _) {
-            final picture = shown.picture;
-            if (picture == null) return const SizedBox.shrink();
-            if (_drawn.isEmpty) _first = shown.turn;
-            return MotionContentTransition(
-              key: ValueKey(_first),
-              transition: const _LookOverLook(),
-              child: _LookPicture(
-                shown: shown,
-                turn: shown.turn,
-                of: shown.of,
-                drawn: _drawn,
-                placed: widget.placed,
-                moves: widget.moves,
-                key: ValueKey(shown.turn),
-                child: shown.place?.wrap(picture) ?? picture,
-              ),
-            );
-          },
-        ),
+    return ExcludeFocus(
+      child: ListenableBuilder(
+        listenable: shown,
+        builder: (context, _) {
+          final picture = shown.picture;
+          if (picture == null) return const SizedBox.shrink();
+          if (_drawn.isEmpty) _first = shown.turn;
+          return MotionContentTransition(
+            key: ValueKey(_first),
+            transition: const _LookOverLook(),
+            child: _LookPicture(
+              shown: shown,
+              turn: shown.turn,
+              of: shown.of,
+              drawn: _drawn,
+              placed: widget.placed,
+              moves: widget.moves,
+              key: ValueKey(shown.turn),
+              child: shown.place?.wrap(picture) ?? picture,
+            ),
+          );
+        },
       ),
     );
   }

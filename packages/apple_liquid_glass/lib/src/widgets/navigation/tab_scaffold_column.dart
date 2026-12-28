@@ -29,10 +29,6 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
     floats: false,
     navigator: Navigator.maybeOf(context),
   );
-  late final _takesTouches = MotionSelection(
-    () => _hiding.shown.target == 1,
-    clock: _clock,
-  );
   late final _shift = MotionSelection(
     () => _hiddenShift * (1 - _hiding.shown.value) * _outward,
     clock: _clock,
@@ -49,7 +45,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
         opacity: _hiding.shown,
         translateX: shift,
         child: MotionVisibility(
-          visible: _takesTouches,
+          visible: _hiding.takesTouches,
           maintainPaint: true,
           child: child,
         ),
@@ -57,7 +53,6 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
 
   @override
   Widget build(BuildContext context) {
-    _hiding.inFront = followsMotion(context);
     final media = MediaQuery.of(context);
     final still = MotionTraitsOverride.of(context).reduceMotion;
     final bar = widget.bar;
@@ -76,7 +71,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
         top: null,
         topExtent: media.padding.top,
         scrolledUnderAfter: 0,
-        bottom: accessory ? GlassBarEdge.floating : null,
+        bottom: accessory ? GlassBarScrollEdge.floating : null,
         bottomExtent: bottom,
         background: widget.background,
       ),
@@ -100,7 +95,11 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
               height: TabBarLayout.accessoryHeight,
               child: _read(
                 1,
-                _hides(GlassTabColumnAccessory(bar: bar)),
+                ClearOfToasts(
+                  edge: AxisDirection.down,
+                  shown: _hiding.takesTouches,
+                  child: _hides(GlassTabColumnAccessory(bar: bar)),
+                ),
               ),
             ),
           Positioned(

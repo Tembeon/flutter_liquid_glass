@@ -336,10 +336,6 @@ class RenderMatched({
   // Whether the zoom has the participant at its pair's place.
   bool _paired = false;
 
-  // The look of a zoom is a copy of the source, whose own participant holds
-  // the identity.
-  bool get _copies => _isCopy || zoomPart == MatchedZoomPart.look;
-
   bool get _displaced {
     final membership = _membership;
     return membership != null &&
@@ -407,7 +403,7 @@ class RenderMatched({
   (MotionNamespace, Object) get identity => _identity;
   set identity((MotionNamespace, Object) value) {
     if (value == _identity) return;
-    final joined = _membership != null || (_copies && attached);
+    final joined = _membership != null || (_isCopy && attached);
     if (joined) _leave();
     _identity = value;
     if (joined) {
@@ -450,7 +446,7 @@ class RenderMatched({
   @visibleForTesting
   SourceGeometry? get debugPresented {
     final membership = _membership;
-    if (membership == null && !_copies || absent || !hasSize) return null;
+    if (membership == null && !_isCopy || absent || !hasSize) return null;
     final drawn = _drawn;
     if (drawn == null) return null;
     return SourceGeometry(
@@ -468,7 +464,7 @@ class RenderMatched({
   void _join() {
     if (_participant._away) return;
     _zoom?.zoom?.join(this);
-    if (_copies) return;
+    if (_isCopy) return;
     _membership = MatchMembership.join(owner!, _participant);
   }
 
@@ -569,7 +565,7 @@ class RenderMatched({
     }(), 'counts resolves in debug only');
     if (!hasSize) return;
     final membership = _membership;
-    if (membership == null && !_copies) return;
+    if (membership == null && !_isCopy) return;
     capturePresented();
     membership?.decide();
     final paired = _zoom?.zoom?.placeOf(this);

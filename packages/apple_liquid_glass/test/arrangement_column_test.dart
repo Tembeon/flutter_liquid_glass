@@ -9,20 +9,6 @@ import 'support/duo_column.dart';
 
 const _both = {Axis.horizontal, Axis.vertical};
 
-final DuoPose _halfOpen = (
-  window: GlassTestWindows.duoInnerHalfOpen,
-  column: duoInner.column,
-  left: duoInner.left,
-  tops: duoInner.tops,
-);
-
-const DuoPose _classicInner = (
-  window: GlassTestWindows.duoInnerClassic,
-  column: GlassBarColumn.none,
-  left: 0,
-  tops: [],
-);
-
 /// Two pages an arrangement stands beside each other or stacks: one with an
 /// item, one with two and a toolbar.
 class _Halves({
@@ -198,7 +184,7 @@ void main() {
 
   testWidgets('half open the children part at the crease', (tester) async {
     final halves = _Halves();
-    await halves.pumpOn(tester, _halfOpen);
+    await halves.pumpOn(tester, duoInnerHalfOpen);
     expect(drawnGlassOf(tester), [
       _isAt(const Rect.fromLTWH(387.67, 24, 48, 48)),
       ...secondaryInColumn,
@@ -278,7 +264,7 @@ void main() {
     expect(halves.counter.currentState!.count, 7);
     expect(drawnGlassOf(tester), hasLength(4));
     await halves.tapAll(tester);
-    await halves.pumpOn(tester, _classicInner);
+    await halves.pumpOn(tester, duoInnerClassic);
     expect(halves.counter.currentState!.count, 7);
     await halves.tapAll(tester);
     await halves.pumpOn(tester, duoInner);
@@ -289,7 +275,7 @@ void main() {
   testWidgets('with no column the clock over the other child leaves a bar '
       'where it is', (tester) async {
     final halves = _Halves();
-    await halves.pumpOn(tester, _classicInner);
+    await halves.pumpOn(tester, duoInnerClassic);
     expect(
       drawnGlassOf(tester),
       contains(_isAt(const Rect.fromLTWH(407.67, 24, 48, 48))),

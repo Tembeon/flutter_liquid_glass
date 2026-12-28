@@ -269,6 +269,48 @@ void main() {
     );
   });
 
+  testWidgets("a menu reports the option's own type to a selection that names "
+      'it, and asserts for an option of another', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final chosen = <TextDirection>[];
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: controller,
+          selection: GlassMenuSelection<TextDirection>(
+            value: TextDirection.ltr,
+            onChanged: chosen.add,
+          ),
+          menuChildren: const [
+            GlassPopUpItem(value: TextDirection.rtl, title: 'Right to left'),
+            GlassPopUpItem(value: 1, title: 'One'),
+          ],
+          child: const SizedBox(width: 120, height: 44),
+        ),
+      ),
+    );
+    Future<void> choose(String title) async {
+      controller.open();
+      await tester.settleMotion();
+      await tester.tap(find.text(title));
+      await tester.settleMotion();
+    }
+
+    await choose('Right to left');
+    expect(chosen, [TextDirection.rtl]);
+    await choose('One');
+    expect(chosen, hasLength(1));
+    expect(
+      tester.takeException(),
+      isAssertionError.having(
+        (error) => error.message,
+        'message',
+        contains('selection is of a TextDirection'),
+      ),
+    );
+  });
+
   testWidgets('a context menu given an option and no selection asserts as it '
       'opens', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

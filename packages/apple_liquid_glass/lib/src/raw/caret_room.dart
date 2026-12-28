@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/motion/widgets.dart'
-    show KeyboardUse, MotionResolveHost;
+import 'package:apple_liquid_glass/motion/widgets.dart' show KeyboardUse;
 import 'package:apple_liquid_glass/src/raw/reveal_glide.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
@@ -29,8 +28,7 @@ extension on TextAlign {
 ///
 /// What the text scrolls into view, as its caret on focus, typing and the arrow
 /// keys, stands clear of the bars over that scroll view ([RevealInsets]). It
-/// tells [onLaidOut] once the text is laid out, before it paints, and calls
-/// [onPlaced] in each frame in which it is [followed], once all is laid out.
+/// tells [onLaidOut] once the text is laid out, before it paints.
 @internal
 class const CaretRoom({
   /// How the text aligns.
@@ -41,12 +39,6 @@ class const CaretRoom({
 
   /// Called at the end of every layout of the text.
   required final VoidCallback onLaidOut,
-
-  /// Whether something stands over the text that goes where it does.
-  required final ValueGetter<bool> followed,
-
-  /// Called where the text stands for this frame, before it paints.
-  required final VoidCallback onPlaced,
   required Widget super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -68,17 +60,13 @@ class const CaretRoom({
     _covered(context),
     RevealGlide(context),
     onLaidOut,
-    followed,
-    onPlaced,
   );
 
   @override
   void updateRenderObject(BuildContext context, RenderCaretRoom renderObject) {
     renderObject
       ..room = _room(context)
-      ..onLaidOut = onLaidOut
-      ..followed = followed
-      ..onPlaced = onPlaced;
+      ..onLaidOut = onLaidOut;
   }
 }
 
@@ -89,21 +77,13 @@ class RenderCaretRoom(
   final ValueGetter<EdgeInsets> _covered,
   final RevealGlide _glide,
   var VoidCallback onLaidOut,
-  var ValueGetter<bool> followed,
-  var VoidCallback onPlaced,
-) extends RenderProxyBox with MotionResolveHost {
+) extends RenderProxyBox {
   double get room => _room;
   set room(double value) {
     if (value == _room) return;
     _room = value;
     markNeedsLayout();
   }
-
-  @override
-  bool get resolvesEveryFrame => followed();
-
-  @override
-  void resolve() => onPlaced();
 
   @override
   void showOnScreen({

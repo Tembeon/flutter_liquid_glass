@@ -8,49 +8,12 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/duo_poses.dart';
 import 'support.dart';
 
 const _low = GlassSheetDetent.height(70);
 const _medium = GlassSheetDetent.medium;
 const _large = GlassSheetDetent.large;
-
-const _column = GlassBarColumn(
-  side: GlassBarColumnSide.right,
-  reservedWidth: 84,
-);
-
-/// A window of the Duo as its scope reports it.
-typedef _Pose = ({
-  GlassTestWindow window,
-  GlassBarColumn column,
-  List<Rect> occlusions,
-});
-
-const _Pose _cover = (
-  window: GlassTestWindows.duoCover,
-  column: _column,
-  occlusions: [Rect.fromLTWH(382, 0, 84, 174)],
-);
-const _Pose _coverClassic = (
-  window: GlassTestWindows.duoCoverClassic,
-  column: GlassBarColumn.none,
-  occlusions: [Rect.fromLTWH(266, 0, 200, 82)],
-);
-const _Pose _inner = (
-  window: GlassTestWindows.duoInner,
-  column: _column,
-  occlusions: [Rect.fromLTWH(867, 0, 84, 124)],
-);
-const _Pose _innerPortrait = (
-  window: GlassTestWindows.duoInnerPortrait,
-  column: GlassBarColumn.none,
-  occlusions: [Rect.fromLTWH(525, 0, 144, 82)],
-);
-const _Pose _halfOpen = (
-  window: GlassTestWindows.duoInnerHalfOpen,
-  column: _column,
-  occlusions: [Rect.fromLTWH(867, 0, 84, 124)],
-);
 
 late GlassSheetBackgroundDetails _background;
 
@@ -64,7 +27,7 @@ Widget _keptBackground(
 
 Future<void> _present(
   WidgetTester tester,
-  _Pose pose, {
+  DuoPose pose, {
   List<GlassSheetDetent> detents = const [_low, _medium, _large],
   GlassSheetDetent initial = _medium,
   GlassSheetDetent? undimmed,
@@ -79,7 +42,7 @@ Future<void> _present(
       textDirection: direction,
       builder: (context, page) => GlassEnvironmentOverride(
         barColumn: pose.column,
-        occlusions: pose.occlusions,
+        occlusions: [?pose.cluster],
         child: page!,
       ),
       home: sheetOpener(
@@ -110,14 +73,14 @@ void main() {
     testWidgets('it is the window less 8 at each side, at most 653 wide, in '
         'the middle, ${direction.name}', (tester) async {
       for (final (pose, detent, rest) in [
-        (_cover, _low, _at(28, 586.22, 410, 63.78)),
-        (_cover, _medium, _at(8, 280, 450, 390)),
-        (_cover, _large, _at(8, 8, 450, 670)),
-        (_coverClassic, _large, _at(8, 82, 450, 596)),
-        (_inner, _medium, _at(149, 276, 653, 385)),
-        (_inner, _large, _at(149, 8, 653, 661)),
-        (_innerPortrait, _large, _at(8, 82, 653, 869)),
-        (_halfOpen, _large, _at(8, 8, 459.5, 661)),
+        (duoCover, _low, _at(28, 586.22, 410, 63.78)),
+        (duoCover, _medium, _at(8, 280, 450, 390)),
+        (duoCover, _large, _at(8, 8, 450, 670)),
+        (duoCoverClassic, _large, _at(8, 82, 450, 596)),
+        (duoInner, _medium, _at(149, 276, 653, 385)),
+        (duoInner, _large, _at(149, 8, 653, 661)),
+        (duoInnerPortrait, _large, _at(8, 82, 653, 869)),
+        (duoInnerHalfOpen, _large, _at(8, 8, 459.5, 661)),
       ]) {
         await _present(tester, pose, initial: detent, direction: direction);
         expect(sheetRect(tester), rest, reason: '${pose.window} at $detent');
@@ -132,7 +95,7 @@ void main() {
       (GlassSheetSizing.page, GlassSizeClass.regular),
       (GlassSheetSizing.form, GlassSizeClass.compact),
     ]) {
-      await _present(tester, _inner, initial: _large, sizing: sizing);
+      await _present(tester, duoInner, initial: _large, sizing: sizing);
       expect(sheetRect(tester), _at(149, 8, 653, 661));
       final content = tester.element(find.byKey(sheetContentKey));
       expect(GlassEnvironment.of(content).horizontalSizeClass, width);
@@ -142,7 +105,7 @@ void main() {
 
   testWidgets('its content has the width of the card and no safe area at its '
       "sides, where the window's column takes one", (tester) async {
-    for (final (pose, width) in [(_cover, 450.0), (_inner, 653.0)]) {
+    for (final (pose, width) in [(duoCover, 450.0), (duoInner, 653.0)]) {
       await _present(tester, pose, initial: _large);
       final media = MediaQuery.of(tester.element(find.byKey(sheetContentKey)));
       expect(media.size.width, width);
@@ -155,7 +118,7 @@ void main() {
   testWidgets('half open, its content keeps out of the band at the crease', (
     tester,
   ) async {
-    await _present(tester, _halfOpen, initial: _large);
+    await _present(tester, duoInnerHalfOpen, initial: _large);
     final content = tester.element(find.byKey(sheetContentKey));
     final media = MediaQuery.of(content);
     expect(media.size.width, 459.5);
@@ -166,7 +129,7 @@ void main() {
 
   testWidgets('its corners are its own: 40, the bottom ones 47 in the corners '
       'of the display, and square once it docks', (tester) async {
-    for (final (pose, floating) in [(_cover, 47.0), (_inner, 40.0)]) {
+    for (final (pose, floating) in [(duoCover, 47.0), (duoInner, 40.0)]) {
       await _present(
         tester,
         pose,
@@ -187,7 +150,7 @@ void main() {
   testWidgets('it rises straight up, with no way in from the side', (
     tester,
   ) async {
-    await _present(tester, _cover, initial: _low);
+    await _present(tester, duoCover, initial: _low);
     Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     await tester.settleMotion();
     await tester.tap(find.text('present'));
@@ -201,7 +164,7 @@ void main() {
 
   testWidgets('a finger beside the card does not pick it up, one above it '
       'does', (tester) async {
-    await _present(tester, _inner, undimmed: _large);
+    await _present(tester, duoInner, undimmed: _large);
     final rest = sheetRect(tester);
     Future<double> pull(double x) async {
       final finger = await tester.startGesture(Offset(x, rest.top - 100));
@@ -224,7 +187,7 @@ void main() {
   testWidgets('the page dims under all of it, beside the card too', (
     tester,
   ) async {
-    await _present(tester, _inner, initial: _large);
+    await _present(tester, duoInner, initial: _large);
     expect(tester.getRect(pageDims), const Rect.fromLTWH(0, 0, 951, 669));
     await tester.tapAt(const Offset(40, 300));
     await tester.settleMotion();
@@ -237,7 +200,7 @@ void main() {
     late BuildContext first;
     await _present(
       tester,
-      _inner,
+      duoInner,
       initial: _large,
       builder: (context) {
         first = context;

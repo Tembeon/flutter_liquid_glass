@@ -585,43 +585,6 @@ class _RenderPinnedSection({
     return has;
   }
 
-  // Whether no such section with a list comes after it in the scroll view. The
-  // last list there lands a jump to the end once all before it are laid out,
-  // and so is laid out itself.
-  bool get _isLast {
-    bool isBefore(RenderObject sliver) {
-      if (sliver is _RenderPinnedSection && sliver.staysOutOfView) {
-        return _hasList(sliver, (_) => true);
-      }
-      var found = false;
-      if (sliver is RenderSliver) {
-        sliver.visitChildren((child) => found = found || isBefore(child));
-      }
-      return found;
-    }
-
-    RenderObject? sliver = this;
-    while (sliver is RenderSliver) {
-      final above = sliver.parent;
-      if (above
-          case final ContainerRenderObjectMixin<
-                RenderSliver,
-                ContainerParentDataMixin<RenderSliver>
-              >
-              row) {
-        for (
-          var next = row.childAfter(sliver);
-          next != null;
-          next = row.childAfter(next)
-        ) {
-          if (isBefore(next)) return false;
-        }
-      }
-      sliver = above;
-    }
-    return true;
-  }
-
   static bool _isSameView(SliverConstraints one, SliverConstraints two) =>
       one.crossAxisExtent == two.crossAxisExtent &&
       one.viewportMainAxisExtent == two.viewportMainAxisExtent &&
@@ -635,7 +598,7 @@ class _RenderPinnedSection({
         when _left != null &&
             _left == _away &&
             _isSameView(last, constraints) &&
-            !(_left == _Away.after && _isLast)) {
+            !(_left == _Away.after && SliverJumpList.landsEndIn(this))) {
       return;
     }
     super.performLayout();

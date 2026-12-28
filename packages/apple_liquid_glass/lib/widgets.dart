@@ -255,7 +255,7 @@ export 'src/widgets/navigation/bar_entry.dart'
         KeyShortcut;
 export 'src/widgets/navigation/chrome.dart'
     show
-        GlassBarEdge,
+        GlassBarScrollEdge,
         GlassScaffoldBar,
         GlassScrollEdgeEffect,
         GlassScrollEdgeEffects;
@@ -395,7 +395,6 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuDivider,
         GlassMenuElementSize,
         GlassMenuEntry,
-        GlassMenuIconVisibility,
         GlassMenuItem,
         GlassMenuItemState,
         GlassMenuOrder,

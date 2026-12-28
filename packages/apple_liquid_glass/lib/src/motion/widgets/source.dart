@@ -39,7 +39,6 @@ final class MotionSource({
 
   final List<MotionSourceView> _views = [];
   final List<MotionSourceLease> _leases = [];
-  int _presentations = 0;
   // While [pullOpen] presents: the way of the pull, and the motion a shell
   // gave the finger to.
   AxisDirection? _pull;
@@ -106,15 +105,20 @@ extension MotionSourceInternal on MotionSource {
     return lease;
   }
 
-  /// A presentation grows out of the source from here on, until
-  /// [presentationEnded], whether or not it hides the source ([lease]).
-  void presentationStarted() {
+  /// Hears that a presentation grows out of the source from here on, until
+  /// [debugPresentationEnded], whether or not it hides the source ([lease]):
+  /// for a warning about several widgets that hold it.
+  void debugPresentationStarted() {
+    if (!kDebugMode) return;
     _debugTellHolders();
-    _presentations++;
+    _debugPresentations[this] = (_debugPresentations[this] ?? 0) + 1;
   }
 
-  /// A presentation that grew out of the source has gone.
-  void presentationEnded() => _presentations--;
+  /// Hears that a presentation that grew out of the source has gone.
+  void debugPresentationEnded() {
+    if (!kDebugMode) return;
+    _debugPresentations[this] = _debugPresentations[this]! - 1;
+  }
 
   /// Gives the finger that pulls the source open, if one does, to [motion],
   /// which a shell commits at [t].
@@ -135,10 +139,10 @@ extension MotionSourceInternal on MotionSource {
   // them: that presentation may draw it again, as a context menu does what it
   // holds.
   void _debugTellHolders() {
-    if (!kDebugMode || (_debugTold[this] ?? false)) return;
+    if (_debugTold[this] ?? false) return;
     final places = {
       for (final view in _views)
-        if (view is! _BoxView || !view.isPresented)
+        if (view is! _BoxView || !view.isInPresentedSource)
           if (view.geometry case final geometry?) geometry.rect,
     };
     if (places.length < 2) return;
@@ -152,6 +156,9 @@ extension MotionSourceInternal on MotionSource {
   }
 
   static final _debugTold = Expando<bool>('sources told of their holders');
+
+  // How many presentations that show grew out of a source.
+  static final _debugPresentations = Expando<int>('presentations of a source');
 }
 
 /// What hides a [MotionSource] while a presentation stands in for it.
@@ -395,12 +402,12 @@ final class _BoxView(final RenderMotionSourceBox box, {required super.source})
         )
       : null;
 
-  // Whether the box lies in a source a presentation grows out of.
-  bool get isPresented {
+  // Whether the box lies in another source a presentation grew out of.
+  bool get isInPresentedSource {
     for (var at = box.parent; at != null; at = at.parent) {
-      if (at is RenderMotionSourceBox && at.source._presentations > 0) {
-        return true;
-      }
+      if (at is! RenderMotionSourceBox) continue;
+      final shown = MotionSourceInternal._debugPresentations[at.source];
+      if (shown != null && shown > 0) return true;
     }
     return false;
   }
