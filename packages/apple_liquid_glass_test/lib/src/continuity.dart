@@ -220,6 +220,7 @@ final class GlassContinuityProbe(
 
     final keyboard = (frame.keyboard - last.keyboard).abs();
     final (gone, replaced) = (frame.gone(last), frame.replaced(last));
+    final barItems = frame.barItems.intersection(last.barItems);
 
     void jump(_Item item, String what, String how, double from, double to) {
       final found = GlassJump._(frame.index, item.name, what, from, to, how);
@@ -234,6 +235,7 @@ final class GlassContinuityProbe(
         menu: frame.menu || last.menu,
         replaced: item.zooms.any(replaced.contains),
         landed: item.zooms.any(gone.contains) && item.moved < 1,
+        inBarItem: barItems.contains(item.barItem),
       )) {
         return;
       }
@@ -526,6 +528,11 @@ class _Frame(
 
   late final Set<RenderObject> _zooms = {
     for (final item in items) ...item.zooms,
+  };
+
+  /// The items of bars that show something in it.
+  late final Set<RenderObject> barItems = {
+    for (final item in items) ?item.barItem,
   };
 
   /// The pages and sheets that [last] drew and it does not.
@@ -879,6 +886,9 @@ class _Item({
 
   /// The pages and sheets it is drawn in, each the whole of one that zooms.
   required final List<RenderObject> zooms,
+
+  /// The item of a bar it is drawn in.
+  required final RenderObject? barItem,
 
   /// The image it draws: another one is no motion of it.
   required final Object? picture,

@@ -138,13 +138,13 @@ final class _Planner(
 /// `GlassContainer`; this law moves what stands on it.
 ///
 /// Feed it layouts with [setLayout]. Items that stay travel to their new
-/// place; new items appear at the old center of their capsule, at a fifth of
-/// their size, blurred and transparent, and grow into place; leaving items
-/// shrink, blur and fade into the new center of their capsule. An item that
-/// takes the place of another, in a capsule whose other items stay where
-/// they stand, changes with it in place instead: each blurs, shrinks and
-/// fades where the other stands. Every value retargets from its current
-/// state, so a change in the middle of another change is continuous.
+/// place with the capsule they stand in; new items appear at the old center of
+/// their capsule, at a fifth of their size, blurred and transparent, and grow
+/// into place; leaving items shrink, blur and fade into the new center of their
+/// capsule. An item that takes the place of another, in a capsule whose other
+/// items stay where they stand, changes with it in place instead: each blurs,
+/// shrinks and fades where the other stands. Every value retargets from its
+/// current state, so a change in the middle of another change is continuous.
 ///
 /// Those centers come from the capsules the items stand in, paired across a
 /// change within their [GlassBarCapsuleLayout.segment] by id, or the
@@ -1013,10 +1013,10 @@ final class BarItemMotion({
     return true;
   });
 
-  /// Has [item] go over, with the change at [t], to what another page shows in
-  /// it: that comes in as the items of the change do, and what the item showed
-  /// goes by the rest. An item that fades out where it was and in where it goes
-  /// takes the one along and brings the other.
+  /// Has [item] dissolve, with the change at [t], into what another page shows
+  /// in it: that comes in as the items of the change do, and what the item
+  /// showed goes by the rest. An item that fades out where it was and in where
+  /// it goes takes the one along and brings the other.
   void turn(double t, Object item) {
     if (_turned.remove(item) case final shown?) disown(shown);
     _turned[item] = own(
@@ -1323,7 +1323,7 @@ final class BarItemMotion({
         case LayoutEntering() || LayoutStaying():
           plans[id] = _spec.inPlace
               ? const LayoutPlan()
-              : LayoutPlan(animation: animation, delay: delay);
+              : LayoutPlan(animation: animation, delay: _spec.frameDelay);
       }
     }
     return plans;

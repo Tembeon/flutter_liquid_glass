@@ -819,6 +819,56 @@ void main() {
     expect(jumps.first.widget, contains('GlassIsland'));
   });
 
+  testWidgets(
+    'leaves alone what the next page shows in an item of its bar, and '
+    'names what goes from one at once',
+    (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      Widget page(String name, Widget look) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(name),
+          trailing: [
+            GlassBarItem.custom(key: const ValueKey('item'), child: look),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(home: page('One', const Text('Edit'))),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              GlassPageRoute<void>(
+                builder: (_) => page(
+                  'Two',
+                  ValueListenableBuilder(
+                    valueListenable: shown,
+                    builder: (context, shown, _) => SizedBox(
+                      width: 90,
+                      child: shown ? const Text('Done') : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      );
+      await probe.pump(90);
+      expect(find.text('Done'), findsOneWidget);
+      expect(probe.takeJumps(), isEmpty);
+      shown.value = false;
+      await probe.pump(3);
+      final jump = probe.takeJumps().single;
+      expect(jump.value, 'vanishes');
+      expect(jump.widget, startsWith('"Done"'));
+    },
+  );
+
   testWidgets('follows what sets off from under another like it that stays to '
       'fade, and names a jump of it', (tester) async {
     Widget two(double left, double shown) => Directionality(

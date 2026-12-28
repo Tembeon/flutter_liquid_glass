@@ -7,8 +7,9 @@ part of 'continuity.dart';
 // many frames it has been drawn; [time] is how long its frame took, in frames,
 // and [menu] whether a menu's glass is drawn in that frame or the one before;
 // [replaced] is whether it is in a page or a sheet that comes out of its source
-// as another goes, or in that one, and [landed] whether it is in one that is
-// gone after it stood.
+// as another goes, or in that one, [landed] whether it is in one that is gone
+// after it stood, and [inBarItem] whether it is in an item of a bar that shows
+// something in both frames.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
@@ -20,6 +21,7 @@ bool _packageCuts(
   required bool menu,
   required bool replaced,
   required bool landed,
+  required bool inBarItem,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
@@ -32,6 +34,9 @@ bool _packageCuts(
       // "Where nothing shows the source any more it lands where that stood, and
       // is gone" (`GlassPageRoute`).
       landed && what == 'vanishes' ||
+      // "What that page shows in it stands there whole from the first frame"
+      // (`GlassBarItem`).
+      inBarItem && const {'appears', 'vanishes'}.contains(what) ||
       // A caret blinks.
       of('_RenderEditableCustomPaint') ||
       // "A jump of the content shows or hides it at once, as UIKit does", as

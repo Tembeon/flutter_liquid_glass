@@ -41,8 +41,9 @@ class const BarTransition._({
   final double birthStaggerDelay = 0.1,
   final MotionAnimation contentAnimation = GlassContainerTuning.toolbar,
 
-  /// The time from the change to the start of the item motion, in
-  /// seconds.
+  /// The time from the change to the start of the motion of the items that come
+  /// and go, in seconds; one that stays moves with its capsule, after
+  /// [frameDelay].
   final double contentDelay = 0.05,
 
   /// The scale an item or a capsule is born at and leaves at.
