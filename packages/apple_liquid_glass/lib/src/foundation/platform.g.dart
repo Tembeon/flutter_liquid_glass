@@ -378,6 +378,25 @@ external int glass_show_borders();
 @ffi.Native<ffi.Double Function()>()
 external double glass_tint_amount();
 
+@ffi.Native<
+  ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<objc.ObjCBlockImpl>)
+>(symbol: 'glass_watch_regions')
+external void _glass_watch_regions(
+  ffi.Pointer<ffi.Void> view,
+  ffi.Pointer<objc.ObjCBlockImpl> changed,
+);
+
+void glass_watch_regions(
+  ffi.Pointer<ffi.Void> view,
+  objc.ObjCBlock<ffi.Void Function()> changed,
+) {
+  final _$$ref = changed.ref;
+  return _glass_watch_regions(
+    view,
+    _$$ref.pointer,
+  );
+}
+
 final class GlassKeyboardFrame extends ffi.Struct {
   @ffi.Double()
   external double height;
