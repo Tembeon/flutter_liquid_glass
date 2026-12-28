@@ -54,19 +54,19 @@ final class const GlassSwipeAction({
 
   /// Asked before the action runs, or null to run it at once.
   ///
-  /// While the answer is pending the row stands where the action left it,
-  /// open or swept off by a full swipe, and takes no swipe, tap or close.
-  /// True runs [onPressed]: a tapped row then closes, a row swept off by a
-  /// [destructive] action stays off for the app to remove. False brings the
-  /// row back closed, and so does an error, which goes to
-  /// [FlutterError.reportError]. A drag another finger has in flight as it
-  /// starts ends there, and the row settles as a release with no speed leaves
-  /// it.
+  /// While the answer is pending the row stands open, or, where the first
+  /// trailing action is asked and is [destructive], off its place, by a tap as
+  /// by a full swipe, and takes no swipe, tap or close. True runs [onPressed]:
+  /// a tapped row then closes, one that a full swipe swept off stays off for
+  /// the app to remove. False brings the row back closed, and so does an error,
+  /// which goes to [FlutterError.reportError]. A drag another finger has in
+  /// flight as it starts ends there, and the row settles as a release with no
+  /// speed leaves it.
   ///
   /// Flutter: `Dismissible.confirmDismiss`. UIKit: the handler's
-  /// `completionHandler(actionPerformed)`. NEAR: how UIKit's list returns a
-  /// row on `completion(false)` is not measured; the row closes as a tap on
-  /// it closes it.
+  /// `completionHandler(actionPerformed)`. Measured on the iOS 27.3 simulator:
+  /// where a collection view list has the row wait, and how it brings the row
+  /// back on `completion(false)`.
   final Future<bool> Function()? confirm,
 
   /// Shown before [title], usually an [Icon]: the button is then a capsule 12 +
@@ -83,10 +83,19 @@ final class const GlassSwipeAction({
   /// Measured on the iOS 27.2 simulator (swipe actions passport, "Geometry").
   final bool showsTitle = true,
 
-  /// Whether the action destroys, as a delete does (UIKit `.destructive`): a
-  /// full swipe of a side whose first action destroys commits nearer the
+  /// Whether the action destroys, as a delete does (UIKit `.destructive`), and
+  /// so takes its row away.
+  ///
+  /// The first trailing one sweeps the row off its place, pressed or performed
+  /// by a full swipe; a pressed one brings it home again unless the app removes
+  /// it. A full swipe of a side whose first action destroys commits nearer the
   /// row's far edge (`SwipeActionsMotion.commitDistance`), and the iOS look
   /// fills it with systemRed.
+  ///
+  /// Measured on the iOS 27.3 simulator, in a collection view list; a table
+  /// view has the row of a pressed action wait open. NEAR: one that destroys
+  /// behind another action, or on the leading side, sweeps no row off here,
+  /// which is not measured.
   final bool destructive = false,
 
   /// The action's fill, over the look's: systemRed for a destructive action,
@@ -140,7 +149,9 @@ final class const GlassSwipeActionDetails({
 
   /// Whether a full swipe stretches the action past the others: the first of
   /// its side, once the swipe passes the commit and while the release performs
-  /// it, as long as the row stands past the side's strip.
+  /// it, as long as the row stands past the side's strip. A pressed action that
+  /// sweeps the row off its place ([GlassSwipeAction.destructive]) stretches as
+  /// one a full swipe performs.
   ///
   /// Measured: UIKit then stands a destructive action's content at its edge
   /// toward the row, 16 points in (32 for an image alone).
@@ -270,8 +281,12 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// Crossing into the commit plays a light impact and leaving it a selection
 /// tick, the nearest Flutter has to the "confirm in" and "confirm out" patterns
 /// UIKit plays there; a `MotionHapticScope` turns them off. An action with a
-/// [GlassSwipeAction.confirm] holds the row where it stands until the confirm
-/// answers.
+/// [GlassSwipeAction.confirm] holds the row until the confirm answers: open, or
+/// off its place where the action takes it there.
+///
+/// Pressed, a destructive first trailing action sweeps the row off its place as
+/// a full swipe of it does, unless the app removes the row at once. Once it has
+/// run, or its confirm answered no, the row comes home.
 ///
 /// The actions stand where UIKit's buttons do: each in a room 8 points
 /// shorter than the strip under the row (44 in a 53 point row), centered
@@ -686,9 +701,13 @@ final class const _Open(
   _Open asking(bool asks) => _Open(side, asks: asks, early: early);
 }
 
-/// Off its place, where a full swipe of a trailing action swept it.
+/// Off its place, where its first trailing action swept it, which destroys.
 final class const _Swept({
   super.asks,
+
+  /// Whether the action was pressed, and not a full swipe released: the row
+  /// then closes once it ran, as any other does.
+  final bool pressed = false,
 
   /// Whether the action ran, which leaves the row to its app.
   final bool ran = false,
@@ -700,7 +719,7 @@ final class const _Swept({
   bool get taken => true;
 
   @override
-  _Swept asking(bool asks) => _Swept(asks: asks, ran: ran);
+  _Swept asking(bool asks) => _Swept(asks: asks, pressed: pressed, ran: ran);
 }
 
 /// Out of its list, which draws it leaving.
@@ -1240,9 +1259,23 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _motion.grab(t);
       _letGo(t, 0, canPerform: false);
     }
-    _stands(_stand.asking(true));
+    if (_sweeps(action)) {
+      _motion.sweep(_motion.clock.now);
+      _stands(const _Swept(asks: true, pressed: true));
+    } else {
+      _stands(_stand.asking(true));
+    }
     unawaited(_confirmed(action, confirm));
   }
+
+  // Whether [action], pressed now, takes the row off its place: the one a full
+  // swipe of the trailing side would perform, if it destroys.
+  bool _sweeps(GlassSwipeAction action) =>
+      action.destructive &&
+      _stand is _Shown &&
+      _stand.side == GlassSwipeSide.trailing &&
+      _actions == _Actions.laidOut &&
+      identical(action, widget.trailing.firstOrNull);
 
   Future<void> _confirmed(
     GlassSwipeAction action,
@@ -1268,25 +1301,35 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       return;
     }
     _stands(_stand.asking(false));
-    yes ? _perform(action) : _close();
+    if (yes) return _perform(action);
+    if (_stand is _Home || _stand is _Gone) return;
+    _motion.refused(_motion.clock.now);
+    _stands(const _Home());
   }
 
   // A row its full swipe swept off stays there for the app to remove; any
-  // other closes.
+  // other closes. One that its action takes off its place goes there first, but
+  // only once the app has not removed it: a removed one goes as its list does.
   void _perform(GlassSwipeAction action) {
     switch (_stand) {
       case _Gone():
         break;
-      case _Swept() when !_bare:
+      case _Swept(pressed: false) when !_bare:
         _stands(const _Swept(ran: true));
       case final stand:
+        final sweeps = _sweeps(action);
         if (stand is! _Home) _motion.performed(_motion.clock.now);
         _stands(const _Home(answers: true));
         // After the frame: a row that left in it left as this action's answer,
-        // a flag reset.
+        // a flag reset, and one that did not goes where the action sends it.
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (_stand case _Home(:final asks, answers: true)) {
             _stands(_Home(asks: asks));
+            if (!sweeps || !mounted) return;
+            final now = _motion.clock.now;
+            _motion
+              ..sweep(now)
+              ..performed(now);
           }
         });
     }
