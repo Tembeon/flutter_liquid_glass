@@ -23,9 +23,9 @@ test_run() {
 status=0
 together=$(jq -r .together <<<"${TEST_JOB:?}")
 while read -r run; do
-  if test_run "$run" "$results/first" "$together"; then continue; fi
+  if test_run "$run" "$results" "$together"; then continue; fi
   if [ "$together" = true ] &&
-    again=$(dart tool/ci/bin/again.dart "$results/first" "$(jq -r .package <<<"$run")") &&
+    again=$(dart tool/ci/bin/again.dart "$results" "$(jq -r .package <<<"$run")") &&
     test_run "$again" "$results/alone" false; then continue; fi
   status=1
 done < <(jq -c '.runs[]' <<<"$TEST_JOB")
