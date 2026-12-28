@@ -440,6 +440,11 @@ final class GlassContinuityProbe(
               if (other.next != null && other.goesAlong(item, i, to - from)) {
                 near(other, other.next);
               }
+              // The look of a source that its page has covered by then goes on
+              // as that page does.
+              if (other.next != null && other.comesOver(item)) {
+                goesOn(other, other.next);
+              }
             }
           }
         }
@@ -1002,6 +1007,14 @@ class _Item({
     }
     return false;
   }
+
+  /// Whether it comes in with the page or sheet that zooms out over [item], the
+  /// look of its source.
+  bool comesOver(_Item item) =>
+      was == null &&
+      item.zooms.isNotEmpty &&
+      zooms.contains(item.zooms.last) &&
+      item.name.contains('_LookPicture');
 
   /// How much it lit up or faded from the frame before.
   double get faded => was == null ? 0 : (alpha - was!.alpha).abs();
