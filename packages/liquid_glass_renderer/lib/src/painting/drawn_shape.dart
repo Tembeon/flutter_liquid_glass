@@ -9,9 +9,10 @@ import 'package:meta/meta.dart';
 @internal
 extension DrawnShape on LiquidShape {
   /// The corner radius in logical pixels, the top corners' of a
-  /// [LiquidRoundedSuperellipse]; `0` for an oval, and for a path.
+  /// [LiquidRoundedSuperellipse]; `0` for an oval, for a path and for one that
+  /// [isLopsided].
   double get cornerRadius => switch (this) {
-    LiquidRoundedSuperellipse(:final topRadius) => topRadius,
+    LiquidRoundedSuperellipse(:final topLeft) => isLopsided ? 0 : topLeft,
     LiquidRoundedRectangle(:final radius) => radius,
     LiquidOval() || LiquidPathShape() => 0,
   };
@@ -19,19 +20,28 @@ extension DrawnShape on LiquidShape {
   /// The radius of the two bottom corners in logical pixels: [cornerRadius]
   /// except on a [LiquidRoundedSuperellipse] with bottom corners of its own.
   double get bottomCornerRadius => switch (this) {
-    LiquidRoundedSuperellipse(:final bottomRadius) => bottomRadius,
+    LiquidRoundedSuperellipse(:final bottomLeft) => isLopsided ? 0 : bottomLeft,
     _ => cornerRadius,
   };
 
   /// The corners of a rounded box of [size] that holds this outline at
-  /// [size]: an oval's half size, else circles of the smaller corner radius,
+  /// [size]: an oval's half size, else circles of the smallest corner radius,
   /// at most half the shorter side, inside which a superellipse's corners
   /// lie.
   Radius fenceCornersIn(Size size) => switch (this) {
     LiquidOval() => Radius.elliptical(size.width / 2, size.height / 2),
     _ => Radius.circular(
       math.min(
-        math.min(cornerRadius, bottomCornerRadius),
+        switch (this) {
+          LiquidRoundedSuperellipse(
+            :final topLeft,
+            :final topRight,
+            :final bottomLeft,
+            :final bottomRight,
+          ) =>
+            [topLeft, topRight, bottomLeft, bottomRight].reduce(math.min),
+          _ => cornerRadius,
+        },
         size.shortestSide / 2,
       ),
     ),
@@ -46,13 +56,10 @@ extension DrawnShape on LiquidShape {
       bounds.width / 2,
       bounds.height / 2,
     ),
-    _ => RRect.fromRectAndCorners(
+    LiquidRoundedSuperellipse(:final borderRadius) => borderRadius.toRRect(
       bounds,
-      topLeft: Radius.circular(cornerRadius),
-      topRight: Radius.circular(cornerRadius),
-      bottomLeft: Radius.circular(bottomCornerRadius),
-      bottomRight: Radius.circular(bottomCornerRadius),
     ),
+    _ => RRect.fromRectAndRadius(bounds, Radius.circular(cornerRadius)),
   };
 
   /// Whether the bottom corners differ from the top ones: the one rule that
@@ -60,10 +67,28 @@ extension DrawnShape on LiquidShape {
   /// whole.
   bool get isPair => bottomCornerRadius != cornerRadius;
 
+  /// Whether the left corners of a [LiquidRoundedSuperellipse] differ from its
+  /// right ones: the shaders tell no such shape from a few numbers, and read
+  /// its outline as a path's.
+  bool get isLopsided => switch (this) {
+    LiquidRoundedSuperellipse(
+      :final topLeft,
+      :final topRight,
+      :final bottomLeft,
+      :final bottomRight,
+    ) =>
+      topLeft != topRight || bottomLeft != bottomRight,
+    _ => false,
+  };
+
   /// The kind of shape the shaders tell this one by.
   RawShapeType get rawType => switch (this) {
     LiquidRoundedSuperellipse() =>
-      isPair ? RawShapeType.squirclePair : RawShapeType.squircle,
+      isLopsided
+          ? RawShapeType.path
+          : isPair
+          ? RawShapeType.squirclePair
+          : RawShapeType.squircle,
     LiquidOval() => RawShapeType.ellipse,
     LiquidRoundedRectangle() => RawShapeType.roundedRectangle,
     LiquidPathShape() => RawShapeType.path,

@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
@@ -86,18 +87,14 @@ final class FrameShape {
     null => silhouette,
   };
 
-  /// The outline of a [LiquidPathShape] at the size it draws, or null for any
-  /// other shape.
-  late final PathShapeBody? body = _bodyOf(shape);
+  /// The outline of a shape that is measured at the size it draws, or null for
+  /// one the shaders work out ([MeasuredShape.measuredIn]).
+  late final PathShapeBody? body = shape.shape.measuredIn(
+    shape.renderObject.paintSize,
+  );
 
-  static PathShapeBody? _bodyOf(ShapeGeometry shape) => switch (shape.shape) {
-    final LiquidPathShape path => path.bodyIn(shape.renderObject.paintSize),
-    _ => null,
-  };
-
-  /// The outline of a [LiquidPathShape] measured, far enough around it for the
-  /// blend of its group, or null for any other shape and for a path that
-  /// encloses nothing.
+  /// The [body] measured, far enough around it for the blend of its group, or
+  /// null where there is none and for a path that encloses nothing.
   late final LiquidGlassField? field = body?.fieldFusing(
     committed.source.isContainer ? committed.cache.blend : 0,
   );
@@ -258,7 +255,7 @@ final class FrameShapes {
   /// The committed shapes the layer draws, in paint order.
   late final List<FrameShape> drawn = UnmodifiableListView(_drawn);
 
-  /// Whether it draws a [LiquidPathShape].
+  /// Whether it draws a shape that is measured ([FrameShape.body]).
   bool get drawsPaths => _drawn.any((drawn) => drawn.body != null);
 
   /// What the layer's shapes cover, in its coordinates: the [fusedParts] of

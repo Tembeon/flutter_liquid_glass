@@ -185,11 +185,25 @@ final class LiquidPathShape extends LiquidShape {
   };
 }
 
-/// The outline of a [LiquidPathShape] in a box of one size, and what glass
-/// measures of it.
+/// Measures the field of [path] on nodes [step] apart, [margin] of them around
+/// it, or gives null where it encloses nothing.
+@internal
+typedef MeasureField = LiquidGlassField? Function(
+  Path path, {
+  required double step,
+  required int margin,
+});
+
+/// The outline of a shape in a box of one size, and what glass measures of it.
 @internal
 final class PathShapeBody {
-  PathShapeBody._(this.size, this.path);
+  /// The body of [path] in a box of [size], its field by [measure].
+  PathShapeBody(
+    this.size,
+    this.path, {
+    this._measure = measuredField,
+    this._bounds,
+  });
 
   /// The size of the box.
   final Size size;
@@ -197,8 +211,11 @@ final class PathShapeBody {
   /// The outline: one path for the life of the body, which no one changes.
   final Path path;
 
+  final MeasureField _measure;
+  final Rect? _bounds;
+
   /// The rect around the outline ([outlineBounds]).
-  late final Rect bounds = outlineBounds(path);
+  late final Rect bounds = _bounds ?? outlineBounds(path);
 
   /// The outline measured, or null where it encloses nothing.
   LiquidGlassField? get field => fieldFusing(0);
@@ -221,7 +238,7 @@ final class PathShapeBody {
     _margin = wide;
     return _field = size.isEmpty
         ? null
-        : measuredField(path, step: step, margin: wide);
+        : _measure(path, step: step, margin: wide);
   }
 
   /// Whether the outline was asked for as a field, so measured.
@@ -286,7 +303,7 @@ extension MeasuredPathShape on LiquidPathShape {
       if (body.size == box) return body;
     }
     // The function's path may be one its owner keeps or adds to.
-    final body = PathShapeBody._(box, Path.from(pathOf(box)));
+    final body = PathShapeBody(box, Path.from(pathOf(box)));
     if (bodies.length >= _kept) bodies.removeAt(0);
     bodies.add(body);
     return body;

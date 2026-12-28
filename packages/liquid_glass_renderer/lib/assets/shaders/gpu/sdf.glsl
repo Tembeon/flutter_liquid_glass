@@ -421,6 +421,92 @@ SceneSample getPathSample(
 #endif
     return resultSample;
 }
+
+// A squircle whose left corners differ from its right ones: the texture holds
+// its four quadrants, a row each (SquircleCorners.table). It is what lies in
+// all of them, and where none holds the point, or a side of another lies
+// nearer, that side.
+SceneSample getCornersSample(
+    int index,
+    vec2 p,
+    vec4 primitive,
+    vec4 inverseBasis,
+    vec4 placement,
+    bool blended
+) {
+    int row = index * PATH_ROW_VEC4S;
+    float unit = uRseData[row + PATH_GRID].w;
+    vec2 at = uRseData[row + PATH_NODES].zw + 0.5;
+    vec2 texel = uRseData[row + PATH_BODY].yz;
+    vec2 delta = p - placement.xy;
+    vec2 localPoint = vec2(
+        inverseBasis.x * delta.x + inverseBasis.y * delta.y,
+        inverseBasis.z * delta.x + inverseBasis.w * delta.y
+    );
+    float localDistance = -1e9;
+    vec4 gradients = vec4(0.0);
+    for (int i = 0; i < 4; i++) {
+        vec2 first = at + vec2(0.0, float(i));
+        vec4 place = textureLod(
+            uPathFields, (first + vec2(QUADRANT_PLACE, 0.0)) * texel, 0.0
+        );
+        vec2 local = localPoint - place.xy * unit;
+        vec2 way = vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0);
+        if (place.w <= 0.0 || local.x * way.x < 0.0 || local.y * way.y < 0.0) {
+            continue;
+        }
+        vec4 degrees = textureLod(uPathFields, (first +
+            vec2(SQUIRCLE_DEGREES_AND_SPANS, 0.0)) * texel, 0.0);
+        vec4 centers = textureLod(uPathFields, (first +
+            vec2(SQUIRCLE_CIRCLE_CENTERS, 0.0)) * texel, 0.0);
+        vec4 axes = textureLod(uPathFields, (first +
+            vec2(SQUIRCLE_AXES_AND_RADII, 0.0)) * texel, 0.0);
+        float quadrantDistance = unit * sdfSquircle(
+            local / unit, axes.xy, place.z, degrees, centers, axes
+        );
+        if (quadrantDistance <= localDistance) continue;
+        localDistance = quadrantDistance;
+        gradients = getShapeGradients(
+            vec4(SHAPE_SQUIRCLE, 2.0 * unit * axes.xy, unit * place.z),
+            inverseBasis,
+            placement.z,
+            local,
+            blended
+        );
+    }
+    vec2 past = abs(localPoint) - 0.5 * primitive.yz;
+    float side = max(past.x, past.y);
+    if (side > localDistance + 1e-4) {
+        localDistance = side;
+        vec2 way = past.x > past.y
+            ? vec2(localPoint.x < 0.0 ? -1.0 : 1.0, 0.0)
+            : vec2(0.0, localPoint.y < 0.0 ? -1.0 : 1.0);
+        gradients = (mat2(
+            inverseBasis.x, inverseBasis.y,
+            inverseBasis.z, inverseBasis.w
+        ) * way * placement.z).xyxy;
+    }
+    vec2 lean = leanToCenter(
+        localPoint,
+        primitive.yz,
+        inverseBasis,
+        placement.z,
+        uShapeLens[index].y
+    );
+    SceneSample resultSample;
+    resultSample.distance =
+        cutDistance(index, p, localDistance * placement.z);
+    resultSample.halfMinor = uShapeLens[index].x;
+    resultSample.normal = gradients.xy;
+    resultSample.slope = length(gradients.xy);
+    resultSample.opticalNormal = uShapeLens[index].y > 0.0
+        ? normalize(gradients.zw + lean) * length(gradients.zw)
+        : gradients.zw;
+#if SCENE_LOOKS
+    resultSample.look = lookAt(index);
+#endif
+    return resultSample;
+}
 #endif
 
 // A single shape is never blended, so it skips the exact-corner gradient.
@@ -432,6 +518,11 @@ SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
 #ifdef SHAPE_PATHS
     if (primitive.x == SHAPE_PATH) {
         return getPathSample(index, p, primitive, inverseBasis, placement);
+    }
+    if (primitive.x == SHAPE_SQUIRCLE_CORNERS) {
+        return getCornersSample(
+            index, p, primitive, inverseBasis, placement, blended
+        );
     }
 #endif
     SceneSample resultSample;

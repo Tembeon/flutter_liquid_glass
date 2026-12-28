@@ -78,7 +78,7 @@ final class ShapeRow {
         scale: dpr,
       ).floats;
     }
-    final type = measured == null && outline is LiquidPathShape
+    final type = measured == null && outline.rawType == RawShapeType.path
         ? RawShapeType.roundedRectangle
         : outline.rawType;
     final radius = outline.cornerRadius * dpr;

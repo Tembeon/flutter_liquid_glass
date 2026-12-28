@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 /// A [shape] at [size], its top left corner at the origin of coordinates that
@@ -40,20 +41,14 @@ final class LiquidGlassPlacedShape {
   /// The box around the shape where it lies.
   Rect get bounds => MatrixUtils.transformRect(transform, _bounds);
 
-  Rect get _bounds => switch (shape) {
-    final LiquidPathShape path => path.bodyIn(size).bounds,
-    _ => Offset.zero & size,
-  };
+  Rect get _bounds => shape.measuredIn(size)?.bounds ?? Offset.zero & size;
 
   ShapeRow? _rowIn(double blend, {required bool first}) {
     final basis = shapeBasisOf(
       (point) => MatrixUtils.transformPoint(transform, point),
     );
     if (basis == null || size.isEmpty) return null;
-    final body = switch (shape) {
-      final LiquidPathShape path => path.bodyIn(size),
-      _ => null,
-    };
+    final body = shape.measuredIn(size);
     final field = body?.fieldFusing(blend);
     if (body != null && field == null) return null;
     return ShapeRow.of(
