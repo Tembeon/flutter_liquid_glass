@@ -10,7 +10,7 @@ extension _MenuContentMotion on MenuMotion {
   double _contentOpacityAt(double t) {
     if (_fading || _attachment != null) {
       final shown = _progress.valueAt(t).clamp(0.0, 1.0);
-      return _fading ? shown : shown * shown;
+      return _fading && !_comesIn ? shown : shown * shown;
     }
     if (_phase == _Phase.idle) {
       return Ramp.fraction(

@@ -44,8 +44,8 @@ part of 'menu_anchor.dart';
 ///
 /// Under Reduce Motion the held view keeps its size and stays in place under
 /// the preview, which still lifts, the menu still grows out of it, and the menu
-/// closes at its size, fading and sliding 23.4 points toward the preview on a
-/// critically damped spring of response 0.35 s.
+/// closes at its size, fading and sliding over the 16 points to the preview on
+/// a critically damped spring of response 0.4 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no

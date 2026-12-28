@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bar_items.dart';
+import 'support/reduced_menu.dart';
 
 final _barMenuOpens = Duration(
   microseconds:
@@ -400,7 +401,10 @@ void main() {
       menu ??= open.rect;
       expect(source.rect, capsule);
       expect(open.rect, menu);
-      expect(source.opacity, closeTo(1 - open.opacity, 1e-9));
+      expect(
+        source.opacity,
+        closeTo(sourceUnderReducedMenu(open.opacity), 2e-3),
+      );
       expect(open.opacity, greaterThanOrEqualTo(opacity));
       opacity = open.opacity;
       final copy = find.byKey(const Key('plain')).evaluate().where(_inMenu);
