@@ -478,9 +478,70 @@ void main() {
           closeTo(-pull, 0.01),
           reason: 'at $touch',
         );
-        expect(motion.isCommitted, pull >= 341, reason: 'at $touch');
+        expect(
+          motion.isCommitted,
+          touch < 50 || pull >= 341,
+          reason: 'at $touch',
+        );
       }
     });
+
+    // Two buttons, a list 402 points wide: where the finger landed, and where
+    // it stood as the commit came and went, both ways at one pace.
+    for (final (landed, on, off) in const [
+      (375, 50, 50),
+      (300, 50, 50),
+      (270, 20, 50),
+    ]) {
+      for (final side in GlassSwipeSide.values) {
+        test('a swipe from $landed commits at $on and takes it back at $off, '
+            'as on iOS 27.3 (${side.name})', () {
+          final motion = row(402)
+            ..trailingButtons = const [63.33, 63.33]
+            ..trailingCount = 2
+            ..leadingButtons = const [63.33, 63.33]
+            ..leadingCount = 2
+            // Its commit distance is the trailing one's.
+            ..rowWidth = side == GlassSwipeSide.leading ? 405 : 370
+            ..grab(0);
+          final (sign, from) = switch (side) {
+            GlassSwipeSide.trailing => (-1.0, 0.0),
+            GlassSwipeSide.leading => (1.0, 402.0),
+          };
+          bool commitsAt(int touch) {
+            motion.drag(
+              0,
+              sign * (landed - 25 - touch),
+              touchX: from - sign * touch,
+              listWidth: 402,
+              velocity: 15,
+            );
+            return motion.isCommitted;
+          }
+
+          final way = [for (var touch = landed; touch >= 5; touch--) touch];
+          expect(way.firstWhere(commitsAt), closeTo(on, 1));
+          final back = [for (var touch = 5; touch <= landed; touch++) touch];
+          expect(back.firstWhere((x) => !commitsAt(x)), closeTo(off, 1));
+        });
+      }
+    }
+
+    for (final side in GlassSwipeSide.values) {
+      test('a swipe that does not destroy commits and is taken back at one '
+          'place, as on iOS 27.3 (${side.name})', () {
+        final motion = row(402, destructive: false)..grab(0);
+        final sign = side == GlassSwipeSide.leading ? 1 : -1;
+        bool commitsAt(int travel) {
+          motion.drag(0, sign * (travel - 25), touchX: 150, listWidth: 402);
+          return motion.isCommitted;
+        }
+
+        final way = [for (var i = 25; i < 300; i++) i];
+        expect(way.firstWhere(commitsAt), closeTo(219, 1));
+        expect(way.reversed.firstWhere((i) => !commitsAt(i)), closeTo(219, 1));
+      });
+    }
 
     test('and under a release past it the row performs', () {
       final motion = row(402);

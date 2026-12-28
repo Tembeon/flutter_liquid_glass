@@ -344,11 +344,11 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
 /// (swipe actions passport, "Geometry" and "Look"). Measured on the iOS 27.3
-/// simulator: which controls leave a swipe their finger, at 600 points a second
+/// simulator: actions wider than the row keep their widths and open it past its
+/// own, and which controls leave a swipe their finger, at 600 points a second
 /// and after a rest. NEAR: a switch was not measured after a rest, where it
-/// keeps the finger here. NEAR: how UIKit fits actions wider than the row is
-/// not measured. NEAR, ours: the keys that open the row and where the focus
-/// goes; iOS gives these keys to no row.
+/// keeps the finger here. NEAR, ours: the keys that open the row and where the
+/// focus goes; iOS gives these keys to no row.
 ///
 /// See also:
 ///
@@ -1348,7 +1348,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     return swipe is _RenderSwipe && swipe.closesAt(position);
   }
 
-  // NEAR, ours: a second finger on an action presses it, not measured.
+  // A second finger on an action presses it. Measured on the iOS 27.3 simulator
+  // where both land at once. NEAR: beside a finger that has rested or has moved
+  // the row it did not there, which is to be seen on a phone first.
   bool _joinsAt(Offset position) => _stand is! _Shown || _closesAt(position);
 
   // A press on an action yields to the row's drag once the finger moves, and
