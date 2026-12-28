@@ -105,10 +105,8 @@ abstract final class ZoomPageTuning() {
   static const Spring closeDimmingSpring = ZoomTuning.zoomOut;
 
   /// The spring the dimming falls on, and the page underneath comes back
-  /// on, after a drag dismissed the page: critically damped, response 0.4.
-  ///
-  /// Measured.
-  static const Spring dismissDimmingSpring = Spring.response(0.4);
+  /// on, after a drag dismissed the page.
+  static const Spring dismissDimmingSpring = ZoomTuning.interactiveReach;
 
   /// How much narrower the page underneath grows as it recedes.
   ///
@@ -340,6 +338,11 @@ final class ZoomPageMotion({
       converter: MotionConverter.opacity,
     ),
   );
+  // The corners on the screen of a page that goes back by itself.
+  late final _corners = own(
+    MotionValue<double>(0, converter: MotionConverter.length),
+  );
+  bool _cornersBack = false;
   late final _look = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
@@ -550,9 +553,13 @@ final class ZoomPageMotion({
         if (!resized) {
           _w.shift(_w.target, _source.width);
           _h.shift(_h.target, _source.height);
+          if (_cornersBack) _corners.shift(_corners.target, _sourceRadius);
         }
       }
       _retarget(t, _source);
+      if (_cornersBack && _corners.target != _sourceRadius) {
+        _corners.retarget(t, _sourceRadius);
+      }
     }
   }
 
@@ -640,6 +647,7 @@ final class ZoomPageMotion({
     _fade.snap(t, 0);
     _dim.snap(t, 0);
     _reach.snap(t, 0);
+    _cornersBack = false;
     final landing = _landing;
     _landing = null;
     _replaces = landing != null && _takes(landing);
@@ -683,6 +691,7 @@ final class ZoomPageMotion({
     }
     _toLineUp?.snap(t, Rect.zero);
     _remains?.snap(t, 1);
+    _corners.snap(t, _sourceRadius);
     _layLook(t);
     changed();
   }
@@ -944,6 +953,11 @@ final class ZoomPageMotion({
     }
     _fadeBack(t);
     if (!held) {
+      _corners
+        ..snap(t, radius)
+        ..setVelocity(t, _radiusVelocity(t))
+        ..retarget(t, _sourceRadius, spring: ZoomPageTuning.closeSpring);
+      _cornersBack = true;
       _zoomTo(t, _source, ZoomPageTuning.closeSpring);
     } else {
       _zoomTo(
@@ -1399,15 +1413,16 @@ final class ZoomPageMotion({
   double get reach => _reach.valueAt(now).clamp(0.0, 1.0);
 
   /// The container's corner radius, from the source's to [displayRadius]
-  /// by [reach], as the page's own corners are at the scale it is drawn at;
-  /// between the two as they are while the page commits, which fills the
-  /// container.
+  /// by [reach], as the page's own corners are at the scale it is drawn at
+  /// ([ZoomFrame.radius]); between the two as they are while the page commits,
+  /// which fills the container. A page that goes back by itself turns them as
+  /// they are drawn, on the spring of its frame, from what they were.
   ///
-  /// NEAR: out of a card within 1.4 points of the mean of the width's and the
-  /// height's shares of the way, which is 0.6 points off the device along its
-  /// pushes; out of a round source it is not captured.
+  /// Measured on iOS.
   double get radius => followed(
-    _committing || _size.width <= 0
+    _cornersBack
+        ? math.max(0, _corners.valueAt(now))
+        : _committing || _size.width <= 0
         ? lerpDouble(_sourceRadius, displayRadius, reach)!
         : ZoomFrame.radius(
             _sourceRadius,
@@ -1417,6 +1432,23 @@ final class ZoomPageMotion({
             sourceScale: _source.width / _size.width,
           ),
   );
+
+  // How fast the corners turn by the zoom's reach.
+  double _radiusVelocity(double t) {
+    final reached = _reach.velocityAt(t);
+    if (_committing || _size.width <= 0) {
+      return (displayRadius - _sourceRadius) * reached;
+    }
+    return ZoomFrame.radiusVelocity(
+      _sourceRadius,
+      displayRadius,
+      reach,
+      scale: rect.width / _size.width,
+      sourceScale: _source.width / _size.width,
+      reachVelocity: reached,
+      scaleVelocity: _w.velocityAt(t) / _size.width,
+    );
+  }
 
   /// Where the page's content is drawn in the container, as a uniform
   /// scale and the shift of its top left: the container's width over the
