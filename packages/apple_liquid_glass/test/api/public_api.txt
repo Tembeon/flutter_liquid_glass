@@ -9035,6 +9035,7 @@ final class InteractionSession
   bool get isIdle
   double? get nextDue
   static const double panHysteresis
+  static DeviceGestureSettings panSettings(DeviceGestureSettings platform)
   static const double scrollDelay
 final class InteractionUpdate
   InteractionUpdate.activated(

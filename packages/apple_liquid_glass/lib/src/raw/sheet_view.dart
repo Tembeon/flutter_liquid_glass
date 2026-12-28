@@ -1177,20 +1177,12 @@ class _SheetViewState()
     );
   }
 
-  // [media] with the slop of UIKit's pan where Flutter's is longer: what moves
-  // the sheet starts past it over a control and a scroll view too.
-  static MediaQueryData _panned(MediaQueryData media) => media.copyWith(
-    gestureSettings: DeviceGestureSettings(
-      touchSlop: math.min(
-        media.gestureSettings.touchSlop ?? kTouchSlop,
-        InteractionSession.panHysteresis,
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final media = _panned(MediaQuery.of(context));
+    final around = MediaQuery.of(context);
+    final media = around.copyWith(
+      gestureSettings: InteractionSession.panSettings(around.gestureSettings),
+    );
     final content = _contentFor();
     final motion = widget.sheet.motion;
     final keyboard = _coverOf(motion);
