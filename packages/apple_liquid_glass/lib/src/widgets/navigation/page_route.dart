@@ -10,6 +10,8 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart'
+    show GlassTraitsInternal;
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
