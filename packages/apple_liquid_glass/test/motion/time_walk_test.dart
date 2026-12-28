@@ -129,7 +129,10 @@ void main() {
           if (vsync < math.max(busyUntil, device.now)) continue;
           final speed = device.hear();
           if (speed != null && device.app - epoch > 0.15) {
-            expect(speed, closeTo(1, 0.02), reason: reason);
+            // The frame grid moves a frame's time by up to a millisecond, a
+            // larger share of a time that passes slower.
+            final off = 0.02 * math.max(1.0, timeDilation);
+            expect(speed, closeTo(1, off), reason: reason);
           }
           final late = random.nextInt(4) == 0 ? 9000 : 500;
           await device.goTo(vsync + random.nextInt(late));
