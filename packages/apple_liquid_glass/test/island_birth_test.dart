@@ -7,13 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'scenarios/scenario_support.dart';
 import 'support/islands.dart' show contentOpacityOf;
 
-typedef _Item = ({String id, double width, Glass glass});
+typedef _Item = ({String id, double width, Glass glass, Object? union});
 
 _Item _item(
   String id, {
   double width = 90,
   Glass glass = const Glass.regular(),
-}) => (id: id, width: width, glass: glass);
+  Object? union,
+}) => (id: id, width: width, glass: glass, union: union);
 
 const double _height = 60;
 const double _gap = 12;
@@ -45,11 +46,12 @@ class _RowState() extends State<_Row> {
   Widget build(BuildContext context) {
     final children = [
       SizedBox(key: const ValueKey('lead'), width: _lead),
-      for (final (i, (:id, :width, :glass)) in _items.indexed) ...[
+      for (final (i, (:id, :width, :glass, :union)) in _items.indexed) ...[
         if (i > 0) SizedBox(key: ValueKey('gap-$id'), width: _gap),
         GlassIsland(
           key: ValueKey(id),
           id: id,
+          union: union,
           glass: glass,
           child: SizedBox(
             key: ValueKey('content-$id'),
@@ -304,6 +306,24 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     expect(grew, greaterThan(1));
+  });
+
+  testWidgets('a union born whole starts inside the glass of its neighbour, '
+      'moved by the change or not', (tester) async {
+    for (final first in [false, true]) {
+      await _pump(tester, _Row(items: [a]));
+      final before = _drawn(tester, 'a');
+      final born = [_item('b', union: #one), _item('c', union: #one)];
+      withGlassContainerAnimation(
+        () => _row(tester).show([if (first) ...born, a, if (!first) ...born]),
+      );
+      await tester.pump();
+      final neighbour = _drawn(tester, 'a');
+      final union = tester.probeGlassContainer().unions.single;
+      expect(neighbour, rectMoreOrLessEquals(before), reason: '$first');
+      expect(neighbour.expandToInclude(union.scaledRect), neighbour);
+      expect(union.opacity, 1, reason: '$first');
+    }
   });
 
   testWidgets('beside a neighbour still on its way from an earlier change it '

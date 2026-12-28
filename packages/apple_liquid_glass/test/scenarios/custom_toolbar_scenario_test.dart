@@ -89,11 +89,6 @@ List<Rect> _capsules(WidgetTester tester) => [
 
 /// The bodies the container builds that do not show now, as a union held
 /// for its stagger: what [GlassContainerProbe.shownByContainer] leaves out.
-List<GlassContainerBody> _hiddenBodies(WidgetTester tester) => [
-  for (final union in tester.probeGlassContainer().unions)
-    if (union.opacity <= 0 && union.frame.rect != Rect.zero) union,
-];
-
 /// The trailing capsule's body as it draws now, and how much it swells.
 (Rect, double) _trailing(WidgetTester tester) {
   final bodies = tester.probeGlassContainer().shownByContainer
@@ -367,8 +362,8 @@ void main() {
   });
 
   testWidgets('a new capsule of two items comes in as one body: it grows out '
-      'of the capsule beside it from a fifth of their smaller size, held for '
-      'the stagger, while that capsule swells and is pushed toward it, and '
+      'of the capsule beside it from a fifth of their smaller size, whole in '
+      'it for the stagger, while that swells and is pushed toward it, and '
       "the items' own glass never shows", (tester) async {
     await tester.pumpWidget(
       const CustomToolbar(
@@ -385,14 +380,14 @@ void main() {
       expect(islandOf(tester, id)?.opacity ?? 0, lessThan(0.01));
     }
     await tester.pump(glassPumpStep);
-    expect(
-      tester.probeGlassContainer().shownByContainer,
-      hasLength(1),
-      reason: 'held unseen',
-    );
-    final born = _hiddenBodies(tester).single;
+    final [beside, born] = tester.probeGlassContainer().shownByContainer
+      ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
+    expect(born.opacity, 1);
     expect(born.rect.width, lessThan(2 * _itemWidth / 3));
-    expect(born.rect.center.dx, lessThan(leading.right + 12));
+    expect(
+      beside.scaledRect.expandToInclude(born.scaledRect),
+      beside.scaledRect,
+    );
     var widest = 1.0;
     var pushed = 0.0;
     for (var i = 0; i < 40; i++) {

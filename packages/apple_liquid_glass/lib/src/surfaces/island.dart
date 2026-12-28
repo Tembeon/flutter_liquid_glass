@@ -1181,8 +1181,10 @@ final class _Frame(var _Ledger last) {
   final successions = <_GlassIslandState, _Given>{};
   final contentsBack = <(MotionNamespace, Object), GlassIslandMomentum>{};
 
-  // The islands whose glass set out of a neighbour in it.
+  // The islands whose glass set out of a neighbour in it, and with them the
+  // unions born whole, whose content fades in.
   final births = <_Birth>[];
+  final comingOut = <Object>{};
 
   // Whether the frame did nothing a frame marks itself for.
   bool get isStill =>
@@ -2454,9 +2456,7 @@ class _GlassContainerState()
       final (:at, :island, :neighbour, :shown, :box) = birth;
       final to = _islands.contains(island) ? island._rectIn(null) : null;
       if (at != now || to == null) continue;
-      final stands = neighbour == null
-          ? null
-          : _shownRect(neighbour, asLaidOut: true);
+      final stands = neighbour == null ? null : _shownRect(neighbour);
       final moved =
           (stands == null || shown == null
               ? Offset.zero
@@ -2535,23 +2535,97 @@ class _GlassContainerState()
         now,
         animation.center,
         appearance: appearance,
-        fuses: _fuses(island._glassAndRole, neighbour),
         delay: wait + holds,
       );
+      _frame.comingOut.add(island);
     }
     if (holds > 0 && neighbour != null && stood != null) {
       island._motion.rideOn(now, _rideOf(island, neighbour, stood));
     }
   }
 
-  // Whether [glass] runs together with that of [neighbour], an island or a
-  // union: as its own kind does where that has gone.
-  static bool _fuses((Glass, GlassRole) glass, Object? neighbour) =>
-      switch (neighbour) {
-        _GlassIslandState(:final _glassAndRole) => _fuse(glass, _glassAndRole),
-        _UnionSlot(glass: final own) => _fuse(glass, (own, GlassRole.control)),
-        _ => true,
-      };
+  // Glass that comes out of a neighbour is whole from its first frame where it
+  // lies in glass that shows and that it runs together with. It fades in as its
+  // content does where there is none: beside clear glass for regular, or where
+  // its neighbour left with no glass to see, as under a page over the bars.
+  void _resolveComingOut() {
+    if (_frame.comingOut.isEmpty) return;
+    final now = _clock.now;
+    for (final body in _frame.comingOut) {
+      switch (body) {
+        case _GlassIslandState(:final _glassAndRole, :final _motion):
+          if (!_islands.contains(body) || _motion.leaves) continue;
+          _motion.runsTogether(
+            now,
+            fuses: _liesInGlass(body, _glassAndRole),
+          );
+        case _UnionSlot(:final glass, :final motion):
+          motion.runsTogether(
+            now,
+            fuses: _liesInGlass(body, (glass, GlassRole.control)),
+          );
+      }
+    }
+  }
+
+  // Whether whole glass that the [glass] of [body] runs together with shows all
+  // over it, that of none that comes out of its own neighbour in this frame.
+  bool _liesInGlass(Object body, (Glass, GlassRole) glass) {
+    final host = _host;
+    final shown = _shownRect(body);
+    if (host == null || shown == null) return false;
+    final now = _clock.now;
+    final toGlobal = host.getTransformTo(null);
+    bool holds(double opacity, Rect? rect, (Glass, GlassRole) of) {
+      if (opacity < 1 || rect == null || !_fuse(glass, of)) return false;
+      final reach = rect.inflate(_still);
+      return reach.expandToInclude(shown) == reach;
+    }
+
+    return _islands.any(
+          (island) =>
+              island._unionSlot == null &&
+              !_frame.comingOut.contains(island) &&
+              !(island._participant.membership?.hidden ?? false) &&
+              holds(
+                island._motion.frame.opacity,
+                _shownRect(island),
+                island._glassAndRole,
+              ),
+        ) ||
+        _unions.values.any(
+          (union) =>
+              !_frame.comingOut.contains(union) &&
+              holds(
+                union.frame.value.opacity,
+                _shownRect(union),
+                (union.glass, GlassRole.control),
+              ),
+        ) ||
+        _slots.any(
+          (slot) =>
+              slot.hasGlass &&
+              slot.motion.isActive &&
+              holds(
+                slot.motion.frame.opacity,
+                MatrixUtils.transformRect(toGlobal, slot.motion.rectAt(now)),
+                (slot.glass, slot.role),
+              ),
+        ) ||
+        _liveLeaving.any((island) {
+          final box = island._rectIn(host);
+          if (box == null || !island._motion.leaves) return false;
+          final frame = island._motion.frame;
+          return holds(
+            frame.opacity,
+            MatrixUtils.transformRect(
+              toGlobal,
+              (frame.rect ?? Offset.zero & box.size).shift(box.topLeft),
+            ),
+            island._glassAndRole,
+          );
+        });
+  }
 
   void _matched(_Match match) {
     _asks.matches.add(match);
@@ -2728,6 +2802,7 @@ class _GlassContainerState()
     _resolveTints(asks.retints);
     _resolveShapes(asks.reshapes);
     _resolveUnions(host);
+    _resolveComingOut();
     _react(host, asks);
     _carryContents(host, asks.handed);
     _settle();
@@ -3163,9 +3238,11 @@ class _GlassContainerState()
           _rideOf(slot, neighbour, MatrixUtils.transformRect(inverse, partner)),
         _ => null,
       },
-      fuses: _fuses((slot.glass, GlassRole.control), neighbour),
       delay: change.wait,
     );
+    if (plan is GlassIslandMatches && appearance.fadesMatches) {
+      _frame.comingOut.add(slot);
+    }
     final materializes = plan is GlassIslandMaterializes;
     if (!materializes && plan is! GlassIslandMatches) {
       members.keys.forEach(_takeContentBack);
@@ -3267,10 +3344,10 @@ class _GlassContainerState()
   // Within how much of where it rests glass stands still, in logical pixels.
   static const double _still = 0.5;
 
-  // Where [body], an island or a union the last frame drew, has its glass now,
-  // before any swell, on the screen: in the box the last frame had it in, or in
-  // the one it has [asLaidOut] by now.
-  Rect? _shownRect(Object body, {bool asLaidOut = false}) {
+  // Where [body], an island or a union, has its glass now, before any swell,
+  // on the screen: an island in the box the frame read it in last, which its
+  // motion goes by, whatever box layout has given it since.
+  Rect? _shownRect(Object body) {
     final host = _host;
     if (host == null || !host.attached) return null;
     final toGlobal = host.getTransformTo(null);
@@ -3279,7 +3356,7 @@ class _GlassContainerState()
         if (_participant.membership?.presented case final flown?) {
           return _part.bodyIn(flown.rect);
         }
-        final box = asLaidOut ? body._rectIn(host) : _frame.last.boxOf(body);
+        final box = _frame.places[body]?.box;
         if (box == null) return null;
         final placed = _motion.flies ? null : _motion.placed;
         return MatrixUtils.transformRect(

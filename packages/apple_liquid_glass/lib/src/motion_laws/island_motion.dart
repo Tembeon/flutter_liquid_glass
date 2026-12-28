@@ -1384,6 +1384,11 @@ final class GlassIslandMotion({
     _appear(t, animation, delay: delay);
   }
 
+  void _runTogether({required bool fuses}) {
+    _denseFrom = fuses ? 0 : 1;
+    changed();
+  }
+
   void _appear(double t, MotionAnimation animation, {double delay = 0}) {
     _holdUntil = t + delay;
     _presence.snap(t, 0);
@@ -1481,6 +1486,14 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   /// it, until the delay of [growFrom] is over or the ride ends before
   /// ([GlassIslandRide.setOff]).
   void rideOn(double t, GlassIslandRide ride) => _grown.rideOn(t, ride);
+
+  /// Tells the body that grows out of a neighbour from [t] on ([fadeIn])
+  /// whether there is glass it [fuses] with there.
+  void runsTogether(double t, {required bool fuses}) {
+    if (_matching != null && _presence.valueAt(t) <= 0) {
+      _runTogether(fuses: fuses);
+    }
+  }
 
   /// The neighbour the body grows out of from [t] on stands [by] from where
   /// [growFrom] took it to, in the box.
@@ -3061,10 +3074,15 @@ final class GlassIslandRide(
   void Function(double t)? _end;
 
   /// Whether the body has set off.
-  bool get isOver => _end == null;
+  bool get isOver => followed(_end == null);
 
   /// The body sets off at [t], before its time: its neighbour goes or moves.
   void setOff(double t) => _end?.call(t);
+
+  void _letGo() {
+    _end = null;
+    changed();
+  }
 
   /// The neighbour reacts at [t] as [GlassPartnerMotion.react] has it.
   void react(
@@ -3187,7 +3205,7 @@ final class _BodyRect({
     final ride = _ride;
     if (ride == null) return;
     _ride = null;
-    ride._end = null;
+    ride._letGo();
     unschedule(#setOff);
     disown(ride);
   }
@@ -3419,14 +3437,22 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     }
   }
 
+  /// Tells the body that grows out of a neighbour from [t] on ([appear])
+  /// whether there is glass it [fuses] with there: it fades in with its content
+  /// where there is none ([GlassIslandMotion.fadeIn]).
+  void runsTogether(double t, {required bool fuses}) {
+    if (_leaving || _apart || _presence.valueAt(t) > 0) return;
+    _denseFrom = fuses ? 0 : 1;
+    changed();
+  }
+
   /// Brings the body of a union that came into its container whole in at
   /// [t] over [bounds], as [plan] has it for its bounds: grown out of a
   /// neighbour from the plan's start on [animation] after the plan's stagger,
-  /// which the neighbour carries it through as [ride] has it, dense where it
-  /// [fuses] with that ([GlassIslandMotion.fadeIn]); or materialized as
-  /// [appearance] has it, moving from [from] where given; each [delay] seconds
-  /// later (islands passport, per-change resolution: a union is one element). A
-  /// plan that cuts places it at once.
+  /// which the neighbour carries it through as [ride] has it; or materialized
+  /// as [appearance] has it, moving from [from] where given; each [delay]
+  /// seconds later (islands passport, per-change resolution: a union is one
+  /// element). A plan that cuts places it at once.
   void appear(
     double t,
     Rect bounds, {
@@ -3435,7 +3461,6 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     required GlassIslandAppearance appearance,
     Rect? from,
     GlassIslandRide? ride,
-    bool fuses = true,
     double delay = 0,
   }) {
     _placed = true;
@@ -3467,7 +3492,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
         );
         if (ride != null) _bounds.rideOn(t, ride);
         if (appearance.fadesMatches) {
-          _denseFrom = fuses ? 0 : 1;
+          _denseFrom = 0;
           _presence.snap(t, 0);
           _presence.animate(
             t,
