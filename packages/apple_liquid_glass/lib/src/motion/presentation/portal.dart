@@ -563,6 +563,7 @@ class _PresentationPortalState()
           session: _session,
           label: presentation.barrierLabel,
           onTap: () => dismiss(DismissTrigger.outsideTap),
+          onScroll: () => dismiss(DismissTrigger.scroll),
         ),
         Semantics(
           sortKey: const OrdinalSortKey(0),

@@ -23,6 +23,9 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- A popover with `modal: false` stays up as the page scrolls, as on iOS with
+  `passthroughViews`. Where a scroll has to close it, close it from the scroll
+  view's notifications.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
