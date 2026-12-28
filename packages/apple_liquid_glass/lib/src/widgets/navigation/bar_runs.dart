@@ -28,6 +28,7 @@ extension _BarRuns on _Bar {
       page._search?.closeLabel ?? closeLabel,
       page._column == null,
       page._leavesColumn,
+      if (_column) page._toolbarLook,
     ];
     final made = _madeOf[page];
     if (made != null && _identicalAll(made.from, from)) return made;
@@ -85,7 +86,7 @@ extension _BarRuns on _Bar {
           declaredBy: GlassBarKind.navigation,
         );
     return (
-      fixed: declaration == null || !_hasBack(declaration)
+      fixed: declaration == null || !declaration.hasBack
           ? const []
           : _back(page, declaration),
       leading: groups(declaration?.leading ?? const []),
@@ -114,11 +115,6 @@ extension _BarRuns on _Bar {
       ),
   ];
 
-  // Whether the back button stands with the page's leading items, or in their
-  // place.
-  static bool _hasBack(GlassBarDeclaration declaration) =>
-      declaration.leading.isEmpty || declaration.leadingSupplementsBack;
-
   // A toolbar's runs while its search is focused: in each run only the
   // field's capsule, and the close button at the end of the last run, as
   // UIKit's active search shows the field and its close button alone.
@@ -130,6 +126,7 @@ extension _BarRuns on _Bar {
     final close = (
       _closeIdOf(page),
       _Button.item(
+        page,
         GlassBarButton(
           // As wide as the bar's icons, the cross as the field's own close
           // button draws it: its capsule is as round as theirs.
@@ -201,8 +198,7 @@ extension _BarRuns on _Bar {
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
-        if (column == null && _hasBack(declaration))
-          ..._back(page, declaration),
+        if (column == null && declaration.hasBack) ..._back(page, declaration),
       ],
       leading: column == null
           ? _capsules(page, declaration.leading, seen, gaps)
@@ -219,6 +215,7 @@ extension _BarRuns on _Bar {
               (
                 id,
                 _Button.item(
+                  page,
                   button.item,
                   button.kind,
                   fills: true,
@@ -250,6 +247,7 @@ extension _BarRuns on _Bar {
         (
           _backId,
           _Button.back(
+            page,
             _Back(
               title: declaration.previousPageTitle,
               below: page._backTo?._name,
@@ -307,7 +305,15 @@ extension _BarRuns on _Bar {
             close();
             leave(id);
             out.add([
-              (id, _Button.item(entry, GlassBarButtonKind.field, fills: true)),
+              (
+                id,
+                _Button.item(
+                  page,
+                  entry,
+                  GlassBarButtonKind.field,
+                  fills: true,
+                ),
+              ),
             ]);
             continue;
           }
@@ -330,11 +336,11 @@ extension _BarRuns on _Bar {
               !entry.sharesBackground) {
             close();
             leave(id);
-            out.add([(id, _Button.item(entry, kind, look: look))]);
+            out.add([(id, _Button.item(page, entry, kind, look: look))]);
             continue;
           }
           if (run.isEmpty) leave(id);
-          run.add((id, _Button.item(entry, kind, look: look)));
+          run.add((id, _Button.item(page, entry, kind, look: look)));
       }
     }
     close();
@@ -355,7 +361,6 @@ extension _BarRuns on _Bar {
       for (final capsule in run) {
         for (final (id, button) in capsule) {
           buttons[id] = button;
-          pageOf[id] = page;
         }
       }
     }
@@ -401,6 +406,7 @@ extension _BarRuns on _Bar {
   _Button _moreButton(GlassPageBarLink page) {
     final overflow = _overflows[page];
     return _Button.item(
+      page,
       GlassBarButton(
         icon: const _MoreGlyph(),
         semanticLabel: moreLabel,
@@ -521,7 +527,6 @@ extension _BarRuns on _Bar {
       ids.retainWhere(buttons.containsKey);
     }
     buttons.removeWhere((id, _) => !ids.contains(id));
-    pageOf.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
     _fillSizes.removeWhere((id, _) => !ids.contains(id));
     built = ids;

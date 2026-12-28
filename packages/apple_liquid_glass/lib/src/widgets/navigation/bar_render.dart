@@ -654,6 +654,7 @@ class _RenderOpenMenuSemantics(
 class const _ItemBox({
   required final _Bar bar,
   required final Object id,
+  required final GlassPageBarLink page,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
@@ -661,7 +662,7 @@ class const _ItemBox({
       _RenderContentBox(
         id,
         bar,
-        bar.pageOf[id],
+        page,
         pixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
       );
 
@@ -673,16 +674,16 @@ class const _ItemBox({
     renderObject
       ..id = id
       ..pixelRatio = GlassTraitsInternal.viewPixelRatioAt(context)
-      ..page = bar.pageOf[id];
+      ..page = page;
   }
 }
 
-class _RenderItemBox(var Object id) extends RenderProxyBox {}
+abstract class _RenderItemBox(var Object id) extends RenderProxyBox {}
 
 class _RenderContentBox(
   super.id,
   final _Bar _bar,
-  var GlassPageBarLink? _page, {
+  var GlassPageBarLink _page, {
   required var double pixelRatio,
 }) extends _RenderItemBox {
   // What the item last drew for the page before, while it dissolves, and the
@@ -708,8 +709,8 @@ class _RenderContentBox(
 
   /// The page that gives the content, set before the content is: the layer
   /// still holds what the page before gave.
-  GlassPageBarLink? get page => _page;
-  set page(GlassPageBarLink? value) {
+  GlassPageBarLink get page => _page;
+  set page(GlassPageBarLink value) {
     if (identical(value, _page)) return;
     _page = value;
     _turns = true;

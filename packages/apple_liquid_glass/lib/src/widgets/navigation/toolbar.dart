@@ -239,20 +239,8 @@ class const GlassToolbar({
   /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
   /// controllers"), the column's.
   @override
-  double extentOf(BuildContext context) {
-    if (GlassPageBarLink.columnOf(context) case final column?) {
-      return items.every(
-            (entry) =>
-                entry is GlassBarSpacer || glassBarEntryGoesInColumn(entry),
-          )
-          ? 0
-          : BarRoom.navigationSizeOf(context).height +
-                column.foot -
-                glassColumnInset;
-    }
-    return BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
-        _lookAt(context).metrics!.capsuleHeight;
-  }
+  double extentOf(BuildContext context) =>
+      extentBeside(context, GlassPageBarLink.columnOf(context));
 
   @override
   GlassBarEdge get edge => GlassBarEdge.floating;
@@ -302,6 +290,25 @@ extension GlassToolbarInternal on GlassToolbar {
   static GlassBarMetrics columnMetricsOf(BuildContext context) =>
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       GlassBarMetrics.toolbar;
+
+  /// [GlassToolbar.extentOf] of a page that has [column].
+  double extentBeside(BuildContext context, BarColumn? column) {
+    if (column == null) {
+      return BarRoom.bottomOf(
+            context,
+            inset: GlassToolbar.bottomInsetOf(context),
+          ) +
+          _lookAt(context).metrics!.capsuleHeight;
+    }
+    return items.every(
+          (entry) =>
+              entry is GlassBarSpacer || glassBarEntryGoesInColumn(entry),
+        )
+        ? 0
+        : BarRoom.navigationSizeOf(context).height +
+              column.foot -
+              glassColumnInset;
+  }
 }
 
 class _GlassToolbarState() extends State<GlassToolbar> {
@@ -376,18 +383,17 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       );
     }
     final standalone = _bar.standalone;
-    final rest = BarRoom.bottomOf(
-      context,
-      inset: GlassToolbar.bottomInsetOf(context),
-    );
     if (standalone == null) {
-      return SizedBox(height: metrics.capsuleHeight + rest);
+      return SizedBox(height: widget.extentOf(context));
     }
     // The bar's box reaches above its row while its search stands away.
     return GlassBarView(
       host: standalone,
       kind: GlassBarKind.toolbar,
-      bottom: rest,
+      bottom: BarRoom.bottomOf(
+        context,
+        inset: GlassToolbar.bottomInsetOf(context),
+      ),
       sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInsetOf(context)),
     );
   }

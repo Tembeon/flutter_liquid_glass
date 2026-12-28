@@ -31,9 +31,8 @@ final class _Contents(final _Bar _bar) {
     final kept = <(GlassPageBarLink, Object), _Content>{};
     _shown = {};
     for (final MapEntry(key: id, value: button) in roster.entries) {
-      final item = button.item;
-      final page = _bar.pageOf[id];
-      if (item is! GlassBarCustomItem || page == null) continue;
+      final _Button(:page, :item) = button;
+      if (item is! GlassBarCustomItem) continue;
       final from = _of[(page, id)] ?? before[id];
       final goesOn = from != null && Widget.canUpdate(from.child, item.child);
       _shown[id] = kept[(page, id)] = _Content(

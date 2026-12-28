@@ -150,14 +150,15 @@ final class GlassBarRow({
   /// [part] is there no more.
   void forget(Object part) => _parts.remove(part);
 
-  /// [bar] has [place], from the leading end; whether it is the first.
-  bool stands(Object bar, int place) {
+  /// [bar] has [place], from the leading end.
+  void stand(Object bar, int place) {
     _places[bar] = place;
-    final leads = place == _first && (place <= 0 || _knowsAll);
-    _told[bar] = leads;
+    _told[bar] = place == _first && (place <= 0 || _knowsAll);
     _review();
-    return leads;
   }
+
+  /// Whether [bar], which stands in the row, is the first in it.
+  bool leads(Object bar) => _told[bar] ?? false;
 
   /// [bar] stands in the row no more.
   void leaves(Object bar) {
@@ -207,8 +208,12 @@ final class const GlassBarPlace(
   /// The place [at] in [row].
   this;
 
-  /// [bar] stands here; whether it is the one that leads.
-  bool leads(Object bar) => row.stands(bar, at) || alone;
+  /// [bar] stands here, as every bar that is given a place does before it asks
+  /// what else it was given.
+  void stand(Object bar) => row.stand(bar, at);
+
+  /// Whether [bar], which stands here, is the one that leads.
+  bool leads(Object bar) => alone || row.leads(bar);
 
   @override
   bool operator ==(Object other) =>

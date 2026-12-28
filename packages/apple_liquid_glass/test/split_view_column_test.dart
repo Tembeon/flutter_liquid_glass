@@ -6,13 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/bar_items.dart';
 import 'support/duo_column.dart';
 
-final DuoPose _halfOpen = (
-  window: GlassTestWindows.duoInnerHalfOpen,
-  column: duoInner.column,
-  left: duoInner.left,
-  tops: duoInner.tops,
-);
-
 Widget _page(
   String title, {
   List<GlassBarEntry> trailing = const [],
@@ -210,7 +203,7 @@ void main() {
       testWidgets('half open the columns part at the crease, and the column '
           'stays', (tester) async {
         final split = _Split();
-        await split.pumpOn(tester, _halfOpen, direction: direction);
+        await split.pumpOn(tester, duoInnerHalfOpen, direction: direction);
         expect(drawnGlassOf(tester), _groupsAt([124, 423]));
         expect(
           drawnGlassOf(tester),
@@ -407,18 +400,12 @@ void main() {
   testWidgets('an app that turns the column off has its bars in their rows', (
     tester,
   ) async {
-    const classic = (
-      window: GlassTestWindows.duoInnerClassic,
-      column: GlassBarColumn.none,
-      left: 0.0,
-      tops: <double>[],
-    );
     final split = _Split(tabs: 0);
-    await split.pumpOn(tester, classic);
+    await split.pumpOn(tester, duoInnerClassic);
     expect(_middleOf(tester, 'edit').dy, 48);
     await split.pumpOn(tester, duoInner);
     expect(drawnGlassOf(tester), _groupsAt([124, 597]));
-    await split.pumpOn(tester, classic);
+    await split.pumpOn(tester, duoInnerClassic);
     expect(_middleOf(tester, 'edit').dy, 48);
     await split.tap(tester, 'edit');
     await split.tap(tester, 'trash');
