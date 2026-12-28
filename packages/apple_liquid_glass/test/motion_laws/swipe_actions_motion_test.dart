@@ -21,6 +21,9 @@ typedef _Frame = (
 
 /// Pulls the row of [motion] as UIKit's was pulled in [frames], the finger at a
 /// steady speed between two of them, and holds what each shows against them.
+///
+/// UIKit has the row where the finger was a frame before, so the motion hears
+/// of the finger a frame late here.
 void _replay(SwipeActionsMotion motion, List<_Frame> frames) {
   var (t, finger, _, _) = frames.first;
   motion
@@ -37,11 +40,11 @@ void _replay(SwipeActionsMotion motion, List<_Frame> frames) {
     final (from, start) = (finger, t);
     while (t < at - 1e-6) {
       t = math.min(at, t + 1 / 60);
-      finger = from + (to - from) * (t - start) / (at - start);
       motion.drag(t, -finger);
+      finger = from + (to - from) * (t - start) / (at - start);
     }
     finger = to;
-    expect(-motion.offset, closeTo(row, 2), reason: 'the row at $at');
+    expect(-motion.offset, closeTo(row, 1), reason: 'the row at $at');
     for (final (i, button) in motion.buttons.indexed) {
       final (center, width, scale, opacity) = buttons[i];
       final reason = 'button $i at $at';
