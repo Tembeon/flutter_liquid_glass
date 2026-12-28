@@ -166,12 +166,16 @@ sealed class const GlassBarEntry();
 /// that is an [Icon], else the text of its label that is a [Text], else its
 /// place; items that repeat an identity are told apart by their order. A key,
 /// an icon or a label's text crosses a push too: an item the next page also has
-/// stays, or travels to its new place, and dissolves into what that page shows
-/// in it. Items known only by their place, and custom items without a key,
-/// belong to their page.
+/// stays, or travels to its new place. What that page shows in it stands there
+/// whole from the first frame, against the leading edge of the capsule, which
+/// stretches to it on its spring and cuts it meanwhile; a finger that swipes
+/// the page back keeps the look of that page until it lets it go. Where the
+/// pages cross-fade, so does the item. Items known only by their place, and
+/// custom items without a key, belong to their page.
 ///
-/// NEAR: iOS moves the one item it matched; what becomes of a different look
-/// of it is not captured, so it takes the time the items of the change do.
+/// Measured on the iOS 27.3 simulator: what becomes of the look of an item two
+/// pages share. NEAR: in its first two or three frames iOS leaves a wider look
+/// uncut, past the end of the capsule; here the capsule cuts it from the first.
 ///
 /// See also:
 ///

@@ -409,6 +409,10 @@ class _RenderBarItems(
           transform: transform,
           clip: switch (bar.buttons[id]) {
             _Button(fills: true, field: false) => _clipOf(frame, body),
+            _Button(fills: false) when _outgrows(frame) => _capsuleClipOf(
+              frame,
+              box.size.center(Offset.zero),
+            ),
             _ => null,
           },
           opacity: frame.presence * share,
@@ -510,6 +514,31 @@ class _RenderBarItems(
     ),
     Radius.circular(body.height / 2),
   );
+
+  // Whether the item is wider than its box is by now, or longer in a column.
+  static bool _outgrows(BarItemFrame frame) =>
+      frame.drawn.width < frame.size.width - MotionRest.length ||
+      frame.drawn.height < frame.size.height - MotionRest.length;
+
+  // The glass the item of [frame] stands on, where its middle is [middle] in
+  // its own coordinates, which the swell of the glass scales; null for an item
+  // on none.
+  RRect? _capsuleClipOf(BarItemFrame frame, Offset middle) {
+    if (!bar.hasGlass(frame.id) || frame.scale <= 0) return null;
+    final capsule = bar._capsuleOf(frame.id)?.rect;
+    if (capsule == null) return null;
+    final rect = Rect.fromCenter(
+      center:
+          middle +
+          (capsule.center + Offset(0, bar.rowTop) - frame.center) / frame.scale,
+      width: capsule.width / frame.scale,
+      height: capsule.height / frame.scale,
+    );
+    return RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(rect.shortestSide / 2),
+    );
+  }
 
   // Pushes the layer [handles] keeps for [leader] and paints into it, faded
   // by [opacity] and blurred by [blur] in the bar's coordinates.
@@ -645,12 +674,11 @@ class _RenderOpenMenuSemantics(
 /// An item's content, drawn in a layer of its own, so that the item can keep an
 /// image of it as the page that gave it goes.
 ///
-/// Where the bar goes on to another page that has the item too, what the item
-/// showed dissolves into what that page gives it ([BarItemMotion.turn]). The
-/// two add up, so what both draw alike stays as it is.
-///
-/// NEAR: iOS moves the one item it matched; what becomes of a different look
-/// of it is not captured, so it takes the time the items of the change do.
+/// Where the bar goes on to another page that has the item too, what that page
+/// gives it stands whole from the first frame. Only a title item, and any item
+/// of a bar that cross-fades with its page, dissolves out of what it showed
+/// ([_Bar.dissolves], [BarItemMotion.turn]): the two add up, so what both draw
+/// alike stays as it is.
 class const _ItemBox({
   required final _Bar bar,
   required final Object id,
@@ -738,6 +766,11 @@ class _RenderContentBox(
 
   void _keep() {
     _turns = false;
+    if (!_bar.dissolves(id)) {
+      if (_was == null) return;
+      _drop();
+      return super.markNeedsPaint();
+    }
     final drawn = layer;
     final size = _painted;
     if (drawn is! OffsetLayer || size == null || size.isEmpty) return;
@@ -768,7 +801,7 @@ class _RenderContentBox(
     _turns = false;
     if (!_waits) return;
     _waits = false;
-    if (time == null) {
+    if (time == null || !_bar.dissolves(id)) {
       _drop();
     } else {
       _bar.motion.turn(time, id);
