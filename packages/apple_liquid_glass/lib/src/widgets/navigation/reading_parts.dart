@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/steady_reading_order.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:flutter/widgets.dart';
@@ -59,7 +60,7 @@ class _TabbedPartsState() extends State<TabbedParts> {
 }
 
 /// A part Tab finishes before it goes on to the next. Within it Tab goes by the
-/// policy around the parts.
+/// policy around the parts, a [SteadyReadingOrder] for Flutter's own.
 @internal
 class const TabbedPart({
   /// The part.
@@ -75,10 +76,12 @@ class const TabbedPart({
   @override
   Widget build(BuildContext context) {
     final part = FocusTraversalGroup(
-      policy: switch (FocusTraversalGroup.maybeOf(context)) {
-        _PartOrder(:final around) => around,
-        final policy => policy,
-      },
+      policy: SteadyReadingOrder.inPlaceOf(
+        switch (FocusTraversalGroup.maybeOf(context)) {
+          _PartOrder(:final around) => around,
+          final policy => policy,
+        },
+      ),
       child: child,
     );
     return switch (order) {
