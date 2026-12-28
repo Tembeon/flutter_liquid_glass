@@ -1205,8 +1205,9 @@ final class SheetMotion extends Motion
   }
 
   // The sheet that may still go back into the same source as this one opens,
-  // the one this replaced until it is laid out, and whether nothing draws this
-  // one any more, which goes before it rests where the app stills it.
+  // and then, until this one is laid out, the one it came in place of; and
+  // whether nothing draws this one any more, which goes before it rests where
+  // the app stills it.
   SheetMotion? _landing;
   bool _gone = false;
 

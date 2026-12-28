@@ -98,7 +98,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// crossfades into it and the page underneath dims 15 percent under the growing
 /// card's shadow and recedes about its center, by 34.67 points of its width (to
 /// 0.8 of its size at most); popped, it shrinks back into the source on UIKit's
-/// zoom-out spring. Under Reduce Motion a push or pop without a finger fades
+/// zoom-out spring and goes along with it, whatever moves that meanwhile. Where
+/// nothing shows the source any more it lands where that stood, and is gone.
+/// Opened again on its way back, it comes out of its source once more, and the
+/// last one is gone. Under Reduce Motion a push or pop without a finger fades
 /// the page in and out in place instead, and the source stays shown; each goes
 /// by the setting as it is then, and a pop on the way in goes back as the page
 /// came. A drag within 22.5 degrees of down, or toward the trailing side from

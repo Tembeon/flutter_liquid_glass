@@ -219,6 +219,7 @@ final class GlassContinuityProbe(
     if (frame.cut) return;
 
     final keyboard = (frame.keyboard - last.keyboard).abs();
+    final (gone, replaced) = (frame.gone(last), frame.replaced(last));
 
     void jump(_Item item, String what, String how, double from, double to) {
       final found = GlassJump._(frame.index, item.name, what, from, to, how);
@@ -231,6 +232,8 @@ final class GlassContinuityProbe(
         time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
+        replaced: item.zooms.any(replaced.contains),
+        landed: item.zooms.any(gone.contains) && item.moved < 1,
       )) {
         return;
       }
@@ -520,6 +523,28 @@ class _Frame(
   late final bool menu = items.any(
     (item) => item.kind == 'fill' && item.name.contains('MenuLiveGlass'),
   );
+
+  late final Set<RenderObject> _zooms = {
+    for (final item in items) ...item.zooms,
+  };
+
+  /// The pages and sheets that [last] drew and it does not.
+  Set<RenderObject> gone(_Frame last) => last._zooms.difference(_zooms);
+
+  /// The pages and sheets that come out of their source in it while others go,
+  /// and those.
+  Set<RenderObject> replaced(_Frame last) {
+    final went = gone(last);
+    final came = _zooms.difference(last._zooms);
+    return went.isNotEmpty &&
+            items.any(
+              (item) =>
+                  item.zooms.any(came.contains) &&
+                  item.name.contains('_LookPicture'),
+            )
+        ? {...came, ...went}
+        : const {};
+  }
 
   /// Finds each draw of this frame in [last].
   void follow(_Frame last) {
@@ -851,6 +876,9 @@ class _Item({
   required final bool shaded,
   required final double scrolls,
   required final Object? scroller,
+
+  /// The pages and sheets it is drawn in, each the whole of one that zooms.
+  required final List<RenderObject> zooms,
 
   /// The image it draws: another one is no motion of it.
   required final Object? picture,
