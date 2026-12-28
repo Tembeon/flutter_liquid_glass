@@ -12,7 +12,8 @@ import 'package:flutter/rendering.dart' show ClipPathLayer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'presentations/support.dart' show isShown, sheetContentKey, sheetMotion;
+import 'presentations/support.dart'
+    show isShown, sheetContentKey, sheetMotion, sheetRect;
 
 /// A 44 point glass button in a bottom toolbar of an iPhone 17 Pro.
 const _button = Rect.fromLTWH(320, 790, 44, 44);
@@ -360,6 +361,37 @@ void _cases() {
       if (!edge.contains(corner)) rounder++;
     }
     expect(rounder, greaterThan(0));
+    await tester.settleMotion();
+  });
+
+  testWidgets("on iPhone Duo's cover display the fused glass comes to the four "
+      "corners of the sheet's own", (tester) async {
+    GlassTestWindows.duoCoverClassic.apply(tester);
+    final link = MotionSource();
+    const button = Rect.fromLTWH(380, 600, 44, 44);
+    await tester.pumpWidget(
+      _app((context) => _glassButton(context, link), at: button),
+    );
+    await tester.tapAt(button.center);
+    await tester.pump();
+    final motion = sheetMotion(tester);
+    late Path fused;
+    while (motion.liquid != null) {
+      fused = motion.liquid!.outline(motion.borderRadius).path;
+      await tester.pump(glassPumpStep);
+    }
+    final sheet = sheetRect(tester);
+    final rest = sheet.shift(Offset(-sheet.left, 0));
+    for (final (corner, inward, radius) in [
+      (rest.topLeft, const Offset(1, 1), 40.0),
+      (rest.topRight, const Offset(-1, 1), 40.0),
+      (rest.bottomLeft, const Offset(1, -1), 8.0),
+      (rest.bottomRight, const Offset(-1, -1), 51.0),
+    ]) {
+      final edge = corner + inward * (radius * (1 - math.sqrt1_2));
+      expect(fused.contains(edge + inward * 0.5), isTrue, reason: '$corner');
+      expect(fused.contains(edge - inward * 0.5), isFalse, reason: '$corner');
+    }
     await tester.settleMotion();
   });
 

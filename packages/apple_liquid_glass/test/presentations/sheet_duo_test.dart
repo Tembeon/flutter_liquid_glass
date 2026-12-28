@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart' show ClipRSuperellipseLayer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -71,6 +72,24 @@ Widget _list(BuildContext context) => ListView(
     for (var i = 0; i < 40; i++) SizedBox(height: 50, child: Text('row $i')),
   ],
 );
+
+/// The radii of a sheet's corners: top left, top right, bottom right and bottom
+/// left.
+typedef _Corners = (double, double, double, double);
+
+_Corners _corners(BorderRadius radii) => (
+  radii.topLeft.x,
+  radii.topRight.x,
+  radii.bottomRight.x,
+  radii.bottomLeft.x,
+);
+
+/// The corners each sheet shown is cut to, the lowest first.
+List<_Corners> _clips(WidgetTester tester) => [
+  for (final layer in tester.layers.whereType<ClipRSuperellipseLayer>())
+    if (layer.clipRSuperellipse! case final clip when clip.width >= 400)
+      (clip.tlRadiusX, clip.trRadiusX, clip.brRadiusX, clip.blRadiusX),
+];
 
 Matcher _at(double left, double top, double width, double height) =>
     rectMoreOrLessEquals(
@@ -180,22 +199,96 @@ void main() {
     },
   );
 
-  testWidgets('its corners are its own: 40, the bottom ones 47 in the corners '
-      'of the display, and square once it docks', (tester) async {
-    for (final (pose, floating) in [(duoCover, 47.0), (duoInner, 40.0)]) {
-      await _present(
+  for (final direction in TextDirection.values) {
+    testWidgets(
+      "a corner in the display's is concentric with it, and any other "
+      '40, square at the bottom once it docks, ${direction.name}',
+      (
         tester,
-        pose,
-        style: const GlassSheetStyle(backgroundBuilder: _keptBackground),
+      ) async {
+        for (final (pose, detent, corners) in [
+          (duoCover, _medium, (40.0, 40.0, 51.0, 8.0)),
+          (duoCover, _large, (8.0, 51.0, 0.0, 0.0)),
+          (duoCoverClassic, _large, (40.0, 40.0, 0.0, 0.0)),
+          (duoInner, _medium, (40.0, 40.0, 40.0, 40.0)),
+          (duoInner, _large, (40.0, 40.0, 0.0, 0.0)),
+          (duoInnerPortrait, _medium, (40.0, 40.0, 47.0, 47.0)),
+          (duoInnerPortrait, _large, (40.0, 40.0, 0.0, 0.0)),
+          (duoInnerHalfOpen, _medium, (40.0, 40.0, 40.0, 47.0)),
+          (duoInnerHalfOpen, _large, (47.0, 40.0, 0.0, 0.0)),
+        ]) {
+          final reason = '${pose.window} at $detent';
+          await _present(
+            tester,
+            pose,
+            initial: detent,
+            direction: direction,
+            style: const GlassSheetStyle(backgroundBuilder: _keptBackground),
+          );
+          expect(_clips(tester).single, corners, reason: reason);
+          final glass = _background.frame.value.shape;
+          expect(
+            _corners((glass as LiquidRoundedSuperellipse).borderRadius),
+            corners,
+            reason: reason,
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
+      },
+    );
+  }
+
+  testWidgets('a capsule is round at every corner', (tester) async {
+    for (final pose in [
+      duoCover,
+      duoInner,
+      duoInnerPortrait,
+      duoInnerHalfOpen,
+    ]) {
+      await _present(tester, pose, initial: _low);
+      expect(_clips(tester).single, (35.0, 35.0, 35.0, 35.0));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('its corners have no jump on the way between its detents, under '
+      'a finger or not', (tester) async {
+    for (final pose in [duoCover, duoInnerPortrait, duoInnerHalfOpen]) {
+      await _present(tester, pose, initial: _low);
+      var last = _clips(tester).single;
+      void step(String what) {
+        final now = _clips(tester).single;
+        for (final (was, by) in [
+          (last.$1, now.$1),
+          (last.$2, now.$2),
+          (last.$3, now.$3),
+          (last.$4, now.$4),
+        ]) {
+          expect(by, closeTo(was, 8), reason: '$what in ${pose.window}');
+        }
+        last = now;
+      }
+
+      for (final to in [_medium, _large, _medium, _low, _large]) {
+        sheetOf(tester).animateTo(to);
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(glassPumpStep);
+          step('to $to, frame $i');
+        }
+      }
+      final finger = await tester.startGesture(
+        sheetRect(tester).topCenter + const Offset(0, 40),
       );
-      LiquidRoundedSuperellipse shape() =>
-          _background.frame.value.shape as LiquidRoundedSuperellipse;
-      expect(shape().topRadius, 40);
-      expect(shape().bottomRadius, floating);
-      sheetOf(tester).animateTo(_large);
-      await tester.settleMotion();
-      expect(shape().topRadius, 40);
-      expect(shape().bottomRadius, 0);
+      for (var i = 0; i < 60; i++) {
+        await finger.moveBy(const Offset(0, 8));
+        await tester.pump(glassPumpStep);
+        step('dragged, frame $i');
+      }
+      await finger.up();
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        step('let go, frame $i');
+      }
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -321,12 +414,34 @@ void main() {
   });
 
   testWidgets('one stacked on a docked one leaves a band of it above and '
-      'presses it 16 points in at each side', (tester) async {
-    for (final (pose, upper, lower) in [
-      (duoCover, _at(8, 18, 450, 660), _at(24, 8, 418, 622.4)),
-      (duoInner, _at(149, 28, 653, 641), _at(165, 8, 621, 628.6)),
-      (duoInnerPortrait, _at(8, 102, 653, 849), _at(24, 82, 621, 826.4)),
-      (duoInnerHalfOpen, _at(8, 28, 459.5, 641), _at(24, 8, 427.5, 615)),
+      'presses it 16 points in at each side, round at the bottom again', (
+    tester,
+  ) async {
+    for (final (pose, upper, lower, corners) in [
+      (
+        duoCover,
+        _at(8, 18, 450, 660),
+        _at(24, 8, 418, 622.4),
+        [(8.0, 51.0, 51.0, 8.0), (8.0, 41.0, 0.0, 0.0)],
+      ),
+      (
+        duoInner,
+        _at(149, 28, 653, 641),
+        _at(165, 8, 621, 628.6),
+        [(40.0, 40.0, 40.0, 40.0), (40.0, 40.0, 0.0, 0.0)],
+      ),
+      (
+        duoInnerPortrait,
+        _at(8, 102, 653, 849),
+        _at(24, 82, 621, 826.4),
+        [(40.0, 40.0, 47.0, 47.0), (40.0, 40.0, 0.0, 0.0)],
+      ),
+      (
+        duoInnerHalfOpen,
+        _at(8, 28, 459.5, 641),
+        _at(24, 8, 427.5, 615),
+        [(47.0, 40.0, 40.0, 47.0), (27.0, 40.0, 0.0, 0.0)],
+      ),
     ]) {
       late BuildContext first;
       await _present(
@@ -346,7 +461,39 @@ void main() {
         lower,
         reason: '${pose.window}',
       );
+      expect(_clips(tester), corners, reason: '${pose.window}');
       await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('one stacked on another goes over the band above it without a '
+      'jump in its corners, as the lower one leaves its dock and comes back', (
+    tester,
+  ) async {
+    late BuildContext first;
+    await _present(
+      tester,
+      duoCover,
+      initial: _large,
+      builder: (context) {
+        first = context;
+        return const SizedBox.expand(key: Key('first'));
+      },
+    );
+    final lower = GlassSheet.of(first);
+    unawaited(showGlassSheet<void>(context: first, builder: sheetContent));
+    await tester.settleMotion();
+    expect(_clips(tester).last, (8.0, 41.0, 0.0, 0.0));
+    for (final (to, corner) in [(_medium, 51.0), (_large, 41.0)]) {
+      lower.animateTo(to);
+      var last = _clips(tester).last.$2;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        final now = _clips(tester).last.$2;
+        expect(now, closeTo(last, 2.5), reason: 'to $to, frame $i');
+        last = now;
+      }
+      expect(last, moreOrLessEquals(corner, epsilon: 0.05));
     }
   });
 }

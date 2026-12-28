@@ -94,8 +94,8 @@ final class _Sheet(
       'heights ${motion.heights.map(n)}, ${n(motion.height)} high',
       'dock ${n(motion.dock)}, fill ${n(motion.fill)}',
       'dimming ${n(motion.dimming)}',
-      'corners ${[corners.topLeft, corners.topRight].map((of) => n(of.x))}, '
-          '${[corners.bottomLeft, corners.bottomRight].map((of) => n(of.x))}',
+      'top corners ${[corners.topLeft.x, corners.topRight.x].map(n)}',
+      'bottom ones ${[corners.bottomLeft.x, corners.bottomRight.x].map(n)}',
       'media ${media.size}, ${media.padding}, ${media.viewPadding}',
       'keyboard ${n(media.viewInsets.bottom)}',
       '${GlassEnvironment.of(element).horizontalSizeClass}',
