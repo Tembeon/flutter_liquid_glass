@@ -258,6 +258,37 @@ void main() {
     });
   }
 
+  for (final (kind, direction) in const [
+    (_Kind.page, TextDirection.ltr),
+    (_Kind.page, TextDirection.rtl),
+    (_Kind.cover, TextDirection.ltr),
+  ]) {
+    testWidgets('one that is wider than its page keeps its sides as it opens, '
+        'as a ${kind.name} ${direction.name}', (tester) async {
+      await _show(
+        tester,
+        kind: kind,
+        textDirection: direction,
+        ground: const Color(0xFF00FF00),
+        page: (_) => const SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            clipBehavior: Clip.antiAlias,
+            child: GlassZoomTarget(child: _Photo()),
+          ),
+        ),
+      );
+      final green = <int>[];
+      for (var i = 0; i < 200 && tester.binding.hasScheduledFrame; i++) {
+        await tester.pump(_step);
+        if (_container(tester) == null) continue;
+        green.add(await _greenPixels(tester));
+      }
+      expect(green, hasLength(greaterThan(20)));
+      expect(green, everyElement(0));
+    });
+  }
+
   for (final size in const [Size(260, 80), Size(80, 160)]) {
     testWidgets('it shows once as a card of $size takes the place of the one '
         'the page came out of', (tester) async {
