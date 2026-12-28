@@ -124,9 +124,10 @@ The row follows the finger after 25 points. Let go while it moves faster than 50
 it settles the way it was going. Let go slower and it opens when more than half of the buttons show. A
 tap on the open row, a touch elsewhere or a scroll closes it.
 
-A swipe may begin on a button in the row, which then hears no tap. A control that a finger drags, a
-slider or a [segmented control](widgets/segmented-control#inside-a-swiped-row) for one, keeps the finger
-that goes along it.
+A swipe may begin on a button or a stepper in the row, which then hears no tap, and on a switch, unless
+the finger rested on it for 0.1 seconds first. A control that a finger drags, a slider or a
+[segmented control](widgets/segmented-control#inside-a-swiped-row) for one, keeps the finger that goes
+along it.
 
 Every [list section](widgets/list) keeps one of its rows open at a time. Rows that stand elsewhere
 get the same from a `RawGlassSwipeGroup` around them.

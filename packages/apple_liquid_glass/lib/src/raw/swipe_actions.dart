@@ -311,8 +311,10 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 ///
 /// A swipe may begin on a control in the row that only a tap answers, as a
 /// button or a page control whose dots the finger does not scrub: the row takes
-/// the finger, and the control hears no tap. One that a drag moves, as a slider
-/// or a segmented control, keeps the finger that drags it.
+/// the finger, and the control hears no tap. So it does from a stepper, from a
+/// momentary segmented control, which has called its segment by then, and from
+/// a switch whose thumb the finger did not hold first. One that a drag moves,
+/// as a slider or a segmented control, keeps the finger that drags it.
 ///
 /// A tap on the open row away from its actions closes it, and the row's content
 /// does not hear it; so does a scroll of the scroll view around the row, a
@@ -340,9 +342,12 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
-/// (swipe actions passport, "Geometry" and "Look"). NEAR: how UIKit fits
-/// actions wider than the row is not measured. NEAR, ours: the keys that open
-/// the row and where the focus goes; iOS gives these keys to no row.
+/// (swipe actions passport, "Geometry" and "Look"). Measured on the iOS 27.3
+/// simulator: which controls leave a swipe their finger, at 600 points a second
+/// and after a rest. NEAR: a switch was not measured after a rest, where it
+/// keeps the finger here. NEAR: how UIKit fits actions wider than the row is
+/// not measured. NEAR, ours: the keys that open the row and where the focus
+/// goes; iOS gives these keys to no row.
 ///
 /// See also:
 ///
@@ -1498,6 +1503,20 @@ bool openSwipedRow(BuildContext context) =>
         ?._openByKeys() ??
     false;
 
+/// Lets the swipe of the row around [context] take the finger of [pointer],
+/// which landed on a control there that follows a drag along the row
+/// ([Interaction.dragAxes]), for as long as the control [leaves] it: such a
+/// control keeps the finger otherwise.
+@internal
+void leaveFingerToRow(
+  BuildContext context,
+  int pointer,
+  ValueGetter<bool> leaves,
+) => context.findAncestorStateOfType<_RawGlassSwipeActionsState>()?._drag.ask(
+  pointer,
+  leaves,
+);
+
 final _menuKeys = _MenuKeys();
 
 /// The context menu keys for the rows, which one listener hears for all of
@@ -1552,10 +1571,22 @@ final class _SwipeDrag({
 
   double get velocity => _speed.velocity.dx;
 
-  // A control that a drag moves keeps the finger: the row takes it from those
-  // that only a tap answers, as a button.
+  // The control under a finger that says whether it leaves it to the row.
+  ({int pointer, ValueGetter<bool> leaves})? _control;
+
+  /// Has the control under the finger of [pointer] say whether it [leaves] it
+  /// to the row.
+  void ask(int pointer, ValueGetter<bool> leaves) =>
+      _control = (pointer: pointer, leaves: leaves);
+
+  // A control that a drag moves keeps the finger unless it leaves it: the row
+  // takes it from those that only a tap answers, as a button.
   @override
-  Set<Axis> get contestedAxes => const {};
+  Set<Axis> get contestedAxes => switch (_control) {
+    (:final pointer, :final leaves) when pointer == _finger && leaves() =>
+      dragAxes,
+    _ => const {},
+  };
 
   // A finger that goes up or down the list is no swipe, and the control under
   // it holds it against the scroll.
@@ -1582,6 +1613,7 @@ final class _SwipeDrag({
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
           when pointer == _finger:
         _finger = null;
+        _control = null;
       default:
     }
     final update = super.handle(input);
