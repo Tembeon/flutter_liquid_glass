@@ -130,30 +130,17 @@ void main() {
     await tester.pump();
     await tester.settleMotion();
     final state = tester.state(find.byType(_Counter));
-    for (final (window, column) in [
-      (GlassTestWindows.duoCoverClassic, GlassBarColumn.none),
-      (duoInner.window, duoInner.column),
-    ]) {
-      window.apply(tester);
-      await tester.pumpWidget(
-        duoApp(
-          const SizedBox(),
-          (
-            window: window,
-            column: column,
-            left: duoInner.left,
-            tops: duoInner.tops,
-          ),
-        ),
-      );
+    for (final pose in [duoCoverClassic, duoInner]) {
+      pose.window.apply(tester);
+      await tester.pumpWidget(duoApp(const SizedBox(), pose));
       await tester.settleMotion();
       expect(tester.takeException(), isNull);
       expect(tester.state(find.byType(_Counter)), state);
       expect(
         middleOf(tester, 'over add').dx,
-        column == GlassBarColumn.none
-            ? lessThan(window.size.width - 100)
-            : duoInner.left + 24,
+        pose == duoCoverClassic
+            ? lessThan(pose.window.size.width - 100)
+            : pose.left + 24,
       );
     }
   });

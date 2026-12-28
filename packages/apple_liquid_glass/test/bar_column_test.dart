@@ -55,7 +55,7 @@ class _GlyphState() extends State<_Glyph> {
 
 void main() {
   for (final pose in _poses) {
-    final (:window, column: _, :left, tops: [first, second]) = pose;
+    final DuoPose(:window, :left, tops: [first, second]) = pose;
     final foot = window.size.height - 24;
 
     testWidgets("$window: a page's icons stand down the column, the navigation "
@@ -93,7 +93,7 @@ void main() {
   // The text item's width in the bars passport differs with the test's font:
   // only where its capsule ends is measured.
   for (final pose in [duoCover, duoInner]) {
-    final (:window, column: _, :left, tops: [first, second]) = pose;
+    final DuoPose(:window, :left, tops: [first, second]) = pose;
     final GlassTestWindow(:size) = window;
     // Where the column starts.
     final end = size.width - 84;
@@ -531,6 +531,65 @@ void main() {
     }
   });
 
+  testWidgets("a toolbar's box ends where the row it keeps does", (
+    tester,
+  ) async {
+    for (final (items, height) in [
+      ([barIcon('trash')], 0.0),
+      (
+        [
+          barIcon('trash'),
+          GlassBarItem(label: const Text('Select'), onPressed: () {}),
+        ],
+        58.0,
+      ),
+    ]) {
+      await _pump(tester, duoCover, _page(toolbar: items));
+      expect(tester.getSize(find.byType(GlassToolbar)).height, height);
+    }
+  });
+
+  testWidgets("a toolbar's button in the column takes a new theme", (
+    tester,
+  ) async {
+    final colors = ValueNotifier(const Color(0xFF112233));
+    addTearDown(colors.dispose);
+    final page = GlassPageScaffold(
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem.prominent(
+            icon: const SizedBox.square(dimension: 22),
+            semanticLabel: 'done',
+            onPressed: () {},
+          ),
+        ],
+      ),
+      child: const SizedBox.expand(),
+    );
+    duoCover.window.apply(tester);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: colors,
+        builder: (_, color, child) => GlassTheme(
+          data: GlassThemeData(primaryColor: color),
+          child: child!,
+        ),
+        child: duoApp(page, duoCover),
+      ),
+    );
+    await tester.settleMotion();
+    Set<Color> tints() => {
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        ?surface.frame?.value.tint,
+    };
+    expect(tints(), {const Color(0xFF112233)});
+    colors.value = const Color(0xFF445566);
+    await tester.settleMotion();
+    expect(tints(), {const Color(0xFF445566)});
+  });
+
   testWidgets('a toolbar that goes leaves the groups over it where they '
       'stood', (tester) async {
     Widget page({required bool toolbar}) => _page(
@@ -554,13 +613,7 @@ void main() {
       trailing: [barIcon('add')],
       toolbar: [barIcon('trash')],
     );
-    const classic = (
-      window: GlassTestWindows.duoCoverClassic,
-      column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      left: 0.0,
-      tops: <double>[],
-    );
-    await _pump(tester, classic, page);
+    await _pump(tester, duoCoverWithoutRoom, page);
     expect(_at(tester, 'back'), const Offset(44, 48));
     for (final pose in [duoCover, duoInner, duoCover]) {
       pose.window.apply(tester);
@@ -578,8 +631,8 @@ void main() {
         await tester.settleMotion();
       }
     }
-    classic.window.apply(tester);
-    await tester.pumpWidget(duoApp(page, classic));
+    duoCoverWithoutRoom.window.apply(tester);
+    await tester.pumpWidget(duoApp(page, duoCoverWithoutRoom));
     expect(_at(tester, 'back'), const Offset(44, 48));
     expect(_at(tester, 'add'), const Offset(262 - 24, 48));
   });
@@ -691,8 +744,7 @@ void main() {
           side: GlassBarColumnSide.right,
           reservedWidth: 0,
         ),
-        left: 0.0,
-        tops: const <double>[],
+        cluster: null,
       );
       classic.window.apply(tester);
       await tester.pumpWidget(duoApp(page, classic));

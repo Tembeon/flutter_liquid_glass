@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/segmented_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
@@ -321,13 +322,13 @@ final class const TabColumnSelectorLayout() extends SelectorLayout {
   this;
 
   /// The width of the bar.
-  static const double width = 48;
+  static const double width = glassColumnWidth;
 
   /// The size of a tab's button, and of the lens at rest on it.
   static const Size button = Size(44, 58);
 
   static const double _pitch = 50;
-  static const double _inset = 2;
+  static final double _inset = (width - button.width) / 2;
 
   @override
   Axis get axis => Axis.vertical;

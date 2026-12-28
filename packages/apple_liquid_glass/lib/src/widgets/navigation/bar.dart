@@ -336,6 +336,9 @@ final class const GlassBarDeclaration({
 }) {
   /// Creates a declaration.
   this;
+
+  /// Whether the back button stands with [leading], or in its place.
+  bool get hasBack => leading.isEmpty || leadingSupplementsBack;
 }
 
 /// One page's end of its navigator's shared bar.
@@ -460,8 +463,8 @@ final class GlassPageBarLink._(
   /// The window's column at [context], where the bars of a page give it their
   /// items; null where the window has none, where the tabs around the page
   /// stand elsewhere, and for a bar outside any glass page route, which draws
-  /// in its own box.
-  static BarColumn? columnOf(BuildContext context) {
+  /// in its own box. A page that [hidesTabBar] has it with no tabs in it.
+  static BarColumn? columnOf(BuildContext context, {bool hidesTabBar = false}) {
     final box =
         GlassBarColumnScope.maybeOf(context)?.box ??
         BarRoom.columnBoxOf(context);
@@ -471,8 +474,8 @@ final class GlassPageBarLink._(
     final floating = GlassChrome.maybeOf(context)?.nearestTabBarClearance ?? 0;
     return BarRoom.columnOf(
       context,
-      tabs: tabs,
-      floats: floating > 0,
+      tabs: hidesTabBar ? 0 : tabs,
+      floats: !hidesTabBar && floating > 0,
       box: box,
     );
   }
@@ -649,6 +652,7 @@ final class GlassBarHost {
       link?._comes = !_shows(link, under: _shown);
     }
     _shown = link;
+    _standBeside();
     // Its search may have opened or closed while no page showed it.
     if (link != null) _bars[GlassBarKind.toolbar]!.standAsControlled(link);
     _stand.went(on: on, afresh: afresh);
@@ -682,9 +686,8 @@ final class GlassBarHost {
 
   double get _now => _bars[GlassBarKind.navigation]!.motion.clock.now;
 
-  // The window's column beside the bars of the pages, or null for none, as the
-  // last of them to declare said: what is around their navigator is around all
-  // of them.
+  // The window's column beside the bars, or null for none: that of the page
+  // they show, or of the last one that had any while that page has none.
   BarColumn? _beside;
 
   // The navigator of the page whose bars a standalone host stands for, or null
@@ -694,8 +697,15 @@ final class GlassBarHost {
   // Who draws the column's bar, or null for the view of the others.
   GlassBarColumnOwner? _owner;
 
-  // The pages' bars stand beside [column], or in their rows with none.
-  void _standBeside(GlassBarColumnPart? column) {
+  void _standBeside() {
+    if (_shown case final shown?
+        when shown._declaration != null || shown._toolbarLook != null) {
+      _goBeside(shown._column);
+    }
+  }
+
+  // The bars stand beside [column], or in their rows with none.
+  void _goBeside(GlassBarColumnPart? column) {
     _beside = column?.place;
     final owner = column?.owner;
     if (identical(owner, _owner)) return;
@@ -746,7 +756,7 @@ final class GlassBarHost {
   // glass page makes a new one.
   void _dispose() {
     _last.dispose();
-    _standBeside(null);
+    _goBeside(null);
     _stand.dispose();
     _painter.dispose();
     if (_navigator case final navigator?
@@ -1059,7 +1069,7 @@ final class GlassBarHost {
     final previous = link._declaration;
     _setDeclaration(link, declaration);
     link._declarer = by;
-    _standBeside(declaration.column);
+    _standBeside();
     final bar = _bars[GlassBarKind.navigation]!;
     final edit = _editOf(
       previous,
@@ -1125,7 +1135,7 @@ final class GlassBarHost {
     link._toolbarLook = look;
     link._toolbarColumn = column;
     link._toolbarDeclarer = by;
-    _standBeside(column);
+    _standBeside();
     if (items?.whereType<GlassBarSearchItem>().firstOrNull case final item?) {
       (link._search ??= _PageSearch())
         ..closeLabel = closeLabel
@@ -1271,17 +1281,17 @@ final class GlassBarHost {
     _Edit edit, {
     required bool first,
   }) {
+    final shown = identical(link, _shown);
     if (edit != _Edit.items) {
       if (edit == _Edit.callbacks && bar.handOver(link)) return;
-      bar.rememberButtons(link);
-      if (edit == _Edit.glass && identical(link, _shown)) {
+      if (shown) bar.rememberButtons(link);
+      if (edit == _Edit.glass && shown) {
         bar.restyle();
       } else if (edit != _Edit.none) {
         bar.rebuild();
       }
       return;
     }
-    final shown = identical(link, _shown);
     if (shown && !first) {
       bar.enqueue(_Change(link, _now, BarTransition.standard));
     } else if (shown && !bar.changes.any((c) => identical(c.page, link))) {

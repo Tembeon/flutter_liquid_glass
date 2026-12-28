@@ -790,7 +790,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       for (final place in places ?? <GlassBarPlace>[]) place.row,
     ];
     _leave(except: rows);
-    page?.stands(this, GlassBarRow.page);
+    page?.stand(this, GlassBarRow.page);
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);
@@ -1212,7 +1212,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final given = GlassBarSupplement.maybeOf(context);
     final places = given?.places ?? const <GlassBarPlace>[];
     for (final place in places) {
-      place.leads(this);
+      place.stand(this);
     }
     final hasPageBelow = _bar.link?.hasPageBelow ?? false;
     final first = hasPageBelow ? null : given;
