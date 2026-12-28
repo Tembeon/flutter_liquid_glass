@@ -443,8 +443,9 @@ SceneSample getCornersSample(
         inverseBasis.x * delta.x + inverseBasis.y * delta.y,
         inverseBasis.z * delta.x + inverseBasis.w * delta.y
     );
-    float localDistance = -1e9;
-    vec4 gradients = vec4(0.0);
+    vec2 past = abs(localPoint) - 0.5 * primitive.yz;
+    float localDistance = max(past.x, past.y) - 1e-4;
+    float nearest = -1.0;
     for (int i = 0; i < 4; i++) {
         vec2 first = at + vec2(0.0, float(i));
         vec4 place = textureLod(
@@ -455,29 +456,26 @@ SceneSample getCornersSample(
         if (place.w <= 0.0 || local.x * way.x < 0.0 || local.y * way.y < 0.0) {
             continue;
         }
-        vec4 degrees = textureLod(uPathFields, (first +
-            vec2(SQUIRCLE_DEGREES_AND_SPANS, 0.0)) * texel, 0.0);
-        vec4 centers = textureLod(uPathFields, (first +
-            vec2(SQUIRCLE_CIRCLE_CENTERS, 0.0)) * texel, 0.0);
         vec4 axes = textureLod(uPathFields, (first +
             vec2(SQUIRCLE_AXES_AND_RADII, 0.0)) * texel, 0.0);
         float quadrantDistance = unit * sdfSquircle(
-            local / unit, axes.xy, place.z, degrees, centers, axes
+            local / unit,
+            axes.xy,
+            place.z,
+            textureLod(uPathFields, (first +
+                vec2(SQUIRCLE_DEGREES_AND_SPANS, 0.0)) * texel, 0.0),
+            textureLod(uPathFields, (first +
+                vec2(SQUIRCLE_CIRCLE_CENTERS, 0.0)) * texel, 0.0),
+            axes
         );
-        if (quadrantDistance <= localDistance) continue;
-        localDistance = quadrantDistance;
-        gradients = getShapeGradients(
-            vec4(SHAPE_SQUIRCLE, 2.0 * unit * axes.xy, unit * place.z),
-            inverseBasis,
-            placement.z,
-            local,
-            blended
-        );
+        if (quadrantDistance > localDistance) {
+            localDistance = quadrantDistance;
+            nearest = float(i);
+        }
     }
-    vec2 past = abs(localPoint) - 0.5 * primitive.yz;
-    float side = max(past.x, past.y);
-    if (side > localDistance + 1e-4) {
-        localDistance = side;
+    vec4 gradients;
+    if (nearest < 0.0) {
+        localDistance += 1e-4;
         vec2 way = past.x > past.y
             ? vec2(localPoint.x < 0.0 ? -1.0 : 1.0, 0.0)
             : vec2(0.0, localPoint.y < 0.0 ? -1.0 : 1.0);
@@ -485,6 +483,20 @@ SceneSample getCornersSample(
             inverseBasis.x, inverseBasis.y,
             inverseBasis.z, inverseBasis.w
         ) * way * placement.z).xyxy;
+    } else {
+        vec2 first = at + vec2(0.0, nearest);
+        vec3 place = textureLod(
+            uPathFields, (first + vec2(QUADRANT_PLACE, 0.0)) * texel, 0.0
+        ).xyz * unit;
+        vec2 axes = textureLod(uPathFields, (first +
+            vec2(SQUIRCLE_AXES_AND_RADII, 0.0)) * texel, 0.0).xy;
+        gradients = getShapeGradients(
+            vec4(SHAPE_SQUIRCLE, 2.0 * unit * axes, place.z),
+            inverseBasis,
+            placement.z,
+            localPoint - place.xy,
+            blended
+        );
     }
     vec2 lean = leanToCenter(
         localPoint,
