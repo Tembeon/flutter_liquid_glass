@@ -28,10 +28,10 @@ final class const SheetZoom({
 
   /// The opacity of the whole sheet with all that its zoom draws, 0 to 1: the
   /// source's own at the source ([SourceGeometry.opacity]), and full on the
-  /// sheet. A sheet that goes back while nothing shows its source any more
-  /// fades out on its way.
+  /// sheet. One that sets off back with nothing at its source, and one whose
+  /// glass source goes on the way, fades out.
   ///
-  /// NEAR: neither is captured on iOS.
+  /// NEAR: none of it is captured on iOS.
   final double opacity = 1,
 }) {
   /// Creates the zoom.
