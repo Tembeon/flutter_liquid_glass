@@ -20,12 +20,9 @@ final class const SheetZoom({
   /// look is drawn it has as the sheet is back in it.
   required final Size source,
 
-  /// The radius of the container's top corners as it is drawn, on their way
-  /// between the source's and the sheet's own ([SheetMotion.topRadius]).
-  required final double topRadius,
-
-  /// The radius of its bottom ones ([SheetMotion.bottomRadius]).
-  required final double bottomRadius,
+  /// The radii of the container's corners as it is drawn, on their way between
+  /// the source's and the sheet's own ([SheetMotion.borderRadius]).
+  required final BorderRadius borderRadius,
 
   /// The opacity of the source's look over the container, 0 to 1.
   required final double look,
@@ -47,27 +44,18 @@ final class const SheetZoom({
       other.rect == rect &&
       other.reach == reach &&
       other.source == source &&
-      other.topRadius == topRadius &&
-      other.bottomRadius == bottomRadius &&
+      other.borderRadius == borderRadius &&
       other.look == look &&
       other.opacity == opacity;
 
   @override
-  int get hashCode => Object.hash(
-    rect,
-    reach,
-    source,
-    topRadius,
-    bottomRadius,
-    look,
-    opacity,
-  );
+  int get hashCode =>
+      Object.hash(rect, reach, source, borderRadius, look, opacity);
 
   @override
   String toString() =>
       'SheetZoom($rect, reach: $reach, source: $source, '
-      'topRadius: $topRadius, bottomRadius: $bottomRadius, look: $look, '
-      'opacity: $opacity)';
+      'borderRadius: $borderRadius, look: $look, opacity: $opacity)';
 }
 
 /// The glass of the source a sheet zooms out of
@@ -150,33 +138,32 @@ final class LiquidZoom._({
     ),
   );
 
-  /// The sheet's glass in this frame, of corners that rest at [top] and
-  /// [bottom].
-  RRect sheet(double top, double bottom) {
-    final upper = Radius.circular(radiusFor(top));
-    final lower = Radius.circular(radiusFor(bottom));
-    return RRect.fromRectAndCorners(
-      rect,
-      topLeft: upper,
-      topRight: upper,
-      bottomLeft: lower,
-      bottomRight: lower,
-    );
-  }
+  /// The sheet's glass in this frame, of corners that rest at [corners].
+  RRect sheet(BorderRadius corners) =>
+      _eachCorner(corners, radiusFor).toRRect(rect);
 
-  /// The sheet's glass ([sheet]) of corners that rest at [top] and
-  /// [bottom] and the source's fused into one body.
-  GlassOutline outline(double top, double bottom) {
-    _zoom
-      .._restingTop = top
-      .._restingBottom = bottom;
+  /// The sheet's glass ([sheet]) of corners that rest at [corners] and the
+  /// source's fused into one body.
+  GlassOutline outline(BorderRadius corners) {
+    _zoom._resting = corners;
     return _zoom._fusion.silhouette(
-      sheet(top, bottom),
+      sheet(corners),
       glass._pressed(drop),
       fusion,
     );
   }
 }
+
+// [corners] with the radius of each put through [turn].
+BorderRadius _eachCorner(
+  BorderRadius corners,
+  double Function(double radius) turn,
+) => BorderRadius.only(
+  topLeft: Radius.circular(turn(corners.topLeft.x)),
+  topRight: Radius.circular(turn(corners.topRight.x)),
+  bottomLeft: Radius.circular(turn(corners.bottomLeft.x)),
+  bottomRight: Radius.circular(turn(corners.bottomRight.x)),
+);
 
 /// Where a zoom stands.
 enum _ZoomPhase() {
@@ -232,11 +219,8 @@ final class _SheetZoom(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   // The corners of a sheet that goes back by itself.
-  late final MotionValue<double> _top = _own(
-    MotionValue<double>(0, converter: MotionConverter.length),
-  );
-  late final MotionValue<double> _bottom = _own(
-    MotionValue<double>(0, converter: MotionConverter.length),
+  late final MotionValue<BorderRadius> _corners = _own(
+    MotionValue<BorderRadius>(BorderRadius.zero),
   );
   bool _cornersBack = false;
 
@@ -294,8 +278,7 @@ final class _SheetZoom(
   late final MenuFusion _fusion = MenuFusion();
   // The corners the view last fused the sheet with, at rest: what the
   // fusions computed ahead round the sheet with.
-  double _restingTop = 0;
-  double _restingBottom = 0;
+  BorderRadius _resting = BorderRadius.zero;
   // The height the sheet is laid out at while the zoom draws it: its detent's,
   // on the way there from the one before with the zoom's frame.
   late final MotionValue<double> _laid = _own(
@@ -363,13 +346,11 @@ final class _SheetZoom(
     if (!draws) return null;
     final t = _now;
     final reach = _reach.valueAt(t).clamp(0.0, 1.0);
-    final corners = _cornersAt(t);
     return SheetZoom(
       rect: _rect.valueAt(t),
       reach: reach,
       source: _lookSize.valueAt(t),
-      topRadius: corners.top,
-      bottomRadius: corners.bottom,
+      borderRadius: _cornersAt(t),
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
       opacity: _given
           ? 0
@@ -380,65 +361,60 @@ final class _SheetZoom(
 
   double get _sourceRadius => _source!.borderRadius.topLeft.x;
 
+  BorderRadius get _sourceCorners => BorderRadius.circular(_sourceRadius);
+
   // The corners as they are drawn. Those of a sheet that goes back by itself
   // turn from what they were into the source's on the spring of its frame, and
   // otherwise they are the sheet's own at the scale it is drawn at.
   //
   // Measured on iOS.
-  ({double top, double bottom}) _cornersAt(double t) {
+  BorderRadius _cornersAt(double t) {
     if (_liquid) {
-      final liquid = _liquidAt(t);
-      return (
-        top: liquid.radiusFor(_sheet.topRadius),
-        bottom: liquid.radiusFor(_sheet.bottomRadius),
-      );
+      return _eachCorner(_sheet.borderRadius, _liquidAt(t).radiusFor);
     }
     if (_cornersBack) {
-      return (
-        top: math.max(0, _top.valueAt(t)),
-        bottom: math.max(0, _bottom.valueAt(t)),
-      );
+      return _eachCorner(_corners.valueAt(t), (radius) => math.max(0, radius));
     }
     final width = _sheet._layout!.size.width;
     final scale = _rect.valueAt(t).width / width;
     final sourceScale = _sourceRect.width / width;
     final reach = _reach.valueAt(t).clamp(0.0, 1.0);
-    double toward(double radius) => ZoomFrame.radius(
-      _sourceRadius,
-      radius,
-      reach,
-      scale: scale,
-      sourceScale: sourceScale,
-    );
-    return (
-      top: toward(_sheet.topRadius),
-      bottom: toward(_sheet.bottomRadius),
+    return _eachCorner(
+      _sheet.borderRadius,
+      (radius) => ZoomFrame.radius(
+        _sourceRadius,
+        radius,
+        reach,
+        scale: scale,
+        sourceScale: sourceScale,
+      ),
     );
   }
 
   void _turnCorners(double t) {
     final width = _sheet._layout!.size.width;
-    final from = _cornersAt(t);
-    for (final (part, radius, to) in [
-      (_top, from.top, _sheet.topRadius),
-      (_bottom, from.bottom, _sheet.bottomRadius),
-    ]) {
-      part
-        ..snap(t, radius)
-        ..setVelocity(
-          t,
-          ZoomFrame.radiusVelocity(
+    final reach = _reach.valueAt(t);
+    final reachVelocity = _reach.velocityAt(t);
+    final scale = _rect.valueAt(t).width / width;
+    final scaleVelocity = _rect.velocityAt(t).size.width / width;
+    _corners
+      ..snap(t, _cornersAt(t))
+      ..setVelocity(
+        t,
+        _eachCorner(
+          _sheet.borderRadius,
+          (radius) => ZoomFrame.radiusVelocity(
             _sourceRadius,
-            to,
-            _reach.valueAt(t),
-            scale: _rect.valueAt(t).width / width,
+            radius,
+            reach,
+            scale: scale,
             sourceScale: _sourceRect.width / width,
-            reachVelocity: _reach.velocityAt(t),
-            scaleVelocity: _rect.velocityAt(t).size.width / width,
+            reachVelocity: reachVelocity,
+            scaleVelocity: scaleVelocity,
           ),
-        )
-        ..retarget(t, _sourceRadius, spring: ZoomTuning.zoomOut);
-    }
+        ),
+      )
+      ..retarget(t, _sourceCorners, spring: ZoomTuning.zoomOut);
     _cornersBack = true;
   }
 
@@ -475,7 +451,7 @@ final class _SheetZoom(
 
   // Computes ahead the fusions of the frames to come, as a menu does.
   void _prefetch() {
-    if (!MenuFusion.prefetches || _restingBottom == 0) return;
+    if (!MenuFusion.prefetches || _resting == BorderRadius.zero) return;
     final period = _sheet.clock.framePeriod;
     final t = _now;
     for (var frame = 1; frame <= MenuFusion.prefetchFrames; frame++) {
@@ -484,7 +460,7 @@ final class _SheetZoom(
       if (radius < MenuFusion.minimumRadius) continue;
       final zoom = _liquidAt(ahead);
       _fusion.prefetch(
-        zoom.sheet(_restingTop, _restingBottom),
+        zoom.sheet(_resting),
         zoom.glass._pressed(zoom.drop, at: ahead),
         radius,
         at: ahead,
@@ -532,16 +508,12 @@ final class _SheetZoom(
         );
       }
       if (_cornersBack && !resized) {
-        for (final part in [_top, _bottom]) {
-          part.shift(part.target, _sourceRadius);
-        }
+        _corners.shift(_corners.target, _sourceCorners);
       }
       if (!resized) return;
     }
-    if (_cornersBack) {
-      for (final part in [_top, _bottom]) {
-        if (part.target != _sourceRadius) part.retarget(t, _sourceRadius);
-      }
+    if (_cornersBack && _corners.target != _sourceCorners) {
+      _corners.retarget(t, _sourceCorners);
     }
     if (_liquid) {
       // Each axis still waits what is left of its delay.

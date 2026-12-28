@@ -162,14 +162,16 @@ class _Sheet(super.source) extends _Zoom {
     return (
       rect: zoom.rect,
       reach: zoom.reach,
-      top: zoom.topRadius,
-      bottom: zoom.bottomRadius,
+      top: zoom.borderRadius.topLeft.x,
+      bottom: zoom.borderRadius.bottomLeft.x,
     );
   }
 
   @override
-  ({double top, double bottom}) get rest =>
-      (top: motion.topRadius, bottom: motion.bottomRadius);
+  ({double top, double bottom}) get rest => (
+    top: motion.borderRadius.topLeft.x,
+    bottom: motion.borderRadius.bottomLeft.x,
+  );
 }
 
 void main() {

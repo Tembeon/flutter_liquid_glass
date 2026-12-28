@@ -548,10 +548,10 @@ void main() {
       width: 402,
       initial: 0,
     )..preferredRadius = 20;
-    expect(motion.floatingRadius, 20);
-    expect(motion.bottomRadius, 20);
+    expect(motion.borderRadius.bottomLeft.x, 20);
+    expect(motion.borderRadius.bottomLeft.x, 20);
     motion.preferredRadius = null;
-    expect(motion.floatingRadius, 62 - 8);
+    expect(motion.borderRadius.bottomLeft.x, 62 - 8);
   });
 
   testWidgets('a sheet draws the top corners its motion tells of: 38 on the '
@@ -581,8 +581,8 @@ void main() {
       );
       final reason = '$window, given $given';
       final shape = background.frame.value.shape as LiquidRoundedSuperellipse;
-      expect(shape.topRadius, drawn, reason: reason);
-      expect(sheetMotion(tester).topRadius, drawn, reason: reason);
+      expect(shape.borderRadius.topLeft.x, drawn, reason: reason);
+      expect(sheetMotion(tester).borderRadius.topLeft.x, drawn, reason: reason);
     }
   });
 

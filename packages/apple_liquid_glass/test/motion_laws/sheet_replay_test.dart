@@ -152,7 +152,9 @@ double _max(GlassSheetDetent d) => d.resolve(_h - _top - _bottom) + _bottom;
         recorded is List &&
         motion.offset < 0.5 &&
         motion.dock < 0.97) {
-      radii.add(motion.bottomRadius - (recorded.first! as num).toDouble());
+      radii.add(
+        motion.borderRadius.bottomLeft.x - (recorded.first! as num).toDouble(),
+      );
     }
     return [...e, rect.left - left];
   }

@@ -119,9 +119,10 @@ abstract final class FusionWorker() {
 
   static bool _known(Float64List inputs) {
     bool same(Float64List other) {
-      if (other[11] != inputs[11]) return false;
+      if (other[MenuFusion.fieldInput] != inputs[MenuFusion.fieldInput]) {
+        return false;
+      }
       for (var i = 0; i < MenuFusion.inputCount; i++) {
-        if (i == 11) continue;
         if (!((other[i] - inputs[i]).abs() <= _sameRequest)) return false;
       }
       return true;
@@ -143,10 +144,14 @@ abstract final class FusionWorker() {
 
   static bool _matches(Float64List a, Float64List b, double tolerance) {
     for (var i = 0; i < MenuFusion.inputCount; i++) {
-      if (i == 11) continue;
+      if (i == MenuFusion.fieldInput) continue;
       if (!((a[i] - b[i]).abs() <= tolerance)) return false;
     }
-    return (a[11] != 0 || b[11] == 0) && MenuFusion.sameGrid(a[10], b[10]);
+    return (a[MenuFusion.fieldInput] != 0 || b[MenuFusion.fieldInput] == 0) &&
+        MenuFusion.sameGrid(
+          a[MenuFusion.radiusInput],
+          b[MenuFusion.radiusInput],
+        );
   }
 
   /// Whether fusions have arrived that [take] has not handed out.
@@ -273,8 +278,8 @@ abstract final class FusionWorker() {
       final parts = menuSilhouetteParts(
         MenuFusion.menuOf(v),
         MenuFusion.sourceOf(v),
-        v[10],
-        withField: v[11] != 0,
+        v[MenuFusion.radiusInput],
+        withField: v[MenuFusion.fieldInput] != 0,
       );
       final grid = parts.grid;
       reply.send([

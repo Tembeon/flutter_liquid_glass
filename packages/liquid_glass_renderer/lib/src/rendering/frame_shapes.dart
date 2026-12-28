@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
@@ -101,6 +102,18 @@ final class FrameShape {
   late final LiquidGlassField? field = body?.fieldFusing(
     committed.source.isContainer ? committed.cache.blend : 0,
   );
+
+  /// The quadrants of a squircle whose left corners differ from its right ones,
+  /// or null for any other shape.
+  SquircleCorners? get corners => switch (shape.shape) {
+    LiquidRoundedSuperellipse(:final borderRadius)
+        when shape.shape.isLopsided =>
+      SquircleCorners.of(
+        borderRadius,
+        steadySize(shape.renderObject.paintSize),
+      ),
+    _ => null,
+  };
 
   /// How the shape's body maps into the layer as laid out: [basis] without
   /// the scale its live frame draws it at, where its geometry is a container
@@ -258,8 +271,9 @@ final class FrameShapes {
   /// The committed shapes the layer draws, in paint order.
   late final List<FrameShape> drawn = UnmodifiableListView(_drawn);
 
-  /// Whether it draws a [LiquidPathShape].
-  bool get drawsPaths => _drawn.any((drawn) => drawn.body != null);
+  /// Whether it draws a shape that the geometry pass reads from a texture.
+  bool get drawsTexels =>
+      _drawn.any((drawn) => drawn.shape.shape.rawType.isTexture);
 
   /// What the layer's shapes cover, in its coordinates: the [fusedParts] of
   /// each of its geometries, as the group's own bounds are.

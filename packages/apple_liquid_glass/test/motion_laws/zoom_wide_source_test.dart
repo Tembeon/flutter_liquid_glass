@@ -96,7 +96,7 @@ List<_Frame> _closeSheet(Rect rest) {
     final zoom = motion.zoom!;
     frames.add((
       off: zoom.rect.center - rest.center,
-      radius: zoom.bottomRadius,
+      radius: zoom.borderRadius.bottomLeft.x,
     ));
     expect(t, lessThan(8));
   }

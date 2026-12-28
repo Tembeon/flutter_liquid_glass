@@ -294,8 +294,8 @@ void main() {
     List<double> look() => [
       motion.height,
       motion.offset,
-      motion.bottomRadius,
-      motion.topRadius,
+      motion.borderRadius.bottomLeft.x,
+      motion.borderRadius.topLeft.x,
       motion.scale,
       motion.stretch,
       motion.fill,

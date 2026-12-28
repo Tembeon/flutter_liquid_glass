@@ -401,8 +401,9 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
 /// middle and 653 points wide on the inner one, 8 points under the window's
-/// top or at the safe area's. In portrait on the inner display one at the
-/// medium detent stands whole below the crease, folded or flat. [sizing]
+/// top or at the safe area's. A corner of it that stands in one of the
+/// display's is concentric with that one. In portrait on the inner display one
+/// at the medium detent stands whole below the crease, folded or flat. [sizing]
 /// changes nothing but the width class its content reads, compact in a form
 /// sheet, and the dimming covers the whole window. A phone is a Duo by what its
 /// system reports of the window, which a [GlassPlatformScope] reads.
@@ -490,25 +491,24 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// sheet's frame on iPhone Duo's displays, half open as well (fold passport,
 /// "Presentations and the crease"), and its way between detents there (sheets
 /// passport, "Wide windows and the Duo"). Measured there on the iOS 27.3
-/// simulator: its capsule, a sheet stacked on another, the medium detent in
-/// portrait and a drag on the cover display. NEAR: its corners, 40 and at the
-/// bottom of the cover display 47, are one reading each, the medium detent's
-/// 12 points from the crease are one too, and a drag on the inner display and
-/// the medium detent in the laptop posture are not measured. NEAR: a form
-/// sheet's release speed and travel lie inside
-/// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
-/// 660 point card), and whether the travel follows a card of another height is
-/// not measured. NEAR: its glass is the floating page sheet's; UIKit's material
-/// is not measured. NEAR, not measured: a sheet's width at text sizes past the
-/// default (896 points of content kept); where 936 turns to 928 between
-/// landscape windows 834 and 1024 points tall; why its top stands lower in
-/// landscape; the frame of a sheet with one detent, which takes the frame
-/// measured with two; the 16 point margins of a window with a safe area at both
-/// sides; and a window with no safe area, as a desktop's, where the sheet meets
-/// the window's bottom edge, stays on glass, slides up from below the window
-/// and keeps the phone's law for its swell and stretch under a finger, a
-/// keyboard and a sheet stacked on it. Measured on the simulator, not on a
-/// device: the zoom's springs, its crossfade and the law of its drag, the
+/// simulator: its corners, its capsule, a sheet stacked on another, the medium
+/// detent in portrait and a drag on the cover display. NEAR: the medium
+/// detent's 12 points from the crease are one reading, and its corners on the
+/// way between two detents, a drag on the inner display and the medium detent
+/// in the laptop posture are not measured. NEAR: a form sheet's release speed
+/// and travel lie inside measured bands (984 to 1032 points per second,
+/// 429.5 to 477.5 points on a 660 point card), and whether the travel follows a
+/// card of another height is not measured. NEAR: its glass is the floating page
+/// sheet's; UIKit's material is not measured. NEAR, not measured: a sheet's
+/// width at text sizes past the default (896 points of content kept); where 936
+/// turns to 928 between landscape windows 834 and 1024 points tall; why its top
+/// stands lower in landscape; the frame of a sheet with one detent, which takes
+/// the frame measured with two; the 16 point margins of a window with a safe
+/// area at both sides; and a window with no safe area, as a desktop's, where
+/// the sheet meets the window's bottom edge, stays on glass, slides up from
+/// below the window and keeps the phone's law for its swell and stretch under a
+/// finger, a keyboard and a sheet stacked on it. Measured on the simulator, not
+/// on a device: the zoom's springs, its crossfade and the law of its drag, the
 /// zoomed page's.
 /// Sampled on a device, the liquid zoom's springs and delays (sheets passport,
 /// "Spec - liquid zoom from a glass source"); NEAR: its fusion is the menu's
