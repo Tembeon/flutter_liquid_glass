@@ -816,6 +816,9 @@ final class GlassBarHost {
       }
       return;
     }
+    // Under a page that is pushed the one a finger moved comes back, and the
+    // bar's lean goes with it. One put there at once hides it at once.
+    if (!animated) _unswipe();
     final navigation = _bars[GlassBarKind.navigation]!;
     _show(
       link,
