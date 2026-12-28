@@ -286,27 +286,32 @@ void main() {
     }
   });
 
-  testWidgets('glass that never fuses with its neighbour fades in as it grows '
-      'out of it, as its content does', (tester) async {
-    await _add(
-      tester,
-      _Row(items: [a]),
-      born: _item('b', glass: const Glass.clear()),
-    );
-    expect(_bodyOf(tester, 'b').opacity, 0);
-    var grew = 0;
-    for (var i = 0; i < 40; i++) {
-      final content = _contentOf(tester, 'b');
-      expect(
-        _bodyOf(tester, 'b').opacity.clamp(0, 1),
-        moreOrLessEquals(content, epsilon: 0.01),
-        reason: 'frame $i',
+  for (final (name, from, to) in const [
+    ('clear glass out of regular', Glass.regular(), Glass.clear()),
+    ('regular glass out of clear', Glass.clear(), Glass.regular()),
+  ]) {
+    testWidgets('$name comes whole as well, though the two never run '
+        'together, and its content alone fades in', (tester) async {
+      await _add(
+        tester,
+        _Row(items: [_item('a', glass: from)]),
+        born: _item('b', glass: to),
       );
-      if (content > 0.2 && content < 0.8) grew++;
-      await tester.pump(glassPumpStep);
-    }
-    expect(grew, greaterThan(1));
-  });
+      final start = _drawn(tester, 'b');
+      expect(start.width, moreOrLessEquals(18));
+      expect(start.height, moreOrLessEquals(12));
+      expect(
+        (start.center - _drawn(tester, 'a').center).distance,
+        lessThan(1),
+      );
+      expect(await _heldFrames(tester, 'b'), greaterThan(8));
+      for (var i = 0; i < 40; i++) {
+        expect(_bodyOf(tester, 'b').opacity, 1, reason: 'frame $i');
+        await tester.pump(glassPumpStep);
+      }
+      expect(_contentOf(tester, 'b'), greaterThan(0.95));
+    });
+  }
 
   testWidgets('a union born whole starts inside the glass of its neighbour, '
       'moved by the change or not', (tester) async {
@@ -326,20 +331,49 @@ void main() {
     }
   });
 
-  testWidgets('beside a neighbour still on its way from an earlier change it '
-      'starts inside its glass, with no wait', (tester) async {
-    await _pump(tester, _Row(items: [a]));
-    withGlassContainerAnimation(() => _row(tester).lead(200));
-    await tester.pump();
-    await tester.pumpMotionFrames(4);
-    withGlassContainerAnimation(
-      () => _row(tester).show([_item('a'), _item('b')]),
-    );
-    await tester.pump();
-    final neighbour = _drawn(tester, 'a');
-    expect(neighbour.left, lessThan(150));
-    expect(neighbour.expandToInclude(_drawn(tester, 'b')), neighbour);
-    expect(await _heldFrames(tester, 'b'), lessThan(3));
+  testWidgets('beside a neighbour that an earlier change still moves it '
+      'materializes in its place, and that goes on as it went (iOS 27.3 '
+      'simulator, 130 points on its way for 0.07 s and for 0.2 s)', (
+    tester,
+  ) async {
+    Future<List<Rect>> run(int frames, {required bool born}) async {
+      await _pump(tester, _Row(items: [a]));
+      withGlassContainerAnimation(() => _row(tester).lead(130));
+      await tester.pump();
+      await tester.pumpMotionFrames(frames);
+      if (born) {
+        withGlassContainerAnimation(() => _row(tester).show([a, _item('b')]));
+      }
+      await tester.pump();
+      final neighbour = <Rect>[];
+      for (var i = 0; i < 40; i++) {
+        neighbour.add(_drawn(tester, 'a'));
+        if (born) {
+          final place = tester.getRect(find.byKey(const ValueKey('b')));
+          final body = _drawn(tester, 'b');
+          expect(place.left, 130 + 90 + _gap);
+          expect((body.center - place.center).distance, lessThan(0.01));
+          expect(body.width, inInclusiveRange(88, 106));
+          if (i == 0) expect(body.width, 106);
+          if (i == 0) expect(_bodyOf(tester, 'b').opacity, 0);
+          if (i == 2) expect(_contentOf(tester, 'b'), greaterThan(0));
+        }
+        await tester.pump(glassPumpStep);
+      }
+      return neighbour;
+    }
+
+    for (final frames in [4, 12]) {
+      final alone = await run(frames, born: false);
+      final beside = await run(frames, born: true);
+      for (final (i, rect) in alone.indexed) {
+        expect(
+          beside[i],
+          rectMoreOrLessEquals(rect, epsilon: 0.01),
+          reason: '$frames frames in, frame $i',
+        );
+      }
+    }
   });
 
   testWidgets('in a MotionLayout that moves its neighbour it starts inside '

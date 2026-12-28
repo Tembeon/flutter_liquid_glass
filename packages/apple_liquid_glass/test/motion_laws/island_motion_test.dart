@@ -668,22 +668,22 @@ void main() {
     expect(width(), moreOrLessEquals(flown));
   });
 
-  for (final fuses in [true, false]) {
-    test('a body still growing out of a neighbour it '
-        '${fuses ? 'runs into' : 'does not run into'} that leaves with none '
+  for (final whole in [true, false]) {
+    test('a body still growing out of a neighbour in glass that '
+        '${whole ? 'is whole' : 'fades in'} that leaves with none '
         'to shrink into goes from how present, large and sharp it is', () {
       const appearance = GlassIslandAppearance.standard;
       const box = Rect.fromLTWH(0, 0, 60, 48);
       const animation = RectAnimation.all(Spring.smooth);
       final motion = GlassIslandMotion(shape: LiquidShape.capsule)
         ..size = box.size
-        ..fadeIn(0, animation.center, fuses: fuses)
+        ..fadeIn(0, animation.center, whole: whole)
         ..advance(0.15);
       final body = motion.frame;
       final content = motion.bodyContent;
       double shown() => motion.frame.opacity * motion.bodyContent.opacity;
       final seen = shown();
-      expect(body.opacity, fuses ? 1 : inExclusiveRange(0.2, 0.8));
+      expect(body.opacity, whole ? 1 : inExclusiveRange(0.2, 0.8));
       expect(seen, inExclusiveRange(0.2, 0.8));
       motion.leave(
         0.15,

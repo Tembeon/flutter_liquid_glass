@@ -1364,28 +1364,26 @@ final class GlassIslandMotion({
   /// scale of its size and sharpens from its blur (iOS 27's appearance unless
   /// given).
   ///
-  /// The glass itself shows in full from the first frame where it [fuses] with
-  /// the neighbour's (islands passport, timing: opacity, blur 10 to 0 and scale
-  /// 0.2 to 1 are the content's alone, the glass comes out of the neighbour as
-  /// dense as that is). Two that never run together, as clear glass beside
-  /// regular, would show it lying over the neighbour, so there it fades in with
-  /// its content. NEAR: not measured.
+  /// The glass itself shows [whole] from the first frame (islands passport,
+  /// timing: opacity, blur 10 to 0 and scale 0.2 to 1 are the content's alone,
+  /// the glass comes out of the neighbour as dense as that is), or fades in
+  /// with its content where the neighbour has no glass to come out of.
   void fadeIn(
     double t,
     MotionAnimation animation, {
     GlassIslandAppearance appearance = GlassIslandAppearance.standard,
-    bool fuses = true,
+    bool whole = true,
     double delay = 0,
   }) {
     _materializing = null;
     _matching = appearance;
-    _denseFrom = fuses ? 0 : 1;
+    _denseFrom = whole ? 0 : 1;
     _apart = false;
     _appear(t, animation, delay: delay);
   }
 
-  void _runTogether({required bool fuses}) {
-    _denseFrom = fuses ? 0 : 1;
+  void _showGlass(bool whole) {
+    _denseFrom = whole ? 0 : 1;
     changed();
   }
 
@@ -1488,12 +1486,13 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   void rideOn(double t, GlassIslandRide ride) => _grown.rideOn(t, ride);
 
   /// Tells the body that grows out of a neighbour from [t] on ([fadeIn])
-  /// whether there is glass it [fuses] with there.
-  void runsTogether(double t, {required bool fuses}) {
-    if (_matching != null && _presence.valueAt(t) <= 0) {
-      _runTogether(fuses: fuses);
-    }
+  /// whether its glass is [whole] from there.
+  void showGlass(double t, {required bool whole}) {
+    if (_matching != null && _presence.valueAt(t) <= 0) _showGlass(whole);
   }
+
+  /// Whether the body is still on its way out of a neighbour ([fadeIn]).
+  bool get comesOut => followed(_matching != null && !_presence.settledAt(now));
 
   /// The neighbour the body grows out of from [t] on stands [by] from where
   /// [growFrom] took it to, in the box.
@@ -3438,13 +3437,17 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   }
 
   /// Tells the body that grows out of a neighbour from [t] on ([appear])
-  /// whether there is glass it [fuses] with there: it fades in with its content
-  /// where there is none ([GlassIslandMotion.fadeIn]).
-  void runsTogether(double t, {required bool fuses}) {
+  /// whether its glass is [whole] from there, or fades in with its content
+  /// ([GlassIslandMotion.fadeIn]).
+  void showGlass(double t, {required bool whole}) {
     if (_leaving || _apart || _presence.valueAt(t) > 0) return;
-    _denseFrom = fuses ? 0 : 1;
+    _denseFrom = whole ? 0 : 1;
     changed();
   }
+
+  /// Whether the body is still on its way out of a neighbour ([appear]).
+  bool get comesOut =>
+      followed(!_leaving && !_apart && !_presence.settledAt(now));
 
   /// Brings the body of a union that came into its container whole in at
   /// [t] over [bounds], as [plan] has it for its bounds: grown out of a
