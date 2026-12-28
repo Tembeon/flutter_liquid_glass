@@ -663,7 +663,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
         edges: ChromeEdges(
           top: null,
           topExtent: top,
-          scrolledUnderAfter: 0,
           bottom: null,
           bottomExtent: bottom,
           background: widget.background,

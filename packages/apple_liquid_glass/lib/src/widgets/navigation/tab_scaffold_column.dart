@@ -5,8 +5,9 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 // bottom accessory over the content's bottom, beside the column, and the search
 // tab's field under it. The groups above the tabs are the pages' own.
 //
-// A page that hides the tab bar fades both, the tabs on their way to the
-// window's edge; under Reduce Motion they fade in place.
+// A page that hides the tab bar has the tabs and the accessory go and come as
+// [ColumnTabsHidingMotion] says. NEAR: that the accessory does, which stays in
+// its place, and an open search with it.
 class const _ColumnChrome({
   required final GlassTabBar bar,
   required final BarColumn column,
@@ -18,11 +19,6 @@ class const _ColumnChrome({
 }
 
 class _ColumnChromeState() extends State<_ColumnChrome> {
-  // How far the tabs go toward the window's edge as they hide (fold passport,
-  // "Hidden tab bar and minimize"). NEAR: that they fade on the way and go on
-  // the spring of a tab bar at the bottom, where the reading is of the ends.
-  static const double _hiddenShift = 24;
-
   // How far the accessory stands in from the ends of the pages' rows, and how
   // much farther beside the column.
   //
@@ -34,12 +30,19 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
   late final _hiding = GlassTabBarHiding(
     clock: _clock,
     floats: false,
+    inColumn: true,
     navigator: Navigator.maybeOf(context),
   );
-  late final _shift = MotionSelection(
-    () => _hiddenShift * (1 - _hiding.shown.value) * _outward,
+  late final _shiftX = MotionSelection(
+    () => _stands ? 0.0 : ColumnTabsHidingMotion.away.dx * _outward,
     clock: _clock,
   );
+  late final _shiftY = MotionSelection(
+    () => _stands ? 0.0 : ColumnTabsHidingMotion.away.dy,
+    clock: _clock,
+  );
+
+  bool get _stands => _hiding.takesTouches.value;
 
   // How far the search tab's search has the accessory up.
   final _lift = ValueNotifier<double>(0);
@@ -56,21 +59,20 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
     GlassBarColumnSide.right => 1,
   };
 
-  Widget _hides(Widget child, {ValueListenable<double>? shift}) =>
-      MotionTransition(
-        opacity: _hiding.shown,
-        translateX: shift,
-        child: MotionVisibility(
-          visible: _hiding.takesTouches,
-          maintainPaint: true,
-          child: child,
-        ),
-      );
+  Widget _hides(Widget child, {bool shifts = false}) => MotionTransition(
+    opacity: _hiding.shown,
+    translateX: shifts ? _shiftX : null,
+    translateY: shifts ? _shiftY : null,
+    child: MotionVisibility(
+      visible: _hiding.takesTouches,
+      maintainPaint: true,
+      child: TabContentShown(shown: _hiding.takesTouches, child: child),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final still = MotionTraitsOverride.of(context).reduceMotion;
     final bar = widget.bar;
     final (:side, :width, :height, :room, :foot) = widget.column;
     final tabs = GlassTabColumn.heightOf(bar);
@@ -105,7 +107,6 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
       edges: ChromeEdges(
         top: null,
         topExtent: media.padding.top,
-        scrolledUnderAfter: 0,
         bottom: accessory || searching ? GlassBarScrollEdge.floating : null,
         bottomExtent: bottom,
         background: widget.background,
@@ -154,10 +155,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
               // A tab bar with none of its tabs in sight has nothing to say.
               ExcludeSemantics(
                 excluding: cut,
-                child: _hides(
-                  GlassTabColumn(bar: bar),
-                  shift: still ? null : _shift,
-                ),
+                child: _hides(GlassTabColumn(bar: bar), shifts: true),
               ),
             ),
           ),
@@ -178,7 +176,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
                     top: tabsTop + tabs - glassColumnWidth,
                     lift: _lift,
                   ),
-                  shift: still ? null : _shift,
+                  shifts: !searching,
                 ),
               ),
             ),

@@ -1287,7 +1287,7 @@ final class GlassBarHost {
     required bool first,
   }) {
     final shown = identical(link, _shown);
-    if (edit != _Edit.items) {
+    if (edit != _Edit.items && edit != _Edit.room) {
       if (edit == _Edit.callbacks && bar.handOver(link)) return;
       if (shown) bar.rememberButtons(link);
       if (edit == _Edit.glass && shown) {
@@ -1298,7 +1298,14 @@ final class GlassBarHost {
       return;
     }
     if (shown && !first) {
-      bar.enqueue(_Change(link, _now, BarTransition.standard));
+      const spec = BarTransition.standard;
+      bar.enqueue(
+        _Change(
+          link,
+          _now,
+          edit == _Edit.room ? spec.replacingToolbar(atOnce: true) : spec,
+        ),
+      );
     } else if (shown && !bar.changes.any((c) => identical(c.page, link))) {
       // The page's first declaration with no change waiting for it (a
       // standalone page, or a bar added after its push was applied): it

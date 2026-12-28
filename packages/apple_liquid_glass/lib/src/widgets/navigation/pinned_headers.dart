@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -88,14 +89,14 @@ class const PinnedHeaderScope({
 
   /// How far the bar's far edge rises as the content scrolls: its large
   /// title and stacked search field going away.
-  required final double collapse,
+  required final TopBarCollapse collapse,
 
   /// Where pinned headers tell the band how far past the bar they reach.
   required final PinnedHeaders headers,
   required super.child,
   super.key,
 }) extends InheritedWidget {
-  /// Pins headers [top] points down the scroll view, rising by up to
+  /// Pins headers [top] points down the scroll view, rising by
   /// [collapse] as the content scrolls, and tells [headers] of them.
   this;
 
@@ -382,9 +383,9 @@ class const _PinnedHeader({
   RenderSliverSingleBoxAdapter createRenderObject(BuildContext context) =>
       _RenderPinnedHeader(
         top: scope?.top ?? 0,
-        collapse: scope?.collapse ?? 0,
+        collapse: scope?.collapse ?? const TopBarCollapse(),
         headers: scope?.headers,
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -392,15 +393,20 @@ class const _PinnedHeader({
     RenderSliverSingleBoxAdapter renderObject,
   ) => (renderObject as _RenderPinnedHeader)
     ..top = scope?.top ?? 0
-    ..collapse = scope?.collapse ?? 0
-    ..headers = scope?.headers;
+    ..collapse = scope?.collapse ?? const TopBarCollapse()
+    ..headers = scope?.headers
+    ..following = followsMotion(context);
 }
 
 class _RenderPinnedHeader({
   required var double _top,
-  required var double _collapse,
+  required var TopBarCollapse _collapse,
   required var PinnedHeaders? _headers,
-}) extends RenderSliverSingleBoxAdapter {
+}) extends RenderSliverSingleBoxAdapter with RenderMotionFollowMixin {
+  this {
+    _hearRow();
+  }
+
   final _fade = LayerHandle<OpacityLayer>();
 
   /// Those of its scroll view it is one of, or null.
@@ -423,12 +429,17 @@ class _RenderPinnedHeader({
   }
 
   /// How far the line rises as the content scrolls.
-  double get collapse => _collapse;
-  set collapse(double value) {
+  TopBarCollapse get collapse => _collapse;
+  set collapse(TopBarCollapse value) {
     if (value == _collapse) return;
     _collapse = value;
+    _hearRow();
     markNeedsLayout();
   }
+
+  void _hearRow() => motionFollow.hear([
+    if (_collapse.rowAway case final away?) (away, markNeedsLayout),
+  ]);
 
   /// Where the header pins at the last layout, from the viewport's top.
   double line = 0;
@@ -439,7 +450,7 @@ class _RenderPinnedHeader({
     final scrolled = viewport is RenderViewportBase
         ? viewport.offset.pixels
         : 0.0;
-    return _top - scrolled.clamp(0.0, _collapse);
+    return _top - _collapse.riseAt(scrolled);
   }
 
   /// Where the header's place in the list stands at the last layout, from

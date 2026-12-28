@@ -15,6 +15,9 @@ enum _Edit() {
   // does a new width.
   glass,
 
+  // The room its column leaves it: the toolbar's groups stand there at once.
+  room,
+
   // Which items it has: the bar changes to them.
   items,
 }
@@ -80,8 +83,8 @@ _Edit _columnEditOf(
 }
 
 // What it changes in the column's groups that it stands [now] where it [was]:
-// another window has them at once, and what comes and goes at the column's foot
-// moves them.
+// another window has them all at once, and what comes and goes at the column's
+// foot the toolbar's.
 _Edit _placeEditOf(GlassBarColumnPart? was, GlassBarColumnPart? now) =>
     switch ((was?.place, now?.place)) {
       (final a, final b) when a == b => _Edit.none,
@@ -90,7 +93,7 @@ _Edit _placeEditOf(GlassBarColumnPart? was, GlassBarColumnPart? now) =>
         final now?,
       )
           when side == now.side && width == now.width && height == now.height =>
-        _Edit.items,
+        _Edit.room,
       _ => _Edit.glass,
     };
 

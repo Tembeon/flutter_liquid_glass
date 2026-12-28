@@ -905,29 +905,32 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// of an item replacement (an approximation: a toolbar's push is filmed on
   /// the simulator only).
   BarTransition get pushSpec => switch (kind) {
-    GlassBarKind.navigation || GlassBarKind.column => BarTransition.navigation,
+    GlassBarKind.navigation => BarTransition.navigation,
+    GlassBarKind.column => BarTransition.navigation.replacingToolbar(),
     GlassBarKind.toolbar => BarTransition.standard,
   };
 
   /// The tuning of a change as [page] comes or goes: every bar of a page
   /// that [crossFades] changes in place ([BarTransition.crossFade]),
   /// a zooming page's navigation bar morphs with the card
-  /// ([BarTransition.zoom]), and a toolbar that a pop ([popping])
+  /// ([BarTransition.zoom]), a toolbar that a pop ([popping])
   /// brings back shows its items at once
-  /// ([BarTransition.toolbarPop]).
+  /// ([BarTransition.toolbarPop]), and the toolbar's groups of a column give
+  /// way to the other page's ([BarTransition.replacingToolbar]).
   BarTransition specAs(
     GlassPageBarLink page, {
     required bool crossFades,
     bool popping = false,
   }) => crossFades
       ? BarTransition.crossFade
-      : kind == GlassBarKind.toolbar
-      ? popping
-            ? BarTransition.toolbarPop
-            : pushSpec
-      : page._slides
-      ? pushSpec
-      : BarTransition.zoom;
+      : switch (kind) {
+          GlassBarKind.toolbar => popping ? BarTransition.toolbarPop : pushSpec,
+          GlassBarKind.navigation =>
+            page._slides ? pushSpec : BarTransition.zoom,
+          GlassBarKind.column =>
+            (page._slides ? BarTransition.navigation : BarTransition.zoom)
+                .replacingToolbar(atOnce: popping),
+        };
 
   /// Whether any of its capsules, leaving ones included, is drawn in its box
   /// and is not all but gone.
@@ -1714,6 +1717,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         debugLabel: 'GlassBar.changedAt',
       );
     }
+    final toolbar = spec?.toolbar;
+    if (toolbar != null) _replaceToolbar(layout, before);
     if (fromEmpty && spec != null) {
       // What the bar shows comes in anew: the glass of a page that one which
       // is not a glass page covers stood under that.
@@ -1758,23 +1763,71 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             _CapsuleUnion(islandsEpoch, capsule.id, capsule.segment): capsule
                 .rect
                 .shift(row),
+        for (final MapEntry(key: id, value: rect) in motion.replacing.entries)
+          _CapsuleUnion(islandsEpoch, id, GlassBarSegment.trailing): rect.shift(
+            row,
+          ),
       },
       change: GlassContainerChange(
         variant: spec.glassVariant,
         matches: !spec.inPlace && spec.grows,
         cutsUnmatchedInserts: spec.appearsAtOnce,
-        delay: Duration(
-          microseconds:
-              ((time +
-                          (survives ? spec.frameDelay : spec.segmentDelay) -
-                          host._now) *
-                      Duration.microsecondsPerSecond)
-                  .round(),
+        delay: _until(
+          time + (survives ? spec.frameDelay : spec.segmentDelay),
         ),
       ),
       animation: spec.inPlace ? spec.frameAnimation : null,
     );
+    if (toolbar != null) {
+      islands.animateApart(
+        {
+          for (final capsule in layout)
+            if (capsule.segment == GlassBarSegment.trailing)
+              _CapsuleUnion(epochIn(capsule), capsule.id, capsule.segment),
+        },
+        change: GlassContainerChange(
+          matches: false,
+          cutsUnmatchedInserts: toolbar.appearsAtOnce,
+          delay: _until(time + toolbar.segmentDelay),
+        ),
+        animation: toolbar.frameAnimation,
+      );
+    }
     _rebuildIslands();
+  }
+
+  // From now until [time], for the glass container.
+  Duration _until(double time) => Duration(
+    microseconds: ((time - host._now) * Duration.microsecondsPerSecond).round(),
+  );
+
+  // The groups of a column's toolbar change to those of [layout], another
+  // page's: the glass of those that stood [before] goes at once but where one
+  // of the other toolbar stands, which goes on in it.
+  void _replaceToolbar(
+    List<GlassBarCapsuleLayout> layout,
+    List<GlassBarCapsuleLayout> before,
+  ) {
+    bool inToolbar(GlassBarCapsuleLayout capsule) =>
+        capsule.segment == GlassBarSegment.trailing;
+    _leaveAtOnce(gone: [...before.where(inToolbar)]);
+    // After the frame: a flag reset, the glass left in the frame's build.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _leaveAtOnce(),
+      debugLabel: 'GlassBar.replaced',
+    );
+    final epochs = {for (final capsule in before) capsule.id: epochIn(capsule)};
+    final born = motion.replacing;
+    final epoch = islandsEpoch;
+    _standingEpochs = {
+      for (final capsule in layout)
+        if (!born.containsKey(capsule.id))
+          for (final item in capsule.items)
+            item.id: inToolbar(capsule)
+                ? epochs[capsule.id] ?? epoch
+                : epochOf(item.id),
+    };
+    if (born.isNotEmpty) islandsEpoch = epoch + 1;
   }
 
   void _islandsCut() {
