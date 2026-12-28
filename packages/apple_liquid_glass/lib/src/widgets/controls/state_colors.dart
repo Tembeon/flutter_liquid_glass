@@ -2,6 +2,12 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
+/// What prominent glass that is disabled takes in place of its tint, in a
+/// button, a bar's item and a tab bar's action alike (glass button
+/// passport).
+@internal
+const Color disabledProminentTint = GlassColors.systemGray4;
+
 /// The colors of a widget in [states]: a style's [WidgetStateProperty]
 /// resolved in the states, then, when it gives a [GlassDynamicColor], at
 /// [context].

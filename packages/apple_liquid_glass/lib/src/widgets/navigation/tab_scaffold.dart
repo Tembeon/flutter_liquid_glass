@@ -32,6 +32,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/floating_tab_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
@@ -290,8 +291,12 @@ class const GlassTabScaffold({
   /// ([GlassTabBar.bottomAccessory]), or null.
   final Widget? bottomAccessory,
 
-  /// Customizes the chrome and surface of [bottomAccessory] above the bar,
-  /// or null for the default glass capsule ([GlassTabBar.accessoryBuilder]).
+  /// Customizes the chrome and surface of [bottomAccessory] above the bar and
+  /// beside iPhone Duo's column of bars, or null for the default glass capsule
+  /// ([GlassTabBar.accessoryBuilder]).
+  ///
+  /// Beside a tab sidebar, where the accessory is as wide as its content, it
+  /// keeps the capsule, on the background of [style].
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
 
   /// The action of a glass circle beside the bar, and of a row of the
@@ -519,14 +524,13 @@ class const _RouteBack({
         (route?.impliesAppBarDismissal ?? false) &&
         !identical(outer?.back?.value.from?.route, route);
     return GlassBarSupplement(
-      trailing: outer?.trailing,
+      trailing: own ? null : outer?.trailing,
       beforeBack: outer?.beforeBack,
       back: own
           ? GlassBarGift(
               GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context)),
             )
           : outer?.back,
-      backStays: !own && (outer?.backStays ?? false),
       places: outer?.places ?? const [],
       child: child,
     );
@@ -537,7 +541,6 @@ class const _RouteBack({
 typedef _TabContents = ({
   GlassSplitViewMode list,
   GlassWidthRange listWidth,
-  double inset,
   List<GlassPage<Object?>> pages,
   Widget child,
 });
@@ -1013,7 +1016,6 @@ class _GlassTabScaffoldState()
   Widget _contents(
     int index, {
     required GlassTabLayout layout,
-    required double inset,
   }) {
     final id = _ids[index];
     final pages = _navigatorPages(widget.tabs[index]);
@@ -1023,16 +1025,14 @@ class _GlassTabScaffoldState()
         kept != null &&
             kept.list == layout.list &&
             kept.listWidth == layout.listWidth &&
-            kept.inset == inset &&
             listEquals(kept.pages, pages)
         ? kept
         : held.contents = (
             list: layout.list,
             listWidth: layout.listWidth,
-            inset: inset,
             // A copy: the app may change its own list.
             pages: [...pages],
-            child: _contentsOf(index, pages, layout: layout, inset: inset),
+            child: _contentsOf(index, pages, layout: layout),
           );
     return contents.child;
   }
@@ -1041,7 +1041,6 @@ class _GlassTabScaffoldState()
     int index,
     List<GlassPage<Object?>> entries, {
     required GlassTabLayout layout,
-    required double inset,
   }) {
     final tab = widget.tabs[index];
     final id = _ids[index];
@@ -1079,7 +1078,6 @@ class _GlassTabScaffoldState()
     final placeholder = tab.detailPlaceholderBuilder;
     if (placeholder == null) {
       return _Beside(
-        inset: inset,
         child: wrapped(
           GlassNestedNavigator(
             navigator: held.stackKey,
@@ -1099,7 +1097,6 @@ class _GlassTabScaffoldState()
     }
     return wrapped(
       _TabInset(
-        settled: inset,
         builder: (inset, detail) => GlassSplitView(
           controller: controller.splitOf(id),
           mode: layout.list,
@@ -1175,7 +1172,6 @@ class _GlassTabScaffoldState()
     );
     Widget tabs({
       required GlassTabLayout layout,
-      required double inset,
       required bool pageSearch,
     }) => _RouteBack(
       onLeave: _leave,
@@ -1193,7 +1189,7 @@ class _GlassTabScaffoldState()
                     held,
                     key: _TabKey(_ids[i]),
                     shown: !searching && i == selected,
-                    child: _contents(i, layout: layout, inset: inset),
+                    child: _contents(i, layout: layout),
                   ),
               if (_heldSearch.built && searchBuilder != null)
                 _keptTab(
@@ -1201,7 +1197,6 @@ class _GlassTabScaffoldState()
                   key: const ValueKey('search'),
                   shown: searching,
                   child: _Beside(
-                    inset: inset,
                     child: GlassSearchSupplement(
                       field: switch (widget.search) {
                         final search? when pageSearch =>
@@ -1261,7 +1256,7 @@ class _GlassTabScaffoldState()
                       trailing: widget.search ?? widget.action,
                     ),
                     backgroundColor: background,
-                    child: tabs(layout: layout, inset: 0, pageSearch: false),
+                    child: tabs(layout: layout, pageSearch: false),
                   ),
                 ),
                 GlassTabPlacement.column => _keys(
@@ -1275,7 +1270,7 @@ class _GlassTabScaffoldState()
                     ),
                     column: column!,
                     background: background,
-                    child: tabs(layout: layout, inset: 0, pageSearch: true),
+                    child: tabs(layout: layout, pageSearch: true),
                   ),
                 ),
                 GlassTabPlacement.sidebar => _regular(
@@ -1308,7 +1303,6 @@ class _GlassTabScaffoldState()
     required VoidCallback? listToggle,
     required Widget Function({
       required GlassTabLayout layout,
-      required double inset,
       required bool pageSearch,
     })
     tabs,
@@ -1360,18 +1354,8 @@ class _GlassTabScaffoldState()
       );
     }
 
-    final (:shown, :rail, :width) = sideNow();
-    final content = tabs(
-      layout: layout,
-      inset: !shown
-          ? 0
-          : rail
-          ? layout.railWidth + 2 * margin
-          : beside
-          ? width + 2 * margin
-          : 0,
-      pageSearch: true,
-    );
+    final side = sideNow();
+    final (:shown, :rail, width: _) = side;
     final count = widget.tabs.length;
     final quiet =
         !searching &&
@@ -1405,12 +1389,10 @@ class _GlassTabScaffoldState()
         selected: searching ? count : (selected < 0 ? null : selected),
         onSelected: _selectListed,
         beside: beside,
-        sidebarShown: shown,
+        side: side,
         onSidebar: (value) => controller.sidebarShown = value,
-        rail: rail,
         onRail: (value) => controller._showSidebar(rail: value),
         toggle: sideToggle,
-        sidebarWidth: width,
         minSidebarWidth: minWidth,
         maxSidebarWidth: maxWidth,
         railWidth: layout.railWidth,
@@ -1433,7 +1415,7 @@ class _GlassTabScaffoldState()
         rowBuilder: widget.sidebarRowBuilder,
         sidebarStyle: widget.sidebarStyle,
         background: background,
-        child: content,
+        child: tabs(layout: layout, pageSearch: true),
       ),
     );
   }

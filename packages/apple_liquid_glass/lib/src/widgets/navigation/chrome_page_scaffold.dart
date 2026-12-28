@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart'
+    show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -367,9 +369,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       context,
       hidesTabBar: widget.hidesTabBar,
     );
-    final over = GlassEnvironment.of(context).barColumn.reservedWidth > 0
-        ? column
-        : null;
+    final over = GlassEnvironment.of(context).barColumn.hasRoom ? column : null;
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,

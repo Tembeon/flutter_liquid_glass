@@ -176,9 +176,9 @@ class _GlassArrangementState() extends State<GlassArrangement> {
     required Axis? axis,
     required BarColumnBox? column,
   }) {
-    final around = GlassBarSupplement.maybeOf(context);
-    final page = GlassPageBarLink.maybeOf(context);
-    final pops = page != null && page.hasPageBelow;
+    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
+      context,
+    );
     final own = !state.shown || axis != null;
     final stacked = axis == Axis.vertical;
     final ends =
@@ -195,15 +195,13 @@ class _GlassArrangementState() extends State<GlassArrangement> {
       key: _keys[state.placement]!,
       child: child,
     );
-    final back = pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back;
     return GlassOwnBars(
       own: own,
       child: GlassBarSupplement(
-        trailing: pops || own && !ends ? null : around?.trailing?.at(place),
-        beforeBack: around?.beforeBack?.at(place),
+        trailing: own && !ends ? null : trailing?.at(place),
+        beforeBack: beforeBack?.at(place),
         back: back?.at(place),
-        backStays: !pops && (around?.backStays ?? false),
-        places: [...?around?.places, place],
+        places: [...places, place],
         child: column == null
             ? content
             : GlassSharedBars(box: column, child: content),
@@ -235,8 +233,6 @@ class _GlassArrangementState() extends State<GlassArrangement> {
 
   @override
   Widget build(BuildContext context) {
-    // A page put under this one gives it a back button.
-    ModalRoute.canPopOf(context);
     final layout = widget.layout;
     final regularWidth = GlassEnvironment.of(context).isRegularWidth;
     final rtl = Directionality.of(context) == TextDirection.rtl;
