@@ -132,7 +132,8 @@ final class const PointerDownInput({
   /// region that a drag brings the touch ([Interaction.dragAxes]) does not hear
   /// the press, as a sheet does not move by its text and a row does not swipe.
   /// So is a secondary click, for the text's own menu.
-  bool get selectsText => _selectsText?.call() ?? false;
+  bool get selectsText =>
+      kind == PointerDeviceKind.mouse && (_selectsText?.call() ?? false);
 
   /// The axes along which interactions around the region may still take this
   /// touch from the controls inside it ([Interaction.contendsWithControls]): a
@@ -647,6 +648,10 @@ extension InteractionInputInternal on InteractionInput {
 /// Package-internal copies of a [PointerDownInput].
 @internal
 extension PointerDownInputInternal on PointerDownInput {
+  /// Whether it landed on text inside the region that it can select: a mouse as
+  /// it drags ([selectsText]), a finger as it rests there.
+  bool get isOnText => _selectsText?.call() ?? false;
+
   /// This input with the region's facts replaced.
   PointerDownInput copyWith({
     Offset? position,

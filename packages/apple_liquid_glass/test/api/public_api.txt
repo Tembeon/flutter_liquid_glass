@@ -7314,6 +7314,11 @@ class MotionDragSource<T extends Object> extends StatefulWidget
   final Widget child
   final bool enabled
   final T item
+  static void leaveHold(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+  })
   static bool lift(
     BuildContext context, {
     required int pointer,
