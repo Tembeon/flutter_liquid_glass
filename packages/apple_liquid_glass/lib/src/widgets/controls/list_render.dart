@@ -980,7 +980,12 @@ class _RenderAccessoryRow(
   // content goes from where it stood to its place with the height, and all else
   // in the row stays in its middle.
   //
-  // NEAR: what UIKit does with a row that takes another height is not measured.
+  // Ours, and not what iOS 27.3 does, whose rows were measured in a table and
+  // in a collection view list. There a growing row keeps the text as it was, in
+  // the middle, for 0.25 s and then shows it laid out anew in one frame, the
+  // title up to 19 points higher. In a shrinking one the title stands at its
+  // new top at once, and the row cuts the rest off from below. The symbol and
+  // the chevron stay in the middle there too.
   double _hangText() {
     final (height: to, top: own) = _own;
     final height = size.height;
@@ -1013,7 +1018,9 @@ class _RenderAccessoryRow(
   // goes to its new height with what is left of the way: neither the content
   // nor the rows below jump. What is centered across the row stays so.
   //
-  // NEAR: what UIKit does with a row whose text wraps anew is not measured.
+  // Ours: a row whose text wraps anew does on iOS 27.3 what one that takes
+  // another height does ([_hangText]). NEAR: not measured on the way into or
+  // out of editing.
   _RowHeight _offFor(_RowHeight rests) {
     final (rest, now) = (_insets.rest, _insets.progress.value);
     final (last, left) = (_rests ?? rests, rest - _offAt);
