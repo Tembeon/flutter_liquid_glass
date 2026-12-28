@@ -47,6 +47,8 @@ void _toggle() {
 }
 ```
 
+The whole demo: [`transitions/reactions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/reactions.dart).
+
 `MotionTransition` draws its child with an offset, a scale, a rotation, an opacity and a blur, each
 from a listenable you give it. While they move, it updates the layer the child is painted in and
 nothing else. The child isn't built, laid out or painted again, so a card full of text moves as
@@ -88,7 +90,9 @@ Widget _cover(Photo photo) => GestureDetector(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`transitions/picked.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/picked.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 There is no value to keep and nothing to start. The state changes in a plain `setState`, or in a parent
 that hands down something new, a stream's latest reading for one. A change in the middle goes on from
@@ -151,6 +155,8 @@ Widget _shoppingBag() => MotionReaction.keyframes(
 );
 ```
 
+The whole demo: [`transitions/bag.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/bag.dart).
+
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
   `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
   `PulseSymbolEffect`, are for a [`MotionSymbol`](motion/text-and-symbols).
@@ -196,6 +202,8 @@ Widget _card() => MotionContentTransition(
         ),
 );
 ```
+
+The whole demo: [`transitions/loading.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/loading.dart).
 
 The cycle has to lead back to its start. Give the first and the last stop the same pose, or set
 `autoreverses`, or end in a rotation of `2 * pi`; a debug build tells you when the child would jump.
@@ -327,6 +335,8 @@ Reduce Motion both give way to their calmer alternatives, if they have one: see
 
 `status` names the state:
 
+Values of `PresenceStatus`:
+
 - `hidden`: At rest at 0.
 - `opening`: Heading to 1.
 - `shown`: At rest at 1.
@@ -392,6 +402,8 @@ Widget build(BuildContext context) => Column(
 );
 ```
 
+The whole demo: [`transitions/boarding_pass.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/boarding_pass.dart).
+
 A `MotionValue` knows where it is going, so the child is laid out once, at that size, and clipped to
 the size the value has now, with `borderRadius` for the corners of the clip. Any other listenable
 only knows its present value, and the child is laid out at it in every frame.
@@ -406,6 +418,8 @@ whole layout use a [MotionLayout](motion/layout), and for a child whose size you
 ## Touches and screen readers
 
 While it moves, the child takes touches where it is drawn. `hitPolicy` changes that:
+
+Values of `MotionHitPolicy`:
 
 - `drawn`: Where it is drawn, as `RenderTransform` hits its child: a press lands on what is under the finger.
 - `model`: Where its values head: the place and look it rests at once they arrive, as UIKit hit-tests a view's model layer while it animates. A value with no target of its own, such as a selection, counts where it is drawn.
@@ -457,7 +471,9 @@ common body in there. The library's own transitions and pages answer it, and Flu
 
 ### MotionPosed
 
-- `pose`: `MotionPose`. How `child` looks once it has come to rest.
+Parameters of `MotionPosed`:
+
+- `pose`: `MotionPose`, required. How `child` looks once it has come to rest.
 - `from`: `MotionPose?`. The look the child enters from, or null for one that is there from the start.
 - `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
 - `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the entrance included.
@@ -469,8 +485,10 @@ common body in there. The library's own transitions and pages answer it, and Flu
 
 ### MotionReaction
 
-- `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `DiscreteSymbolEffect`. The ready movement played; null in a `MotionReaction.keyframes`.
+Parameters of `MotionReaction`:
+
+- `trigger`: `T`, required. What the movement answers to: another value, compared by `==`, plays it.
+- `effect`: `DiscreteSymbolEffect`, required. The ready movement played; null in a `MotionReaction.keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
@@ -478,12 +496,16 @@ common body in there. The library's own transitions and pages answer it, and Flu
 
 ### MotionIdle
 
-- `keyframes`: `MotionKeyframes<MotionPose>`. One cycle of the movement.
+Parameters of `MotionIdle`:
+
+- `keyframes`: `MotionKeyframes<MotionPose>`, required. One cycle of the movement.
 - `active`: `bool`, by default `true`. Whether the child moves, or rests.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionTransition
+
+Parameters of `MotionTransition`:
 
 - `offset`: `ValueListenable<Offset>?`. The translation of the child.
 - `translateX`: `ValueListenable<double>?`. A horizontal translation added to `offset`.
@@ -504,6 +526,8 @@ common body in there. The library's own transitions and pages answer it, and Flu
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionPose
+
+Fields of `MotionPose`:
 
 - `offset`: `Offset`. A move, in logical pixels.
 - `offsetFraction`: `Offset`. A move in fractions of the content's own size, added to `offset`: `Offset(0, -1)` moves content up by its height.

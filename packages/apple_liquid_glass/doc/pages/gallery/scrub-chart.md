@@ -388,7 +388,7 @@ take a chart package and lay the bubble of this page over it.
 
 ### A finger, keys and a screen reader
 
-`website/demos/lib/demos/blocks/scrub_chart.dart`
+[`blocks/scrub_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/scrub_chart.dart)
 
 ```dart
 late final List<Interaction> _interactions = [
@@ -435,7 +435,7 @@ Only the finger plays a tick.
 
 ### The bubble
 
-`website/demos/lib/demos/blocks/scrub_chart.dart`
+[`blocks/scrub_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/scrub_chart.dart)
 
 ```dart
 @override
@@ -533,7 +533,7 @@ Each bar has a `MotionValue` for its height, and one more says which bar is pick
 again when one of them moves. A picked bar takes its color as the value comes near, so the color passes
 from bar to bar:
 
-`website/demos/lib/demos/blocks/scrub_chart.dart`
+[`blocks/scrub_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/scrub_chart.dart)
 
 ```dart
 double _middle(double day, int days, double width, TextDirection direction) {

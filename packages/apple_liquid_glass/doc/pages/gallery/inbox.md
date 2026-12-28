@@ -320,7 +320,7 @@ The grid scrolls with the page, so a finger that moves at once has to scroll. A 
 for a finger that stays, and `Interaction.sequenced` hands the rest of the same touch to a
 `DragInteraction`:
 
-`website/demos/lib/demos/blocks/inbox.dart`
+[`blocks/inbox.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/inbox.dart)
 
 ```dart
 List<Interaction> _gesturesOf(Chat chat) => _gestures[chat] ??= [
@@ -371,7 +371,7 @@ void _drop(double t, Chat chat) {
 
 ### A change on a spring
 
-`website/demos/lib/demos/blocks/inbox.dart`
+[`blocks/inbox.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/inbox.dart)
 
 ```dart
 void _pin(Chat chat) => withSpring(
@@ -394,7 +394,7 @@ line is added.
 
 ### Two sides of a row
 
-`website/demos/lib/demos/blocks/inbox.dart`
+[`blocks/inbox.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/inbox.dart)
 
 ```dart
 Widget _row(Chat chat) => GlassSwipeActions(

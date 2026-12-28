@@ -310,7 +310,7 @@ class _Scale(final GlassSliderDetails details) extends CustomPainter {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its picture: `Photo` holds this site's, so give
 `_Picture` an image of your own. Open `PhotoEditor` as a page of an app that has a `GlassScope` above
@@ -323,7 +323,7 @@ its navigator, as in [Your first app](guide/first-app): without one, glass draws
 Glass bends what lies under it. So the photo as it was lies under the lens, clipped to the same
 circle, and the clear glass on top gives it a rim and a thickness:
 
-`website/demos/lib/demos/apps/photo_editor.dart`
+[`apps/photo_editor.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/photo_editor.dart)
 
 ```dart
 /// The photo as it was, inside a clear lens that a finger drags.
@@ -399,7 +399,7 @@ it goes.
 Under the ruler is a `RawGlassSlider`, wider than the screen and turned around by `Directionality`, so
 the scale moves with the finger and larger numbers come in from the right:
 
-`website/demos/lib/demos/apps/photo_editor.dart`
+[`apps/photo_editor.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/photo_editor.dart)
 
 ```dart
 @override
@@ -450,7 +450,7 @@ needle from `details.fill`, the part of the track up to the value, and lengthens
 slider's track grows under a finger. Without a thumb the fill is the value's share of the track, so its
 width says where the scale stands:
 
-`website/demos/lib/demos/apps/photo_editor.dart`
+[`apps/photo_editor.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/photo_editor.dart)
 
 ```dart
 class _Scale(final GlassSliderDetails details) extends CustomPainter {
@@ -494,7 +494,7 @@ class _Scale(final GlassSliderDetails details) extends CustomPainter {
 Each adjustment could be a filter of its own, and each would cost a pass over the photo. All four are
 linear, so one `ColorFilter.matrix` holds them:
 
-`website/demos/lib/demos/apps/photo_editor.dart`
+[`apps/photo_editor.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/photo_editor.dart)
 
 ```dart
 /// All four as one matrix over the photo.

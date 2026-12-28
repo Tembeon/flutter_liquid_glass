@@ -35,7 +35,7 @@ dart run apple_liquid_glass:docs api GlassSwitch GlassSheetDetent.medium
   question about several names at once. When the analyzer says that a name does
   not exist, ask `api` or `search`. Don't try another spelling.
 - `list` names every page.
-- The first run in a project takes up to half a minute, because Dart builds the
+- The first run in a project takes up to a minute, because Dart builds the
   package's shaders. After that it takes a second.
 
 Search the package's sources only when the docs leave a question open.

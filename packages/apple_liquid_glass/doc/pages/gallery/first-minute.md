@@ -249,7 +249,7 @@ class const _Page() extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The words are pages, and the glass is not on any of them. It lies over all three and asks how far they are turned.
 `Photo` is this site's set of pictures. Put an image of yours in its place.
@@ -258,7 +258,7 @@ The words are pages, and the glass is not on any of them. It lies over all three
 
 ### Say what it is on each page
 
-`website/demos/lib/demos/blocks/first_minute.dart`
+[`blocks/first_minute.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/first_minute.dart)
 
 ```dart
 /// What the glass is on one page: where, how large, in which outline and color.
@@ -313,7 +313,7 @@ measures it again.
 
 ### Let the pages drive it
 
-`website/demos/lib/demos/blocks/first_minute.dart`
+[`blocks/first_minute.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/first_minute.dart)
 
 ```dart
 final _scroll = MotionScroll();

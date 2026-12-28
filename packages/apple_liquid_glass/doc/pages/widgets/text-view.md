@@ -102,6 +102,8 @@ Widget build(BuildContext context) => ListenableBuilder(
 );
 ```
 
+The whole demo: [`text_view/page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_view/page.dart).
+
 ## Ask for a placeholder or a limit
 
 `placeholder` says what goes here until the first letter, in the place that letter will take. It
@@ -147,6 +149,8 @@ Widget build(BuildContext context) => Column(
   ],
 );
 ```
+
+The whole demo: [`text_view/limit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_view/limit.dart).
 
 For a border, a label, an error under the text or a place in a `Form`, let a
 [text field](widgets/text-field) fill a box instead: `expands: true` with `maxLines: null` scrolls
@@ -304,6 +308,8 @@ placeholder and the cursor, the text's style, the padding and the keyboard's foc
 itself the first four are a `WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give
 null for falls through to the theme, then to iOS: body text in the label color, a cursor in the tint.
 
+Parameters of `GlassTextViewStyle`:
+
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of the text; the label of `GlassTheme.colorsOf` by default.
 - `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of `GlassTextView.placeholder`; by default UIKit's placeholderText at standard contrast, whatever the contrast, as a text field's.
 - `cursorColor`: `WidgetStateProperty<Color?>?`. The color of the text cursor, of the selection's grabbers, and at a fifth of its alpha (0.35 in dark) of the selection; by default the tint's, UIKit's legacy blues with the default system tint (`GlassTheme.caretColorOf`).
@@ -337,6 +343,8 @@ testWidgets('a note is kept', (tester) async {
 ```
 
 ## Reference
+
+Parameters of `GlassTextView`:
 
 - `controller`: `TextEditingController?`. The text, or null for the view's own.
 - `focusNode`: `FocusNode?`. The view's focus node, or null for its own.

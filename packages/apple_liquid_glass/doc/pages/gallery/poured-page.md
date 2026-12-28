@@ -417,7 +417,7 @@ what lies under that: the route, the finger, the springs, the keys and the glass
 
 ### One shape and one spring
 
-`website/demos/lib/demos/blocks/poured_page.dart`
+[`blocks/poured_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/poured_page.dart)
 
 ```dart
 /// Two corners cut off. Everything in the app has this shape.
@@ -447,7 +447,7 @@ path. The spring swings past its end once. For a reader who asked for less motio
 A page of your own is a motion and a route. The motion has one progress, from the plate to the screen, and says
 what follows from it: where the body is, how round its cut is, when the page takes over from the glass.
 
-`website/demos/lib/demos/blocks/poured_page.dart`
+[`blocks/poured_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/poured_page.dart)
 
 ```dart
 /// A page that is poured out of a plate, and pulled back into it.
@@ -531,7 +531,7 @@ The glass has the plate's shape at every size on the way. A path is measured aga
 glass gives way to the page while it is still small, and from there a clip carries the shape on. The page is
 laid out once, for the whole screen, and drawn as wide as the body.
 
-`website/demos/lib/demos/blocks/poured_page.dart`
+[`blocks/poured_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/poured_page.dart)
 
 ```dart
 class const PouredPage({

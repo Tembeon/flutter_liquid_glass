@@ -189,6 +189,8 @@ class _DevicesPageState() extends State<DevicesPage> {
 }
 ```
 
+The whole demo: [`first_app/switches.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/first_app/switches.dart).
+
 `GlassListSection` is a card of rows with a header above it and a footer below, and `GlassListRow`
 puts each part in its place. `GlassSwitchRow` is one with a switch at its end. Any other control goes into
 a row's `accessories`, where the row centers it and keeps its text clear of it.
@@ -277,6 +279,8 @@ class const BedsPage({super.key}) extends StatelessWidget {
 }
 ```
 
+The whole demo: [`first_app/tabs.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/first_app/tabs.dart).
+
 Every tab has a navigator, a state and a scroll position of its own, and keeps them while you are on
 another one. The `id` is what the scaffold knows a tab by, so do not change it between builds.
 
@@ -361,6 +365,8 @@ class const BedPage(final Bed bed, {super.key}) extends StatelessWidget {
   );
 }
 ```
+
+The whole demo: [`first_app/details.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/first_app/details.dart).
 
 `GlassTabStack.of(context).push` opens the page inside the tab, so the tab bar stays where it is. On
 an iPad the same call can put the page [beside the list](widgets/tab-scaffold). The page comes as a
@@ -497,6 +503,8 @@ class _NewBedSheetState() extends State<NewBedSheet> {
 }
 ```
 
+The whole demo: [`first_app/sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/first_app/sheet.dart).
+
 A sheet is a page that covers part of the one below, and here its content is `NewBedSheet`. Three
 things are new:
 
@@ -572,6 +580,8 @@ class const GreenhouseApp({super.key}) extends StatelessWidget {
   );
 }
 ```
+
+The whole demo: [`first_app/theme.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/first_app/theme.dart).
 
 - `primaryColor` is the accent: buttons, the selected tab, the cursor in a text field.
 - `colorScheme` replaces colors of the system wherever the widgets use them. `label` is the color of

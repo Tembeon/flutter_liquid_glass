@@ -105,6 +105,8 @@ Widget build(BuildContext context) => GlassTooltip(
 );
 ```
 
+The whole demo: [`tooltip/regions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/regions.dart).
+
 Moving to another region hides the hint and starts the wait again. Two answers are the same region
 when their `message` and `rect` are equal, so return the rect of the bar and not one around the mouse:
 a rect that follows the mouse starts the wait over with every move. The position and the rect always
@@ -164,8 +166,12 @@ Widget build(BuildContext context) => GlassTooltip(
 );
 ```
 
+The whole demo: [`tooltip/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/style.dart).
+
 `GlassTooltipStyle` belongs in the theme more often than on one tooltip, so that every hint of an app
 looks and waits the same.
+
+Parameters of `GlassTooltipStyle`:
 
 - `backgroundColor`: `Color?`. The tint of the panel's glass, or null for untinted glass, the default.
 - `textStyle`: `TextStyle?`. The panel's text, the message and the shortcut, over the theme's footnote style, 13 points regular; its color is the message's.
@@ -173,6 +179,8 @@ looks and waits the same.
 - `waitDuration`: `Duration?`. How long a mouse is over the child, moving or still, before the hint shows, half a second by default.
 - `metrics`: `GlassTooltipMetrics?`. The geometry of the panel and of its place; null leaves it to the theme, then the defaults of `GlassTooltipMetrics`.
 - `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
+
+Fields of `GlassTooltipMetrics`:
 
 - `cornerRadius`: `double`. The radius of the panel's corners, 10 by default.
 - `padding`: `EdgeInsetsGeometry`. The space around the panel's text, 10 across and 6 down by default.
@@ -313,6 +321,8 @@ class const KeycapHint({
 
 The builder gets a `GlassTooltipDetails`:
 
+Fields of `GlassTooltipDetails`:
+
 - `message`: `String`. What the hint says: the message of the region the mouse rests on (`GlassTooltipConfiguration.message`), or the tooltip's own.
 - `metrics`: `GlassTooltipMetrics`. The tooltip's geometry: the tooltip places the panel by its `GlassTooltipMetrics.gap`, `GlassTooltipMetrics.margin` and `GlassTooltipMetrics.maxWidth`, and the panel draws by the rest.
 - `shortcut`: `Widget?`. What follows `message`, such as the keys of the command, or null for none (`GlassTooltip.shortcut`).
@@ -416,8 +426,10 @@ Pass `at` for a point in the child, as `configurationAt` gets it.
 UIKit calls this `UIToolTipInteraction`, SwiftUI `help(_:)` and Flutter `Tooltip`. The wait, the
 sizes and the place are the package's: nothing here is measured on iOS.
 
-- `message`: `String`. What the hint says, and what screen readers read as the tooltip of `child`.
-- `child`: `Widget`. What the hint names.
+Parameters of `GlassTooltip`:
+
+- `message`: `String`, required. What the hint says, and what screen readers read as the tooltip of `child`.
+- `child`: `Widget`, required. What the hint names.
 - `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives without a shortcut of its own.
 - `enabled`: `bool`, by default `true`. Whether a resting mouse shows the hint; screen readers read `message` either way.
 - `style`: `GlassTooltipStyle?`. The look, over the theme's and the tooltip's defaults.

@@ -80,7 +80,9 @@ Widget build(BuildContext context) => GlassScrollIndicator(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`scroll_indicator/horizontal.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_indicator/horizontal.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `axis` is the direction the content scrolls. `insets` keeps the ends of the track clear of what covers
 them, and `displayCorners` shortens it where the content reaches a round corner of the display.
@@ -134,6 +136,8 @@ child: GlassContentScroll(
 ),
 ```
 
+The whole demo: [`scroll_indicator/flash.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_indicator/flash.dart).
+
 `GlassContentScroll.indicatorsFlashTrigger` takes any value, and the indicators flash each time a
 rebuild brings one that isn't equal to the last. The first one does nothing, so a page doesn't flash
 as it opens. `GlassScrollIndicator.flashTrigger` is a `ValueListenable`: an indicator of your own
@@ -143,6 +147,8 @@ flashes when it changes.
 
 The indicator is dark in a light theme and light in a dark one. Where the content doesn't follow the
 theme, choose a shade:
+
+Values of `GlassScrollIndicatorShade`:
 
 - `automatic`: Follows the interface brightness: dark on light, light on dark.
 - `dark`: A dark translucent indicator (`rgba(0, 0, 0, 0.5)`), UIKit's `.black`.
@@ -173,6 +179,8 @@ Widget build(BuildContext context) => GlassScrollIndicator(
 );
 ```
 
+The whole demo: [`scroll_indicator/luma.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_indicator/luma.dart).
+
 It is a `ValueListenable`, so a new value repaints and builds nothing.
 
 ## Color it and make it thicker
@@ -193,6 +201,10 @@ static const _theme = GlassThemeData(
   ],
 );
 ```
+
+The whole demo: [`scroll_indicator/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_indicator/style.dart).
+
+Fields of `GlassScrollIndicatorStyle`:
 
 - `color`: `Color?`. The indicator, its alpha included; by default iOS's black at 0.35, white at 0.5 in dark, or what `GlassScrollIndicator.shade` and `GlassScrollIndicator.luma` say.
 - `thickness`: `double?`. How thick the indicator is at rest; 3 points by default (`ScrollIndicatorMotion.restingThickness`).
@@ -232,8 +244,10 @@ testWidgets('the notes scroll', (tester) async {
 
 ### GlassScrollIndicator
 
-- `controller`: `ScrollController`. The controller of the scroll view the indicator shows over.
-- `child`: `Widget`. The scroll view.
+Parameters of `GlassScrollIndicator`:
+
+- `controller`: `ScrollController`, required. The controller of the scroll view the indicator shows over.
+- `child`: `Widget`, required. The scroll view.
 - `axis`: `Axis`, by default `Axis.vertical`. Scroll axis (`Axis.vertical` draws on the trailing edge; `Axis.horizontal` draws on the bottom edge).
 - `insets`: `EdgeInsets`, by default `EdgeInsets.zero`. The scroll view's adjusted insets, which the track keeps clear of: the bars over it and the home indicator.
 - `displayCorners`: `BorderRadius`, by default `BorderRadius.zero`. The corner radii of the display, which the track keeps clear of at the edge the indicator runs along; zero for a scroll view away from the display's corners.

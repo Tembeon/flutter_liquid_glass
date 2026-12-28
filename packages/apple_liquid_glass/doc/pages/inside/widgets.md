@@ -150,7 +150,7 @@ class _Film(final List<_Frame> frames, final FigureInk ink)
 }
 ```
 
-`FigureInk` is in a file beside this one.
+[`FigureInk`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/inside_measured/_ink.dart#L5) is in a file beside this one.
 
 For the same reason a test can [play a recording from an iPhone](inside/measured) into it, and check
 the 25 points without building anything.
@@ -211,7 +211,9 @@ Widget build(BuildContext context) {
 }
 ```
 
-`FigureInk` is in a file beside this one.
+The whole demo: [`inside_widgets/looks.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/inside_widgets/looks.dart).
+
+[`FigureInk`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/inside_measured/_ink.dart#L5) is in a file beside this one.
 
 [Raw controls](widgets/raw) is about writing your own.
 

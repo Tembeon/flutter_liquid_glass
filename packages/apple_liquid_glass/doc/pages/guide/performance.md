@@ -86,6 +86,8 @@ Widget build(BuildContext context) => LiquidGlassReportOverlay(
 );
 ```
 
+The whole demo: [`guide_performance/report.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_performance/report.dart).
+
 To read the numbers in the console, set `debugPrintLiquidGlassFrameReports` to true.
 [Frame reports](renderer/frame-report) goes through every line and shows how to listen to them in code.
 

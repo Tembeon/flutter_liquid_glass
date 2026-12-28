@@ -333,7 +333,7 @@ calls `onConfirmed` once the knob is at the end. Neither knows of the other, so 
 Each card has one look while the hand is closed and another while it is open. The look follows from two
 values of the state, so it is worked out in the build:
 
-`website/demos/lib/demos/blocks/slide_to_pay.dart`
+[`blocks/slide_to_pay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/slide_to_pay.dart)
 
 ```dart
 MotionPose _poseOf(int i) {
@@ -357,7 +357,7 @@ MotionPose _poseOf(int i) {
 `MotionPosed` moves a card there whenever a build says another pose. A tap in the middle turns the cards
 around at the speed they have, and there is no value to keep and nothing to dispose:
 
-`website/demos/lib/demos/blocks/slide_to_pay.dart`
+[`blocks/slide_to_pay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/slide_to_pay.dart)
 
 ```dart
 @override
@@ -410,7 +410,7 @@ A card is a `RawGlassButton`: the press, the keys and the semantics of a button,
 
 The finger drives a `MotionValue`, from 0 to the length of the track:
 
-`website/demos/lib/demos/blocks/slide_to_pay.dart`
+[`blocks/slide_to_pay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/slide_to_pay.dart)
 
 ```dart
 final _way = MotionValue<double>(0);

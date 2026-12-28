@@ -126,6 +126,8 @@ GlassSlider(
 ),
 ```
 
+The whole demo: [`slider/ticks.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/slider/ticks.dart).
+
 `onChanged` only ever gets one of the stops. Between them the thumb resists: it stays near a
 stop and crosses fast around the middle, with a selection click at each new one. A value you set
 between two stops shows at the nearest, and `onChanged` does not run for it.
@@ -185,6 +187,8 @@ final slider = GlassSlider(
 );
 ```
 
+The whole demo: [`slider/exposure.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/slider/exposure.dart).
+
 With `snapsToTicks: false` the ticks are only marks: the value follows the finger, and a tick
 catches the thumb within 5 percent of the track. That makes zero easy to find again.
 
@@ -206,6 +210,8 @@ GlassSlider(
   onChanged: (at) => setState(() => _at = at),
 ),
 ```
+
+The whole demo: [`slider/player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/slider/player.dart).
 
 The touch itself doesn't move the value. The drag moves it from where it stands, and the track grows
 to 16.8 points under the finger. Such a slider takes the keys but draws no focus ring, so show the
@@ -259,6 +265,8 @@ GlassSlider(
 ),
 ```
 
+The whole demo: [`slider/animated.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/slider/animated.dart).
+
 A slider that snaps to ticks always jumps.
 
 ## Change its colors
@@ -282,6 +290,8 @@ Widget build(BuildContext context) => GlassSlider(
   ),
 );
 ```
+
+The whole demo: [`slider/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/slider/style.dart).
 
 `tickColor` colors the stops, which otherwise take `GlassSlider.defaultTickColor`. Over a photo set
 it together with `inactiveTrackColor`: both defaults are made for a plain page.
@@ -385,6 +395,8 @@ draws everything, and the style's colors no longer apply. The half opacity of a 
 belongs to the stock look too, so draw that from `details.states`. `RawGlassSlider` has no look and
 asks you for one. Both call the same `GlassSliderBuilder` with a `GlassSliderDetails`:
 
+Fields of `GlassSliderDetails`:
+
 - `track`: `MotionSelection<GlassFrame>`. The frames of the track in the slider's box: it stretches toward a finger dragged past an end and thins.
 - `fill`: `MotionSelection<GlassFrame>`. The frames of the fill from the track's start to the value.
 - `thumb`: `MotionSelection<GlassFrame>`. The frames of the thumb: where it sits, how it stretches, and how far a finger has lifted it into glass.
@@ -464,6 +476,8 @@ GlassSlider(
 The thumb's travel, the ticks and the stretch past an end follow it. What belongs to the finger stays
 as it is: the reach around the thumb, the distance before a drag starts, the springs.
 
+Fields of `GlassSliderMetrics`:
+
 - `height`: `double`. The height of the slider's box; the track runs through its middle.
 - `trackHeight`: `double`. The height of the resting track.
 - `thumblessTrackHeight`: `double`. The height of the track of a slider that draws no thumb.
@@ -524,8 +538,10 @@ nearest the value.
 
 ## Reference
 
-- `value`: `double`. The value shown.
-- `onChanged`: `ValueChanged<double>?`. Called with each new value as the user sets it; null disables the slider.
+Parameters of `GlassSlider`:
+
+- `value`: `double`, required. The value shown.
+- `onChanged`: `ValueChanged<double>?`, required. Called with each new value as the user sets it; null disables the slider.
 - `onChangeStart`: `ValueChanged<double>?`. Called with the value as the user starts to set it.
 - `onChangeEnd`: `ValueChanged<double>?`. Called with the final value once the user is done.
 - `min`: `double`, by default `0`. The value at the track's start.

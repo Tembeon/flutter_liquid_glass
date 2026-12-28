@@ -29,6 +29,8 @@ class const Cloud({required final Widget child, super.key})
 }
 ```
 
+The whole demo: [`glass_outlines/cloud.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/glass_outlines/cloud.dart).
+
 That cloud is a rounded rectangle and two circles in one `Path`. Where contours overlap they make a
 single body, so no rim runs across the middle, and the light and the bend follow the outer edge.
 
@@ -49,6 +51,8 @@ _sample(
 _sample('Circular 24', const LiquidRoundedRectangle(radius: 24)),
 _sample('Oval', const LiquidOval()),
 ```
+
+The whole demo: [`glass_outlines/shapes.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/glass_outlines/shapes.dart).
 
 `LiquidShape.capsule` is the default and what buttons and bars wear. The corners of a
 superellipse run into the sides without a visible start, which is the iOS corner.
@@ -88,6 +92,8 @@ class const Tray({
   );
 }
 ```
+
+The whole demo: [`glass_outlines/concentric.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/glass_outlines/concentric.dart).
 
 Two rounded corners look right together when they share a center. Take the radius of the outer one
 and subtract the padding between them. The right tray above repeats the outer radius instead, and
@@ -175,6 +181,8 @@ Path _stub(Size size) => _pass(size).transform(
 );
 ```
 
+The whole demo: [`glass_outlines/ticket.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/glass_outlines/ticket.dart).
+
 `GlassPathBorder` takes a function from a size to a closed path. The pass draws one side of the
 perforation, a corner cut inward by a small arc at the top and at the bottom, and the stub is the
 same path mirrored. Side by side the arcs meet as half circles.
@@ -235,11 +243,15 @@ with a `LiquidPathShape` passes touches to its child inside the path alone, on l
 
 ### GlassPathBorder
 
-- `pathOf`: `Path Function(Size size)`. The closed edge in a box of the given size, its top left at the origin.
+Parameters of `GlassPathBorder`:
+
+- `pathOf`: `Path Function(Size size)`, required. The closed edge in a box of the given size, its top left at the origin.
 
 ### GlassOutline
 
-- `path`: `Path`. The edge of the body.
+Parameters of `GlassOutline`:
+
+- `path`: `Path`, required. The edge of the body.
 - `field`: `LiquidGlassField? Function()?`. The body's signed distance field, or null.
 
 - GlassOutline: The outline of a glass body that no `LiquidShape` describes, such as a popover and its arrow as one shape.

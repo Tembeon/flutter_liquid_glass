@@ -53,7 +53,9 @@ Widget build(BuildContext context) => Column(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`matched/player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/matched/player.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A cover on the shelf and the cover in the player are two widgets in two places. `Matched` gives them
 one identity. When the build that a tap causes has the record in the player and no longer on the
@@ -149,6 +151,8 @@ Widget build(BuildContext context) => Stack(
 );
 ```
 
+The whole demo: [`matched/tabs.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/matched/tabs.dart).
+
 No position is measured and no index is multiplied by a width, so every label can have a width of its
 own. The pill is stretched to the frame like any other child, and its round ends with it.
 
@@ -156,6 +160,8 @@ own. The pill is stretched to the frame like any other child, and its round ends
 
 As a rule the newest `Matched` of an id owns it, and one that lost it stays hidden until the id comes
 back. `role` says something else:
+
+Values of `MatchRole`:
 
 - `automatic`: Owns the identity while it is the latest owner attached: a new owner takes it and flies from where the identity was, and the one it took it from paints nothing until the identity comes back to it.
 - `source`: Owns the identity ahead of `automatic` participants.
@@ -244,6 +250,8 @@ Widget _button() => GlassButton.gray(
   child: MotionSourceBox(source: _hands, child: const Hands()),
 );
 ```
+
+The whole demo: [`matched/cheer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/matched/cheer.dart).
 
 - `onArrived` is the moment to change your data. A [`MotionReaction`](motion/transitions#answer-a-change-with-a-movement)
   around the place lets it answer.
@@ -353,7 +361,9 @@ the copy, and the first one is left without it. Give those none in a child that 
 
 ### Matched
 
-- `id`: `Object`. The identity, equal by `==`.
+Parameters of `Matched`:
+
+- `id`: `Object`, required. The identity, equal by `==`.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the `MotionNamespaceScope`'s.
 - `role`: `MatchRole`, by default `MatchRole.automatic`. What this participant does with the identity.
 - `policy`: `MatchPolicy`, by default `const MatchPolicy()`. How the identity flies to this participant when it takes it.
@@ -365,14 +375,18 @@ the copy, and the first one is left without it. Give those none in a child that 
 
 ### MotionSourceBox
 
-- `source`: `MotionSource`. The source shown.
+Parameters of `MotionSourceBox`:
+
+- `source`: `MotionSource`, required. The source shown.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners.
 - `measureBorderRadius`: `BorderRadius? Function(RenderBox box)?`. Measures the source's corners where only layout tells them, as those of a capsule in [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html): given the render box of this widget, laid out, each time a presentation asks where the source is. Where it answers null, or is null, the corners are `borderRadius`.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionCopy
 
-- `child`: `Widget`. What is built a second time.
+Parameters of `MotionCopy`:
+
+- `child`: `Widget`, required. What is built a second time.
 - `enabled`: `bool`, by default `true`. Whether `child` is a copy. False keeps the widget in the tree, and with it the state in `child`, where a build turns into the only one; in a copy around this one `child` stays a copy.
 - `standsIn`: `bool`, by default `false`. Whether the copy has taken the place of what it copies, as a card that is lifted off its page: what is in `child` says where it is, as anywhere, and leaves to the first build only what one of the two can have.
 - `leasedShown`: `ValueListenable<double>?`. How much of a `MotionSource` in `child` shows in the copy while a presentation leases it, from 0 to 1; null for none, as in its other places.

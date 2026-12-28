@@ -202,11 +202,11 @@ class const _Scaled() extends StatelessWidget {
 }
 ```
 
-`Transit`, `TransitSelector`, `TransitSlider`, `TransitSwitch` and `TransitStepper` are in a file beside this one.
+[`Transit`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L9), [`TransitSelector`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L41), [`TransitSlider`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L232), [`TransitSwitch`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L299) and [`TransitStepper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L372) are in a file beside this one.
 
-`DottedPaper`, `Handwriting`, `RingSelector`, `PencilSlider`, `ScribbleSwitch` and `TallyStepper` are in a file beside this one.
+[`DottedPaper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L278), [`Handwriting`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L118), [`RingSelector`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L800), [`PencilSlider`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L595), [`ScribbleSwitch`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L844) and [`TallyStepper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L698) are in a file beside this one.
 
-`DeckCase`, `LampDigits`, `DeckKeys`, `Fader`, `Deck`, `ToggleLever` and `CapStepper` are in a file beside this one.
+[`DeckCase`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L904), [`LampDigits`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L695), [`DeckKeys`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L79), [`Fader`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L204), [`Deck`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L8), [`ToggleLever`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L315) and [`CapStepper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L626) are in a file beside this one.
 
 These are the same four controls three times: a selector, a slider, a switch and a stepper. They
 share one state, so a drag on any of them moves all three.
@@ -248,7 +248,7 @@ its name.
 A core belongs in a widget of your design system, under your name and with your parameters. Nobody
 who uses it needs to know what is inside:
 
-`website/demos/lib/demos/raw/_transit.dart`
+[`raw/_transit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart)
 
 ```dart
 class const TransitSelector({
@@ -365,31 +365,23 @@ static Widget _draw(BuildContext context, GlassSliderDetails details) =>
     CustomPaint(painter: _Lines(details), size: Size.infinite);
 ```
 
+The whole demo: [`raw/anatomy.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/anatomy.dart).
+
 Most frames are a `GlassFrame`. It was made for glass and serves any look. `rect` is where the part
 is in the control's box, `lift` runs from 0 at rest to 1 in a finger's hold, and `opacity` hides a part
 that isn't there. A button's body has no `lift`: it swells through `scaleX` and `scaleY`, and its
 `rect` is null, the whole box, until a drag leans it. You choose what each means. In the transit app a lifted thing leans, in the
 planner the pencil presses harder, and on the tape deck a key sinks.
 
-- `shape`: `LiquidShape`. The outline of the body.
+Fields of `GlassFrame`:
+
 - `rect`: `Rect?`. Where the body is drawn in the box the surface was laid out in, or null to fill that box.
+- `lift`: `double`. How far a lens or knob is lifted, 0 resting and 1 lifted: a resting one is an opaque platter, a lifted one clear glass.
+- `opacity`: `double`. How present the body and its content are, 0 gone to 1 fully there: a body appearing or leaving in place fades its glass, refraction and lighting included, with its content.
 - `scaleX`: `double`. The horizontal scale of the body and its content about the center of `rect`.
 - `scaleY`: `double`. The vertical scale of the body and its content about the center of `rect`.
 - `restingSize`: `Size?`. The size the body rests at while `rect` and the scale carry it there or away, or null for the size of the box the surface was laid out in: an island growing out of a neighbour or shrinking into one rests at its laid out size throughout. A body drawn in a box that is not its own, as a leaving island's is, says the size it rests at.
-- `tint`: `Color?`. A color, already resolved for the context, that the body draws in place of its glass's tint in this frame, or null to keep it: a switch's track turning on.
-- `tintAmount`: `double`. How much of `tint` the body takes in place of its glass's own look, 0 none to 1 all: a body that crosses from a tinted source into its own glass, as a tinted button's glass grows into its menu.
-- `lift`: `double`. How far a lens or knob is lifted, 0 resting and 1 lifted: a resting one is an opaque platter, a lifted one clear glass.
 - `glow`: `GlassTouchGlow?`. The glow a finger raises on the body, in the body's own coordinates (`GlassBody`), or null for none.
-- `opacity`: `double`. How present the body and its content are, 0 gone to 1 fully there: a body appearing or leaving in place fades its glass, refraction and lighting included, with its content.
-- `outline`: `GlassOutline?`. The body's own edge when `shape` does not describe it, or null to draw `shape`.
-- `apart`: `bool`. Whether the body draws as a group of its own: it fuses with no other body of its group, as an island fuses with none while it materializes in or out.
-- `blur`: `double`. The sigma, in logical pixels, of a Gaussian blur over the body and its content together, 0 for none: a body appearing or leaving in place blurs as it fades. A body that blurs fuses with none of its group. In a group on liquid glass the blur falls on its content alone: its glass fades sharp on the group's layer, as a blur over one member's glass would cost that member a backdrop read of its own.
-- `contentBlur`: `double`. The sigma, in logical pixels, of a Gaussian blur over the body's content alone, 0 for none: the glass stays as it is, in its group, as the content of an island blurs while it pulses for a neighbour.
-- `drawnOpacity`: `double`. `opacity` as a renderer draws it, within 0 and 1: the spring that drives it may overshoot.
-- `drawnTintAmount`: `double`. `tintAmount` as a renderer draws it, within 0 and 1.
-- `drawnLift`: `double`. `lift` as a renderer draws it, within 0 and 1.
-- `lensVisibility`: `double`. How much of a lens's or knob's glass shows: how far its `lift` has turned it into glass (`glassnessAt`) times its `drawnOpacity`.
-- `bodyRect`: `Rect?`. The body before its scale, in the box the surface was laid out in, or null to fill the box.
 
 ## Follow the motion without building
 
@@ -459,7 +451,9 @@ Widget _look(BuildContext context, GlassSliderDetails details) {
 }
 ```
 
-`website/demos/lib/demos/raw/listening.dart`
+The whole demo: [`raw/listening.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/listening.dart).
+
+[`raw/listening.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/listening.dart)
 
 ```dart
 class _Bars(
@@ -680,14 +674,14 @@ class _NightLineState() extends State<NightLine> {
 }
 ```
 
-`Transit`, `LampSign`, `RollBlind`, `LineMap`, `TransitStepper`, `TransitSwitch`, `TransitSelector` and `TransitButton` are in a file beside this one.
+[`Transit`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L9), [`LampSign`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L542), [`RollBlind`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L498), [`LineMap`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L109), [`TransitStepper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L372), [`TransitSwitch`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L299), [`TransitSelector`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L41) and [`TransitButton`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart#L427) are in a file beside this one.
 
 The bus is a `RawGlassSlider`. `ticks` is the number of stops, and the core snaps to them and plays a
 tick at each. `semanticFormatterCallback` reads the stop's name where a plain slider would read a
 percentage. A finger has to take the bus itself, as on iOS: a touch on the line beside it moves
 nothing.
 
-`website/demos/lib/demos/raw/_transit.dart`
+[`raw/_transit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart)
 
 ```dart
 /// A slider that is the map of a bus line: the thumb is the bus, the ticks
@@ -816,7 +810,7 @@ class _LinePainter(
 The roll blind of departures is a `RawGlassWheel` with its cylinder left to the core. Each row is
 drawn as a strip of cloth:
 
-`website/demos/lib/demos/raw/_transit.dart`
+[`raw/_transit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart)
 
 ```dart
 /// Departures on a roll blind, the kind a driver winds by hand.
@@ -865,7 +859,7 @@ class const RollBlind({
 
 And the button drops into its own shadow:
 
-`website/demos/lib/demos/raw/_transit.dart`
+[`raw/_transit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_transit.dart)
 
 ```dart
 class const TransitButton({
@@ -1001,14 +995,14 @@ class _PlannerState() extends State<Planner> {
 }
 ```
 
-`DottedPaper`, `PaperCalendar`, `TapedRow`, `PaperTask`, `Handwriting`, `Ink`, `TallyStepper` and `PencilSlider` are in a file beside this one.
+[`DottedPaper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L278), [`PaperCalendar`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L305), [`TapedRow`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L545), [`PaperTask`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L454), [`Handwriting`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L118), [`Ink`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L9), [`TallyStepper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L698) and [`PencilSlider`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart#L595) are in a file beside this one.
 
 The month is a `RawGlassDatePicker`. The core turns the pages, knows the weeks and picks the day. The
 planner draws the numbers and a ring that draws itself. Give each day the size it is told, `day.size`:
 the week is a row that leaves the width to its days, and a day that asks for all of it fails to lay
 out. The month as a whole is 320 by 332 points:
 
-`website/demos/lib/demos/raw/_ink.dart`
+[`raw/_ink.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart)
 
 ```dart
 /// A month in a planner: the picked day gets a red ring, the days behind it a
@@ -1133,7 +1127,7 @@ class _DayInk(
 A chore is a `RawGlassListRow`. Its `highlight` comes and goes as the gray of a touched row does on
 iOS. On paper it is a yellow marker:
 
-`website/demos/lib/demos/raw/_ink.dart`
+[`raw/_ink.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart)
 
 ```dart
 /// A line of a list: a marker runs under it while a finger is on it, and
@@ -1229,7 +1223,7 @@ class _Crossing(final int seed, final double width, final double drawn)
 
 The pencil lies on its line and writes when it is held:
 
-`website/demos/lib/demos/raw/_ink.dart`
+[`raw/_ink.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_ink.dart)
 
 ```dart
 /// A slider that is a pencil: it leaves its line behind, and lifts off the
@@ -1471,12 +1465,12 @@ class _TapeDeckState()
 }
 ```
 
-`DeckCase`, `SpeakerHoles`, `Reels`, `LampDigits`, `ThumbWheel`, `Knob`, `Fader`, `Deck`, `Pad` and `DeckKeys` are in a file beside this one.
+[`DeckCase`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L904), [`SpeakerHoles`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L919), [`Reels`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L790), [`LampDigits`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L695), [`ThumbWheel`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L505), [`Knob`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L412), [`Fader`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L204), [`Deck`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L8), [`Pad`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L573) and [`DeckKeys`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart#L79) are in a file beside this one.
 
 The keys are a `RawGlassSelector`. There is no lens to be seen: each key asks how much of the lens
 stands over it and sinks by that much, so the old key rises exactly as the new one goes down.
 
-`website/demos/lib/demos/raw/_deck.dart`
+[`raw/_deck.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart)
 
 ```dart
 /// Piano keys of a tape deck, one held down at a time. There is no lens to
@@ -1607,7 +1601,7 @@ class _KeysPainter(
 The knob is a `RawGlassSlider` with `showsThumb: false`. That makes the whole box its handle, and the
 builder turns the fill into an angle:
 
-`website/demos/lib/demos/raw/_deck.dart`
+[`raw/_deck.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart)
 
 ```dart
 /// A slider does not have to be a line. Without a thumb the whole box takes
@@ -1705,7 +1699,7 @@ class _KnobPainter(
 
 A fader is a slider in a `RotatedBox`:
 
-`website/demos/lib/demos/raw/_deck.dart`
+[`raw/_deck.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw/_deck.dart)
 
 ```dart
 /// A mixer's fader. It lies on its side as a slider does; a `RotatedBox`
