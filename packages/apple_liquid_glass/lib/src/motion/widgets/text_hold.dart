@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -56,12 +57,13 @@ final class TextHold._(
     if (press is LongPressGestureRecognizer &&
         (press.supportedDevices?.contains(kind) ?? true)) {
       final local = box.globalToLocal(at);
-      press.onLongPressStart?.call(
-        LongPressStartDetails(globalPosition: at, localPosition: local),
+      final start = LongPressStartDetails(
+        globalPosition: at,
+        localPosition: local,
       );
-      press.onLongPressEnd?.call(
-        LongPressEndDetails(globalPosition: at, localPosition: local),
-      );
+      final end = LongPressEndDetails(globalPosition: at, localPosition: local);
+      tellApp(() => press.onLongPressStart?.call(start));
+      tellApp(() => press.onLongPressEnd?.call(end));
     }
     press.dispose();
   }
