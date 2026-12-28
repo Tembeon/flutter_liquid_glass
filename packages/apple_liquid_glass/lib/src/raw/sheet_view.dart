@@ -754,6 +754,7 @@ class _SheetViewState()
     largestUndimmed: largestUndimmed,
     stance: _stance,
     topOffset: _place.topOffset,
+    mediumMaximum: _place.mediumMaximum,
     horizontalSizeClass: _place.horizontalSizeClass,
     verticalSizeClass: _place.verticalSizeClass,
   );
@@ -929,6 +930,7 @@ class _SheetViewState()
               topOffset: topOffset,
               banded: banded,
               insetBothSides: _place.insetBothSides,
+              clearOfSides: _stance is InsetSheetStance,
             );
         final top = banded ? padding.top - topOffset : padding.top;
         final SheetRecede(:scale, shift: free) = recede(
@@ -1153,24 +1155,11 @@ class _SheetViewState()
   }
 
   // What [insets] of the window's sides reach into a sheet that hangs from its
-  // bottom edge: on iPhone Duo what a band at the crease does, and nothing of
-  // the bar column, over which the sheet stands. NEAR for the band: measured on
-  // a split view's column, which keeps its content off the band's half, not on
-  // a sheet.
-  EdgeInsets _besideFrame(EdgeInsets insets) {
-    if (_stance case InsetSheetStance(:final frame)) {
-      final column = GlassEnvironment.of(context).barColumn.side;
-      return insets.copyWith(
-        left: column == GlassBarColumnSide.left
-            ? 0
-            : math.max(0, insets.left - frame.left),
-        right: column == GlassBarColumnSide.right
-            ? 0
-            : math.max(0, insets.right - frame.left),
-      );
-    }
-    return insets;
-  }
+  // bottom edge: on iPhone Duo nothing, neither of the bar column, over which
+  // the sheet stands, nor of the band at the crease of one half open, before
+  // which it ends. Measured on the iOS 27.3 simulator.
+  EdgeInsets _besideFrame(EdgeInsets insets) =>
+      _stance is InsetSheetStance ? insets.copyWith(left: 0, right: 0) : insets;
 
   // The scale of the sheet floating in this window: the target keeps its 44
   // points on screen at the smallest scale the sheet rests at.

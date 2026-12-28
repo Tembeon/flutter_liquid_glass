@@ -70,6 +70,8 @@ typedef _SheetPlace = ({
   // The height of the keyboard the sheet lays out over.
   double keyboard,
   double topOffset,
+  // The tallest value of the medium detent, or null for its share of the room.
+  double? mediumMaximum,
   GlassSizeClass horizontalSizeClass,
   GlassSizeClass verticalSizeClass,
   // Whether the sheet leaves a band of a docked sheet below it showing.
@@ -124,6 +126,7 @@ _SheetPlace _placeOf(
     homeIndicator: MediaQuery.viewPaddingOf(context).bottom > 0,
     compactWidth: environment.horizontalSizeClass == GlassSizeClass.compact,
     compactHeight: environment.verticalSizeClass == GlassSizeClass.compact,
+    innerDisplay: PhoneWindow.isInnerDisplay(context),
   );
   // Over a docked sheet, a stacked one leaves a band of it showing above.
   final band = overDocked ? topOffset : 0.0;
@@ -158,6 +161,9 @@ _SheetPlace _placeOf(
     },
     keyboard: keyboard,
     topOffset: topOffset,
+    mediumMaximum: PhoneWindow.isCreasedAcross(context)
+        ? SheetLayout.mediumBelowCrease(window.height, padding)
+        : null,
     horizontalSizeClass: environment.horizontalSizeClass,
     verticalSizeClass: environment.verticalSizeClass,
     banded: band > 0,

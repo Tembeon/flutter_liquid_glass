@@ -12323,6 +12323,7 @@ final class SheetLayout
     GlassSheetDetent? largestUndimmed,
     SheetStance stance = ...,
     double topOffset = ...,
+    double? mediumMaximum,
     GlassSizeClass horizontalSizeClass = ...,
     GlassSizeClass verticalSizeClass = ...,
   })
@@ -12355,6 +12356,8 @@ final class SheetLayout
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
   double get maximum
+  static double mediumBelowCrease(double height, EdgeInsets padding)
+  final double? mediumMaximum
   final EdgeInsets padding
   static double perspective(double depth)
   static const double phoneTopOffset
@@ -12367,6 +12370,7 @@ final class SheetLayout
     required double topOffset,
     bool banded = ...,
     bool insetBothSides = ...,
+    bool clearOfSides = ...,
   })
   SheetDetentHeights resolve()
   final GlassSheetDetent selected
@@ -12379,6 +12383,7 @@ final class SheetLayout
     required bool homeIndicator,
     required bool compactWidth,
     required bool compactHeight,
+    bool innerDisplay = ...,
   })
   final GlassSizeClass verticalSizeClass
   overrides: ==, hashCode, toString
