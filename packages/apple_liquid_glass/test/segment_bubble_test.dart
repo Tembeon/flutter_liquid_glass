@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _largest = TextScaler.linear(53 / 17);
 const _names = ['Day', 'Week', 'Month'];
+const _fiveNames = ['One', 'Two', 'Three', 'Four', 'Five'];
 
 List<GlassSegment<int>> _segments({Set<int> disabled = const {}}) => [
   for (final (index, name) in _names.indexed)
@@ -209,6 +210,38 @@ void main() {
     await tester.settleMotion();
     await _open(tester);
     expect(_rowRect(tester, 'Day').right, moreOrLessEquals(402 - 28));
+  });
+
+  testWidgets("the bubble of a control at the window's side stands 28 points "
+      'from it at every size', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    for (final text in const [28, 40, 53]) {
+      for (final width in const [90.0, 200.0]) {
+        for (final side in const [
+          Alignment.centerLeft,
+          Alignment.centerRight,
+        ]) {
+          await tester.pumpWidget(
+            app(
+              textScaler: TextScaler.linear(text / 17),
+              alignment: side,
+              width: width,
+            ),
+          );
+          await tester.settleMotion();
+          await _open(tester, at: 1);
+          final row = _rowRect(tester, 'Month');
+          final edge = side == Alignment.centerLeft
+              ? row.left
+              : 402 - row.right;
+          expect(
+            edge,
+            moreOrLessEquals(28),
+            reason: '$text points of text over a control $width wide',
+          );
+        }
+      }
+    }
   });
 
   testWidgets('it grows out of the tip of its arrow in 0.17 seconds from 0.55 '
@@ -561,23 +594,85 @@ void main() {
     expect(navigator.canPop(), isFalse);
   });
 
-  testWidgets('five segments keep to the window of a phone on its side, and '
-      'long titles to its width', (tester) async {
-    const GlassTestWindow('on its side', size: Size(874, 402)).apply(tester);
-    const names = ['One', 'Two', 'Three', 'Four', 'Five'];
-    await tester.pumpWidget(
-      app(
-        segments: [
-          for (final (index, name) in names.indexed)
-            GlassSegment(value: index, label: Text(name)),
-        ],
-      ),
+  List<GlassSegment<int>> five() => [
+    for (final (index, name) in _fiveNames.indexed)
+      GlassSegment(value: index, label: Text(name)),
+  ];
+  Widget high({int? initial = 0}) => app(
+    segments: five(),
+    initial: initial,
+    alignment: Alignment.topCenter,
+    around: (control) =>
+        Padding(padding: const EdgeInsets.only(top: 92), child: control),
+  );
+  Rect list(WidgetTester tester) =>
+      tester.getRect(_inBubble(find.byType(ListView)));
+
+  testWidgets('rows that do not all fit keep their height and scroll, down to '
+      '8 points from the bottom of the window', (tester) async {
+    GlassTestWindows.duoCoverLandscapeCameraLeft.apply(tester);
+    await tester.pumpWidget(high());
+    await tester.settleMotion();
+    final control = tester.getRect(_control);
+    await _open(tester);
+    expect(list(tester).top, moreOrLessEquals(control.bottom + 13));
+    expect(list(tester).bottom, 466 - 8);
+    expect(_rowRect(tester, 'One').top, list(tester).top);
+    for (final name in _fiveNames) {
+      expect(_rowRect(tester, name).height, 80);
+    }
+
+    final from = _rowRect(tester, 'Three').center;
+    final finger = await tester.startGesture(from);
+    await _slide(tester, finger, from, from - const Offset(0, 200));
+    await _frames(tester, 0.2);
+    await finger.up();
+    await tester.settleMotion();
+    expect(_bubble, findsOneWidget);
+    expect(picked, isEmpty);
+    expect(
+      _rowRect(tester, 'Five').bottom,
+      moreOrLessEquals(list(tester).bottom),
     );
+    await tester.tapAt(_rowRect(tester, 'Five').center);
+    await tester.settleMotion();
+    expect(_bubble, findsNothing);
+    expect(picked, [4]);
+  });
+
+  testWidgets('rows that do not all fit open with the middle of the selected '
+      'one in sight, from the first frame', (tester) async {
+    GlassTestWindows.duoCoverLandscapeCameraLeft.apply(tester);
+    for (final (selected, scrolled) in [(0, 0), (2, 0), (4, 39), (null, 0)]) {
+      await tester.pumpWidget(high(initial: selected));
+      await tester.settleMotion();
+      final finger = await tester.startGesture(_segment(tester, 1));
+      while (_bubble.evaluate().isEmpty) {
+        await tester.pump(glassPumpStep);
+      }
+      double offset() => tester
+          .widget<ListView>(_inBubble(find.byType(ListView)))
+          .controller!
+          .offset;
+      expect(offset(), moreOrLessEquals(scrolled.toDouble()));
+      await finger.up();
+      await tester.settleMotion();
+      expect(offset(), moreOrLessEquals(scrolled.toDouble()));
+    }
+  });
+
+  testWidgets('the bubble keeps clear of a keyboard', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 336 * tester.view.devicePixelRatio,
+    );
+    await tester.pumpWidget(app(alignment: const Alignment(0, -0.6)));
     await tester.settleMotion();
     await _open(tester);
-    expect(_rowRect(tester, 'One').top, greaterThanOrEqualTo(0));
-    expect(_rowRect(tester, 'Five').bottom, lessThanOrEqualTo(402));
+    expect(_rowRect(tester, 'Month').bottom, lessThanOrEqualTo(874 - 336));
+  });
 
+  testWidgets('long titles keep to the width of the window', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     const long = 'The whole of last year';
     await tester.pumpWidget(
