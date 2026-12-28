@@ -142,38 +142,55 @@ void main() {
     expect(said, containsAllInOrder(['start', 'changed', 'end']));
   });
 
-  testWidgets('in a list of a sheet a finger across the track goes to the '
-      'list or the sheet, and the slider ends where it was', (tester) async {
-    for (final step in const [Offset(0, -10), Offset(0, 10)]) {
-      said.clear();
-      final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        GlassTestApp(
-          key: UniqueKey(),
-          navigatorKey: navigator,
-          home: const SizedBox.expand(),
-        ),
-      );
-      showGlassSheet<void>(
-        context: navigator.currentContext!,
-        builder: (_) => page(_Host.list),
-      ).ignore();
-      await tester.settleMotion();
-      final finger = await tester.startGesture(
-        tester.getCenter(find.byType(RawGlassSlider)),
-      );
-      expect(said, ['start'], reason: '$step');
-      for (var i = 0; i < 4; i++) {
-        await finger.moveBy(step);
+  for (final (height, detents) in const [
+    ('half open', [GlassSheetDetent.medium, GlassSheetDetent.large]),
+    ('open whole', [GlassSheetDetent.large]),
+  ]) {
+    for (final (:way, :step) in const [
+      (way: 'up', step: Offset(0, -10)),
+      (way: 'down', step: Offset(0, 10)),
+      (way: 'up in one flick', step: Offset(0, -60)),
+      (way: 'down in one flick', step: Offset(0, 60)),
+    ]) {
+      testWidgets('in a list of a sheet $height a finger from the thumb $way '
+          'moves neither, and the slider keeps it to its release', (
+        tester,
+      ) async {
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
+        );
+        showGlassSheet<void>(
+          context: navigator.currentContext!,
+          detents: detents,
+          builder: (_) => page(_Host.list),
+        ).ignore();
+        await tester.settleMotion();
+        final slider = find.byType(RawGlassSlider);
+        final place = tester.getTopLeft(slider);
+        final finger = await tester.startGesture(tester.getCenter(slider));
         await tester.pump(glassPumpStep);
-      }
-      expect(said, ['start', 'end'], reason: '$step');
-      await finger.up();
-      await tester.settleMotion();
-      expect(said, ['start', 'end'], reason: '$step');
-      expect(lift(), closeTo(0, 0.01), reason: '$step');
+        for (var moved = 0.0; moved < 120; moved += step.distance) {
+          await finger.moveBy(step);
+          await tester.pump(glassPumpStep);
+          expect(lift(), greaterThan(0));
+          // A sheet half open swells under any finger, by 2 to 4 points here
+          // on iOS.
+          expect((tester.getTopLeft(slider) - place).distance, lessThan(4));
+        }
+        expect(said, ['start']);
+        await finger.up();
+        await tester.settleMotion();
+        expect(said, ['start', 'end']);
+        expect(scroll.offset, 0);
+        expect(
+          (tester.getTopLeft(slider) - place).distance,
+          closeTo(0, 0.01),
+        );
+        expect(lift(), closeTo(0, 0.01));
+      });
     }
-  });
+  }
 
   testWidgets('a finger beside the thumb scrolls the list, and the slider '
       'hears nothing of it', (tester) async {
