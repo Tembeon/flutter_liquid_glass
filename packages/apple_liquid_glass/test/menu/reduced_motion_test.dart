@@ -73,7 +73,8 @@ void _expectRect(Rect actual, Rect expected, {String? reason}) {
 
 void main() {
   test('under Reduce Motion a button and its menu cross-fade in place on '
-      "UIKit's presentation spring, critically damped at 0.4 s both ways", () {
+      'critically damped springs, what comes in on one of 0.5 s and what goes '
+      'on one of 0.4 s', () {
     final motion = _buttonMenu(reduceMotion: true);
     motion.advance(0);
     motion.open(0);
@@ -82,15 +83,19 @@ void main() {
     _expectRect(motion.menuRect, const Rect.fromLTWH(76, 300, 250, 188));
     for (final t in [0.016, 0.05, 0.1, 0.2, 0.3, 0.5]) {
       motion.advance(t);
-      final p = motion.progress;
+      final menu = criticalStep(0.5, t);
+      final source = 1 - criticalStep(0.4, t);
       final reason = 'open, t $t';
-      expect(p, closeTo(criticalStep(0.4, t), 1e-6), reason: reason);
       _expectRect(motion.menuBlob.rect, motion.menuRect, reason: reason);
       expect(motion.menuBlob.scale, 1, reason: reason);
       _expectRect(motion.buttonBlob.rect, _button, reason: reason);
-      expect(motion.glassOpacity, closeTo(p, 1e-9), reason: reason);
-      expect(motion.contentOpacity, closeTo(p, 1e-9), reason: reason);
-      expect(motion.buttonLookOpacity, closeTo(1 - p, 1e-9), reason: reason);
+      expect(motion.glassOpacity, closeTo(menu * menu, 1e-6), reason: reason);
+      expect(motion.contentOpacity, motion.glassOpacity, reason: reason);
+      expect(
+        motion.buttonLookOpacity,
+        closeTo(source * source, 1e-6),
+        reason: reason,
+      );
       expect(motion.contentScale, 1, reason: reason);
       expect(motion.contentBlur, 0, reason: reason);
       expect(motion.buttonLookBlur, 0, reason: reason);
@@ -104,13 +109,18 @@ void main() {
     motion.close(2);
     for (final dt in [0.016, 0.05, 0.1, 0.2, 0.3]) {
       motion.advance(2 + dt);
-      final p = motion.progress;
+      final menu = 1 - criticalStep(0.4, dt);
+      final source = criticalStep(0.5, dt);
       final reason = 'close, dt $dt';
-      expect(p, closeTo(1 - criticalStep(0.4, dt), 2e-3), reason: reason);
       _expectRect(motion.menuBlob.rect, motion.menuRect, reason: reason);
       _expectRect(motion.buttonBlob.rect, _button, reason: reason);
-      expect(motion.glassOpacity, closeTo(p.clamp(0, 1), 1e-9));
-      expect(motion.buttonLookOpacity, closeTo(1 - p.clamp(0, 1), 1e-9));
+      expect(motion.glassOpacity, closeTo(menu, 2e-3), reason: reason);
+      expect(motion.contentOpacity, motion.glassOpacity, reason: reason);
+      expect(
+        motion.buttonLookOpacity,
+        closeTo(source * source, 2e-3),
+        reason: reason,
+      );
       expect(motion.menuKick, 0, reason: reason);
       expect(motion.buttonKick, 0, reason: reason);
     }
@@ -119,6 +129,81 @@ void main() {
     expect(motion.glassOpacity, closeTo(0, 1e-3));
     expect(motion.buttonLookOpacity, closeTo(1, 1e-3));
   });
+
+  for (final (closeAt, reopenAt) in [
+    (0.02, 0.04),
+    (0.1, 0.16),
+    (0.1, 0.4),
+    (0.25, 0.3),
+    (0.9, 0.95),
+    (0.9, 1.2),
+  ]) {
+    test('under Reduce Motion a menu closed at $closeAt and opened again at '
+        '$reopenAt fades on from where it was, no slower and no faster', () {
+      final motion = _buttonMenu(reduceMotion: true);
+      final shown = <String, double Function()>{
+        'menu': () => motion.glassOpacity,
+        'source': () => motion.buttonLookOpacity,
+      };
+      Map<String, double> read(double t) {
+        motion.advance(t);
+        return shown.map((name, of) => MapEntry(name, of()));
+      }
+
+      const step = 1e-4;
+      motion.advance(0);
+      motion.open(0);
+      for (final (at, turn) in [
+        (closeAt, motion.close),
+        (reopenAt, motion.open),
+      ]) {
+        final before = read(at - step);
+        final there = read(at);
+        turn(at);
+        final turned = read(at);
+        final after = read(at + step);
+        for (final name in shown.keys) {
+          final reason = '$name at $at';
+          final was = (there[name]! - before[name]!) / step;
+          expect(turned[name], closeTo(there[name]!, 1e-6), reason: reason);
+          final now = (after[name]! - there[name]!) / step;
+          expect(now, closeTo(was, 0.15), reason: reason);
+        }
+      }
+      motion.advance(reopenAt + 2);
+      expect(motion.isOpenInFull, isTrue);
+      expect(motion.glassOpacity, closeTo(1, 1e-3));
+      expect(motion.buttonLookOpacity, closeTo(0, 1e-3));
+    });
+  }
+
+  for (final source in [_button, const Rect.fromLTWH(20, 100, 360, 600)]) {
+    test('under Reduce Motion a menu ends once its source of ${source.size} is '
+        'back', () {
+      final motion = MenuMotion(
+        source: MenuSource(source),
+        bounds: _screen,
+        padding: _safe,
+        itemCount: 4,
+      )..traits = const MotionTraits(reduceMotion: true);
+      motion.advance(0);
+      motion.open(0);
+      motion.advance(2);
+      motion.close(2);
+      var t = 2.0;
+      var menu = 1.0;
+      var back = 0.0;
+      while (motion.isPresented && t < 5) {
+        menu = motion.glassOpacity;
+        back = motion.buttonLookOpacity;
+        motion.advance(t += 1 / 120);
+      }
+      expect(menu, lessThan(0.005));
+      expect(back, greaterThan(0.99));
+      expect(motion.presence, PresenceStatus.hidden);
+      expect(t, lessThan(3.2));
+    });
+  }
 
   test('under Reduce Motion a menu chosen from after a finger stretched it '
       'stays faded out while its presentation waits for the stretch to '
@@ -225,7 +310,7 @@ void main() {
 
   test('under Reduce Motion a context menu keeps its open morph, leaves the '
       'held view in place, and closes fading and sliding toward its preview '
-      'on a critically damped 0.35 s spring', () {
+      'over the space between them on a critically damped 0.4 s spring', () {
     final reduced = _contextMenu(reduceMotion: true);
     final morphing = _contextMenu(reduceMotion: false);
     for (final motion in [reduced, morphing]) {
@@ -246,14 +331,14 @@ void main() {
       reduced.advance(2 + dt);
       final p = reduced.progress;
       final reason = 'close, dt $dt';
-      expect(p, closeTo(1 - criticalStep(0.35, dt), 2e-3), reason: reason);
+      expect(p, closeTo(1 - criticalStep(0.4, dt), 2e-3), reason: reason);
       final blob = reduced.menuBlob.rect;
       expect(blob.width, closeTo(frame.width, 1e-6), reason: reason);
       expect(blob.height, closeTo(frame.height, 1e-6), reason: reason);
       expect(blob.left, closeTo(frame.left, 1e-6), reason: reason);
       expect(
         blob.top - frame.top,
-        closeTo(toward * 23.4 * (1 - p), 1e-6),
+        closeTo(toward * 16 * (1 - p), 1e-6),
         reason: reason,
       );
       expect(reduced.glassOpacity, closeTo(p, 1e-9), reason: reason);
