@@ -103,14 +103,17 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// regular across or short ([GlassTabBar.metricsOf]), with the media query
 /// padding of the pages grown to clear it.
 ///
-/// Where the window has iPhone Duo's column of bars, which an app asks for with
-/// `GlassScope.barColumnBehavior`, the tabs stand at its foot
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the tabs stand at its foot
 /// ([GlassTabPlacement.column]), one under another on a glass of their own 24
 /// points above the window's bottom, under the items of the page's bars. The
 /// cover display shows their glyphs alone and the inner one their titles too;
-/// screen readers hear the titles on both. The search tab is one tab more, the
-/// circle of the [action] stands over the tabs, the [bottomAccessory] lies over
-/// the content's bottom beside the column, and the tabs never minimize.
+/// screen readers hear the titles on both. They open under a finger that rests
+/// on them or goes along them, larger and with their titles on either display,
+/// and the tab it is on as it lifts is selected. The search tab is one tab
+/// more, the circle of the [action] stands over the tabs, the [bottomAccessory]
+/// lies over the content's bottom beside the column, and the tabs never
+/// minimize.
 ///
 /// Where the layout stands a list beside its pages ([GlassTabLayout.list]),
 /// a tab with a [GlassTab.detailPlaceholderBuilder] shows its root page as a
