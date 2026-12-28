@@ -148,11 +148,13 @@ void main() {
     );
   }
 
-  testWidgets('a list scrolled in a popover of a page leaves the tab bar as '
-      'the page has it', (tester) async {
+  // Two tabs under a tab bar that minimizes, each a page that holds what
+  // [content] gives; gives the context of the first.
+  Future<BuildContext> openTabs(
+    WidgetTester tester,
+    Widget Function(String name) content,
+  ) async {
     GlassTestWindows.iPhone.apply(tester);
-    final inner = ScrollController();
-    addTearDown(inner.dispose);
     late BuildContext page;
     await tester.pumpWidget(
       GlassTestApp(
@@ -168,7 +170,7 @@ void main() {
                   onGenerateRoute: (_) => GlassPageRoute<void>(
                     builder: (context) {
                       if (name == 'One') page = context;
-                      return GlassPageScaffold(child: _rows(name));
+                      return GlassPageScaffold(child: content(name));
                     },
                   ),
                 ),
@@ -178,6 +180,163 @@ void main() {
       ),
     );
     await tester.settleMotion();
+    return page;
+  }
+
+  // Scrolls the list [inner] drives, which leaves the tab bar whole; then,
+  // with [close], the page's own, which minimizes it.
+  Future<void> expectOnlyPageMinimizes(
+    WidgetTester tester,
+    ScrollController inner, {
+    Future<void> Function()? close,
+  }) async {
+    final whole = tabBarBody(tester);
+    await dragContentUp(
+      tester,
+      150,
+      from: tester.getCenter(find.text('In 4')),
+    );
+    expect(inner.offset, greaterThan(100));
+    expect(tabBarBody(tester), whole);
+    await close?.call();
+    expect(tabBarBody(tester), whole);
+    await dragContentUp(
+      tester,
+      150,
+      from: tester.getCenter(find.text('One 4')),
+    );
+    expect(tabBarBody(tester).width, lessThan(100));
+  }
+
+  for (final (name, level, holding) in [
+    for (final level in PresentationLevel.values) ...[
+      ('a list', level, (Widget list) => list),
+      (
+        'a content scroll',
+        level,
+        (Widget list) => GlassContentScroll(child: list),
+      ),
+      (
+        'a content scroll under a bar',
+        level,
+        (Widget list) => GlassSafeAreaBar(
+          edge: AxisDirection.up,
+          bar: _bar(),
+          child: GlassContentScroll(child: list),
+        ),
+      ),
+      (
+        'a page',
+        level,
+        (Widget list) => GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(title: Text('Inner')),
+          child: list,
+        ),
+      ),
+    ],
+  ]) {
+    testWidgets('$name in a sheet of the ${level.name} leaves the tab bar as '
+        'the page has it', (tester) async {
+      final inner = ScrollController();
+      addTearDown(inner.dispose);
+      final page = await openTabs(tester, _rows);
+      unawaited(
+        showGlassSheet<void>(
+          context: page,
+          level: level,
+          detents: const [GlassSheetDetent.medium],
+          builder: (_) => holding(_rows('In', inner)),
+        ),
+      );
+      await tester.settleMotion();
+      await expectOnlyPageMinimizes(
+        tester,
+        inner,
+        close: () async {
+          Navigator.of(tester.element(find.text('In 4'))).pop();
+          await tester.settleMotion();
+        },
+      );
+    });
+  }
+
+  testWidgets('a list in a full screen over a page leaves the tab bar as the '
+      'page has it', (tester) async {
+    final inner = ScrollController();
+    addTearDown(inner.dispose);
+    final page = await openTabs(tester, _rows);
+    unawaited(
+      showGlassFullScreen<void>(
+        context: page,
+        level: PresentationLevel.page,
+        builder: (_) => GlassPageScaffold(child: _rows('In', inner)),
+      ),
+    );
+    await tester.settleMotion();
+    await expectOnlyPageMinimizes(
+      tester,
+      inner,
+      close: () async {
+        Navigator.of(tester.element(find.text('In 4'))).pop();
+        await tester.settleMotion();
+      },
+    );
+  });
+
+  testWidgets('a list in the lower half of a page leaves the tab bar to the '
+      'one that fills the page', (tester) async {
+    for (final behind in [false, true]) {
+      final inner = ScrollController();
+      addTearDown(inner.dispose);
+      await openTabs(tester, (name) {
+        final panel = Positioned.fill(
+          top: 437,
+          child: ColoredBox(
+            color: const Color(0xFFEEEEEE),
+            child: _rows('In', name == 'One' ? inner : null),
+          ),
+        );
+        return Stack(
+          children: [
+            if (behind) panel,
+            _rows(name),
+            if (!behind) panel,
+          ],
+        );
+      });
+      if (behind) {
+        final whole = tabBarBody(tester);
+        unawaited(
+          inner.animateTo(150, duration: glassPumpStep * 9, curve: Curves.ease),
+        );
+        await tester.settleMotion();
+        expect(inner.offset, 150);
+        expect(tabBarBody(tester), whole);
+      } else {
+        await expectOnlyPageMinimizes(tester, inner);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a list under a header of a page with no bar at its top '
+      'minimizes the tab bar', (tester) async {
+    await openTabs(
+      tester,
+      (name) => Padding(
+        padding: const EdgeInsets.only(top: 200),
+        child: _rows(name),
+      ),
+    );
+    await dragContentUp(tester, 150);
+    expect(tabBarBody(tester).width, lessThan(100));
+  });
+
+  testWidgets('a list scrolled in a popover of a page leaves the tab bar as '
+      'the page has it', (tester) async {
+    final inner = ScrollController();
+    addTearDown(inner.dispose);
+    final page = await openTabs(tester, _rows);
     final whole = tabBarBody(tester);
     unawaited(
       showGlassPopover<void>(

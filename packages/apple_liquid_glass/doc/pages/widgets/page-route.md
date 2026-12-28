@@ -403,6 +403,10 @@ On its way back the page goes along with its thumbnail when the list scrolls or 
 thumbnail goes meanwhile, the page lands where it was. Tap the thumbnail again before the page is back and a new page
 grows out of it: the one on its way back is gone in that frame.
 
+Another thumbnail may show the source by the time the page goes back, as where a photo viewer turned to the next
+photo. The page then goes back into that one. Its picture fades in over the page, and the first one does not show
+again.
+
 - `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
@@ -632,7 +636,8 @@ Navigator.of(context, rootNavigator: true).push(
   takes the focus as it opens. Null follows the navigator.
 - **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is. A push and
   a pop each go by the setting as it is then, so a page that zoomed in fades out if the reader has turned
-  it on meanwhile.
+  it on meanwhile. A finger still zooms the page, since it is moving it, and the page below dims under it
+  but stays where it is.
 - **Prefer Cross-Fade Transitions.** iOS offers this setting under Reduce Motion. Pages then
   cross-fade over half a second in place of sliding. A swipe back still slides the page, since a
   finger is moving it. No other platform reports the setting, so there every sliding page cross-fades

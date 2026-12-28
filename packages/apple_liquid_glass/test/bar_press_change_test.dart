@@ -221,7 +221,10 @@ void main() {
               await tester.pumpMotionFrames(6);
               await finger.up();
               await tester.pumpMotionFrames(frames);
-              final probe = GlassContinuityProbe(tester)..sample();
+              // A menu that is open goes at once, and its item from the bar.
+              final gone = menu && frames == 20;
+              final probe = GlassContinuityProbe(tester);
+              if (!gone) probe.sample();
               if (pops) {
                 navigator.currentState!.pop();
               } else {
@@ -230,6 +233,12 @@ void main() {
                       GlassPageRoute<void>(builder: (_) => page(wide: true)),
                     )
                     .ignore();
+              }
+              if (gone) {
+                expect(find.text('Copy'), findsOneWidget);
+                await tester.pump(glassPumpStep);
+                expect(find.text('Copy'), findsNothing);
+                probe.sample();
               }
               await probe.pump(60);
               expect(

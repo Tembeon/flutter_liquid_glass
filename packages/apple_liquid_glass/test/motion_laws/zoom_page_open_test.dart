@@ -451,7 +451,11 @@ void main() {
       );
       expect(zoomed.lookOpacity, 0);
       expect(zoomed.fade, inExclusiveRange(0, 1));
-      expect(zoomed.recede, closeTo(zoomed.fade, 1e-6));
+      expect(
+        (zoomed.recede, zoomed.dimming),
+        (0, 0),
+        reason: 'the page below shows through as it stands',
+      );
 
       final faded = opened(reduceMotion: true)
         ..start(0)
@@ -504,27 +508,88 @@ void main() {
     expect(fading.recede, 0);
   });
 
-  test('a finger that takes a page faded in under Reduce Motion zooms it, over '
-      'the page below as the setting has it now', () {
-    for (final (now, recede) in [(false, 1.0), (true, 0.0)]) {
-      final page = opened(reduceMotion: true)
-        ..start(0)
-        ..advance(2)
-        ..traits = MotionTraits(reduceMotion: now)
-        ..dragStart(2, const Offset(200, 300));
-      expect(page.hidesSource, isTrue, reason: '$now');
-      expect(page.recede, recede, reason: '$now');
-      page
-        ..dragUpdate(2.01, const Offset(200, 320))
-        ..dragUpdate(2.02, const Offset(200, 400))
-        ..advance(2.2);
-      expect(page.rect.width, lessThan(395), reason: '$now');
-      page
-        ..stay(2.2)
-        ..advance(4)
-        ..leave(4);
-      expect(page.hidesSource, !now);
+  for (final before in [false, true]) {
+    for (final now in [false, true]) {
+      test('a finger that takes a page opened with Reduce Motion '
+          '${before ? 'on' : 'off'} zooms it over a dimmed page below, which '
+          '${now ? 'stands still as it is on' : 'recedes as it is off'}', () {
+        final page = opened(reduceMotion: before)
+          ..start(0)
+          ..advance(2)
+          ..traits = MotionTraits(reduceMotion: now)
+          ..dragStart(2, const Offset(200, 300));
+        final recede = now ? 0 : 1;
+        expect(page.hidesSource, isTrue);
+        expect(page.recede, closeTo(recede, 1e-6));
+        expect(page.dimming, closeTo(1, 1e-6));
+        page
+          ..dragUpdate(2.01, const Offset(200, 320))
+          ..dragUpdate(2.02, const Offset(200, 400))
+          ..advance(2.2);
+        expect(page.rect.width, lessThan(395));
+        expect(page.recede, closeTo(recede, 1e-6));
+        expect(page.dimming, closeTo(1, 1e-6));
+        page
+          ..stay(2.2)
+          ..advance(4)
+          ..dragStart(4, const Offset(200, 300))
+          ..dragUpdate(4.01, const Offset(200, 320))
+          ..dragUpdate(4.02, const Offset(200, 500))
+          ..advance(4.2)
+          ..leave(4.2);
+        expect(page.hidesSource, isTrue);
+        for (var t = 4.2; !page.isSettled; t += 1 / 120) {
+          page.advance(t);
+          expect(page.recede, now ? 0 : page.dimming, reason: '$t');
+        }
+        expect(page.dimming, closeTo(0, 1e-3));
+      });
     }
+  }
+
+  test('a page that a finger pulls open under Reduce Motion dims the page '
+      'below, which stands still', () {
+    final page = opened(reduceMotion: true)
+      ..pullStarted(0, AxisDirection.up)
+      ..open(0);
+    final dimmed = <double>[];
+    for (var i = 1; i <= 30; i++) {
+      page
+        ..pullMoved(i / 120, 10.0 * i)
+        ..advance(i / 120);
+      expect(page.recede, 0, reason: '$i');
+      dimmed.add(page.dimming);
+    }
+    expect(dimmed.last, greaterThan(0.1));
+  });
+
+  test('a page opened again as the last one goes back under Reduce Motion, '
+      'which is off by then, leaves the page below as it stands', () {
+    final last = opened(reduceMotion: true)
+      ..start(0)
+      ..advance(2)
+      ..dragStart(2, const Offset(200, 300))
+      ..dragUpdate(2.01, const Offset(200, 320))
+      ..dragUpdate(2.02, const Offset(200, 500))
+      ..advance(2.2)
+      ..leave(2.2)
+      ..advance(2.25);
+    expect(last.recede, 0);
+    expect(last.dimming, inExclusiveRange(0, 1));
+    final next =
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: last.clock,
+          )
+          ..landing = last
+          ..sourceMoved(2.25, source)
+          ..open(2.25)
+          ..start(2.25);
+    for (var t = 2.25; !next.isSettled; t += 1 / 120) {
+      next.advance(t);
+      expect(next.recede, 0, reason: '$t');
+    }
+    expect(next.dimming, closeTo(1, 1e-3));
   });
 
   test('a finger that takes a page still fading in leaves its source shown, '

@@ -4,9 +4,9 @@ part of 'date_picker.dart';
 /// band that shows the selected row larger and in full, every other row
 /// smaller, at [_wheelFadedOpacity] and darkened toward the
 /// cylinder's edges. Focused from the keyboard or under a mouse, its
-/// selected row draws the focus ring and the hover wash, [highlightInset]
-/// inside the wheel's sides. Its rows are built again only where [rowsKey],
-/// what [text] reads, [count] or the style changes.
+/// selected row draws the focus ring and the hover wash, [highlightPadding]
+/// inside the wheel. Its rows are built again only where [rowsKey], what
+/// [text] reads, [count] or the style changes.
 Widget _wheel({
   required _WheelGeometry geometry,
   required GlassPickerStyle look,
@@ -17,24 +17,24 @@ Widget _wheel({
   required String label,
   required Object rowsKey,
   required BuildContext context,
+  required _WheelPart part,
   void Function(int row, int laps)? onRowChanged,
-  _WheelPart? part,
   bool looping = true,
   bool animated = false,
   AlignmentGeometry alignment = Alignment.center,
   EdgeInsetsGeometry padding = EdgeInsets.zero,
-  double highlightInset = 0,
+  EdgeInsetsGeometry highlightPadding = EdgeInsets.zero,
 }) {
   final scale = GlassTextScale.fixed(context).inRow;
   final style = scale.resolve(look.textStyle!);
-  return RawGlassWheel(
+  final wheel = RawGlassWheel(
     itemCount: count,
     value: value,
     onChanged: enabled ? (_) {} : null,
     onRowChanged: onRowChanged,
-    focusNode: part?.focusNode,
-    autofocus: part?.autofocus ?? false,
-    statesController: part?.statesController,
+    focusNode: part.focusNode,
+    autofocus: part.autofocus,
+    statesController: part.statesController,
     looping: looping,
     animated: animated,
     cylinder: geometry.cylinder,
@@ -45,7 +45,7 @@ Widget _wheel({
     semanticLabel: label,
     rowLabel: text,
     selectionBuilder: (context, selection) => Padding(
-      padding: EdgeInsets.symmetric(horizontal: highlightInset),
+      padding: highlightPadding,
       child: glassPickerHighlight(
         look.highlightsAt(context),
         states: selection.statesListenable,
@@ -72,6 +72,14 @@ Widget _wheel({
       ),
     ),
   );
+  return Semantics(
+    container: true,
+    sortKey: OrdinalSortKey(part.place),
+    child: FocusTraversalOrder(
+      order: NumericFocusOrder(part.place),
+      child: wheel,
+    ),
+  );
 }
 
 /// The state of a compound picker whose value its app keeps: once the wheels
@@ -81,11 +89,30 @@ mixin _AnsweredWheels<T extends StatefulWidget> on State<T> {
   // Whether a value was reported since the last build.
   bool _asked = false;
 
+  /// The last widget whose app takes a value: a turn the app disabled the
+  /// picker in ends too, and is reported there.
+  late T _answering;
+
+  /// Whether the app of [widget] takes a value.
+  bool _takes(T widget);
+
   /// Stands the wheels on the widget's value.
   void _sync();
 
   /// Builds the wheels where they stand.
   Widget _buildWheels(BuildContext context);
+
+  @override
+  void initState() {
+    super.initState();
+    _answering = widget;
+  }
+
+  @override
+  void didUpdateWidget(T oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_takes(widget)) _answering = widget;
+  }
 
   /// Reports a value to the app through [report].
   void _ask(VoidCallback report) {
@@ -105,10 +132,11 @@ mixin _AnsweredWheels<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// What a compound picker gives one of its wheels: the first takes the
-/// focus the picker's own node is given.
+/// What a compound picker gives one of its wheels: its place for a screen
+/// reader and for Tab, wherever it stands, and its focus and states.
 typedef _WheelPart = ({
-  FocusNode? focusNode,
+  double place,
+  FocusNode focusNode,
   bool autofocus,
   WidgetStatesController statesController,
 });
@@ -121,6 +149,9 @@ typedef _WheelPart = ({
 /// that follows. A state the app keeps there, such as selected or error,
 /// stays. Each turn of a wheel that ends calls [onTurnEnd], one that came
 /// back to its row included.
+///
+/// A screen reader and Tab go through the wheels in the order [builder] gets
+/// them, from the wheel [first] on where a language says that one first.
 class const _WheelGroup({
   required final int wheels,
   required final VoidCallback onTurnEnd,
@@ -130,6 +161,7 @@ class const _WheelGroup({
   required final WidgetStatesController? statesController,
   required final Widget Function(BuildContext context, List<_WheelPart> parts)
   builder,
+  final int first = 0,
 }) extends StatefulWidget {
   @override
   State<_WheelGroup> createState() => _WheelGroupState();
@@ -138,33 +170,41 @@ class const _WheelGroup({
 class _WheelGroupState() extends State<_WheelGroup> {
   late List<WidgetStatesController> _states = _statesFor(widget.wheels);
   late Listenable _parts = Listenable.merge(_states);
-  final FocusNode _first = FocusNode();
+  late List<FocusNode> _nodes = _nodesFor(widget.wheels);
+  final _tabOrder = OrderedTraversalPolicy();
 
   List<WidgetStatesController> _statesFor(int wheels) => [
     for (var i = 0; i < wheels; i++) WidgetStatesController(),
+  ];
+
+  List<FocusNode> _nodesFor(int wheels) => [
+    for (var i = 0; i < wheels; i++) FocusNode(),
   ];
 
   @override
   void didUpdateWidget(_WheelGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.wheels == oldWidget.wheels) return;
-    final old = _states;
+    final old = [..._states, ..._nodes.skip(widget.wheels)];
     _states = _statesFor(widget.wheels);
     _parts = Listenable.merge(_states);
+    _nodes = [
+      ..._nodes.take(widget.wheels),
+      ..._nodesFor(math.max(0, widget.wheels - oldWidget.wheels)),
+    ];
     // After the frame: a disposal; a wheel that goes writes its states until
     // it unmounts, as the frame ends.
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      for (final states in old) {
-        states.dispose();
+      for (final part in old) {
+        part.dispose();
       }
     });
   }
 
   @override
   void dispose() {
-    _first.dispose();
-    for (final states in _states) {
-      states.dispose();
+    for (final part in <ChangeNotifier>[..._states, ..._nodes]) {
+      part.dispose();
     }
     super.dispose();
   }
@@ -172,7 +212,7 @@ class _WheelGroupState() extends State<_WheelGroup> {
   @override
   Widget build(BuildContext context) => ControlGroup(
     focusNode: widget.focusNode,
-    entry: _first,
+    entry: _nodes[widget.first],
     enabled: widget.enabled,
     statesController: widget.statesController,
     parts: _parts,
@@ -182,14 +222,23 @@ class _WheelGroupState() extends State<_WheelGroup> {
         widget.onTurnEnd();
         return true;
       },
-      child: widget.builder(context, [
-        for (var i = 0; i < _states.length; i++)
-          (
-            focusNode: i == 0 ? _first : null,
-            autofocus: i == 0 && widget.autofocus,
-            statesController: _states[i],
-          ),
-      ]),
+      // A node of its own, or the places would sort the wheels of two pickers
+      // on a page into one another.
+      child: Semantics(
+        container: true,
+        child: FocusTraversalGroup(
+          policy: _tabOrder,
+          child: widget.builder(context, [
+            for (var i = 0; i < _states.length; i++)
+              (
+                place: i == widget.first ? -1 : i.toDouble(),
+                focusNode: _nodes[i],
+                autofocus: i == widget.first && widget.autofocus,
+                statesController: _states[i],
+              ),
+          ]),
+        ),
+      ),
     ),
   );
 }
@@ -255,7 +304,9 @@ abstract final class _WheelMetrics() {
   static const double meridiemStart = 158 - (110.67 + 30);
 
   /// The space between the sides of [meridiem] and its highlight, 56 wide.
-  static const double meridiemHighlightInset = 178 - 110.67 - 30 - 28;
+  static const EdgeInsets meridiemHighlight = EdgeInsets.symmetric(
+    horizontal: 178 - 110.67 - 30 - 28,
+  );
 
   /// The width of UIKit's AM/PM wheel. Right to left that wheel swaps
   /// sides, mirrored onto the left, and the hour and minute wheels move this
@@ -264,6 +315,27 @@ abstract final class _WheelMetrics() {
   /// labels lay within 1.3 points of their mirror; 24-hour wheels keep their
   /// places.
   static const double meridiemWheel = 70;
+
+  /// [meridiem] on the platter's other side.
+  static const _WheelColumn mirroredMeridiem = (
+    left: 232 - (178 + (178 - 110.67 - 30)),
+    width: 2 * (178 - 110.67 - 30),
+  );
+
+  /// The AM/PM wheel where a language says the half of the day first: its
+  /// labels centered 58 points in.
+  ///
+  /// Measured on the iOS 27.3 simulator in Korean, in the wheels of a page:
+  /// the middles of the three stand 54 and 72 points apart. NEAR: that they
+  /// stand in the middle of this platter, as the English ones do.
+  static const _WheelColumn leadingMeridiem = (
+    left: 58 - (178 - 110.67 - 30),
+    width: 2 * (178 - 110.67 - 30),
+  );
+
+  /// How far right of [hour12] and [minute12] the hours and the minutes
+  /// stand after [leadingMeridiem].
+  static const double afterLeadingMeridiem = 73.33;
 
   /// The cylinder of a 172 point wheel with rows 32 apart: 16 rows a
   /// turn on a radius of 82.55, its neighbours 31.4, 56.9 and 72.2 points
@@ -324,12 +396,37 @@ abstract final class _MonthYearMetrics() {
   static const double monthStart = 41.95 - (2 * _monthCenter - _yearLeft);
 
   /// The space between the sides of [monthColumn] and its highlight, 152 wide.
-  static const double monthHighlightInset = _yearLeft - _monthCenter - 76;
+  static const monthHighlight = EdgeInsets.symmetric(
+    horizontal: _yearLeft - _monthCenter - 76,
+  );
 
   static const double _yearLeft = 213.9 - 40;
 
   /// The year wheel's box, centered on the years (213.9 points in).
   static const _WheelColumn yearColumn = (left: _yearLeft, width: 80);
+
+  /// [yearColumn] where a language puts the year first.
+  ///
+  /// UIKit stands its columns, 133 points of months and 75 of years, 5 apart in
+  /// the middle of the picker: as they change places, each moves by the
+  /// other's width and the gap (NEAR: the order is measured on the iOS 27.3
+  /// simulator, the places are not).
+  static const _WheelColumn leadingYearColumn = (
+    left: _yearLeft - 133 - 5,
+    width: 80,
+  );
+
+  /// [monthColumn] after [leadingYearColumn], which lies over its start.
+  static const _WheelColumn trailingMonthColumn = (
+    left: 2 * _monthCenter - _yearLeft + 75 + 5,
+    width: 2 * (_yearLeft - _monthCenter),
+  );
+
+  /// The space around the highlight of [trailingMonthColumn], which begins
+  /// where the years end.
+  static const trailingMonthHighlight = EdgeInsetsDirectional.only(
+    start: 2 * (_yearLeft - _monthCenter) - 133 - 5,
+  );
 
   /// The cylinder of a 216 point picker, its neighbours 31.4, 58.4, 77.7
   /// and 87.2 points from the middle (the device's 31.3, 58.3, 77.6 and

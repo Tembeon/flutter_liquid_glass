@@ -178,6 +178,21 @@ abstract base class const GlassLocalizations() {
   /// "2026年" or the year of a Buddhist calendar.
   String yearName(int year) => formatDigits(year);
 
+  /// Whether the wheel of years stands before the wheel of months, as in
+  /// Japanese, Korean and Hungarian. Flutter:
+  /// `CupertinoLocalizations.datePickerDateOrder`.
+  ///
+  /// The months come first unless a subclass overrides it.
+  bool get yearComesFirst => false;
+
+  /// Whether the wheel of the half of the day stands before those of the hours
+  /// and the minutes, as in Korean. Flutter:
+  /// `CupertinoLocalizations.datePickerDateTimeOrder`.
+  ///
+  /// The hours come first unless a subclass overrides it. What [compactTime]
+  /// writes has an order of its own.
+  bool get dayPeriodComesFirst => false;
+
   /// A list row's delete control in editing, and the action it reveals.
   String get deleteLabel;
 

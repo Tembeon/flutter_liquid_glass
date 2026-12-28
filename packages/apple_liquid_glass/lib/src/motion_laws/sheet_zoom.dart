@@ -20,8 +20,12 @@ final class const SheetZoom({
   /// look is drawn it has as the sheet is back in it.
   required final Size source,
 
-  /// The source's corner radius.
-  required final double sourceRadius,
+  /// The radius of the container's top corners as it is drawn, on their way
+  /// between the source's and the sheet's own ([SheetMotion.topRadius]).
+  required final double topRadius,
+
+  /// The radius of its bottom ones ([SheetMotion.bottomRadius]).
+  required final double bottomRadius,
 
   /// The opacity of the source's look over the container, 0 to 1.
   required final double look,
@@ -43,18 +47,27 @@ final class const SheetZoom({
       other.rect == rect &&
       other.reach == reach &&
       other.source == source &&
-      other.sourceRadius == sourceRadius &&
+      other.topRadius == topRadius &&
+      other.bottomRadius == bottomRadius &&
       other.look == look &&
       other.opacity == opacity;
 
   @override
-  int get hashCode =>
-      Object.hash(rect, reach, source, sourceRadius, look, opacity);
+  int get hashCode => Object.hash(
+    rect,
+    reach,
+    source,
+    topRadius,
+    bottomRadius,
+    look,
+    opacity,
+  );
 
   @override
   String toString() =>
       'SheetZoom($rect, reach: $reach, source: $source, '
-      'sourceRadius: $sourceRadius, look: $look, opacity: $opacity)';
+      'topRadius: $topRadius, bottomRadius: $bottomRadius, look: $look, '
+      'opacity: $opacity)';
 }
 
 /// The glass of the source a sheet zooms out of
@@ -213,10 +226,24 @@ final class _SheetZoom(
   late final MotionValue<double> _shade = _own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
-  // How far the sheet has come out of its source, on the spring its size is on.
+  // How far the sheet has come out of its source, on the spring its size is on
+  // but back from under a finger ([ZoomTuning.interactiveReach]).
   late final MotionValue<double> _reach = _own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
+  // The corners of a sheet that goes back by itself.
+  late final MotionValue<double> _top = _own(
+    MotionValue<double>(0, converter: MotionConverter.length),
+  );
+  late final MotionValue<double> _bottom = _own(
+    MotionValue<double>(0, converter: MotionConverter.length),
+  );
+  bool _cornersBack = false;
+
+  /// Whether the bottom corners of the docked sheet it draws are square, as
+  /// where a finger took one that rests. One caught on its way keeps those it
+  /// has.
+  bool squareBelow = false;
   late final MotionValue<double> _look = _own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
@@ -336,17 +363,83 @@ final class _SheetZoom(
     if (!draws) return null;
     final t = _now;
     final reach = _reach.valueAt(t).clamp(0.0, 1.0);
+    final corners = _cornersAt(t);
     return SheetZoom(
       rect: _rect.valueAt(t),
       reach: reach,
       source: _lookSize.valueAt(t),
-      sourceRadius: _source!.borderRadius.topLeft.x,
+      topRadius: corners.top,
+      bottomRadius: corners.bottom,
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
       opacity: _given
           ? 0
           : lerpDouble(_sourceOpacity, 1, reach)! *
                 (_remains?.valueAt(t).clamp(0.0, 1.0) ?? 1),
     );
+  }
+
+  double get _sourceRadius => _source!.borderRadius.topLeft.x;
+
+  // The corners as they are drawn. Those of a sheet that goes back by itself
+  // turn from what they were into the source's on the spring of its frame, and
+  // otherwise they are the sheet's own at the scale it is drawn at.
+  //
+  // Measured on iOS.
+  ({double top, double bottom}) _cornersAt(double t) {
+    if (_liquid) {
+      final liquid = _liquidAt(t);
+      return (
+        top: liquid.radiusFor(_sheet.topRadius),
+        bottom: liquid.radiusFor(_sheet.bottomRadius),
+      );
+    }
+    if (_cornersBack) {
+      return (
+        top: math.max(0, _top.valueAt(t)),
+        bottom: math.max(0, _bottom.valueAt(t)),
+      );
+    }
+    final width = _sheet._layout!.size.width;
+    final scale = _rect.valueAt(t).width / width;
+    final sourceScale = _sourceRect.width / width;
+    final reach = _reach.valueAt(t).clamp(0.0, 1.0);
+    double toward(double radius) => ZoomFrame.radius(
+      _sourceRadius,
+      radius,
+      reach,
+      scale: scale,
+      sourceScale: sourceScale,
+    );
+    return (
+      top: toward(_sheet.topRadius),
+      bottom: toward(_sheet.bottomRadius),
+    );
+  }
+
+  void _turnCorners(double t) {
+    final width = _sheet._layout!.size.width;
+    final from = _cornersAt(t);
+    for (final (part, radius, to) in [
+      (_top, from.top, _sheet.topRadius),
+      (_bottom, from.bottom, _sheet.bottomRadius),
+    ]) {
+      part
+        ..snap(t, radius)
+        ..setVelocity(
+          t,
+          ZoomFrame.radiusVelocity(
+            _sourceRadius,
+            to,
+            _reach.valueAt(t),
+            scale: _rect.valueAt(t).width / width,
+            sourceScale: _sourceRect.width / width,
+            reachVelocity: _reach.velocityAt(t),
+            scaleVelocity: _rect.velocityAt(t).size.width / width,
+          ),
+        )
+        ..retarget(t, _sourceRadius, spring: ZoomTuning.zoomOut);
+    }
+    _cornersBack = true;
   }
 
   /// The liquid zoom while it draws the sheet.
@@ -438,7 +531,17 @@ final class _SheetZoom(
               : to,
         );
       }
+      if (_cornersBack && !resized) {
+        for (final part in [_top, _bottom]) {
+          part.shift(part.target, _sourceRadius);
+        }
+      }
       if (!resized) return;
+    }
+    if (_cornersBack) {
+      for (final part in [_top, _bottom]) {
+        if (part.target != _sourceRadius) part.retarget(t, _sourceRadius);
+      }
     }
     if (_liquid) {
       // Each axis still waits what is left of its delay.
@@ -576,6 +679,7 @@ final class _SheetZoom(
       if (!_shadeGoesOn) _shade.snap(t, 0);
       _reach.snap(t, 0);
       _look.snap(t, 1);
+      squareBelow = false;
       if (_liquid) {
         _sheet._fill.snap(t, 0);
         _drop.snap(t, _glassRect);
@@ -584,7 +688,7 @@ final class _SheetZoom(
       }
     }
     phase = _ZoomPhase.opening;
-    _shadeGoesOn = _goesBare = false;
+    _shadeGoesOn = _goesBare = _cornersBack = false;
     _remains?.retarget(t, 1, spring: ZoomTuning.zoomOut);
     if (_liquid) {
       _animation = LiquidZoomTuning.open;
@@ -599,12 +703,7 @@ final class _SheetZoom(
       _turnFill(t);
     } else {
       _animation = const RectAnimation.all(ZoomTuning.zoomIn);
-      _look.retarget(
-        t,
-        0,
-        spring: ZoomTuning.crossfade,
-        delay: ZoomTuning.crossfadeDelay,
-      );
+      _look.crossfade(t, show: false, spring: ZoomTuning.zoomIn);
     }
     land(t);
     _shade.retarget(t, 1, spring: ZoomTuning.zoomIn);
@@ -687,6 +786,7 @@ final class _SheetZoom(
     if (phase != _ZoomPhase.scrubbing) {
       _shade.snap(t, _sheet._lawEntry);
       _drawAt(t, sheet);
+      squareBelow = true;
       phase = _ZoomPhase.scrubbing;
       drag.tracks = true;
     }
@@ -747,7 +847,10 @@ final class _SheetZoom(
     // The scrub's frame goes on at its own velocity.
     final scrubbed = phase == _ZoomPhase.scrubbing;
     final shown = _sheet._lawEntry;
-    if (!draws) _drawAt(t, _standing);
+    if (!draws) {
+      _drawAt(t, _standing);
+      squareBelow = _sheet._squareAtRest;
+    }
     _shade.snap(t, shown);
     phase = _ZoomPhase.closing;
     _ride.setOff(t);
@@ -761,7 +864,9 @@ final class _SheetZoom(
     if (_liquid) {
       _closeLiquid(t);
     } else {
-      _animation = velocity == 0 && !scrubbed
+      final alone = velocity == 0 && !scrubbed;
+      if (alone) _turnCorners(t);
+      _animation = alone
           ? const RectAnimation.all(ZoomTuning.zoomOut)
           : const RectAnimation(
               center: ZoomTuning.interactivePosition,
@@ -770,9 +875,13 @@ final class _SheetZoom(
             );
       _rect.retarget(t, _sourceRect, animation: _animation);
     }
-    _lookBack(t);
     _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
-    _reach.animate(t, 0, animation: _animation.width);
+    if (_liquid || _cornersBack) {
+      _reach.animate(t, 0, animation: _animation.width);
+    } else {
+      _reach.retarget(t, 0, spring: ZoomTuning.interactiveReach);
+    }
+    _lookBack(t);
     _layLook(t);
   }
 
@@ -781,11 +890,11 @@ final class _SheetZoom(
   // thing.
   void _lookBack(double t) {
     if (_goesBare) return;
-    _look.retarget(
-      t,
-      1,
-      spring: _liquid ? LiquidZoomTuning.crossfade : ZoomTuning.crossfade,
-    );
+    if (_liquid) {
+      _look.retarget(t, 1, spring: LiquidZoomTuning.crossfade);
+    } else {
+      _look.crossfade(t, show: true, spring: _reach.spring);
+    }
   }
 
   // The liquid close: the sheet shrinks into the circle at the source's

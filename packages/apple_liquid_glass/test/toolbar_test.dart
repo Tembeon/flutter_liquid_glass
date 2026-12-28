@@ -600,6 +600,86 @@ void main() {
     );
   });
 
+  testWidgets('a toolbar with something on no glass has a hard edge under it, '
+      'one of glass alone none', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final icon = GlassBarItem(
+      icon: const SizedBox.square(dimension: 22),
+      semanticLabel: 'Share',
+      onPressed: () {},
+    );
+    const view = SizedBox(width: 80, height: 22);
+    final band = find.byWidgetPredicate(
+      (widget) =>
+          widget is GlassScrollEdgeBand &&
+          widget.details.edge == AxisDirection.down,
+    );
+    Future<(double top, bool hard)?> bandOf(
+      List<GlassBarEntry> items, {
+      GlassScrollEdgeEffect bottom = GlassScrollEdgeEffect.automatic,
+      double bar = 0,
+    }) async {
+      final rows = GlassContentScroll(
+        edgeEffects: GlassScrollEdgeEffects(bottom: bottom),
+        child: ListView(
+          children: [
+            for (var i = 0; i < 40; i++)
+              SizedBox(height: 50, child: Text('Row $i')),
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            toolbar: GlassToolbar(items: items),
+            child: bar == 0
+                ? rows
+                : GlassSafeAreaBar(
+                    edge: AxisDirection.down,
+                    bar: SizedBox(height: bar),
+                    child: rows,
+                  ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      if (band.evaluate().isEmpty) return null;
+      final box = tester.getRect(
+        find.descendant(of: band, matching: find.byType(SizedBox)).first,
+      );
+      expect(box.bottom, 874);
+      final details = tester.widget<GlassScrollEdgeBand>(band).details;
+      return (box.top, details.hard);
+    }
+
+    final text = GlassBarItem(
+      label: const Text('12 notes'),
+      sharesBackground: false,
+      onPressed: () {},
+    );
+    expect(await bandOf([icon]), isNull);
+    expect(
+      await bandOf([icon, const GlassBarItem.custom(child: view)]),
+      isNull,
+    );
+    expect(await bandOf([icon, text]), (788, true));
+    expect(
+      await bandOf([
+        const GlassBarItem.custom(sharesBackground: false, child: view),
+      ]),
+      (788, true),
+    );
+    expect(
+      await bandOf([text], bottom: GlassScrollEdgeEffect.hidden),
+      isNull,
+    );
+    expect(
+      (await bandOf([text], bottom: GlassScrollEdgeEffect.soft))!.$2,
+      isFalse,
+    );
+    expect(await bandOf([text], bar: 44), (798 - 44, true));
+  });
+
   testWidgets('a hard edge effect over a custom bottom bar is as tall as '
       'the bar', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

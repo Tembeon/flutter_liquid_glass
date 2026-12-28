@@ -756,7 +756,7 @@ about its middle, and its label is never cut.
 | | |
 | --- | --- |
 | The row starts to move after | 25 points |
-| It follows the finger | on a spring of 0.18 s, so a little behind it |
+| It follows the finger | on a spring of 0.15 s, so a little behind it |
 | A button scales in | from 40 points into its place to 20 past it, and shows from a scale of 0.3 on |
 | A release goes by its direction above | 50 points a second, and by half the strip below |
 | A full swipe commits at | 52.5 % of the row, and at least 20 points past the buttons |
