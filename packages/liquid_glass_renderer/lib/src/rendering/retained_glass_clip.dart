@@ -1,12 +1,12 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
-import 'package:meta/meta.dart';
 
 /// Retains clip ancestry common to every contributor in one glass pass.
 ///
@@ -142,6 +142,16 @@ class RetainedGlassClip {
     }
 
     push(context, offset, 0);
+  }
+
+  /// Whether [paintWithIndividualClips] clips [a] and [b] alike.
+  bool clipsAlike(RenderBox a, RenderBox b) {
+    final owner = _owner;
+    if (owner == null || !_hasIndividualClips) return true;
+    List<RenderObject> clips(RenderBox shape) => [
+      for (final clip in _clipsAbove(shape, owner)) clip.node,
+    ];
+    return listEquals(clips(a), clips(b));
   }
 
   void paintWithIndividualClips(
