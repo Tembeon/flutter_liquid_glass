@@ -887,7 +887,7 @@ testWidgets('trips sort by distance', (tester) async {
 
 ## Reference
 
-- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
+- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries; with none the control opens nothing.
 - `builder`: `GlassMenuAnchorChildBuilder?`. Builds the control the menu grows out of; null shows `child`.
 - `child`: `Widget?`. What `builder` is given to place, or the control itself without a builder.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code; null for the anchor's own, which `builder` is given either way.

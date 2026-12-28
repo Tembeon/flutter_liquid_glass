@@ -59,7 +59,7 @@ void main() {
 
   for (final direction in TextDirection.values) {
     testWidgets('a toolbar with no room for a custom item that has no row '
-        'leaves it out with no overflow button, ${direction.name}', (
+        'has the overflow button in its place, ${direction.name}', (
       tester,
     ) async {
       await pump(
@@ -68,16 +68,16 @@ void main() {
         textDirection: direction,
       );
       expect(shows('Status'), isTrue);
-      final compose = tester.getRect(find.bySemanticsLabel('Compose'));
+      expect(shows('More'), isFalse);
 
       await pump(
         tester,
         toolbar: around(status(300)),
         textDirection: direction,
       );
-      expect(shows('More'), isFalse);
+      expect(shows('More'), isTrue);
       expect(shows('Filter'), isTrue);
-      expect(tester.getRect(find.bySemanticsLabel('Compose')), compose);
+      expect(shows('Compose'), isTrue);
       expect(shows('Status'), isFalse);
 
       await pump(
@@ -86,32 +86,32 @@ void main() {
         textDirection: direction,
       );
       expect(shows('Status'), isTrue);
+      expect(shows('More'), isFalse);
     });
   }
 
   testWidgets('a navigation bar with no room for a custom item that has no '
-      'row leaves it out with no overflow button, and what is left stands at '
-      'its end', (tester) async {
-    await pump(tester, trailing: [icon('Edit')]);
-    final edit = tester.getRect(find.bySemanticsLabel('Edit'));
-
+      'row has the overflow button in its place', (tester) async {
     await pump(tester, trailing: [icon('Edit'), status(360)]);
-    expect(shows('More'), isFalse);
-    expect(tester.getRect(find.bySemanticsLabel('Edit')), edit);
+    expect(
+      tester.getRect(find.bySemanticsLabel('More')).left,
+      greaterThan(tester.getRect(find.bySemanticsLabel('Edit')).left),
+    );
     expect(shows('Status'), isFalse);
   });
 
-  testWidgets('a leading item with no row and no room leaves a navigation bar '
-      'with no overflow button', (tester) async {
+  testWidgets('a leading item with no row and no room leaves the overflow '
+      'button in a navigation bar', (tester) async {
     await pump(tester, leading: [status(300)]);
     expect(shows('Status'), isTrue);
-    await pump(tester, leading: [status(400)]);
     expect(shows('More'), isFalse);
+    await pump(tester, leading: [status(400)]);
+    expect(shows('More'), isTrue);
     expect(shows('Status'), isFalse);
   });
 
-  testWidgets('the overflow button comes and goes with the row the app gives '
-      'an item that has no room', (tester) async {
+  testWidgets('the overflow button opens a menu once the app gives an item '
+      'that has no room a row', (tester) async {
     for (final toolbar in [false, true]) {
       Future<void> pumpWith(GlassMenuEntry? row) => pump(
         tester,
@@ -119,30 +119,23 @@ void main() {
         trailing: toolbar ? null : [icon('Edit'), status(360, row: row)],
       );
 
+      Future<void> opensNothing() async {
+        await tester.tap(find.bySemanticsLabel('More'));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.settleMotion();
+        expect(find.text('Status'), findsNothing);
+      }
+
       await pumpWith(null);
-      expect(shows('More'), isFalse);
+      await opensNothing();
 
       var picked = 0;
       await pumpWith(GlassMenuItem(title: 'Status', onPressed: () => picked++));
-      expect(shows('More'), isTrue);
       await tester.pickGlassMenuItem(find.bySemanticsLabel('More'), 'Status');
       expect(picked, 1);
 
       await pumpWith(null);
-      expect(shows('More'), isFalse);
+      await opensNothing();
     }
-  });
-
-  testWidgets('an item that has a row brings the overflow button beside one '
-      'that has none', (tester) async {
-    await pump(
-      tester,
-      trailing: [
-        for (var i = 0; i < 7; i++) icon('Item $i'),
-        status(60),
-      ],
-    );
-    expect(shows('More'), isTrue);
-    expect(shows('Item 6'), isFalse);
   });
 }

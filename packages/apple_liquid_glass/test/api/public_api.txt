@@ -11418,11 +11418,10 @@ final class GlassToolbarOverflow
     required List<List<GlassBarCapsuleSpec>> center,
     required List<GlassBarCapsuleSpec> trailing,
     required List<Object> overflowed,
-    required bool more,
   })
   final List<List<GlassBarCapsuleSpec>> center
   final List<GlassBarCapsuleSpec> leading
-  final bool more
+  bool get more
   final List<Object> overflowed
   final List<GlassBarCapsuleSpec> trailing
   overrides: ==, hashCode, toString
@@ -12961,7 +12960,6 @@ GlassNavigationBarOverflow overflowGlassNavigationBar({
   GlassBarTitleKind titleKind = ...,
   bool regularWidth = ...,
   Set<Object> apart = ...,
-  Set<Object> unlisted = ...,
 })
 GlassToolbarOverflow overflowGlassToolbar({
   required List<GlassBarCapsuleSpec> leading,
@@ -12974,7 +12972,6 @@ GlassToolbarOverflow overflowGlassToolbar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   Set<Object> apart = ...,
-  Set<Object> unlisted = ...,
 })
 DatePickerPlacement placeDatePicker({
   required Size size,

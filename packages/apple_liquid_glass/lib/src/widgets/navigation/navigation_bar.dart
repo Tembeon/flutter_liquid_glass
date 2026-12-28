@@ -107,10 +107,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
 /// decides. When [trailing] has no room beside [leading] even then, the
 /// trailing items go into an overflow menu: an ellipsis button at the
-/// trailing end, in the last capsule beside icons or alone beside labels,
-/// keeps its place first, and the items come back by their
-/// `visibilityPriority`, then from the leading side, until one would not
-/// fit; it and the rest are the menu's rows, in that order, each its title
+/// trailing end, in the last capsule beside icons and content of the app's
+/// own or alone beside labels, keeps its place first, and the items come back
+/// by their `visibilityPriority`, then from the leading side, until one would
+/// not fit; it and the rest are the menu's rows, in that order, each its title
 /// and icon, a submenu for an item with a menu. Where [leading] has no
 /// room beside the ellipsis button alone, all its items go into the same
 /// menu, before the trailing ones, which go with them: room one side frees
