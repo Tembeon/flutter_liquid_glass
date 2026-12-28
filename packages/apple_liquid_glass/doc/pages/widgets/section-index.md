@@ -22,27 +22,24 @@ class const ContactsPage(final Map<String, List<String>> contacts, {super.key})
     navigationBar: const GlassNavigationBar(title: Text('Contacts')),
     child: GlassSectionIndex(
       titles: [...contacts.keys],
-      child: GlassContentScroll(
-        edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  for (final MapEntry(key: letter, value: names)
-                      in contacts.entries)
-                    GlassSliverListSection(
-                      layout: GlassListLayout.plain,
-                      header: Text(letter),
-                      itemCount: names.length,
-                      itemBuilder: (context, i) =>
-                          GlassListRow(title: Text(names[i])),
-                    ),
-                ],
-              ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                for (final MapEntry(key: letter, value: names)
+                    in contacts.entries)
+                  GlassSliverListSection(
+                    layout: GlassListLayout.plain,
+                    header: Text(letter),
+                    itemCount: names.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(names[i])),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
@@ -221,27 +218,24 @@ As iOS draws it:
 ```dart
 child: GlassSectionIndex(
   titles: [...contacts.keys],
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: letter, value: names)
-                  in contacts.entries)
-                GlassSliverListSection(
-                  layout: GlassListLayout.plain,
-                  header: Text(letter),
-                  itemCount: names.length,
-                  itemBuilder: (context, i) =>
-                      GlassListRow(title: Text(names[i])),
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: letter, value: names)
+                in contacts.entries)
+              GlassSliverListSection(
+                layout: GlassListLayout.plain,
+                header: Text(letter),
+                itemCount: names.length,
+                itemBuilder: (context, i) =>
+                    GlassListRow(title: Text(names[i])),
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 ),
 ```

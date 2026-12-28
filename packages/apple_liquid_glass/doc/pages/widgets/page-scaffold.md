@@ -253,36 +253,31 @@ whole list by itself.
 Widget build(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(largeTitle: Text('Diary')),
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(
-      top: GlassScrollEdgeEffect.soft,
-    ),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: month, value: entries)
-                  in _months.entries)
-                GlassPinnedSection(
-                  header: MonthHeader(month),
-                  slivers: [
-                    SliverList.list(
-                      children: [
-                        for (final (title, note) in entries)
-                          GlassListRow(
-                            title: Text(title),
-                            subtitle: Text(note),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: month, value: entries)
+                in _months.entries)
+              GlassPinnedSection(
+                header: MonthHeader(month),
+                slivers: [
+                  SliverList.list(
+                    children: [
+                      for (final (title, note) in entries)
+                        GlassListRow(
+                          title: Text(title),
+                          subtitle: Text(note),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 );
 ```
