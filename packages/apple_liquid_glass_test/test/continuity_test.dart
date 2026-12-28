@@ -71,6 +71,22 @@ class const _Zoomed() extends StatelessWidget {
   );
 }
 
+// Named as what draws the look of a source in a page on its way out of it.
+class const _LookPicture({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+// Named as what draws all of such a page.
+class _RenderZoom() extends RenderProxyBox;
+
+class const _Zoom({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderZoom();
+}
+
 // Named as what lights a row of a list up.
 class const GlassListRowBody({required final Widget child, super.key})
     extends StatelessWidget {
@@ -2060,6 +2076,96 @@ void main() {
       );
     });
   }
+
+  testWidgets(
+    'leaves alone the look of a source that its page covers in a frame of '
+    '100 ms after it sets off, and names one that jumps under a page that '
+    'stands',
+    (tester) async {
+      final source = MotionSource();
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Align(
+            alignment: const Alignment(-0.7, -0.5),
+            child: GestureDetector(
+              onTap: () => unawaited(
+                navigator.currentState!.push(
+                  GlassPageRoute<void>(
+                    source: source,
+                    builder: (_) => const _Zoomed(),
+                  ),
+                ),
+              ),
+              child: GlassZoomSource(
+                source: source,
+                child: const SizedBox(
+                  width: 150,
+                  height: 100,
+                  child: ColoredBox(
+                    color: Color(0xFF406030),
+                    child: Center(child: Text('source')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      const long = Duration(milliseconds: 100);
+      for (var before = 1; before < 8; before++) {
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(3);
+        await tester.tap(find.text('source'));
+        await probe.pump(before);
+        await probe.pump(1, step: long);
+        await probe.pump(60);
+        navigator.currentState!.pop();
+        await probe.pump(90);
+        expect(probe.takeJumps(), isEmpty, reason: 'after $before frames');
+      }
+
+      await tester.pumpWidget(const SizedBox());
+      Widget zoom({double? page, double? look}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: _Zoom(
+          child: Stack(
+            children: [
+              if (look != null)
+                Positioned(
+                  left: look,
+                  child: const _LookPicture(child: Text('look')),
+                ),
+              if (page != null)
+                Positioned(
+                  left: page,
+                  width: 200,
+                  height: 200,
+                  child: const _Zoomed(),
+                ),
+            ],
+          ),
+        ),
+      );
+      Future<Iterable<String>> way(double end) async {
+        final probe = GlassContinuityProbe(tester);
+        for (final frame in [
+          for (var i = 0; i < 4; i++) zoom(look: 60),
+          zoom(look: 30, page: 30),
+          zoom(page: end),
+          zoom(page: end),
+        ]) {
+          await tester.pumpWidget(frame, duration: glassPumpStep);
+          probe.sample();
+        }
+        return {for (final jump in probe.takeJumps()) jump.widget};
+      }
+
+      expect(await way(0), isNot(contains(startsWith('"look"'))));
+      expect(await way(30), contains(startsWith('"look"')));
+    },
+  );
 
   testWidgets('leaves alone the highlight that goes from a row to the one that '
       'comes under the pointer, and names one that jumps with its row', (
