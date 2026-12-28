@@ -111,15 +111,16 @@ final class const GlassPopoverStyle({
 /// small is squeezed into the room beside or below the source, or with
 /// `canOverlapAnchor` keeps its size and covers the source (UIKit
 /// `canOverlapSourceViewRect`, false by default; [placePopover]). Open, it
-/// keeps its side while the source moves, and travels to another that shows
-/// more of it. It grows out of the arrow's tip on a spring of response 0.345
-/// and shrinks back into it on one of 0.373; under Reduce Motion it only fades.
-/// A tap outside, Escape, Back (Android's predictive back shrinking it with the
-/// gesture) and a screen reader's dismiss close it, and so does a scroll of
-/// what it was shown from. A finger that drags the page beside it scrolls the
-/// page, and the popover closes as that begins. Screen readers hear a dialog,
-/// named by [semanticLabel] when given, and find the dimming as
-/// [GlassLocalizations.popoverDismissLabel].
+/// goes along with a source that moves, squeezed at the edge of the room above
+/// it to 87 points, then below it, and off the screen after a source that
+/// scrolls away past the top. It grows out of the arrow's tip on a spring of
+/// response 0.345 and shrinks back into it on one of 0.373; under Reduce Motion
+/// it only fades. A tap outside, Escape, Back (Android's predictive back
+/// shrinking it with the gesture) and a screen reader's dismiss close it, and
+/// so does a scroll of what it was shown from. A finger that drags the page
+/// beside it scrolls the page, and the popover closes as that begins. Screen
+/// readers hear a dialog, named by [semanticLabel] when given, and find the
+/// dimming as [GlassLocalizations.popoverDismissLabel].
 ///
 /// With `isDismissible` false only Back and `Navigator.pop` close it, as
 /// UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up
@@ -178,10 +179,12 @@ final class const GlassPopoverStyle({
 /// passport, "Action sheet popover"). Measured on an iPhone in portrait: a
 /// popover adapts there (presentation passport, "Popover on iPhone"). Measured
 /// on the iOS 27.3 simulator, with the source in no scroll view: what a finger
-/// that drags the page up does to a popover, modal or not. NEAR: a finger that
-/// goes across that page closes a modal one too; one on a page that does not
-/// scroll leaves it; and with the source in the page that scrolls under it, a
-/// popover that is not modal goes along with it as far as the screen lets it.
+/// that drags the page up does to a popover, modal or not; and with the source
+/// in the page that scrolls under it, where one that is not modal stands then,
+/// up to both edges of the screen and past them. NEAR: a finger that goes
+/// across that page closes a modal one too, and one on a page that does not
+/// scroll leaves it; and a popover beside its source changes sides as one above
+/// it does.
 /// That the horizontal size class alone decides, so a phone regular across and
 /// compact in height keeps the popover, is UIKit's documented adaptation, not
 /// measured, and so is the adaptation of a popover shown from a compact column

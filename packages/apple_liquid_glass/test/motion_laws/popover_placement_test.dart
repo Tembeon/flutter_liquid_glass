@@ -147,9 +147,13 @@ void main() {
           reason: reason,
         );
         expect(content.right, lessThanOrEqualTo(right + slack), reason: reason);
+        // Below a source over the room's top it stands right below that.
+        final top = placement.arrowDirection == below && !c.overlap
+            ? math.min(c.padding.top, c.source.bottom + 13)
+            : c.padding.top;
         expect(
           content.top,
-          greaterThanOrEqualTo(c.padding.top - slack),
+          greaterThanOrEqualTo(top - slack),
           reason: reason,
         );
         expect(
@@ -316,10 +320,12 @@ void main() {
       Size size,
       Rect source,
       GlassPopoverArrowDirection? on, {
+      bool sourceMoves = true,
       Size screen = _portrait,
       EdgeInsets padding = _portraitSafe,
     }) => placeShownPopover(
       shownOn: on,
+      sourceMoves: sourceMoves,
       size: size,
       source: source,
       screen: screen,
@@ -343,25 +349,143 @@ void main() {
       },
     );
 
-    test('leaves a side that cuts it for one that shows more of it, and does '
-        'not tremble back', () {
-      const size = Size(240, 300);
-      Rect at(double y) => Rect.fromLTWH(150, y, 102, 44);
-      var side = shown(size, at(420), null).arrowDirection;
-      expect(side, above);
-      final sides = [side];
-      // Up the screen, a tremble of two points at every step.
-      for (var y = 420.0; y > 62; y -= 1) {
-        for (final by in const [0.0, 2.0, -2.0, 0.0]) {
-          side = shown(size, at(y + by), side).arrowDirection;
-          if (side != sides.last) sides.add(side);
-        }
+    // The y of a 120 x 44 button in a page that scrolls, and where iOS 27.3 has
+    // its popover then, 220 wide and 180 tall, in frames that follow.
+    test('goes with a button that scrolls to the top as on iOS: squeezed to '
+        '87 points above it, then whole below it and off the screen', () {
+      const size = Size(220, 180);
+      GlassPopoverArrowDirection? on;
+      for (final (y, side, top, height) in [
+        (300.0, above, 107.0, 180.0),
+        (280.0, above, 87.0, 180.0),
+        (255.3, above, 62.3, 180.0),
+        (254.7, above, 62.0, 179.7),
+        (220.0, above, 62.0, 145.0),
+        (180.0, above, 62.0, 105.0),
+        (164.0, above, 62.0, 89.0),
+        (160.7, below, 217.7, 180.0),
+        (150.0, below, 207.0, 180.0),
+        (120.0, below, 177.0, 180.0),
+        (40.7, below, 97.7, 180.0),
+        (-0.3, below, 56.7, 180.0),
+        (-47.3, below, 9.7, 180.0),
+        (-148.7, below, -91.7, 180.0),
+        (-1100.0, below, -1043.0, 180.0),
+        (200.0, below, 257.0, 180.0),
+        (240.0, below, 297.0, 180.0),
+        (254.7, below, 311.7, 180.0),
+        (255.3, above, 62.3, 180.0),
+        (260.0, above, 67.0, 180.0),
+      ]) {
+        final placement = shown(size, Rect.fromLTWH(141, y, 120, 44), on);
+        on = placement.arrowDirection;
+        expect(on, side, reason: '$y');
+        final Rect(:left, top: at, width: wide, height: tall) =
+            placement.content;
+        expect(left, 91);
+        expect(at, closeTo(top, 0.05), reason: '$y');
+        expect(wide, 220);
+        expect(tall, closeTo(height, 0.05), reason: '$y');
       }
-      expect(sides, [above, below]);
     });
 
-    test('stands whole in the window beside a source far out of it, also where '
-        'its side was the one that has no room left', () {
+    test('of any height leaves the place above its button at 87 points, and '
+        'goes back where that holds it whole', () {
+      for (final (height, last, first, back) in [
+        (120.0, 162.3, 162.0, 195.0),
+        (180.0, 164.0, 160.7, 255.0),
+        (300.0, 163.0, 162.0, 375.0),
+      ]) {
+        GlassPopoverArrowDirection side(
+          double y,
+          GlassPopoverArrowDirection on,
+        ) => shown(
+          Size(220, height),
+          Rect.fromLTWH(141, y, 120, 44),
+          on,
+        ).arrowDirection;
+        expect(side(last, above), above, reason: '$height');
+        expect(side(first, above), below, reason: '$height');
+        expect(side(back - 0.3, below), below, reason: '$height');
+        expect(side(back, below), above, reason: '$height');
+      }
+    });
+
+    test('goes with a button that scrolls to the bottom as on iOS, as far as '
+        '41 points from the edge of the screen, and stands whole there', () {
+      const size = Size(220, 180);
+      for (final (y, top) in [
+        (800.0, 607.0),
+        (845.0, 652.0),
+        (850.0, 653.0),
+        (874.0, 653.0),
+        (1000.0, 653.0),
+      ]) {
+        final placement = shown(size, Rect.fromLTWH(141, y, 120, 44), above);
+        expect(placement.arrowDirection, above, reason: '$y');
+        expect(
+          placement.content,
+          Rect.fromLTWH(91, top, 220, 180),
+          reason: '$y',
+        );
+      }
+    });
+
+    test('stays where it turned to, however its button trembles', () {
+      const size = Size(240, 300);
+      Rect at(double y) => Rect.fromLTWH(150, y, 102, 44);
+      for (final size in [size, const Size(240, 60)]) {
+        var side = shown(size, at(420), null).arrowDirection;
+        final sides = [side];
+        for (var y = 420.0; y > 62; y -= 1) {
+          for (final by in const [0.0, 2.0, -2.0, 0.0]) {
+            side = shown(size, at(y + by), side).arrowDirection;
+            if (side != sides.last) sides.add(side);
+          }
+        }
+        expect(sides, [above, below], reason: '$size');
+      }
+    });
+
+    test('whose content or window changes leaves a side that cuts it for one '
+        'that shows more of it, but not for a little more', () {
+      const source = Rect.fromLTWH(150, 200, 102, 44);
+      GlassPopoverArrowDirection side(double height, double bottom) => shown(
+        Size(240, height),
+        source,
+        above,
+        sourceMoves: false,
+        padding: EdgeInsets.only(top: 62, bottom: bottom),
+      ).arrowDirection;
+      // Above the source there are 125 points for it.
+      expect(side(125, 34), above);
+      expect(side(130, 34), above);
+      expect(side(140, 34), below);
+      expect(side(140, 874 - 257 - 130), above);
+    });
+
+    test(
+      'comes to stand whole in the window beside a source far out of it',
+      () {
+        const size = Size(240, 160);
+        final room = _portraitSafe.deflateRect(Offset.zero & _portrait);
+        for (final source in const [
+          Rect.fromLTWH(150, -900, 102, 44),
+          Rect.fromLTWH(150, 1800, 102, 44),
+          Rect.fromLTWH(-900, 400, 102, 44),
+          Rect.fromLTWH(1300, 400, 102, 44),
+          Rect.fromLTWH(-900, -900, 102, 44),
+          Rect.fromLTWH(1300, 1800, 102, 44),
+        ]) {
+          final PopoverPlacement(:content) = shown(size, source, null);
+          expect(content.size, size, reason: '$source');
+          expect(room.expandToInclude(content), room, reason: '$source');
+        }
+      },
+    );
+
+    test('above or below a source that leaves the window stays whole in it, '
+        'but below one past the top it leaves too', () {
       const size = Size(240, 160);
       final room = _portraitSafe.deflateRect(Offset.zero & _portrait);
       for (final source in const [
@@ -369,13 +493,19 @@ void main() {
         Rect.fromLTWH(150, 1800, 102, 44),
         Rect.fromLTWH(-900, 400, 102, 44),
         Rect.fromLTWH(1300, 400, 102, 44),
-        Rect.fromLTWH(-900, -900, 102, 44),
-        Rect.fromLTWH(1300, 1800, 102, 44),
       ]) {
-        for (final on in [null, ...GlassPopoverArrowDirection.values]) {
-          final PopoverPlacement(:content) = shown(size, source, on);
+        for (final on in const [above, below]) {
+          final PopoverPlacement(:content, :arrowDirection) = shown(
+            size,
+            source,
+            on,
+          );
           expect(content.size, size, reason: '$source, shown on $on');
-          expect(room.expandToInclude(content), room, reason: '$source $on');
+          if (arrowDirection == below && source.top < 0) {
+            expect(content.top, source.bottom + 13);
+          } else {
+            expect(room.expandToInclude(content), room, reason: '$source $on');
+          }
         }
       }
     });

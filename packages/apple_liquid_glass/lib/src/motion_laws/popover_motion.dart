@@ -124,13 +124,35 @@ abstract final class PopoverTuning() {
   /// Measured (popover passport, "Placement").
   static const double arrowCornerClearance = 49;
 
+  /// What an open popover keeps of its height or, beside its source, its width
+  /// before it changes sides as its source moves.
+  ///
+  /// Measured on the iOS 27.3 simulator above a source, for popovers 120, 180
+  /// and 300 tall. NEAR: that it is the same beside one.
+  static const double leastSqueezed = 87;
+
+  /// The share of its height or width that a popover of less than 116 keeps in
+  /// place of [leastSqueezed].
+  ///
+  /// NEAR, ours: one so small is not measured. It would turn over at every
+  /// tremble of a source where a side only just holds it.
+  static const double leastShare = 0.75;
+
   /// How much more of an open popover, as a share of what its side holds,
   /// another side has to hold before the popover changes sides.
   ///
-  /// NEAR, ours: what iOS does as the source of an open popover moves is not
-  /// measured. Without a gain asked for, a source that rests where two sides
-  /// hold the same would turn the popover over at every tremble.
+  /// NEAR, ours: what iOS does as the content or the window of an open popover
+  /// changes size is not measured. Without a gain asked for, a source that
+  /// rests where two sides hold the same would turn the popover over at every
+  /// tremble.
   static const double sideGain = 0.05;
+
+  /// How far above the bottom of its room a popover that stands above its
+  /// source ends.
+  ///
+  /// Measured on the iOS 27.3 simulator, at the safe area of a phone. NEAR:
+  /// that it is as much above a keyboard, or with no safe area.
+  static const double bottomGap = 7;
 
   /// How long after a change of its content's size, in seconds, one in the next
   /// frame belongs to the content's own animation, which carries the popover
@@ -265,9 +287,7 @@ final class PopoverTurn({super.clock}) extends Motion {
 ///
 /// There the popover slides as little as it must to stay in the room, its
 /// arrow on the source's center but no nearer than 49 points to a corner.
-/// Toward the source it slides too: beside it as far as the source's middle,
-/// above and below it by up to the arrow's length, so the arrow tip overlaps
-/// the source a little.
+/// Beside the source it slides toward it too, as far as the source's middle.
 /// What the room does not hold then is squeezed off, unless
 /// [canOverlapSource]: then the popover keeps its size and slides over the
 /// source as far as the room needs, its arrow on the same side (UIKit
@@ -278,9 +298,8 @@ final class PopoverTurn({super.clock}) extends Motion {
 ///
 /// Fidelity: the margins and the sizes are UIKit's; its side choice is fitted
 /// to placements. NEAR: a 375 point popover centered on its source stands at
-/// 13.5 here, at 14 in UIKit; right to left tries the left side before the
-/// right one, a mirror that is not measured; and between the slides and the
-/// squeezes that are measured it goes without a jump.
+/// 13.5 here, at 14 in UIKit; and right to left tries the left side before the
+/// right one, a mirror that is not measured.
 ///
 /// Fitted to the iOS 27 simulator's placements: the order of the sides and
 /// the pick among them, in portrait and in landscape, where the popover
@@ -311,16 +330,18 @@ PopoverPlacement placePopover({
   canOverlapSource: canOverlapSource,
 );
 
-/// [placePopover] for a popover that already stands on the side [shownOn],
-/// as its source moves, its content changes size or the window is resized.
+/// [placePopover] for a popover that already stands on the side [shownOn].
 ///
-/// It stays on that side until the side [placePopover] picks holds at least
-/// [PopoverTuning.sideGain] more of its content: a popover its side still
-/// holds never changes sides, and one that did change does not come back
-/// where it left.
+/// As its source alone moves ([sourceMoves]) it stays there, squeezed, as long
+/// as [PopoverTuning.leastSqueezed] of it is left, and as its content or its
+/// window changes size until another side holds at least
+/// [PopoverTuning.sideGain] more of it. Then it goes to the side [placePopover]
+/// picks. It goes back to a side that is tried earlier once that holds it
+/// whole again. Under a source that leaves past the top it leaves too, whole.
 @internal
 PopoverPlacement placeShownPopover({
   required GlassPopoverArrowDirection? shownOn,
+  required bool sourceMoves,
   required Size size,
   required Rect source,
   required Size screen,
@@ -330,6 +351,7 @@ PopoverPlacement placeShownPopover({
   required bool canOverlapSource,
 }) => _place(
   shownOn: shownOn,
+  sourceMoves: sourceMoves,
   size: size,
   source: source,
   screen: screen,
@@ -348,6 +370,7 @@ PopoverPlacement _place({
   required Set<GlassPopoverArrowDirection> permittedArrowDirections,
   required bool canOverlapSource,
   GlassPopoverArrowDirection? shownOn,
+  bool sourceMoves = false,
 }) {
   assert(
     permittedArrowDirections.isNotEmpty,
@@ -374,33 +397,52 @@ PopoverPlacement _place({
           GlassPopoverArrowDirection.up,
           GlassPopoverArrowDirection.left,
         ];
+  final edges = candidates.where(permittedArrowDirections.contains).toList();
+  final shown = edges.contains(shownOn) ? shownOn : null;
+  final roomiest = _roomiest(edges, size, source, room);
+  PopoverPlacement on(
+    GlassPopoverArrowDirection edge, {
+    bool overlap = false,
+  }) => _placedOn(
+    edge,
+    size,
+    source,
+    room,
+    overlap: overlap,
+    leaves: shown != null || roomiest != null,
+  );
   // What the side holds beside the source, not over it.
   double held(GlassPopoverArrowDirection edge) {
-    final Size(:width, :height) = _placedOn(
-      edge,
-      size,
-      source,
-      room,
-      overlap: false,
-    ).content.size;
+    final Size(:width, :height) = on(edge).content.size;
     return width * height;
   }
 
-  final edges = candidates.where(permittedArrowDirections.contains);
   // Beside a source far out of the window no side keeps any of the popover:
   // it slides in where the most of it stands.
   var edge =
-      _roomiest(edges, size, source, room) ??
+      roomiest ??
       edges.reduce(
         (best, edge) => held(edge) > held(best) + _noGain ? edge : best,
       );
-  if (shownOn != null &&
-      shownOn != edge &&
-      permittedArrowDirections.contains(shownOn) &&
-      held(edge) <= held(shownOn) * (1 + PopoverTuning.sideGain)) {
-    edge = shownOn;
+  if (shown != null && shown != edge) {
+    final now = held(shown);
+    final all = size.width * size.height - _noGain;
+    final stays = now >= all
+        ? held(edge) < all || edges.indexOf(shown) < edges.indexOf(edge)
+        : sourceMoves && _staysWith(shown, on(shown).content.size, size) ||
+              held(edge) <= now * (1 + PopoverTuning.sideGain);
+    if (stays) edge = shown;
   }
-  return _placedOn(edge, size, source, room, overlap: canOverlapSource);
+  return on(edge, overlap: canOverlapSource);
+}
+
+// Whether a popover of [size] stays on [edge] with [left] of it.
+bool _staysWith(GlassPopoverArrowDirection edge, Size left, Size size) {
+  final (now, whole) = edge.isVertical
+      ? (left.height, size.height)
+      : (left.width, size.width);
+  return now >
+      math.min(PopoverTuning.leastSqueezed, whole * PopoverTuning.leastShare);
 }
 
 // Two sides that keep the same differ by rounding as the source moves or the
@@ -458,19 +500,19 @@ GlassPopoverArrowDirection? _roomiest(
   return best;
 }
 
-// The popover on [edge], as far from the source's edge as its arrow is long,
-// slid toward the source where the room ends sooner and squeezed off by what
-// is still missing. It slides over the source all the way with [overlap] and
-// beside it as far as the source's middle; above and below by up to the
-// arrow's length, and back as more is missing, so the squeezed popover starts
-// a whole arrow from the source. A step of the source moves its edges by twice
-// the step at most.
+// The popover on [edge], as far from the source's edge as its arrow is long.
+// Where the room ends sooner it slides toward the source, over it all the way
+// with [overlap] and else only beside it, as far as its middle, and is squeezed
+// off by what is still missing. Below a source past the room's top it follows
+// that where it [leaves], and else stays in the room. A step of the source
+// moves its edges by twice the step at most.
 PopoverPlacement _placedOn(
   GlassPopoverArrowDirection edge,
   Size size,
   Rect source,
   Rect room, {
   required bool overlap,
+  required bool leaves,
 }) {
   const arrow = PopoverTuning.arrowLength;
   final vertical = edge.isVertical;
@@ -481,25 +523,24 @@ PopoverPlacement _placedOn(
   final (length, crossLength) = vertical
       ? (size.height, size.width)
       : (size.width, size.height);
-  double slideOf(double missing) => math.max(
-    0,
-    overlap
-        ? missing
-        : math.min(
-            missing,
-            vertical ? 2 * arrow - missing : source.width / 2,
-          ),
-  );
+  double slideOf(double missing) => overlap
+      ? math.max(0, missing)
+      : vertical
+      ? 0
+      : math.max(0, math.min(missing, source.width / 2));
   final double from;
   final double to;
   switch (edge) {
     case GlassPopoverArrowDirection.up || GlassPopoverArrowDirection.left:
       final near = (vertical ? source.bottom : source.right) + arrow;
-      from = _within(near - slideOf(near + length - high), low, high);
+      from = vertical && leaves && !overlap
+          ? math.min(near, high)
+          : _within(near - slideOf(near + length - high), low, high);
       to = math.min(from + length, math.max(low, high));
     case GlassPopoverArrowDirection.down || GlassPopoverArrowDirection.right:
       final near = (vertical ? source.top : source.left) - arrow;
-      to = math.max(low, math.min(near + slideOf(low + length - near), high));
+      final last = vertical && !overlap ? high - PopoverTuning.bottomGap : high;
+      to = math.max(low, math.min(near + slideOf(low + length - near), last));
       from = math.max(to - length, low);
   }
   final crossShown = math.min<double>(crossLength, math.max(0, end - start));

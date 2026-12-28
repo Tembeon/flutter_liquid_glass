@@ -145,12 +145,24 @@ void main() {
 
       await page.show();
       await page.open(modal: false, fromRow: fromRow);
-      final place = tester.getTopLeft(find.text('Hi'));
-      expect(await page.fling(), alone);
+      final row = find.text('Row 3', skipOffstage: false);
+      final popover = find.text('Hi', skipOffstage: false);
+      final place = tester.getTopLeft(popover);
+      final below = place - tester.getTopLeft(row);
+      final along = await page.fling(
+        each: (_) {
+          final now = tester.getTopLeft(popover);
+          if (!fromRow) {
+            expect(now, place);
+          } else if (row.evaluate().isNotEmpty) {
+            final at = tester.getTopLeft(row) + below;
+            expect(now, offsetMoreOrLessEquals(at, epsilon: 1e-6));
+          }
+        },
+      );
+      expect(along, alone);
       expect(page.isOpen, isTrue);
-      if (!fromRow) expect(tester.getTopLeft(find.text('Hi')), place);
-      final screen = Offset.zero & GlassTestWindows.iPhone.size;
-      expect(screen.contains(tester.getCenter(find.text('Hi'))), isTrue);
+      if (fromRow) expect(tester.getTopLeft(popover).dy, lessThan(62));
 
       await tester.settleMotion();
       await tester.tapAt(_beside);
