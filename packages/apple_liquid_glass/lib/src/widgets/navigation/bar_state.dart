@@ -454,7 +454,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// its capsule, and a part of it while it goes over to a menu whose capsule
   /// it came into, or comes back from one.
   double shareOf(Object item) =>
-      motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1);
+      motion.backOf(item) *
+      (motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1));
 
   // A change at [time] took items into the capsule a menu holds, or out of it.
   void _handOver(double time) {
