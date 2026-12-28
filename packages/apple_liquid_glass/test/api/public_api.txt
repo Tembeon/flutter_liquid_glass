@@ -984,6 +984,7 @@ final class GlassBarMetrics with Diagnosticable
 enum GlassBarScrollEdge
   navigation,
   floating,
+  floatingBare,
   plain,
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({

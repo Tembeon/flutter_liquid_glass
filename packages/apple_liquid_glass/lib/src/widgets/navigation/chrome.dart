@@ -17,7 +17,8 @@ import 'package:flutter/widgets.dart';
 /// UIKit: `UIScrollEdgeEffect.Style`. SwiftUI: `ScrollEdgeEffectStyle`.
 enum GlassScrollEdgeEffect() {
   /// What UIKit picks for the bar at the edge: hard under a navigation
-  /// bar, none under a floating toolbar or tab bar, soft under any other
+  /// bar and under a toolbar with something in it that stands on no glass, none
+  /// under any other floating toolbar or tab bar, soft under any other
   /// bar or the status bar. At the rim of glass that floats over a page, as
   /// [soft].
   automatic,
@@ -83,8 +84,23 @@ enum GlassBarScrollEdge() {
   /// the content runs on under the bar's glass to the page's edge.
   floating,
 
+  /// A bar floating over the content with something in it that stands on no
+  /// glass, such as a toolbar's text (`GlassBarItem.sharesBackground`): a hard
+  /// edge under it, as the content would run through what has no glass.
+  floatingBare,
+
   /// Any other bar: a soft edge under it.
   plain,
+}
+
+/// Where a bar of a [GlassBarScrollEdge] stands.
+@internal
+extension GlassBarScrollEdgeInternal on GlassBarScrollEdge {
+  /// Whether the bar floats over the content, at the page's bottom edge.
+  bool get floats => switch (this) {
+    GlassBarScrollEdge.floating || GlassBarScrollEdge.floatingBare => true,
+    GlassBarScrollEdge.navigation || GlassBarScrollEdge.plain => false,
+  };
 }
 
 /// A bar a `GlassPageScaffold` places in its navigation bar or toolbar slot,
@@ -101,8 +117,9 @@ enum GlassBarScrollEdge() {
 abstract interface class GlassScaffoldBar() implements PreferredSizeWidget {
   /// How far the bar reaches into the page at [context], from where the page
   /// places it: a top bar from the top of its row, under the status bar; a
-  /// [GlassBarScrollEdge.floating] bottom bar from the page's bottom edge; any
-  /// other bottom bar from the top of the system's bottom inset.
+  /// [GlassBarScrollEdge.floating] or [GlassBarScrollEdge.floatingBare] bottom
+  /// bar from the page's bottom edge; any other bottom bar from the top of the
+  /// system's bottom inset.
   ///
   /// The page pads its content by it, and by at least the system's inset.
   double extentOf(BuildContext context);
@@ -153,12 +170,15 @@ final class const ChromeEdges({
   /// These edges with a bar [height] tall added at [edge] past the page's
   /// bars, as a [GlassSafeAreaBar] adds it: the extent grows by it, and
   /// the edge takes a plain bar's effect ([GlassBarScrollEdge.plain]) unless a
-  /// navigation bar's is there.
+  /// bar with a hard one is there, which then lies under both.
   ChromeEdges adding(AxisDirection edge, double height) {
-    GlassBarScrollEdge withBar(GlassBarScrollEdge? bar) =>
-        bar == GlassBarScrollEdge.navigation
-        ? GlassBarScrollEdge.navigation
-        : GlassBarScrollEdge.plain;
+    GlassBarScrollEdge withBar(GlassBarScrollEdge? bar) => switch (bar) {
+      GlassBarScrollEdge.navigation ||
+      GlassBarScrollEdge.floatingBare => GlassBarScrollEdge.navigation,
+      GlassBarScrollEdge.floating ||
+      GlassBarScrollEdge.plain ||
+      null => GlassBarScrollEdge.plain,
+    };
     final top = edge == AxisDirection.up;
     return ChromeEdges(
       top: top ? withBar(this.top) : this.top,

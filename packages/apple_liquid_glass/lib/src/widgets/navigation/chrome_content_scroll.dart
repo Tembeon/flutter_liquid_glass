@@ -498,6 +498,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   /// fully explained", iOS 27.2 simulator).
   static const double _floatingReach = 10;
 
+  static double _pastOf(GlassBarScrollEdge? bar) =>
+      bar != null && bar.floats ? _floatingReach : 0;
+
   /// The band [style] draws over [bar]: none, or whether it is hard and
   /// how far it reaches past the bar's extent.
   static ({bool hard, double past})? _band(
@@ -505,19 +508,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     GlassBarScrollEdge? bar,
   ) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
-    (GlassScrollEdgeEffect.soft, GlassBarScrollEdge.floating) => (
-      hard: false,
-      past: _floatingReach,
-    ),
-    (GlassScrollEdgeEffect.soft, _) => (hard: false, past: 0),
-    (GlassScrollEdgeEffect.hard, GlassBarScrollEdge.floating) => (
-      hard: true,
-      past: _floatingReach,
-    ),
-    (GlassScrollEdgeEffect.hard, _) => (hard: true, past: 0),
-    (_, GlassBarScrollEdge.navigation) => (hard: true, past: 0),
-    (_, GlassBarScrollEdge.floating) => null,
-    _ => (hard: false, past: 0),
+    (GlassScrollEdgeEffect.automatic, GlassBarScrollEdge.floating) => null,
+    (GlassScrollEdgeEffect.soft, _) => (hard: false, past: _pastOf(bar)),
+    (GlassScrollEdgeEffect.hard, _) ||
+    (
+      _,
+      GlassBarScrollEdge.navigation || GlassBarScrollEdge.floatingBare,
+    ) => (hard: true, past: _pastOf(bar)),
+    (_, GlassBarScrollEdge.plain || null) => (hard: false, past: 0),
   };
 
   /// Whether the content dissolves toward the rim of the glass it floats in: a
