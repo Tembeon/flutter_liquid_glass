@@ -13,7 +13,10 @@ extension InteractionInternal on Interaction {
       takes.contains(InputKind.wheel) && acceptsScroll(scroll);
 
   /// Whether the interaction hears every finger on the region.
-  bool get takesSeveral => takes.contains(InputKind.pinch);
+  bool get takesSeveral => takes.contains(InputKind.fingers) || takesPinch;
+
+  /// Whether the interaction hears the pinch of a trackpad and a wheel.
+  bool get takesPinch => takes.contains(InputKind.pinch);
 
   /// Whether the interaction takes the kind of touch [down] starts: a
   /// trackpad's pan if it takes those, and a mouse's press on text it selects

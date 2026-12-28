@@ -8723,6 +8723,7 @@ base class DragInteraction extends Interaction
     bool global = ...,
     bool followsTextDirection = ...,
     bool trackpadPans = ...,
+    bool severalFingers = ...,
     bool Function(DragInteractionDetails)? canStart,
     void Function(DragInteractionDetails)? onStart,
     void Function(DragInteractionDetails)? onUpdate,
@@ -8737,6 +8738,7 @@ base class DragInteraction extends Interaction
   final void Function(DragInteractionDetails)? onEnd
   final void Function(DragInteractionDetails)? onStart
   final void Function(DragInteractionDetails)? onUpdate
+  final bool severalFingers
   final double slop
   final bool trackpadPans
   overrides: contendsAt, contendsWithControls, dragAxes, dragged, handle, takes
@@ -8821,6 +8823,7 @@ enum InputKind
   pointer,
   trackpadPan,
   wheel,
+  fingers,
   pinch,
   activation,
   adjustment,
