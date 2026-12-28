@@ -80,8 +80,8 @@ was taking it, with `onChanged` running all the way. Pull past an end and the wh
 after the finger, its near end by less than 14 points, then springs back.
 
 In a scroll view the thumb takes the finger as it lands, as iOS's does, and a swipe that begins on it
-scrolls nothing. The track beside it leaves the finger to the page. In a [sheet](widgets/sheet), a drag
-along the track moves the thumb and one across it moves the sheet or scrolls the list in it.
+scrolls nothing, nor does it move the [sheet](widgets/sheet) that the slider is in. The track beside
+the thumb leaves the finger to the page.
 
 Reaching an end plays a light impact. A key, a screen reader or a glide that runs into the end plays
 none, and a `MotionHapticScope` turns the impact off.
