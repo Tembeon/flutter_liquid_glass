@@ -482,11 +482,13 @@ Windows and Linux, with fake glass on the web.
   side of the screen, under the clock, and the tabs of a `GlassTabScaffold` at
   the foot (`GlassTabLayout.column`). `GlassBarColumnBehavior.disabled` turns it
   off.
-  Buttons with no room there wait in a menu behind an ellipsis, and the field
-  of a search tab stands in the row of the title. Of a `GlassSplitView` side by
-  side the content has the column, and the list keeps a row of its own. The
-  children of a `GlassArrangement` that stand at the column share it, and a
-  full-screen page has one of its own.
+  Buttons with no room there wait in a menu behind an ellipsis. The search tab
+  is a circle under the tabs, whose field rises over the keyboard, and the
+  `searchField` of a page stands in the row of its title on the inner display
+  (`GlassNavigationSearchPlacement`). Of a `GlassSplitView` side by side the
+  content has the column, and the list keeps a row of its own. The children of a
+  `GlassArrangement` that stand at the column share it, and a full-screen page
+  has one of its own.
   The tabs open under a finger that rests on them or goes along them, and show
   their labels. `TabColumnSelectorLayout` stands the items of a
   `RawGlassSelector` of your own one under another, and

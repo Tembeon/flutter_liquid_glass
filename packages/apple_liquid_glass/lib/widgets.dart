@@ -275,7 +275,7 @@ export 'src/widgets/navigation/column_divider.dart'
         ValueCommand;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
 export 'src/widgets/navigation/navigation_bar.dart'
-    show GlassNavigationBar, MotionNamespace;
+    show GlassNavigationBar, GlassNavigationSearchPlacement, MotionNamespace;
 export 'src/widgets/navigation/navigation_bar_style.dart'
     show GlassNavigationBarStyle;
 export 'src/widgets/navigation/page_route.dart'

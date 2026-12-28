@@ -7,37 +7,59 @@ void main() {
   // the widgets, in bar_column_search_test.dart.
   test('a row of any width holds the field and its close button side by side, '
       'the same from either side', () {
-    for (final place in RowSearchPlace.values) {
-      for (final width in [0.0, 40.0, 60.0, 200.0, 300.0, 847.0]) {
-        for (final shown in [0.0, 0.5, 1.0]) {
-          final reason = '$place, $width wide, $shown shown';
+    for (final width in [0.0, 40.0, 60.0, 200.0, 300.0, 847.0]) {
+      for (final shown in [0.0, 0.5, 1.0]) {
+        for (final swell in const [Size(1, 1), Size(1.04, 1.2)]) {
+          final reason = '$width wide, $shown shown, swollen by $swell';
           ({Rect field, Rect close}) placed(TextDirection textDirection) =>
-              place.placedIn(
+              RowSearchLayout.placedIn(
                 left: 20,
                 right: 20 + width,
                 shown: shown,
+                swell: swell,
                 textDirection: textDirection,
               );
           final (:field, :close) = placed(TextDirection.ltr);
           expect(field.width, greaterThanOrEqualTo(0), reason: reason);
-          expect(field.height, place.height, reason: reason);
-          expect(close.size, Size.square(place.height), reason: reason);
+          expect(field.top, 0, reason: reason);
+          expect(
+            field.height,
+            RowSearchLayout.height * swell.height,
+            reason: reason,
+          );
+          expect(
+            close.size,
+            const Size.square(RowSearchLayout.height),
+            reason: reason,
+          );
           expect(close.right, 20 + width, reason: reason);
-          if (width >= place.gap + place.height) {
-            expect(field.left, greaterThanOrEqualTo(20), reason: reason);
-          }
-          if (shown == 1) {
-            expect(close.left - field.right, place.gap, reason: reason);
+          if (swell == const Size(1, 1)) {
+            if (width >= RowSearchLayout.gap + RowSearchLayout.height) {
+              expect(field.left, greaterThanOrEqualTo(20), reason: reason);
+            }
+            if (shown == 1) {
+              expect(
+                close.left - field.right,
+                RowSearchLayout.gap,
+                reason: reason,
+              );
+            }
           }
           final mirrored = placed(TextDirection.rtl);
           for (final (one, other) in [
             (field, mirrored.field),
             (close, mirrored.close),
           ]) {
-            expect(other.size, one.size, reason: reason);
             expect(
-              other.left,
-              closeTo(40 + width - one.right, 1e-9),
+              other,
+              rectMoreOrLessEquals(
+                Rect.fromLTRB(
+                  40 + width - one.right,
+                  one.top,
+                  40 + width - one.left,
+                  one.bottom,
+                ),
+              ),
               reason: reason,
             );
           }

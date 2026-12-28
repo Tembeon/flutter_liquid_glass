@@ -298,6 +298,12 @@ column.
 
 The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
 
+On the inner display the [`searchField`](#search-in-the-bar) stands in the row too, at its end, and
+grows a little as the search starts. The title gets smaller for as long as it lasts. To keep the field
+under the title there, as on the outer display, set `searchPlacement` to
+`GlassNavigationSearchPlacement.stacked`. A search that is open when the phone folds or unfolds goes
+on, with its text and the keyboard.
+
 ## Accessibility
 
 - **Screen reader.** The title is a heading. Each item is one node over its 44 point target, and the

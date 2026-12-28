@@ -1022,6 +1022,7 @@ final Map<String, ChangedControl> changedControls = {
       'largeTitleInBar',
       'largeSubtitle',
       'searchField',
+      'searchPlacement',
       'automaticallyImplyLeading',
       'leadingSupplementsBackButton',
       'previousPageTitle',

@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
+import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart'
@@ -42,10 +43,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_action.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_circle.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column_search.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_look.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_minimize.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_render.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search_parts.dart';
 
 /// One tab of a [GlassTabBar], or a row of a `GlassTabSidebar`.
 ///
