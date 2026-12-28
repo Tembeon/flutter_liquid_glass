@@ -334,20 +334,22 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   ///
   /// NEAR: UIKit is known to keep an action that does not destroy that far past
   /// the strip; one that destroys keeps it here too, so that a narrow row does
-  /// not delete where it opens.
-  double commitDistance({required GlassSwipeSide side}) => followed(
-    math.min(
-      rowWidth,
-      math.max(
-        switch (side) {
-          _ when !_destroysOf(side) => commitShare * rowWidth,
-          GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
-          GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
-        },
-        stripWidth(side: side) + _commitPastStrip,
-      ),
-    ),
-  );
+  /// not delete where it opens. So does a strip no narrower than the row, past
+  /// the row's width then.
+  double commitDistance({required GlassSwipeSide side}) {
+    final strip = stripWidth(side: side);
+    final distance = math.max(
+      switch (side) {
+        _ when !_destroysOf(side) => commitShare * rowWidth,
+        GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
+        GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
+      },
+      strip + _commitPastStrip,
+    );
+    return followed(
+      strip < rowWidth ? math.min(rowWidth, distance) : distance,
+    );
+  }
 
   _Phase _phase = const _Free();
 
