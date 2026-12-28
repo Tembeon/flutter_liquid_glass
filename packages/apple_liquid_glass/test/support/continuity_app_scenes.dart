@@ -570,6 +570,11 @@ Widget _places(Stage s, BuildContext context) => Stack(
   ],
 );
 
+/// How much shows of the buttons of [_Map] over a sheet that reaches [reach]
+/// points up.
+double mapButtonsShown(double reach) =>
+    1 - ((reach - 370) / 240).clamp(0.0, 1.0);
+
 /// A map whose buttons ride on the edge of the sheet over it, and fade as it
 /// goes on past its middle height.
 class const _Map(final Stage stage) extends StatefulWidget {
@@ -578,8 +583,6 @@ class const _Map(final Stage stage) extends StatefulWidget {
 }
 
 class _MapState() extends State<_Map> {
-  static const _top = 370.0;
-
   late final _reach = MotionSelection<double>(() {
     final sheet = widget.stage.sheet.rect.value;
     final page = context.findRenderObject();
@@ -587,9 +590,7 @@ class _MapState() extends State<_Map> {
     return page.size.height - page.globalToLocal(sheet.topLeft).dy;
   });
   late final _ride = MotionSelection(() => -_reach.value);
-  late final _shown = MotionSelection(
-    () => 1 - ((_reach.value - _top) / 240).clamp(0.0, 1.0),
-  );
+  late final _shown = MotionSelection(() => mapButtonsShown(_reach.value));
 
   @override
   Widget build(BuildContext context) => Stack(

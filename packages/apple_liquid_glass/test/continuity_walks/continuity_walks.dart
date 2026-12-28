@@ -101,7 +101,7 @@ const _walked = {
   'submenus under a mouse': [1, 2],
   'an editor and its inspector': [1, 95013, 2612284001],
   'reactions in shapes of their own': [1],
-  'a map under a sheet': [1, 300, 302],
+  'a map under a sheet': [1, 300, 302, 2612281001],
   'a letter written in a bar': [1],
   'a photo caught by a finger': [
     1,
@@ -386,6 +386,9 @@ class _Walk(
             jump.widget.contains(
               RegExp('GlassListRow|_SliverRow|_RowStack'),
             ) ||
+        // The buttons of a map fade by the place of the sheet they ride on, and
+        // stop as a finger catches it.
+        jump.value == 'opacity' && _fadesWithSheet(jump) ||
         // A focus ring shows with a key and goes with a finger or a mouse, goes
         // from one item of a bar to the next at once, as it does where a menu
         // that opens or closes or a button that is disabled moves the focus,
@@ -480,6 +483,7 @@ class _Walk(
   int _resized = 0;
   int _zoomsBack = 0;
   final Map<Route<void>, bool> _slidIn = {};
+  final Map<int, double> _mapShown = {};
   int _menuOut = 0;
   Route<void>? _page;
   bool pushed = false;
@@ -780,6 +784,11 @@ class _Walk(
       driven: math.max(_revealed(step), math.max(driven, let)),
     );
     cut = false;
+    if (scene.name == 'a map under a sheet') {
+      if (stage.sheet.rect.value case final sheet?) {
+        _mapShown[probe.frame] = mapButtonsShown(size.height - sheet.top);
+      }
+    }
     final sides = [
       for (final GlassPopoverBackground(:details)
           in tester.widgetList<GlassPopoverBackground>(
@@ -828,6 +837,16 @@ class _Walk(
     _scrolled = position.pixels;
     _glided = glides;
     return glides || ended ? by : 0;
+  }
+
+  // Whether it goes from one frame to the next as [mapButtonsShown] does.
+  bool _fadesWithSheet(GlassJump jump) {
+    final (from, to) = (_mapShown[jump.frame - 1], _mapShown[jump.frame]);
+    if (from == null || to == null) return false;
+    const level = 1 / 255;
+    return jump.from < from + level &&
+        jump.to < to + level &&
+        (jump.to * from - jump.from * to).abs() < level;
   }
 
   // Whether the look of a source is drawn over the page at [opacity] or more.
