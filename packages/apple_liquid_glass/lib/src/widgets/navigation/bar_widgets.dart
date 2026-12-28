@@ -1241,16 +1241,15 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     bar.carryWidened();
     final placed = [
       for (final capsule in bar.islandLayout)
-        if (!bar.bare.contains(capsule.id))
-          for (final (item, slice) in bar.slicesOf(capsule))
-            if (!bar.inHeldCapsule(item))
-              (
-                capsule,
-                (bar.epochOf(item), capsule.segment, item),
-                item,
-                slice,
-                bar.islandIdentityOf(capsule, item),
-              ),
+        for (final (item, slice) in bar.slicesOf(capsule))
+          if (bar.hasGlass(item) && !bar.inHeldCapsule(item))
+            (
+              capsule,
+              (bar.epochOf(item), capsule.segment, item),
+              item,
+              slice,
+              bar.islandIdentityOf(capsule, item),
+            ),
     ];
     return IgnorePointer(
       child: GlassContainer(
@@ -1282,7 +1281,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                       capsule.segment,
                     ),
-                    glass: bar.glassOf(context, capsule.id, item),
+                    glass: bar.glassOf(context, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -1418,12 +1417,17 @@ class const _BarItem({
   Widget build(BuildContext context) {
     switch (button.item) {
       case GlassBarCustomItem():
-        return _ItemBox(bar: bar, id: id, child: content?.subtree);
+        return _ItemBox(
+          bar: bar,
+          id: id,
+          page: button.page,
+          child: content?.subtree,
+        );
       case final GlassBarSearchItem item:
         return _FieldBox(
           bar: bar,
           id: id,
-          child: _SearchSlot(bar: bar, id: id, item: item),
+          child: _SearchSlot(bar: bar, id: id, page: button.page, item: item),
         );
       case _:
     }
@@ -1460,7 +1464,7 @@ class const _BarItem({
             context,
             id,
             of: beside,
-            glass: bar.capsuleGlassOf(context, id),
+            glass: bar.glassOf(context, id),
           ),
         ),
         by: id,
@@ -1472,7 +1476,7 @@ class const _BarItem({
     // A menu that goes with its page closes into the item, which may have none
     // on the next.
     if (menu == null && !controller.goesWithPage) {
-      return _ItemBox(bar: bar, id: id, child: glyph);
+      return _ItemBox(bar: bar, id: id, page: button.page, child: glyph);
     }
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
@@ -1480,6 +1484,7 @@ class const _BarItem({
     return _ItemBox(
       bar: bar,
       id: id,
+      page: button.page,
       child: _OpenMenuSemantics(
         bar: bar,
         id: id,

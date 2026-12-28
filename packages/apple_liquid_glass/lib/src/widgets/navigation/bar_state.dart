@@ -51,19 +51,22 @@ typedef _Overflow = ({
 // A button the bar builds: an item of a page or the back button.
 final class _Button {
   _Button.item(
+    this.page,
     this.item,
     this.kind, {
     this.fills = false,
     this.fitted = false,
     this.look,
   }) : back = null;
-  _Button.back(_Back this.back)
+  _Button.back(this.page, _Back this.back)
     : item = null,
       kind = GlassBarButtonKind.back,
       look = null,
       fills = false,
       fitted = false;
 
+  // The page that gives it.
+  final GlassPageBarLink page;
   final GlassBarItem? item;
   final _Back? back;
   final GlassBarButtonKind kind;
@@ -142,13 +145,6 @@ Object _closeIdOf(GlassPageBarLink page) => (_closeId, page);
 const Object _fieldCapsuleId = 'glass.search';
 const Object _closeCapsuleId = 'glass.search.close';
 
-// The page an item of a page's own identity belongs to.
-GlassPageBarLink? _pageOf(Object id) => switch (id) {
-  _PageId(:final page) => page,
-  GlassBarItemId(:final id) => _pageOf(id),
-  _ => null,
-};
-
 // What makes a back button as wide as it is.
 typedef _BackLook = ({
   String? title,
@@ -222,18 +218,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
 
-  /// The page that gives each of [buttons].
-  final Map<Object, GlassPageBarLink> pageOf = {};
-
   /// The covered pages whose contents the view keeps ([_Contents]).
   Set<GlassPageBarLink> coveredPages = const {};
 
-  // Whether each prominent capsule's button has an action, by the
-  // capsule's layout identity.
-  final Map<Object, bool> prominent = {};
-  // The capsules of items that draw no glass of their own, by the
-  // capsule's layout identity.
-  final Set<Object> bare = {};
   Set<Object> built = const {};
   Set<Object> measuredIds = const {};
 
@@ -394,15 +381,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   // The key of [item] where it stands alone in its capsule of the islands'
-  // layout: its island takes the key's identity in the host's namespace. A
-  // [bare] item has no island, so nothing takes its key.
+  // layout: its island takes the key's identity in the host's namespace. An
+  // item with no glass ([hasGlass]) has no island, so nothing takes its key.
   LocalKey? _loneKeyOf(Object item) {
     if (host._shown?._coveredByForeign ?? false) return null;
     final key = _explicitKeyOf(item);
     if (key == null) return null;
     final place = _placeOf(item);
     if (place == null || place.items.length != 1) return null;
-    return bare.contains(place.id) ? null : key;
+    return hasGlass(item) ? key : null;
   }
 
   // The capsule of the islands' layout [item] stands in, null for an item
@@ -521,31 +508,22 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             _capsuleOf(held)?.id == capsule.id,
       );
 
-  /// The glass of [item]'s capsule, as the bar's islands draw it: one on its
-  /// way out keeps what it stood in.
-  Glass capsuleGlassOf(BuildContext context, Object item) =>
-      _glassOf(context, item, switch ((_placeOf(item), buttons[item])) {
-        (final place?, _) => prominent[place.id],
-        (
-          null,
-          final button? && _Button(item: GlassBarButton(prominent: true)),
-        ) =>
-          _actionOf(button).enabled,
-        _ => null,
-      });
+  /// Whether [item]'s capsule stands on glass of the bar's.
+  bool hasGlass(Object item) => buttons[item]?.item?.sharesBackground ?? true;
 
-  /// The glass of the capsule [capsule], where [item] stands in it: the
-  /// bar's, tinted where the capsule is prominent.
-  Glass glassOf(BuildContext context, Object capsule, Object item) =>
-      _glassOf(context, item, prominent[capsule]);
-
-  Glass _glassOf(BuildContext context, Object item, bool? prominent) {
+  /// The glass of [item]'s capsule: the bar's, tinted under a prominent item,
+  /// which stands alone in it.
+  Glass glassOf(BuildContext context, Object item) {
     final look = _lookIn(item);
     final glass = look?.glass ?? const Glass.regular();
-    return switch (prominent) {
-      true => glass.withTint(prominentTintOf(context, item)),
-      false => glass.withTint(look?.disabledTint),
-      null => glass,
+    return switch (buttons[item]) {
+      final button? && _Button(item: GlassBarButton(prominent: true)) =>
+        glass.withTint(
+          _actionOf(button).enabled
+              ? prominentTintOf(context, item)
+              : look?.disabledTint,
+        ),
+      _ => glass,
     };
   }
 
@@ -617,8 +595,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Where [item]'s capsule is drawn now, in global coordinates: what a page
   /// or sheet zoomed out of the item grows out of and lands in
-  /// ([GlassBarButton.zoomSource]); null while the bar paints no zone of
-  /// the item.
+  /// ([GlassBarButton.zoomSource]), as faint as the item's page on its way in
+  /// or out; null while the bar paints no zone of the item.
   SourceGeometry? capsuleGeometryOf(Object item) {
     final capsule = _capsuleOf(item);
     final global = _globalOf(item);
@@ -628,6 +606,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       rect: rect,
       borderRadius: BorderRadius.circular(rect.shortestSide / 2),
       laidOutSize: capsule.rect.size,
+      opacity: buttons[item]?.page._presence?.value.clamp(0, 1) ?? 1,
     );
   }
 
@@ -1121,8 +1100,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final stood = host._shown?._layouts[kind];
     final pages = host._measured(this).toList();
     final rooms = <(GlassPageBarLink, GlassTitleRoom, _TitleMove?)>[];
-    prominent.clear();
-    bare.clear();
     // The pages may have one item: the content is that of the first of them
     // ([roster]), and stands as wide as its capsule does there.
     final filled = <Object>{};
@@ -1157,32 +1134,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       if (!listEquals(before?.items, after?.items) ||
           before?.titleFolds != after?.titleFolds) {
         overflowChanged = true;
-      }
-      // The layout lists trailing capsules from the edge in, so a capsule
-      // is found by its buttons, not by its place in [runs].
-      final tinted = {
-        for (final run in runs)
-          for (final capsule in run)
-            if (capsule.first case (
-              final id,
-              final button && _Button(item: GlassBarButton(prominent: true)),
-            ))
-              id: _actionOf(button).enabled,
-      };
-      final alone = {
-        for (final run in runs)
-          for (final capsule in run)
-            if (capsule.first case (final id, final button)
-                when !(button.item?.sharesBackground ?? true))
-              id,
-      };
-      for (final capsule in layout) {
-        for (final item in capsule.items) {
-          if (tinted[item.id] case final enabled?) {
-            prominent[capsule.id] = enabled;
-          }
-          if (alone.contains(item.id)) bare.add(capsule.id);
-        }
       }
       if (_navigation) {
         final room = _titleRoomOf(page, layout);
