@@ -289,6 +289,40 @@ void main() {
     });
   }
 
+  // A photo cut at whole pixels leaves a part of one to the ground, as one cut
+  // softly does where the engine softens a fill by its distance to the edge
+  // (Impeller on desktops, not in flutter_tester).
+  for (final kind in [_Kind.page, _Kind.cover]) {
+    testWidgets('one that is wider than its page shows no line of the ground '
+        'of a ${kind.name} at its edges on the way', (tester) async {
+      final navigator = await _show(
+        tester,
+        kind: kind,
+        page: (_) => const ColoredBox(
+          color: Color(0xFF00FF00),
+          child: SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: GlassZoomTarget(child: _Photo()),
+            ),
+          ),
+        ),
+      );
+      for (final back in [false, true]) {
+        if (back) navigator.pop();
+        final green = <int>[];
+        for (var i = 0; i < 200 && tester.binding.hasScheduledFrame; i++) {
+          await tester.pump(_step);
+          if (_container(tester) == null) continue;
+          green.add(await _greenPixels(tester));
+        }
+        expect(green, hasLength(greaterThan(20)));
+        expect(green, everyElement(0), reason: back ? 'back' : 'in');
+      }
+    });
+  }
+
   for (final size in const [Size(260, 80), Size(80, 160)]) {
     testWidgets('it shows once as a card of $size takes the place of the one '
         'the page came out of', (tester) async {

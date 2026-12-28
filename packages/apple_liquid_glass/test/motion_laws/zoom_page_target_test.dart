@@ -106,6 +106,23 @@ void main() {
     _run(motion, t, covered);
   });
 
+  test(
+    'a photo that is wider than the page has the look beneath the page until '
+    'that reaches the sides of the container',
+    () {
+      const photo = Rect.fromLTWH(-454, 0, 1311, 874);
+      final motion = _motion(target: () => photo)..start(0);
+      final left = <double>[];
+      _run(motion, 0, (t) {
+        final page = _drawn(motion.contentPlacement, Offset.zero & _page);
+        if (page.left < 1e-6) return;
+        left.add(page.left);
+        expect(motion.lookOpacity, 1, reason: 't $t, ${page.left}');
+      });
+      expect(left, contains(inExclusiveRange(0, 0.1)));
+    },
+  );
+
   test('a page out of a source with no size opens and goes back', () {
     final motion = _motion(target: () => _photo)
       ..sourceMoved(0, SourceGeometry(rect: _card.center & Size.zero))
