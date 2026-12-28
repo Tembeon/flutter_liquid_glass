@@ -138,8 +138,12 @@ Future<void> _show(
       ),
     );
   }
+  // From Flutter 3.52 on a frame's Flutter GPU passes run in a task of their
+  // own, and settleMotion pumps its frames in one.
   await tester.settleMotion();
+  await pacedFrame(tester);
   Scrollable.of(tester.element(find.text('Row 3'))).position.jumpTo(320);
+  await pacedFrame(tester);
   await tester.settleMotion();
 }
 
