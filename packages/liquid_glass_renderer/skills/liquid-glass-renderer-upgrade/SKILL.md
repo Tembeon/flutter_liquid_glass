@@ -81,7 +81,8 @@ its outline and tint.
   compares. `toJson` and `fromJson` are gone.
 - `LiquidGlassColorModel(parameters)` and its parameter types are gone.
 - `borderRadius` on the two rounded shapes is a `BorderRadius`. The number is
-  `radius` or `topRadius`.
+  `radius`, or `topLeft` and the other three of a
+  `LiquidRoundedSuperellipse`.
 - `LiquidGlass.shape` is nullable. It is null on a `.live` glass.
 
 ## After

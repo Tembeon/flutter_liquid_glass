@@ -822,21 +822,21 @@ void main() {
     expect(oval.b, greaterThan(oval.r + 100));
   }, skip: skipProperGlassTests);
 
-  testWidgets('fake glass lets the node images of gone bodies go', (
-    tester,
-  ) async {
+  testWidgets('fake glass lets the nodes of gone bodies go', (tester) async {
     useView(tester, _view);
     Widget scene(int count) => _page(
       _layer([
         for (var i = 0; i < count; i++)
           _at(
             Rect.fromLTWH(10.0 + i * 90, 20, 80, 80),
-            const LiquidPathShape(starPath),
+            i.isEven
+                ? const LiquidPathShape(starPath)
+                : const LiquidRoundedSuperellipse.only(topLeft: 30),
           ),
       ]),
       fake: true,
     );
-    int images() => tester
+    int held() => tester
         .renderObject<RenderConsolidatedFakeGlassLayer>(
           find.byElementPredicate(
             (element) =>
@@ -844,11 +844,11 @@ void main() {
                 element is RenderObjectElement,
           ),
         )
-        .debugPathImages;
+        .debugShapeNodes;
     await tester.pumpWidget(scene(3));
-    expect(images(), 3);
+    expect(held(), 3);
     await tester.pumpWidget(scene(1));
-    expect(images(), 1);
+    expect(held(), 1);
   });
 }
 

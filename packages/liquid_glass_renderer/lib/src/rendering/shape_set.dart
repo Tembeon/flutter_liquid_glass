@@ -6,6 +6,8 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_texels.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
@@ -27,6 +29,7 @@ final class ShapeSet {
     required this.restingHalves,
     required this.appearances,
     required this.fields,
+    required this.corners,
     required this.cuts,
   });
 
@@ -39,6 +42,7 @@ final class ShapeSet {
     required List<double> restingHalves,
     required List<WornAppearance> appearances,
     required List<LiquidGlassField?> fields,
+    required List<SquircleCorners?> corners,
     required List<RRect?> cuts,
   }) : this._(
          shapes: List.unmodifiable(shapes),
@@ -49,13 +53,15 @@ final class ShapeSet {
          restingHalves: List.unmodifiable(restingHalves),
          appearances: List.unmodifiable(appearances),
          fields: List.unmodifiable(fields),
+         corners: List.unmodifiable(corners),
          cuts: List.unmodifiable(cuts),
        );
 
   /// The [drawn] shapes of a frame, in their order; the first shape of each
   /// geometry carries a negative blend marker, which starts a group. With
-  /// [pathsAsBoxes] a path counts as its box, for a layer whose own field is
-  /// the outline of all its glass.
+  /// [pathsAsBoxes] a shape that would be read from a texture ([texelsAt])
+  /// counts as its box, for a layer whose own field is the outline of all its
+  /// glass.
   ///
   /// With [turnsToCenter] the shapes of a group whose largest is more than
   /// [GlassShift.leanAbove] across turn their optical normals by
@@ -75,6 +81,7 @@ final class ShapeSet {
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
     final fields = <LiquidGlassField?>[];
+    final corners = <SquircleCorners?>[];
     final cuts = <RRect?>[];
     final toMatte = Matrix4.diagonal3Values(dpr, dpr, 1);
 
@@ -128,12 +135,14 @@ final class ShapeSet {
         measured: field == null
             ? null
             : (field: field, bounds: frameShape.body!.bounds),
+        noTexture: pathsAsBoxes,
       );
       shapes.addAll(row.shape);
       superellipses.addAll(row.superellipse);
       superellipsesLower.addAll(row.superellipseLower);
       boxes.addAll(row.box);
       fields.add(field);
+      corners.add(row.corners);
       final restingScale = identical(restingBasis, basis)
           ? row.at(ShapeLane.distanceScale)
           : leastSingularValue(
@@ -169,6 +178,7 @@ final class ShapeSet {
       restingHalves: restingHalves,
       appearances: appearances,
       fields: fields,
+      corners: corners,
       cuts: cuts,
     );
   }
@@ -184,6 +194,7 @@ final class ShapeSet {
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
     final fields = <LiquidGlassField?>[];
+    final corners = <SquircleCorners?>[];
     final cuts = <RRect?>[];
     for (final (set, by) in sets) {
       final from = shapes.length;
@@ -204,6 +215,7 @@ final class ShapeSet {
       restingHalves.addAll(set.restingHalves);
       appearances.addAll(set.appearances);
       fields.addAll(set.fields);
+      corners.addAll(set.corners);
       cuts.addAll(set.cuts.map((cut) => cut?.shift(by)));
     }
     return ShapeSet._unmodifiable(
@@ -215,6 +227,7 @@ final class ShapeSet {
       restingHalves: restingHalves,
       appearances: appearances,
       fields: fields,
+      corners: corners,
       cuts: cuts,
     );
   }
@@ -228,6 +241,7 @@ final class ShapeSet {
     List<double>? superellipsesLower,
     List<WornAppearance>? appearances,
     List<LiquidGlassField?>? fields,
+    List<SquircleCorners?>? corners,
     List<RRect?>? cuts,
   }) {
     final count = shapes.length ~/ ShapeRow.shapeFloats;
@@ -250,6 +264,7 @@ final class ShapeSet {
         appearances ?? List.filled(count, WornAppearance.unlit),
       ),
       fields: List.unmodifiable(fields ?? List.filled(count, null)),
+      corners: List.unmodifiable(corners ?? List.filled(count, null)),
       cuts: List.unmodifiable(cuts ?? List.filled(count, null)),
     );
   }
@@ -264,6 +279,7 @@ final class ShapeSet {
     restingHalves: [],
     appearances: [],
     fields: [],
+    corners: [],
     cuts: [],
   );
 
@@ -276,7 +292,7 @@ final class ShapeSet {
   final List<double> shapes;
 
   /// A row of [SquircleLane]s a shape: its superellipse, or a pair's top
-  /// half; of [PathLane]s for a path.
+  /// half; of [PathLane]s for a shape read from a texture ([texelsAt]).
   final List<double> superellipses;
 
   /// A row of [SquircleLane]s a shape: a pair's bottom half, zeros for every
@@ -326,6 +342,15 @@ final class ShapeSet {
   /// for every other shape.
   final List<LiquidGlassField?> fields;
 
+  /// The quadrants of each squircle among the shapes whose left corners differ
+  /// from its right ones, in its own coordinates; null for every other shape.
+  final List<SquircleCorners?> corners;
+
+  /// What the geometry pass reads of shape [shape] from a texture; null for one
+  /// its rows tell of alone.
+  ShapeTexels? texelsAt(int shape) =>
+      fields[shape]?.texels ?? corners[shape]?.texels;
+
   /// What the clips around each shape, and not around every other of its
   /// layer, leave of it, in device pixels of the matte ([FrameShape.cut]); null
   /// for a shape they cut nothing off.
@@ -342,12 +367,14 @@ final class ShapeSet {
         superellipseLower: of(superellipsesLower, ShapeRow.squircleFloats),
         box: of(boxes, 4),
         field: fields[i],
+        corners: corners[i],
       );
     }
   }
 
-  /// Whether any shape is a path.
-  bool get hasPaths => fields.any((field) => field != null);
+  /// Whether the geometry pass reads any shape from a texture ([texelsAt]).
+  bool get hasTexels =>
+      fields.nonNulls.isNotEmpty || corners.nonNulls.isNotEmpty;
 
   /// Whether any shape is cut ([cuts]).
   bool get hasCuts => cuts.any((cut) => cut != null);
@@ -493,6 +520,7 @@ final class ShapeSet {
           restingHalves: restingHalves.sublist(0, most),
           appearances: appearances.sublist(0, most),
           fields: fields.sublist(0, most),
+          corners: corners.sublist(0, most),
           cuts: cuts.sublist(0, most),
         );
 }

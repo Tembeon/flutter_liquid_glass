@@ -87,10 +87,10 @@ void main() {
         }
       }
       expect(normals, greaterThan(15000));
-      // A path is read from a texture, which geometry_atlas_test.dart holds.
+      // What is read from a texture geometry_atlas_test.dart holds.
       expect(
         types,
-        {...RawShapeType.values}.difference({RawShapeType.path}),
+        {...RawShapeType.values.where((type) => !type.isTexture)},
       );
     }, skip: !ImageFilter.isShaderFilterSupported);
   }

@@ -37,13 +37,22 @@ ShapeSet _unboxed(List<OracleShape> shapes) {
     superellipses: set.superellipses,
     superellipsesLower: set.superellipsesLower,
     fields: set.fields,
+    corners: set.corners,
   );
 }
 
 void main() {
-  for (final paths in [false, true]) {
-    test('shapes${paths ? ' and paths' : ''} measure as the geometry shader '
-        'measures them, alone and fused', () {
+  for (final (:paths, :corners) in const [
+    (paths: false, corners: false),
+    (paths: true, corners: false),
+    (paths: false, corners: true),
+  ]) {
+    test('shapes${paths
+            ? ' and paths'
+            : corners
+            ? ' and squircles with four corners of their own'
+            : ''} measure as the geometry shader measures them, alone and '
+        'fused', () {
       final random = Random(7);
       final types = <RawShapeType>{};
       var fused = 0;
@@ -55,6 +64,7 @@ void main() {
           width: _width,
           height: _height,
           paths: paths,
+          corners: corners,
         );
         types.addAll(shapes.map((shape) => shape.type));
         final boxed = ShapeDistances(encodeOracle(shapes).rows);
@@ -110,7 +120,9 @@ void main() {
           }
         }
       }
-      expect(types, contains(paths ? RawShapeType.path : RawShapeType.ellipse));
+      expect(types.contains(RawShapeType.path), paths);
+      expect(types.contains(RawShapeType.squircleCorners), corners);
+      expect(types, contains(RawShapeType.ellipse));
       expect(fused, greaterThan(1000));
       expect(held, greaterThan(500));
     });

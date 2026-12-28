@@ -93,7 +93,7 @@ final class _Pages {
     final quads = _quads..top = top;
     final looks = tiling.looks;
     final field = tiling.field;
-    final hasPaths = field == null && tiling.shapes.hasPaths;
+    final hasTexels = field == null && tiling.shapes.hasTexels;
     if (field != null) {
       final texture = _fieldTexture(fieldTextures, field.field, page);
       _packFieldUniforms(field, texture);
@@ -178,7 +178,8 @@ final class _Pages {
       );
     }
 
-    // The strips of the shape sets, those that reach a path or the others.
+    // The strips of the shape sets, those that read a shape from a texture or
+    // the others.
     void setStrips({_PathTexture? paths}) {
       for (var set = 0; set < tiling.shapeSets.length; set++) {
         final members = tiling.shapeSets[set];
@@ -188,7 +189,7 @@ final class _Pages {
         for (var i = 0; i < runs.length; i++) {
           final run = runs[i];
           if (run.shapes != set) continue;
-          if (hasPaths && tiling.reachesPath(run) != (paths != null)) continue;
+          if (hasTexels && tiling.readsTexels(run) != (paths != null)) continue;
           if (base < 0) {
             base = _takeRows(count);
             _packShapes(tiling, members, base, paths: paths);
@@ -214,9 +215,10 @@ final class _Pages {
       _drawWith();
     } else {
       setStrips();
-      if (hasPaths) {
+      if (hasTexels) {
+        final Tiling(:shapes) = tiling;
         pathTexture.hold(
-          tiling.shapes.fields.nonNulls,
+          [for (var i = 0; i < shapes.count; i++) ?shapes.texelsAt(i)],
           FlutterGpuGeometryRenderer._completedFrames,
           (record) => _copyAhead(page, record),
         );
@@ -487,7 +489,7 @@ final class _Pages {
   }
 
   // The quads written next are drawn with [field], with the shapes among which
-  // [paths] holds the fields of the paths, or with the shapes' pipeline.
+  // [paths] holds those read from a texture, or with the shapes' pipeline.
   void _drawWith({_FieldDraw? field, gpu.Texture? paths}) {
     if (identical(field, _field) && identical(paths, _paths)) return;
     _endDraw();
@@ -539,7 +541,7 @@ final class _Pages {
 
   // Writes [members] of the shapes of [tiling], at most
   // geometryMaxShapesPerDraw, into the block's rows from [base], with their
-  // looks if any, and where [paths] holds the fields of the paths among them.
+  // looks if any, and where [paths] holds those of them read from a texture.
   // The strips name the rows they read, so the other rows hold whatever they
   // held.
   void _packShapes(
@@ -584,9 +586,9 @@ final class _Pages {
         floats[lowerAt + row * squircleFloats + i] =
             shapes.superellipsesLower[from];
       }
-      final field = paths == null ? null : shapes.fields[member];
-      if (field != null) {
-        final (x, y) = paths!.placeOf(field);
+      final texels = paths == null ? null : shapes.texelsAt(member);
+      if (texels != null) {
+        final (x, y) = paths!.placeOf(texels);
         final lanes = rseAt + row * squircleFloats;
         floats[lanes + PathLane.textureX.index] = x.toDouble();
         floats[lanes + PathLane.textureY.index] = y.toDouble();

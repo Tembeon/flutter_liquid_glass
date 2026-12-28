@@ -12,6 +12,7 @@ const float kFarOutside = -4096.0;
 #define SHAPE_ROUNDED_RECTANGLE 3.0
 #define SHAPE_SQUIRCLE_PAIR 4.0
 #define SHAPE_PATH 5.0
+#define SHAPE_SQUIRCLE_CORNERS 6.0
 
 #define ATLAS_TILE_SIZE 16.0
 #define RAMP_FILL 128.0
@@ -31,6 +32,7 @@ const float kFarOutside = -4096.0;
 #define PATH_GRID 0
 #define PATH_NODES 1
 #define PATH_BODY 2
+#define QUADRANT_PLACE 3
 const float kOpticalCornerRadiusScale = 1.5;
 const float kRimLineBias = 0.0;
 const float kSmoothUnionDepth = 0.25;
