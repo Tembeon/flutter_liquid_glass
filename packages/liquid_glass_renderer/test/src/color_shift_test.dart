@@ -235,8 +235,8 @@ void main() {
     for (final by in [-15.3, -7.65, -60.0, -200.0, -0.3]) {
       final shifted = await of((canvas) {
         levels(canvas);
-        final shift = ColorShift();
-        canvas.drawPicture(shift.over(all, by));
+        final shift = ColorShift()..levels = by;
+        canvas.drawPicture(shift.over(all));
         shift.dispose();
       });
       final filtered = await of(
@@ -340,6 +340,15 @@ void main() {
     addTearDown(() => ColorShift.debugBlendsInPass = null);
     await expectSame(tester, _shift(-22), inPlace: false);
     await expectSame(tester, _shift(22), inPlace: true);
+  }, skip: skipProperGlassTests);
+
+  testWidgets('the first shift to black asks what the GPU does, wherever full '
+      'glass draws, and one to white does not', (tester) async {
+    ColorShift.asked = false;
+    await tester.pumpWidget(_scene(_known(_shift(22))));
+    expect(ColorShift.asked, isFalse);
+    await tester.pumpWidget(_scene(_known(_shift(-22))));
+    expect(ColorShift.asked, isTrue);
   }, skip: skipProperGlassTests);
 
   for (final (name, matrix) in [
