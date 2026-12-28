@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
@@ -16,6 +17,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart'
@@ -295,6 +297,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final _top = PartPresence.scrollEdge(clock: _clock);
   late final _bottom = PartPresence.scrollEdge(clock: _clock);
   GlassChrome? _chrome;
+  TopBarCollapse _collapse = const TopBarCollapse();
+  late ValueListenable<double> _topPresence = _top.progressListenable;
   bool _floats = false;
   bool _liesOver = false;
   final _tapBand = GlobalKey(debugLabel: 'GlassContentScroll');
@@ -331,6 +335,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     if (!sameBars) _release();
     _chrome = chrome;
     _liesOver = liesOver;
+    _collapseBy(chrome?.edges.collapse ?? const TopBarCollapse());
     _scrolled();
     final wasShown = _shown;
     _shown = isShownAt(context);
@@ -342,6 +347,16 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         chrome.active.hide(_scroll);
       }
     }
+  }
+
+  void _collapseBy(TopBarCollapse collapse) {
+    if (collapse == _collapse) return;
+    _collapse.rowAway?.removeListener(_scrolled);
+    _collapse = collapse;
+    final away = collapse.rowAway?..addListener(_scrolled);
+    _topPresence = away == null
+        ? _top.progressListenable
+        : _RowEdgePresence(_top.progressListenable, collapse, away);
   }
 
   @override
@@ -362,6 +377,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _mask?.dispose();
     _bare.dispose();
     _metrics.removeRenderListener(_scrolled);
+    _collapse.rowAway?.removeListener(_scrolled);
     _pinned.dispose();
     super.dispose();
   }
@@ -474,7 +490,6 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   bool _heardPinned = false;
 
   void _scrolled() {
-    final after = _chrome?.edges.scrolledUnderAfter ?? 0;
     final metrics = _scroll.metrics;
     final laidOut = metrics != null && metrics.hasContentDimensions;
     // Content under a bar when the page appears shows its effect at once.
@@ -485,7 +500,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         ? (metrics.fromTop, metrics.toBottom)
         : (0.0, 0.0);
     _heardPinned = _pinsAtRim;
-    _show(_top, _topRim ? _heardPinned : above > after + 0.5, appears);
+    final scrolled = above > _collapse.riseAt(above) + 0.5;
+    _show(_top, _topRim ? _heardPinned : scrolled, appears);
     _show(_bottom, below > 0.5, appears);
   }
 
@@ -842,8 +858,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final bottomExtent = bottomRim
         ? 0.0
         : edges?.bottomExtent ?? padding.bottom;
-    final after = edges?.scrolledUnderAfter ?? 0;
-    _covered = (math.max(0, topExtent - after), bottomExtent);
+    final covered = math.max<double>(0, topExtent - _collapse.atStart);
+    _covered = (covered, bottomExtent);
     final headed = _headed = _heading;
     final atRim = topRim ? headed?.headers.last : null;
     final topBand = _follows && top != null && (topExtent > 0 || atRim != null)
@@ -852,12 +868,12 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
             GlassScrollEdgeDetails(
               edge: AxisDirection.up,
               hard: top.hard,
-              extent: topExtent - after,
+              extent: covered,
               systemExtent: math.min(
                 edges?.topSystemExtent ?? topExtent,
-                topExtent - after,
+                covered,
               ),
-              presence: _top.progressListenable,
+              presence: _topPresence,
               background: background,
               reach: atRim ?? headed?.headers ?? _pinned,
               mask: mask,
@@ -868,17 +884,17 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final scrollView = ScrollConfiguration(
       key: _scrollView,
       behavior: _IndicatorBehavior(
-        after <= 0
+        _collapse.atStart <= 0
             ? configuration
             : configuration.copyWith(
                 physics: LargeTitleScrollPhysics(
-                  collapseExtent: after,
+                  collapseExtent: _collapse.atStart,
                   released: _released,
                   parent: configuration.getScrollPhysics(context),
                 ),
               ),
         shows: widget.showsIndicators,
-        collapse: after,
+        collapse: _collapse.extent,
         flashTrigger: _flashes,
         follower: this,
         keyboardDismissBehavior: _dismissesOnDrag
@@ -911,7 +927,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                 mask: headed == null ? mask : null,
                 child: PinnedHeaderScope(
                   top: topExtent,
-                  collapse: after,
+                  collapse: _collapse,
                   headers: _pinned,
                   child: _HeadedEdge(
                     scrollView: headed,
@@ -943,6 +959,22 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       ),
     );
   }
+}
+
+// How present the edge effect is under a navigation row that comes back over
+// scrolled content: as the row is.
+//
+// NEAR: iOS's effect under the row beside iPhone Duo's column is not captured.
+class _RowEdgePresence(
+  final ValueListenable<double> _presence,
+  final TopBarCollapse _collapse,
+  final ValueListenable<double> _rowAway,
+) extends HeardThrough implements ValueListenable<double> {
+  @override
+  double get value => _presence.value * _collapse.rowShown;
+
+  @override
+  Iterable<Listenable> get sources => [_presence, _rowAway];
 }
 
 /// Hands [scrollView] the edge effect of the bar at its top, which lies on its

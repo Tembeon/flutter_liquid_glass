@@ -477,6 +477,12 @@ final class GlassContainerController() {
     Map<Object, Rect> unionOrigins,
   })?
   _asked;
+  ({
+    Set<Object> unions,
+    GlassContainerChange change,
+    MotionAnimation animation,
+  })?
+  _askedApart;
   Offset _carried = Offset.zero;
 
   /// The ids ([GlassIsland.id]) of islands that leave at once, whatever the
@@ -583,6 +589,24 @@ extension GlassContainerControllerInternal on GlassContainerController {
   /// them, and none fuses with another. Only a turn of the container's slot
   /// animates them, and there they fuse.
   void ownChanges() => _ownsChanges = true;
+
+  /// Runs the changes of the [unions] ([GlassIsland.union]) as [change] asks on
+  /// [animation], with no swell or push, whatever
+  /// [GlassContainerController.animate] or [GlassContainerController.cut] asks
+  /// for the others in the same frame. Call it after those.
+  void animateApart(
+    Set<Object> unions, {
+    required GlassContainerChange change,
+    required MotionAnimation animation,
+  }) {
+    final asked = (unions: unions, change: change, animation: animation);
+    _askedApart = asked;
+    // After the frame: the frame that lands the changes has taken the ask,
+    // a flag reset.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (identical(_askedApart, asked)) _askedApart = null;
+    }, debugLabel: 'GlassContainerController.askedApart');
+  }
 
   /// Draws nothing of the [unions] ([GlassIsland.union]) from the container's
   /// next build on, whose glass a presentation draws in their place. They stay
@@ -2866,20 +2890,7 @@ class _GlassContainerState()
           change._wait,
         );
       }
-      if (animation
-          .resolve(reduceMotion: _motions.traits.reduceMotion)
-          .isImmediate) {
-        return _FrameChange(animation: null, variant: widget.variant);
-      }
-      final own = RectAnimation.all(animation);
-      return _FrameChange(
-        animation: own,
-        moveAnimation: own,
-        variant: change.variant ?? widget.variant,
-        matches: change.matches,
-        cutsUnmatchedInserts: change.cutsUnmatchedInserts,
-        wait: change._wait,
-      );
+      return _changeOn(animation, change);
     }
     final asked = MotionTransaction.layoutValue(_changeKey);
     final given = MotionTransaction.layoutAnimation;
@@ -2887,6 +2898,38 @@ class _GlassContainerState()
       return _FrameChange(animation: null, variant: widget.variant);
     }
     return _changeOf(asked, given, MotionTransaction.layoutWait(_clock));
+  }
+
+  // The change of the body of [union]: the frame's, or its own where the
+  // container's controller has it apart
+  // ([GlassContainerControllerInternal.animateApart]).
+  _FrameChange _changeOfUnion(_UnionSlot union) =>
+      switch (widget.controller?._askedApart) {
+        (:final unions, :final change, :final animation)
+            when unions.contains(union.id) =>
+          _changeOn(animation, change),
+        _ => _change(),
+      };
+
+  // The change [asked] makes on [animation].
+  _FrameChange _changeOn(
+    MotionAnimation animation,
+    GlassContainerChange asked,
+  ) {
+    if (animation
+        .resolve(reduceMotion: _motions.traits.reduceMotion)
+        .isImmediate) {
+      return _FrameChange(animation: null, variant: widget.variant);
+    }
+    final own = RectAnimation.all(animation);
+    return _FrameChange(
+      animation: own,
+      moveAnimation: own,
+      variant: asked.variant ?? widget.variant,
+      matches: asked.matches,
+      cutsUnmatchedInserts: asked.cutsUnmatchedInserts,
+      wait: asked._wait,
+    );
   }
 
   // The change [asked] makes where layout moves on [given], [wait] seconds
@@ -2998,7 +3041,7 @@ class _GlassContainerState()
       );
       // Another first member brings its tint on the change that made it so.
       final turns = previous.isNotEmpty && previous.keys.first != first
-          ? _change()
+          ? _changeOfUnion(slot)
           : null;
       // What comes to rest by now stands where it rests: a page that is covered
       // meanwhile gets no tick that would place it there.
@@ -3041,7 +3084,7 @@ class _GlassContainerState()
       ];
       if (slot.leaving) {
         slot.leaving = false;
-        final change = _change();
+        final change = _changeOfUnion(slot);
         slot.motion.comeBack(
           now,
           appearance: appearance,
@@ -3051,7 +3094,7 @@ class _GlassContainerState()
         );
       }
       if (shape != slot.shape) {
-        final change = _change();
+        final change = _changeOfUnion(slot);
         slot.motion.reshape(
           now,
           from: shape,
@@ -3074,7 +3117,7 @@ class _GlassContainerState()
         );
       }
       final moved = !reshaped && shown.keys.any(_frame.slid.contains);
-      final change = !(reshaped || moved) ? null : _change();
+      final change = !(reshaped || moved) ? null : _changeOfUnion(slot);
       final animation = moved ? change?.moveAnimation : change?.animation;
       slot.motion.follow(
         now,
@@ -3201,7 +3244,7 @@ class _GlassContainerState()
         members.keys.every(
           (member) => !_hadGlass(member) && !member._motion.flies,
         );
-    final change = whole ? _change() : null;
+    final change = whole ? _changeOfUnion(slot) : null;
     final animation = change?.animation;
     final toGlobal = host.getTransformTo(null);
     final inverse = _fromScreen(host);

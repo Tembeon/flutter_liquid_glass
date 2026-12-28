@@ -4,10 +4,12 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show isOfSamePresentation;
+import 'package:apple_liquid_glass/src/motion_laws/tab_bar_hiding_motion.dart';
 import 'package:apple_liquid_glass/src/raw/popover.dart' show RawGlassPopover;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show HitTestResult;
@@ -143,9 +145,6 @@ final class const ChromeEdges({
   /// The distance from the page's top to the top bar's far edge.
   required final double topExtent,
 
-  /// How far the content scrolls before it passes under the top bar.
-  required final double scrolledUnderAfter,
-
   /// The bar at the bottom, or null for none.
   required final GlassBarScrollEdge? bottom,
 
@@ -154,6 +153,9 @@ final class const ChromeEdges({
 
   /// The page's background, resolved.
   required final Color background,
+
+  /// How far the content scrolls before it passes under the top bar.
+  final TopBarCollapse collapse = const TopBarCollapse(),
 
   /// How much of [topExtent] the system's own bar takes (the status bar
   /// above a navigation bar), or null when all of it is the system's.
@@ -184,7 +186,7 @@ final class const ChromeEdges({
       top: top ? withBar(this.top) : this.top,
       topExtent: top ? topExtent + height : topExtent,
       topSystemExtent: topSystemExtent,
-      scrolledUnderAfter: scrolledUnderAfter,
+      collapse: collapse,
       bottom: top ? bottom : withBar(bottom),
       bottomExtent: top ? bottomExtent : bottomExtent + height,
       background: background,
@@ -198,7 +200,7 @@ final class const ChromeEdges({
       other.top == top &&
       other.topExtent == topExtent &&
       other.topSystemExtent == topSystemExtent &&
-      other.scrolledUnderAfter == scrolledUnderAfter &&
+      other.collapse == collapse &&
       other.bottom == bottom &&
       other.bottomExtent == bottomExtent &&
       other.background == background &&
@@ -209,7 +211,7 @@ final class const ChromeEdges({
     top,
     topExtent,
     topSystemExtent,
-    scrolledUnderAfter,
+    collapse,
     bottom,
     bottomExtent,
     background,
@@ -225,6 +227,10 @@ final class GlassTabBarHiding({
   /// Whether a bar floats there, whose place a page may take; a sidebar has
   /// none to give.
   required final bool floats,
+
+  /// Whether the bar's tabs stand in iPhone Duo's column of bars, where they go
+  /// and come as [ColumnTabsHidingMotion] has them.
+  final bool inColumn = false,
 
   /// The navigator the bar stands in, or null without one: a route of it over
   /// a page beside the bar is over the bar too, and does not bring it back.
@@ -273,13 +279,23 @@ final class GlassTabBarHiding({
   void leave(VoidCallback pageCame) => _pages.remove(pageCame);
 
   /// Hides the bar while [asker] asks with [hidden] true, or another asker
-  /// does.
-  void ask(Object asker, {required bool hidden}) {
+  /// does; [comes] is whether it asks as it comes or goes, and not as it
+  /// stands.
+  void ask(Object asker, {required bool hidden, bool comes = true}) {
     final changed = hidden ? _askers.add(asker) : _askers.remove(asker);
     if (!changed) return;
-    TabBarHidingMotion.hide(shown, hidden: _askers.isNotEmpty);
+    hide(shown, hidden: _askers.isNotEmpty, comes: comes);
     turns.showOwn(shown: _askers.isEmpty);
   }
+
+  /// Moves [shown], from 0 to 1, to its end for [hidden] as the bar goes there.
+  void hide(
+    MotionValue<double> shown, {
+    required bool hidden,
+    required bool comes,
+  }) => inColumn
+      ? ColumnTabsHidingMotion.hide(shown, hidden: hidden, comes: comes)
+      : TabBarHidingMotion.hide(shown, hidden: hidden);
 }
 
 /// The place of a floating tab bar, over the bar that stands in it.

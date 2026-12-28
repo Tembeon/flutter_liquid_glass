@@ -215,6 +215,34 @@ void main() {
     }
   });
 
+  testWidgets(
+    'the titles of the open tabs stand on the lines iOS has them on',
+    (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        duoInner,
+        GlassTabScaffold(tabs: _tabs(3)),
+      );
+      final gesture = await tester.startGesture(_middleOf(tester, 'One glyph'));
+      await tester.pumpMotionFrames(120);
+      // Read off iOS 27.3: the middles of the titles and half of their height.
+      for (final (name, bottom) in [
+        ('One', 509.3 + 6.3),
+        ('Two', 569.4 + 6.3),
+        ('Three', 630.7 + 6.3),
+      ]) {
+        expect(
+          tester.getRect(find.text(name).first).bottom,
+          moreOrLessEquals(bottom, epsilon: 0.6),
+        );
+      }
+      await gesture.up();
+      await tester.settleMotion();
+    },
+  );
+
   testWidgets("a tab's badge ends 2 points past the glass, whatever it "
       "says, 2 below its button's top", (tester) async {
     for (final direction in TextDirection.values) {
@@ -400,7 +428,7 @@ void main() {
     await tester.settleMotion();
     expect(_middleOf(tester, 'reply').dy, 546 + 24);
     expect(_middleOf(tester, 'compose').dy, 606 + 24);
-    expect(_platterOf(tester).topLeft, const Offset(418, 492));
+    expect(_platterOf(tester).topLeft, const Offset(418, 495));
     await tester.tapAt(const Offset(440, 492 + 80));
     await tester.settleMotion();
     expect(find.text('Detail'), findsOneWidget);
@@ -411,8 +439,8 @@ void main() {
     expect(_middleOf(tester, 'trash').dy, 432 + 24);
   });
 
-  testWidgets('under Reduce Motion the tabs a page hides fade where they '
-      'stand', (tester) async {
+  testWidgets('the tabs a page hides stand off the same way under Reduce '
+      'Motion, and take no touch', (tester) async {
     await _pump(
       tester,
       duoCover,
@@ -429,7 +457,7 @@ void main() {
         ),
       ),
     );
-    expect(_platterOf(tester).topLeft, const Offset(394, 492));
+    expect(_platterOf(tester).topLeft, const Offset(418, 495));
     await tester.tapAt(const Offset(394 + 24, 492 + 80));
     await tester.settleMotion();
     expect(find.text('One page'), findsOneWidget);

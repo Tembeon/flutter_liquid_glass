@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lost_lift.dart';
@@ -401,6 +402,72 @@ final class BarItemMotion({
     );
   }
 
+  // Whether the capsules of [segment] are those of a toolbar that another one
+  // takes the place of ([BarTransition.toolbar]).
+  bool _replaces(Object? segment) =>
+      _spec.toolbar != null && segment == GlassBarSegment.trailing;
+
+  // The spec the capsules of [segment], and what stands in them, change on.
+  BarTransition _specOf(Object? segment) =>
+      _replaces(segment) ? _spec.toolbar! : _spec;
+
+  /// The groups the latest change brought in where the toolbar it replaced had
+  /// none ([BarTransition.toolbar]), by their ids, each with the box it came
+  /// from: its own for the first of them.
+  Map<Object, Rect> get replacing => followed(_replacing);
+  Map<Object, Rect> _replacing = const {};
+
+  // The items that stand or have gone at once in the latest change, whatever
+  // was under way in them.
+  final Set<Object> _cut = {};
+
+  // Where the groups of [layout] that a replaced toolbar has none for come
+  // from: the one next to the tabs from its own place, any other from the
+  // nearest one that stands before it.
+  Map<Object, Rect> _origins(
+    List<GlassBarCapsuleLayout> layout,
+    Map<int, _Capsule> paired,
+  ) {
+    final sources = <Rect>[];
+    final born = <GlassBarCapsuleLayout>[];
+    for (final (k, capsule) in layout.indexed) {
+      if (!_replaces(capsule.segment)) continue;
+      paired.containsKey(k) ? sources.add(capsule.rect) : born.add(capsule);
+    }
+    if (born.isEmpty) return const {};
+    if (sources.isEmpty) {
+      sources.add(
+        born
+            .map((capsule) => capsule.rect)
+            .reduce(
+              (a, b) => a.bottom >= b.bottom ? a : b,
+            ),
+      );
+    }
+    return {
+      for (final GlassBarCapsuleLayout(:id, :rect) in born)
+        id: sources.reduce(
+          (a, b) =>
+              (a.center - rect.center).distance <=
+                  (b.center - rect.center).distance
+              ? a
+              : b,
+        ),
+    };
+  }
+
+  // [rect] inside [from] as [from] stands [at] another place and size.
+  static Rect _within(Rect rect, Rect from, Rect at) => Rect.fromCenter(
+    center:
+        at.center +
+        (rect.center - from.center).scale(
+          at.width / from.width,
+          at.height / from.height,
+        ),
+    width: rect.width,
+    height: rect.height,
+  );
+
   /// Whether a capsule of [size] grows out of (or shrinks into) a survivor
   /// whose box is [into] rather than appearing (or leaving) in place.
   bool _fits(Size size, Rect into) =>
@@ -733,9 +800,23 @@ final class BarItemMotion({
     ];
     // A bar that crossfades in place continues only a capsule that nothing
     // changes in: every other goes and comes anew.
+    final replaced = {
+      for (final (k, capsule) in layout.indexed)
+        if (_replaces(capsule.segment)) k,
+    };
     final paired = _spec.inPlace
         ? _standing(layout, live)
-        : _pair(layout, live, (c) => _capsules.laidOut(c)!);
+        : _pair(layout, live, (c) => _capsules.laidOut(c)!, skip: replaced);
+    for (final k in replaced) {
+      final there = live.where(
+        (c) =>
+            c.segment == layout[k].segment &&
+            _same(_capsules.laidOut(c)!, layout[k].rect),
+      );
+      if (there.firstOrNull case final c?) paired[k] = c;
+    }
+    final origins = _replacing = _origins(layout, paired);
+    _cut.clear();
     _stood = {
       if (_spec.inPlace)
         for (final k in paired.keys)
@@ -754,7 +835,7 @@ final class BarItemMotion({
           layout,
           leaving,
           (c) => _capsules.item(c).rect,
-          skip: paired.keys.toSet(),
+          skip: {...paired.keys, ...replaced},
         ),
       );
     }
@@ -806,7 +887,9 @@ final class BarItemMotion({
       _toward = toward;
     }
     for (final c in {..._all, ...resolved}) {
-      if (!_capsules.contains(c) || _there(_capsules, c)) c.look = _spec;
+      if (!_capsules.contains(c) || _there(_capsules, c)) {
+        c.look = _specOf(c.segment);
+      }
     }
     _pass = _Pass(
       layoutOf: {
@@ -819,6 +902,12 @@ final class BarItemMotion({
           capsule.id: capsule.rect,
           for (final item in capsule.items) item.id: item.rect,
         },
+        for (final capsule in layout)
+          if (origins[capsule.id] case final from?) ...{
+            capsule.id: from,
+            for (final item in capsule.items)
+              item.id: _within(item.rect, capsule.rect, from),
+          },
       },
       // Where no capsule moves none is planned, and the items change in those
       // that stand.
@@ -842,7 +931,7 @@ final class BarItemMotion({
       final item = _known[id];
       if (item == null || item.look != null) continue;
       item
-        ..look = _spec
+        ..look = _specOf(item.capsule.segment)
         ..comes = !_items.isLeaving(id);
     }
     _goOn(t, drawn);
@@ -864,7 +953,7 @@ final class BarItemMotion({
 
   void _itemsGoOn(double t, Map<Object, BarItemFrame> drawn) {
     for (final MapEntry(key: id, value: was) in drawn.entries) {
-      if (_stood.contains(id)) continue;
+      if (_stood.contains(id) || _cut.contains(id)) continue;
       final item = _known[id];
       if (item == null) continue;
       final still = item.rest?.still ?? false;
@@ -1103,6 +1192,23 @@ final class BarItemMotion({
       if (entry is! LayoutEntering || entry.shown != null) continue;
       final c = key as _Capsule;
       final to = entry.to;
+      if (_replaces(c.segment)) {
+        final BarTransition(:frameAnimation, :segmentDelay, :appearsAtOnce) =
+            _spec.toolbar!;
+        if (appearsAtOnce) {
+          ways[c] = _Stays(to.center);
+          plans[c] = const LayoutPlan();
+        } else {
+          c.part = _Part.carries;
+          ways[c] = const _Comes();
+          plans[c] = LayoutPlan(
+            animation: frameAnimation,
+            delay: segmentDelay,
+            origin: pass.froms[pass.layoutOf[c]!.id],
+          );
+        }
+        continue;
+      }
       final (host, source) =
           nearestSurvivor(c.segment, to.center, after: false) ??
           (null, Rect.zero);
@@ -1132,6 +1238,12 @@ final class BarItemMotion({
     for (final MapEntry(:key, value: entry) in entries.entries) {
       if (entry is! LayoutLeaving) continue;
       final c = key as _Capsule;
+      if (_replaces(c.segment)) {
+        c.left = null;
+        ways[c] = const _Goes();
+        plans[c] = const LayoutPlan();
+        continue;
+      }
       final here = entry.shown.center;
       final size = entry.from.size;
       final (host, sink) =
@@ -1166,6 +1278,13 @@ final class BarItemMotion({
       final c = key as _Capsule;
       final target = pass.layoutOf[c]!;
       final moves = _capsules.laidOut(c) != target.rect;
+      if (_replaces(c.segment)) {
+        plans[c] = LayoutPlan(
+          animation: _spec.toolbar!.frameAnimation,
+          delay: _spec.toolbar!.frameDelay,
+        );
+        continue;
+      }
       final changed = hosts.contains(c) || _itemsChanged(c, target.items);
       plans[c] = LayoutPlan(
         animation: animation,
@@ -1207,11 +1326,21 @@ final class BarItemMotion({
   Map<Object, LayoutPlan> _planItems(LayoutChange change) {
     final pass = _pass;
     if (change.animation == null || pass == null) return const {};
-    final animation = _spec.contentAnimation;
-    final delay = _spec.contentDelay;
     final plans = <Object, LayoutPlan>{};
     for (final MapEntry(key: id, value: entry) in change.entries.entries) {
+      final segment = (pass.capsuleOf[id] ?? _known[id]?.capsule)?.segment;
+      final BarTransition(
+        contentAnimation: animation,
+        contentDelay: delay,
+        :frameDelay,
+      ) = _specOf(
+        segment,
+      );
       switch (entry) {
+        case LayoutLeaving() when _replaces(segment):
+          _known[id]?.left = null;
+          _cut.add(id);
+          plans[id] = const LayoutPlan();
         case LayoutLeaving(:final from, :final shown):
           final c = _known[id]?.capsule;
           if (pass.ways[c] is _Goes) {
@@ -1252,7 +1381,7 @@ final class BarItemMotion({
             };
             continue;
           }
-          final start = inOwnLook
+          final start = inOwnLook || _replaces(segment)
               ? to.center
               : pass.swaps[id] ??
                     switch (way) {
@@ -1269,10 +1398,20 @@ final class BarItemMotion({
               height: to.height,
             ),
           );
+        case LayoutEntering() || LayoutStaying()
+            when _replacing.containsKey(pass.capsuleOf[id]?.id):
+          _cut.add(id);
+          plans[id] = pass.ways[pass.capsuleOf[id]] is _Comes
+              ? LayoutPlan(
+                  animation: animation,
+                  delay: delay,
+                  origin: pass.froms[id],
+                )
+              : const LayoutPlan();
         case LayoutEntering() || LayoutStaying():
           plans[id] = _spec.inPlace
               ? const LayoutPlan()
-              : LayoutPlan(animation: animation, delay: _spec.frameDelay);
+              : LayoutPlan(animation: animation, delay: frameDelay);
       }
     }
     return plans;
