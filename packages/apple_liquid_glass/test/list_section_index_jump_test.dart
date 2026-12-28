@@ -303,6 +303,95 @@ void main() {
     });
   }
 
+  for (final layout in GlassListLayout.values) {
+    testWidgets('in a page with a bar each pick stops at the end or short of '
+        'it in the frame of the jump, without a bounce, in $layout', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(402, _height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Contacts')),
+            child: GlassSectionIndex(
+              titles: _letters,
+              child: CustomScrollView(
+                controller: controller,
+                slivers: [
+                  SliverSafeArea(
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
+                        for (var section = 0; section < 26; section++)
+                          GlassSliverListSection(
+                            layout: layout,
+                            header: Text('Section $section'),
+                            itemCount: 2 + section % 2,
+                            itemBuilder: (context, row) =>
+                                GlassListRow(title: Text('Row $section.$row')),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final position = controller.position;
+      for (final title in [20, 21, 22, 23, 24, 25, 22, 25, 23, 0, 25]) {
+        await _pick(tester, title);
+        expect(controller.position, same(position), reason: 'pick of $title');
+        expect(
+          position.pixels,
+          lessThanOrEqualTo(position.maxScrollExtent),
+          reason: 'pick of $title',
+        );
+        final landed = position.pixels;
+        expect(position.activity, isA<IdleScrollActivity>());
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(controller.offset, landed, reason: 'pick of $title');
+      }
+    });
+  }
+
+  for (final (name, rowHeight) in [_shorterFirst, _tallerFirst]) {
+    testWidgets('a pick lands on its section where the scroll behavior changes '
+        'in the frame of the jump, its first row $name than the rest', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(402, _height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final list = _app(rowHeight: rowHeight, controller: controller);
+      await tester.pumpWidget(
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => ScrollConfiguration(
+            behavior: const ScrollBehavior().copyWith(
+              physics: controller.hasClients && controller.offset > 0
+                  ? const BouncingScrollPhysics()
+                  : const ClampingScrollPhysics(),
+            ),
+            child: list,
+          ),
+        ),
+      );
+      final before = controller.position;
+      await _pick(tester, 12);
+      expect(controller.position, isNot(same(before)));
+      expect(tester.getTopLeft(find.text('Section 12')).dy, _top);
+      expect(controller.offset, moreOrLessEquals(_start(12, rowHeight) - _top));
+    });
+  }
+
   testWidgets('sectionForTitle names the section a title jumps to', (
     tester,
   ) async {
