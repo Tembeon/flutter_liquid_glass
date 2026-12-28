@@ -291,7 +291,7 @@ void main() {
       expect(room.toolbar, (left: 38.0, right: 38.0));
     });
 
-    testWidgets("the Duo's column: the row at 24, ending 4 before the column, "
+    testWidgets("the Duo's column: the row at 24, ending at the column, "
         'on either display', (tester) async {
       final cover = await _roomOf(
         tester,
@@ -300,27 +300,27 @@ void main() {
         occlusions: [?duoCover.cluster],
       );
       expect(cover.top, 24);
-      expect(466 - cover.row.right, 378);
+      expect(466 - cover.row.right, 382);
       expect(cover.row.left, 20, reason: 'the title leads at x 20');
-      expect(466 - cover.toolbar.right, 378);
+      expect(466 - cover.toolbar.right, 382);
       final inner = await _roomOf(
         tester,
         duoInner.window,
         column: duoInner.column,
         occlusions: [?duoInner.cluster],
       );
-      expect(951 - inner.row.right, 863);
+      expect(951 - inner.row.right, 867);
       final unreported = await _roomOf(
         tester,
         duoCover.window,
         column: duoCover.column,
       );
       expect(unreported.top, 24);
-      expect(466 - unreported.row.right, 378);
+      expect(466 - unreported.row.right, 382);
     });
 
     testWidgets("the Duo without its column: the row shares the status row "
-        'and ends 4 before the status cluster; the toolbar does not meet '
+        'and ends at the status cluster; the toolbar does not meet '
         'it', (tester) async {
       final cover = await _roomOf(
         tester,
@@ -328,7 +328,7 @@ void main() {
         occlusions: [?duoCoverClassic.cluster],
       );
       expect(cover.top, 24);
-      expect(466 - cover.row.right, 262);
+      expect(466 - cover.row.right, 266);
       expect(cover.toolbar, (left: 20.0, right: 20.0));
       final inner = await _roomOf(
         tester,
@@ -336,7 +336,7 @@ void main() {
         occlusions: [?duoInnerClassic.cluster],
       );
       expect(inner.top, 24);
-      expect(951 - inner.row.right, 803);
+      expect(951 - inner.row.right, 807);
       final unreported = await _roomOf(
         tester,
         duoCoverClassic.window,
@@ -476,7 +476,7 @@ void main() {
           expect(
             trail.dx,
             moreOrLessEquals(
-              window.size.width - 84 - BarRoom.coverGap - 24,
+              window.size.width - 84 - 24,
             ),
           );
           expect(trail.dy, moreOrLessEquals(24 + 24));
@@ -522,8 +522,8 @@ void main() {
         await tester.settleMotion();
         final trail = tester.getCenter(find.byKey(const Key('trail')));
         // Fold passport: the classic layout's bar [0, 24, w, 58], its
-        // trailing item ending at 262, the safe area's top 82.
-        expect(trail.dx, moreOrLessEquals(262 - offset));
+        // trailing item ending at 266, the safe area's top 82.
+        expect(trail.dx, moreOrLessEquals(266 - offset));
         expect(trail.dy, moreOrLessEquals(24 + offset));
         expect(contentTop, 82);
         await tester.tap(find.byKey(const Key('trail')));
@@ -733,7 +733,7 @@ void main() {
       );
       expect(
         tester.getCenter(find.byKey(const Key('s-trail'))).dx,
-        moreOrLessEquals(807 - BarRoom.coverGap - offset),
+        moreOrLessEquals(807 - offset),
       );
     });
   });

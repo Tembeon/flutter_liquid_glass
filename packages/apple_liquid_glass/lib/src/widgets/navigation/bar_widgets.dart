@@ -434,20 +434,15 @@ typedef _BarRow = ({BarSides sides, double inset, double bottom});
 // controllers").
 _BarRow _rowOf(BuildContext context, _Bar bar) {
   final beside = bar.host._beside;
-  final besideColumn = beside != null;
   final inset = glassBarSideInsetOf(context, bar.kind);
   return switch (bar.kind) {
     GlassBarKind.navigation => (
-      sides: BarRoom.navigationRowOf(context, besideColumn: besideColumn).sides,
+      sides: BarRoom.navigationRowOf(context).sides,
       inset: inset,
       bottom: 0,
     ),
     GlassBarKind.toolbar => (
-      sides: BarRoom.itemSidesOf(
-        context,
-        inset: inset,
-        besideColumn: besideColumn,
-      ),
+      sides: BarRoom.itemSidesOf(context, inset: inset),
       inset: inset,
       bottom:
           beside?.foot ??

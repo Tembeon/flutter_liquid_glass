@@ -181,10 +181,16 @@ double glassBarSideInsetOf(BuildContext context, GlassBarKind kind) =>
     };
 
 /// The column a page's bar gives its items to: where it has it, who draws it,
-/// or null for the bar itself, and what draws the items there.
+/// or null for the bar itself, what draws the items there, and whether the
+/// leading items it leaves in the bar's row stand at the leading end of it, as
+/// a sheet's do, or before the trailing ones.
+///
+/// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+/// controllers"), a sheet on the 27.3 one.
 @internal
 typedef GlassBarColumnPart = ({
   BarColumn place,
+  bool leads,
   GlassBarColumnOwner? owner,
   GlassBarLook look,
 });
@@ -203,6 +209,7 @@ GlassBarColumnPart? glassBarColumnPartAt(
   null => null,
   final place => (
     place: place,
+    leads: BarRoom.navigationSizeOf(context) == NavigationBarSize.tallPresented,
     owner: GlassBarColumnScope.maybeOf(context)?.owner,
     look: (
       traits: look.traits,

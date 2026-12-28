@@ -77,14 +77,8 @@ class const GlassBarColumnScope({
   }
 
   @override
-  bool updateShouldNotify(GlassBarColumnScope oldWidget) {
-    if (!identical(owner, oldWidget.owner)) return true;
-    final (box, old) = (this.box, oldWidget.box);
-    if (box == null || old == null) return box != old;
-    return box.column != old.column ||
-        box.size != old.size ||
-        !listEquals(box.occlusions, old.occlusions);
-  }
+  bool updateShouldNotify(GlassBarColumnScope oldWidget) =>
+      !identical(owner, oldWidget.owner) || !box.isSameAs(oldWidget.box);
 }
 
 /// The column of [owner]: the band of each bar that gives it items, down the
@@ -218,7 +212,7 @@ class _GlassSharedBarsState() extends State<GlassSharedBars> {
       child: TabbedParts(
         child: Stack(
           clipBehavior: Clip.none,
-          fit: StackFit.expand,
+          fit: StackFit.passthrough,
           children: [
             ReadingPart(
               order: 1,
@@ -228,13 +222,20 @@ class _GlassSharedBarsState() extends State<GlassSharedBars> {
               ),
             ),
             if (shared) ...[
-              ReadingPart(
-                order: 0,
-                child: GlassBarView(host: _host, kind: GlassBarKind.navigation),
+              Positioned.fill(
+                child: ReadingPart(
+                  order: 0,
+                  child: GlassBarView(
+                    host: _host,
+                    kind: GlassBarKind.navigation,
+                  ),
+                ),
               ),
-              ReadingPart(
-                order: 2,
-                child: GlassBarView(host: _host, kind: GlassBarKind.toolbar),
+              Positioned.fill(
+                child: ReadingPart(
+                  order: 2,
+                  child: GlassBarView(host: _host, kind: GlassBarKind.toolbar),
+                ),
               ),
             ],
           ],

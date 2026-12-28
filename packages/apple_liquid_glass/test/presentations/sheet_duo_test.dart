@@ -118,14 +118,18 @@ void main() {
     }
   });
 
-  testWidgets('its content has the width of the card and no safe area at its '
-      "sides, where the window's column takes one", (tester) async {
-    for (final (pose, width) in [(duoCover, 450.0), (duoInner, 653.0)]) {
+  testWidgets('its content has the width of the card, and at its sides no safe '
+      "area but what the window's column takes of the card", (tester) async {
+    for (final (pose, width, column) in [
+      (duoCover, 450.0, 76.0),
+      (duoCoverClassic, 450.0, 0.0),
+      (duoInner, 653.0, 0.0),
+    ]) {
       await _present(tester, pose, initial: _large);
       final media = MediaQuery.of(tester.element(find.byKey(sheetContentKey)));
       expect(media.size.width, width);
-      expect(media.padding, const EdgeInsets.only(bottom: 34));
-      expect(media.viewPadding, const EdgeInsets.only(bottom: 34));
+      expect(media.padding, EdgeInsets.only(right: column, bottom: 34));
+      expect(media.viewPadding, EdgeInsets.only(right: column, bottom: 34));
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -146,7 +150,7 @@ void main() {
     'its sides',
     (tester) async {
       for (final pose in [
-        duoCover,
+        duoCoverClassic,
         duoInner,
         duoInnerPortrait,
         duoInnerHalfOpen,
