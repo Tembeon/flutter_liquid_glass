@@ -295,6 +295,7 @@ times and the digits, as in [Localization](guide/localization#dates-times-and-nu
 | `anteMeridiemAbbreviation`, `postMeridiemAbbreviation` | the AM/PM wheel, 12-hour labels |
 | `formatDigits` | the numbers of the days, hours and minutes |
 | `yearName` | the wheel of years |
+| `yearComesFirst`, `dayPeriodComesFirst` | the order of the wheels: years before months, AM/PM before hours |
 | `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration |
 | `dayLabel`, `compactDatePickerLabel`, `compactDatePickerHint` | what a screen reader says for a day and a label |
 | `previousMonthLabel`, `nextMonthLabel`, `showYearPickerLabel`, `hideYearPickerLabel` | the arrows and the title |
@@ -679,7 +680,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 - `use24HourFormat`: `bool?`. Whether times use 24 hours; null follows the platform's [`MediaQueryData.alwaysUse24HourFormat`](https://api.flutter.dev/flutter/widgets/MediaQueryData/alwaysUse24HourFormat.html) (the device's 24-Hour Time setting on iOS), as UIKit follows the locale's.
 - `minimumDate`: `DateTime?`. The earliest moment that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest moment that can be picked; null for no limit.
-- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the hours'. Null makes one.
+- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
 - `statesController`: `WidgetStatesController?`. The picker's states: disabled without `onChanged`, focused while any of its wheels has focus, hovered while a pointer is over one, and dragged while a finger drags one. A state the app writes there, such as selected or error, stays.
 - `style`: `GlassDatePickerStyle?`. The look, over the theme's and the picker's defaults.
@@ -700,7 +701,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 - `onChanged`: `ValueChanged<DateTime>?`. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
 - `minimumDate`: `DateTime?`. The earliest month that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest month that can be picked; null for no limit.
-- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the month's. Null makes one.
+- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
 - `statesController`: `WidgetStatesController?`. The picker's states: disabled without `onChanged`, focused while any of its wheels has focus, hovered while a pointer is over one, and dragged while a finger drags one. A state the app writes there, such as selected or error, stays.
 - `style`: `GlassDatePickerStyle?`. The look, over the theme's and the picker's defaults.

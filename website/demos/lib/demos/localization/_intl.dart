@@ -44,8 +44,12 @@ final class const IntlGlassLocalizations(final String locale)
   @override
   String compactNumericDate(DateTime date) => _format('yMd', date);
 
-  // intl writes 12 hours only for the locales that count them, and some
-  // languages say the half of the day first.
+  // intl writes 12 hours only for the locales that count them, and so no order
+  // for the others.
+  @override
+  bool get dayPeriodComesFirst =>
+      const {'hu', 'ja', 'ko', 'my', 'si', 'tr', 'zh'}.contains(_language);
+
   @override
   String compactTime(DateTime time, {required bool use24HourFormat}) {
     final clock = DateFormat.Hm(locale).pattern!;
@@ -53,7 +57,7 @@ final class const IntlGlassLocalizations(final String locale)
     final hours = clock.contains('H.mm') ? 'h.mm' : 'h:mm';
     return _format(switch (_language) {
       'ja' || 'zh' => 'a$hours',
-      'hu' || 'ko' || 'my' || 'si' || 'tr' => 'a $hours',
+      _ when dayPeriodComesFirst => 'a $hours',
       _ => '$hours a',
     }, time);
   }
@@ -63,6 +67,12 @@ final class const IntlGlassLocalizations(final String locale)
 
   @override
   String get postMeridiemAbbreviation => _format('a', DateTime(2026, 1, 1, 12));
+
+  @override
+  bool get yearComesFirst {
+    final written = DateFormat.yMMMM(locale).pattern!;
+    return written.indexOf('y') < written.indexOf('M');
+  }
 
   @override
   String yearName(int year) => _format('y', DateTime(year));

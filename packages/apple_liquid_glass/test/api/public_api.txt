@@ -2685,6 +2685,7 @@ abstract base class GlassLocalizations
   abstract String get countDownMinutesUnit
   abstract String get datePickerDismissLabel
   abstract String dayLabel(DateTime date, {required bool today})
+  bool get dayPeriodComesFirst
   abstract String get dayPeriodLabel
   abstract String get decrementLabel
   abstract String get deleteLabel
@@ -2735,6 +2736,7 @@ abstract base class GlassLocalizations
   abstract String get showYearPickerLabel
   abstract String weekdayAbbreviation(int weekday)
   abstract String weekdayNarrow(int weekday)
+  bool get yearComesFirst
   abstract String get yearLabel
   String yearName(int year)
 class GlassLoupe extends StatefulWidget
