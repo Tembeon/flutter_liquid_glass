@@ -257,9 +257,9 @@ A matched item glides to its new place with its glass. An unmatched one fades in
 that both have a pencil share it with no work on your side, and an item whose icon changes needs a
 `key` to stay itself. Keys, icons and labels count across pages. A place counts only within one.
 
-If the next page shows something else in a matched item, the old look dissolves into the new one while
-the glass moves. A change your page makes to its own item shows at once, so animate it inside the
-item if you want it to.
+If the next page shows something else in a matched item, the new look stands there from the first
+frame, against the leading edge, and the glass stretches to it. A change your page makes to its own
+item shows at once too, so animate it inside the item if you want it to.
 
 ## When the room runs out
 
@@ -316,8 +316,8 @@ look for it in a menu.
 Each item becomes a row with its icon and its `semanticLabel`, its label or its `Icon`'s own
 `semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
-custom item has no row until you give it one, so without it the item is gone while the bar is narrow,
-and where no other item left either, no ellipsis comes in its place.
+custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
+The ellipsis comes all the same, and where no other item left it opens nothing.
 
 ## Put any widget in a bar
 

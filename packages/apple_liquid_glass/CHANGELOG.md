@@ -23,6 +23,9 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- A popover with `modal: false` stays up as the page scrolls, as on iOS with
+  `passthroughViews`. Where a scroll has to close it, close it from the scroll
+  view's notifications.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
@@ -132,7 +135,9 @@ Windows and Linux, with fake glass on the web.
   source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
   one of your own around it.
 - A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
-  after the finger rested there. A control of your own in such a row keeps the
+  after the finger rested there, and so it does on a stepper, on a momentary
+  segmented control, which calls its segment first, and on a switch that the
+  finger did not hold before. A control of your own in such a row keeps the
   finger that drags it where its interaction names the axis in
   `Interaction.dragAxes`.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
@@ -239,6 +244,9 @@ Windows and Linux, with fake glass on the web.
 - A `RawGlassWheel` ends at its last row unless `looping` says otherwise, as a
   `GlassPickerColumn` does: pass `looping: true` to a wheel that went round
   without saying so. Its `count` is `itemCount`, which `dart fix` renames.
+- A picker or a `RawGlassWheel` that loses its `onChanged` while a finger turns it
+  goes on with the finger and calls the `onChanged` it had with the row it rests
+  on, as on iOS. Before, it jumped back to its `value` and called nothing.
 - A time on a `Glass…` name is a `Duration`, not a number of seconds:
   `GlassPageControlTimer.duration`, `GlassMenuMotionStyle.holdDelay`,
   `GlassListRowAnimation.stagger`, `GlassKeyboardReading.period` and
@@ -351,6 +359,9 @@ Windows and Linux, with fake glass on the web.
   detent is `GlassSheetDetent.fitted` is a card as tall as its content in the
   middle of the window, where it was a column at the bottom. For the column, name
   its place: `placement: GlassSheetPlacement.center`.
+- `SheetZoom` says the corners of a sheet that zooms as they are drawn, in
+  `topRadius` and `bottomRadius`, and `sourceRadius` is gone: a sheet of your
+  own takes them as they are.
 
 ### New
 
@@ -423,12 +434,18 @@ Windows and Linux, with fake glass on the web.
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours. A navigation bar's back button has
   its hint from `GlassNavigationBar.backButtonTooltip`.
-- At the accessibility text sizes a finger that rests on a tab, a segment or a
-  button of a bar brings it up large in the middle of the window, as iOS's large
+- At the accessibility text sizes a finger that rests on a tab or a button of a
+  bar brings it up large in the middle of the window, as iOS's large
   content viewer does, and slides on to the next. `GlassLargeContentViewer` does
   so for a control of yours that does not grow with the text, and
   `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
-  opens a bar button's menu a second later then.
+  opens a bar button's menu after 1.3 seconds then, and a disabled button shows
+  its card pale.
+- At those sizes a finger that holds a `GlassSegmentedControl` opens its segments
+  in a bubble, one under the other in large text, and a tap on a row selects it.
+- `GlassBackdropFill.blur` blurs what lies under the box before the matrix, and
+  `GlassTextScale.measure` takes a `textWidthBasis`, so that a text that wraps
+  can measure as wide as its longest line.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.
@@ -617,6 +634,9 @@ Windows and Linux, with fake glass on the web.
   `MotionDragScope.tellMoved` says so of a thing moved with none, as Move up and
   Move down of a reorder grip do; `MotionDragScope.takesFocus` leaves the keys to
   a list that has its own.
+- `GlassLocalizations.yearComesFirst` and `dayPeriodComesFirst` put the wheel of
+  the years before the months and that of AM and PM before the hours, for a
+  language that says them so; the English order stays the default.
 - `GlassLocalizations` has `moveToLabel`, `copyToLabel` and what is said of a
   drag, `pickedUpLabel`, `movedToLabel`, `copiedToLabel`, `positionLabel` and
   `putBackLabel`: a class that extends
@@ -722,7 +742,8 @@ Windows and Linux, with fake glass on the web.
   move on, and a `stagger` that brings the actions in one after another.
   `GlassSwipeActionDetails.shown` tells a builder how much of its action shows.
 - `GlassMenuMetrics.cornerRadius` is the radius of an open menu and its submenus'
-  cards, 0 for square ones.
+  cards, 0 for square ones. `checkSize` and `chevronSize` are the marks of its
+  rows, which grow with the text as on iOS.
 - `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and
   context menus, once; the `dimmingColor` of a sheet's, an alert's, a menu's or a
   popover's style is one presentation's own. `Presentation.dimBuilder` draws the

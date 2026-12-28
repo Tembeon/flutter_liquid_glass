@@ -85,8 +85,8 @@ the top back to the smallest. `onEvent` tells you what happened:
 | `SheetDismissed` | A drag closed it. A form sheet only asks to: you close it |
 | `SheetDismissRefused` | A sheet that must not close came down more than 50 points under a finger, and springs back. Ask about unsaved changes here |
 
-A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, how far it has come from
-the button and how much of the button still shows.
+A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, its corners as they are drawn, how far
+it has come from the button and how much of the button still shows.
 
 ### Where a sheet stands
 
@@ -134,7 +134,7 @@ that knows the size it was scaled from.
 | Rows that appear while it is open | Grow it on 0.565 s, damping 0.84 |
 
 Reduce Motion fades a button's menu in and out at its place, with no neck. `fadesInPlace` tells you so. A context menu
-still opens by its morph and only fades on the way out.
+still opens by its morph and only fades on the way out, sliding over the space to the view it was opened for.
 
 ### Its rows
 

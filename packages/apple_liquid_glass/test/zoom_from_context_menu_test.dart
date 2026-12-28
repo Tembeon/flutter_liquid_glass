@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/source.dart'
+    show RenderMotionSourceBox;
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show zoomsFromGlass;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -55,6 +59,7 @@ Future<_Shown> _show(
   WidgetBuilder? previewBuilder,
   _Open open = _zoomPage,
   bool reduceMotion = false,
+  Alignment place = const Alignment(0, -0.5),
 }) async {
   GlassTestWindows.iPhone.apply(tester);
   final navigator = GlobalKey<NavigatorState>();
@@ -69,7 +74,7 @@ Future<_Shown> _show(
         home: ColoredBox(
           color: const Color(0xFFF2F2F7),
           child: Align(
-            alignment: const Alignment(0, -0.5),
+            alignment: place,
             child: GlassContextMenu(
               previewBuilder: previewBuilder,
               menuChildren: [
@@ -237,16 +242,24 @@ void main() {
 
   // The copy of the card under the preview covers the square: laid out as the
   // card is and larger, a row's four times as wide as the screen.
-  for (final size in const [Size(200, 80), Size(360, 60)]) {
-    for (final (what, open) in [('page', _zoomPage), ('sheet', _sheet)]) {
+  for (final (size, what, open, under, preview) in [
+    for (final size in const [Size(200, 80), Size(360, 60)])
+      for (final (what, open) in [('page', _zoomPage), ('sheet', _sheet)])
+        for (final (under, preview) in <(String, WidgetBuilder?)>[
+          ("the app's square preview", _square),
+          ('its lifted copy', null),
+        ])
+          (size, what, open, under, preview),
+  ]) {
+    {
       testWidgets('a $what grows out of where a card of ${_told(size)} is, '
-          "under the app's square preview, and goes back there", (
+          'under $under, and goes back there', (
         tester,
       ) async {
         final (:navigator, :source) = await _show(
           tester,
           child: _look(size),
-          previewBuilder: _square,
+          previewBuilder: preview,
           open: open,
         );
         final rest = tester.getRect(find.byKey(_card));
@@ -281,6 +294,75 @@ void main() {
         expect(shown.top, moreOrLessEquals(rest.top, epsilon: 1));
         expect(shown.width, moreOrLessEquals(rest.width, epsilon: 1));
         expect(source.geometry?.rect, rest);
+      });
+    }
+  }
+
+  // The copy under the page is as large as it was lifted at the pick and lies
+  // where the card is once the menu has closed.
+  for (final (what, open) in const [
+    ('page', _zoomPage),
+    ('full screen page', _fullScreen),
+    ('sheet', _sheet),
+    ('sheet at the medium detent', _mediumSheet),
+  ]) {
+    for (final low in [false, true]) {
+      testWidgets('the lifted copy goes back into its place under a $what '
+          'that grows out of ${low ? 'a low' : 'the'} card', (tester) async {
+        final (navigator: _, :source) = await _show(
+          tester,
+          open: open,
+          place: low ? const Alignment(0, 0.95) : const Alignment(0, -0.5),
+        );
+        final rest = tester.getRect(find.byKey(_card));
+        await tester.openGlassContextMenu(find.byKey(_card));
+        final copy = find
+            .byWidgetPredicate(
+              (widget) => widget is GlassZoomSource && widget.source == source,
+            )
+            .last;
+        Rect at() => tester.getRect(copy);
+        final lifted = at();
+        expect(lifted.width, greaterThan(rest.width + 10));
+
+        final probe = GlassContinuityProbe(tester);
+        await tester.tap(find.text('Open').last);
+        await probe.pump(1);
+        while (!source.isHidden) {
+          expect(at(), within(distance: 0.5, from: lifted));
+          await probe.pump(1);
+        }
+        // The page below recedes and takes the place along.
+        final place = find.byWidgetPredicate(
+          (widget) => widget is GlassZoomSource && widget.source == source,
+          skipOffstage: false,
+        );
+        expect(place, findsNWidgets(2));
+        var away = double.infinity;
+        var shows = 0;
+        while (place.evaluate().length > 1) {
+          final home = tester.getRect(place.first);
+          final now = tester.getRect(place.last);
+          away = math.max(
+            (now.topLeft - home.topLeft).distance,
+            (now.bottomRight - home.bottomRight).distance,
+          );
+          final box = tester.renderObject<RenderMotionSourceBox>(
+            find
+                .descendant(
+                  of: place.last,
+                  matching: find.byType(MotionSourceBox, skipOffstage: false),
+                  skipOffstage: false,
+                )
+                .first,
+          );
+          if (box.paintsChild(box.child!)) shows++;
+          await probe.pump(1);
+        }
+        expect(away, lessThan(1));
+        expect(shows, greaterThan(8));
+        await probe.pump(30);
+        expect(probe.takeJumps(), isEmpty);
       });
     }
   }

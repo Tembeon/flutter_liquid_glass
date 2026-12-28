@@ -218,14 +218,6 @@ void main() {
       ),
     );
     expect(drawn(), moreOrLessEquals(34));
-
-    await tester.pumpWidget(
-      _app(
-        const GlassSearchFieldHost(height: 48, child: GlassSearchField()),
-        textScaler: const TextScaler.linear(2),
-      ),
-    );
-    expect(drawn(), 17 * SearchFieldTuning.maxTextScale);
   });
 
   testWidgets('a raw field types through its look and clears on request', (
@@ -298,7 +290,7 @@ void main() {
       await at(
         const GlassSearchFieldHost(height: 48, child: GlassSearchField()),
       ),
-      (48, 25.5, const Size(20.67, 19.33)),
+      (48, 21, const Size(20.67, 19.33)),
     );
   });
 

@@ -489,12 +489,17 @@ class _InputRegionState()
     if (keys.isNotEmpty) {
       focus = Shortcuts(includeSemantics: false, shortcuts: keys, child: focus);
     }
+    final acts = target.acts;
     return _Region(
+      // A box that gives its semantics node up in the frame something in it
+      // changed asserts before Flutter 3.49 (flutter/flutter#191620), so the
+      // region takes another box as it comes to act or no longer does.
+      key: ValueKey(acts),
       state: this,
+      acts: acts,
       described: (
         reach: widget.reach,
         hit: target.takes.contains(InputKind.pointer),
-        acts: target.acts,
       ),
       child: Actions(
         actions: target.actions,
@@ -556,18 +561,16 @@ final class _RegionLine(final _InputRegionState state)
   InputTarget get base => state._target;
 }
 
-typedef _Described = ({
-  PressReach reach,
-  bool hit,
-  // A region that acts is one node of its own, as a button is, disabled
-  // too: otherwise its label and actions merge into what is around it.
-  bool acts,
-});
+typedef _Described = ({PressReach reach, bool hit});
 
 class const _Region({
   required final _InputRegionState state,
+  // A region that acts is one node of its own, as a button is, disabled
+  // too: otherwise its label and actions merge into what is around it.
+  required final bool acts,
   required final _Described described,
   required super.child,
+  super.key,
 }) extends SingleChildRenderObjectWidget {
   SemanticsProperties get _properties =>
       state.widget.semantics ?? const SemanticsProperties();
@@ -599,6 +602,7 @@ class const _Region({
     final box = _RenderRegion(
       state,
       described,
+      acts: acts,
       properties: _properties,
       textDirection: _textDirection(context),
     );
@@ -620,13 +624,14 @@ class const _Region({
 class _RenderRegion(
   var _InputRegionState state,
   var _Described _described, {
+  required bool acts,
   required SemanticsProperties properties,
   required TextDirection? textDirection,
 }) extends RenderProxyBox with SemanticsAnnotationsMixin, MouseTarget {
   this {
     initSemanticsAnnotations(
       properties: properties,
-      container: _described.acts,
+      container: acts,
       explicitChildNodes: false,
       excludeSemantics: false,
       blockUserActions: false,
@@ -641,7 +646,6 @@ class _RenderRegion(
     // The accessibility rectangle is laid out with the box.
     if (value.reach != _described.reach) markNeedsLayout();
     _described = value;
-    container = value.acts;
     markNeedsSemanticsUpdate();
   }
 

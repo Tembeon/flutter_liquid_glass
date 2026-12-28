@@ -40,8 +40,8 @@ A tap on the minus does not delete. It opens the row's Delete action, and `onPre
 `GlassListAccessory.delete` runs when that is tapped. Remove the row's id there, inside `withSpring`,
 and the rows below close the gap.
 
-To ask first, give the accessory a `confirm`. It returns a `Future<bool>`: the row waits, open, while
-your alert shows, and only `true` runs `onPressed`.
+To ask first, give the accessory a `confirm`. It returns a `Future<bool>`: the row waits under its Delete
+while your alert shows, and only `true` runs `onPressed`.
 
 Outside editing, the same Delete usually waits behind [a swipe](/widgets/swipe-actions/).
 

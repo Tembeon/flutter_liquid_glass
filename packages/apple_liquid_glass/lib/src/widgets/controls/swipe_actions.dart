@@ -154,8 +154,9 @@ final class const GlassSwipeActionsMotionStyle({
 /// the far edge of the list, and performs the side's first action on
 /// release, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
 /// trailing one with the row swept off, for the app to remove, any other with
-/// the row on its way home; a quick short
-/// flick only opens the row. A row the app removes from a section's `ids`
+/// the row on its way home; a quick short flick only opens the row. A tap on a
+/// destructive first trailing action sweeps the row off too, which comes home
+/// unless the app removes it. A row the app removes from a section's `ids`
 /// while it stands open or swept off, or as its action runs, is covered by its
 /// first action as the rows below close up; one already closing goes on
 /// closing. A tap on the open row closes it, and so does a
@@ -178,7 +179,8 @@ final class const GlassSwipeActionsMotionStyle({
 /// the others are capsules. The buttons of a side share the widest one's width
 /// where the row holds them so, else each takes its own; where the row does not
 /// hold even that, an action with an icon drops its title, as it does when the
-/// title is taller than its button. Where every action of a side has an icon
+/// title is taller than its button. A title is never cut to its button: one
+/// wider than the row the list cuts. Where every action of a side has an icon
 /// and a title and the strip is 60 points tall or more with room for a button
 /// 30 tall, the icon stands in a capsule 60 wide (a 50 point circle once there
 /// is room for one) with the title beneath it, 4 points below, in
@@ -204,13 +206,12 @@ final class const GlassSwipeActionsMotionStyle({
 /// actions passport, "Geometry" and "Look"), and that the separators above and
 /// below a swiped row of a list hide, as in UIKit's list layout, where a table
 /// keeps the one below; on the iOS 27.3 simulator: how the actions come in and
-/// go. Fitted to the same frames: the springs. NEAR: the separators come back
-/// as the row starts home, with its own ground, a frame not measured; a
-/// stretched action's content goes to its edge from the commit on a spring of
-/// 0.18 s, where UIKit's moves inside the commit's animation, on a curve not
-/// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
-/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
-/// draws 31.33 and 37.33), as if from the strip's whole points.
+/// go, and how a stretched one's content goes to its edge and back. Fitted to
+/// the same frames: the springs. NEAR: the separators come back as the row
+/// starts home, with its own ground, a frame not measured; in rows 63.67 and
+/// 69.67 tall (AX1, AX2) iOS draws the button over a title beneath 0.67 shorter
+/// than its room leaves (30.67 and 36.67 where this draws 31.33 and 37.33), as
+/// if from the strip's whole points.
 ///
 /// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
 /// measured at Large and AX3; in between it grows with the body text, and past

@@ -18,6 +18,7 @@ Widget _fill(
   GlassRenderer renderer, {
   bool reduceTransparency = false,
   ValueListenable<double>? strength,
+  double blur = 0,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: GlassScope(
@@ -30,6 +31,7 @@ Widget _fill(
         child: GlassBackdropFill(
           matrix: _matrix,
           fallback: _fallback,
+          blur: blur,
           strength: strength,
         ),
       ),
@@ -49,6 +51,36 @@ void main() {
       const LiquidGlassFilterEffect.colorMatrix(_matrix),
     );
     expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('a fill with a blur frosts what lies under it before its matrix, '
+      'at the share of its strength', (tester) async {
+    LiquidGlassFilterEffect effect() => tester
+        .renderObject<RenderLiquidGlassBackdropFilter>(
+          find.byType(GlassBackdropFill),
+        )
+        .effect;
+    await tester.pumpWidget(_fill(const LiquidGlassRenderer(), blur: 20));
+    expect(
+      effect(),
+      LiquidGlassFilterEffect.frost(sigma: 20, colorMatrix: _matrix),
+    );
+
+    final strength = ValueNotifier<double>(0.5);
+    addTearDown(strength.dispose);
+    await tester.pumpWidget(
+      _fill(const LiquidGlassRenderer(), blur: 20, strength: strength),
+    );
+    expect(
+      effect(),
+      LiquidGlassFilterEffect.frost(
+        sigma: 10,
+        colorMatrix: const GlassBackdropFillDetails(
+          matrix: _matrix,
+          fallback: _fallback,
+        ).matrixAt(0.5),
+      ),
+    );
   });
 
   testWidgets('the flat renderer and Reduce Transparency fill with the '

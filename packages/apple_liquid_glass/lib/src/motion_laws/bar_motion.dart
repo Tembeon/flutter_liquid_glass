@@ -138,13 +138,13 @@ final class _Planner(
 /// `GlassContainer`; this law moves what stands on it.
 ///
 /// Feed it layouts with [setLayout]. Items that stay travel to their new
-/// place; new items appear at the old center of their capsule, at a fifth of
-/// their size, blurred and transparent, and grow into place; leaving items
-/// shrink, blur and fade into the new center of their capsule. An item that
-/// takes the place of another, in a capsule whose other items stay where
-/// they stand, changes with it in place instead: each blurs, shrinks and
-/// fades where the other stands. Every value retargets from its current
-/// state, so a change in the middle of another change is continuous.
+/// place with the capsule they stand in; new items appear at the old center of
+/// their capsule, at a fifth of their size, blurred and transparent, and grow
+/// into place; leaving items shrink, blur and fade into the new center of their
+/// capsule. An item that takes the place of another, in a capsule whose other
+/// items stay where they stand, changes with it in place instead: each blurs,
+/// shrinks and fades where the other stands. Every value retargets from its
+/// current state, so a change in the middle of another change is continuous.
 ///
 /// Those centers come from the capsules the items stand in, paired across a
 /// change within their [GlassBarCapsuleLayout.segment] by id, or the
@@ -208,13 +208,6 @@ final class BarItemMotion({
   // were, and have turned once nothing of them shows.
   final Set<Object> _unseen = {};
 
-  // How much shows by now of an item that a menu drew which is gone
-  // ([takeBack]).
-  final Map<Object, MotionValue<double>> _back = {};
-
-  // Those of them that were on their way out, and show no more.
-  final Set<Object> _keptBack = {};
-
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -277,11 +270,7 @@ final class BarItemMotion({
         _dropRest(item);
       }
     }
-    bool over(Object id, MotionValue<double> share) =>
-        !_stands(id) || share.settledAt(t);
-    _dropShares(_handed, over);
-    _dropShares(_back, over);
-    _keptBack.removeWhere((id) => !_stands(id));
+    _dropHanded((id, share) => !_stands(id) || share.settledAt(t));
     final gone = [
       for (final c in _pulses.keys)
         if (!_capsules.contains(c)) c,
@@ -857,14 +846,6 @@ final class BarItemMotion({
         ..comes = !_items.isLeaving(id);
     }
     _goOn(t, drawn);
-    final back = [
-      for (final id in _keptBack)
-        if (!_goes(id)) id,
-    ];
-    _keptBack.removeAll(back);
-    for (final id in back) {
-      _comeBack(t, id);
-    }
     return turns;
   }
 
@@ -959,37 +940,6 @@ final class BarItemMotion({
     );
   }
 
-  /// The menu that drew [item] went at [t] with no way back into the bar: the
-  /// item comes in as one that changes hands does ([handOver]), and one on its
-  /// way out does not show again unless it turns back.
-  void takeBack(double t, Object item) {
-    if (_goes(item)) {
-      _keptBack.add(item);
-    } else {
-      _comeBack(t, item);
-    }
-  }
-
-  void _comeBack(double t, Object item) {
-    final share = _back[item] ??= own(
-      MotionValue<double>(0, converter: MotionConverter.opacity),
-    );
-    share.animate(
-      t,
-      1,
-      animation: _spec.frameAnimation,
-      delay: _spec.segmentDelay,
-    );
-  }
-
-  /// How much of [item] shows, whoever draws it, while it comes back from a
-  /// menu that went ([takeBack]).
-  double backOf(Object item) {
-    final t = now;
-    if (_keptBack.contains(item)) return 0;
-    return _back[item]?.valueAt(t).clamp(0.0, 1.0) ?? 1;
-  }
-
   /// How much of [item] the bar draws while it changes hands ([handOver]), a
   /// menu's look the rest, or null where one of the two draws all of it.
   double? handedOf(Object item) {
@@ -1002,21 +952,20 @@ final class BarItemMotion({
 
   /// The menu let go of what it held, or took hold of it: nothing changes hands
   /// any longer.
-  void endHandOver() => _dropShares(_handed, (_, _) => true);
+  void endHandOver() => _dropHanded((_, _) => true);
 
-  void _dropShares(
-    Map<Object, MotionValue<double>> shares,
+  void _dropHanded(
     bool Function(Object item, MotionValue<double> share) drops,
-  ) => shares.removeWhere((item, share) {
+  ) => _handed.removeWhere((item, share) {
     if (!drops(item, share)) return false;
     disown(share);
     return true;
   });
 
-  /// Has [item] go over, with the change at [t], to what another page shows in
-  /// it: that comes in as the items of the change do, and what the item showed
-  /// goes by the rest. An item that fades out where it was and in where it goes
-  /// takes the one along and brings the other.
+  /// Has [item] dissolve, with the change at [t], into what another page shows
+  /// in it: that comes in as the items of the change do, and what the item
+  /// showed goes by the rest. An item that fades out where it was and in where
+  /// it goes takes the one along and brings the other.
   void turn(double t, Object item) {
     if (_turned.remove(item) case final shown?) disown(shown);
     _turned[item] = own(
@@ -1323,7 +1272,7 @@ final class BarItemMotion({
         case LayoutEntering() || LayoutStaying():
           plans[id] = _spec.inPlace
               ? const LayoutPlan()
-              : LayoutPlan(animation: animation, delay: delay);
+              : LayoutPlan(animation: animation, delay: _spec.frameDelay);
       }
     }
     return plans;
@@ -1339,7 +1288,6 @@ final class BarItemMotion({
       unschedule((#swellH, c));
     }
     _pulses.clear();
-    _keptBack.clear();
     _known.values.forEach(_dropRest);
     final capsules = [
       for (final c in layout) _Capsule(c.id, c.segment, anonymous: c.anonymous),

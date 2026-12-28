@@ -16,7 +16,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/large_content.dart'
-    show LargeContentScope;
+    show LargeContentPress, LargeContentScope;
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show elementBelow, hearDescribed;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -100,28 +100,24 @@ base class GlassMenuController() {
 /// What a bar asks of the menu of an item.
 @internal
 extension GlassMenuControllerInternal on GlassMenuController {
-  /// Whether the menu shows with nothing about to close it, or a touch may yet
-  /// open it. One whose row was chosen closes a moment after the row's action
-  /// runs.
-  bool get staysOpen {
-    final motion = _host?._motion;
-    return motion != null &&
-        (motion.isOpen && !motion.isAboutToClose || motion.isArming);
-  }
+  /// Whether a touch may yet open the menu.
+  bool get isArming => _host?._motion?.isArming ?? false;
 
   /// The page the menu opened from gives its place to another, which stays
-  /// under the menu. One on its way out goes on, one about to close does so at
+  /// under the menu. One that stands open is gone at once
+  /// ([MenuMotion.leaveWithPage]). One on its way out goes on, one whose row
+  /// was chosen, which closes a moment after the row's action runs, does so at
   /// once, and one that still opens turns back, all with the rows they have
-  /// ([goesWithPage]): true for these. One that stands open, or that a touch
-  /// may yet open, is left alone.
-  bool leaveWithPage() {
+  /// ([goesWithPage]).
+  void leaveWithPage() {
     final host = _host;
     final motion = host?._motion;
-    if (motion == null || !motion.isPresented) return false;
-    if (motion.isOpenInFull && !motion.isAboutToClose) return false;
+    if (motion == null || !motion.isPresented) return;
+    if (motion.isOpenInFull && !motion.isAboutToClose) {
+      return host!._leave((motion, t) => motion.leaveWithPage(t));
+    }
     host!._keepsRows = true;
     if (motion.isOpen) close();
-    return true;
   }
 
   /// Whether the menu is on its way out with the page it opened from.
@@ -741,18 +737,20 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _command((motion, t) => motion.open(t));
   }
 
-  void _close() {
+  void _close() => _leave((motion, t) => motion.close(t));
+
+  void _leave(void Function(MenuMotion motion, double t) command) {
     final motion = _motion;
     if (motion == null) return;
     // A build that turns the menu off closes it in the next frame: its rows
     // would go in this one, before its presentation says that it leaves.
     if (_building) {
       motion.clock.schedule(motion.clock.now, (_) {
-        if (mounted) _close();
+        if (mounted) _leave(command);
       });
       return;
     }
-    _command((motion, t) => motion.close(t), at: math.max(_now, motion.now));
+    _command(command, at: math.max(_now, motion.now));
     // The presentation hears its motion once a frame, so one opened again and
     // closed within a frame leaves without its word.
     _portal.dismiss(DismissTrigger.programmatic);

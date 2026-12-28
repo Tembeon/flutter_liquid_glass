@@ -194,19 +194,23 @@ the others.
 
 ## Controls inside a thing
 
-A row that opens and a card with a button lift as well: a tap still presses them, and the hold or the mouse that
-drags takes the touch. A control that follows a drag itself, such as a slider, a switch, a segmented control or a
-[dial of your own](/motion/gestures/), keeps it, so a finger on the slider of a card moves the slider, even one that
-rested there first. Where such a control is disabled it lifts the card. The
-[swipe actions](/widgets/swipe-actions/) of a row go to a quick finger and the lift to a still one. In a text field a
-mouse selects: a row that holds one is lifted beside it.
+A finger that rests for a third of a second lifts the thing, wherever in it that is: on a button, a slider or a
+switch too, which then does nothing. A finger that doesn't rest is the control's. A tap presses a row that opens or
+the button of a card, and a drag moves a slider, a switch, a segmented control or a
+[dial of your own](/motion/gestures/). The [swipe actions](/widgets/swipe-actions/) of a row go to a quick finger as
+well.
+
+A mouse doesn't rest first, so what follows a drag keeps it: the slider moves, and a card is lifted beside the slider
+or by one that is disabled. Text that can be selected keeps both, the drag of a mouse and the hold of a finger: a row
+with a text field is lifted beside it.
 
 A thing can have a [context menu](/widgets/context-menu/) as well. Its hold opens the menu, and a finger that
 goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide
 onto a command; it lifts and taps one. A mouse drags with its button and opens the menu with the other one.
 
 A control of your own that has the finger already hands it over with `MotionDragSource.lift`: a grip that lifts at
-the touch, say.
+the touch, say. One that does something else for a hold, as a menu does, calls `MotionDragSource.leaveHold` as the
+finger lands, and the thing isn't lifted from under it.
 
 ## What the hand holds
 

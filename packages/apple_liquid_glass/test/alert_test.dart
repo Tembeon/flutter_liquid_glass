@@ -136,9 +136,138 @@ void main() {
     }
   });
 
-  testWidgets('at AX3 the text grows as UIKit grows it', (tester) async {
+  // The sizes UIKit draws an alert's text at, at the default setting and the
+  // accessibility ones: the title and the buttons, and the message.
+  const alertText = [
+    (17.0, 15.0),
+    (28.0, 25.0),
+    (33.0, 30.0),
+    (40.0, 36.0),
+    (47.0, 42.0),
+    (53.0, 49.0),
+  ];
+
+  double drawnSize(WidgetTester tester, String text) {
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+    expect(paragraph.didExceedMaxLines, isFalse, reason: '"$text" is whole');
+    return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+  }
+
+  Rect button(WidgetTester tester, String label) => tester.getRect(
+    find
+        .ancestor(of: find.text(label), matching: find.byType(CustomPaint))
+        .first,
+  );
+
+  for (final anchored in [false, true]) {
+    testWidgets('at the accessibility text sizes the text has its full size '
+        'and a label takes the lines it needs, '
+        '${anchored ? 'in a popover' : 'in an alert'}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(alertApp(navigator));
+      for (final (body, message) in alertText.skip(1)) {
+        tester.platformDispatcher.textScaleFactorTestValue = body / 17;
+        await tester.pump();
+        final answer = showGlassActionSheet<String>(
+          context: _context(navigator),
+          anchor: anchored
+              ? const GlassAnchor.rect(Rect.fromLTWH(180, 60, 44, 44))
+              : null,
+          title: const Text('Sure?'),
+          message: const Text('For good'),
+          actions: const [
+            GlassAlertAction(value: 'one', child: Text('Keep')),
+            GlassAlertAction(value: 'all', child: Text('Remove it for good')),
+          ],
+        );
+        await tester.settleMotion();
+        expect(drawnSize(tester, 'Sure?'), moreOrLessEquals(body));
+        expect(drawnSize(tester, 'For good'), moreOrLessEquals(message));
+        expect(drawnSize(tester, 'Keep'), moreOrLessEquals(body));
+        expect(drawnSize(tester, 'Remove it for good'), moreOrLessEquals(body));
+        final short = button(tester, 'Keep');
+        final long = button(tester, 'Remove it for good');
+        final line = tester.getSize(find.text('Keep')).height;
+        final label = tester.getRect(find.text('Remove it for good'));
+        expect(label.height, greaterThan(1.9 * line));
+        expect(long.top - short.bottom, moreOrLessEquals(8));
+        expect(
+          long.height - label.height,
+          moreOrLessEquals(short.height - line, epsilon: 1),
+        );
+        expect(label.center.dy, moreOrLessEquals(long.center.dy));
+        if (!anchored) {
+          expect(long.width, moreOrLessEquals(366 - 2 * 16, epsilon: 0.01));
+          expect(long.center.dx, moreOrLessEquals(402 / 2));
+        }
+        await tester.ensureVisible(find.text('Remove it for good'));
+        await tester.settleMotion();
+        await tester.tapAt(
+          button(tester, 'Remove it for good').bottomCenter -
+              const Offset(0, 6),
+        );
+        await tester.settleMotion();
+        expect(await answer, 'all');
+      }
+    });
+  }
+
+  testWidgets('below the accessibility text sizes a label too wide for its '
+      'button shrinks on its line, to 0.58 of its size', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    tester.platformDispatcher.textScaleFactorTestValue = 40 / 17;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    // The test font draws a letter as wide as it is tall, so a line of the
+    // button's 264 points has 15 at the default size.
+    const fits = 'Fourteen signs';
+    const shrinks = 'Twenty one characters';
+    const ends = 'Characters far past what the line has';
+    unawaited(
+      showGlassAlert(
+        context: _context(navigator),
+        title: const Text('Title'),
+        actions: const [
+          GlassAlertAction(value: 1, child: Text(fits)),
+          GlassAlertAction(value: 2, child: Text(shrinks)),
+          GlassAlertAction(value: 3, child: Text(ends)),
+        ],
+      ),
+    );
+    for (final body in [17.0, 23.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = body / 17;
+      await tester.settleMotion();
+      ({double height, double width, bool whole}) shown(String text) {
+        final rect = tester.getRect(find.text(text));
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        return (
+          width: rect.width,
+          height: rect.height / paragraph.size.height * body,
+          whole: !paragraph.didExceedMaxLines,
+        );
+      }
+
+      final small = shown(shrinks);
+      expect(small.whole, body == 17, reason: 'at $body');
+      expect(small.width, moreOrLessEquals(264, epsilon: 0.01));
+      expect(
+        small.height,
+        moreOrLessEquals(body == 17 ? 264 / 21 : 23 * 0.58, epsilon: 0.01),
+      );
+      final least = shown(ends);
+      expect(least.whole, isFalse);
+      expect(least.height, moreOrLessEquals(body * 0.58, epsilon: 0.01));
+      expect(shown(fits).whole, isTrue);
+      expect(button(tester, shrinks).height, button(tester, fits).height);
+    }
+    expect(drawnSize(tester, fits), 23);
+  });
+
+  testWidgets('two short actions stand in a column at the accessibility text '
+      'sizes', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(alertApp(navigator));
@@ -146,17 +275,25 @@ void main() {
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Title'),
-        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
+        actions: const [
+          GlassAlertCancel(child: Text('No')),
+          GlassAlertAction(value: 'OK', child: Text('OK')),
+        ],
       ),
     );
-    await tester.settleMotion();
-    double drawn(String text) {
-      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
-      return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+    for (final (body, _) in alertText) {
+      tester.platformDispatcher.textScaleFactorTestValue = body / 17;
+      await tester.settleMotion();
+      final no = button(tester, 'No');
+      final ok = button(tester, 'OK');
+      if (body == 17) {
+        expect(no.top, ok.top);
+        expect(no.right, lessThan(ok.left));
+      } else {
+        expect(ok.bottom, lessThan(no.top), reason: 'cancel is last');
+        expect(ok.width, no.width);
+      }
     }
-
-    expect(drawn('Title'), closeTo(40, 0.01));
-    expect(drawn('OK'), closeTo(40, 0.01));
   });
 
   testWidgets('buttons grow with the text: 48 point capsules by default, '
@@ -183,14 +320,8 @@ void main() {
     ]) {
       tester.platformDispatcher.textScaleFactorTestValue = size / 17;
       await tester.settleMotion();
-      final button = find.ancestor(
-        of: find.text('Two'),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is SizedBox && widget.child is Padding,
-        ),
-      );
-      final rect = tester.getRect(button.first);
-      expect(rect.width, 288);
+      final rect = button(tester, 'Two');
+      expect(rect.width, closeTo(size == 40 ? 334 : 288, 1e-6));
       expect(rect.height, closeTo(height, 1e-6), reason: 'at $size');
       expect(
         tester.getCenter(find.text('Three')).dy - rect.center.dy,
@@ -199,7 +330,10 @@ void main() {
       expect(
         tester.renderObject(
           find
-              .ancestor(of: button.first, matching: find.byType(CustomPaint))
+              .ancestor(
+                of: find.text('Two'),
+                matching: find.byType(CustomPaint),
+              )
               .first,
         ),
         paints..rrect(
@@ -886,6 +1020,68 @@ void main() {
     await tester.settleMotion();
     expect(chosen, isNotNull);
   });
+
+  for (final sheet in [false, true]) {
+    final kind = sheet ? 'action sheet' : 'alert';
+    testWidgets(
+      'a finger holds a button of an $kind and chooses it as it lifts, while '
+      'a second one drags the buttons',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(alertApp(navigator));
+        int? chosen;
+        final held = WidgetStatesController();
+        addTearDown(held.dispose);
+        const title = Text('Pick');
+        final actions = [
+          for (var i = 0; i < 30; i++)
+            GlassAlertAction(
+              value: i,
+              statesController: i == 4 ? held : null,
+              child: Text('Button $i'),
+            ),
+        ];
+        final context = _context(navigator);
+        unawaited(
+          (sheet
+                  ? showGlassActionSheet<int>(
+                      context: context,
+                      title: title,
+                      actions: actions,
+                    )
+                  : showGlassAlert<int>(
+                      context: context,
+                      title: title,
+                      actions: actions,
+                    ))
+              .then((value) => chosen = value),
+        );
+        await tester.settleMotion();
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        final first = await tester.startGesture(
+          tester.getCenter(find.text('Button 4')),
+        );
+        await tester.pump(glassPumpStep);
+        final second = await tester.startGesture(
+          tester.getCenter(find.text('Button 8')),
+        );
+        for (var i = 0; i < 20; i++) {
+          await second.moveBy(const Offset(0, -10));
+          await tester.pump(glassPumpStep);
+        }
+        expect(scroll.position.pixels, 0);
+        expect(held.value, contains(WidgetState.pressed));
+        await second.up();
+        await tester.pump(glassPumpStep);
+        expect(held.value, contains(WidgetState.pressed));
+        await first.up();
+        await tester.settleMotion();
+        expect(chosen, 4);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
 
   testWidgets('a tap outside an alert does nothing; outside an action sheet '
       'it cancels', (tester) async {

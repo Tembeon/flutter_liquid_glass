@@ -26,9 +26,10 @@ part of 'menu_anchor.dart';
 /// stands below, and the whole column moves up to fit.
 ///
 /// A page that an item opens from a [GlassZoomSource] in [child] grows out of
-/// the lifted copy, and with a [previewBuilder] out of [child] in its place as
-/// the preview closes, unless the preview holds a [GlassZoomSource] of the same
-/// source too (NEAR: not measured on iOS).
+/// [child] in its place, while the lifted copy or the preview of a
+/// [previewBuilder] goes back there under it (measured on the iOS 27.3
+/// simulator, a page and a sheet). Out of a preview that holds a
+/// [GlassZoomSource] of the same source it grows from there.
 ///
 /// Around or inside a thing that can be picked up (`MotionDragSource`, an item
 /// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
@@ -44,8 +45,8 @@ part of 'menu_anchor.dart';
 ///
 /// Under Reduce Motion the held view keeps its size and stays in place under
 /// the preview, which still lifts, the menu still grows out of it, and the menu
-/// closes at its size, fading and sliding 23.4 points toward the preview on a
-/// critically damped spring of response 0.35 s.
+/// closes at its size, fading and sliding over the 16 points to the preview on
+/// a critically damped spring of response 0.4 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
@@ -83,8 +84,7 @@ part of 'menu_anchor.dart';
 /// overshoot, where iOS's rises without it on a spring not measured, and the
 /// preview follows the finger as without it, not measured; the preview's way
 /// back is not measured and rides the menu's close; where the accessory stands
-/// and how it comes and goes are not measured, nor are the corners a list row
-/// lifts with, which are its card's.
+/// and how it comes and goes are not measured.
 ///
 /// See also:
 ///
@@ -490,6 +490,16 @@ class _ContextMenuState()
     clock: MotionClockScope.of(context),
   );
 
+  // How much shows in the lifted copy of what a page has grown out of
+  // meanwhile. It goes back into its place, which is empty by then: whole as
+  // long as one sees it beside the page, and gone as the menu ends.
+  //
+  // NEAR: iOS keeps it whole, and the page covers it by then.
+  late final _copyShown = MotionSelection<double>(
+    () => ((_motion?.progress ?? 0) * 2).clamp(0.0, 1.0),
+    clock: MotionClockScope.of(context),
+  );
+
   // The size the lifted copy lies at in [rect], and how much larger it is
   // drawn: as the held view where it lands, as the one that was lifted in the
   // open preview, and in proportion between them.
@@ -777,6 +787,7 @@ class _ContextMenuState()
     _finger = global;
     _liftsFrom = null;
     _draggedAway = false;
+    MotionDragSource.leaveHold(context, pointer: pointer, at: global);
     _holdGrowth.down(t);
   }
 
@@ -929,34 +940,52 @@ class _ContextMenuState()
           ),
         );
       },
-      child: MotionCopy(
-        standsIn: true,
-        child: _committable(_grounded(frames, _copy)),
+      child: _committable(
+        MotionCopy(
+          leasedShown: _copyShown,
+          child: _grounded(
+            frames,
+            _copy,
+            scale: () => _liftedIn(_previewNow()).$2,
+          ),
+        ),
       ),
     );
   }
 
   // A [copy] of the held view on the ground that fills. The hold grew the view
   // inside of its place, so the ground sets out from the place and not from the
-  // grown view.
-  Widget _grounded(MotionSelection<MenuMotion> frames, Widget copy) {
+  // grown view. One that stays in the open menu, drawn [scale] times its size,
+  // casts a shadow.
+  Widget _grounded(
+    MotionSelection<MenuMotion> frames,
+    Widget copy, {
+    double Function()? scale,
+  }) {
     final ground = _fillsGround ? _ground : null;
     if (ground == null) return copy;
     return menuDriven(
       frames,
       (_) {
         final lift = _lift.value;
-        return ClipRSuperellipse(
-          clipper: HeldOutline(
-            inset: (1 - 1 / _homeGrowth) / 2 * (1 - lift),
-            corners: BorderRadius.lerp(
-              ground.corners,
-              ground.liftedCorners,
-              lift,
-            )!,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: ground.colorAt(lift)),
+        final drawn = scale?.call() ?? 1;
+        final outline = HeldOutline(
+          inset: (1 - 1 / _homeGrowth) / 2 * (1 - lift),
+          corners: BorderRadius.lerp(
+            ground.corners,
+            ground.liftedCorners / (drawn > 0 ? drawn : 1),
+            lift,
+          )!,
+        );
+        return CustomPaint(
+          painter: scale == null
+              ? null
+              : HeldShadow(outline: outline, lift: lift, scale: drawn),
+          child: ClipRSuperellipse(
+            clipper: outline,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: ground.colorAt(lift)),
+            ),
           ),
         );
       },

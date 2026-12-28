@@ -358,14 +358,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   // A menu took hold of a capsule, or let go of one: nothing changes hands any
-  // longer, but for what a menu drew that went with its page.
+  // longer.
   void _endHandOver() {
     motion.endHandOver();
     _glassKept.clear();
-    for (final item in _dropped) {
-      motion.takeBack(host._now, item);
-    }
-    _dropped = const {};
   }
 
   // The glass a presentation draws leaves at once, and with it that of [gone].
@@ -441,8 +437,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// its capsule, and a part of it while it goes over to a menu whose capsule
   /// it came into, or comes back from one.
   double shareOf(Object item) =>
-      motion.backOf(item) *
-      (motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1));
+      motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1);
 
   // A change at [time] took items into the capsule a menu holds, or out of it.
   void _handOver(double time) {
@@ -507,6 +502,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             _placeOf(held) == null &&
             _capsuleOf(held)?.id == capsule.id,
       );
+
+  /// Whether what [item] shows on one page dissolves into what it shows on the
+  /// next: a title item, as wide as its capsule, and every item where the bar
+  /// cross-fades with its page. The next look of any other stands whole at
+  /// once.
+  bool dissolves(Object item) =>
+      (buttons[item]?.fills ?? false) ||
+      (changes.lastOrNull?.spec ?? motion.spec).inPlace;
+
+  /// How far what the item of [frame] shows stands from the middle of its box:
+  /// while a change stretches the box, it stands against the leading edge of
+  /// it, as wide as it is laid out.
+  Offset _toLeadingEdge(BarItemFrame frame) {
+    if (buttons[frame.id]?.fills ?? false) return Offset.zero;
+    final BarItemFrame(:size, :drawn, :scale) = frame;
+    return Offset(
+          (rtl ? drawn.width - size.width : size.width - drawn.width) / 2,
+          (size.height - drawn.height) / 2,
+        ) *
+        scale;
+  }
 
   /// Whether [item]'s capsule stands on glass of the bar's.
   bool hasGlass(Object item) => buttons[item]?.item?.sharesBackground ?? true;
@@ -683,29 +699,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _inputs.putIfAbsent(item, () => _ItemInput(item));
 
   /// The page of the bar's items gives the bar to another, and their menus go
-  /// with it: one that stands open fades out there, as any does whose place is
-  /// gone, and one that a touch is about to open does not. One that still opens
-  /// goes back into its capsule, and one on its way out, as one whose row has
-  /// just opened the other page, goes on into it, whatever the item opens on
-  /// that page.
+  /// with it: one that stands open at once, its capsule back in the bar before
+  /// the bar goes to the other page, and one that a touch is about to open does
+  /// not. One that still opens goes back into its capsule, and one on its way
+  /// out, as one whose row has just opened the other page, goes on into it,
+  /// whatever the item opens on that page.
   ///
-  /// NEAR, ours: what iOS does with the open menu of a page that goes is not
-  /// measured.
+  /// iOS 27.3 leaves a menu open until the end of a pop to a page whose bar has
+  /// no button there, and then fades it. Here it goes as any other.
   void dropMenus() {
     var dropped = false;
-    for (final MapEntry(key: item, value: input) in _inputs.entries) {
-      if (input.menu.leaveWithPage() || !input.menu.staysOpen) continue;
-      input.menuPlace++;
-      dropped = true;
-      if (_heldItems.contains(item)) {
-        _dropped = {..._dropped, for (final (id, _) in capsuleItems(item)) id};
+    for (final input in _inputs.values) {
+      if (input.menu.isArming) {
+        input.menuPlace++;
+        dropped = true;
+      } else {
+        input.menu.leaveWithPage();
       }
     }
     if (dropped) rebuild();
   }
-
-  // The items the menus that go with their page draw, until those let go.
-  Set<Object> _dropped = const {};
 
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
@@ -719,9 +732,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
-      if (identical(input.largeContent.stage, largeContent)) {
-        input.largeContent.stage = null;
-      }
+      input.leaveLargeContent(largeContent);
     }
   }
 
@@ -2050,15 +2061,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               ),
       );
     }
-    // The buttons the overflow menu has no row for.
-    final unlisted = {
-      for (final run in runs)
-        for (final capsule in run)
-          for (final (id, button) in capsule)
-            if (button.item case final item?
-                when !_BarRuns._hasOverflowRow(item))
-              id,
-    };
     if (kind == GlassBarKind.toolbar) {
       final overflow = overflowGlassToolbar(
         leading: leading,
@@ -2075,7 +2077,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: side,
         metrics: metrics,
         apart: apart(runs.expand((run) => run)),
-        unlisted: unlisted,
       );
       if (overflow.overflowed.isNotEmpty) {
         leading = overflow.leading;
@@ -2122,7 +2123,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
-        unlisted: unlisted,
       );
       leading = overflow.leading;
       trailing = overflow.trailing;
@@ -2282,8 +2282,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     itemFrames.removeWhere((item, _) => !held.contains(item));
     final row = Offset(0, rowTop);
     final transition = look?.itemStyle?.transition;
-    for (final moved in motion.items) {
-      final frame = row == Offset.zero ? moved : moved.movedBy(row);
+    for (final drawn in motion.items) {
+      final by = row + _toLeadingEdge(drawn);
+      final frame = by == Offset.zero ? drawn : drawn.movedBy(by);
       itemFrames[frame.id] = transition == null
           ? frame
           : frame.wearing(

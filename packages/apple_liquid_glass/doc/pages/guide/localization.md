@@ -153,8 +153,12 @@ final class const IntlGlassLocalizations(final String locale)
   @override
   String compactNumericDate(DateTime date) => _format('yMd', date);
 
-  // intl writes 12 hours only for the locales that count them, and some
-  // languages say the half of the day first.
+  // intl writes 12 hours only for the locales that count them, and so no order
+  // for the others.
+  @override
+  bool get dayPeriodComesFirst =>
+      const {'hu', 'ja', 'ko', 'my', 'si', 'tr', 'zh'}.contains(_language);
+
   @override
   String compactTime(DateTime time, {required bool use24HourFormat}) {
     final clock = DateFormat.Hm(locale).pattern!;
@@ -162,7 +166,7 @@ final class const IntlGlassLocalizations(final String locale)
     final hours = clock.contains('H.mm') ? 'h.mm' : 'h:mm';
     return _format(switch (_language) {
       'ja' || 'zh' => 'a$hours',
-      'hu' || 'ko' || 'my' || 'si' || 'tr' => 'a $hours',
+      _ when dayPeriodComesFirst => 'a $hours',
       _ => '$hours a',
     }, time);
   }
@@ -172,6 +176,12 @@ final class const IntlGlassLocalizations(final String locale)
 
   @override
   String get postMeridiemAbbreviation => _format('a', DateTime(2026, 1, 1, 12));
+
+  @override
+  bool get yearComesFirst {
+    final written = DateFormat.yMMMM(locale).pattern!;
+    return written.indexOf('y') < written.indexOf('M');
+  }
 
   @override
   String yearName(int year) => _format('y', DateTime(year));
@@ -244,13 +254,15 @@ Some of these change more than words:
   wheels, in Arabic or Burmese digits where the locale counts in them.
   `GlassLocalizations.formatDecimal` writes the number in a badge, grouped.
 - `GlassLocalizations.yearName` names a year on its wheel: `2026年`, or `2569` for Thailand's calendar.
+- `GlassLocalizations.yearComesFirst` stands the wheel of years before the months, as in Japanese,
+  Korean and Hungarian, and `GlassLocalizations.dayPeriodComesFirst` the AM/PM wheel before the hours, as
+  in Korean. A screen reader and Tab go by the same order. Both are false by default.
 - `GlassLocalizations.weekdayAbbreviation` heads a column 42 points wide. A longer word ends in an
   ellipsis, so give the shortest form your language has: the class above takes the letters of
   `weekdayNarrow` where `intl` shortens nothing, as in Arabic.
 
 **What stays the same everywhere.** The calendar is the Gregorian one: there is no Persian, Islamic or
-Hebrew calendar. The wheels stand month before year, and hour, minute and AM/PM in that order, in every
-language.
+Hebrew calendar. On the wheels of a time the hours stand before the minutes.
 
 **Time zones.** The pickers read the fields of the `DateTime` you give and report local ones, so call
 `toLocal` on a time in UTC first. On the night the clocks go forward, a turn to an hour that is
@@ -305,6 +317,8 @@ translating: for the person who hears it, it is the whole button.
 - `collapseLabel`: `String`. The label of an outline row's button that hides its children.
 - `incrementLabel`: `String`. The label of the half of a stepper that raises its value.
 - `decrementLabel`: `String`. The label of the half of a stepper that lowers its value.
+- `yearComesFirst`: `bool`. Whether the wheel of years stands before the wheel of months, as in Japanese, Korean and Hungarian. Flutter: `CupertinoLocalizations.datePickerDateOrder`.
+- `dayPeriodComesFirst`: `bool`. Whether the wheel of the half of the day stands before those of the hours and the minutes, as in Korean. Flutter: `CupertinoLocalizations.datePickerDateTimeOrder`.
 - `deleteLabel`: `String`. A list row's delete control in editing, and the action it reveals.
 - `insertLabel`: `String`. A list row's insert control in editing.
 - `reorderLabel`: `String`. A list row's reorder control in editing.

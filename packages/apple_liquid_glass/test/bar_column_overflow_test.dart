@@ -141,8 +141,8 @@ void main() {
     expect(_moreTop(tester), 234 + 3 * 52);
   });
 
-  testWidgets("what the menu has no row for stands in the title's row, and "
-      'asks for no ellipsis', (tester) async {
+  testWidgets("a view stands in the title's row, and asks for the ellipsis "
+      'where that has no room for it', (tester) async {
     Widget view(String name, double width) =>
         SizedBox(key: Key(name), width: width, height: 20);
     duoCover.window.apply(tester);
@@ -162,7 +162,7 @@ void main() {
       await tester.settleMotion();
       expect(
         find.bySemanticsLabel('More'),
-        findsNothing,
+        width == 80 ? findsNothing : findsOneWidget,
         reason: 'views $width wide',
       );
       expect(_at(tester, 'flag').dy, 234 + 24 + 2 * 52);

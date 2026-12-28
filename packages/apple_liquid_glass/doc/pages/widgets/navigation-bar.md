@@ -649,12 +649,12 @@ The row scrolls away with the content, all of it, and comes back as the content 
   and Enter press it. Command-[ goes back on iOS and macOS, Alt-Left elsewhere, also where your own
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
-- **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most. At the
-  accessibility sizes a held item [shows large](guide/accessibility#what-stays-small) in the middle of
-  the window, and the finger can slide on to another. The menu of an item then opens after a hold of 1.5
-  seconds.
+- **Larger text.** The title and the labels are 17 points at the default text size and below it, grow
+  with the system's text size to 21 and stop there, so the row keeps its height. A large title grows on,
+  to 60 points at the largest accessibility size, and the bar gets up to 21 points taller with it. One
+  in the row grows from 34 points to 38 at most. At the accessibility sizes a held item [shows
+  large](guide/accessibility#what-stays-small) in the middle of the window, and the finger can slide
+  on to another. The menu of an item then opens after a hold of 1.5 seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.

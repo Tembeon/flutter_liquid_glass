@@ -17,6 +17,19 @@ const Duration caretRevealDuration = Duration(milliseconds: 100);
 @internal
 const Curve caretRevealCurve = Curves.fastOutSlowIn;
 
+/// How long a page takes to bring a text that takes the focus into view, as
+/// UIKit animates the offset of a scroll view.
+///
+/// Measured on the iOS 27.3 simulator, for ways of 116 to 516 points back from
+/// under a navigation bar.
+@internal
+const Duration fieldRevealDuration = Duration(milliseconds: 300);
+
+/// The curve it goes there on: half a wave of a cosine, to 0.03 % of the way.
+/// `Curves.easeInOutSine` is up to 2 % away from it.
+@internal
+const Curve fieldRevealCurve = Cubic(0.3642, 0, 0.6358, 1);
+
 /// The glide that brings what a text shows into view, which the keyboard comes
 /// into the middle of.
 ///
@@ -27,8 +40,8 @@ const Curve caretRevealCurve = Curves.fastOutSlowIn;
 /// first of those frames.
 @internal
 class RevealGlide(final BuildContext _context) {
-  Duration _duration = caretRevealDuration;
-  Curve _curve = caretRevealCurve;
+  Duration _duration = fieldRevealDuration;
+  Curve _curve = fieldRevealCurve;
 
   // The part of its time that the glide is in: in the frame of _since, or in
   // the next one while that is null.
@@ -63,8 +76,8 @@ class RevealGlide(final BuildContext _context) {
     var now = _part + past.inMicroseconds / _duration.inMicroseconds;
     final glides = now < 1;
     if (!glides) {
-      _duration = caretRevealDuration;
-      _curve = caretRevealCurve;
+      _duration = fieldRevealDuration;
+      _curve = fieldRevealCurve;
       now = 0;
     }
     final period = MotionClockScope.of(_context).framePeriod;
@@ -75,8 +88,43 @@ class RevealGlide(final BuildContext _context) {
       _part = 1;
       return false;
     }
-    final ways = <(ScrollPosition, double)>[];
     final share = _After(_curve, now).transform(frame / (1 - now));
+    final ways = _waysTo(text, rect);
+    if (!glides && !ways.any(_leaps)) return false;
+    for (final (position, to) in ways) {
+      final from = position.pixels;
+      position
+        ..jumpTo(from + (to - from) * share)
+        ..animateTo(
+          to,
+          duration: _duration * (1 - next),
+          curve: _After(_curve, next),
+        ).ignore();
+    }
+    _goesOnFrom(next);
+    return true;
+  }
+
+  /// Whether the page goes to [rect] of [text] by itself as the text takes the
+  /// focus. A text at the foot of the page goes up with the keyboard, which may
+  /// be about to come.
+  ///
+  /// NEAR: how iOS brings up a field that stands there is not measured.
+  bool goesByItself(RenderObject text, Rect rect) => _waysTo(text, rect).any(
+    (way) =>
+        _leaps(way) &&
+        (_keyboard > 0 ||
+            switch (way.$1.axisDirection) {
+              AxisDirection.down => way.$2 < way.$1.pixels,
+              AxisDirection.up => way.$2 > way.$1.pixels,
+              AxisDirection.left || AxisDirection.right => true,
+            }),
+  );
+
+  // Where the scroll views around the text have to go for [rect] of [text] to
+  // be in view, those that are not there.
+  List<(ScrollPosition, double)> _waysTo(RenderObject text, Rect rect) {
+    final ways = <(ScrollPosition, double)>[];
     var (box, shown, inside) = (text, rect, _context);
     var view = _context.findAncestorStateOfType<ScrollableState>();
     while (view != null) {
@@ -103,19 +151,12 @@ class RevealGlide(final BuildContext _context) {
       (box, inside) = (around, view.context);
       view = view.context.findAncestorStateOfType<ScrollableState>();
     }
-    if (!glides && !ways.any(_leaps)) return false;
-    for (final (position, to) in ways) {
-      final from = position.pixels;
-      position
-        ..jumpTo(from + (to - from) * share)
-        ..animateTo(
-          to,
-          duration: _duration * (1 - next),
-          curve: _After(_curve, next),
-        ).ignore();
-    }
-    _goesOnFrom(next);
-    return true;
+    return ways;
+  }
+
+  double get _keyboard {
+    final view = View.of(_context);
+    return view.viewInsets.bottom / view.devicePixelRatio;
   }
 
   // Whether the keyboard alone does not ask for a way: it comes over a page
@@ -123,11 +164,9 @@ class RevealGlide(final BuildContext _context) {
   bool _leaps((ScrollPosition, double) way) {
     final (position, to) = way;
     final by = to - position.pixels;
-    final view = View.of(_context);
-    final keyboard = view.viewInsets.bottom / view.devicePixelRatio;
     return switch (position.axisDirection) {
-      AxisDirection.down => by < 0 || by > keyboard,
-      AxisDirection.up => by > 0 || -by > keyboard,
+      AxisDirection.down => by < 0 || by > _keyboard,
+      AxisDirection.up => by > 0 || -by > _keyboard,
       AxisDirection.left || AxisDirection.right => true,
     };
   }

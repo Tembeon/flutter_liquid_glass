@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/raw/caret_room.dart';
 import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
+import 'package:apple_liquid_glass/src/raw/tap_caret.dart';
 import 'package:apple_liquid_glass/src/raw/text_history.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe_stage.dart';
@@ -141,6 +142,21 @@ mixin GlassEditable<T extends StatefulWidget>
   // Takes the focus, or shows a keyboard the user put away while the focus
   // stayed.
   void _requestKeyboard() => _editableKey.currentState?.requestKeyboard();
+
+  /// Puts the caret where a tap of [touch] puts it in a text that has the
+  /// focus, and lets go of what was selected: for a tap that gives the field
+  /// the focus where the text's own gestures wait for it.
+  @protected
+  void placeCaret(PointerDownInput touch) {
+    final text = _caret.render;
+    if (text == null || !selects) return;
+    final at = touch.globalPosition;
+    controller.selection = TextSelection.fromPosition(
+      tapsWords(touch.kind)
+          ? text.wordEdgeAt(at)
+          : text.getPositionForPoint(at),
+    );
+  }
 
   // What the keyboard's Next and Previous do by default. Flutter's stop at
   // whatever takes the focus: at the clear button of the field they leave or
@@ -643,6 +659,7 @@ mixin GlassEditable<T extends StatefulWidget>
     final aligned = CaretRoom(
       textAlign: textAlign,
       cursorWidth: cursorWidth,
+      focusNode: focusNode,
       onLaidOut: _drawCaretFade,
       // The room asks for a place clear of the bars, and the scroll view of a
       // text that scrolls by itself not once more.
@@ -719,6 +736,24 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   void onSecondaryTapDown(TapDownDetails details) {
     _owner._mouseDown = details.kind == PointerDeviceKind.mouse;
     super.onSecondaryTapDown(details);
+  }
+
+  // Flutter's tap reads where the press landed, and selects a misspelled word
+  // that is there.
+  @override
+  void onSingleTapUp(TapDragUpDetails details) {
+    final at = details.globalPosition;
+    if (delegate.selectionEnabled &&
+        tapsWords(details.kind) &&
+        editableText.findSuggestionSpanAtCursorIndex(
+              renderEditable.getPositionForPoint(at).offset,
+            ) ==
+            null) {
+      renderEditable.handleTapDown(
+        TapDownDetails(globalPosition: renderEditable.aimAtWordEdge(at)),
+      );
+    }
+    super.onSingleTapUp(details);
   }
 
   // A desktop's menu opens with the items it has at the click, before the

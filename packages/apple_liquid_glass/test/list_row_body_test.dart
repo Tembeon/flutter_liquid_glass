@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,37 +84,67 @@ void main() {
     );
   });
 
-  testWidgets("a section's styleFrom gives a disabled row its disabled "
-      'colors and an enabled row the plain ones', (tester) async {
+  testWidgets("a section's styleFrom gives a disabled row its disabled colors, "
+      'and without them the plain ones, as UIKit keeps the color an app gave '
+      "a cell's text", (tester) async {
     const enabled = Color(0xFF112233);
     const disabled = Color(0xFF445566);
-    await tester.pumpWidget(
-      listHost(
-        GlassListSection(
-          style: GlassListSection.styleFrom(
-            foregroundColor: enabled,
-            disabledForegroundColor: disabled,
+    const secondary = Color(0xFF778899);
+    const disabledSecondary = Color(0xFFAABBCC);
+    Future<List<Color?>> colorsOf(
+      GlassListStyle? style, {
+      bool on = false,
+    }) async {
+      await tester.pumpWidget(
+        listHost(
+          GlassListSection(
+            style: style,
+            children: [
+              GlassListRow(
+                title: const Text('Title'),
+                subtitle: const Text('Subtitle'),
+                detail: const Text('Detail'),
+                onPressed: () {},
+                enabled: on,
+              ),
+            ],
           ),
-          children: [
-            GlassListRow(title: const Text('On'), onPressed: () {}),
-            GlassListRow(
-              title: const Text('Off'),
-              onPressed: () {},
-              enabled: false,
-            ),
-          ],
         ),
-      ),
+      );
+      return [
+        for (final text in ['Title', 'Subtitle', 'Detail'])
+          tester
+              .renderObject<RenderParagraph>(find.text(text))
+              .text
+              .style!
+              .color,
+      ];
+    }
+
+    final own = GlassListSection.styleFrom(
+      foregroundColor: enabled,
+      secondaryColor: secondary,
     );
-    Color? colorOf(String text) => tester
-        .widget<RichText>(
-          find.descendant(of: find.text(text), matching: find.byType(RichText)),
-        )
-        .text
-        .style
-        ?.color;
-    expect(colorOf('On'), enabled);
-    expect(colorOf('Off'), disabled);
+    expect(await colorsOf(own, on: true), [enabled, secondary, secondary]);
+    expect(await colorsOf(own), [enabled, secondary, secondary]);
+    final twins = GlassListSection.styleFrom(
+      foregroundColor: enabled,
+      disabledForegroundColor: disabled,
+      secondaryColor: secondary,
+      disabledSecondaryColor: disabledSecondary,
+    );
+    expect(await colorsOf(twins, on: true), [enabled, secondary, secondary]);
+    expect(
+      await colorsOf(twins),
+      [disabled, disabledSecondary, disabledSecondary],
+    );
+    final dims = GlassListSection.styleFrom(disabledForegroundColor: disabled);
+    final plain = await colorsOf(null, on: true);
+    expect(await colorsOf(dims, on: true), plain);
+    expect((await colorsOf(dims)).first, disabled);
+    final dimmed = await colorsOf(null);
+    expect(dimmed.first, isSameColorAs(const Color(0x4C3C3C43)));
+    expect(dimmed.last, isNot(isSameColorAs(plain.last!)));
   });
 
   testWidgets("a row that acts through its list's primary action highlights", (

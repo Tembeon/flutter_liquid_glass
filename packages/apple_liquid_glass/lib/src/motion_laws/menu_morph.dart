@@ -81,7 +81,8 @@ extension _MenuMorph on MenuMotion {
   // A close that starts near the source kicks it away first, so the source
   // being near says nothing until the kick has come and gone.
   bool _sourceReturned(double t) {
-    if (!drawsSource ||
+    if (_fading ||
+        !drawsSource ||
         _stack.isNotEmpty ||
         t - _closeStart < _tuning.sourceReturnAfter) {
       return false;

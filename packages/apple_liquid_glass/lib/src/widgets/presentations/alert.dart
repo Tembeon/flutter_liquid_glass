@@ -258,7 +258,11 @@ final class GlassAlertAction<T extends Object> {
   /// sets the two buttons side by side when both labels fit half the
   /// platter. A label of another widget, or a [Text.rich] that holds a
   /// [WidgetSpan], has no width to measure, so its buttons stand in a
-  /// column.
+  /// column, as all do at the accessibility text sizes.
+  ///
+  /// A label too wide for its button shrinks on its one line, to 0.58 of its
+  /// size, before it is cut; at the accessibility text sizes it wraps at its
+  /// full size instead.
   final Widget child;
 
   /// Called once the alert has gone after the user chose this action, as
@@ -496,7 +500,8 @@ final class const GlassAlertTextField({
 /// the alert's route, as `showDialog`'s does. `onDismissed` runs once the
 /// alert has gone, after the chosen action's `onPressed`, as the completion
 /// of UIKit's dismissal does, also when the app closed it with
-/// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
+/// `Navigator.pop`. Until then the page takes no touch, so a second tap on a
+/// button reaches nothing under it. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
 /// closest to [anchorPoint], in global coordinates, or without it on the
@@ -511,12 +516,12 @@ final class const GlassAlertTextField({
 /// Fidelity. Measured on an iPhone 16 Pro: the presenting spring and the 1.199
 /// scale (alerts passport, "Alert"). Measured: the platter's size, layout and
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
-/// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
-/// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert; an action's label too wide for its
-/// button in larger text shrinks to fit it, though not below its size at the
-/// default text size, where UIKit's own least size is not measured; and a
-/// finger that stops buttons gliding by chooses none of them, as in a list.
+/// tint under the alert (colors passport, "Tint dimming"). Measured on the iOS
+/// 27.3 simulator: at the accessibility text sizes the size of the text, the
+/// platter's width and the labels that wrap; the page takes no touch until the
+/// alert has gone; and a finger that stops buttons gliding by chooses none of
+/// them. NEAR: the default action's label on a light accent takes the prominent
+/// glass button's white or black, not measured on an alert.
 ///
 /// See also:
 ///
@@ -912,6 +917,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       context,
       GlassTheme.givenStyle(context, style)?.dimmingColor,
     ),
+    holdsTouchesUntilGone: anchor == null,
     onDismissed: (answer) {
       // Without a choice or an answer of the app's the alert was cancelled.
       final action =
@@ -1027,11 +1033,11 @@ class const _AlertView({
 /// )
 /// ```
 ///
-/// The platter is a `GlassSurface` the style's [GlassAlertMetrics.width]
-/// wide, or as wide as its box allows, with corners of
-/// [GlassAlertMetrics.cornerRadius]; a finger on it lifts it as a glass
-/// button lifts, and [opacity] fades its glass and its content, opaque when
-/// null. The text fields are [GlassAlertFields], and the actions stand and
+/// The platter is a `GlassSurface` the style's [GlassAlertMetrics.width] wide,
+/// wider at the accessibility text sizes, or as wide as its box allows, with
+/// corners of [GlassAlertMetrics.cornerRadius]; a finger on it lifts it as a
+/// glass button lifts, and [opacity] fades its glass and its content, opaque
+/// when null. The text fields are [GlassAlertFields], and the actions stand and
 /// answer as [GlassAlertActions] says, their zones spanning the platter so a
 /// finger that leaves a button over the title comes back onto another. The
 /// content scrolls when it is taller than its box. In the
@@ -1126,19 +1132,18 @@ class const GlassAlert<T extends Object>({
 /// `CupertinoAlertDialog`.
 ///
 /// In the [GlassAlertForm.alert] form two actions whose labels fit half the
-/// box stand side by side, the cancel action first; otherwise they stand in
-/// a column, the cancel action last, and the [GlassAlertForm.popover] form
-/// leaves the cancel action out. Each is a capsule
-/// [GlassAlertMetrics.buttonHeight] tall, taller at larger text sizes, in the
-/// style's colors. A finger
-/// slides between the buttons and chooses the one it lifts from, with a
-/// selection click as it reaches another; a disabled one takes nothing.
-/// Each button is a focus stop: the enabled default action takes the focus
-/// when it is first built, unless it stands in the builder body of an alert
-/// shown with text fields, whose first takes it as UIKit raises the
-/// keyboard; the arrows move between the buttons and Return and Space
-/// choose the focused one. Screen readers hear each as a button
-/// named by its label.
+/// box stand side by side, the cancel action first; otherwise, and at the
+/// accessibility text sizes, they stand in a column, the cancel action last,
+/// and the [GlassAlertForm.popover] form leaves the cancel action out. Each is
+/// a capsule [GlassAlertMetrics.buttonHeight] tall, taller at larger text sizes
+/// and around a label that wraps, in the style's colors. A finger slides
+/// between the buttons and chooses the one it lifts from, with a selection
+/// click as it reaches another; a disabled one takes nothing. Each button is a
+/// focus stop: the enabled default action takes the focus when it is first
+/// built, unless it stands in the builder body of an alert shown with text
+/// fields, whose first takes it as UIKit raises the keyboard; the arrows move
+/// between the buttons and Return and Space choose the focused one. Screen
+/// readers hear each as a button named by its label.
 ///
 /// It is as wide as its box, which bounds it, or as wide as the platter's
 /// buttons in an unbounded one.

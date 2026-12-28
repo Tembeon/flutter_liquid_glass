@@ -464,6 +464,29 @@ final class const GlassTextMeasure({
   }
 }
 
+/// The text size settings a bar's text follows, as shares of body text's size:
+/// its titles, its items' labels and a search field in it are as large at the
+/// smaller settings as at the default one, and stop at the extra extra large
+/// one, each on its role's curve (17 to 21 points for body text).
+///
+/// Measured on the iOS 27.3 simulator at each of the twelve settings: the
+/// inline title, an item's label and the text of a search field in a toolbar.
+/// Measured before, at AX3 alone: the subtitles, 19 and 16 points (bars
+/// passport, "Static layout and the 27.x API"). NEAR: a search field in the
+/// other bars.
+@internal
+const ({double min, double max}) glassBarTextSizes = (min: 1, max: 21 / 17);
+
+/// The scale of a bar's text of [role] at [context] ([glassBarTextSizes]).
+@internal
+GlassTextScale glassBarTextScaleOf(BuildContext context, GlassTextRole role) =>
+    GlassTextScale.of(
+      context,
+      min: glassBarTextSizes.min,
+      max: glassBarTextSizes.max,
+      role: role,
+    );
+
 /// The text scale glass text draws at, and the one way glass widgets
 /// resolve, measure and scale text at it.
 ///
@@ -635,23 +658,29 @@ final class const GlassTextScale._(
 
   /// The size of [text] in [style], resolved as [resolve] does, laid out at
   /// this scale within [maxWidth], and the number of lines it takes.
+  ///
+  /// [textWidthBasis] says how wide a text that wraps is, as `Text` takes it:
+  /// as [maxWidth], or as its longest line.
   GlassTextMeasure measure(
     String text,
     TextStyle style, {
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+    TextWidthBasis textWidthBasis = TextWidthBasis.parent,
   }) => measureSpan(
     TextSpan(text: text),
     style,
     textDirection: textDirection,
     maxLines: maxLines,
     maxWidth: maxWidth,
+    textWidthBasis: textWidthBasis,
   );
 
   /// The size of [span] under [style], resolved as [resolve] does, laid out
   /// at this scale within [maxWidth], and the number of lines it takes: a
-  /// `Text.rich` label measured as it draws.
+  /// `Text.rich` label measured as it draws, as wide as [textWidthBasis] says
+  /// ([measure]).
   ///
   /// The span holds text alone; a [PlaceholderSpan] has no size to lay out.
   GlassTextMeasure measureSpan(
@@ -660,6 +689,7 @@ final class const GlassTextScale._(
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+    TextWidthBasis textWidthBasis = TextWidthBasis.parent,
   }) {
     assert(
       span.visitChildren((child) => child is! PlaceholderSpan),
@@ -676,6 +706,7 @@ final class const GlassTextScale._(
       // As a Text draws: the language picks a script's font and its forms.
       locale: _locale,
       textHeightBehavior: lineBehavior,
+      textWidthBasis: textWidthBasis,
     )..layout(maxWidth: maxWidth);
     final measured = GlassTextMeasure(
       size: painter.size,

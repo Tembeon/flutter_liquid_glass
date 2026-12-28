@@ -16,6 +16,7 @@ import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
     show GlassListRowAnimationInternal;
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
@@ -373,12 +374,19 @@ base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
 /// and has a primary action of its own. Each id must be a [T].
 ///
 /// The held row lifts with its piece of the section's card, or of the page's
-/// color in a plain list, and leaves the line under it behind.
+/// color in a plain list, and leaves the line under it behind. It keeps the
+/// 26 point corners of the card if it is the first or the last there, on all
+/// four sides, and has corners of 13 points otherwise, over a shadow.
 ///
 /// Fidelity. Which values a menu acts on follows SwiftUI's documentation;
 /// the hold, the menu and its preview of the held row are
-/// [GlassContextMenu]'s. Not captured: how UIKit previews several selected
-/// rows held together.
+/// [GlassContextMenu]'s. Measured on the iOS 27.3 simulator, in an inset
+/// grouped and a plain table: the lifted row's size, its corners, its shadow
+/// and its color, lighter in dark and on the color of the page where one can
+/// see through it. NEAR: UIKit clears the row's place in the table meanwhile,
+/// down to the page, where the card stays here; a grouped table is not
+/// measured. Not captured: how UIKit previews several selected rows held
+/// together.
 ///
 /// See also:
 ///
@@ -836,6 +844,13 @@ class const GlassListSection({
 
   /// A [GlassListStyle] from plain values, like `GlassButton.styleFrom`: a
   /// color for every state, or its `disabled...` twin for a disabled row.
+  ///
+  /// Without its twin [foregroundColor] and [secondaryColor] stay on a disabled
+  /// row, as a color an app gives a cell's text does in UIKit, and [iconColor]
+  /// and [disclosureColor] leave it its default color.
+  ///
+  /// Measured on the iOS 27.3 simulator: a title's color. NEAR: the other
+  /// colors.
   static GlassListStyle styleFrom({
     Color? backgroundColor,
     Color? overlayColor,
@@ -869,11 +884,11 @@ class const GlassListSection({
     separatorColor: GlassStyle.allOrNull(separatorColor),
     foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
-      disabledForegroundColor,
+      disabledForegroundColor ?? foregroundColor,
     ),
     secondaryColor: GlassStyle.enabledOrDisabled(
       secondaryColor,
-      disabledSecondaryColor,
+      disabledSecondaryColor ?? secondaryColor,
     ),
     iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
     destructiveColor: destructiveColor,
@@ -1216,6 +1231,10 @@ Widget _section(
   final corners = layout == GlassListLayout.insetGrouped
       ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
       : BorderRadius.zero;
+  final ground = _pageUnder(context, layout);
+  final page = GlassMaterialContextInternal.maybeGlassOf(context) == null
+      ? GlassDynamicColor.resolve(ground, context)
+      : null;
   // The row at [i]; null for one held over the section, of which it knows no
   // more than the room it takes.
   Widget piece(BuildContext context, int? i) => _SliverRow(
@@ -1226,6 +1245,7 @@ Widget _section(
     separators: showsSeparators,
     endSeparator: _endSeparator(layout, footer),
     fills: ids != null,
+    page: page,
     row: i == null
         ? SizedBox(height: RawGlassList.guestSizeOf(context)?.height)
         : itemBuilder(context, i),
@@ -1321,12 +1341,7 @@ Widget _section(
                 GlassTheme.styleOf<GlassSwipeActionsStyle>(
                   context,
                 )?.revealColor ??
-                _pageColor(
-                  context,
-                  layout == GlassListLayout.plain
-                      ? GlassColors.systemBackground
-                      : GlassColors.systemGroupedBackground,
-                ),
+                ground,
           ),
         ],
       ),
@@ -1351,6 +1366,9 @@ class const _SliverRow({
   required final bool separators,
   required final bool endSeparator,
   required final bool fills,
+
+  // The color of the page under the card, null where that is glass.
+  required final Color? page,
   required final Widget row,
 }) extends StatelessWidget {
   @override
@@ -1389,11 +1407,17 @@ class const _SliverRow({
         lifted: lift != null,
         child: HeldGround(
           color: fill,
+          liftedColor: _liftedGround(context, look, page),
           glass: _cardGlass(context, fill),
           corners: layout == GlassListLayout.insetGrouped
               ? corners
               : BorderRadius.zero,
-          liftedCorners: const BorderRadius.all(radius),
+          liftedCorners:
+              layout == GlassListLayout.insetGrouped && (at == 0 || last)
+              ? const BorderRadius.all(radius)
+              : const BorderRadius.all(
+                  Radius.circular(_Metrics.heldCornerRadius),
+                ),
           child: _RowPlace(
             last: last,
             separators: separators && lift == null,
@@ -1410,6 +1434,30 @@ class const _SliverRow({
     );
     return fills ? MotionItemSize(axis: Axis.vertical, child: piece) : piece;
   }
+}
+
+// The page a list in [layout] stands on.
+Color _pageUnder(BuildContext context, GlassListLayout layout) => _pageColor(
+  context,
+  layout == GlassListLayout.plain
+      ? GlassColors.systemBackground
+      : GlassColors.systemGroupedBackground,
+);
+
+// The ground of a row its context menu lifts: UIKit gives the cell the elevated
+// level, lighter in dark, and one that shows what lies under it takes the
+// [page] along.
+Color _liftedGround(BuildContext context, GlassListStyle look, Color? page) {
+  final traits = GlassTraitsInternal.appearanceAt(context);
+  final fill = GlassDynamicColor.resolveWith(
+    look.backgroundColor!.resolve(const {})!,
+    GlassTraits(
+      brightness: traits.brightness,
+      highContrast: traits.highContrast,
+      interfaceLevel: GlassInterfaceLevel.elevated,
+    ),
+  );
+  return page == null || fill.a == 1 ? fill : Color.alphaBlend(fill, page);
 }
 
 GlassListStyle _sectionLook(
@@ -1464,6 +1512,12 @@ abstract final class _Metrics() {
   /// The corner radius of a section's card, fitted to its outline (0.3
   /// pt); its corners are continuous.
   static const double cornerRadius = 26;
+
+  /// The corners of a row its context menu lifts, all four: the card's on the
+  /// first and the last row of a card with corners, half of them on any other,
+  /// however tall it is (measured on the iOS 27.3 simulator, inset grouped and
+  /// plain tables). NEAR: a grouped table's are taken for a plain one's.
+  static const double heldCornerRadius = 13;
 
   /// The alpha of the tint a row focused from the keyboard fills with,
   /// under the system's focus ring (list API passport, background

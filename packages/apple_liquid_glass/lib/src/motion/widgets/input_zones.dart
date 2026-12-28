@@ -509,7 +509,8 @@ class const InputZones<T extends Object>({
   /// finger comes onto it afresh with its next move. The host alone decides
   /// where the finger is: a zone's interactions hold the finger for as long
   /// as they hear it, whatever their [InputZone.reach]. One touch at a time
-  /// slides; another finger reaches no zone.
+  /// slides; another finger that comes meanwhile reaches no zone and scrolls
+  /// nothing in the host, so the first one keeps the zone it holds.
   ///
   /// A control whose finger drags one thing across its parts leaves this
   /// off: a tab bar's lens follows the finger as one drag on a region
@@ -522,6 +523,13 @@ class const InputZones<T extends Object>({
   /// A menu's section header and the gap between its sections are part of
   /// the list a finger slides over, where an alert's title is not.
   final bool Function(Offset position)? slidesFrom,
+
+  /// Whether a touch that stops a scroll view inside the host reaches the zone
+  /// it lands on, as it does while the scroll view rests.
+  ///
+  /// A finger that stops a menu gliding by chooses the row under it as it
+  /// lifts. In an alert it chooses nothing, as a list has it.
+  final bool takesStops = false,
 
   /// Which zone lies at a position in the host's coordinates, when the
   /// control answers that itself; null finds it from the zones' frames.
@@ -651,6 +659,9 @@ class const InputZones<T extends Object>({
       ..add(FlagProperty('slides', value: slides, ifTrue: 'slides'))
       ..add(
         ObjectFlagProperty<bool Function(Offset)>.has('slidesFrom', slidesFrom),
+      )
+      ..add(
+        FlagProperty('takesStops', value: takesStops, ifTrue: 'takes stops'),
       )
       ..add(ObjectFlagProperty<T? Function(Offset)>.has('zoneAt', zoneAt))
       ..add(
