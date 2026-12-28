@@ -3392,3 +3392,240 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'releaseEarlyTouch'
+
+  - title: "Name what is the tab bar's"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabScaffold'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'style'
+        newName: 'tabBarStyle'
+      - kind: 'renameParameter'
+        oldName: 'semanticLabel'
+        newName: 'tabBarSemanticLabel'
+      - kind: 'renameParameter'
+        oldName: 'statesController'
+        newName: 'tabBarStatesController'
+      - kind: 'renameParameter'
+        oldName: 'focusNode'
+        newName: 'tabBarFocusNode'
+
+  - title: "Rename to 'tabBarStyle'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'style'
+      inClass: 'GlassTabScaffold'
+    changes:
+      - kind: 'rename'
+        newName: 'tabBarStyle'
+
+  - title: "Rename to 'tabBarSemanticLabel'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'semanticLabel'
+      inClass: 'GlassTabScaffold'
+    changes:
+      - kind: 'rename'
+        newName: 'tabBarSemanticLabel'
+
+  - title: "Rename to 'tabBarStatesController'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'statesController'
+      inClass: 'GlassTabScaffold'
+    changes:
+      - kind: 'rename'
+        newName: 'tabBarStatesController'
+
+  - title: "Rename to 'tabBarFocusNode'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'focusNode'
+      inClass: 'GlassTabScaffold'
+    changes:
+      - kind: 'rename'
+        newName: 'tabBarFocusNode'
+
+  - title: "Rename to 'itemTextStyle'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'styleFrom'
+      inClass: 'GlassToolbar'
+      static: true
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'textStyle'
+        newName: 'itemTextStyle'
+
+  - title: "Rename to 'GlassBarScrollEdge'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      enum: 'GlassBarEdge'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassBarScrollEdge'
+
+  - title: "Rename to 'scrollEdge'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'edge'
+      inClass: 'GlassScaffoldBar'
+    changes:
+      - kind: 'rename'
+        newName: 'scrollEdge'
+
+  - title: "Rename to 'scrollEdge'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'edge'
+      inClass: 'GlassNavigationBar'
+    changes:
+      - kind: 'rename'
+        newName: 'scrollEdge'
+
+  - title: "Rename to 'scrollEdge'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'edge'
+      inClass: 'GlassToolbar'
+    changes:
+      - kind: 'rename'
+        newName: 'scrollEdge'
+
+  - title: "Rename to 'showsSidebar'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'sidebarShown'
+      inClass: 'GlassTabController'
+    changes:
+      - kind: 'rename'
+        newName: 'showsSidebar'
+
+  - title: "Rename to 'showsSidebar'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      setter: 'sidebarShown'
+      inClass: 'GlassTabController'
+    changes:
+      - kind: 'rename'
+        newName: 'showsSidebar'
+
+  - title: "Rename to 'showsSidebar'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'sidebarShown'
+      inClass: 'GlassTabLayoutState'
+    changes:
+      - kind: 'rename'
+        newName: 'showsSidebar'
+
+  - title: "Rename to 'showsSidebarAsRail'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'sidebarRail'
+      inClass: 'GlassTabController'
+    changes:
+      - kind: 'rename'
+        newName: 'showsSidebarAsRail'
+
+  - title: "Rename to 'showsSidebarAsRail'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      setter: 'sidebarRail'
+      inClass: 'GlassTabController'
+    changes:
+      - kind: 'rename'
+        newName: 'showsSidebarAsRail'
+
+  - title: "Rename to 'showsSidebarAsRail'"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'sidebarRail'
+      inClass: 'GlassTabLayoutState'
+    changes:
+      - kind: 'rename'
+        newName: 'showsSidebarAsRail'
+
+  - title: "Name what the sidebar shows as the controller does"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabLayoutState'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'sidebarShown'
+        newName: 'showsSidebar'
+      - kind: 'renameParameter'
+        oldName: 'sidebarRail'
+        newName: 'showsSidebarAsRail'
+
+  - title: "Give the style the builder"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassNavigationBar'
+    oneOf:
+      - if: "builder != '' && style == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 16
+            name: 'style'
+            style: optional_named
+            argumentValue:
+              expression: 'GlassNavigationBar.styleFrom(itemBuilder: {% builder %})'
+              requiredIf: "builder != '' && style == ''"
+          - kind: 'removeParameter'
+            name: 'itemBuilder'
+    variables:
+      builder:
+        kind: 'fragment'
+        value: 'arguments[itemBuilder]'
+      style:
+        kind: 'fragment'
+        value: 'arguments[style]'
+
+  - title: "Give the style the builder"
+    date: 2026-12-27
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassToolbar'
+    oneOf:
+      - if: "builder != '' && style == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 1
+            name: 'style'
+            style: optional_named
+            argumentValue:
+              expression: 'GlassToolbar.styleFrom(itemBuilder: {% builder %})'
+              requiredIf: "builder != '' && style == ''"
+          - kind: 'removeParameter'
+            name: 'itemBuilder'
+    variables:
+      builder:
+        kind: 'fragment'
+        value: 'arguments[itemBuilder]'
+      style:
+        kind: 'fragment'
+        value: 'arguments[style]'

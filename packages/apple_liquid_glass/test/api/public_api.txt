@@ -680,7 +680,6 @@ final class GlassArrangementState with Diagnosticable
   overrides: ==, debugFillProperties, hashCode
 enum GlassBackButtonDisplayMode
   title,
-  generic,
   minimal,
 class GlassBackChevron extends StatelessWidget
   const GlassBackChevron({Key? key})
@@ -803,10 +802,6 @@ final class GlassBarCustomItem extends GlassBarItem
     GlassMenuEntry? menuRepresentation,
   })
   final Widget child
-enum GlassBarEdge
-  navigation,
-  floating,
-  plain,
 sealed class GlassBarEntry
   const GlassBarEntry()
 sealed class GlassBarItem extends GlassBarEntry
@@ -986,6 +981,10 @@ final class GlassBarMetrics with Diagnosticable
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, debugFillProperties, hashCode
+enum GlassBarScrollEdge
+  navigation,
+  floating,
+  plain,
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({
     required GlassSearchController controller,
@@ -3263,14 +3262,12 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     String? backButtonTooltip,
     Widget? searchField,
     GlassNavigationBarStyle? style,
-    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     Key? key,
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
   final String? backButtonTooltip
   static double heightOf(BuildContext context)
-  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
   final Widget? largeSubtitle
   final Widget? largeTitle
@@ -3307,7 +3304,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final GlassTitleItemWidth titleItemWidth
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
-  overrides: createState, debugFillProperties, edge, extentOf, preferredSize, scrolledUnderAfterOf
+  overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Brightness? brightness,
@@ -3998,8 +3995,8 @@ class GlassSafeAreaBar extends StatefulWidget
   overrides: createState, debugFillProperties
 abstract interface class GlassScaffoldBar implements PreferredSizeWidget
   GlassScaffoldBar()
-  abstract GlassBarEdge get edge
   abstract double extentOf(BuildContext context)
+  abstract GlassBarScrollEdge get scrollEdge
   abstract double scrolledUnderAfterOf(BuildContext context)
 class GlassScope extends StatelessWidget
   const GlassScope({
@@ -5747,7 +5744,6 @@ final class GlassTabBarMetrics with Diagnosticable
   static const double wideFrom
   overrides: ==, debugFillProperties, hashCode
 enum GlassTabBarMinimizeBehavior
-  automatic,
   never,
   onScrollDown,
   onScrollUp,
@@ -5817,10 +5813,10 @@ base class GlassTabController extends ChangeNotifier
   String? get selectedTab
   set selectedTab(String? value)
   void setPages(String tab, List<GlassPage<Object?>> pages)
-  bool get sidebarRail
-  set sidebarRail(bool value)
-  bool? get sidebarShown
-  set sidebarShown(bool? value)
+  bool? get showsSidebar
+  set showsSidebar(bool? value)
+  bool get showsSidebarAsRail
+  set showsSidebarAsRail(bool value)
   double? get sidebarWidth
   set sidebarWidth(double? value)
   GlassSplitViewController splitOf(String tab)
@@ -5927,14 +5923,14 @@ abstract base class GlassTabLayoutPolicy
 final class GlassTabLayoutState
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json)
   const GlassTabLayoutState({
-    bool? sidebarShown,
+    bool? showsSidebar,
     double? sidebarWidth,
-    bool sidebarRail = ...,
+    bool showsSidebarAsRail = ...,
     Map<String, GlassSplitViewState> lists = ...,
   })
   final Map<String, GlassSplitViewState> lists
-  final bool sidebarRail
-  final bool? sidebarShown
+  final bool? showsSidebar
+  final bool showsSidebarAsRail
   final double? sidebarWidth
   Map<String, Object?> toJson()
   overrides: ==, hashCode, toString
@@ -5958,10 +5954,10 @@ class GlassTabScaffold extends StatefulWidget
     Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder,
     GlassTabSidebarStyle? sidebarStyle,
     GlassTabBarMinimizeBehavior minimizeBehavior = ...,
-    GlassTabBarStyle? style,
-    String? semanticLabel,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
+    GlassTabBarStyle? tabBarStyle,
+    String? tabBarSemanticLabel,
+    WidgetStatesController? tabBarStatesController,
+    FocusNode? tabBarFocusNode,
     Color? backgroundColor,
     bool resizable = ...,
     GlassTabLayoutPolicy layout = ...,
@@ -5973,7 +5969,6 @@ class GlassTabScaffold extends StatefulWidget
   final Color? backgroundColor
   final Widget? bottomAccessory
   final GlassTabController? controller
-  final FocusNode? focusNode
   final GlassTabLayoutPolicy layout
   static GlassTabLayout? maybeLayoutOf(BuildContext context)
   final GlassTabBarMinimizeBehavior minimizeBehavior
@@ -5981,15 +5976,16 @@ class GlassTabScaffold extends StatefulWidget
   final String? restorationId
   final GlassTabBarSearch? search
   final Widget Function(BuildContext)? searchBuilder
-  final String? semanticLabel
   final Map<ShortcutActivator, Intent>? shortcuts
   final Widget? sidebarFooter
   final Widget? sidebarHeader
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
   final GlassTabSidebarStyle? sidebarStyle
   final Widget? sidebarTopBackground
-  final WidgetStatesController? statesController
-  final GlassTabBarStyle? style
+  final FocusNode? tabBarFocusNode
+  final String? tabBarSemanticLabel
+  final WidgetStatesController? tabBarStatesController
+  final GlassTabBarStyle? tabBarStyle
   final List<GlassTab> tabs
   overrides: createState, debugFillProperties
 class GlassTabSidebar extends StatefulWidget
@@ -6812,16 +6808,17 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   const GlassToolbar({
     required List<GlassBarEntry> items,
     GlassToolbarStyle? style,
-    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     String? closeSemanticLabel,
     Key? key,
   })
   static double bottomInsetOf(BuildContext context)
   final String? closeSemanticLabel
   static double heightOf(BuildContext context)
-  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   final List<GlassBarEntry> items
-  static GlassBarMetrics metricsOf(BuildContext context)
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassToolbarStyle? style,
+  })
   static double sideInsetOf(BuildContext context)
   final GlassToolbarStyle? style
   static GlassToolbarStyle styleFrom({
@@ -6830,13 +6827,13 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     Color? disabledForegroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
-    TextStyle? textStyle,
+    TextStyle? itemTextStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   })
-  overrides: createState, debugFillProperties, edge, extentOf, preferredSize, scrolledUnderAfterOf
+  overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     Brightness? brightness,
@@ -14269,7 +14266,6 @@ class GlassBadge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadgeStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCustomItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassBarEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassBarItemBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14277,6 +14273,7 @@ class GlassBarItemDetails (see package:apple_liquid_glass/apple_liquid_glass.dar
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarScrollEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSearchItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSpacer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)

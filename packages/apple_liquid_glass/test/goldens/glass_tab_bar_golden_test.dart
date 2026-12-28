@@ -117,7 +117,7 @@ GoldenCell _barGoldenCell(
           autofocus: bar.input == _Input.focus,
           minimizeBehavior: bar.accessory
               ? GlassTabBarMinimizeBehavior.onScrollDown
-              : GlassTabBarMinimizeBehavior.automatic,
+              : GlassTabBarMinimizeBehavior.never,
           bottomAccessory: bar.accessory
               ? const Center(child: Text(_playing))
               : null,

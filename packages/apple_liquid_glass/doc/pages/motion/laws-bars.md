@@ -270,8 +270,7 @@ late final _glass = widget.motion.select((motion) {
 axis after the other. `pressDown`, `pressMove` and `pressUp` are for a finger on the small circle: it opens the bar
 as it lifts, or once it has moved 4 points. What starts it all is a `GlassTabBarMinimizeBehavior`:
 
-- `automatic`: The platform's default for the context.
-- `never`: The bar never minimizes.
+- `never`: The bar never minimizes, as with UIKit's `automatic`.
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 

@@ -30,8 +30,9 @@ A tab is built when it is first selected. After that it stays: scroll positions,
 there when the user comes back. While it is out of sight its animations are paused.
 
 The [tab bar](/widgets/tab-bar/) of the scaffold is set up by parameters of the same names:
-`minimizeBehavior`, `bottomAccessory`, `accessoryBuilder` and `style`. The circle beside the tabs is
-`search` or `action`, one of the two.
+`minimizeBehavior`, `bottomAccessory` and `accessoryBuilder`. Its look is `tabBarStyle`, and what else
+is the bar's alone starts with `tabBar` too. The circle beside the tabs is `search` or `action`, one of
+the two.
 
 A floating tab bar covers the toolbar of a page.
 [Toolbar](/widgets/toolbar/#use-it) says where the buttons of such a page can go.
@@ -243,9 +244,9 @@ controller.addListener(() => store(controller.layoutState.toJson()));
 the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
 they left alone still follows the layout.
 
-The same choices are on the controller as `GlassTabController.sidebarShown`,
-`GlassTabController.sidebarWidth` and `GlassTabController.sidebarRail`. Set them to move the sidebar
-from code.
+The same choices are on the controller as `GlassTabController.showsSidebar`,
+`GlassTabController.sidebarWidth` and `GlassTabController.showsSidebarAsRail`. Set them to move the
+sidebar from code.
 
 <Aside type="note" title="State restoration">
 With a `restorationId` the scaffold restores the selected tab and, by each tab's `id`, what the tab's

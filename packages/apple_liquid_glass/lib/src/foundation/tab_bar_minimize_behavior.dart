@@ -9,17 +9,10 @@
 ///  * `ScrollAway`, the interaction the scrolling behaviors run.
 ///  * `TabBarMinimizeMotion`, the motion of the bar that takes one.
 enum GlassTabBarMinimizeBehavior() {
-  /// The platform's default for the context.
-  ///
-  /// UIKit minimizes a bar only when its layout allows it, it stands pinned to
-  /// an edge and the behavior is [onScrollDown] or [onScrollUp], so this never
-  /// minimizes, as [never].
+  /// The bar never minimizes, as with UIKit's `automatic`.
   ///
   /// Measured on the iOS 27.2 iPhone simulator (tab-bar-minimize passport,
   /// "Spec - automatic and scroll to top").
-  automatic,
-
-  /// The bar never minimizes.
   never,
 
   /// The bar minimizes when the content scrolls down.
