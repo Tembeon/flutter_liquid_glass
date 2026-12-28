@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
@@ -334,12 +335,16 @@ class DragHomeState()
           )
           .firstOrNull;
 
-  // Whether a touch that lands at [at] is that of a control in the thing which
-  // a drag moves, such as a slider or a segmented control.
+  /// The finger whose hold is that of a control in the thing or around it, such
+  /// as a menu, which then lifts the thing itself ([pickUp]); null for none.
+  int? heldByControl;
+
+  // Whether a mouse that lands at [at] is on a control in the thing which a
+  // drag moves, such as a slider or a segmented control, and so drags that. A
+  // finger drags one too, but only until it has rested long enough to lift the
+  // thing, on a control as beside it.
   //
-  // NEAR: UIKit's segmented control owns a finger after 0.15 s and its page
-  // control scrubs by then, before a hold lifts; neither is measured in a thing
-  // that can be dragged.
+  // NEAR: what a mouse drags there on iPadOS is not measured.
   bool _isTaken(Offset at) {
     final box = this.box;
     if (box == null || !box.isLaidOut) return true;
@@ -471,9 +476,15 @@ class _PickUp() extends ContextAction<MotionPickUpIntent> {
   }
 }
 
-// A finger or a pen that holds still lifts, so that a quick one still scrolls.
+// A finger or a pen that holds still lifts, so that a quick one still scrolls
+// and drags the control it is on.
+//
+// Measured on the iOS 27.3 simulator: a row of a table lifts 0.33 s after
+// contact, on a control too, which then does nothing. NEAR: which of the two a
+// hold on text in the row does is not measured; the text keeps it here, and
+// selects.
 final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
-  this : super(contendsWithControls: true);
+  this : super(duration: 0.33, contendsWithControls: true);
 
   int _pointer = 0;
   Offset _at = Offset.zero;
@@ -486,7 +497,16 @@ final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
   bool accepts(PointerDownInput down) =>
       super.accepts(down) &&
       down.kind != PointerDeviceKind.mouse &&
-      !home._isTaken(down.globalPosition);
+      !down.isOnText;
+
+  bool get _left => home.heldByControl == pointer;
+
+  @override
+  double? get nextDue => _left ? null : super.nextDue;
+
+  @override
+  InteractionUpdate advance(double time) =>
+      _left ? InteractionUpdate.none : super.advance(time);
 
   @override
   InteractionUpdate handle(InteractionInput input) {

@@ -777,6 +777,7 @@ class _ContextMenuState()
     _finger = global;
     _liftsFrom = null;
     _draggedAway = false;
+    MotionDragSource.leaveHold(context, pointer: pointer, at: global);
     _holdGrowth.down(t);
   }
 
