@@ -34,7 +34,7 @@ const Curve fieldRevealCurve = Cubic(0.3642, 0, 0.6358, 1);
 /// the focus above it.
 ///
 /// Measured on the iOS 27.3 simulator: the page stands while the keyboard
-/// rises, and leaves two frames after it.
+/// rises, and sets out 0.03 s after it.
 @internal
 const Duration keyboardRestPause = Duration(milliseconds: 30);
 
@@ -96,6 +96,7 @@ class RevealGlide(final BuildContext _context) {
   }
 
   void _lookAgain() => SchedulerBinding.instance
+    // After the frame: it only starts a glide, whose first frame is the next.
     ..addPostFrameCallback((time) {
       if (!_context.mounted) return;
       if (_keyboardNow != _keyboard) {
