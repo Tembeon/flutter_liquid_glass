@@ -42,12 +42,14 @@ import 'package:flutter/widgets.dart';
 ///
 /// The card is square while the window has the width, and light in the dark
 /// too. What lies under it shows through, blurred, except under Reduce
-/// Transparency and on flat glass.
+/// Transparency and on flat glass. It stands in the middle of the window with a
+/// keyboard up too, but for what keeps it whole: on iOS it lies over the
+/// keyboard, where an app cannot draw, so there it moves up.
 ///
 /// Fidelity. Measured on the iOS 27.3 simulator: when the card comes and goes,
-/// its size and colors, how far it blurs what lies under it, the place of its
-/// glyph and that a disabled button of a bar shows it pale; on 27.2 its corners
-/// and place. NEAR: how a card that is larger than what it holds shares the
+/// its size, place and colors, how far it blurs what lies under it, the place of
+/// its glyph and that a disabled button of a bar shows it pale; on 27.2 its
+/// corners. NEAR: how a card that is larger than what it holds shares the
 /// rest above and below its title.
 ///
 /// See also:

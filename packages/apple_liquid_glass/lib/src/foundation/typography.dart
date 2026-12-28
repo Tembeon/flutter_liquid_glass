@@ -256,6 +256,17 @@ enum GlassTextRole(
   }
 }
 
+/// A measure of a control at the five accessibility text sizes.
+@internal
+extension GlassAccessibilityCurve on List<double> {
+  /// The measure where text is scaled by [scaler], placed on this curve as
+  /// [GlassTextRole.sizeFor] places a size on a role's.
+  double atTextSize(TextScaler scaler) => GlassTextRole._at(
+    this,
+    GlassTextRole._settingOf(scaler) - GlassTextRole._largestStandard - 1,
+  );
+}
+
 /// [child] with its default text in [style], a role's with what a component
 /// lays over it.
 ///

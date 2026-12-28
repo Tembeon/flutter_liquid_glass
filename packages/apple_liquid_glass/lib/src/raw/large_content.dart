@@ -299,19 +299,15 @@ final class LargeContentStage<T extends Object>(
       child: ExcludeFocus(
         child: MotionTransition(
           opacity: _shown,
-          child: Padding(
-            padding: MediaQuery.viewInsetsOf(context),
-            child: Center(
-              child: ListenableBuilder(
-                listenable: _item,
-                builder: (context, _) {
-                  final item = _item.value;
-                  final content = item == null
-                      ? null
-                      : contentOf(context, item);
-                  return _last = content ?? _last ?? const SizedBox.shrink();
-                },
-              ),
+          child: CustomSingleChildLayout(
+            delegate: _LargeContentPlace(MediaQuery.viewInsetsOf(context)),
+            child: ListenableBuilder(
+              listenable: _item,
+              builder: (context, _) {
+                final item = _item.value;
+                final content = item == null ? null : contentOf(context, item);
+                return _last = content ?? _last ?? const SizedBox.shrink();
+              },
             ),
           ),
         ),
@@ -326,6 +322,29 @@ final class LargeContentStage<T extends Object>(
       ..snap(_shown.clock.now, 0);
     _item.dispose();
   }
+}
+
+// The middle of the window, whatever of it the keyboard covers, as on iOS.
+// There the content lies over the keyboard, where an app cannot draw, so here
+// it goes as far up as keeps it whole.
+class const _LargeContentPlace(final EdgeInsets covered)
+    extends SingleChildLayoutDelegate {
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.deflate(covered).loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final spare = size - childSize as Offset;
+    return Offset(
+      math.max(covered.left, math.min(spare.dx / 2, spare.dx - covered.right)),
+      math.max(covered.top, math.min(spare.dy / 2, spare.dy - covered.bottom)),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_LargeContentPlace oldDelegate) =>
+      covered != oldDelegate.covered;
 }
 
 /// Says to the menus below whether the content of their controls shows before
