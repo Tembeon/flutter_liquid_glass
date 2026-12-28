@@ -99,7 +99,7 @@ final class ShapeDistances {
       }
       final cosine = (anx * _nx + any * _ny) / math.max(aSlope * _slope, 1e-8);
       final angular = blend * _clamp01(0.5 * (1 - cosine));
-      final e = math.max(angular - (ad - bd).abs(), 0);
+      final e = math.max<double>(angular - (ad - bd).abs(), 0);
       distance =
           math.min(ad, bd) - e * e * smoothUnionDepth / math.max(angular, 1e-4);
       final w = _clamp01(0.5 + (bd - ad) / (2 * math.max(angular, 1e-4)));
@@ -531,8 +531,8 @@ final class _Row {
 
   // cannotAffectGroup.
   bool liesPast(double x, double y, double reach) {
-    final outX = math.max(math.max(left - x, x - right), 0);
-    final outY = math.max(math.max(top - y, y - bottom), 0);
+    final outX = math.max<double>(math.max(left - x, x - right), 0);
+    final outY = math.max<double>(math.max(top - y, y - bottom), 0);
     final squared = outX * outX + outY * outY;
     return reach <= 0 ? squared > 0 : squared >= reach * reach;
   }
