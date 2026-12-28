@@ -259,7 +259,8 @@ void main() {
     });
   }
 
-  // A switch and a stepper leave a finger along a row to its swipe.
+  // A switch and a stepper leave a finger along a row to its swipe, and a
+  // slider leaves its finger to nothing.
   for (final (held, swipes) in const [
     (_Held.selector, true),
     (_Held.segmented, true),
@@ -267,8 +268,11 @@ void main() {
     (_Held.slider, true),
     (_Held.stepper, false),
   ]) {
+    final down = held == _Held.slider
+        ? 'so does one down'
+        : 'one down pulls the sheet';
     testWidgets('${held.name}: on a sheet, which goes up and down, a drag '
-        'along the control stays with it and one down pulls the sheet', (
+        'along the control stays with it and $down', (
       tester,
     ) async {
       for (final menu in [false, true]) {
@@ -308,7 +312,9 @@ void main() {
           await tester.settleMotion();
           expect(
             tester.getTopLeft(find.byKey(_card)).dy,
-            greaterThan(top + 40),
+            held == _Held.slider
+                ? moreOrLessEquals(top)
+                : greaterThan(top + 40),
             reason: reason,
           );
           await finger.up();
