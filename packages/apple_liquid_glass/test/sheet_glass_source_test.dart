@@ -351,7 +351,7 @@ void _cases() {
           .outline!;
       final edge = clip()!.clipPath!;
       expect(edge.getBounds(), glass.bounds, reason: '$i');
-      final radius = liquid.radiusFor(motion.bottomRadius);
+      final radius = liquid.radiusFor(motion.borderRadius.bottomLeft.x);
       final corner =
           liquid.rect.bottomLeft +
           Offset(radius, -radius) * (1 - math.sqrt1_2) +
@@ -419,8 +419,8 @@ void _cases() {
       last = motion.zoom!;
       await tester.pump(glassPumpStep);
     }
-    expect(last.topRadius, closeTo(22, 1));
-    expect(last.bottomRadius, closeTo(22, 1));
+    expect(last.borderRadius.topLeft.x, closeTo(22, 1));
+    expect(last.borderRadius.bottomLeft.x, closeTo(22, 1));
     await tester.settleMotion();
   });
 

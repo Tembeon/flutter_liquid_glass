@@ -372,7 +372,7 @@ void main() {
       var share = 1.0;
       for (final frame in frames) {
         final field = frame.first;
-        final now = (field.shape as LiquidRoundedSuperellipse).topRadius;
+        final now = (field.shape as LiquidRoundedSuperellipse).topLeft;
         expect(now, lessThanOrEqualTo(radius + 0.1));
         radius = now;
         if (field.tint case final tint?) {
@@ -384,7 +384,7 @@ void main() {
       expect(radius, moreOrLessEquals(10, epsilon: 0.1));
       expect(share, lessThan(0.1));
       expect(
-        (frames[6].first.shape as LiquidRoundedSuperellipse).topRadius,
+        (frames[6].first.shape as LiquidRoundedSuperellipse).topLeft,
         inExclusiveRange(11, 29),
       );
     });

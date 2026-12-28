@@ -119,8 +119,9 @@ abstract final class FusionWorker() {
 
   static bool _known(Float64List inputs) {
     bool same(Float64List other) {
-      if (other[MenuFusion.fieldInput] != inputs[MenuFusion.fieldInput])
+      if (other[MenuFusion.fieldInput] != inputs[MenuFusion.fieldInput]) {
         return false;
+      }
       for (var i = 0; i < MenuFusion.inputCount; i++) {
         if (!((other[i] - inputs[i]).abs() <= _sameRequest)) return false;
       }

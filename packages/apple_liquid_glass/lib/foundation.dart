@@ -51,7 +51,6 @@ export 'src/foundation/bar_metrics.dart' show GlassBarMetrics;
 export 'src/foundation/body.dart'
     show
         GlassBody,
-        GlassCornerRadii,
         LiquidGlassBody,
         LiquidGlassPathSilhouette,
         LiquidGlassShapeSilhouette,

@@ -86,6 +86,7 @@ final class _Sheet(
     String n(double value) => (value + 0.0).toStringAsFixed(1);
     final at = tester.getRect(find.byKey(content, skipOffstage: false));
     final Rect(:left, :top, :right, :bottom) = controller.rect.value!;
+    final corners = motion.borderRadius;
     return [
       '$name: ${controller.detent}',
       'drawn at ${[left, top, right, bottom].map(n)}',
@@ -93,7 +94,8 @@ final class _Sheet(
       'heights ${motion.heights.map(n)}, ${n(motion.height)} high',
       'dock ${n(motion.dock)}, fill ${n(motion.fill)}',
       'dimming ${n(motion.dimming)}',
-      'corners ${n(motion.topRadius)}, ${n(motion.bottomRadius)}',
+      'corners ${[corners.topLeft, corners.topRight].map((of) => n(of.x))}, '
+          '${[corners.bottomLeft, corners.bottomRight].map((of) => n(of.x))}',
       'media ${media.size}, ${media.padding}, ${media.viewPadding}',
       'keyboard ${n(media.viewInsets.bottom)}',
       '${GlassEnvironment.of(element).horizontalSizeClass}',
