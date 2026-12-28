@@ -63,10 +63,15 @@ void main() {
     }
 
     final rounded = await cost(const LiquidRoundedSuperellipse(radius: 24));
-    final bodies = await cost(const LiquidPathShape(bubblePath));
-    expect(bodies.reads, hasLength(1));
-    expect(bodies.passes, rounded.passes);
-    expect(bodies.work, rounded.work);
+    for (final shape in const <LiquidShape>[
+      LiquidPathShape(bubblePath),
+      LiquidRoundedSuperellipse.only(topLeft: 24, bottomRight: 8),
+    ]) {
+      final bodies = await cost(shape);
+      expect(bodies.reads, hasLength(1));
+      expect(bodies.passes, rounded.passes);
+      expect(bodies.work, rounded.work);
+    }
   }, skip: skipProperGlassTests);
 
   testWidgets('glass that moves measures no outline and draws no atlas again', (
@@ -155,6 +160,28 @@ void main() {
       await tester.pumpWidget(pair(-8, grown: 0.5 + frame / 2));
     }
     expect(asked, 8);
+    expect(FlutterGpuGeometryRenderer.debugFieldCopies, copies + 8);
+    expect(FlutterGpuGeometryRenderer.debugFieldTextures, textures);
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a corner that changes copies the quadrants, into the texture '
+      'that holds them', (tester) async {
+    useView(tester, const Size(800, 800), pixelRatio: 2);
+    LiquidShape at(int frame) => LiquidRoundedSuperellipse.only(
+      topLeft: 30,
+      topRight: 20 + frame / 2,
+      bottomLeft: 8,
+    );
+    // The first change takes a texture with a box to spare for it.
+    for (var frame = 0; frame < 2; frame++) {
+      await tester.pumpWidget(_page([at(frame)]));
+      await tester.pump();
+    }
+    final copies = FlutterGpuGeometryRenderer.debugFieldCopies;
+    final textures = FlutterGpuGeometryRenderer.debugFieldTextures;
+    for (var frame = 2; frame < 10; frame++) {
+      await tester.pumpWidget(_page([at(frame)]));
+    }
     expect(FlutterGpuGeometryRenderer.debugFieldCopies, copies + 8);
     expect(FlutterGpuGeometryRenderer.debugFieldTextures, textures);
   }, skip: skipProperGlassTests);
