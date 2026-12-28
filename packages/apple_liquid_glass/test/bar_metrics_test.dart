@@ -84,7 +84,7 @@ void main() {
   });
 
   // The size of body text on the iOS 27.3 simulator at each setting, from extra
-  // small to the largest accessibility one, and the size of text in a bar there.
+  // small to the largest accessibility one, and that of text in a bar there.
   const barText = {
     14: 17,
     15: 17,
