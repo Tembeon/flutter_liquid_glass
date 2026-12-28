@@ -200,8 +200,8 @@ void _expectResting(WidgetTester tester) {
 void main() {
   testWidgets('on a push under Reduce Motion a group born beside one that '
       'stays slides out of it among the fused capsules at full size and '
-      'opaque, one on an empty side fades in apart where it stands, and '
-      'nothing swells or blurs', (tester) async {
+      'opaque, a little past its place and back, one on an empty side fades in '
+      'apart where it stands, and nothing swells or blurs', (tester) async {
     await _push(
       tester,
       const MotionTraits(reduceMotion: true, prefersCrossFade: false),
@@ -215,18 +215,28 @@ void main() {
 
     var born = _compose;
     var faded = 0.0;
-    for (var i = 1; i <= 24; i++) {
+    var past = 0.0;
+    for (var i = 1; i <= 36; i++) {
       await tester.pump(glassPumpStep);
       final reason = 'frame $i';
       final fused = _fused(tester)
         ..sort((a, b) => a.rect!.center.dx.compareTo(b.rect!.center.dx));
+      if (faded == 1 || fused.length == 3) {
+        final whole = fused.removeAt(0);
+        expect(whole.rect, _capsule(_archive), reason: reason);
+        expect(whole.opacity, 1, reason: reason);
+        expect(_apart(tester), isEmpty, reason: reason);
+        faded = 1;
+      }
       expect(fused, hasLength(2), reason: reason);
       expect(fused.last.rect, _capsule(_compose), reason: reason);
       final newborn = fused.first;
       expect(newborn.opacity, 1, reason: reason);
       expect(newborn.rect!.size, const Size(48, 48), reason: reason);
-      expect(newborn.rect!.center.dx, lessThanOrEqualTo(born), reason: reason);
-      born = newborn.rect!.center.dx;
+      final at = newborn.rect!.center.dx;
+      if (past == 0) expect(at, lessThanOrEqualTo(born), reason: reason);
+      past = math.max(past, _reply - at);
+      born = at;
       for (final c in _apart(tester)) {
         expect(c.rect, _capsule(_archive), reason: reason);
         expect(c.opacity, inInclusiveRange(faded, 1), reason: reason);
@@ -239,6 +249,8 @@ void main() {
         expect(_glyphs(tester), hasLength(3));
       }
     }
+    expect(faded, 1);
+    expect(past / (_compose - _reply), inInclusiveRange(0.02, 0.03));
     await tester.pumpAndSettle();
     _expectResting(tester);
   });
