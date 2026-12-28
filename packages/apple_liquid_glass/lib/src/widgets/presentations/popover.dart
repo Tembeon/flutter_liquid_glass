@@ -310,6 +310,44 @@ PresentationRoute<T> glassPopoverRoute<T>({
       routeSettings: routeSettings,
     );
   }
+  return popoverRoute(
+    context: context,
+    builder: builder,
+    anchor: anchor,
+    permittedArrowDirections: permittedArrowDirections,
+    canOverlapAnchor: canOverlapAnchor,
+    style: style,
+    semanticLabel: semanticLabel,
+    modal: modal,
+    takesFocus: takesFocus,
+    isDismissible: isDismissible,
+    onDismissAttempt: onDismissAttempt,
+    onDismissed: onDismissed,
+    routeSettings: routeSettings,
+  );
+}
+
+/// The route of a popover in every window, whose parameters are
+/// [glassPopoverRoute]'s, but for the [safeArea] it keeps clear, over the
+/// keyboard, worked out of the window's: that one itself by default.
+@internal
+PresentationRoute<T> popoverRoute<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required GlassAnchor anchor,
+  EdgeInsets Function(EdgeInsets window)? safeArea,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
+  bool canOverlapAnchor = false,
+  GlassPopoverStyle? style,
+  String? semanticLabel,
+  bool modal = true,
+  bool takesFocus = true,
+  bool isDismissible = true,
+  VoidCallback? onDismissAttempt,
+  VoidCallback? onDismissed,
+  RouteSettings? routeSettings,
+}) {
   assert(
     takesFocus || !modal,
     'A popover that holds the page takes the focus: with takesFocus false '
@@ -329,6 +367,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
         child: _PopoverView(
           motion: motion,
           anchor: opening,
+          safeArea: safeArea,
           permitted: permittedArrowDirections,
           canOverlapSource: canOverlapAnchor,
           takesFocus: takesFocus,
@@ -463,6 +502,7 @@ final class const GlassPopoverAdaptation({
 class const _PopoverView({
   required final PopoverMotion motion,
   required final GlassAnchor anchor,
+  required final EdgeInsets Function(EdgeInsets window)? safeArea,
   required final Set<GlassPopoverArrowDirection> permitted,
   required final bool canOverlapSource,
   required final bool takesFocus,
@@ -525,11 +565,18 @@ class _PopoverViewState() extends State<_PopoverView> {
         ),
       ),
     );
+    final placed = switch (widget.safeArea) {
+      final safeArea? => MediaQuery(
+        data: media.copyWith(padding: safeArea(media.padding)),
+        child: popover,
+      ),
+      null => popover,
+    };
     // Where the user types on, the page is not set back: its accent would turn
     // grey with every name to complete.
     return widget.takesFocus
-        ? GlassTintDimming(progress: _progress, child: popover)
-        : popover;
+        ? GlassTintDimming(progress: _progress, child: placed)
+        : placed;
   }
 }
 
