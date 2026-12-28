@@ -7,9 +7,9 @@ part of 'continuity.dart';
 // many frames it has been drawn; [time] is how long its frame took, in frames,
 // and [menu] whether a menu's glass is drawn in that frame or the one before;
 // [inGlass] is whether it lies all over glass that was there in the frame
-// before; [replaced] is whether it is in a page or a sheet that comes out of its source
-// as another goes, or in that one, and [landed] whether it is in one that is
-// gone after it stood.
+// before; [replaced] is whether it is in a page or a sheet that comes out of
+// its source as another goes, or in that one, and [landed] whether it is in one
+// that is gone after it stood.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
@@ -214,8 +214,8 @@ bool _packageCuts(
       reduced &&
           of('_Bodies') &&
           const {'appears', 'vanishes'}.contains(what) ||
-      // "An island that grows out of a neighbour comes out of its glass: its own
-      // is whole from the first frame" (`GlassContainer`).
+      // "An island that grows out of a neighbour comes out of its glass: its
+      // own is whole from the first frame" (`GlassContainer`).
       what == 'appears' &&
           inGlass &&
           drawn.contains('Glass') &&
