@@ -21,9 +21,10 @@ import 'package:flutter/widgets.dart';
 /// by the header's height in the same frame, to cover them under the header,
 /// which reads whole over it. The section's end pushes the header up, and it
 /// fades over its height as it goes; the edge effect lets it go once the
-/// section's end has passed the bar. Outside a page
-/// and a `GlassContentScroll` the header pins at the scroll view's top and
-/// grows no edge effect.
+/// section's end has passed the bar. In a `GlassContentScroll` in glass that
+/// floats over a page the header pins at the rim, and the edge effect lies
+/// behind it alone. Outside a page and a `GlassContentScroll` the header pins
+/// at the scroll view's top and grows no edge effect.
 ///
 /// The header of a plain `GlassSliverListSection` pins the same way.
 ///
@@ -126,6 +127,11 @@ final class PinnedHeaders() extends ValueNotifier<double> {
   // and 0 while not.
   final Map<_RenderPinnedHeader, double> _heights = {};
 
+  /// The height of the header pinned, or of the last one that was, which a
+  /// band that lies behind it alone keeps as it fades out.
+  ValueListenable<double> get last => _last;
+  final _last = ValueNotifier<double>(0);
+
   _RenderHeadersOver? _over;
 
   void _report(_RenderPinnedHeader header, double height) {
@@ -140,13 +146,22 @@ final class PinnedHeaders() extends ValueNotifier<double> {
     _tell();
   }
 
-  void _tell() => value = _heights.values.fold(0, math.max);
+  void _tell() {
+    value = _heights.values.fold(0, math.max);
+    if (value > 0) _last.value = value;
+  }
 
   void _drawOver(_RenderHeadersOver? over) {
     _over = over;
     for (final header in _heights.keys) {
       header.markNeedsPaint();
     }
+  }
+
+  @override
+  void dispose() {
+    _last.dispose();
+    super.dispose();
   }
 }
 

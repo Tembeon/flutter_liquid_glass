@@ -21,7 +21,8 @@ enum GlassScrollEdgeEffect() {
   /// What UIKit picks for the bar at the edge: hard under a navigation
   /// bar and under a toolbar with something in it that stands on no glass, none
   /// under any other floating toolbar or tab bar, soft under any other
-  /// bar or the status bar.
+  /// bar or the status bar. In glass that floats over a page, hard behind a
+  /// header pinned at its rim.
   automatic,
 
   /// A light blur over a band reaching [GlassScrollEdgeBand.softReach] past the
