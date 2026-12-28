@@ -1180,8 +1180,8 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('a pan along a slider holds the touch against the sheet; one '
-      'across it moves the sheet', (tester) async {
+  testWidgets('a pan from the thumb of a slider holds the touch against the '
+      'sheet, along the track and across it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final values = <double>[];
     await _present(
@@ -1231,10 +1231,11 @@ void main() {
       await across.moveBy(const Offset(0, 1));
       await tester.pump(glassPumpStep);
     }
-    expect(sheetRect(tester).top, greaterThan(rested + 10));
+    expect(sheetRect(tester).top, moreOrLessEquals(pressed, epsilon: 0.5));
     expect(values, hasLength(dragged));
     await across.up();
     await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rested, epsilon: 0.01));
   });
 
   testWidgets('a tap on the dimming dismisses; Navigator.pop returns', (
