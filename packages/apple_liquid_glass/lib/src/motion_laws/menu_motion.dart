@@ -94,9 +94,10 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// frame at full size and fades there ([fadesInPlace]), with no kick, no
 /// fusion, no blur and no growth: a menu out of a source fades in while
 /// the source, at its own frame, fades out, and the other way as it
-/// closes, as the iOS 27.2 simulator draws a bar item's and a button's
-/// menu; a context menu keeps its open morph and fades and slides toward
-/// its preview as it closes, leaving the held view in place
+/// closes, as iOS draws a bar item's and a button's menu
+/// ([MenuReducedMotion.tap]); a context menu keeps its open morph and fades
+/// and slides toward its preview as it closes
+/// ([MenuReducedMotion.context]), leaving the held view in place
 /// ([hidesSource]). The preference is taken from [traits] as the menu
 /// opens and kept until it has gone; a host that opens the menu before its
 /// presentation holds it sets [traits] from its own place first. A context
@@ -105,15 +106,14 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 ///
 /// Fidelity under Reduce Motion.
 ///
-/// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
-/// Motion and large Dynamic Type, button menu"). NEAR: the open of a bar
-/// item's menu fits a slower spring than its close (0.46 - 0.50 s against
-/// 0.4 s) with its first frames unsampled, and the menu fades on the
-/// close's; the dim of a context menu rises without its overshoot on iOS,
-/// its spring unmeasured, and keeps the dim's. Not measured under Reduce
-/// Motion and kept as without it: the context menu's preview, the submenu
-/// cards, the flex and glow under a finger. A hold's menu lands on a bar
-/// capsule's edges as a tap's does, unmeasured.
+/// Measured on the iOS 27.2 and 27.3 simulators (context-menu passport,
+/// "Reduce Motion and large Dynamic Type, button menu"). NEAR: the dim of a
+/// context menu rises without its overshoot on iOS, its spring unmeasured, and
+/// keeps the dim's; a menu opened again on its way out, or closed on its way
+/// in, turns from as present as it is. Not measured under Reduce Motion and
+/// kept as without it: the context menu's preview, the submenu cards, the flex
+/// and glow under a finger. A hold's menu lands on a bar capsule's edges as a
+/// tap's does, unmeasured.
 ///
 /// See also:
 ///
@@ -272,6 +272,15 @@ final class MenuMotion._({
   bool _reduced = false;
   bool _fading = false;
 
+  // Whether a menu that fades in place is as present as the square of its
+  // progress: it came in so, and goes evenly.
+  bool _comesIn = false;
+
+  // How present the source of such a menu is, as a square too.
+  late final MotionValue<double> _sourceFade = own(
+    MotionValue<double>(1, restDistance: () => MotionRest.opacity / 2),
+  );
+
   // The reduced law ignores an app's springs: where it keeps the morph, the
   // morph runs on the measured ones.
   Spring get _openSpring =>
@@ -363,11 +372,11 @@ final class MenuMotion._({
   double get dim => _dim.valueAt(now).clamp(0.0, 1.0);
 
   /// How present the menu's glass is, 0 gone to 1 there: whole for a menu
-  /// that grows out of its button, [progress] while the menu [fadesInPlace],
-  /// and the progress cubed for a context menu, whose glass has nothing to
-  /// melt into over the held view.
+  /// that grows out of its button, as its content while the menu
+  /// [fadesInPlace], and the progress cubed for a context menu, whose glass
+  /// has nothing to melt into over the held view.
   double get glassOpacity {
-    if (fadesInPlace) return progress.clamp(0.0, 1.0);
+    if (fadesInPlace) return contentOpacity;
     return drawsSource ? 1 : _clearing(progress);
   }
 
@@ -447,8 +456,8 @@ final class MenuMotion._({
   /// Whether the menu stands at its frame and fades there, as under
   /// Reduce Motion, or as its page goes: [menuBlob] at the menu's frame and
   /// [buttonBlob] at the source's, the menu's glass and content as present as
-  /// [progress] and the source as [buttonLookOpacity], drawn on glass of its
-  /// own rather than in [rootBody]. It holds until the next open, so a menu
+  /// [contentOpacity] and the source as [buttonLookOpacity], drawn on glass of
+  /// its own rather than in [rootBody]. It holds until the next open, so a menu
   /// that has faded out stays so while its presentation waits for the rest of
   /// its parts to settle.
   bool get fadesInPlace => followed(_fading);
@@ -466,8 +475,15 @@ final class MenuMotion._({
   /// The source of a menu that goes with its page comes back there as the menu
   /// fades ([leaveWithPage]).
   @override
-  double get sourceShown =>
-      followed(_leftWithPage ? 1 - progress.clamp(0.0, 1.0) : 0);
+  double get sourceShown => followed(_leftWithPage ? _sourceShownNow : 0);
+
+  // How present the source of a menu that fades in place is. A view a context
+  // menu holds has no spring of its own: what is left of the menu's way.
+  double get _sourceShownNow {
+    if (_attachment != null) return 1 - progress.clamp(0.0, 1.0);
+    final shown = _sourceFade.valueAt(now).clamp(0.0, 1.0);
+    return shown * shown;
+  }
 
   // Whether the source shows by itself again, and whether the menu left with
   // its page: until the next open, and the one that brings the menu back as it
@@ -959,7 +975,7 @@ final class MenuMotion._({
   /// The opacity of the button's look inside the button shape; of the
   /// source, glass and look, while the menu [fadesInPlace].
   double get buttonLookOpacity {
-    if (fadesInPlace) return 1 - progress.clamp(0.0, 1.0);
+    if (fadesInPlace) return _sourceShownNow;
     return 1 -
         Ramp.fraction(
           _leadingProgress,
@@ -1217,6 +1233,7 @@ final class MenuMotion._({
         goneWithPlace(t);
         return false;
       }
+      if (!_fading) _sourceFade.snap(t, 0);
       _fading = _leftWithPage = true;
       _sourceShows = _attachment != null && _shift == Offset.zero;
     }
@@ -1479,6 +1496,7 @@ final class MenuMotion._({
         _cutShort(t);
         _end(t);
       } else if (_progress.restsAt(t) &&
+          _sourceFade.restsAt(t) &&
           _kicks.isAtRest &&
           _fusionAtRest(t) &&
           _dim.restsAt(t)) {
@@ -1610,6 +1628,8 @@ final class MenuMotion._({
   // only it showed moves no more, or its presentation would wait for that.
   void _end(double t) {
     _phase = _Phase.idle;
+    _comesIn = false;
+    _sourceFade.snap(t, 1);
     _dropAll();
     _setHighlight(null, 0);
     _stack.clear();
@@ -1666,11 +1686,10 @@ final class MenuMotion._({
     unschedule(_closeKickSlot);
     unschedule(_sourceSlot);
     if (_fading) {
-      _progress.retarget(
-        t,
-        1,
-        spring: _tuning.reduced.open ?? _tuning.openSpring,
-      );
+      final comesOn = _tuning.reduced.open;
+      if (comesOn != null) _comeIn(t);
+      _progress.retarget(t, 1, spring: comesOn ?? _tuning.openSpring);
+      _sourceFade.retarget(t, 0, spring: _tuning.reduced.close);
       _radius.snap(t, 1);
       unschedule(_radiusSlot);
     } else {
@@ -1689,6 +1708,31 @@ final class MenuMotion._({
     }
     _frameMemo = null;
     _takeEarlyTouch(t);
+  }
+
+  // The progress of a menu that fades in place, taken over at [t] by the way it
+  // turns to: as present as it is and as fast, on the square of its progress as
+  // it comes in and on the progress itself as it goes.
+  void _comeIn(double t) {
+    if (_comesIn) return;
+    _comesIn = true;
+    final root = math.sqrt(math.max<double>(0, _progress.valueAt(t)));
+    _progress.setPresentation(
+      t,
+      root,
+      velocity: root > 0 ? _progress.velocityAt(t) / (2 * root) : 0,
+    );
+  }
+
+  void _goOut(double t) {
+    if (!_comesIn) return;
+    _comesIn = false;
+    final p = _progress.valueAt(t);
+    _progress.setPresentation(
+      t,
+      p * p,
+      velocity: 2 * p * _progress.velocityAt(t),
+    );
   }
 
   void _closeAt(double t) {
@@ -1720,9 +1764,17 @@ final class MenuMotion._({
     // stands at full size, where the morph would jump to it.
     if (_fading || _reduced && inFull) {
       _fading = true;
-      final p = _cardFadeProgress(t);
-      _cardFade = Ramp(from: _cardFade.at(p), to: 0, start: p, end: 0);
-      _progress.retarget(t, 0, spring: _tuning.reduced.close);
+      final card = _cardFade.at(_cardFadeProgress(t));
+      _goOut(t);
+      _cardFade = Ramp(
+        from: card,
+        to: 0,
+        start: _cardFadeProgress(t),
+        end: 0,
+      );
+      final reduced = _tuning.reduced;
+      _progress.retarget(t, 0, spring: reduced.close);
+      _sourceFade.retarget(t, 1, spring: reduced.open ?? reduced.close);
       _relax(t);
       _frameMemo = null;
       return;
