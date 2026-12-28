@@ -491,9 +491,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// the window's bottom edge, stays on glass, slides up from below the window
 /// and keeps the phone's law for its swell and stretch under a finger, a
 /// keyboard and a sheet stacked on it. Measured on the simulator, not on a
-/// device: the zoom's springs and the law of its drag, the zoomed page's; NEAR,
-/// fitted to device films: its crossfade (sheets passport, "Spec - zoom from a
-/// source").
+/// device: the zoom's springs, its crossfade and the law of its drag, the
+/// zoomed page's.
 /// Sampled on a device, the liquid zoom's springs and delays (sheets passport,
 /// "Spec - liquid zoom from a glass source"); NEAR: its fusion is the menu's
 /// envelope, the control's glass rests at least 24 points inside the sheet
@@ -834,6 +833,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   late final _shared = MatchedZoom(
     progress: widget.motion.select((m) => m.zoom?.reach ?? 1),
   );
+  late final _lookShows = widget.motion.select((m) => (m.zoom?.look ?? 0) > 0);
 
   Widget _part(MatchedZoomPart part, MotionSource source, Widget child) =>
       MatchedZoomScope(
@@ -996,6 +996,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
           // Stretched to all of the container, however large that is.
           ZoomSourceLook(
             source,
+            shows: _lookShows,
             placed: (size) =>
                 Matrix4.diagonal3Values(1 / size.width, 1 / size.height, 1),
           ),

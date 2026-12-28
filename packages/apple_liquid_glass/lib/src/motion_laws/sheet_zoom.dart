@@ -703,12 +703,7 @@ final class _SheetZoom(
       _turnFill(t);
     } else {
       _animation = const RectAnimation.all(ZoomTuning.zoomIn);
-      _look.retarget(
-        t,
-        0,
-        spring: ZoomTuning.crossfade,
-        delay: ZoomTuning.crossfadeDelay,
-      );
+      _look.crossfade(t, show: false, spring: ZoomTuning.zoomIn);
     }
     land(t);
     _shade.retarget(t, 1, spring: ZoomTuning.zoomIn);
@@ -880,13 +875,13 @@ final class _SheetZoom(
             );
       _rect.retarget(t, _sourceRect, animation: _animation);
     }
-    _lookBack(t);
     _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
     if (_liquid || _cornersBack) {
       _reach.animate(t, 0, animation: _animation.width);
     } else {
       _reach.retarget(t, 0, spring: ZoomTuning.interactiveReach);
     }
+    _lookBack(t);
     _layLook(t);
   }
 
@@ -895,11 +890,11 @@ final class _SheetZoom(
   // thing.
   void _lookBack(double t) {
     if (_goesBare) return;
-    _look.retarget(
-      t,
-      1,
-      spring: _liquid ? LiquidZoomTuning.crossfade : ZoomTuning.crossfade,
-    );
+    if (_liquid) {
+      _look.retarget(t, 1, spring: LiquidZoomTuning.crossfade);
+    } else {
+      _look.crossfade(t, show: true, spring: _reach.spring);
+    }
   }
 
   // The liquid close: the sheet shrinks into the circle at the source's

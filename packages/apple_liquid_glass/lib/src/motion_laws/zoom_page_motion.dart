@@ -35,11 +35,10 @@ export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
-/// Fitted to an iPhone 16 Pro: the push's springs and crossfades
-/// (navigation-pages passport, "Spec - push zoom"). Measured: the interactive
-/// dismiss's recognition, progress, scale and release (navigation-pages
-/// passport, "Zoom interactive dismiss: recognition, progress, scale,
-/// release").
+/// Fitted to an iPhone 16 Pro: the push's springs (navigation-pages passport,
+/// "Spec - push zoom"). Measured: the interactive dismiss's recognition,
+/// progress, scale and release (navigation-pages passport, "Zoom interactive
+/// dismiss: recognition, progress, scale, release").
 @internal
 abstract final class ZoomPageTuning() {
   /// The spring the container's center and width travel on toward the
@@ -75,17 +74,6 @@ abstract final class ZoomPageTuning() {
     0.33,
     dampingRatio: 0.98,
   );
-
-  /// The spring the source's look crossfades into the page's content on,
-  /// critically damped, after [openFadeDelay].
-  static const Spring openFadeSpring = Spring.response(0.156);
-
-  /// Seconds the crossfade waits after the container starts to grow.
-  static const double openFadeDelay = 0.01;
-
-  /// The spring the page's content crossfades back into the source's look
-  /// on, critically damped.
-  static const Spring closeFadeSpring = Spring.response(0.191);
 
   /// The [ZoomPageMotion.reach] under which a page that goes back beneath the
   /// source's look ([ZoomPageMotion.isLookOnTop]) fades: it is gone from under
@@ -320,7 +308,7 @@ final class ZoomPageMotion({
   late final _fade = own(
     MotionValue<double>(
       1,
-      spring: ZoomPageTuning.openFadeSpring,
+      spring: ZoomPageTuning.openDimmingSpring,
       converter: MotionConverter.opacity,
     ),
   );
@@ -802,13 +790,8 @@ final class ZoomPageMotion({
       spring: ZoomPageTuning.openDimmingSpring,
     );
     _reach.retarget(t, 1, spring: ZoomPageTuning.openDimmingSpring);
-    _fade.retarget(
-      t,
-      1,
-      spring: ZoomPageTuning.openFadeSpring,
-      delay: ZoomPageTuning.openFadeDelay,
-    );
-    if (_lookOver) _look.retarget(t, 0, spring: ZoomPageTuning.openFadeSpring);
+    _fade.crossfade(t, show: true, spring: _reach.spring);
+    if (_lookOver) _look.crossfade(t, show: false, spring: _reach.spring);
   }
 
   void _commit(double t) {
@@ -923,6 +906,7 @@ final class ZoomPageMotion({
     _shown = false;
     _started = true;
     if (_inPlace && !held) {
+      if (covers) _fade.snap(t, 1);
       for (final part in [_fade, _dim]) {
         part.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
       }
@@ -956,7 +940,6 @@ final class ZoomPageMotion({
     if (_lookOver || _coversLook) {
       _landsFrom = math.min(ZoomPageTuning.landingReach, reach);
     }
-    _fadeBack(t);
     if (!held) {
       _corners
         ..snap(t, radius)
@@ -981,6 +964,7 @@ final class ZoomPageMotion({
             : ZoomPageTuning.closeDimmingSpring,
       );
     }
+    _fadeBack(t);
     _layLook(t);
     return true;
   }
@@ -1071,14 +1055,17 @@ final class ZoomPageMotion({
       if (!_lookFills(t)) return;
       _coversLook = false;
     }
-    final (over, to) = _lookOver ? (_look, 1.0) : (_fade, 0.0);
-    over.retarget(t, to, spring: ZoomPageTuning.closeFadeSpring);
+    (_lookOver ? _look : _fade).crossfade(
+      t,
+      show: _lookOver,
+      spring: _reach.spring,
+    );
   }
 
   // How much of the content shows: of one that goes back beneath the look, less
   // as it lands, and as it goes without one.
   double _shownOfPage(double t) {
-    final fade = _fade.valueAt(t);
+    final fade = _fade.valueAt(t).clamp(0.0, 1.0);
     final from = _landsFrom;
     if (from == null) return fade;
     // One let go where it set out has no way to land on.
