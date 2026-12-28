@@ -851,6 +851,9 @@ class _DetentIndex() extends ChangeNotifier implements ValueListenable<int> {
 @immutable
 class const _Frame({
   required final double height,
+  // How tall the content is laid out: as the sheet is by itself, which one that
+  // draws in under a shorter sheet stays.
+  required final double room,
   required final Matrix4 transform,
   required final RSuperellipse body,
   // The edge of the fused glass of a liquid zoom, in the container's

@@ -48,23 +48,24 @@ final class _Sheet() {
 
   BuildContext get context => content.currentContext!;
 
-  RenderObject _box() {
+  // The sheet as it is laid out, and what draws it in its place.
+  (RenderBox sheet, RenderObject place) _found() {
     var node = context.findRenderObject()!;
-    while (node.runtimeType.toString() != '_RenderSheetBox') {
+    while (node.parent!.runtimeType.toString() != '_RenderSheetBox') {
       node = node.parent!;
     }
-    return node;
+    return (node as RenderBox, node.parent!);
   }
 
   Rect drawn() {
-    final box = context.findRenderObject()! as RenderBox;
+    final (sheet, _) = _found();
     return MatrixUtils.transformRect(
-      box.getTransformTo(null),
-      Offset.zero & box.size,
+      sheet.getTransformTo(null),
+      Offset.zero & sheet.size,
     );
   }
 
-  bool get hides => paintsNothing.matches(_box(), <Object?, Object?>{});
+  bool get hides => paintsNothing.matches(_found().$2, <Object?, Object?>{});
 
   void close() => Navigator.of(context).pop();
 }
@@ -344,5 +345,38 @@ void main() {
       );
     }
     await tester.settleMotion();
+  });
+
+  testWidgets('its content keeps its height and is cut, as it fits no shorter '
+      'sheet', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: const SizedBox()),
+    );
+    final heights = <double>{};
+    late BuildContext lower;
+    unawaited(
+      showGlassSheet<void>(
+        context: navigator.currentContext!,
+        detents: _mediumAndLarge,
+        builder: (context) {
+          lower = context;
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              heights.add(constraints.maxHeight);
+              return const Column(children: [SizedBox(height: 440)]);
+            },
+          );
+        },
+      ),
+    );
+    await tester.settleMotion();
+    heights.clear();
+    final upper = _Sheet()..show(lower, const [GlassSheetDetent.height(200)]);
+    await tester.settleMotion();
+    upper.close();
+    await tester.settleMotion();
+    expect(heights, isEmpty);
   });
 }

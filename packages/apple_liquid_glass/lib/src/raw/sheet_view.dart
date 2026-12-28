@@ -140,6 +140,7 @@ class _SheetViewState()
   final _frame = ValueNotifier(
     _Frame(
       height: 0,
+      room: 0,
       transform: Matrix4.identity(),
       body: RSuperellipse.zero,
     ),
@@ -960,6 +961,7 @@ class _SheetViewState()
       hidden: hidden,
       cover: cover,
       height: h,
+      room: motion.laidHeight,
       transform: transform,
       body: RSuperellipse.fromLTRBAndCorners(
         0,
@@ -1329,7 +1331,10 @@ class _SheetViewState()
                               child: _underLook(_mayFade(inner)),
                             )
                           else
-                            _underLook(_mayFade(inner)),
+                            _SheetRoom(
+                              frame: _frame,
+                              child: _underLook(_mayFade(inner)),
+                            ),
                           if (!_fullScreen &&
                               _stance is! FormSheetStance &&
                               (_spec.showDragHandle || detents.length > 1))
