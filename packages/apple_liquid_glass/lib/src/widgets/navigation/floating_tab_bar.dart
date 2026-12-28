@@ -196,7 +196,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
         top: null,
         topExtent: media.padding.top,
         scrolledUnderAfter: 0,
-        bottom: GlassBarEdge.floating,
+        bottom: GlassBarScrollEdge.floating,
         bottomExtent: bottom,
         background: GlassDynamicColor.resolve(
           widget.backgroundColor ?? GlassTheme.colorsOf(context).background,

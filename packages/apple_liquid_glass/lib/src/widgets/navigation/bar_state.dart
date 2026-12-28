@@ -212,7 +212,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     texts: look?.theme?.textTheme,
     style: look?.itemStyle?.textStyle,
     bold: look?.traits.boldText ?? false,
-    built: look?.itemBuilder != null,
+    built: look?.itemStyle?.builder != null,
   );
 
   // The buttons the bar knows, by identity; a leaving one keeps its last.
@@ -1093,7 +1093,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
       final shown = buttons[_backId]?.back?.shown;
-      if (shown != null || look?.itemBuilder != null) {
+      if (shown != null || look?.itemStyle?.builder != null) {
         _backWidths[_backIn(look, shown)] = backWidth;
       }
     }
@@ -2210,7 +2210,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final look = _lookOf(page);
     final shown = back.shown;
     final width = _backWidths[_backIn(look, shown)] ?? widths[id] ?? 0;
-    if (look?.itemBuilder != null) {
+    if (look?.itemStyle?.builder != null) {
       return GlassBarButtonSpec(id, width, GlassBarButtonKind.field);
     }
     final title = shown == null

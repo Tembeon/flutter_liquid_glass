@@ -12,12 +12,14 @@ This look costs one line in the bar and touches nothing else in it:
 
 ```dart
 GlassToolbar(
-  itemBuilder: (context, details) => BloomItem(details: details),
+  style: GlassToolbar.styleFrom(
+    itemBuilder: (context, details) => BloomItem(details: details),
+  ),
   items: items,
 )
 ```
 
-`GlassToolbar.itemBuilder` and `GlassNavigationBar.itemBuilder` build what stands inside the capsule.
+The builder of a bar's `GlassBarItemStyle` builds what stands inside the capsule.
 The capsule, its lift under a finger, the menu and what a screen reader hears stay the bar's. The
 builder also gets the content the bar would have drawn, as `GlassBarItemDetails.child`, so a look can
 add to the glyph and leave its size, weight and color alone.
@@ -69,8 +71,8 @@ import 'package:flutter/widgets.dart';
 /// The content of a bar's item as a flower: petals open behind the glyph
 /// while a finger holds it, and stay open while the item is selected.
 ///
-/// A `GlassNavigationBar.itemBuilder` or a `GlassToolbar.itemBuilder` hands
-/// it the [details]; the capsule, the menu and the badge stay the bar's.
+/// A `GlassBarItemStyle.builder` hands it the [details]; the capsule, the menu
+/// and the badge stay the bar's.
 class const BloomItem({
   required final GlassBarItemDetails details,
   super.key,

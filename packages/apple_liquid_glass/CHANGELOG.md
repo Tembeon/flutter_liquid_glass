@@ -253,6 +253,23 @@ Windows and Linux, with fake glass on the web.
   `ListEditMotion.progress` and the like are a `double` in place of a
   `MotionValue`. Read them without `.value`, and follow one with
   `motion.select((m) => m.side)`.
+- `GlassTabScaffold` names what is its tab bar's: `tabBarStyle`,
+  `tabBarStatesController`, `tabBarFocusNode` and `tabBarSemanticLabel`, in
+  place of `style`, `statesController`, `focusNode` and `semanticLabel`. Its
+  controller's `sidebarShown` and `sidebarRail` are `showsSidebar` and
+  `showsSidebarAsRail`, as a split view's `showsPrimary` is. `dart fix` renames
+  them. A layout you stored reads as before.
+- The builder of a bar's items is in its style alone: write
+  `style: GlassToolbar.styleFrom(itemBuilder: ...)` in place of the `itemBuilder`
+  of a `GlassToolbar` or a `GlassNavigationBar`. `dart fix` moves it where the
+  bar has no `style` yet; a `const` before such a bar goes by hand.
+  `GlassToolbar.styleFrom` takes the text of the items as `itemTextStyle`, as
+  the navigation bar's does; `dart fix` renames it.
+- `GlassBarEdge` is `GlassBarScrollEdge`, and `GlassScaffoldBar.edge` is
+  `scrollEdge`. `dart fix` renames them but for the getter of a bar of your own.
+- `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
+  are gone, as each did what the value beside it does: write `never` and
+  `minimal`.
 - `TabSidebarMotion.morph` and `jump` send the content along with the glass:
   give them `beside`, whether the sidebar stands beside it, in place of a
   `makeRoom` or a `jumpRoom` after them.
@@ -273,9 +290,9 @@ Windows and Linux, with fake glass on the web.
   of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
   you rename the type where you wrote it out, and `style:` to `shade:` on
   `GlassScrollIndicator`.
-- `GlassNavigationBar.itemBuilder` builds the back button too: a builder that
-  reads `details.item` meets one the bar made, and gives back `details.child`
-  where `details.isBackButton` to keep it.
+- The `itemBuilder` of `GlassNavigationBar.styleFrom` builds the back button
+  too: a builder that reads `details.item` meets one the bar made, and gives
+  back `details.child` where `details.isBackButton` to keep it.
 - Each child of a `GlassArrangement` that has a navigation bar draws it over
   itself; before, the page's one bar took the items of all. Where only one child
   shows, its bar is the page's, as before. A `Navigator` you put around a child

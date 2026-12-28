@@ -57,7 +57,7 @@ class _CompassPageState() extends State<CompassPage> {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     toolbar: GlassToolbar(
-      itemBuilder: _dotted,
+      style: GlassToolbar.styleFrom(itemBuilder: _dotted),
       items: [
         const GlassBarSpacer.flexible(),
         for (final (index, (icon, label)) in const [

@@ -442,7 +442,7 @@ void main() {
     await tester.toggleGlassSidebar(find.byType(GlassSplitView));
     expect(controller.splitOf('inbox').showsPrimary, isFalse);
     await tester.toggleGlassSidebar(find.byType(GlassTabScaffold));
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
   });
 
   for (final physics in [

@@ -297,7 +297,7 @@ void main() {
     expect(_edge(tester), 200);
     await hand.moveBy(const Offset(-50, 0));
     await hand.up();
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
     final widths = [200.0, ...await _edges(tester, 60)];
     for (var i = 1; i < widths.length; i++) {
       expect(widths[i], lessThanOrEqualTo(widths[i - 1]), reason: 'frame $i');
@@ -309,8 +309,8 @@ void main() {
   testWidgets('a hand that lets go while the side springs out of the rail '
       'leaves it on the spring', (tester) async {
     final controller = GlassTabController()
-      ..sidebarShown = true
-      ..sidebarRail = true;
+      ..showsSidebar = true
+      ..showsSidebarAsRail = true;
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape);
     final hand = await _grab(tester, kind: PointerDeviceKind.touch);
@@ -346,7 +346,7 @@ void main() {
       await tester.pumpMotionFrames(before);
       final widths = [_glass(tester).width];
       await hand.up();
-      expect(controller.sidebarShown, isFalse);
+      expect(controller.showsSidebar, isFalse);
       for (var i = 0; i < 60; i++) {
         await tester.pump(glassPumpStep);
         final glass = _glass(tester).width;
@@ -354,7 +354,7 @@ void main() {
         widths.add(glass);
       }
       expect(widths.last, 44);
-      controller.sidebarShown = true;
+      controller.showsSidebar = true;
       await tester.settleMotion();
       expect(_edge(tester), 280, reason: 'the width it had');
       await tester.pumpWidget(const SizedBox());
@@ -373,7 +373,7 @@ void main() {
     await tester.pumpMotionFrames(12);
     var before = _glass(tester).width;
     expect(before, inExclusiveRange(100, 200));
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
       final glass = _glass(tester).width;
@@ -409,29 +409,29 @@ void main() {
     expect(_edge(tester), 200);
     await _move(tester, hand, -49);
     expect(_edge(tester), 200, reason: 'stuck short of the fold');
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
 
     await _move(tester, hand, -1);
-    expect(controller.sidebarRail, isTrue);
-    expect(controller.sidebarShown, isNot(isFalse));
+    expect(controller.showsSidebarAsRail, isTrue);
+    expect(controller.showsSidebar, isNot(isFalse));
     await tester.pumpMotionFrames(60);
     expect(_edge(tester), 72);
     expect(tester.getSize(_sidebar).width, 72);
 
     await _move(tester, hand, -50);
-    expect(controller.sidebarShown, isFalse, reason: 'past the rail: hidden');
+    expect(controller.showsSidebar, isFalse, reason: 'past the rail: hidden');
     await tester.pumpMotionFrames(60);
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(_padding['One']!.left, 0);
 
     await _move(tester, hand, 50);
-    expect(controller.sidebarShown, isTrue);
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebar, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
     await tester.pumpMotionFrames(60);
     expect(_edge(tester), 72);
 
     await _move(tester, hand, 50);
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
     await tester.pumpMotionFrames(60);
     expect(_edge(tester), 280, reason: 'the width it had');
     await hand.up();
@@ -446,7 +446,7 @@ void main() {
     await _pump(tester, controller, _iPadPro11Landscape);
     final hand = await _grab(tester);
     await _move(tester, hand, -131);
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
 
     final title = find.descendant(of: _sidebar, matching: find.text('One'));
     var between = 0;
@@ -471,14 +471,14 @@ void main() {
   testWidgets('a hand moving on while the side springs out of the rail aims '
       'the spring, which it does not jump', (tester) async {
     final controller = GlassTabController()
-      ..sidebarShown = true
-      ..sidebarRail = true;
+      ..showsSidebar = true
+      ..showsSidebarAsRail = true;
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape);
     expect(_edge(tester), 72);
     final hand = await _grab(tester, kind: PointerDeviceKind.touch);
     await _move(tester, hand, 51);
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
     await _move(tester, hand, 10);
     await tester.pump(glassPumpStep);
     expect(_edge(tester), lessThan(200), reason: 'still on the spring');
@@ -493,10 +493,10 @@ void main() {
       'it, unfolds over it, dimmed, and stays across a rotation', (
     tester,
   ) async {
-    final controller = GlassTabController()..sidebarRail = true;
+    final controller = GlassTabController()..showsSidebarAsRail = true;
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro13Portrait);
-    expect(controller.sidebarShown, isNull, reason: 'a rail shows by itself');
+    expect(controller.showsSidebar, isNull, reason: 'a rail shows by itself');
     expect(_edge(tester), 72);
     expect(_padding['One']!.top, 32, reason: 'no bar at the top');
     expect(_sidebar, findsOneWidget);
@@ -512,14 +512,14 @@ void main() {
     await _move(tester, hand, 51);
     await hand.up();
     await tester.settleMotion();
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
     expect(_glass(tester).right, 280);
     expect(_padding['One']!.left, 0, reason: 'the sidebar covers the content');
     expect(_padding['One']!.top, 32);
     expect(find.text('One'), findsOneWidget);
     await tester.tapAt(const Offset(700, 700));
     await tester.settleMotion();
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(scaffoldSidebarButton, findsOneWidget);
   });
 
@@ -540,18 +540,18 @@ void main() {
     expect(controller.sidebarWidth, 200, reason: 'a step stops at the minimum');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.settleMotion();
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
     expect(_edge(tester), 72);
 
     tester.semantics.performAction(divider, SemanticsAction.increase);
     await tester.settleMotion();
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
     expect(_edge(tester), 200);
     tester.semantics.performAction(divider, SemanticsAction.decrease);
     await tester.settleMotion();
     tester.semantics.performAction(divider, SemanticsAction.decrease);
     await tester.settleMotion();
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(divider, findsNothing);
     semantics.dispose();
   });
@@ -560,8 +560,8 @@ void main() {
     tester,
   ) async {
     final controller = GlassTabController()
-      ..sidebarShown = true
-      ..sidebarRail = true
+      ..showsSidebar = true
+      ..showsSidebarAsRail = true
       ..sidebarWidth = 360;
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape);
@@ -570,7 +570,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tapAt(at);
     await tester.settleMotion();
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
     expect(controller.sidebarWidth, isNull);
     expect(_edge(tester), 280);
   });
@@ -582,7 +582,7 @@ void main() {
     await _pump(tester, controller, const Size(1100, 834));
     expect(_edge(tester), 400);
     await _pump(tester, controller, const Size(700, 834));
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.settleMotion();
     expect(_glass(tester).right, 700 - 320);
     expect(controller.sidebarWidth, 400);
@@ -691,7 +691,7 @@ void main() {
     );
     await tester.tap(button);
     await tester.settleMotion();
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
     expect(_glass(tester).right, moreOrLessEquals(72));
 
     final hand = await _grab(tester);
@@ -699,12 +699,12 @@ void main() {
     await _move(tester, hand, -60);
     await hand.up();
     await tester.settleMotion();
-    expect(controller.sidebarShown, isNot(isFalse));
+    expect(controller.showsSidebar, isNot(isFalse));
     expect(_glass(tester).right, moreOrLessEquals(72));
 
     await tester.tap(button);
     await tester.settleMotion();
-    expect(controller.sidebarRail, isFalse);
+    expect(controller.showsSidebarAsRail, isFalse);
     expect(_glass(tester).right, moreOrLessEquals(280));
 
     await _pump(tester, controller, const Size(667, 834), layout: desktop);
@@ -828,7 +828,7 @@ void main() {
     expect(pixel(278, 600), 0x101010FF);
     expect(hairline(pixel(279, 600)), isTrue);
 
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.settleMotion();
     expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
     expect(_glassFrame(tester).opacity, 1);
@@ -840,7 +840,7 @@ void main() {
       layout: _overInPortrait(panel: GlassTabSidebarPanel.flush),
       sidebarStyle: style,
     );
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.settleMotion();
     expect(
       _glass(tester),
@@ -870,7 +870,7 @@ void main() {
         leading: true,
         direction: direction,
       );
-      controller.sidebarShown = false;
+      controller.showsSidebar = false;
       await tester.settleMotion();
     }
 
@@ -898,7 +898,7 @@ void main() {
 
     await tester.tap(scaffoldSidebarButton);
     await tester.settleMotion();
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
     expect(
       _glass(tester),
       Rect.fromLTWH(0, 0, 280, _iPadPro11Landscape.height),
@@ -909,7 +909,7 @@ void main() {
       controls,
     );
 
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.settleMotion();
     GlassTabStack.of(
       tester.element(
@@ -965,7 +965,7 @@ void main() {
         list: true,
         direction: direction,
       );
-      controller.sidebarShown = false;
+      controller.showsSidebar = false;
       await tester.settleMotion();
     }
 
@@ -1022,7 +1022,7 @@ void main() {
     await _move(tester, hand, -50);
     await hand.up();
     await tester.settleMotion();
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
     expect(_edge(tester), moreOrLessEquals(56));
 
     await _pump(tester, controller, const Size(899, 834), layout: layout);
@@ -1042,7 +1042,7 @@ void main() {
       );
       await _pump(tester, controller, _iPadPro11Landscape, layout: layout);
       expect(_edge(tester), 340);
-      controller.sidebarShown = false;
+      controller.showsSidebar = false;
       await tester.settleMotion();
       expect(scaffoldSidebarButton, findsOneWidget);
       await _pump(tester, controller, const Size(834, 1194), layout: layout);
@@ -1100,7 +1100,7 @@ void main() {
     );
     first
       ..sidebarWidth = 340
-      ..sidebarShown = false
+      ..showsSidebar = false
       ..splitOf('one').primaryWidth = 300;
     await tester.settleMotion();
     final saved = jsonEncode(first.layoutState.toJson());
@@ -1114,12 +1114,12 @@ void main() {
     await _pump(tester, next, _iPadPro11Landscape, list: true, layout: desktop);
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(next.splitOf('one').primaryWidth, 300);
-    next.sidebarShown = true;
+    next.showsSidebar = true;
     await tester.settleMotion();
     expect(_glass(tester).right, 340);
 
     await _pump(tester, next, _iPadPro11Landscape, list: true);
-    expect(next.layoutState.sidebarShown, isNull);
+    expect(next.layoutState.showsSidebar, isNull);
     expect(next.layoutState.sidebarWidth, 340);
   });
 }

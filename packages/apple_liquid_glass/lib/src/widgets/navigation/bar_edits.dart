@@ -197,8 +197,7 @@ _Edit _editOfItems(
     final before
         when before.itemStyle != after.itemStyle ||
             before.theme != after.theme ||
-            before.renderer != after.renderer ||
-            !identical(before.itemBuilder, after.itemBuilder) =>
+            before.renderer != after.renderer =>
       _Edit.drawing,
     _ => _Edit.none,
   };
