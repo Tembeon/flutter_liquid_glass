@@ -195,7 +195,6 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
       edges: ChromeEdges(
         top: null,
         topExtent: media.padding.top,
-        scrolledUnderAfter: 0,
         bottom: GlassBarScrollEdge.floating,
         bottomExtent: bottom,
         background: GlassDynamicColor.resolve(

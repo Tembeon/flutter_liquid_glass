@@ -949,10 +949,13 @@ class const GlassTabBar({
           _ => details.body,
         },
         carriesChild: false,
-        child: details.items(
-          lens: GlassSelectorLens(
-            details: details,
-            color: look.thumbColor?.resolve(details.states),
+        child: TabContentShown.around(
+          context,
+          details.items(
+            lens: GlassSelectorLens(
+              details: details,
+              color: look.thumbColor?.resolve(details.states),
+            ),
           ),
         ),
       ),

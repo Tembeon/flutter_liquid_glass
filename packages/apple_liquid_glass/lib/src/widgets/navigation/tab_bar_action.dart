@@ -368,7 +368,7 @@ class const _ActionCircle({
         glass: Glass.regular(tint: action.fillIn(context)),
         frame: details.body,
         statesListenable: details.statesListenable,
-        child: details.label,
+        child: TabContentShown.around(context, details.label),
       ),
       child: Builder(
         builder: (context) => IconTheme.merge(
@@ -411,7 +411,7 @@ class const _ProminentCircle({
               role: GlassRole.bar,
               frame: details.body,
               statesListenable: details.statesListenable,
-              child: details.label,
+              child: TabContentShown.around(context, details.label),
             ),
             child: Builder(
               builder: (context) => IconTheme.merge(

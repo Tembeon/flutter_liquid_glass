@@ -10,10 +10,11 @@ part of 'tab_bar.dart';
 /// The bar never minimizes.
 ///
 /// Measured on the iOS 27.3 simulator: the tabs, their glyphs and badges at
-/// rest, and a prominent tab's circle. NEAR: a badge and the size of the glyph
-/// once a finger has opened the tabs, which are a compact bar's, a badge of a
-/// column read from right to left and one on a circle, and the action's circle,
-/// which UIKit has none of and which takes a prominent tab's place.
+/// rest, the titles of the open ones, and a prominent tab's circle. NEAR: a
+/// badge and the size of the glyph once a finger has opened the tabs, which are
+/// a compact bar's, a badge of a column read from right to left and one on a
+/// circle, and the action's circle, which UIKit has none of and which takes a
+/// prominent tab's place.
 @internal
 class const GlassTabColumn({
   /// The bar whose tabs the column has.
@@ -37,8 +38,8 @@ class const GlassTabColumn({
             : 0);
   }
 
-  // A tab's button, as a compact bar has it around the middle of the button,
-  // and the badge as far below its top.
+  // A tab's button, as a compact bar has it around its middle, the title a
+  // little higher, and the badge as far below its top.
   static final GlassTabBarMetrics _metrics = () {
     const compact = GlassTabBarMetrics.compact;
     final height = TabColumnSelectorLayout.button.height;
@@ -46,7 +47,7 @@ class const GlassTabColumn({
     return compact.copyWith(
       height: height,
       glyphCenter: compact.glyphCenter + lower,
-      titleBottom: compact.titleBottom + lower,
+      titleBottom: compact.titleBottom + lower - 0.75,
       badgeDrop: compact.badgeDrop - TabBarLayout.buttonInset,
       circleSize: glassColumnWidth,
     );
@@ -108,6 +109,35 @@ class const GlassTabColumn({
       );
     },
   );
+}
+
+/// Whether the tabs and the circles under them show what stands on their glass,
+/// or the glass alone, as iPhone Duo's column has it while a page that hides
+/// them comes.
+@internal
+class const TabContentShown({
+  /// Whether it shows.
+  required final ValueListenable<bool> shown,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Shows what stands on the glass of the tabs in [child] while [shown] is
+  /// true.
+  this;
+
+  /// [content] of the glass at [context], shown as the scope around it says.
+  static Widget around(BuildContext context, Widget content) =>
+      switch (context.dependOnInheritedWidgetOfExactType<TabContentShown>()) {
+        TabContentShown(:final shown) => MotionVisibility(
+          visible: shown,
+          child: content,
+        ),
+        null => content,
+      };
+
+  @override
+  bool updateShouldNotify(TabContentShown oldWidget) =>
+      !identical(shown, oldWidget.shown);
 }
 
 /// The bottom accessory of [bar] beside iPhone Duo's column of bars,

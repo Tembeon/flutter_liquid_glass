@@ -129,6 +129,15 @@ class const BarTransition._({
   /// The variant whose animation the bar's glass runs the change on, or
   /// null for the bar's own.
   final GlassContainerVariant? glassVariant,
+
+  /// How the toolbar's groups of a column change where another page's toolbar
+  /// takes their place, or null where they change as the rest of the bar does.
+  ///
+  /// No group travels then, and none swells: one that stands where one of the
+  /// other toolbar stood goes on in its glass with other items in it, every
+  /// other one of that toolbar goes at once with what it shows, and one with
+  /// no such place comes in place ([replacedToolbar]).
+  final BarTransition? toolbar,
 }) {
   /// iOS 27's values for a toolbar whose items are replaced.
   static const standard = BarTransition._();
@@ -151,6 +160,22 @@ class const BarTransition._({
     frameDelay: 0.062,
     segmentDelay: 0.058,
     oversizedInPlace: false,
+  );
+
+  /// iOS 27's values for the toolbar's groups of a column as another page's
+  /// toolbar takes their place ([toolbar]): the group next to the tabs settles
+  /// in from 1.2 of its size in the frame of the change, the others part from
+  /// it to their places, and the items come in their places from 1.2 of their
+  /// size, blurred and transparent.
+  ///
+  /// Measured on the iOS 27.3 simulator (iPhone Duo's cover display). NEAR:
+  /// that what the glass that stays showed goes in one frame, as the groups
+  /// that go do, and that a page that zooms in changes them so.
+  static const replacedToolbar = BarTransition._(
+    frameDelay: 0,
+    contentDelay: 0,
+    segmentDelay: 0,
+    appearScale: 1.2,
   );
 
   /// iOS 27's values for a navigation bar as a page zooms in or out: the
@@ -219,18 +244,45 @@ class const BarTransition._({
   /// Measured on the iOS 27.3 simulator: on a push, on a pop and as a toolbar's
   /// items are replaced, capsules keep their spring and only what swells and
   /// grows is left out.
-  BarTransition get reduced => BarTransition._(
+  BarTransition get reduced => _with(
+    appearScale: 1,
+    appearBlur: 0,
+    pulseMaxScale: 1,
+    pulseMaxPoints: 0,
+    toolbar: toolbar?.reduced,
+  );
+
+  /// This spec for a column whose page changes: the toolbar's groups change as
+  /// [replacedToolbar] has them. With [atOnce] every one that comes shows its
+  /// glass whole from the first frame, and only its items come in, as on a pop
+  /// and where the tabs under them go or come back on a page that stands.
+  ///
+  /// Measured on the iOS 27.3 simulator (iPhone Duo's cover display).
+  BarTransition replacingToolbar({bool atOnce = false}) => _with(
+    toolbar: atOnce
+        ? replacedToolbar._with(appearsAtOnce: true)
+        : replacedToolbar,
+  );
+
+  BarTransition _with({
+    double? appearScale,
+    double? appearBlur,
+    double? pulseMaxScale,
+    double? pulseMaxPoints,
+    bool? appearsAtOnce,
+    BarTransition? toolbar,
+  }) => BarTransition._(
     frameAnimation: frameAnimation,
     frameDelay: frameDelay,
     birthStaggerDelay: birthStaggerDelay,
     contentAnimation: contentAnimation,
     contentDelay: contentDelay,
-    appearScale: 1,
-    appearBlur: 0,
+    appearScale: appearScale ?? this.appearScale,
+    appearBlur: appearBlur ?? this.appearBlur,
     pulseDelay: pulseDelay,
     pulseUpSpring: pulseUpSpring,
-    pulseMaxScale: 1,
-    pulseMaxPoints: 0,
+    pulseMaxScale: pulseMaxScale ?? this.pulseMaxScale,
+    pulseMaxPoints: pulseMaxPoints ?? this.pulseMaxPoints,
     pulseHeightDownDelay: pulseHeightDownDelay,
     pulseHeightDownSpring: pulseHeightDownSpring,
     pulseWidthDownDelay: pulseWidthDownDelay,
@@ -238,9 +290,10 @@ class const BarTransition._({
     segmentDelay: segmentDelay,
     oversizedInPlace: oversizedInPlace,
     inPlace: inPlace,
-    appearsAtOnce: appearsAtOnce,
+    appearsAtOnce: appearsAtOnce ?? this.appearsAtOnce,
     grows: grows,
     glassVariant: glassVariant,
+    toolbar: toolbar ?? this.toolbar,
   );
 
   /// The swell of a capsule [length] long, as a factor.

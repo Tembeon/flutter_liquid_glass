@@ -643,7 +643,8 @@ Buttons that find no room in the column wait behind an ellipsis at the end of th
 the ellipsis stands under the toolbar's buttons. The menu of a button in the column opens over the
 column.
 
-The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
+The row scrolls away with the content, all of it, and comes back as soon as you scroll back, wherever in
+the content you are. The column stays.
 
 On the inner display the [`searchField`](#search-in-the-bar) stands in the row too, at its end, and
 grows a little as the search starts. The title gets smaller for as long as it lasts. To keep the field
