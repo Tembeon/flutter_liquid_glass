@@ -182,6 +182,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | Two that want the finger | Who gets it |
 | --- | --- |
 | A press in a scroll view | The scroll view, if the finger scrolls within 0.15 s of contact. The press never showed. After that the press lights up and holds the touch. |
+| The thumb of a slider in a scroll view | The thumb, from contact, whichever way the finger goes. |
 | A press with the `content` role in a scroll view | The same wait, but the scroll view can still take the finger later and the press is cancelled. |
 | A drag across the scroll direction | The drag, once the finger has gone 10 points along its axis. |
 | A drag along the scroll direction | The scroll view. The drag starts at 10 points and is cancelled at 18, where Flutter's scroll view takes the finger. |
@@ -204,7 +205,7 @@ not lost: the press gets the down and the release together.
 
 Every interaction has an `InteractionRole`:
 
-- `control`: Hears the touch at once outside a scroll view and `InteractionSession.scrollDelay` after contact inside one, or as soon as the finger drags along one of its `Interaction.dragAxes` that the scroll view does not scroll; its claims hold the touch against the scroll.
+- `control`: Hears the touch at once outside a scroll view and `InteractionSession.scrollDelay` after contact inside one, or as soon as the finger drags along one of its `Interaction.dragAxes` that the scroll view does not scroll, or at once there too where it does not wait for scrolls (`Interaction.waitsForScrolls`); its claims hold the touch against the scroll.
 - `content`: Hears the touch as a control does, but its claims are ignored: a scroll that starts later takes the touch.
 - `gesture`: Hears the touch at contact; its claims hold the touch.
 - `observer`: Hears every pointer input of each touch on the region at once, at its stamp, outside the gesture arena: its claims are ignored, a gesture that takes the touch does not cancel it, and it hears the release or the platform's cancel however the arena decided.
@@ -382,14 +383,16 @@ next thing that happens without input, and `Interaction.advance` runs it. That i
 the finger lies still. `Interaction.pressed` and `Interaction.dragged` put the region in those states.
 A control that follows a finger along one axis names it in `Interaction.dragAxes`. Inside a scroll view
 that goes the other way, it then hears the touch after 10 points of travel and doesn't wait out the
-0.15 s. Inside a gesture that has `contendsWithControls` and doesn't go along that axis, its claim holds the
+0.15 s. A small handle that a finger only lands on to move it, as a slider's thumb, answers
+`Interaction.waitsForScrolls` with false: it hears the touch at contact, and no scroll begins there.
+Inside a gesture that has `contendsWithControls` and doesn't go along that axis, its claim holds the
 touch after the same 10 points.
 
 A gesture of your own that takes the finger from the controls inside its region overrides
 `Interaction.contendsWithControls`. A control inside keeps a drag along an axis that isn't among its
-`Interaction.contestedAxes`: those of `dragAxes`, or both when it names none. A gesture that waits for the
-finger to rest, or takes it only from controls that a drag doesn't move, answers with an empty set there. If it can give the finger up on a move, it says for which in
-`Interaction.contendsAt`, since the controls inside hear the move first.
+`Interaction.contestedAxes`, which are its `dragAxes` unless it says otherwise. A gesture that takes the finger
+only from controls that a drag doesn't move answers with an empty set there. If it can give the finger up on a
+move, it says for which in `Interaction.contendsAt`, since the controls inside hear the move first.
 
 A gesture of your own that fills a page should leave the page's edge to the swipe back. Before it
 recognizes, it asks `PointerDownInput.waitsForGestureAround` of the down it was given, and waits while that

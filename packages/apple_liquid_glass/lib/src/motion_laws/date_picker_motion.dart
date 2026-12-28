@@ -612,10 +612,6 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   static const _settling = #settling;
   static const _paging = PagingPhysics();
 
-  // The seconds between two steps of one scroll at most. NEAR: as pages have it
-  // under a wheel ([WheelScrollPhysics]).
-  static const _oneScroll = 0.1;
-
   /// Takes a page turn in the given direction as it starts, or refuses it
   /// with false: the calendar turns the month it shows.
   bool Function(int direction)? onTurn;
@@ -655,7 +651,8 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   }
 
   bool _scrollGoesOn(double t, double distance) =>
-      t - _scrolledAt <= _oneScroll && distance * _scrolled > 0;
+      t - _scrolledAt <= PointerScrollInput.oneScroll &&
+      distance * _scrolled > 0;
 
   /// A wheel has scrolled the day grid by [distance] points toward the next
   /// month (negative toward the previous one) at time [t], on pages [width]

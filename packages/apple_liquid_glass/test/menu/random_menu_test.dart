@@ -101,7 +101,7 @@ class _Page(final math.Random random) extends ChangeNotifier {
       case 11:
         return GlassMenuSection(
           title: random.nextBool() ? title : null,
-          elementSize: GlassMenuElementSize.values[random.nextInt(4)],
+          elementSize: GlassMenuElementSize.values[random.nextInt(3)],
           palette: random.nextInt(4) == 0,
           children: _list(depth + 2),
         );

@@ -89,17 +89,17 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// to the nearer end. A phone held sideways has the inline title alone, and no
 /// large one.
 ///
-/// Where the window has iPhone Duo's column of bars, which an app asks for with
-/// `GlassScope.barColumnBehavior`, the items with an icon stand down it, the
-/// back button first, then [leading] and [trailing], in a group of their own
-/// each under the status cluster. The row keeps the titles at its leading end,
-/// 20 points in, a [largeTitle] on it at 28 points, and the items with text and
-/// an app's own before the column; it goes away with the content, 58 points of
-/// it, faded out by then, and the column stays. Where the column has no room
-/// for all its items, an ellipsis button ends the trailing group, and its menu
-/// takes the toolbar's items first, then the trailing ones by their
-/// `visibilityPriority`, and the leading ones only where nothing else is left
-/// to go.
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
+/// it, the back button first, then [leading] and [trailing], in a group of
+/// their own each under the status cluster. The row keeps the titles at its
+/// leading end, 20 points in, a [largeTitle] on it at 28 points, and the items
+/// with text and an app's own before the column; it goes away with the content,
+/// 58 points of it, faded out by then, and the column stays. Where the column
+/// has no room for all its items, an ellipsis button ends the trailing group,
+/// and its menu takes the toolbar's items first, then the trailing ones by
+/// their `visibilityPriority`, and the leading ones only where nothing else is
+/// left to go.
 ///
 /// Where the bar's items leave the title no room, it truncates, down to
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
@@ -354,25 +354,6 @@ class const GlassNavigationBar({
 
   /// The look, over the theme's.
   final GlassNavigationBarStyle? style,
-
-  /// Builds each button's content in place of the glyph or label the bar
-  /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null leaves it to the style's
-  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
-  ///
-  /// The back button goes through it too
-  /// ([GlassBarItemDetails.isBackButton]), and stays the same button to the bar
-  /// from page to page; a custom item does not.
-  ///
-  /// ```dart
-  /// GlassNavigationBar(
-  ///   title: const Text('Trip'),
-  ///   itemBuilder: (context, details) => details.isBackButton
-  ///       ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
-  ///       : details.child,
-  /// )
-  /// ```
-  final GlassBarItemBuilder? itemBuilder,
   super.key,
 }) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a navigation bar.
@@ -559,7 +540,7 @@ class const GlassNavigationBar({
       _scrolledUnderAfter(_largeIn(context), _fieldOf(context));
 
   @override
-  GlassBarEdge get edge => GlassBarEdge.navigation;
+  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.navigation;
 
   /// The large title and the search field the bar scrolls away first: its
   /// [searchField], or the one a container gives the pages under it, such as
@@ -661,9 +642,6 @@ class const GlassNavigationBar({
           style,
           defaultValue: null,
         ),
-      )
-      ..add(
-        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
       );
   }
 }
@@ -790,7 +768,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       for (final place in places ?? <GlassBarPlace>[]) place.row,
     ];
     _leave(except: rows);
-    page?.stands(this, GlassBarRow.page);
+    page?.stand(this, GlassBarRow.page);
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);
@@ -1212,7 +1190,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final given = GlassBarSupplement.maybeOf(context);
     final places = given?.places ?? const <GlassBarPlace>[];
     for (final place in places) {
-      place.leads(this);
+      place.stand(this);
     }
     final hasPageBelow = _bar.link?.hasPageBelow ?? false;
     final first = hasPageBelow ? null : given;
@@ -1242,7 +1220,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         look.itemStyle,
         metrics,
         glass: look.glass,
-        itemBuilder: widget.itemBuilder,
       );
       link.host.declare(
         link,
@@ -1258,8 +1235,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           ],
           automaticallyImplyLeading: widget.automaticallyImplyLeading,
           leadingSupplementsBack:
-              widget.leadingSupplementsBackButton ||
-              back != null && first!.backStays,
+              widget.leadingSupplementsBackButton || (back?.stays ?? false),
           previousPageTitle: widget.previousPageTitle,
           backButtonDisplayMode: widget.backButtonDisplayMode,
           backButtonTooltip: widget.backButtonTooltip,

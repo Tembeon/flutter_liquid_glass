@@ -1229,7 +1229,7 @@ void main() {
     final search = GlassSearchController();
     addTearDown(search.dispose);
     Widget? accessory;
-    var behavior = GlassTabBarMinimizeBehavior.automatic;
+    var behavior = GlassTabBarMinimizeBehavior.never;
     GlassTabBarTrailing? trailing;
     late StateSetter rebuild;
     await tester.pumpWidget(
@@ -1297,7 +1297,7 @@ void main() {
       ('no trailing', () => trailing = null, 'minimizing'),
       (
         'alone',
-        () => behavior = GlassTabBarMinimizeBehavior.automatic,
+        () => behavior = GlassTabBarMinimizeBehavior.never,
         'alone',
       ),
     ]) {

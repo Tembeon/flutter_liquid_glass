@@ -537,6 +537,7 @@ class const GlassBarView({
     final GlassBarColumn(
       :side,
       :reservedWidth,
+      :hasRoom,
     ) = GlassBarColumnScope.maybeOf(context)?.owner == null
         ? GlassEnvironment.of(context).barColumn
         : GlassBarColumn.none;
@@ -550,7 +551,7 @@ class const GlassBarView({
           right: 0,
           child: _Band(bar: bar),
         ),
-        if (reservedWidth > 0)
+        if (hasRoom)
           Positioned(
             top: 0,
             bottom: 0,
@@ -1241,16 +1242,15 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     bar.carryWidened();
     final placed = [
       for (final capsule in bar.islandLayout)
-        if (!bar.bare.contains(capsule.id))
-          for (final (item, slice) in bar.slicesOf(capsule))
-            if (!bar.inHeldCapsule(item))
-              (
-                capsule,
-                (bar.epochOf(item), capsule.segment, item),
-                item,
-                slice,
-                bar.islandIdentityOf(capsule, item),
-              ),
+        for (final (item, slice) in bar.slicesOf(capsule))
+          if (bar.hasGlass(item) && !bar.inHeldCapsule(item))
+            (
+              capsule,
+              (bar.epochOf(item), capsule.segment, item),
+              item,
+              slice,
+              bar.islandIdentityOf(capsule, item),
+            ),
     ];
     return IgnorePointer(
       child: GlassContainer(
@@ -1282,7 +1282,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                       capsule.segment,
                     ),
-                    glass: bar.glassOf(context, capsule.id, item),
+                    glass: bar.glassOf(context, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -1418,12 +1418,17 @@ class const _BarItem({
   Widget build(BuildContext context) {
     switch (button.item) {
       case GlassBarCustomItem():
-        return _ItemBox(bar: bar, id: id, child: content?.subtree);
+        return _ItemBox(
+          bar: bar,
+          id: id,
+          page: button.page,
+          child: content?.subtree,
+        );
       case final GlassBarSearchItem item:
         return _FieldBox(
           bar: bar,
           id: id,
-          child: _SearchSlot(bar: bar, id: id, item: item),
+          child: _SearchSlot(bar: bar, id: id, page: button.page, item: item),
         );
       case _:
     }
@@ -1460,7 +1465,7 @@ class const _BarItem({
             context,
             id,
             of: beside,
-            glass: bar.capsuleGlassOf(context, id),
+            glass: bar.glassOf(context, id),
           ),
         ),
         by: id,
@@ -1472,7 +1477,7 @@ class const _BarItem({
     // A menu that goes with its page closes into the item, which may have none
     // on the next.
     if (menu == null && !controller.goesWithPage) {
-      return _ItemBox(bar: bar, id: id, child: glyph);
+      return _ItemBox(bar: bar, id: id, page: button.page, child: glyph);
     }
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
@@ -1480,6 +1485,7 @@ class const _BarItem({
     return _ItemBox(
       bar: bar,
       id: id,
+      page: button.page,
       child: _OpenMenuSemantics(
         bar: bar,
         id: id,
@@ -1628,7 +1634,7 @@ class const _BarItem({
             SizedBox(width: metrics.backChevronInset),
         ],
       );
-      final builder = barLook?.itemBuilder;
+      final builder = barLook?.itemStyle?.builder;
       if (builder == null) return drawn;
       final item = GlassBarButton(
         icon: const GlassBackChevron(),
@@ -1673,7 +1679,7 @@ class const _BarItem({
             tint: tint,
             selected: selected,
           );
-    final builder = barLook?.itemBuilder;
+    final builder = barLook?.itemStyle?.builder;
     if (builder == null || item is! GlassBarButton) return drawn;
     return _built(
       id,
@@ -1896,7 +1902,9 @@ class _CapsuleItems(
       final half = context.getChildSize(child)!.center(Offset.zero);
       // The next page's, which its own bar draws.
       if (zooms && leaves && !frame.leaving && !capsule.leaving) continue;
-      final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
+      final share =
+          (zooms ? 1.0 : bar.motion.backOf(id)) *
+          (1 - (bar.motion.handedOf(id) ?? 0.0));
       if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
         final corner = at - half;
         context.paintChild(

@@ -151,10 +151,6 @@ final class const PointerDownInput({
   /// It is asked anew each time this is read.
   Set<Axis>? get contestedAxes => _contestedAxes?.call();
 
-  /// Whether an interaction around the region may still take this touch from
-  /// the controls inside it ([contestedAxes]).
-  bool get contested => contestedAxes != null;
-
   /// Whether a gesture around the region goes before its drags in this touch
   /// for now ([Interaction.goesBeforeDrags]), as a page's swipe back does for a
   /// finger on the page's edge; false when the input did not say.
@@ -445,6 +441,12 @@ final class const PointerScrollInput({
 }) extends InteractionInput {
   /// Creates a scroll input.
   this;
+
+  /// The seconds between two steps of one scroll at most.
+  ///
+  /// NEAR: longer than the frames between those of a trackpad and shorter than
+  /// the time between two notches turned one by one.
+  static const double oneScroll = 0.1;
 
   /// Where the pointer is, in global coordinates; [position] when the input
   /// did not say.

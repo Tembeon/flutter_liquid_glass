@@ -103,9 +103,8 @@ section's `title` stands above its rows in small text. For a line between rows w
 />
 
 Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The header of an
-open submenu wraps as the row it came out of.
-`GlassMenuIconVisibility.hidden` drops an item's icon, and its column too when no other row of the
-group has one.
+open submenu wraps as the row it came out of. A group none of whose items has an `icon` has no column
+for icons.
 
 ### Order
 
@@ -165,8 +164,9 @@ for the check even while nothing is checked. If choosing is all the menu does, u
 [pop-up button](/widgets/pop-up-button/) and get the checks for free.
 
 A button that chooses a value but shows something else, such as an icon, takes the same options: put
-`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection`. Without a
-`selection` those rows fail an assert in debug and are dimmed in release.
+`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection` of their
+type, such as `GlassMenuSelection<TextDirection>`. Without a `selection` those rows fail an assert in
+debug and are dimmed in release.
 
 ## Open a second card
 

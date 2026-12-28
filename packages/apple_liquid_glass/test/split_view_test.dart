@@ -1807,6 +1807,41 @@ void main() {
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 700, 834));
   });
 
+  testWidgets("a tab scaffold pushed in the primary column has the way back in "
+      "its tabs' bars and not the sidebar button of the column's first page", (
+    tester,
+  ) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    final primary = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: Navigator(
+            key: primary,
+            onGenerateInitialRoutes: (_, _) => [
+              GlassPageRoute<void>(builder: (_) => _page('Primary')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final column = _column(tester, 'Primary');
+    Iterable<Element> shownIn(Finder what) =>
+        what.hitTestable().evaluate().where(
+          (element) =>
+              column.contains(tester.getCenter(find.byWidget(element.widget))),
+        );
+    expect(shownIn(_sidebarGlyph), hasLength(1));
+    primary.currentState!
+        .push(GlassPageRoute<void>(builder: (_) => _tabs(_page('Tab'))))
+        .ignore();
+    await tester.settleMotion();
+    expect(find.byKey(const Key('Tab')), findsOneWidget);
+    expect(shownIn(find.backButton()), hasLength(1));
+    expect(shownIn(_sidebarGlyph), isEmpty);
+  });
+
   testWidgets('a view widened past 728 shows its primary column in that '
       'frame, with no slide, and its button comes to say it hides it', (
     tester,

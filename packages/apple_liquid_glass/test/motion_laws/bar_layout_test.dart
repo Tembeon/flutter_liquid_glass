@@ -1047,4 +1047,15 @@ void main() {
     expect(rect(spaced, 'a'), rect(plain, 'a'));
     expect(rect(spaced, 'f'), rect(plain, 'f'));
   });
+
+  test('only a flexible capsule has a width to grow to', () {
+    expect(
+      () => GlassBarCapsuleSpec(const [], maxWidth: 200),
+      throwsA(isAssertionError),
+    );
+    expect(
+      const GlassBarCapsuleSpec([], flexible: true, maxWidth: 200).maxWidth,
+      200,
+    );
+  });
 }

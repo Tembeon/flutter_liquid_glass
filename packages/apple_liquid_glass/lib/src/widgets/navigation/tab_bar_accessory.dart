@@ -14,6 +14,51 @@ Widget _accessoryContent(BuildContext context, Widget child) => Semantics(
   ).apply(child),
 );
 
+// The accessory's own glass, on the background of the bar's [style] where that
+// has one.
+Glass _accessoryGlass(BuildContext context, GlassTabBarStyle? style) {
+  final background = style?.backgroundColor?.resolve(const {});
+  return Glass.regular(
+    tint: background == null
+        ? null
+        : GlassDynamicColor.resolve(background, context),
+  );
+}
+
+/// The bottom accessory of a tab bar of [style] whose tabs stand in a sidebar:
+/// a glass capsule as wide as its content and [padding] a side.
+@internal
+class const GlassTabSidebarAccessory({
+  /// The style of the bar the accessory is of.
+  required final GlassTabBarStyle style,
+
+  /// The room before and after [child].
+  required final double padding,
+
+  /// The accessory.
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Shows [child] on its capsule.
+  this;
+
+  @override
+  Widget build(BuildContext context) => _BarTraits(
+    style: style,
+    builder: (context) => GlassSurface(
+      role: GlassRole.bar,
+      glass: _accessoryGlass(context, style),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: padding),
+        child: Center(
+          widthFactor: 1,
+          child: _accessoryContent(context, child),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Lays the accessory's content out in [rect], laid out again when it
 /// changes, without a rebuild.
 class _AccessoryLayout(final ValueListenable<Rect> rect)
@@ -161,17 +206,12 @@ class _AccessoryState() extends State<_Accessory> {
         ),
       );
     }
-    final background = widget.look.backgroundColor?.resolve(const {});
     return Stack(
       children: [
         Positioned.fill(
           child: GlassSurface.live(
             role: GlassRole.bar,
-            glass: Glass.regular(
-              tint: background == null
-                  ? null
-                  : GlassDynamicColor.resolve(background, context),
-            ),
+            glass: _accessoryGlass(context, widget.look),
             frame: _frame,
             child: const SizedBox.expand(),
           ),

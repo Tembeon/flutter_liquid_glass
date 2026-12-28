@@ -214,7 +214,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   List<GlassMenuEntry> get _entries;
   GlassMenuOrder get _order;
-  GlassMenuSelection? get _selection => null;
+  GlassMenuSelection<Object?>? get _selection => null;
   GlassMenuController? get _controller;
   bool get _enabled;
   String? get _semanticLabel;
@@ -898,7 +898,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final overlayBox = _overlayBox;
     return overlayBox != null &&
         mounted &&
-        ((_motion?.takesSource ?? false) ||
+        ((_motion?.followsSource ?? false) ||
             _hearsChanges && _roomChanged(overlayBox));
   }
 
@@ -906,7 +906,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _resolve() {
     final overlayBox = _overlayBox;
     final motion = _motion;
-    if (overlayBox != null && motion != null && motion.takesSource) {
+    if (overlayBox != null && motion != null && motion.followsSource) {
       if (_sourceAgain(overlayBox) case final source?) {
         motion.sourceChanged(motion.clock.now, source);
       }
@@ -1030,7 +1030,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 final class const _MenuSaid({
   required final List<GlassMenuEntry> entries,
   required final GlassMenuOrder order,
-  required final GlassMenuSelection? selection,
+  required final GlassMenuSelection<Object?>? selection,
   required final bool enabled,
 
   /// The look of the menu, whole.

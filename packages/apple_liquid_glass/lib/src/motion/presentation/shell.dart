@@ -157,6 +157,7 @@ class const PresentationRoot({
           modal: session.modal,
           edges: edges,
           child: _FocusIn(
+            session: session,
             focusNode: presentation.focusNode,
             initialFocus: presentation.initialFocus,
             covering: covering,
@@ -299,17 +300,22 @@ class _EdgesState() extends State<_Edges> {
 }
 
 /// Moves the focus into the content whenever the shell's scope holds it
-/// itself, or the focus comes in onto the presentation's node (a
-/// presentation brought back while it left, whose nodes inside dropped out
-/// of the scope's history): to the presentation's node first, so the focus
-/// falls back to it when a focused node inside goes, then to the named
-/// node, or to the first focusable one while the keyboard is in use. What
-/// the content focuses itself wins.
+/// itself: to the presentation's node, so the focus falls back to it when a
+/// focused node inside goes. On the way in it goes on to the named node, or to
+/// the first focusable one while the keyboard is in use. What the content
+/// focuses itself wins.
+///
+/// The way in is where the presentation gets the focus first, where one
+/// brought back while it left gets it again, and where the focus comes from
+/// the page around it, as Tab brings it: on the presentation's node, which
+/// shows nothing, that press would be lost. What closes over it only gives the
+/// focus back: it stays on the presentation's node if it was there.
 ///
 /// A presentation that comes in under one that covers it leaves the focus
 /// there, and gets it once that one has gone: to a route it pushes and to an
 /// `autofocus` in it Flutter gives the focus wherever they are.
 class const _FocusIn({
+  required final PresentationSession session,
   required final FocusNode? focusNode,
   required final FocusNode? initialFocus,
   required final NavigatorState? Function()? covering,
@@ -322,7 +328,11 @@ class const _FocusIn({
 class _FocusInState() extends State<_FocusIn> {
   FocusNode? _made;
   FocusScopeNode? _scope;
-  bool _held = false;
+  bool _entered = false;
+
+  // What had the focus before the change this hears of: the manager tells of
+  // it after the nodes.
+  FocusNode? _before;
 
   // The frame that built the content: until the next one, what focuses itself
   // there does so as it comes, and nobody asked for it since.
@@ -343,6 +353,7 @@ class _FocusInState() extends State<_FocusIn> {
   void initState() {
     super.initState();
     KeyboardUse.changes.addListener(_follow);
+    FocusManager.instance.addListener(_remember);
   }
 
   @override
@@ -356,8 +367,22 @@ class _FocusInState() extends State<_FocusIn> {
     if (identical(scope, _scope)) return;
     _scope?.removeListener(_caught);
     _scope = scope;
-    _held = scope?.hasFocus ?? false;
+    _entered = scope?.hasFocus ?? false;
     scope?.addListener(_caught);
+  }
+
+  void _remember() => _before = FocusManager.instance.primaryFocus;
+
+  // Whether the focus comes from a page around this one, as Tab brings it from
+  // a bar beside a tab. What closes over this one gives it back from a scope
+  // of its own, and a window that is used again from the root of all.
+  bool _comesFromAround(FocusScopeNode scope) {
+    final from = _before?.nearestScope;
+    final navigator = Navigator.maybeOf(context, rootNavigator: true);
+    return from != null &&
+        navigator != null &&
+        scope.ancestors.contains(from) &&
+        from.ancestors.contains(navigator.focusNode);
   }
 
   // The scope gets the focus after the frame that built the content, so
@@ -367,21 +392,25 @@ class _FocusInState() extends State<_FocusIn> {
   void _caught() {
     final scope = _scope;
     if (scope == null) return;
-    final entered = scope.hasFocus && !_held;
-    _held = scope.hasFocus;
-    if (entered && _comes) {
+    if (!scope.hasFocus) {
+      if (widget.session.isDismissing) _entered = false;
+      return;
+    }
+    final enters = !_entered || _comesFromAround(scope);
+    if (enters && _comes) {
       if (widget.covering?.call() case final covering?) {
         return focusTop(covering);
       }
     }
+    _entered = true;
     final node = _node;
-    if (!scope.hasPrimaryFocus && !(entered && node.hasPrimaryFocus)) return;
+    if (!scope.hasPrimaryFocus && !(enters && node.hasPrimaryFocus)) return;
     assert(
       node.context != null,
       "A presentation's focusNode is attached inside its content.",
     );
     node.requestFocus();
-    if (!entered) return;
+    if (!enters) return;
     final named = widget.initialFocus;
     if (named != null && named.context != null && named.canRequestFocus) {
       named.requestFocus();
@@ -418,6 +447,7 @@ class _FocusInState() extends State<_FocusIn> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_remember);
     KeyboardUse.changes.removeListener(_follow);
     _scope?.removeListener(_caught);
     _made?.dispose();

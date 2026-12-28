@@ -16,7 +16,7 @@ class const StationBar({required final String station, super.key})
   double extentOf(BuildContext context) => _height;
 
   @override
-  GlassBarEdge get edge => GlassBarEdge.plain;
+  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.plain;
 
   @override
   double scrolledUnderAfterOf(BuildContext context) => 0;

@@ -206,10 +206,10 @@ void main() {
     await _pump(tester, controller, _iPadPro11Landscape);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
     await _toggle(tester);
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(find.byType(GlassTabSidebar), findsNothing);
     await _toggle(tester);
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   }, variant: _macOS);
 
@@ -227,9 +227,9 @@ void main() {
     );
     expect(find.byType(GlassTabSidebar), findsNothing);
     await _toggle(tester);
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
     await _toggle(tester);
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
   }, variant: _macOS);
 
   testWidgets('on a list tab the key hides and shows its list column, and '
@@ -241,10 +241,10 @@ void main() {
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     await _toggle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     await _toggle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
   }, variant: _macOS);
 
   testWidgets('an alert over the scaffold keeps the key from it', (
@@ -263,7 +263,7 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Alert'), findsOneWidget);
     await _toggle(tester);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   }, variant: _macOS);
 
@@ -291,7 +291,7 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape, shortcuts: const {});
     await _toggle(tester);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   });
 
@@ -308,7 +308,7 @@ void main() {
         TargetPlatform.macOS || TargetPlatform.iOS => true,
         _ => false,
       };
-      expect(controller.sidebarShown, binds ? isFalse : isNull);
+      expect(controller.showsSidebar, binds ? isFalse : isNull);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.macOS,
@@ -802,9 +802,9 @@ void main() {
       controller.selectedTab = 'two';
       await tester.settleMotion();
       await walks('in a tab built after the sidebar');
-      controller.sidebarShown = false;
+      controller.showsSidebar = false;
       await tester.settleMotion();
-      controller.sidebarShown = true;
+      controller.showsSidebar = true;
       await tester.settleMotion();
       await walks('with the sidebar built after the tab');
       expect(

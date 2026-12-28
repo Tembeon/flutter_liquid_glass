@@ -132,12 +132,12 @@ void layOutAs(GlassTestWindow window, TestFlutterView view) {
 /// iPad, as [GlassTestWindow]s, one row each: the device in each
 /// orientation, and an iPad's narrowest and widest app windows.
 ///
-/// A Duo's display comes twice. UIKit gives an app whose
-/// `GlassScope.barColumnBehavior` shows the bar column a window with the
-/// column's safe area at its side ([duoCover], [duoInner]), and an app on
-/// the default, no column, a classic window with the camera's inset on top
-/// ([duoCoverClassic], [duoInnerClassic]). A test's scope must agree with
-/// the window it applies, or it lays out a window the app never gets.
+/// A Duo's display comes twice. UIKit gives an app a window with the column's
+/// safe area at its side ([duoCover], [duoInner]), and an app that turns the
+/// column off, with `GlassBarColumnBehavior.disabled`, a classic window with
+/// the camera's inset on top ([duoCoverClassic], [duoInnerClassic]). Test an
+/// app in the windows it gets: the window alone decides in a test, whatever
+/// the scope says.
 ///
 /// The windows are the measured ones; the list does not follow new
 /// devices. What covers a window ([GlassTestWindow.occlusions]) is there for a

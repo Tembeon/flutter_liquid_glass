@@ -217,11 +217,11 @@ SemanticsProperties _entrySemantics(MenuPlaced element) {
 Map<CustomSemanticsAction, VoidCallback> menuActions(
   List<GlassMenuEntry> entries, {
   required GlassLocalizations localizations,
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
 }) => _actions(
   entries,
   localizations,
-  selection?.onChanged,
+  selection?.report,
   (title) => title,
 );
 

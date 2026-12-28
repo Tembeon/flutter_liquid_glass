@@ -144,9 +144,9 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
 
   String? _selectedTab;
   final Map<String, List<GlassPage<Object?>>> _stacks = {};
-  bool? _sidebarShown;
+  bool? _showsSidebar;
   double? _sidebarWidth;
-  bool _sidebarRail = false;
+  bool _showsSidebarAsRail = false;
   bool _remembersSidebar = false;
   // The tabs whose app owns their pages, of the scaffold this controls.
   Set<String> _appOwned = const {};
@@ -168,10 +168,10 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether the tab sidebar shows, as a sidebar or as [sidebarRail] has it, or
-  /// null for what the layout shows by itself: the rail, the sidebar where it
-  /// stands beside the content, its button alone where the sidebar would cover
-  /// the content.
+  /// Whether the tab sidebar shows, as a sidebar or as [showsSidebarAsRail] has
+  /// it, or null for what the layout shows by itself: the rail, the sidebar
+  /// where it stands beside the content, its button alone where the sidebar
+  /// would cover the content.
   ///
   /// A layout whose sidebar cannot hide shows it whatever this says.
   ///
@@ -181,10 +181,10 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// layouts, such as a rotation, sets it back to null without telling the
   /// listeners, as UIKit shows the sidebar by itself on a rotation to
   /// landscape; a rail stays as it is, as it looks the same in both.
-  bool? get sidebarShown => _sidebarShown;
-  set sidebarShown(bool? value) {
-    if (value == _sidebarShown) return;
-    _sidebarShown = value;
+  bool? get showsSidebar => _showsSidebar;
+  set showsSidebar(bool? value) {
+    if (value == _showsSidebar) return;
+    _showsSidebar = value;
     notifyListeners();
   }
 
@@ -205,7 +205,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
 
   /// Whether the tab sidebar shows as a rail of its tabs' icons,
   /// [GlassTabLayout.railWidth] wide and beside the content in either
-  /// layout, where [sidebarShown] shows it and the layout folds the
+  /// layout, where [showsSidebar] shows it and the layout folds the
   /// sidebar ([GlassTabLayout.sidebarFolds]).
   ///
   /// A drag of the sidebar's edge past its minimum folds it into the rail,
@@ -213,30 +213,30 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// as do the arrow keys on its edge. The sidebar's button shows the
   /// sidebar in the form chosen last, and a double tap on the edge sets
   /// this back to false.
-  bool get sidebarRail => _sidebarRail;
-  set sidebarRail(bool value) {
-    if (value == _sidebarRail) return;
-    _sidebarRail = value;
+  bool get showsSidebarAsRail => _showsSidebarAsRail;
+  set showsSidebarAsRail(bool value) {
+    if (value == _showsSidebarAsRail) return;
+    _showsSidebarAsRail = value;
     notifyListeners();
   }
 
   void _forgetSidebar() {
-    if (!_sidebarRail) _sidebarShown = null;
+    if (!_showsSidebarAsRail) _showsSidebar = null;
   }
 
   // Shows the sidebar in the form [rail] says, as a hand folding it into
   // the rail or out of it does.
   void _showSidebar({required bool rail}) {
-    if ((_sidebarShown ?? false) && _sidebarRail == rail) return;
-    _sidebarShown = true;
-    _sidebarRail = rail;
+    if ((_showsSidebar ?? false) && _showsSidebarAsRail == rail) return;
+    _showsSidebar = true;
+    _showsSidebarAsRail = rail;
     notifyListeners();
   }
 
   void _resetSidebar() {
-    if (_sidebarWidth == null && !_sidebarRail) return;
+    if (_sidebarWidth == null && !_showsSidebarAsRail) return;
     _sidebarWidth = null;
-    _sidebarRail = false;
+    _showsSidebarAsRail = false;
     notifyListeners();
   }
 
@@ -266,9 +266,9 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   ///
   /// Setting it replaces every choice and tells the listeners once.
   GlassTabLayoutState get layoutState => GlassTabLayoutState(
-    sidebarShown: _remembersSidebar ? _sidebarShown : null,
+    showsSidebar: _remembersSidebar ? _showsSidebar : null,
     sidebarWidth: _sidebarWidth,
-    sidebarRail: _sidebarRail,
+    showsSidebarAsRail: _showsSidebarAsRail,
     lists: {
       for (final MapEntry(key: tab, value: split) in _splits.entries)
         if (split.state case final state when !state.isEmpty) tab: state,
@@ -280,9 +280,9 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
       splitOf(tab).state = state.lists[tab] ?? const GlassSplitViewState();
     }
     _restoring = false;
-    _sidebarShown = state.sidebarShown;
+    _showsSidebar = state.showsSidebar;
     _sidebarWidth = state.sidebarWidth;
-    _sidebarRail = state.sidebarRail;
+    _showsSidebarAsRail = state.showsSidebarAsRail;
     notifyListeners();
   }
 

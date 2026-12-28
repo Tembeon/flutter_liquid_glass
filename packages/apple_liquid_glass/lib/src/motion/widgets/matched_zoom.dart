@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/matched.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/matched_identity.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
@@ -96,19 +97,22 @@ extension MatchedZoomInternal on MatchedZoom {
 ///
 /// `GlassZoomSource`, `GlassPageRoute`, `showGlassFullScreen` and
 /// `showGlassSheet` have one around each part; a presentation of your own that
-/// draws the look of its source puts them there itself.
+/// draws the look of its source puts them there itself. The look is a
+/// [MotionCopy] of the source by that.
 class const MatchedZoomScope({
   /// What the zoom grows out of.
   required final MotionSource source,
 
   /// Which part of the zoom [child] is.
   required final MatchedZoomPart part,
-  required super.child,
+
+  /// The source, what is drawn of it, or the page.
+  required final Widget child,
 
   /// The zoom, for the look and the page of one; null for the source.
   final MatchedZoom? zoom,
   super.key,
-}) extends InheritedWidget {
+}) extends StatelessWidget {
   /// Puts [child] in the zoom as its [part].
   this
     : assert(
@@ -118,13 +122,13 @@ class const MatchedZoomScope({
 
   /// The scope around [context], or null outside a zoom.
   static MatchedZoomScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<MatchedZoomScope>();
+      context.dependOnInheritedWidgetOfExactType<_ZoomPartScope>()?.scope;
 
   @override
-  bool updateShouldNotify(MatchedZoomScope oldWidget) =>
-      !identical(source, oldWidget.source) ||
-      !identical(zoom, oldWidget.zoom) ||
-      part != oldWidget.part;
+  Widget build(BuildContext context) => _ZoomPartScope(
+    scope: this,
+    child: part == MatchedZoomPart.look ? MotionCopy(child: child) : child,
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -133,4 +137,15 @@ class const MatchedZoomScope({
       ..add(DiagnosticsProperty<MotionSource>('source', source))
       ..add(EnumProperty<MatchedZoomPart>('part', part));
   }
+}
+
+class const _ZoomPartScope({
+  required final MatchedZoomScope scope,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_ZoomPartScope oldWidget) =>
+      !identical(scope.source, oldWidget.scope.source) ||
+      !identical(scope.zoom, oldWidget.scope.zoom) ||
+      scope.part != oldWidget.scope.part;
 }

@@ -99,7 +99,7 @@ void main() {
       passes: lessThanOrEqualTo(3),
     );
 
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.pump();
     for (var i = 0; i < 12; i++) {
       await tester.pump(_frame);
@@ -156,7 +156,7 @@ void main() {
     await hand.moveBy(const Offset(-200, 0));
     await tester.pump(_frame);
     await tester.pump(_frame);
-    expect(controller.sidebarRail, isTrue);
+    expect(controller.showsSidebarAsRail, isTrue);
     await expectGlassBudget(
       tester,
       reads: lessThanOrEqualTo(2),

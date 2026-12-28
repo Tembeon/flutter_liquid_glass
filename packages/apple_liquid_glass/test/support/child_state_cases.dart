@@ -64,7 +64,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'GlassLens': 'const GlassLens.selection()',
     'GlassListSelectionController<T>': 'heldSelection',
     'GlassMenuController': 'heldMenu',
-    'GlassMenuSelection': 'const GlassMenuSelection(value: 1)',
+    'GlassMenuSelection<Object?>': 'const GlassMenuSelection(value: 1)',
     'GlassRefreshController': 'heldRefresh',
     'GlassRenderer': 'const FlatGlassRenderer()',
     'GlassScrollEdgeEffects': 'heldEdges',

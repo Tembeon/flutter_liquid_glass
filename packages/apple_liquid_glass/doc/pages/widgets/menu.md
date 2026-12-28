@@ -1,7 +1,7 @@
 ---
 title: Menu
 words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu, MenuButton, PopupMenuItem, CheckedPopupMenuItem, MenuItemButton, showMenu
-names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
+names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
 ---
 
 # Menu
@@ -181,9 +181,8 @@ GlassMenuSection(
 ```
 
 Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The header of an
-open submenu wraps as the row it came out of.
-`GlassMenuIconVisibility.hidden` drops an item's icon, and its column too when no other row of the
-group has one.
+open submenu wraps as the row it came out of. A group none of whose items has an `icon` has no column
+for icons.
 
 ### Order
 
@@ -276,8 +275,9 @@ for the check even while nothing is checked. If choosing is all the menu does, u
 [pop-up button](widgets/pop-up-button) and get the checks for free.
 
 A button that chooses a value but shows something else, such as an icon, takes the same options: put
-`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection`. Without a
-`selection` those rows fail an assert in debug and are dimmed in release.
+`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection` of their
+type, such as `GlassMenuSelection<TextDirection>`. Without a `selection` those rows fail an assert in
+debug and are dimmed in release.
 
 ## Open a second card
 
@@ -370,7 +370,6 @@ Give every cell a `title` even where it shows only an icon: it is what a screen 
 - `small`: Icon-only cells, four across (58.5 x 51.67 pt).
 - `medium`: Icon over a 12 pt label, three across (78 x 77 pt).
 - `large`: Full-width rows.
-- `automatic`: The system's choice, which is full-width rows.
 
 ## Let a long menu scroll
 
@@ -902,7 +901,7 @@ testWidgets('trips sort by distance', (tester) async {
 - `sourceLook`: `Widget?`. A picture of what `sourceOf` grows the menu out of, which the menu's glass carries as it grows out of it, such as the glyphs of a bar's capsule; null draws the control live.
 - `heldSource`: `MotionSource?`. What the open menu holds in place of the control, which then stays in view: whatever shows it hides it, as a bar hides the capsule of the item whose zone's source this is; null holds the control.
 - `scalesOnTouch`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
-- `selection`: `GlassMenuSelection?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
+- `selection`: `GlassMenuSelection<Object?>?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
 
 `sourceOf`, `sourceLook` and `heldSource` are for a control that is part of a larger piece of glass,
 as a bar's button is part of its capsule. `sourceOf` gives a `MenuSource`, the shape the menu grows
@@ -915,7 +914,6 @@ out of. The bars set them for you.
 - `icon`: `Widget?`. The leading glyph, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html), if any; drawn at the menu's icon size in the row's text color unless it sets its own.
 - `selectedIcon`: `Widget?`. The glyph shown instead of `icon` while `state` is not `GlassMenuItemState.off`.
 - `iconColor`: `Color?`. The color of the glyph, for glyphs that carry their own color (a palette of colors); the row's text color when null.
-- `iconVisibility`: `GlassMenuIconVisibility`, by default `GlassMenuIconVisibility.automatic`. Whether the glyph shows.
 - `enabled`: `bool`, by default `true`. Whether the row can be chosen; a disabled row is drawn in the tertiary color and ignores touches.
 - `destructive`: `bool`, by default `false`. Whether the row is drawn in the destructive color.
 - `hidden`: `bool`, by default `false`. Whether the row is left out of the menu.
@@ -972,7 +970,6 @@ out of. The bars set them for you.
 - GlassMenuHighlight: A glass menu card's highlight, the default one and a part a `GlassMenuStyle.highlightBuilder` may keep: a pill of the highlight color where `GlassMenuHighlightDetails.rrect` says, painted as it slides.
 - GlassMenuHighlightBuilder: Builds the highlight of a glass menu's card from `details`; it runs when the menu builds the card, not as the highlight slides.
 - GlassMenuHighlightDetails: What a `GlassMenuHighlightBuilder` builds a card's highlight from.
-- GlassMenuIconVisibility: Whether a row shows its glyph: UIKit's `preferredImageVisibility`.
 - GlassMenuItem: A row that runs an action: `UIAction` or a SwiftUI `Button`.
 - GlassMenuItemState: The selection mark of a `GlassMenuItem`: UIKit's `UIMenuElementState`.
 - GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu, and its corners.

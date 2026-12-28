@@ -440,16 +440,16 @@ void main() {
 
       tester.view.physicalSize = const Size(1180, 820) * 2;
       tester.view.devicePixelRatio = 2;
-      tabs.sidebarShown = false;
+      tabs.showsSidebar = false;
       await tester.pumpWidget(
         _sceneApp(navigator, _tabPage(scroll, controller: tabs)),
       );
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
-      tabs.sidebarShown = true;
+      tabs.showsSidebar = true;
       await tester.pumpMotionFrames(entryFrames);
       _table['scene.tab sidebar open'] = worst.take();
-      tabs.sidebarRail = true;
+      tabs.showsSidebarAsRail = true;
       await tester.pumpMotionFrames(entryFrames);
       _table['scene.tab sidebar rail'] = worst.take();
     } finally {
