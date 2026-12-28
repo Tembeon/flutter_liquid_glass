@@ -413,15 +413,17 @@ where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to fol
 - `pointer`: Touches, the mouse and the stylus: `PointerDownInput` and the inputs of its touch.
 - `trackpadPan`: Two-finger pans of a trackpad, as the inputs of a touch whose down is one (`PointerDownInput.isTrackpadPan`): a drag follows them, a press does not.
 - `wheel`: The scroll wheel, as `PointerScrollInput`s.
-- `pinch`: Every finger on the region at once, as the inputs of several touches: any other interaction hears one touch at a time. With it come the pinch and the turn of a trackpad (`PointerMoveInput.scale`) and the wheel that zooms (`PointerScaleInput`).
+- `fingers`: Every finger on the region at once, as the inputs of several touches: any other interaction hears one touch at a time.
+- `pinch`: Every finger on the region at once, as `fingers`, and with them the pinch and the turn of a trackpad (`PointerMoveInput.scale`) and the wheel that zooms (`PointerScaleInput`).
 - `activation`: Space, Enter and the accessibility tap, as `ActivateInput`s.
 - `adjustment`: The value keys of `AdjustValueIntent.defaultShortcuts` and the accessibility increase and decrease, as `AdjustInput`s.
 - `contextMenu`: A request for the context menu that comes without a pointer (the keys of `ContextMenuIntent.defaultShortcuts`), as a `ContextMenuInput`.
 - `longPress`: The accessibility long press, as a `LongPressInput`.
 - `dismiss`: The accessibility dismiss (`SemanticsAction.dismiss`, the escape gesture of VoiceOver), as a `DismissInput`.
 
-For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch` together. With the first alone a
-second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
+For a gesture of several fingers, take `InputKind.pointer` and `InputKind.fingers` together, or `InputKind.pinch` in
+place of the second where a trackpad's pinch and a zooming wheel belong to it too. With the first alone a second finger
+is turned away, and with the other alone no finger arrives at all. Each finger then comes with its own
 `TouchInput.pointer`, so keep them in a map.
 
 A region with `InputKind.wheel` on a list keeps the wheel from the scroll views around it. Give back what
