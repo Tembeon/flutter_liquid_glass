@@ -89,11 +89,30 @@ mixin _AnsweredWheels<T extends StatefulWidget> on State<T> {
   // Whether a value was reported since the last build.
   bool _asked = false;
 
+  /// The last widget whose app takes a value: a turn the app disabled the
+  /// picker in ends too, and is reported there.
+  late T _answering;
+
+  /// Whether the app of [widget] takes a value.
+  bool _takes(T widget);
+
   /// Stands the wheels on the widget's value.
   void _sync();
 
   /// Builds the wheels where they stand.
   Widget _buildWheels(BuildContext context);
+
+  @override
+  void initState() {
+    super.initState();
+    _answering = widget;
+  }
+
+  @override
+  void didUpdateWidget(T oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_takes(widget)) _answering = widget;
+  }
 
   /// Reports a value to the app through [report].
   void _ask(VoidCallback report) {
