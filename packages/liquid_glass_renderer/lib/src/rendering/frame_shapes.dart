@@ -46,6 +46,10 @@ final class FrameShape {
   /// How the shape's axes map into the layer, invertibly.
   final ShapeBasis basis;
 
+  /// How much larger the layer draws the shape than its own coordinates have
+  /// it, the mean of its two axes.
+  double get scale => sqrt(basis.determinant.abs());
+
   // What the clips around the shape, and not around every shape of its layer,
   // leave to draw in, in the layer's coordinates; null where there are none.
   final RRect? _within;
@@ -108,6 +112,9 @@ final class FrameShape {
   /// container as one of them animates. Glass on its own scales whole, as a
   /// view under a transform does.
   late final ShapeBasis restingBasis = _restingBasis();
+
+  /// [scale] as laid out.
+  double get restingScale => sqrt(restingBasis.determinant.abs());
 
   /// The size of the shape's body as laid out, in its own coordinates: the
   /// size it rests at in a container ([ShapeGeometry.restingSize]), as drawn
