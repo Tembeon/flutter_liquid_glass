@@ -409,7 +409,9 @@ void main() {
   group('an engine with a raster thread of its own is asked', () {
     setUp(() {
       final known = FlutterGpuGeometryRenderer.debugPassesWait;
-      FlutterGpuGeometryRenderer.debugPassesWait = null;
+      // Not null: the engine is asked for it then, and the answer that a pass
+      // does not wait ends the questions counted here, whenever it comes.
+      FlutterGpuGeometryRenderer.debugPassesWait = true;
       FlutterGpuGeometryRenderer.debugDrawnAtOnce = false;
       FlutterGpuGeometryRenderer.debugForgetDrawnAtOnce();
       addTearDown(() {
