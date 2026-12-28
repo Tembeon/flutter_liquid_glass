@@ -974,23 +974,25 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
           ),
     );
     final growth = SearchFieldGrowth._maybeOf(context);
-    final placeholder = TextEmptyBuilder(
-      controller: controller,
-      builder: (context, {required empty}) => empty
-          ? ExcludeSemantics(
-              child: SearchPlaceholder(
-                look: look,
-                states: states,
-                scale: scale,
-                text: widget.placeholder,
-                growth: growth,
-              ),
-            )
-          : const SizedBox.shrink(),
+    final placeholder = ExcludeSemantics(
+      child: SearchPlaceholder(
+        look: look,
+        states: states,
+        scale: scale,
+        text: widget.placeholder,
+        growth: growth,
+      ),
+    );
+    final typed = details.text(
+      style: text,
+      cursorColor: color(look.cursorColor),
+      backgroundCursorColor: placeholderColor,
+      scale: scale,
+      loupeBuilder: GlassTextLoupe.builder,
     );
     final clear = Padding(
       padding: const EdgeInsetsDirectional.only(
-        start: 8,
+        start: _clearGap,
         end: SearchFieldTuning.endInset,
       ),
       // The target reaches past the glyph only inside its parents' boxes.
@@ -1014,48 +1016,42 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
         ),
       ),
     );
-    final content = Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: SearchFieldTuning.glyphInset,
-      ),
-      child: Row(
-        children: [
-          GlassSearchIcon(
-            size: host == null
-                ? SearchFieldTuning.glyphSizeFor(
-                    scale.scaler.scale(_textRole.size),
-                  )
-                : GlassSearchIcon.defaultSize,
-            color: icon,
+    final glyph = host == null
+        ? SearchFieldTuning.glyphSizeFor(scale.scaler.scale(_textRole.size))
+        : GlassSearchIcon.defaultSize;
+    final content = TextEmptyBuilder(
+      controller: controller,
+      builder: (context, {required empty}) => _PartsRoom(
+        width:
+            SearchFieldTuning.glyphInset +
+            glyph.width +
+            _textGap +
+            (empty ? 0 : _clearGap + GlassClearButtonInternal.searchBox) +
+            SearchFieldTuning.endInset,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: SearchFieldTuning.glyphInset,
           ),
-          SizedBox(
-            width:
-                SearchFieldTuning.textInset -
-                SearchFieldTuning.glyphInset -
-                GlassSearchIcon.defaultSize.width,
-          ),
-          Expanded(
-            child: Stack(
-              alignment: AlignmentDirectional.centerStart,
-              children: [
-                placeholder,
-                details.text(
-                  style: text,
-                  cursorColor: color(look.cursorColor),
-                  backgroundCursorColor: placeholderColor,
-                  scale: scale,
-                  loupeBuilder: GlassTextLoupe.builder,
+          child: Row(
+            children: [
+              GlassSearchIcon(size: glyph, color: icon),
+              SizedBox(width: _textGap),
+              Expanded(
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    if (empty) placeholder else const SizedBox.shrink(),
+                    typed,
+                  ],
                 ),
-              ],
-            ),
+              ),
+              if (empty)
+                const SizedBox(width: SearchFieldTuning.endInset)
+              else
+                clear,
+            ],
           ),
-          TextEmptyBuilder(
-            controller: controller,
-            builder: (context, {required empty}) => empty
-                ? const SizedBox(width: SearchFieldTuning.endInset)
-                : clear,
-          ),
-        ],
+        ),
       ),
     );
     final glass = Glass.regular(tint: background);
@@ -1091,6 +1087,31 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     );
   }
 }
+
+/// The glyph, the gaps and the clear button of a field, at least [width] wide:
+/// a bar moves a field through widths it never rests at, and there its parts
+/// keep their places and the field's edge cuts them.
+class const _PartsRoom({
+  required final double width,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ConstraintsTransformBox(
+    constraintsTransform: (constraints) => constraints.copyWith(
+      maxWidth: math.max(constraints.maxWidth, width),
+    ),
+    alignment: AlignmentDirectional.centerStart,
+    clipBehavior: Clip.hardEdge,
+    child: child,
+  );
+}
+
+const double _clearGap = 8;
+
+final double _textGap =
+    SearchFieldTuning.textInset -
+    SearchFieldTuning.glyphInset -
+    GlassSearchIcon.defaultSize.width;
 
 // The role of the typed text and the placeholder alike.
 const _textRole = GlassTextRole.body;
