@@ -8934,6 +8934,7 @@ class InputZones<T extends Object> extends StatefulWidget
     bool activatesOnMove = ...,
     bool slides = ...,
     bool Function(Offset)? slidesFrom,
+    bool takesStops = ...,
     T? Function(Offset)? zoneAt,
     MotionHaptic? Function(T, InteractionEvent)? feedback,
     bool Function(T, TraversalDirection)? onEdge,
@@ -8966,6 +8967,7 @@ class InputZones<T extends Object> extends StatefulWidget
   final bool Function(Offset)? slidesFrom
   final InputZoneStops stops
   final bool Function(double)? takesSpace
+  final bool takesStops
   final T? Function(Offset)? zoneAt
   final List<InputZone<T>> zones
   overrides: createState, debugFillProperties
