@@ -286,6 +286,11 @@ class FlutterGpuGeometryRenderer {
   /// where Dart runs (`PlatformViewsService.initExpensiveAndroidView`).
   static bool lacksPasses(ui.Image image) => _PassOrder.lacksPasses(image);
 
+  /// Says that the engine may raster on the thread that runs Dart from the
+  /// next frame on, where it had a thread of its own: a platform view is
+  /// shown, or may be with nobody to tell. The next [lacksPasses] asks anew.
+  static void rasterMayMove() => _PassOrder._rastersApart = false;
+
   /// Whether a submitted pass waits for the thread's next task, or null while
   /// it is not known.
   ///
@@ -305,6 +310,19 @@ class FlutterGpuGeometryRenderer {
   /// How often [lacksPasses] asked the engine whether an image was drawn.
   @visibleForTesting
   static int get debugDrawnAtOnceAsks => _PassOrder._asks;
+
+  /// What [lacksPasses] is told in place of the engine's own answer, whether
+  /// an image was drawn as it was taken: `flutter_tester` draws each so.
+  @visibleForTesting
+  static bool? get debugDrawnAtOnce => _PassOrder._debugSaid;
+  static set debugDrawnAtOnce(bool? value) => _PassOrder._debugSaid = value;
+
+  /// Forgets what the engine answered so far, as a new process starts.
+  @visibleForTesting
+  static void debugForgetDrawnAtOnce() {
+    _PassOrder._drawsAtOnce = false;
+    _PassOrder._rastersApart = false;
+  }
 
   /// Forgets the size the pages grew to and drops the spares, as a new
   /// process starts: where an atlas lies in its page moves a pixel's last

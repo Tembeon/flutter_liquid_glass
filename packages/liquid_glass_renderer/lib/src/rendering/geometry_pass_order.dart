@@ -8,23 +8,35 @@ abstract final class _PassOrder {
   // it is not known.
   static bool? _waits;
 
-  // Whether an image was drawn as it was taken. The engine says no without
-  // waiting, and before a yes it waits, on the thread that runs Dart, for
-  // every pass the GPU has queued: 4.7 s in `flutter_tester` with twenty
+  // Whether an image was drawn as it was taken. For each answer the engine
+  // sets up all it draws with anew, a pass on the GPU included, 0.6 ms of the
+  // thread that runs Dart on a desktop, and with Vulkan it then waits there
+  // for every pass the GPU has queued: 4.7 s in `flutter_tester` with twenty
   // blurred images queued. So a yes is remembered: once the platform view that
   // had the engine raster on Dart's thread is gone, an image taken with its
   // geometry is drawn a second time, which costs less than a wait in each such
   // frame while the view is there.
   static bool _drawsAtOnce = false;
 
+  // Whether an image was not drawn as it was taken, which is remembered for as
+  // long as nothing can have moved the engine's raster to Dart's thread since
+  // ([FlutterGpuGeometryRenderer.rasterMayMove]). A platform view of another
+  // engine in the same `FlutterEngineGroup`, which shares its threads, moves it
+  // with nobody to tell: images may then lack their glass for as long as that
+  // view is there.
+  static bool _rastersApart = false;
+
+  static bool? _debugSaid;
+
   static int _asks = 0;
 
   static bool lacksPasses(ui.Image image) {
-    if (_waits == false) return false;
+    if (_waits == false || _rastersApart) return false;
     if (!_drawsAtOnce) {
       _asks++;
-      if (!_drawnAtOnce(image)) return false;
-      _drawsAtOnce = true;
+      _drawsAtOnce = _debugSaid ?? _drawnAtOnce(image);
+      _rastersApart = !_drawsAtOnce;
+      if (_rastersApart) return false;
     }
     // Not known where the shaders loaded while the engine had a raster thread
     // of its own: this image counts as lacking them.
