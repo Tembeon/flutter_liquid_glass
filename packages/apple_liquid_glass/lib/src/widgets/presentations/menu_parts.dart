@@ -269,8 +269,12 @@ class const GlassMenuRow({
         if (check != null && state != GlassMenuItemState.off)
           _at(
             check,
-            MenuLook.markSlot,
-            GlassMenuCheckmark(state: state, color: color),
+            details.metrics.checkSize.width,
+            GlassMenuCheckmark(
+              state: state,
+              color: color,
+              size: details.metrics.checkSize,
+            ),
           ),
         if (image != null && icon != null)
           _at(
@@ -337,11 +341,11 @@ class const GlassMenuRow({
         if (submenu)
           _at(
             details.metrics.chevronCenter,
-            MenuLook.markSlot,
+            details.metrics.chevronSize.width,
             Transform.flip(
               flipX: details.textDirection == TextDirection.rtl,
               child: CustomPaint(
-                size: MenuLook.chevronSize,
+                size: details.metrics.chevronSize,
                 painter: SubmenuChevronPainter(color: color),
               ),
             ),
@@ -509,6 +513,11 @@ class const GlassMenuCheckmark({
 
   /// The mark's color, resolved.
   required final Color color,
+
+  /// The size of the checkmark, which the dash is smaller than: in a row of a
+  /// menu [GlassMenuMetrics.checkSize], which grows with the row's title. By
+  /// default the one beside a title of 17 points.
+  final Size? size,
   super.key,
 }) extends StatelessWidget {
   /// Creates the mark of [state].
@@ -518,8 +527,10 @@ class const GlassMenuCheckmark({
   Widget build(BuildContext context) {
     if (state == GlassMenuItemState.off) return const SizedBox.shrink();
     final mixed = state == GlassMenuItemState.mixed;
+    final standard = GlassMenuMetrics.ios.checkSize;
+    final check = size ?? standard;
     return CustomPaint(
-      size: mixed ? MenuLook.mixedSize : MenuLook.checkSize,
+      size: mixed ? MenuLook.mixedSize * (check.width / standard.width) : check,
       painter: MenuMarkPainter(color: color, mixed: mixed),
     );
   }
@@ -529,7 +540,8 @@ class const GlassMenuCheckmark({
     super.debugFillProperties(properties);
     properties
       ..add(EnumProperty<GlassMenuItemState>('state', state))
-      ..add(ColorProperty('color', color));
+      ..add(ColorProperty('color', color))
+      ..add(DiagnosticsProperty<Size>('size', size, defaultValue: null));
   }
 }
 

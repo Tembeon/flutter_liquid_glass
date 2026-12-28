@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' show Size, lerpDouble;
 
 import 'package:flutter/foundation.dart';
 
@@ -66,6 +66,9 @@ final class const GlassMenuMetrics({
   /// The center of the checkmark in a menu with a selection column.
   final double selectionCheckCenter = 27.7,
 
+  /// The size of that checkmark.
+  final Size checkSize = const Size(13.33, 12.33),
+
   /// The center of a row's glyph in a menu with a selection column.
   final double selectionImageCenter = 55,
 
@@ -86,17 +89,23 @@ final class const GlassMenuMetrics({
   /// accessibility text sizes.
   ///
   /// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
-  /// Motion and large Dynamic Type, button menu"). NEAR: the title of a
-  /// submenu wraps as the others do, in its row and in its card's header, which
-  /// was not measured.
+  /// Motion and large Dynamic Type, button menu"), and on the iOS 27.3 one for
+  /// the title of a submenu, in its row and in its card's header. There iOS
+  /// lets a title of any length push the card's rows out of the menu; here it
+  /// takes no more lines than leave room for one row, on purpose.
   final int titleLines = 3,
 
   /// The end of a row's title. One beside a chevron, a submenu's or a card
-  /// header's, ends before it.
+  /// header's, ends 4 points before it (measured on the iOS 27.3 simulator).
   final double titleEnd = 222,
 
   /// The center of a submenu row's chevron and of a card header's.
   final double chevronCenter = 219,
+
+  /// The size of that chevron.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu API passport, "Recheck").
+  final Size chevronSize = const Size(9.33, 12.67),
 
   /// The height of a section header.
   final double headerHeight = 40.33,
@@ -215,9 +224,18 @@ final class const GlassMenuMetrics({
   ///
   /// Not measured, and grown by the row's own factor: rows with a subtitle,
   /// further title lines, section headers, a submenu card's header and the
-  /// label part of a medium cell. Glyphs, checkmarks, palette and small
-  /// cells, the gaps between groups, [cornerRadius] and [maxHeight] stay as
-  /// they are. Titles of 17 or smaller keep these metrics.
+  /// label part of a medium cell. Glyphs, palette and small cells, the gaps
+  /// between groups, [cornerRadius] and [maxHeight] stay as they are. Titles of
+  /// 17 or smaller keep these metrics.
+  ///
+  /// The checkmark and the chevron grow with the titles, twice as large beside
+  /// one of 33, and the chevron's center goes further in from the trailing
+  /// edge, 31 points at 17 and 53 at 53.
+  ///
+  /// Measured on the iOS 27.3 simulator: the chevron beside titles of 17, 23,
+  /// 28, 33, 40 and 53, and the checkmark beside those of 17 and 33. NEAR: the
+  /// checkmark's center goes in from the leading edge as the chevron's does
+  /// from the other, and the titles beside it keep their distance from it.
   ///
   /// The title of a row with a glyph starts at 64 by default and at 78 where
   /// titles are 23, the largest size short of the accessibility ones, and
@@ -261,6 +279,12 @@ final class const GlassMenuMetrics({
         ((titleSize - _standardTitleSize) /
                 (_largestTitleSize - _standardTitleSize))
             .clamp(0, 1);
+    final taller =
+        titleSize.clamp(_standardTitleSize, _tallestTitleSize) -
+        _standardTitleSize;
+    final marks = 1 + taller / _doubledMarks;
+    final marksIn = taller * _marksIn;
+    final checked = marksIn + checkSize.width * (marks - 1) / 2;
     // Palette cells share the width a narrower menu has.
     final cells = math.min<double>(1, shownWidth / width);
     return GlassMenuMetrics(
@@ -274,18 +298,20 @@ final class const GlassMenuMetrics({
       subtitleGap: subtitleGap,
       imageCenter: imageCenter,
       titleStart: titleStart + titleShift,
-      selectionCheckCenter: selectionCheckCenter,
+      selectionCheckCenter: selectionCheckCenter + marksIn,
+      checkSize: checkSize * marks,
       selectionImageCenter: selectionImageCenter,
       selectionTitleStart: selectionTitleStart + titleShift,
-      selectionOnlyTitleStart: selectionOnlyTitleStart,
+      selectionOnlyTitleStart: selectionOnlyTitleStart + checked,
       plainTitleStart: plainTitleStart,
       titleLines: large ? _unlimitedLines : titleLines,
       titleEnd: shownWidth - (width - titleEnd),
-      chevronCenter: shownWidth - (width - chevronCenter),
+      chevronCenter: shownWidth - (width - chevronCenter) - marksIn,
+      chevronSize: chevronSize * marks,
       headerHeight: headerHeight * growth + subtitleRoom,
       headerLabelTop: headerLabelTop * growth,
       headerStart: headerStart,
-      selectionHeaderStart: selectionHeaderStart,
+      selectionHeaderStart: selectionHeaderStart + checked,
       rowsAfterHeader: rowsAfterHeader * growth + subtitleRoom,
       cellsAfterHeader: cellsAfterHeader * growth + subtitleRoom,
       sectionInset: sectionInset,
@@ -327,6 +353,12 @@ final class const GlassMenuMetrics({
   // How much further in the title of a row with a glyph starts there.
   static const double _largestTitleShift = 78 - 64;
   static const double _largeRowGrowth = 96.67 / 42;
+  // How many points more a title has beside a chevron and a checkmark of twice
+  // their size, and how far in both go for each of its points.
+  static const double _doubledMarks = 33 - 17;
+  static const double _marksIn = (53 - 31) / (53 - 17);
+  // The title's size at the largest accessibility text size.
+  static const double _tallestTitleSize = 53;
   static const double _sideMargin = 16;
   // The narrowest menu, whose titles beside a selection column and an icon
   // still have room for a few letters. NEAR, ours: iOS has no such window.

@@ -171,7 +171,13 @@ void main() {
           final header = _drawn(tester, title).last;
           expect(header.opacity, 1);
           expect(header.cut, isFalse);
-          expect(header.rect.overlaps(_chevrons(tester).last), isFalse);
+          // Turned down the chevron is as wide as it was tall, and at the
+          // largest text it reaches 1.4 points into the room of the title, as
+          // on iOS, where the title ends at 298 of 370 points.
+          expect(
+            header.rect.overlaps(_chevrons(tester).last.deflate(1.5)),
+            isFalse,
+          );
           expect(header.rect.top, greaterThan(_card(tester).top));
           expect(
             tester.getRect(find.text('One')).top,

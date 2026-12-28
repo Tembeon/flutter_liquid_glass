@@ -409,7 +409,7 @@ bottom.
 
 `GlassMenuMetrics` holds every measure of the menu. The defaults are iOS's: 250 points wide with rows
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
-`titleEnd` and `chevronCenter` too.
+`titleEnd` and `chevronCenter` too. A title beside a chevron ends 4 points before it.
 
 <Fields of="GlassMenuMetrics" />
 
@@ -433,8 +433,9 @@ and `open` and `close` have no effect.
 - **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
   once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
   either button; a right click on its rows does nothing.
-- **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
-  less 16 points a side, and its rows leave out their icons to give the titles the room.
+- **Large text.** Rows, checkmarks and chevrons grow and titles wrap. At the accessibility sizes the menu
+  widens to the window, less 16 points a side, and its rows leave out their icons to give the titles the
+  room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
 - **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
   grows out of its row.
