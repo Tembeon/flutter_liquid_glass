@@ -482,6 +482,70 @@ void main() {
       expect(log, ['Delete']);
     });
 
+    testWidgets('the frame a swipe becomes full sets out the row and the '
+        'title of a destructive first action together, as fast as on iOS 27.3, '
+        'and the title goes back as fast', (tester) async {
+      // How far they are on their way, frame by frame at 60 a second.
+      const shares = [0.160, 0.428, 0.655, 0.810, 0.904, 0.956];
+      for (final direction in TextDirection.values) {
+        final toward = direction == TextDirection.ltr ? -1.0 : 1.0;
+        await tester.pumpWidget(_app([], direction: direction));
+        final row = tester.getRect(find.byType(GlassSwipeActions));
+        double middleOfRow() => tester.getCenter(find.text('Message')).dx;
+        // 0 with the title in the middle of its button, 1 with it 16 points in
+        // from the edge toward the row.
+        double atEdge() {
+          final title = tester.getRect(find.text('Delete'));
+          final button = tester.getRect(
+            find
+                .ancestor(
+                  of: find.text('Delete'),
+                  matching: find.byType(ClipRRect),
+                )
+                .first,
+          );
+          final inset = toward < 0
+              ? title.left - button.left
+              : button.right - title.right;
+          final centered = (button.width - title.width) / 2;
+          return (centered - inset) / (centered - 16);
+        }
+
+        Matcher near(double share) => moreOrLessEquals(share, epsilon: 0.025);
+        final finger = await tester.startGesture(
+          Offset(toward < 0 ? row.right - 6 : row.left + 6, row.center.dy),
+        );
+        await finger.moveBy(Offset(toward * 345, 0));
+        await tester.pump(swipeCatchUp);
+        final from = middleOfRow();
+        // Near the far edge the row goes on from 320 points to 373.
+        await finger.moveBy(Offset(toward * 10, 0));
+        for (final (i, share) in shares.indexed) {
+          await tester.pump(const Duration(microseconds: 16667));
+          final reason = '${direction.name}, frame ${i + 1}';
+          expect(
+            (middleOfRow() - from) * toward / 53,
+            near(share),
+            reason: reason,
+          );
+          expect(atEdge(), near(share), reason: reason);
+        }
+        await tester.pump(swipeCatchUp);
+        await finger.moveBy(Offset(toward * -10, 0));
+        for (final (i, share) in shares.indexed) {
+          await tester.pump(const Duration(microseconds: 16667));
+          expect(
+            atEdge(),
+            near(1 - share),
+            reason: '${direction.name}, frame ${i + 1} back',
+          );
+        }
+        await finger.up();
+        await tester.settleMotion();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('a full swipe brought back under the commit and released '
         'moving back closes the row, wherever it stands', (tester) async {
       final clock = ManualMotionClock();

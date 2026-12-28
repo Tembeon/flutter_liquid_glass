@@ -725,6 +725,26 @@ enum _Actions() {
   laidOut,
 }
 
+/// Whether a full swipe stretches the first action of a side.
+///
+/// It tells a commit with the finger that makes it ([look]), so that what a
+/// look moves by it sets out in the frame the row does; anything else it tells
+/// in the frame that changes it.
+class _FullSwiped(final MotionSelection<bool> _shown)
+    extends ValueNotifier<bool> {
+  this : super(_shown.value) {
+    _shown.addListener(look);
+  }
+
+  void look() => value = _shown.value;
+
+  @override
+  void dispose() {
+    _shown.removeListener(look);
+    super.dispose();
+  }
+}
+
 class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   late final _motion = SwipeActionsMotion(clock: MotionClockScope.of(context));
   late final _offset = _motion.select((m) => m.offset);
@@ -745,8 +765,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   );
   late final _fullSwiped = [
     for (final leading in [false, true])
-      _motion.select(
-        (m) => m.fullSwipeStretches && (m.offset > 0) == leading,
+      _FullSwiped(
+        _motion.select(
+          (m) => m.fullSwipeStretches && (m.offset > 0) == leading,
+        ),
       ),
   ];
   final _unstretched = ValueNotifier(false);
@@ -899,6 +921,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _menuKeys.remove();
     _focus.dispose();
     _zones.dispose();
+    if (_actions != _Actions.unbuilt) {
+      for (final fullSwiped in _fullSwiped) {
+        fullSwiped.dispose();
+      }
+    }
     _unstretched.dispose();
     _compact.trailing.dispose();
     _compact.leading.dispose();
@@ -1136,6 +1163,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         velocity: velocity,
       );
       if (_motion.isCommitted != committed) {
+        for (final fullSwiped in _fullSwiped) {
+          fullSwiped.look();
+        }
         (_motion.isCommitted
                 ? MotionHaptic.lightImpact
                 : MotionHaptic.selection)
