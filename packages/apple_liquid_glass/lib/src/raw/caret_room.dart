@@ -37,6 +37,9 @@ class const CaretRoom({
   /// How wide its caret is.
   required final double cursorWidth,
 
+  /// The focus of the text.
+  required final FocusNode focusNode,
+
   /// Called at the end of every layout of the text.
   required final VoidCallback onLaidOut,
   required Widget super.child,
@@ -60,13 +63,15 @@ class const CaretRoom({
     _covered(context),
     RevealGlide(context),
     onLaidOut,
+    focusNode,
   );
 
   @override
   void updateRenderObject(BuildContext context, RenderCaretRoom renderObject) {
     renderObject
       ..room = _room(context)
-      ..onLaidOut = onLaidOut;
+      ..onLaidOut = onLaidOut
+      ..focusNode = focusNode;
   }
 }
 
@@ -77,7 +82,43 @@ class RenderCaretRoom(
   final ValueGetter<EdgeInsets> _covered,
   final RevealGlide _glide,
   var VoidCallback onLaidOut,
+  var FocusNode _focusNode,
 ) extends RenderProxyBox {
+  FocusNode get focusNode => _focusNode;
+  set focusNode(FocusNode value) {
+    if (identical(value, _focusNode)) return;
+    if (attached) {
+      _focusNode.removeListener(_focusChanged);
+      value.addListener(_focusChanged);
+    }
+    _focusNode = value;
+    _focused = value.hasFocus;
+  }
+
+  bool _focused = false;
+
+  // Whether the text took the focus and has shown nothing since.
+  bool _entered = false;
+
+  void _focusChanged() {
+    if (_focusNode.hasFocus == _focused) return;
+    _focused = _focusNode.hasFocus;
+    _entered = _focused;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _focused = _focusNode.hasFocus;
+    _focusNode.addListener(_focusChanged);
+  }
+
+  @override
+  void detach() {
+    _focusNode.removeListener(_focusChanged);
+    super.detach();
+  }
+
   double get room => _room;
   set room(double value) {
     if (value == _room) return;
@@ -108,7 +149,13 @@ class RenderCaretRoom(
         (takes, on) = (caretRevealDuration, caretRevealCurve);
       }
     }
-    if (takes > Duration.zero) _glide.start(takes, on);
+    if (takes > Duration.zero) {
+      if (_entered && _glide.goesByItself(text, shown)) {
+        (takes, on) = (fieldRevealDuration, fieldRevealCurve);
+      }
+      _entered = false;
+      _glide.start(takes, on);
+    }
     super.showOnScreen(
       descendant: descendant,
       rect: shown,
