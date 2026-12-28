@@ -60,11 +60,11 @@ typedef GlassColumnLayout = ({
 /// up to its bottom, [GlassBarMetrics.groupGap] apart; the buttons of a group
 /// stand one under another, each as round as a lone icon's.
 ///
-/// What has no room goes into the menu of [more], which ends the trailing side
-/// ([overflowGlassColumn]): the toolbar's first, then the trailing buttons by
-/// [trailingPriorities] and last the leading ones, which the menu lists by
-/// [leadingPriorities]. It stands on a glass of its own beside a button that is
-/// [apart].
+/// What has no room goes into the menu of [more] ([overflowGlassColumn]): the
+/// toolbar's buttons first, by [toolbarPriorities], then the trailing ones by
+/// [trailingPriorities] and last the leading ones. It ends the trailing side,
+/// on a glass of its own beside a button that is [apart], or the toolbar where
+/// there is no such side.
 ///
 /// A row turned on its side, in the middle of [glassColumnWidth]: its lengths
 /// are [layoutGlassBar]'s, but that a button is no longer than a lone icon's
@@ -79,8 +79,8 @@ GlassColumnLayout layoutGlassColumn({
   required List<GlassBarCapsuleSpec> leading,
   required List<GlassBarCapsuleSpec> trailing,
   required List<GlassBarCapsuleSpec> toolbar,
-  required List<int> leadingPriorities,
   required List<int> trailingPriorities,
+  required List<int> toolbarPriorities,
   required GlassBarButtonSpec more,
   required GlassColumnRoom room,
   required GlassBarMetrics metrics,
@@ -105,8 +105,8 @@ GlassColumnLayout layoutGlassColumn({
     leading: round(leading),
     trailing: round(trailing),
     toolbar: round(toolbar),
-    leadingPriorities: leadingPriorities,
     trailingPriorities: trailingPriorities,
+    toolbarPriorities: toolbarPriorities,
     more: more,
     length: room.bottom - room.top,
     metrics: metrics,

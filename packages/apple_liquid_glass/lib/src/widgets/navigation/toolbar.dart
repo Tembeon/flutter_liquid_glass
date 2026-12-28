@@ -78,10 +78,12 @@ final class const GlassToolbarStyle({
 /// Where the window has iPhone Duo's column of bars, which
 /// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
 /// it in their capsules, up from the tabs at its foot or from 24 points above
-/// the window's bottom. Where they have no room there beside the navigation
-/// bar's, all of them go into the menu of the ellipsis that ends that bar's
-/// group. Items with text, an app's own and the search field stay at the
-/// bottom, beside the column.
+/// the window's bottom. The navigation bar's have their room first: those that
+/// find none under them, the last ones first, go into the menu of the ellipsis
+/// that ends that bar's group, or that stands under them where it has no
+/// trailing one. The menu of an item there opens over the column. Items with
+/// text, an app's own and the search field stay at the bottom, beside the
+/// column.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
@@ -116,9 +118,9 @@ final class const GlassToolbarStyle({
 /// search's spring (search passport, "Bottom search toolbar"). Fitted to iPhone
 /// 16 Pro frames: the change of the items (bars passport, "Per-segment
 /// transitions") and the delays of the bottom search (search passport, "Bottom
-/// search toolbar"). NEAR: a toolbar of the column going into the menu whole
-/// where some of its items would fit, and the ellipsis of a page of a toolbar
-/// alone, at the column's top.
+/// search toolbar"). Measured on the iOS 27.3 simulator: which items stay in
+/// the Duo's column, and where their menus open. NEAR: a `visibilityPriority`
+/// deciding which of them stay.
 ///
 /// See also:
 ///

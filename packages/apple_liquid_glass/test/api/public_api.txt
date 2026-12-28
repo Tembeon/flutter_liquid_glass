@@ -11647,9 +11647,11 @@ final class MenuCapsuleSource extends MenuSource
     required Rect item,
     required double height,
     required bool alone,
+    Axis axis = ...,
     Size? laidOutSize,
   })
   final bool alone
+  final Axis axis
 final class MenuCard
   const MenuCard({
     required MenuLayout layout,
