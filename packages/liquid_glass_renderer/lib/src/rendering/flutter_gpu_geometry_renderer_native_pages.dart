@@ -181,14 +181,21 @@ final class _Pages {
     // The strips of the shape sets, those that read a shape from a texture or
     // the others.
     void setStrips({_PathTexture? paths}) {
-      for (var set = 0; set < tiling.shapeSets.length; set++) {
+      // The first run of each set, and the next of its set after each run.
+      final sets = tiling.shapeSets.length;
+      final firsts = Int32List(sets)..fillRange(0, sets, -1);
+      final nexts = Int32List(runs.length);
+      for (var i = runs.length - 1; i >= 0; i--) {
+        nexts[i] = firsts[runs[i].shapes];
+        firsts[runs[i].shapes] = i;
+      }
+      for (var set = 0; set < sets; set++) {
         final members = tiling.shapeSets[set];
         final count = members.length;
         final reach = tiling.reach.outward + tiling.shapes.smoothingOf(members);
         var base = -1;
-        for (var i = 0; i < runs.length; i++) {
+        for (var i = firsts[set]; i >= 0; i = nexts[i]) {
           final run = runs[i];
-          if (run.shapes != set) continue;
           if (hasTexels && tiling.readsTexels(run) != (paths != null)) continue;
           if (base < 0) {
             base = _takeRows(count);

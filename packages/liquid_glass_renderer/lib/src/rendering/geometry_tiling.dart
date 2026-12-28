@@ -948,10 +948,16 @@ final class Tiling {
         looks ? groups.lookReach(i) : 0.0,
       );
       final (c0, r0, c1, r1) = shape.tileSpan(reachOut, columns, rows);
+      // Tiles side by side came by the same path, but for a few.
+      var from = -1;
+      var to = -1;
       for (var row = r0; row <= r1; row++) {
         final blocks = row ~/ blockTiles * blockColumns;
         for (var column = c0; column <= c1; column++) {
-          if (wholes[blocks + column ~/ blockTiles] != _Whole.byTile) continue;
+          if (wholes[blocks + column ~/ blockTiles] != _Whole.byTile) {
+            column |= blockTiles - 1;
+            continue;
+          }
           final tile = row * columns + column;
           final kind = kinds[tile];
           if (kind == _TileGrid.outside ||
@@ -963,10 +969,14 @@ final class Tiling {
               shape.lowerOverTile(column, row) >= reachOut) {
             continue;
           }
-          reached[tile] = onward.putIfAbsent((path, group), () {
-            paths.add((path, group));
-            return paths.length - 1;
-          });
+          if (path != from) {
+            from = path;
+            to = onward.putIfAbsent((path, group), () {
+              paths.add((path, group));
+              return paths.length - 1;
+            });
+          }
+          reached[tile] = to;
         }
       }
     }
