@@ -990,10 +990,12 @@ final class Tiling {
       }
     }
     final sets = <List<int>>[];
-    final index = HashMap<List<int>, int>(
-      equals: listEquals,
-      hashCode: Object.hashAll,
-    );
+    HashMap<List<int>, int> indexed() =>
+        HashMap(equals: listEquals, hashCode: Object.hashAll);
+    final index = indexed();
+    // The sets of whole groups, none of which grows as those of [sharedSet]
+    // do: a block of the ring names its shapes by their places in one.
+    final ofGroups = indexed();
     const unknown = -1;
     const crowded = -2;
     final setOf = Int32List(paths.length)..fillRange(0, paths.length, unknown);
@@ -1069,9 +1071,9 @@ final class Tiling {
         ];
         setOf[path] = members.length > geometryMaxShapesPerDraw
             ? crowded
-            : index.putIfAbsent(members, () {
+            : ofGroups.putIfAbsent(members, () {
                 sets.add(members);
-                return sets.length - 1;
+                return index[members] = sets.length - 1;
               });
       }
       return setOf[path];

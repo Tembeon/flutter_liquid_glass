@@ -714,6 +714,81 @@ void main() {
     expect(crowd.where((run) => run.$4 > 1), isNotEmpty);
   });
 
+  // Islands over a list of glass rows: the crowded tiles of the islands share
+  // a set that grows, while the blocks of the rows name their shapes by their
+  // places in one.
+  test('a crowd of fused shapes leaves the lists of those beside it', () {
+    const size = 900;
+    var listed = 0;
+    for (var scene = 0; scene < 60; scene++) {
+      final random = Random(scene);
+      final shapes = <_Shape>[];
+      final blend = 10 + random.nextDouble() * 50;
+      var x = random.nextDouble() * 200;
+      var y = random.nextDouble() * 300;
+      for (var i = 0; i < geometryMaxShapesPerDraw + 1 + scene % 6; i++) {
+        shapes.add(
+          _Shape(
+            type: _ellipse,
+            width: 60,
+            height: 60,
+            radius: 0,
+            centerX: x,
+            centerY: y,
+            blend: blend,
+            startsGroup: i == 0,
+          ),
+        );
+        x += 20 + random.nextDouble() * 40;
+        y += (random.nextDouble() - 0.4) * 60;
+      }
+      for (var i = 0; i < 1 + scene % 4; i++) {
+        final width = 80 + random.nextDouble() * 500;
+        final height = 80 + random.nextDouble() * 500;
+        shapes.add(
+          _Shape(
+            type: _rectangle,
+            width: width,
+            height: height,
+            radius: random.nextBool()
+                ? 2
+                : random.nextDouble() * min(width, height) / 2,
+            centerX: random.nextDouble() * size,
+            centerY: random.nextDouble() * size,
+          ),
+        );
+      }
+      final all = List<int>.generate(shapes.length, (i) => i);
+      const reach = GlassReach(inward: 24, outward: 2, coarseTexel: 4);
+      final tiling = Tiling.shapes(
+        _encode(shapes),
+        width: size,
+        height: size,
+        reach: reach,
+      );
+      _expectRunsPartitionRing(tiling);
+      for (final run in tiling.runs) {
+        if (run.members.isWhole) continue;
+        listed++;
+        final set = tiling.shapeSets[run.shapes];
+        final members = [
+          for (final (place, starts) in run.members.listed)
+            (set[place], starts),
+        ];
+        for (final (x, y) in _pixels(run.column, run.row, size, size)) {
+          final full = _sceneDistance(shapes, all, x, y, smooth: true);
+          if (full >= reach.outward || full <= -reach.inward) continue;
+          expect(
+            _listedDistance(shapes, members, x, y, smooth: true),
+            closeTo(full, 0.01),
+            reason: 'scene $scene at $x, $y',
+          );
+        }
+      }
+    }
+    expect(listed, greaterThan(500));
+  });
+
   test('a deep tile reads one look only where no other look weighs in', () {
     final random = Random(13);
     const reach = GlassReach(inward: 24, outward: 2);
