@@ -18,14 +18,11 @@ import 'package:flutter/widgets.dart';
 enum GlassScrollEdgeEffect() {
   /// What UIKit picks for the bar at the edge: hard under a navigation
   /// bar, none under a floating toolbar or tab bar, soft under any other
-  /// bar or the status bar. At the rim of glass that floats over a page, as
-  /// [soft].
+  /// bar or the status bar.
   automatic,
 
   /// A light blur over a band reaching [GlassScrollEdgeBand.softReach] past the
-  /// bar, fading into the background along it. Where the rim of floating glass
-  /// cuts the content, with no bar at it, the content dissolves whole instead
-  /// (`GlassScrollEdgeMasked.above`).
+  /// bar, fading into the background along it.
   soft,
 
   /// The thin film of a navigation bar: a blur with raised saturation over
