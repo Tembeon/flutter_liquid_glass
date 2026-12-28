@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/src/app/first_frame_hold.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
+import 'package:apple_liquid_glass/src/foundation/steady_reading_order.dart';
 import 'package:apple_liquid_glass/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -504,6 +505,7 @@ class _GlassAppState() extends State<GlassApp> {
   // As a CupertinoApp has one: a page of Flutter's or of another package over
   // a glass page flies its heroes, which a glass page does not.
   final HeroController _heroes = HeroController();
+  final FocusTraversalPolicy _tabOrder = SteadyReadingOrder();
   FirstFrameHold? _hold;
 
   @override
@@ -522,16 +524,19 @@ class _GlassAppState() extends State<GlassApp> {
   Widget _scoped(BuildContext context, Widget? navigator) {
     final builder = widget.builder;
     final page = navigator ?? const SizedBox.shrink();
-    final scoped = GlassScope(
-      theme: widget.theme,
-      themeSpring: widget.themeSpring,
-      traits: widget.traits,
-      renderer: widget.renderer,
-      barColumnBehavior: widget.barColumnBehavior,
-      child: GlassToaster(
-        child: builder == null
-            ? page
-            : Builder(builder: (context) => builder(context, navigator)),
+    final scoped = FocusTraversalGroup(
+      policy: _tabOrder,
+      child: GlassScope(
+        theme: widget.theme,
+        themeSpring: widget.themeSpring,
+        traits: widget.traits,
+        renderer: widget.renderer,
+        barColumnBehavior: widget.barColumnBehavior,
+        child: GlassToaster(
+          child: builder == null
+              ? page
+              : Builder(builder: (context) => builder(context, navigator)),
+        ),
       ),
     );
     return switch (widget.scrollBehavior) {
