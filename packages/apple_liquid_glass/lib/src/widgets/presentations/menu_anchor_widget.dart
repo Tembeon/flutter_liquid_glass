@@ -109,7 +109,7 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 ///  * [GlassMenuController], which opens and closes it from code.
 ///  * `MenuAnchor`, Flutter's menu on a control.
 class const GlassMenuAnchor({
-  /// The menu's entries.
+  /// The menu's entries; with none the control opens nothing.
   required final List<GlassMenuEntry> menuChildren,
 
   /// Builds the control the menu grows out of; null shows [child].
@@ -318,6 +318,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     if (!(_motion?.isPresented ?? false)) _describe();
     return super._prepare(at: at);
   }
+
+  @override
+  bool _opens() =>
+      super._opens() && (_motion?.layout.elements.isNotEmpty ?? false);
 
   // The first GlassSource in the control, and whether no glass lies in the
   // control: read, never written, so the build stays the control's own.
