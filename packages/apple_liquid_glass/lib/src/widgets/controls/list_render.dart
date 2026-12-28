@@ -454,24 +454,39 @@ class _RenderValueRow({
     );
     this.size = size;
     (_text.parentData! as _ValueRowParentData).offset = text;
-    _detailRest = detail;
-    _trails = !_stacks(_widthOf(constraints));
+    trails = !_stacks(_widthOf(constraints));
+    _detailLaid = detail;
+    detailRest = _direction == TextDirection.ltr
+        ? detail
+        : mirroredIn(detail & _detail.size, size.width).topLeft;
     _placeDetail();
-    free = switch (_text) {
-      _RowText(:final free?) =>
-        _trails ? free : math.min(free, size.width - _detail.size.width),
+    final apart = size.width - _detail.size.width;
+    final room = switch (_text) {
+      final _RowText words => words.free,
       _ => null,
     };
+    free = room == null || trails ? room : math.min(room, apart);
+    freeApart = room == null || !trails
+        ? free
+        : math.min(room + _Metrics.gap + _detail.size.width, apart);
   }
 
-  Offset _detailRest = Offset.zero;
-  bool _trails = false;
+  // Whether the detail was laid out beside the text, at the trailing edge.
+  bool trails = false;
+
+  // Where the detail was laid out, and where that is from the leading edge.
+  Offset _detailLaid = Offset.zero;
+  Offset detailRest = Offset.zero;
 
   @override
   double? free;
 
-  // How far the detail stands from where it lies beside the text, across in the
-  // reading direction.
+  // How much of the width the text and the detail would leave free each on a
+  // line of its own.
+  double? freeApart;
+
+  // How far the detail stands from where it was laid out, across in the reading
+  // direction.
   Offset get detailTravel => _detailTravel;
   Offset _detailTravel = Offset.zero;
   set detailTravel(Offset value) {
@@ -482,14 +497,11 @@ class _RenderValueRow({
     markNeedsSemanticsUpdate();
   }
 
-  // Under the text the detail goes with it.
   void _placeDetail() {
-    final travel = !_trails
-        ? Offset.zero
-        : _direction == TextDirection.ltr
-        ? _detailTravel
-        : Offset(-_detailTravel.dx, _detailTravel.dy);
-    (_detail.parentData! as _ValueRowParentData).offset = _detailRest + travel;
+    (_detail.parentData! as _ValueRowParentData).offset = _detailLaid.translate(
+      _direction == TextDirection.ltr ? _detailTravel.dx : -_detailTravel.dx,
+      _detailTravel.dy,
+    );
   }
 
   @override
@@ -619,9 +631,18 @@ class _RenderAccessoryRow(
     _ => null,
   };
 
+  // A detail that comes up beside its text is there only at the end of its way.
+  double? get _free => switch (_words) {
+    final _RenderValueRow row
+        when _detailOff != Offset.zero ||
+            _detailStood != null && _detailStood!.trails != row.trails =>
+      row.freeApart,
+    final words => words?.free,
+  };
+
   bool get _fits =>
       _insets.progress.value == _insets.rest ||
-      switch (_words?.free) {
+      switch (_free) {
         null => _insets.narrows == 0,
         final free => free + _fitTolerance >= _insets.narrows,
       };
@@ -639,10 +660,45 @@ class _RenderAccessoryRow(
       );
     }
     if (_words case final _RenderValueRow row) {
-      row.detailTravel = Offset(end - start, _besideText);
+      _moveDetail(row, end - start);
+    } else {
+      _detailStood = null;
     }
     markNeedsPaint();
     markNeedsSemanticsUpdate();
+  }
+
+  // How the detail was last laid out and where it stood then, and how far off
+  // its way it stands with the insets at [_detailOffAt].
+  ({bool trails, Offset at})? _detailStood;
+  Offset _detailOff = Offset.zero;
+  double _detailOffAt = 0;
+
+  // The detail goes with what it lies by: under the text with the text, and
+  // beside it with the row's end, [across] from the text's way, in the middle
+  // of the row. One that is laid out by the other from here on sets out from
+  // where it stood and goes straight to its place with what is left of the way.
+  //
+  // Measured on the iOS 27.3 simulator: a detail that goes under its title as
+  // its table goes into editing, and comes up again, goes both ways at once on
+  // the spring the row goes on, and neither fades nor jumps.
+  void _moveDetail(_RenderValueRow row, double across) {
+    final (rest, now) = (_insets.rest, _insets.progress.value);
+    final way = row.trails ? Offset(across, _besideText) : Offset.zero;
+    final (stood, left) = (_detailStood, rest - _detailOffAt);
+    if (now == rest) {
+      _detailOff = Offset.zero;
+    } else if (stood != null && stood.trails != row.trails) {
+      _detailOff = stood.at - row.detailRest - way;
+    } else if (left != 0) {
+      _detailOff *= clampDouble((rest - now) / left, 0, 1);
+    }
+    _detailOffAt = now;
+    row.detailTravel = way + _detailOff;
+    _detailStood = (
+      trails: row.trails,
+      at: row.detailRest + row.detailTravel,
+    );
   }
 
   // What floating point leaves of two widths that fit exactly.
@@ -670,6 +726,8 @@ class _RenderAccessoryRow(
     _textSize = value;
     _rests = null;
     _off = _still;
+    _detailStood = null;
+    _detailOff = Offset.zero;
     markNeedsLayout();
   }
 
