@@ -91,7 +91,8 @@ control plays no haptic.
 A finger that goes along the control is the control's, so [swipe actions](widgets/swipe-actions) don't
 come out from under it. Where the segments fill the row, that leaves little to swipe.
 `allowsContinuousInteraction: false` leaves only the taps: the lens stays put under a finger, the release
-selects the segment under it, and a swipe of the row may begin anywhere on the control.
+selects the segment under it, and a swipe of the row may begin anywhere on the control. So it may on a
+`GlassSegmentedControl.momentary`, which has called `onChanged` by then.
 
 ## Show icons
 
