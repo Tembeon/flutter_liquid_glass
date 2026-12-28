@@ -295,8 +295,8 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// side's actions are all as wide as the widest's maximum intrinsic width
 /// where the row holds them so, else each as wide as its own, and where
 /// the row does not hold even that, each as narrow as its minimum
-/// intrinsic width, which [GlassSwipeActionDetails.compact] tells, and
-/// narrower still where the row holds no more. An action is laid out whole from
+/// intrinsic width, which [GlassSwipeActionDetails.compact] tells. What is
+/// wider than the row then, its list cuts. An action is laid out whole from
 /// the start: under a finger it scales in about its middle and fades in as its
 /// place opens, and after a release it goes whole, or away as the row closes,
 /// from where it stands, on a spring that overshoots a little. With a full
