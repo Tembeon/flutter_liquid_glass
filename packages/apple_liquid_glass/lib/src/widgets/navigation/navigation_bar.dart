@@ -245,11 +245,13 @@ class const GlassNavigationBar({
   /// [titleItemWidth] says, and fuses with them on liquid glass; its content
   /// is laid out as wide as the capsule stands in each frame, so while the
   /// capsule changes its width, what stands at an end of it stays at that end,
-  /// and what stands in the middle stays in the middle. As the bar narrows, the
-  /// trailing buttons and then the leading ones go into the overflow menu
-  /// before the capsule narrows below
-  /// [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's: under
-  /// one key it morphs into the next page's title item, what it shows
+  /// and what stands in the middle stays in the middle. It has to fit every
+  /// width on the way, so a row needs something in it that gives way, an
+  /// [Expanded] or a [Flexible]; content with a width of its own goes with
+  /// [GlassTitleItemWidth.fitted]. As the bar narrows, the trailing buttons and
+  /// then the leading ones go into the overflow menu before the capsule narrows
+  /// below [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's:
+  /// under one key it morphs into the next page's title item, what it shows
   /// dissolving into what that shows, and into an island of that key in
   /// [maybeNamespaceOf]. [title] still names the page for the back button of a
   /// page above; [titleMenu] and [largeTitleInBar] do not go with it.

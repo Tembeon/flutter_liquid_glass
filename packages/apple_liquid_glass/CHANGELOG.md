@@ -356,7 +356,9 @@ Windows and Linux, with fake glass on the web.
   Contrast too.
 - The content of a `GlassNavigationBar.titleItem` that fills its capsule is laid
   out in every frame while the capsule changes its width, no longer once at the
-  width it comes to: what stands at an end of it stays there.
+  width it comes to: what stands at an end of it stays there. It has to fit
+  every width on the way: give a row an `Expanded` or a `Flexible`, or content
+  with a width of its own `GlassTitleItemWidth.fitted`.
 - A phone held sideways shows a `GlassNavigationBar.largeTitle` in the row, as
   iOS does, and no large one.
 - The bars of a desktop window stand 8 points under its edge. If your app draws
