@@ -11239,7 +11239,7 @@ final class GlassIslandMotion extends Motion
     double t,
     MotionAnimation animation, {
     GlassIslandAppearance appearance = ...,
-    bool fuses = ...,
+    bool whole = ...,
     double delay = ...,
   })
   void fadeInFrom(

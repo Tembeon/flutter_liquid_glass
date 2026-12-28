@@ -392,7 +392,7 @@ void main() {
   testWidgets('glass of another kind, and an island that does not match, go '
       'and come on their own', (tester) async {
     for (final (turns, send: whole) in const [
-      (_Turns(glass: {#send: Glass.clear()}), send: false),
+      (_Turns(glass: {#send: Glass.clear()}), send: true),
       (
         _Turns(transitions: {#send: GlassIslandTransition.materialize}),
         send: false,

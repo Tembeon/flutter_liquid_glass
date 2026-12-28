@@ -51,7 +51,9 @@ part 'package:apple_liquid_glass/src/surfaces/flat_group.dart';
 /// it; where they differ, the fill mixes across the neck, in a pass for each
 /// of the three that differs. A lens and a track fuse with none, nor does a
 /// body with an outline of its own, or one that blurs. Under an opacity, a
-/// [MotionVeil] or a clip they fuse with those in the same one.
+/// [MotionVeil] or a clip they fuse with those in the same one. Bodies of such
+/// a group that lie over each other and do not fuse, as clear glass and regular
+/// do not, lie under the content of both.
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed
@@ -445,12 +447,12 @@ class RenderFlatGlass({
     _drawer?.markNeedsPaint();
   }
 
-  // The group of surfaces it belongs to, and the body it runs together into
-  // there with others, or null while it draws its own.
+  // The group of surfaces it belongs to, and the body it has there, with others
+  // or under their content, or null while it draws its own.
   _RenderFlatGroup? _group;
-  _SharedBody? _shared;
+  _GroupedBody? _shared;
 
-  // What draws the body it runs together into.
+  // What draws the body it has in the group.
   _FlatLayer? get _drawer => switch (_shared) {
     null => null,
     final shared => shared.painter ?? _group,
@@ -484,9 +486,9 @@ class RenderFlatGlass({
         GlassFrame.visibleBlur(frame.blur) <= 0;
   }
 
-  _SharedBody? get _drawsAs => debugPaintFlatGlassApart ? null : _shared;
+  _GroupedBody? get _drawsAs => debugPaintFlatGlassApart ? null : _shared;
 
-  void _share(_SharedBody? value) {
+  void _share(_GroupedBody? value) {
     final last = _shared;
     if (identical(value, last)) return;
     _shared = value;
@@ -569,21 +571,10 @@ class RenderFlatGlass({
   }
 
   void _paintSurface(PaintingContext context, Offset offset) {
-    final frame = _frame.value;
-    final body = GlassBody.of(frame, size);
-    if (_drawsAs == null) {
-      final color = _fillNow();
-      final liftRim = _look.liftRim;
-      body.paintIn(context.canvas, offset, (canvas) {
-        if (liftRim != null) {
-          _paintLifting(canvas, frame, body, color, liftRim);
-        } else {
-          _paintBody(canvas, body, color);
-        }
-      });
-    }
+    if (_drawsAs == null) _paintBodyIn(context.canvas, offset);
     final child = this.child;
     if (child == null) return;
+    final body = GlassBody.of(_frame.value, size);
     _clip.layer = context.pushClipPath(
       needsCompositing,
       offset,
@@ -593,6 +584,21 @@ class RenderFlatGlass({
           _content.paintContent(context, offset, body, _childPainter),
       oldLayer: _clip.layer,
     );
+  }
+
+  // Paints the body itself, its box's top left at [offset].
+  void _paintBodyIn(Canvas canvas, Offset offset) {
+    final frame = _frame.value;
+    final body = GlassBody.of(frame, size);
+    final color = _fillNow();
+    final liftRim = _look.liftRim;
+    body.paintIn(canvas, offset, (canvas) {
+      if (liftRim != null) {
+        _paintLifting(canvas, frame, body, color, liftRim);
+      } else {
+        _paintBody(canvas, body, color);
+      }
+    });
   }
 
   void _paintLifting(
