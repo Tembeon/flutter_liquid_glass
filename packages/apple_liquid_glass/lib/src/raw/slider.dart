@@ -88,21 +88,21 @@ final class const GlassSliderDetails({
 /// evenly spaced stops through UIKit's detent curve. A finger takes the thumb
 /// within a 48 point tall area around the slider (34 points tall, [metrics]),
 /// and a track without a thumb within a 44 point one, where the slider's
-/// parent leaves that room. The value commands of the arrow keys (mirrored in
-/// right-to-left), Home and End, and the accessibility increase and decrease
-/// step it, a continuous slider by a tenth of the range (not measured) and a
-/// stepped one to the next stop on that side, or take it to [min] and [max],
-/// all of them within [enabledMin] and [enabledMax];
-/// it has no larger step, so Page Up and Page Down do nothing, and neither do
-/// Space and Enter, as on Flutter's `Slider`. Under
-/// Reduce Motion the thumb never lifts, as UIKit's does, and never stretches
-/// (an approximation, not measured); the track still stretches past an end. In
-/// a right-to-left context the value grows to the left. Without a bounded width
-/// the slider is 200 wide (not measured). A dragging finger reaching an end or
-/// a stop plays UIKit's end or detent haptic, approximated by a light impact
-/// and a selection click; a key or an accessibility step plays none, and a
-/// `MotionHapticScope` turns them off. Under a `GlassTooltip` the slider's
-/// own node carries the tooltip.
+/// parent leaves that room. In a scroll view the handle takes the finger at
+/// contact, and no scroll begins there. The value commands of the arrow keys
+/// (mirrored in right-to-left), Home and End, and the accessibility increase
+/// and decrease step it, a continuous slider by a tenth of the range (not
+/// measured) and a stepped one to the next stop on that side, or take it to
+/// [min] and [max], all of them within [enabledMin] and [enabledMax]; it has no
+/// larger step, so Page Up and Page Down do nothing, and neither do Space and
+/// Enter, as on Flutter's `Slider`. Under Reduce Motion the thumb never lifts,
+/// as UIKit's does, and never stretches (an approximation, not measured); the
+/// track still stretches past an end. In a right-to-left context the value
+/// grows to the left. Without a bounded width the slider is 200 wide (not
+/// measured). A dragging finger reaching an end or a stop plays UIKit's end or
+/// detent haptic, approximated by a light impact and a selection click; a key
+/// or an accessibility step plays none, and a `MotionHapticScope` turns them
+/// off. Under a `GlassTooltip` the slider's own node carries the tooltip.
 ///
 /// A look of its own: the track and its fill as glass, the fill tinted, and
 /// the thumb as the lens the finger lifts.
@@ -748,8 +748,8 @@ final class _SliderFrames(
   Rect _shown(Rect rect) => mirrored ? mirroredIn(rect, _motion.width) : rect;
 }
 
-/// A slider's touch: it takes a touch only on the thumb and holds it
-/// against a scroll.
+/// A slider's touch: it takes a touch only on the thumb, and holds it against
+/// a scroll from contact on.
 final class _SliderInput({
   required final SliderMotion motion,
   required final VoidCallback start,
@@ -766,6 +766,11 @@ final class _SliderInput({
 
   @override
   Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  // NEAR for a slider without a thumb, whose whole track is the handle: only
+  // one with a thumb was seen in a scroll view.
+  @override
+  bool get waitsForScrolls => false;
 
   @override
   bool get pressed => _touching;
