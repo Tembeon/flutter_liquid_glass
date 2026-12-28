@@ -376,7 +376,7 @@ List<Widget> _unitedIslands(Stage s) => [
 /// which iOS does not turn back, as measured, so that something is cut in that
 /// frame:
 ///
-///  * one that leaves while it still holds the appearance it came in with
+///  * one that leaves while it still holds in the neighbour it came out of
 ///    leaves from its full size and presence, all of it there in one frame
 ///    (`GlassIslandMotion.holdsAt`);
 ///  * one with no neighbour to grow out of or to shrink into, and each under
@@ -434,7 +434,7 @@ class TurnedIslands(final Stage stage, final Scene scene) {
   /// Whether [jump] is such an island cut.
   bool explains(GlassJump jump) =>
       _startedOver.contains(jump.frame) ||
-      jump.value == 'appears' && _of(_held, jump) ||
+      _of(_held, jump) ||
       const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
           _of(_refaded, jump);
 

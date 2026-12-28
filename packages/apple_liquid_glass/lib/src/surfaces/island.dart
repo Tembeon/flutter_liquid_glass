@@ -67,8 +67,9 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// alone fades in. Under the container's own animation it first stays in the
 /// neighbour for the stagger, and rides its swell; where the same change also
 /// moves or resizes the neighbour it sets off at once. Glass that shrinks back
-/// into a neighbour fades with its content, and so does glass that comes out of
-/// a neighbour it never fuses with, as clear beside regular.
+/// into a neighbour fades with its content, and so does glass that comes out
+/// where it has none to run together with: from a neighbour it never fuses
+/// with, as clear beside regular, or one whose own glass went at once.
 ///
 /// A change made inside [withGlassContainerAnimation] runs the container's
 /// own animation: the [variant]'s spring (iOS 27's default container

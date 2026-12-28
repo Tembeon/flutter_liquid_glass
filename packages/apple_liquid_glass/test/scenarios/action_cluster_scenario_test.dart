@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/islands.dart' show contentOpacityOf;
 import 'scenario_support.dart';
 
 const double _button = 48;
@@ -28,6 +29,9 @@ class const ActionCluster({
   /// room, so it grows upward as the cluster opens, rather than filling the
   /// room with the column at its bottom.
   final bool wraps = false,
+
+  /// How long an action waits in the main button before it comes out of it.
+  final GlassContainerVariant variant = GlassContainerVariant.standard,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -71,10 +75,15 @@ class ActionClusterState() extends State<ActionCluster> {
         child: widget.wraps
             ? Align(
                 alignment: bottom,
-                child: GlassContainer(spacing: 12, child: column),
+                child: GlassContainer(
+                  spacing: 12,
+                  variant: widget.variant,
+                  child: column,
+                ),
               )
             : GlassContainer(
                 spacing: 12,
+                variant: widget.variant,
                 child: Align(alignment: bottom, child: column),
               ),
       ),
@@ -84,6 +93,9 @@ class ActionClusterState() extends State<ActionCluster> {
 
 ActionClusterState _cluster(WidgetTester tester) =>
     tester.state<ActionClusterState>(find.byType(ActionCluster));
+
+double _contentOf(WidgetTester tester, String id) =>
+    contentOpacityOf(tester, find.byKey(ValueKey('content-$id')));
 
 void main() {
   testWidgets('expanding on the default container animation: every action '
@@ -122,9 +134,9 @@ void main() {
     }
   });
 
-  testWidgets('inside withGlassContainerAnimation an insert holds for its '
-      'stagger and the main button swells; the container spring spelled out '
-      'in withSpring is an app spring, with neither', (tester) async {
+  testWidgets('inside withGlassContainerAnimation an insert waits in the main '
+      'button for its stagger, and that swells; the container spring spelled '
+      'out in withSpring is an app spring, with neither', (tester) async {
     for (final containers in [true, false]) {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
@@ -140,8 +152,9 @@ void main() {
       for (var i = 0; i < 40; i++) {
         await tester.pump(glassPumpStep);
         if (i == 8) {
-          final opacity = islandOf(tester, 'file')!.opacity;
-          expect(opacity, containers ? 0 : greaterThan(0), reason: '$i');
+          final shows = _contentOf(tester, 'file');
+          expect(shows, containers ? 0 : greaterThan(0), reason: '$i');
+          expect(islandOf(tester, 'file')!.opacity, 1);
         }
         final body = islandOf(tester, 'main')!;
         if (body.swell > swell) swell = body.swell;
@@ -192,17 +205,21 @@ void main() {
     expect(leaving.single.opacity, moreOrLessEquals(shown, epsilon: 0.05));
   });
 
-  testWidgets('folding while an action still holds for its stagger, unseen: '
-      'as on iOS, it snaps to its full state where it rests and shrinks '
-      'into the main button from there (islands passport, interruption, iOS '
-      '27.2 simulator)', (tester) async {
+  testWidgets('folding while an action still waits in the main button: as on '
+      'iOS, it snaps to its full state where it rests and shrinks into the '
+      'main button from there (islands passport, interruption, iOS 27.2 '
+      'simulator)', (tester) async {
     await tester.pumpWidget(const ActionCluster());
     await tester.pump();
     final main = tester.getRect(find.byKey(const ValueKey('main')));
     _cluster(tester).toggle();
     await tester.pump();
     await tester.pumpMotionFrames(14);
-    expect(islandOf(tester, 'camera')!.opacity, 0);
+    expect(_contentOf(tester, 'camera'), 0);
+    expect(
+      main.inflate(8).contains(islandOf(tester, 'camera')!.rect.center),
+      isTrue,
+    );
     final rest = tester.getRect(find.byKey(const ValueKey('camera')));
     _cluster(tester).toggle();
     await tester.pump();
@@ -241,12 +258,18 @@ void main() {
       'and the main button, which stays on screen, does not slide', (
     tester,
   ) async {
+    // The standard wait goes by the size of the container, which is not the
+    // same in the two.
+    const waits = GlassContainerVariant(
+      spring: _containerSpring,
+      holdFactor: 0,
+    );
     // Each frame's drawn bodies, globally: the islands' own, then the
     // container's, top to bottom.
     Future<List<List<Rect?>>> run({required bool wraps}) async {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(ActionCluster(wraps: wraps));
+      await tester.pumpWidget(ActionCluster(wraps: wraps, variant: waits));
       await tester.pump();
       final frames = <List<Rect?>>[];
       void record() => frames.add([
