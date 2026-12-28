@@ -243,21 +243,23 @@ void main() {
           }
           await tester.pump();
 
+          // Of the page's own card nothing is drawn meanwhile.
+          final probe = GlassContinuityProbe(tester);
           final drawn = <double>[];
-          for (var frame = 0; frame < 60; frame++) {
+          for (var frame = 0; frame < 120; frame++) {
             if (frame == 4 && away) card.value = null;
             if (frame == (away ? 7 : 4)) card.value = const Size(320, 200);
-            await tester.pump(glassPumpStep);
+            await probe.pump(1, step: glassPumpStep ~/ 2);
+            if (!probe.drawn.any((line) => line.startsWith('"$_words"'))) {
+              continue;
+            }
             for (final look in _look.evaluate()) {
-              final scale = look.renderObject!.getTransformTo(null).entry(0, 0);
-              // What is at rest draws none: a page has it stand unscaled, and a
-              // sheet gives it no size.
-              if (scale != 1 && !look.size!.isEmpty) drawn.add(scale);
+              drawn.add(look.renderObject!.getTransformTo(null).entry(0, 0));
             }
           }
           expect(drawn.length, greaterThan(12));
           for (final (i, next) in drawn.skip(1).indexed) {
-            expect(next / drawn[i], inInclusiveRange(0.82, 1.22), reason: '$i');
+            expect(next / drawn[i], inInclusiveRange(0.9, 1.1), reason: '$i');
           }
           await tester.settleMotion();
           if (goes) {

@@ -46,16 +46,12 @@ abstract final class ZoomTuning() {
   /// Measured.
   static const Spring interactiveReach = Spring.response(0.4);
 
-  /// The spring a presentation's content and the source's look crossfade on,
-  /// both ways.
+  /// The share of its way on which a zoom has faded in what it goes to: a
+  /// presentation's content over the source's look on the way out, and the look
+  /// over the content on the way back. What it leaves stays whole under that.
   ///
-  /// Fitted to device films (sheets passport, "Spec - zoom from a source").
-  static const Spring crossfade = Spring.response(0.154);
-
-  /// How long after a zoom in starts its crossfade starts, in seconds.
-  ///
-  /// Fitted to device films (sheets passport, "Spec - zoom from a source").
-  static const double crossfadeDelay = 0.045;
+  /// Measured on iOS.
+  static const double crossfade = 0.65;
 
   /// The share of the zoomed frame's height (its width, sideways) a drag
   /// travels to shrink it to [dragMinimumScale]; past it the frame resists
@@ -393,6 +389,20 @@ abstract final class ZoomFrame() {
       width,
       height,
     );
+  }
+}
+
+/// What a zoom fades in over what it leaves, or out from over what it goes to,
+/// on its way ([ZoomTuning.crossfade]).
+@internal
+extension ZoomCrossfade on MotionValue<double> {
+  /// Fades in from [t], or out where it is not to [show], on the [spring] the
+  /// zoom goes on: whole, or gone, before that is there.
+  void crossfade(double t, {required bool show, required Spring spring}) {
+    final opacity = valueAt(t);
+    if (opacity < 0 || opacity > 1) snap(t, opacity.clamp(0.0, 1.0));
+    const all = 1 / ZoomTuning.crossfade;
+    retarget(t, show ? all : 1 - all, spring: spring);
   }
 }
 
