@@ -161,6 +161,42 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: content) in contents.entries) {
+    testWidgets('$name leaves the sheet to a finger as a sheet with nothing to '
+        'scroll has it: how far it goes, and where a flick lands', (
+      tester,
+    ) async {
+      Future<(double, double)> flicked(_Content content) async {
+        await tester.pumpWidget(const SizedBox());
+        await present(
+          tester,
+          content,
+          detents: const [
+            GlassSheetDetent.height(200),
+            GlassSheetDetent.medium,
+            GlassSheetDetent.large,
+          ],
+        );
+        final finger = await tester.startGesture(const Offset(200, 750));
+        var at = Duration.zero;
+        for (final step in const [-7.0, -7.0, -7.0, -20.0, -24.0, -4.0]) {
+          await finger.moveBy(Offset(0, step), timeStamp: at += glassPumpStep);
+          await tester.pump(glassPumpStep);
+        }
+        final held = sheetRect(tester).top;
+        await finger.up(timeStamp: at);
+        await tester.settleMotion();
+        return (held, sheetRect(tester).top);
+      }
+
+      final (alone, lands) = await flicked((_, _) => const SizedBox.expand());
+      final (held, landed) = await flicked(content);
+      expect(held, moreOrLessEquals(alone, epsilon: 1.5));
+      expect(landed, lands);
+      expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+    });
+  }
+
   for (final (name, slop, steps, from) in const [
     ('up past the largest detent', null, -20.0, 0.0),
     ('up past the largest detent, on Android', 8.0, -20.0, 0.0),
