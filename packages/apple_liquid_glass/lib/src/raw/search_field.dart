@@ -601,14 +601,9 @@ class _RawGlassSearchFieldState()
   bool get selectionEnabled =>
       super.selectionEnabled && (focusNode.hasFocus || pressedByMouse);
 
-  // The caret goes under the finger first: with the focus the text would show
-  // what was selected before, which UIKit's search field lets go of (measured
-  // on the iOS 27.3 simulator). A mouse's press places its own caret, and so
-  // did a hold that has the focus by now.
+  // A mouse's press on the text places its own caret.
   void _takeFocus(PointerDownInput touch) {
-    if (touch.kind != PointerDeviceKind.mouse && !focusNode.hasFocus) {
-      placeCaret(touch);
-    }
+    if (touch.kind != PointerDeviceKind.mouse) placeCaret(touch);
     focusNode.requestFocus();
   }
 
