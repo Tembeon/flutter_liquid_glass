@@ -503,7 +503,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `search`: `GlassTabBarSearch?`. The bar's search tab, or null for a bar without one; a scaffold has a search or an `action`, not both.
 - `searchBuilder`: `WidgetBuilder?`. Builds the page of the search tab, shown while the search is open.
 - `bottomAccessory`: `Widget?`. The content of the glass accessory above the bar (`GlassTabBar.bottomAccessory`), or null.
-- `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory` above the bar, or null for the default glass capsule (`GlassTabBar.accessoryBuilder`).
+- `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory` above the bar and beside iPhone Duo's column of bars, or null for the default glass capsule (`GlassTabBar.accessoryBuilder`).
 - `action`: `GlassTabBarAction?`. The action of a glass circle beside the bar, and of a row of the sidebar (`GlassTabBarAction`), or null.
 - `sidebarHeader`: `Widget?`. What stands above the rows of the tab sidebar, such as the app's name (`GlassTabSidebar.header`), or null.
 - `sidebarTopBackground`: `Widget?`. What fills the band at the top of the tab sidebar, under its button, such as an app's area that drags its window (`GlassTabSidebar.topBackground`), or null.

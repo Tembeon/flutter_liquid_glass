@@ -12818,11 +12818,9 @@ final class TabSidebarMotion extends Motion
   double get across
   double get down
   void fold(double t, {required double to})
-  void jump(double t, {required bool toSidebar})
-  void jumpRoom(double t, {required bool beside})
+  void jump(double t, {required bool toSidebar, required bool beside})
   void jumpSide(double t, {required double to})
-  void makeRoom(double t, {required bool beside})
-  void morph(double t, {required bool toSidebar})
+  void morph(double t, {required bool toSidebar, required bool beside})
   double get room
   double get side
 final class TextLoupeMotion extends Motion

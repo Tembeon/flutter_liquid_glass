@@ -253,6 +253,9 @@ Windows and Linux, with fake glass on the web.
   `ListEditMotion.progress` and the like are a `double` in place of a
   `MotionValue`. Read them without `.value`, and follow one with
   `motion.select((m) => m.side)`.
+- `TabSidebarMotion.morph` and `jump` send the content along with the glass:
+  give them `beside`, whether the sidebar stands beside it, in place of a
+  `makeRoom` or a `jumpRoom` after them.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.

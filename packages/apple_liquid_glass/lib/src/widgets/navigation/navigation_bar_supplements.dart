@@ -19,27 +19,22 @@ class const GlassBarSupplement({
   required super.child,
 
   /// The item at the trailing end, or null for none.
-  final GlassBarGift<GlassBarItem>? trailing,
+  required final GlassBarGift<GlassBarItem>? trailing,
 
   /// The way back of the first page of [child], which gets a back button
   /// for it, such as a tab scaffold pushed as a page gives the first pages
   /// of its tabs; null for none.
-  final GlassBarGift<GlassWayBack>? back,
-
-  /// Whether the back button of [back] stands beside the page's own leading
-  /// items, where one a page below gives goes for them: a page written for a
-  /// column beside another has no button of its own back to that one.
-  final bool backStays = false,
+  required final GlassBarGift<GlassWayBack>? back,
 
   /// The item at the leading end of every page's bar, before its back
   /// button or its own leading items, as UIKit's split view keeps its
   /// sidebar button there at every depth of the secondary column while the
   /// primary column is hidden (split view passport); null for none.
-  final GlassBarGift<GlassBarItem>? beforeBack,
+  required final GlassBarGift<GlassBarItem>? beforeBack,
 
   /// Where the bars of [child] stand in the rows around them, the outermost
   /// first.
-  final List<GlassBarPlace> places = const [],
+  required final List<GlassBarPlace> places,
   super.key,
 }) extends InheritedWidget {
   /// Adds [trailing] and the button of [back] to the bar of the first page of
@@ -50,14 +45,47 @@ class const GlassBarSupplement({
   static GlassBarSupplement? maybeOf(BuildContext context) =>
       ofSamePresentation<GlassBarSupplement>(context);
 
+  /// What a container at [context] that gives its content bars of their own has
+  /// to give them: what the containers around it gave, for the first page of
+  /// their content alone the trailing item, and the way back of the page the
+  /// container is on, once that has one below it and nothing on that page gave
+  /// it already.
+  ///
+  /// The bars themselves know nothing of the page under the container's.
+  static GlassBarGifts giftsOf(BuildContext context) {
+    // A page put under this one gives it a back button.
+    ModalRoute.canPopOf(context);
+    final around = maybeOf(context);
+    final page = GlassPageBarLink.maybeOf(context);
+    final pops =
+        page != null &&
+        page.hasPageBelow &&
+        !identical(around?.back?.value.from, page);
+    return (
+      trailing: pops ? null : around?.trailing,
+      beforeBack: around?.beforeBack,
+      back: pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back,
+      places: around?.places ?? const [],
+    );
+  }
+
   @override
   bool updateShouldNotify(GlassBarSupplement oldWidget) =>
       trailing != oldWidget.trailing ||
       back != oldWidget.back ||
-      backStays != oldWidget.backStays ||
       beforeBack != oldWidget.beforeBack ||
       !listEquals(places, oldWidget.places);
 }
+
+/// What a container has to give the bars inside it
+/// ([GlassBarSupplement.giftsOf]).
+@internal
+typedef GlassBarGifts = ({
+  GlassBarGift<GlassBarItem>? trailing,
+  GlassBarGift<GlassBarItem>? beforeBack,
+  GlassBarGift<GlassWayBack>? back,
+  List<GlassBarPlace> places,
+});
 
 /// A thing a container gives the bars inside it: all of them, or in each row it
 /// came [past] the one that leads there, whatever other rows are around them.

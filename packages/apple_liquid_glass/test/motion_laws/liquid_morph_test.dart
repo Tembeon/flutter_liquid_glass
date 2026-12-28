@@ -26,7 +26,7 @@ void main() {
       final clock = ManualMotionClock();
       final glass = TabSidebarMotion(clock: clock, side: 320)
         ..traits = MotionTraits(reduceMotion: reduceMotion)
-        ..morph(clock.now, toSidebar: true);
+        ..morph(clock.now, toSidebar: true, beside: true);
       clock.advanceTo(0.105 + 0.15);
       glass.advance(clock.now);
       return glass.down;
