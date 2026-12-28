@@ -83,8 +83,7 @@ part of 'menu_anchor.dart';
 /// overshoot, where iOS's rises without it on a spring not measured, and the
 /// preview follows the finger as without it, not measured; the preview's way
 /// back is not measured and rides the menu's close; where the accessory stands
-/// and how it comes and goes are not measured, nor are the corners a list row
-/// lifts with, which are its card's.
+/// and how it comes and goes are not measured.
 ///
 /// See also:
 ///
@@ -931,32 +930,46 @@ class _ContextMenuState()
       },
       child: MotionCopy(
         standsIn: true,
-        child: _committable(_grounded(frames, _copy)),
+        child: _committable(
+          _grounded(frames, _copy, scale: () => _liftedIn(_previewNow()).$2),
+        ),
       ),
     );
   }
 
   // A [copy] of the held view on the ground that fills. The hold grew the view
   // inside of its place, so the ground sets out from the place and not from the
-  // grown view.
-  Widget _grounded(MotionSelection<MenuMotion> frames, Widget copy) {
+  // grown view. One that stays in the open menu, drawn [scale] times its size,
+  // casts a shadow.
+  Widget _grounded(
+    MotionSelection<MenuMotion> frames,
+    Widget copy, {
+    double Function()? scale,
+  }) {
     final ground = _fillsGround ? _ground : null;
     if (ground == null) return copy;
     return menuDriven(
       frames,
       (_) {
         final lift = _lift.value;
-        return ClipRSuperellipse(
-          clipper: HeldOutline(
-            inset: (1 - 1 / _homeGrowth) / 2 * (1 - lift),
-            corners: BorderRadius.lerp(
-              ground.corners,
-              ground.liftedCorners,
-              lift,
-            )!,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: ground.colorAt(lift)),
+        final drawn = scale?.call() ?? 1;
+        final outline = HeldOutline(
+          inset: (1 - 1 / _homeGrowth) / 2 * (1 - lift),
+          corners: BorderRadius.lerp(
+            ground.corners,
+            ground.liftedCorners / (drawn > 0 ? drawn : 1),
+            lift,
+          )!,
+        );
+        return CustomPaint(
+          painter: scale == null
+              ? null
+              : HeldShadow(outline: outline, lift: lift, scale: drawn),
+          child: ClipRSuperellipse(
+            clipper: outline,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: ground.colorAt(lift)),
+            ),
           ),
         );
       },

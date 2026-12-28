@@ -1426,7 +1426,12 @@ class _RenderLiftShadow(
         top: _radius.topLeft.x,
         bottom: _radius.bottomLeft.x,
       );
-      paintLiftShadow(context.canvas, offset & size, card.getOuterPath, lift);
+      LiftShadow.carried.paint(
+        context.canvas,
+        offset & size,
+        card.getOuterPath,
+        lift,
+      );
     }
     super.paint(context, offset);
     _edges?.paint(context.canvas, offset & size);
