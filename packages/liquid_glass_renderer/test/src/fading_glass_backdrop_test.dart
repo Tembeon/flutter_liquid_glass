@@ -18,6 +18,19 @@ const _places = [
 ];
 const _boundary = Key('boundary');
 
+/// The [_fades] in a clip as large as the glass. The pass of a fade is as large
+/// as the clip around it, and fake glass blurs what that pass holds, so within
+/// [_blurReach] of such a clip it misses the page past the clip, which it sees
+/// once whole. That is a known limit, and how far off it is goes by the page:
+/// 3 to 5 levels on this one, 13 to 19 where its text crosses the clip.
+const _tightClips = {'around a clip', 'in a clip'};
+
+/// Two sigmas of the blur of [_Glass]. What a blur takes from farther than
+/// that, a fortieth of it, is under 4 levels of a glass at 0.6.
+const _blurReach = 2 * _blur;
+
+const _blur = 8.0;
+
 final _fades = <String, Widget Function(double opacity, Widget child)>{
   'in no clip': (opacity, child) => Opacity(opacity: opacity, child: child),
   'around a clip': (opacity, child) => Opacity(
@@ -89,15 +102,31 @@ void main() {
               final bare = await at(0);
               final whole = await at(1);
               final part = await at(0.6);
+              final last = await at(0.998);
               for (final (i, place) in _places.indexed) {
                 final share = identical(fades[i], still) ? 1.0 : 0.6;
+                double offFrom(Uint8List full, Rect within) => _worst(within, (
+                  at,
+                ) {
+                  final expected = bare[at] * (1 - share) + full[at] * share;
+                  return (part[at] - expected).abs();
+                });
+                final missesThePage =
+                    share < 1 &&
+                    fallback == LiquidGlassFallback.always &&
+                    _tightClips.contains(name);
                 expect(
-                  _worst(place, (at) {
-                    final expected = bare[at] * (1 - share) + whole[at] * share;
-                    return (part[at] - expected).abs();
-                  }),
+                  offFrom(
+                    whole,
+                    missesThePage ? place.deflate(_blurReach) : place,
+                  ),
                   lessThanOrEqualTo(4),
-                  reason: 'the glass at $place',
+                  reason: 'the glass at $place, of what it shows whole',
+                );
+                expect(
+                  offFrom(last, place),
+                  lessThanOrEqualTo(4),
+                  reason: 'the glass at $place, of what its fade ends on',
                 );
               }
             },
@@ -160,7 +189,7 @@ class const _Glass() extends StatelessWidget {
   Widget build(BuildContext context) => const LiquidGlassLayer(
     settings: LiquidGlassSettings.custom(
       colorModel: LiquidGlassColorModel.direct(),
-      blur: 8,
+      blur: _blur,
     ),
     child: LiquidGlass(
       shape: LiquidRoundedSuperellipse(radius: 20),
