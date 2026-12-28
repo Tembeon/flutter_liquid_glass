@@ -387,14 +387,17 @@ class const GlassDatePicker({
 /// )
 /// ```
 ///
+/// The AM/PM wheel stands first where the language of the app says so:
+/// [GlassLocalizations.dayPeriodComesFirst].
+///
 /// They have one size, in the middle of a wider place and drawn smaller in a
 /// narrower one (not measured).
 ///
 /// Fidelity. Measured on iOS 27: the 232 by 204 wheels (date picker passport,
-/// "Spec - overlay"). Not measured: the order right to left, where the wheel
-/// of AM and PM stands on the left and the hours stay left of the minutes.
-/// NEAR: how far a fling carries a wheel, less far than on the other pickers'
-/// wheels; only a slow drag of these was measured.
+/// "Spec - overlay"), and the order of the wheels in Korean and right to left,
+/// where the wheel of AM and PM stands on the left and the hours stay left of
+/// the minutes. NEAR: how far a fling carries a wheel, less far than on the
+/// other pickers' wheels; only a slow drag of these was measured.
 ///
 /// See also:
 ///
@@ -433,7 +436,7 @@ class const GlassTimePicker({
   final DateTime? maximumDate,
 
   /// The picker's focus node, which has focus while any of its wheels does;
-  /// focusing it focuses the first wheel, the hours'. Null makes one.
+  /// focusing it focuses the first wheel. Null makes one.
   final FocusNode? focusNode,
 
   /// Whether the first wheel takes focus when the picker is first built.

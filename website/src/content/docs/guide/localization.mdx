@@ -104,13 +104,15 @@ Some of these change more than words:
   wheels, in Arabic or Burmese digits where the locale counts in them.
   `GlassLocalizations.formatDecimal` writes the number in a badge, grouped.
 - `GlassLocalizations.yearName` names a year on its wheel: `2026年`, or `2569` for Thailand's calendar.
+- `GlassLocalizations.yearComesFirst` stands the wheel of years before the months, as in Japanese,
+  Korean and Hungarian, and `GlassLocalizations.dayPeriodComesFirst` the AM/PM wheel before the hours, as
+  in Korean. A screen reader and Tab go by the same order. Both are false by default.
 - `GlassLocalizations.weekdayAbbreviation` heads a column 42 points wide. A longer word ends in an
   ellipsis, so give the shortest form your language has: the class above takes the letters of
   `weekdayNarrow` where `intl` shortens nothing, as in Arabic.
 
 **What stays the same everywhere.** The calendar is the Gregorian one: there is no Persian, Islamic or
-Hebrew calendar. The wheels stand month before year, and hour, minute and AM/PM in that order, in every
-language.
+Hebrew calendar. On the wheels of a time the hours stand before the minutes.
 
 **Time zones.** The pickers read the fields of the `DateTime` you give and report local ones, so call
 `toLocal` on a time in UTC first. On the night the clocks go forward, a turn to an hour that is
