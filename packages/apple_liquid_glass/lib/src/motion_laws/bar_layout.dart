@@ -759,20 +759,24 @@ GlassToolbarOverflow overflowGlassToolbar({
 /// ends, and the buttons that go into the menu of [more].
 ///
 /// The groups of [fixed], [leading] and [trailing] follow one another from its
-/// top and those of [toolbar] end at its foot, all of them
-/// [GlassBarMetrics.groupGap] apart. Where they do not fit, every button of
-/// [toolbar] goes into the menu, and [more] takes its place at the end of the
-/// trailing side; the trailing buttons then come back as they do in a row
-/// ([overflowGlassNavigationBar]), and the leading ones go, all at once, only
-/// where [more] alone has no room beside them. The menu lists the leading
-/// buttons, the trailing ones and the toolbar's, and is empty where all fit.
+/// top and those of [toolbar] end at its foot, those of a run
+/// [GlassBarMetrics.groupGap] apart; the two runs may come nearer than that,
+/// as far as they do not meet. What goes over leaves [toolbar] first, which
+/// has the room the other groups leave it, its buttons in the order they come
+/// back in a row ([overflowGlassToolbar]).
 ///
-/// Measured on the iOS 27.2 simulator: one leading item and three of five
-/// trailing ones stay on iPhone Duo's cover display and four on its inner one,
-/// with a toolbar, and one and one in landscape (fold passport, "Vertical bar
-/// knobs" and "Rotation"). NEAR: a toolbar goes whole also where one of its
-/// buttons would fit, a page of a toolbar alone has the ellipsis at the top,
-/// and the leading buttons go last.
+/// [more] takes its place at the end of the trailing side, also where only the
+/// toolbar goes over, and there takes the room of trailing buttons as it does
+/// in a row ([overflowGlassNavigationBar]). A column with no trailing side has
+/// it in a group of its own at the foot, under what is left of the toolbar. The
+/// leading buttons go, all at once, only where [more] alone has no room beside
+/// them. The menu goes on with the column, the leading buttons, the trailing
+/// ones and the toolbar's as they would stand in it, and is empty where all
+/// fit.
+///
+/// Measured on the iOS 27.3 simulator, 36 sets of buttons over three tabs and
+/// five on both displays of iPhone Duo. NEAR: that a toolbar's buttons go by
+/// their priorities, and that the leading buttons go last.
 @internal
 ({
   List<GlassBarCapsuleSpec> top,
@@ -784,46 +788,65 @@ overflowGlassColumn({
   required List<GlassBarCapsuleSpec> leading,
   required List<GlassBarCapsuleSpec> trailing,
   required List<GlassBarCapsuleSpec> toolbar,
-  required List<int> leadingPriorities,
   required List<int> trailingPriorities,
+  required List<int> toolbarPriorities,
   required GlassBarButtonSpec more,
   required double length,
   required GlassBarMetrics metrics,
   Set<Object> apart = const {},
 }) {
-  bool fits(List<GlassBarCapsuleSpec> run) =>
-      _runWidth(run, metrics) <= length + _slack;
+  bool fits(
+    List<GlassBarCapsuleSpec> top, [
+    List<GlassBarCapsuleSpec> foot = const [],
+  ]) => _runWidth(top, metrics) + _runWidth(foot, metrics) <= length + _slack;
+  // The buttons of [priorities] that come back, as long as [fit] has room.
+  Set<int> admitted(List<int> priorities, bool Function(Set<int> kept) fit) {
+    final kept = <int>{};
+    for (final i in _admission(priorities)) {
+      if (!fit({...kept, i})) break;
+      kept.add(i);
+    }
+    return kept;
+  }
+
   final all = [...fixed, ...leading, ...trailing];
-  if (fits([...all, ...toolbar])) {
+  if (fits(all, toolbar)) {
     return (top: all, toolbar: toolbar, overflowed: const []);
   }
-  final least = _keeping(trailing, const {}, more, apart);
-  final keepsLeading = fits([...fixed, ...leading, ...least]);
-  final before = [...fixed, if (keepsLeading) ...leading];
-  final order = _admission(trailingPriorities);
-  final kept = <int>{};
-  var shown = least;
-  for (final i in order) {
-    final run = _keeping(trailing, {...kept, i}, more, apart);
-    if (!fits([...before, ...run])) break;
-    kept.add(i);
-    shown = run;
-  }
-  List<Object> idsOf(List<GlassBarCapsuleSpec> run) => [
-    for (final group in run)
-      for (final button in group.buttons) button.id,
+  final sided = trailing.isNotEmpty;
+  List<GlassBarCapsuleSpec> side(Set<int> kept) =>
+      sided ? _keeping(trailing, kept, more, apart) : const [];
+  List<GlassBarCapsuleSpec> foot(Set<int> kept) => [
+    ..._kept(toolbar, kept),
+    if (!sided) _lone(more),
   ];
-  final leadingIds = idsOf(leading);
-  final trailingIds = idsOf(trailing);
+  final keepsLeading = fits([
+    ...fixed,
+    ...leading,
+    ...side(const {}),
+  ], foot(const {}));
+  final before = [...fixed, if (keepsLeading) ...leading];
+  final keptTrailing = admitted(
+    trailingPriorities,
+    (kept) => fits([...before, ...side(kept)]),
+  );
+  final top = [...before, ...side(keptTrailing)];
+  final keptToolbar = admitted(
+    toolbarPriorities,
+    (kept) => fits(top, foot(kept)),
+  );
+  Iterable<Object> gone(List<GlassBarCapsuleSpec> run, Set<int> kept) => [
+    for (final (i, button) in run.expand((group) => group.buttons).indexed)
+      if (!kept.contains(i)) button.id,
+  ];
+
   return (
-    top: [...before, ...shown],
-    toolbar: const [],
+    top: top,
+    toolbar: foot(keptToolbar),
     overflowed: [
-      if (!keepsLeading)
-        for (final i in _admission(leadingPriorities)) leadingIds[i],
-      for (final i in order)
-        if (!kept.contains(i)) trailingIds[i],
-      ...idsOf(toolbar),
+      if (!keepsLeading) ...gone(leading, const {}),
+      ...gone(trailing, keptTrailing),
+      ...gone(toolbar, keptToolbar),
     ],
   );
 }
@@ -935,15 +958,15 @@ List<GlassBarCapsuleSpec> _keeping(
       more,
     ], spaceBefore: last.spaceBefore);
   } else {
-    // Alone it is a round capsule, as any lone icon.
-    out.add(
-      GlassBarCapsuleSpec([
-        GlassBarButtonSpec(more.id, 0, GlassBarButtonKind.icon),
-      ]),
-    );
+    out.add(_lone(more));
   }
   return out;
 }
+
+// [more] in a round capsule of its own, as any lone icon.
+GlassBarCapsuleSpec _lone(GlassBarButtonSpec more) => GlassBarCapsuleSpec([
+  GlassBarButtonSpec(more.id, 0, GlassBarButtonKind.icon),
+]);
 
 double _runWidth(
   List<GlassBarCapsuleSpec> run,

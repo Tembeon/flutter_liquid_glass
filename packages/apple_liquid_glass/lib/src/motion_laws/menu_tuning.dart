@@ -86,6 +86,19 @@ class const MenuTuning({
   /// where it lands").
   final double capsuleHoldLanding = 8,
 
+  /// How far past the end of a capsule in iPhone Duo's column holding one item
+  /// its menu lands that opens upward; one that opens downward starts at the
+  /// capsule's top, and both end at its side.
+  ///
+  /// Measured on the iOS 27.3 simulator. NEAR: a hold's menu.
+  final double columnAloneLanding = 1.7,
+
+  /// [columnAloneLanding] of a capsule holding several items.
+  ///
+  /// Measured on the iOS 27.3 simulator, on its last item. NEAR: the menu of
+  /// another item, which stands beside that item.
+  final double columnSharedLanding = 1.3,
+
   /// The blur radius of the button's look per unit of progress.
   final double crossfadeBlur = 4,
 
@@ -595,6 +608,8 @@ class const MenuTuning({
     capsuleAloneLanding: capsuleAloneLanding,
     capsuleSharedLanding: capsuleSharedLanding,
     capsuleHoldLanding: capsuleHoldLanding,
+    columnAloneLanding: columnAloneLanding,
+    columnSharedLanding: columnSharedLanding,
     crossfadeBlur: crossfadeBlur,
     fadeLead: fadeLead,
     lookFadeStart: lookFadeStart,
