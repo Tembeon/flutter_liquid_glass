@@ -235,6 +235,11 @@ class _Walk(
         jump.frame < _edited &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains('GlassListRowMark') ||
+        // They take their room from the words of the row, which break into
+        // other lines.
+        jump.frame < _roomTurns &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('^"[^"]+" .*_LabelHeight')) ||
         // Items that find no more room in a bar go into its menu at once, as
         // they do in a new window, and so they come back out of it.
         _overflowed.contains(jump.frame) &&
@@ -280,6 +285,32 @@ class _Walk(
             const {'left', 'right'}.contains(jump.value) &&
             jump.size < 12 &&
             jump.widget.contains('GlassMenuRow') ||
+        // It takes the page's title along as well, which the buttons beside it
+        // may still move to its place in the bar.
+        jump.frame < rebarred &&
+            jump.frame < poppedUntil &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.size < 25 &&
+            jump.widget.contains('_CutTitleMenu') ||
+        // A sheet that slid in under Reduce Motion left its button in place,
+        // and zooms back into it once the setting is off.
+        jump.frame < _zoomsBack &&
+            jump.value == 'opacity' &&
+            jump.from == 1 &&
+            jump.widget.contains('GlassSourceContent') ||
+        // A page on its way back heads to the size its source takes
+        // (`SourceRide`), where the words of its look break into other lines.
+        jump.frame < _resized &&
+            const {'left', 'top', 'right', 'bottom'}.contains(jump.value) &&
+            jump.widget.startsWith('"') &&
+            jump.widget.contains('_LookPicture') ||
+        // A page that goes with the one below it fades as the look of that
+        // one's source comes in over both, and then its own source is there
+        // again, under that look.
+        jump.value == 'opacity' &&
+            jump.to == 1 &&
+            jump.widget.contains('GlassSourceScope < GlassZoomSource') &&
+            _lookOver(1 - jump.from) ||
         // "The close kicks the menu shape away from the button"
         // (`MenuTuning.closeKickImpulse`), one on its way in as well.
         jump.frame < _letGo &&
@@ -332,7 +363,23 @@ class _Walk(
         // over them they stand there at once.
         jump.frame < listed &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
-            jump.widget.contains(RegExp('GlassListRow|_SliverRow')) ||
+            jump.widget.contains(
+              RegExp('GlassListRow|_SliverRow|_RowStack'),
+            ) ||
+        // What a shorter list draws up past the edge of the screen comes in by
+        // all of its way in one long frame.
+        jump.frame == long &&
+            jump.frame < listed &&
+            jump.value == 'appears' &&
+            jump.widget.contains('_LiftedScroll') ||
+        // "Past either edge, overscroll decays" (`ScrollDeceleration`), fastest
+        // in the frame after the finger lifts: one that lands in it stops it.
+        jump.frame < _caught &&
+            const {'top', 'bottom'}.contains(jump.value) &&
+            jump.size < 20 &&
+            jump.widget.contains(
+              RegExp('GlassListRow|_SliverRow|_RowStack'),
+            ) ||
         // A focus ring shows with a key and goes with a finger or a mouse, goes
         // from one item of a bar to the next at once, as it does where a menu
         // that opens or closes or a button that is disabled moves the focus,
@@ -423,6 +470,10 @@ class _Walk(
   int _barMenuDropped = 0;
   bool _barMenu = false;
   int _letGo = 0;
+  int _caught = 0;
+  int _resized = 0;
+  int _zoomsBack = 0;
+  final Map<Route<void>, bool> _slidIn = {};
   int _menuOut = 0;
   Route<void>? _page;
   bool pushed = false;
@@ -449,6 +500,7 @@ class _Walk(
   int turnedAt = -9;
   int uncut = -1;
   int _edited = -1;
+  int _roomTurns = -1;
   int _chosen = -1;
   int _listShown = -1;
   Object? _shows;
@@ -497,16 +549,29 @@ class _Walk(
       GlassTestWindows.iPhone.apply(tester);
     }
     final router = GestureBinding.instance.pointerRouter;
-    void letGo(PointerEvent event) {
+    void heard(PointerEvent event) {
       if (event is PointerUpEvent) _letGo = probe.frame + 5;
+      if (event is PointerDownEvent && probe.frame < _letGo) {
+        _caught = probe.frame + 3;
+      }
     }
 
-    router.addGlobalRoute(letGo);
-    addTearDown(() => router.removeGlobalRoute(letGo));
+    router.addGlobalRoute(heard);
+    addTearDown(() => router.removeGlobalRoute(heard));
     addTearDown(stage.dispose);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.pumpWidget(continuityApp(stage, scene, keyboard: keyboard));
+    await tester.pumpWidget(
+      NotificationListener<ScrollUpdateNotification>(
+        onNotification: (update) {
+          if ((update.scrollDelta ?? 0).abs() > 5) {
+            _scrolledUntil = probe.frame + 3;
+          }
+          return false;
+        },
+        child: continuityApp(stage, scene, keyboard: keyboard),
+      ),
+    );
     await tester.settleMotion();
     probe.sample();
   }
@@ -620,6 +685,10 @@ class _Walk(
     if (page != _page && rows.isNotEmpty) _menuDropped = probe.frame + 4;
     if (page != _page && _barMenu) _barMenuDropped = probe.frame + 4;
     _barMenu = rows.any(_isOfBarItem);
+    if (_page case final gone? when !gone.isActive && !stage.reduced) {
+      if (_slidIn[gone] ?? false) _zoomsBack = probe.frame + 4;
+    }
+    if (page case final page?) _slidIn[page] ??= stage.reduced;
     _page = page;
     Object? top = stage.pages;
     stage.nested.currentState?.popUntil((route) {
@@ -674,6 +743,7 @@ class _Walk(
     if (stage.on('done') != _editing) {
       _editing = !_editing;
       _edited = probe.frame + 3;
+      _roomTurns = probe.frame + 20;
     }
     if (_divides) {
       // "A page pushed from the root takes the place of the one beside it"
@@ -734,11 +804,20 @@ class _Walk(
     // ignore: invalid_use_of_protected_member, a jump ends it
     final glides = position.activity is DrivenScrollActivity;
     final ended = _glided && step >= const Duration(milliseconds: 100);
-    if (by > 5) _scrolledUntil = probe.frame + 3;
     _scrolled = position.pixels;
     _glided = glides;
     return glides || ended ? by : 0;
   }
+
+  // Whether the look of a source is drawn over the page at [opacity] or more.
+  bool _lookOver(double opacity) => probe.drawn.any(
+    (draw) => switch (_look.firstMatch(draw)?[1]) {
+      final drawn? => double.parse(drawn) >= opacity,
+      null => false,
+    },
+  );
+
+  static final _look = RegExp(r'_LookPicture.* opacity ([\d.]+)');
 
   // The folders of the mail whose number of letters stands under their name.
   String _detailsBelow() {
@@ -883,6 +962,7 @@ class _Walk(
         // What is placed over the window, as glass by its box and a menu by
         // its rows, follows in the frame after the one that lays it out.
         uncut = probe.frame + 3;
+        _resized = probe.frame + 30;
         switch (random.nextInt(3)) {
           case 0 when scene.poses.isNotEmpty:
             _hold(scene.poses[random.nextInt(scene.poses.length)]);
@@ -949,6 +1029,7 @@ class _Walk(
           if (probe.frame - sheetAskedAt < 3) uncut = probe.frame + 6;
           sheetAskedAt = probe.frame;
         }
+        if (name == '!wider') _resized = probe.frame + 30;
         if (name == '!hour') wheeled = probe.frame + 120;
         if (name == 'anchor moves') {
           // Turned back before it was drawn on its way, the app's own animation
