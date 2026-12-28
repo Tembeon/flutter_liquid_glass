@@ -242,7 +242,7 @@ class _RenderPlatter(
       ).getOuterPath(box);
       final fill = Paint();
       fill.color = _color.withValues(alpha: _color.a * lift);
-      paintLiftShadow(context.canvas, box, outline, lift);
+      LiftShadow.carried.paint(context.canvas, box, outline, lift);
       context.canvas.drawPath(outline(box), fill);
     }
     super.paint(context, offset);
