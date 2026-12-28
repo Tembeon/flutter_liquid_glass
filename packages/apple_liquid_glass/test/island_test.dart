@@ -143,6 +143,15 @@ double _contentBlurOf(WidgetTester tester, String id) => contentBlurOf(
   ),
 );
 
+/// How much of the content of the island [id] shows.
+double _contentOpacityOf(WidgetTester tester, String id) => contentOpacityOf(
+  tester,
+  find.descendant(
+    of: find.byKey(ValueKey(id)),
+    matching: find.byType(SizedBox),
+  ),
+);
+
 /// The scale and blur the image of the one island leaving is painted with.
 (double, double) _leavingContentOf(WidgetTester tester) {
   final painted = <TestRecordingCanvas>[];
@@ -275,8 +284,9 @@ void main() {
   });
 
   testWidgets('an island added beside another grows out of it where the '
-      'standard appearance starts it, fading in, on the default container '
-      'spring, which overshoots', (tester) async {
+      'standard appearance starts it, in glass that is whole from the first '
+      'frame, its content fading in, on the default container spring, which '
+      'overshoots', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab']));
     await tester.pump();
     tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
@@ -290,10 +300,12 @@ void main() {
         GlassIslandAppearance.standard.grownFrom(box, neighbour),
       ),
     );
-    expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
+    expect(_frameOf(tester, 'cdef').opacity, 1);
+    expect(_contentOpacityOf(tester, 'cdef'), lessThan(0.05));
     var widest = 0.0;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
+      expect(_frameOf(tester, 'cdef').opacity, 1, reason: 'frame $i');
       final rect = _frameOf(tester, 'cdef').rect;
       if (rect != null && rect.width > widest) widest = rect.width;
     }
@@ -303,11 +315,10 @@ void main() {
     expect(_frameOf(tester, 'cdef').opacity, 1);
   });
 
-  testWidgets("an island added beside another holds its content's "
-      'appearance with its presence while its body grows from the first '
-      "frame: drawn at a fifth of its size about its body's center and "
-      'blurred 10 until the hold ends, then growing and sharpening with its '
-      'presence; it shrinks and blurs back as it shrinks into its '
+  testWidgets("an island added beside another shows its content's part of the "
+      "appearance: drawn at a fifth of its size about its body's center and "
+      'blurred 10, unseen until the hold ends, then growing, sharpening and '
+      'fading in as one; it shrinks and blurs back as it shrinks into its '
       'neighbour', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab']));
     await tester.pump();
@@ -315,11 +326,14 @@ void main() {
     bar.change(['ab', 'cdef']);
     await tester.pump();
     final box = _boxOf(tester, 'cdef');
+    double presence() =>
+        (_contentOf(tester, 'cdef').width / box.width - 0.2) / 0.8;
     void expectContentAt(double presence, String reason) {
       final body = _frameOf(tester, 'cdef');
+      expect(body.opacity, 1, reason: reason);
       final drawn = (body.rect ?? Offset.zero & box.size).shift(box.topLeft);
       final content = _contentOf(tester, 'cdef');
-      final scale = 0.2 + 0.8 * presence.clamp(0.0, 1.0);
+      final scale = 0.2 + 0.8 * presence;
       expect(
         content.center.dx,
         moreOrLessEquals(drawn.center.dx),
@@ -331,38 +345,39 @@ void main() {
         reason: reason,
       );
       expect(
-        content.width,
-        moreOrLessEquals(box.width * scale, epsilon: 1e-6),
-        reason: reason,
-      );
-      expect(
         content.height,
         moreOrLessEquals(box.height * scale, epsilon: 1e-6),
         reason: reason,
       );
-      if (body.opacity <= 0) return;
+      final opacity = _contentOpacityOf(tester, 'cdef');
+      expect(
+        opacity,
+        moreOrLessEquals(presence, epsilon: 1 / 255),
+        reason: reason,
+      );
+      if (opacity == 0) return;
       expect(
         _contentBlurOf(tester, 'cdef'),
         moreOrLessEquals(
-          GlassFrame.visibleBlur(10 * (1 - presence.clamp(0.0, 1.0))),
+          GlassFrame.visibleBlur(10 * (1 - presence)),
           epsilon: 1e-3,
         ),
         reason: reason,
       );
     }
 
-    expect(_frameOf(tester, 'cdef').opacity, 0);
+    expect(presence(), moreOrLessEquals(0, epsilon: 1e-9));
     expectContentAt(0, 'first frame');
     var held = 0;
     var growing = 0;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
-      final presence = _frameOf(tester, 'cdef').opacity;
-      if (presence <= 0) held++;
-      if (presence > 0.2 && presence < 0.8) growing++;
-      expectContentAt(presence, 'frame $i, presence $presence');
+      final p = presence();
+      if (p <= 1e-9) held++;
+      if (p > 0.2 && p < 0.8) growing++;
+      expectContentAt(p, 'frame $i, presence $p');
     }
-    expect(held, greaterThan(3), reason: 'the appearance is held');
+    expect(held, greaterThan(3), reason: 'the content is held');
     expect(growing, greaterThan(1), reason: 'it was seen growing');
     await tester.pumpAndSettle();
     expect(_contentOf(tester, 'cdef'), rectMoreOrLessEquals(box));
@@ -511,7 +526,8 @@ void main() {
     expect(drawn.center.dx, moreOrLessEquals(leaving.center.dx));
     expect(drawn.center.dy, moreOrLessEquals(leaving.center.dy));
     expect(drawn.width, moreOrLessEquals(leaving.width / 5));
-    expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
+    expect(_frameOf(tester, 'cdef').opacity, 1);
+    expect(_contentOpacityOf(tester, 'cdef'), lessThan(0.05));
     expect(_ghost(tester).rect!.shift(container.topLeft), leaving);
     await tester.pumpMotionFrames(12);
     // It shrinks into the side of the new one facing it, where it stood.
@@ -530,8 +546,8 @@ void main() {
   });
 
   testWidgets('an island growing out of a neighbour under the container '
-      "animation holds its opacity for the stagger while its shape moves; "
-      'under a spring of its own it does not', (tester) async {
+      'animation stays in it for the stagger, its content unseen; under a '
+      'spring of its own it does not', (tester) async {
     for (final spring in [null, Spring.smooth]) {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
@@ -559,16 +575,16 @@ void main() {
                 ),
           );
       await tester.pumpMotionFrames(6);
-      final moved = _frameOf(tester, 'cdef').rect!;
-      expect(moved.width, greaterThan(start.width + 1), reason: '$spring');
+      double grown() => _frameOf(tester, 'cdef').rect!.width - start.width;
       if (spring == null) {
         expect(hold, greaterThan(0.1));
-        expect(_frameOf(tester, 'cdef').opacity, lessThan(0.01));
+        // As much as its neighbour swells.
+        expect(grown(), inInclusiveRange(0, start.width * 0.4));
+        expect(_contentOpacityOf(tester, 'cdef'), 0);
         await tester.pumpMotionFrames((hold / pumpedSeconds(1)).ceil() - 6 + 8);
-        expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
-      } else {
-        expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
       }
+      expect(grown(), greaterThan(start.width), reason: '$spring');
+      expect(_contentOpacityOf(tester, 'cdef'), greaterThan(0.05));
     }
   });
 
@@ -596,7 +612,9 @@ void main() {
       for (var i = 0; i < 40 && !seen; i++) {
         await tester.pump(glassPumpStep);
         final frame = _frameOf(tester, 'cdef');
-        final p = frame.opacity;
+        final p = materializes
+            ? frame.opacity
+            : _contentOf(tester, 'cdef').width / 80 * 1.25 - 0.25;
         if (p <= 0.05 || p >= 0.95) continue;
         expectTint(frame, _blue.a * (materializes ? p * p : p));
         seen = true;

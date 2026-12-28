@@ -323,7 +323,7 @@ void main() {
   });
 
   test('an island growing out of a partner under the default container '
-      "animation holds its appearance 0.1 + min(0.2, 0.4 r): not beside a "
+      "animation waits in it for 0.1 + min(0.2, 0.4 r): not beside a "
       'partner that changes too, not under Reduce Motion (iOS 27.2 '
       'simulator)', () {
     const screen = Size(402, 874);
@@ -668,38 +668,45 @@ void main() {
     expect(width(), moreOrLessEquals(flown));
   });
 
-  test('a body still growing out of a neighbour that leaves with none to '
-      'shrink into goes from how present, large and sharp it is', () {
-    const appearance = GlassIslandAppearance.standard;
-    const box = Rect.fromLTWH(0, 0, 60, 48);
-    const animation = RectAnimation.all(Spring.smooth);
-    final motion = GlassIslandMotion(shape: LiquidShape.capsule)
-      ..size = box.size
-      ..fadeIn(0, animation.center)
-      ..advance(0.15);
-    final body = motion.frame;
-    final content = motion.bodyContent;
-    expect(body.opacity, inExclusiveRange(0.2, 0.8));
-    motion.leave(
-      0.15,
-      from: box,
-      plan: const GlassIslandMaterializes(),
-      animation: animation,
-      appearance: appearance,
-      momentum: motion.momentumAt(0.15),
-    );
-    expect(motion.frame.opacity, moreOrLessEquals(body.opacity));
-    expect(motion.frame.scaleX, moreOrLessEquals(1));
-    expect(motion.frame.blur, moreOrLessEquals(0));
-    expect(motion.bodyContent.scaleX, moreOrLessEquals(content.scaleX));
-    expect(
-      motion.bodyContent.contentBlur,
-      moreOrLessEquals(content.contentBlur),
-    );
-    motion.advance(0.45);
-    expect(motion.frame.opacity, lessThan(body.opacity / 2));
-    expect(motion.frame.scaleX, greaterThan(1));
-  });
+  for (final fuses in [true, false]) {
+    test('a body still growing out of a neighbour it '
+        '${fuses ? 'runs into' : 'does not run into'} that leaves with none '
+        'to shrink into goes from how present, large and sharp it is', () {
+      const appearance = GlassIslandAppearance.standard;
+      const box = Rect.fromLTWH(0, 0, 60, 48);
+      const animation = RectAnimation.all(Spring.smooth);
+      final motion = GlassIslandMotion(shape: LiquidShape.capsule)
+        ..size = box.size
+        ..fadeIn(0, animation.center, fuses: fuses)
+        ..advance(0.15);
+      final body = motion.frame;
+      final content = motion.bodyContent;
+      double shown() => motion.frame.opacity * motion.bodyContent.opacity;
+      final seen = shown();
+      expect(body.opacity, fuses ? 1 : inExclusiveRange(0.2, 0.8));
+      expect(seen, inExclusiveRange(0.2, 0.8));
+      motion.leave(
+        0.15,
+        from: box,
+        plan: const GlassIslandMaterializes(),
+        animation: animation,
+        appearance: appearance,
+        momentum: motion.momentumAt(0.15),
+      );
+      expect(motion.frame.opacity, moreOrLessEquals(body.opacity));
+      expect(motion.frame.scaleX, moreOrLessEquals(1));
+      expect(motion.frame.blur, moreOrLessEquals(0));
+      expect(shown(), moreOrLessEquals(seen));
+      expect(motion.bodyContent.scaleX, moreOrLessEquals(content.scaleX));
+      expect(
+        motion.bodyContent.contentBlur,
+        moreOrLessEquals(content.contentBlur),
+      );
+      motion.advance(0.45);
+      expect(motion.frame.opacity, lessThan(body.opacity / 2));
+      expect(motion.frame.scaleX, greaterThan(1));
+    });
+  }
 
   test('a partner swells about the edge away from the island, by up to '
       'min(1 + 16 / extent, 1.2) with its spring overshooting, settles back '
