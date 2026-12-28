@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -600,6 +601,17 @@ class _RawGlassSearchFieldState()
   bool get selectionEnabled =>
       super.selectionEnabled && (focusNode.hasFocus || pressedByMouse);
 
+  // The caret goes under the finger first: with the focus the text would show
+  // what was selected before, which UIKit's search field lets go of (measured
+  // on the iOS 27.3 simulator). A mouse's press places its own caret, and so
+  // did a hold that has the focus by now.
+  void _takeFocus(PointerDownInput touch) {
+    if (touch.kind != PointerDeviceKind.mouse && !focusNode.hasFocus) {
+      placeCaret(touch);
+    }
+    focusNode.requestFocus();
+  }
+
   @override
   WidgetStatesController? get statesController => widget.statesController;
 
@@ -729,8 +741,9 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
   this : super(role: InteractionRole.content);
 
   bool _touching = false;
+  late PointerDownInput _touch;
   late final _unclaimingTap = TapInteraction(
-    onTap: (_, _) => _owner.focusNode.requestFocus(),
+    onTap: (_, _) => _owner._takeFocus(_touch),
   );
 
   // What the touch lifts: the host's capsule where it gives one, else the
@@ -749,6 +762,7 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
     switch (input) {
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _touch = input;
         _lifted =
             GlassSearchFieldHost.maybeOf(_owner.context)?.press ??
             _owner._press;
