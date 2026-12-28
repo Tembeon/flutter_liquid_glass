@@ -784,6 +784,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       session: _session,
       label: barrierLabel,
       onTap: () => dismiss(DismissTrigger.outsideTap),
+      onScroll: () => dismiss(DismissTrigger.scroll),
+      pageTouched: _pageTouched,
     ),
   );
 

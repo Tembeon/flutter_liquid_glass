@@ -1039,7 +1039,7 @@ final class ScrollSight(final BuildContext _context) implements HitTestTarget {
         event is! PointerDownEvent && event is! PointerPanZoomStartEvent) {
       return;
     }
-    _moved = _scrollablesUnder(
+    _moved = scrollablesUnder(
       _context,
       hit.inside,
     ).any((scrollable) => scrollable.position.isScrollingNotifier.value);
@@ -1090,7 +1090,7 @@ List<({ScrollPosition position, bool moves})> _scrollsUnder(
   Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
 ) => [
-  for (final scrollable in _scrollablesUnder(context, [
+  for (final scrollable in scrollablesUnder(context, [
     for (final target in touched)
       switch (target) {
         ScrollThroughTarget(:final scrolled)
@@ -1138,7 +1138,8 @@ bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
 ///
 /// They are looked for among the elements: no viewport names its scroll view,
 /// and the one of a [SingleChildScrollView] is private to Flutter.
-List<ScrollableState> _scrollablesUnder(
+@internal
+List<ScrollableState> scrollablesUnder(
   BuildContext context,
   Iterable<HitTestTarget> touched,
 ) => [
