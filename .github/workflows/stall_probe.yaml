@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Make github.com silent for two minutes and a bit
+      - name: Make github.com silent for most of two minutes
         run: |
           cat >tcp.py <<'PY'
           import socket
@@ -36,11 +36,11 @@ jobs:
           mv tcp.py /tmp/tcp.py
           sudo nohup python3 /tmp/tcp.py >/dev/null 2>&1 &
           echo "127.0.0.9 github.com" | sudo tee -a /etc/hosts
-          nohup sh -c 'sleep 122; sudo sed -i /127.0.0.9/d /etc/hosts' >/dev/null 2>&1 &
+          nohup sh -c 'sleep 100; sudo sed -i /127.0.0.9/d /etc/hosts' >/dev/null 2>&1 &
       - *checkout
       - *checkout_again
       - name: Is the tree whole
         run: |
-          ps aux | grep "[g]it-remote-https" || true
+          pgrep -a git || true
           git status --short | head
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && ls
