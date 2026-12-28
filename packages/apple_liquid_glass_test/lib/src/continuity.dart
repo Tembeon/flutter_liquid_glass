@@ -232,6 +232,9 @@ final class GlassContinuityProbe(
         time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
+        inGlass: frame.items.any(
+          (other) => other.was != null && other.isGlassAround(item),
+        ),
         replaced: item.zooms.any(replaced.contains),
         landed: item.zooms.any(gone.contains) && item.moved < 1,
       )) {
@@ -1252,6 +1255,13 @@ class _Item({
     final both = shown.intersect(part);
     return !both.isEmpty &&
         both.width * both.height > 0.8 * part.width * part.height;
+  }
+
+  /// Whether it is glass and [other] lies inside it.
+  bool isGlassAround(_Item other) {
+    if (kind != 'fill' || !name.contains('RenderFlatGlass')) return false;
+    final reach = shown.inflate(GlassContinuityProbe._still);
+    return reach.expandToInclude(other.shown) == reach;
   }
 
   // How much of it its clips let through, 1 for what is large all the same:

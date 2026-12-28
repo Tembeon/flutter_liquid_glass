@@ -110,6 +110,22 @@ double contentBlurOf(WidgetTester tester, Finder content) {
   return 0;
 }
 
+/// How much of an island's [content] shows, from the layers over its own: 0
+/// where it does not paint.
+double contentOpacityOf(WidgetTester tester, Finder content) {
+  RenderObject? box = tester.renderObject(content);
+  while (box != null && !box.isRepaintBoundary) {
+    box = box.parent;
+  }
+  final own = box?.debugLayer;
+  if (own == null || !own.attached) return 0;
+  var opacity = 1.0;
+  for (var layer = own.parent; layer != null; layer = layer.parent) {
+    if (layer case OpacityLayer(:final alpha?)) opacity *= alpha / 255;
+  }
+  return opacity;
+}
+
 /// The images of the contents of leaving islands, in their containers.
 final leavingContents = find.descendant(
   of: find.byType(GlassContainer),
