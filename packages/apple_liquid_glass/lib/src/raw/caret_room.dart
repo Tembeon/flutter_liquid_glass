@@ -100,6 +100,9 @@ class RenderCaretRoom(
   // Whether the text took the focus and has shown nothing since.
   bool _entered = false;
 
+  // What was last to be shown, and which part of it.
+  late (RenderObject, Rect) _asked;
+
   void _focusChanged() {
     if (_focusNode.hasFocus == _focused) return;
     _focused = _focusNode.hasFocus;
@@ -134,15 +137,16 @@ class RenderCaretRoom(
     Curve curve = Curves.ease,
   }) {
     final text = descendant ?? this;
-    final shown = _covered().inflateRect(rect ?? text.paintBounds);
+    _asked = (text, rect ?? text.paintBounds);
     var (takes, on) = (duration, curve);
     if (duration == Duration.zero) {
-      // What Flutter asks for after a frame follows the keyboard, which moves
-      // by itself.
+      // Flutter asks for it after a frame as the keyboard rises.
       if (SchedulerBinding.instance.schedulerPhase ==
           SchedulerPhase.postFrameCallbacks) {
-        if (_glide.goOn(text, shown)) return;
-      } else if (!KeyboardUse.inUse) {
+        _glide.onceKeyboardStands(_keyboardStands);
+        return;
+      }
+      if (!KeyboardUse.inUse) {
         // Flutter brings the end of a selection that a finger drags into view
         // at once, and its caret on the way. The arrow keys go on from line to
         // line faster than the text would come.
@@ -150,17 +154,27 @@ class RenderCaretRoom(
       }
     }
     if (takes > Duration.zero) {
-      if (_entered && _glide.goesByItself(text, shown)) {
-        (takes, on) = (fieldRevealDuration, fieldRevealCurve);
-      }
+      if (_entered) (takes, on) = (fieldRevealDuration, fieldRevealCurve);
       _entered = false;
-      _glide.start(takes, on);
     }
+    _show(takes, on);
+  }
+
+  void _keyboardStands() {
+    final (text, rect) = _asked;
+    if (!attached || !text.attached || !_focusNode.hasFocus) return;
+    if (_glide.goOn(text, _covered().inflateRect(rect))) return;
+    _show(fieldRevealDuration, fieldRevealCurve);
+  }
+
+  void _show(Duration duration, Curve curve) {
+    final (text, rect) = _asked;
+    if (duration > Duration.zero) _glide.start(duration, curve);
     super.showOnScreen(
-      descendant: descendant,
-      rect: shown,
-      duration: takes,
-      curve: on,
+      descendant: text,
+      rect: _covered().inflateRect(rect),
+      duration: duration,
+      curve: curve,
     );
   }
 
