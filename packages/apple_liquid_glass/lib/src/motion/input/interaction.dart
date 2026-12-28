@@ -209,6 +209,23 @@ abstract base class Interaction({
   /// A `DragInteraction` follows its axis, or both axes when it is free.
   Set<Axis> get dragAxes => const {};
 
+  /// Whether this control or content, inside a scroll view, hears a touch only
+  /// once the scroll view had its chance to take it
+  /// (`InteractionSession.scrollDelay`), as a row, a button's press and a
+  /// switch do; by default true.
+  ///
+  /// One that answers false hears the touch at contact there too, and a
+  /// control's claim then holds it against the scroll whichever way the finger
+  /// goes, as a slider's thumb does: for a handle so small that a finger on it
+  /// means it. An [InteractionRole.gesture] hears every touch at contact and is
+  /// not asked.
+  ///
+  /// Measured on the iOS 27.3 simulator, in a scroll view that scrolls up and
+  /// down: the thumb of a slider grows 17 to 32 ms after the touch, and a swipe
+  /// from it scrolls nothing; a switch and the selected segment of a segmented
+  /// control wait 152 to 166 ms, and a swipe before that scrolls.
+  bool get waitsForScrolls => true;
+
   /// Answers [input].
   ///
   /// No input comes while the tree is built. A touch whose region is disabled,
