@@ -472,8 +472,8 @@ class _RenderZoom({
   double fadeOf(RenderObject child) {
     final pose = _pose.value;
     if (pose.rests) return 1;
-    return pose.opacity *
-        (identical(child, firstChild) ? pose.fade : pose.look);
+    if (!identical(child, firstChild)) return pose.opacity * pose.look;
+    return pose.opacity * pose.fade * (pose.lookOnTop ? 1 - pose.look : 1);
   }
 
   @override

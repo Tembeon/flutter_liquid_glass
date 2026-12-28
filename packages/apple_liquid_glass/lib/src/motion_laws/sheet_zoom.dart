@@ -404,10 +404,8 @@ final class _SheetZoom(
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (_sourceShows != (geometry != null)) {
       _sourceShows = geometry != null;
-      if (_sourceShows && _goesBare) {
-        _goesBare = false;
-        _remains?.retarget(t, 1, spring: ZoomTuning.zoomOut);
-        _lookBack(t);
+      if (phase == _ZoomPhase.closing) {
+        _sourceShows ? _comeBackTo(t) : _leaveWithSource(t);
       }
     }
     final along = _ride.goesAlong(
@@ -460,6 +458,27 @@ final class _SheetZoom(
       _rect.retarget(t, _sourceRect, animation: _animation);
     }
   }
+
+  // The source is gone. It goes whole as its row is taken away, and the sheet
+  // stays whole too; one that faded with the page it stood on fades on, and so
+  // does a sheet that has no picture of its source, as glass has none.
+  void _leaveWithSource(double t) {
+    if (!_liquid && 1 - _sourceOpacity < MotionRest.opacity) return;
+    _left.retarget(t, 0, spring: ZoomTuning.zoomOut);
+  }
+
+  // The source is there again: what is left of the sheet stays, and the look
+  // comes over one that went back without it.
+  void _comeBackTo(double t) {
+    _remains?.retarget(t, 1, spring: ZoomTuning.zoomOut);
+    if (!_goesBare) return;
+    _goesBare = false;
+    _lookBack(t);
+  }
+
+  MotionValue<double> get _left => _remains ??= _own(
+    MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
 
   void _layLook(double t) => _lookSize.follow(
     t,
@@ -734,9 +753,7 @@ final class _SheetZoom(
     _ride.setOff(t);
     _goesBare = !_sourceShows && _look.valueAt(t) < MotionRest.opacity;
     if (_goesBare || _remains != null) {
-      (_remains ??= _own(
-        MotionValue<double>(1, converter: MotionConverter.opacity),
-      )).retarget(t, _goesBare ? 0 : 1, spring: ZoomTuning.zoomOut);
+      _left.retarget(t, _goesBare ? 0 : 1, spring: ZoomTuning.zoomOut);
     }
     if (velocity != 0 && !scrubbed) {
       _rect.setVelocity(t, RectVelocity(center: Offset(0, velocity)));

@@ -110,6 +110,25 @@ abstract final class ZoomPageTuning() {
   /// Measured.
   static const Spring dismissDimmingSpring = Spring.response(0.4);
 
+  /// How much narrower the page underneath grows as it recedes.
+  ///
+  /// Measured on the iOS 27.2 simulator: it shrinks to 0.9138 of a 402 point
+  /// page (navigation pages passport, "Recheck").
+  static const double recedeInset = 104 / 3;
+
+  /// The smallest share of its size the page underneath recedes to.
+  ///
+  /// Not measured.
+  static const double recedeFloor = 0.8;
+
+  /// The scale, about its middle, of a page [width] wide underneath, which has
+  /// receded by [recede] ([PageMotion.recede]).
+  static double recedeScale(double width, double recede) {
+    if (recede <= 0 || width <= 0) return 1;
+    final full = math.max(recedeFloor, (width - recedeInset) / width);
+    return 1 - (1 - full) * recede.clamp(0.0, 1.0);
+  }
+
   /// The springs the page fades in and out on in place under Reduce Motion,
   /// with no container, dimming or receding page underneath: UIKit's zoom-in
   /// and zoom-out springs.
@@ -378,6 +397,8 @@ final class ZoomPageMotion({
   double _sourceRadius = 0;
   Size _sourceLaidOut = Size.zero;
   double _sourceOpacity = 1;
+  // How the page below drew the source then.
+  double _sourceScale = 1;
   // Where the fingers touched the page, null while none drags it.
   Offset? _dragFrom;
   Offset _finger = Offset.zero;
@@ -498,7 +519,9 @@ final class ZoomPageMotion({
     );
     if (_hasSource != (geometry != null)) {
       _hasSource = geometry != null;
-      if (_hasSource && _started && !_shown && !_inPlace) _lookBack(t);
+      if (_started && !_shown && !_leavesAfterPush && !_inPlace) {
+        _hasSource ? _lookBack(t) : _leaveWithSource(t);
+      }
     }
     if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
@@ -515,6 +538,7 @@ final class ZoomPageMotion({
       _sourceOpacity = geometry.opacity;
       changed();
     }
+    _sourceScale = ZoomPageTuning.recedeScale(_size.width, recede);
     _layLook(t);
     if (_dragFrom != null || _inPlace) return;
     if (_pull != null && _started) {
@@ -544,8 +568,29 @@ final class ZoomPageMotion({
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
-  // The source a page went back without is there again: the look comes over the
-  // page, and what is left of that stays.
+  // The source is gone. It goes whole as its row is taken away, and the page
+  // stays whole too, on its way to where it stood; one that faded with the page
+  // it stood on fades on.
+  void _leaveWithSource(double t) {
+    if (1 - _sourceOpacity > MotionRest.opacity) {
+      _left.retarget(t, 0, spring: ZoomPageTuning.closeSpring);
+    }
+    // Of a page below that has yet to come back to its size.
+    final scale = _sourceScale;
+    final drawn = _sourceLaidOut.width * scale;
+    if ((_source.width - drawn).abs() > MotionRest.length) return;
+    final middle = _page.center;
+    _source = Rect.fromCenter(
+      center: middle + (_source.center - middle) / scale,
+      width: _source.width / scale,
+      height: _source.height / scale,
+    );
+    _retarget(t, _source);
+    changed();
+  }
+
+  // The source is there again: what is left of the page stays, and the look
+  // comes over one that went back without it.
   void _lookBack(double t) {
     _remains?.retarget(t, 1, spring: ZoomPageTuning.closeSpring);
     if (!_goesBare) return;

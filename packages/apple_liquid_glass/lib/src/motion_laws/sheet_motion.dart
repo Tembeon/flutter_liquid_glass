@@ -405,8 +405,9 @@ final class SheetMotion extends Motion
   /// list, is null: the sheet goes to where it last was, whole, and is gone
   /// once it is there.
   ///
-  /// Measured on iOS out of a card. NEAR: out of glass of its own it goes the
-  /// same, and one whose source is gone as it sets off fades out on its way.
+  /// Measured on iOS out of a card. NEAR: out of glass of its own it goes along
+  /// the same, and fades out on its way where that is gone, as out of a card
+  /// that is gone as the sheet sets off.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == (_zoom._sourceShows ? _zoom._source : null)) return;
