@@ -630,6 +630,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   void _clearGeometry() {
     clearGlassShadows();
+    _releaseGeometry();
+  }
+
+  // All but the shadows, whose joins the bounds of a frame that encodes anew
+  // were just grown by.
+  void _releaseGeometry() {
     // A page is drawn over only once nothing holds an atlas in it.
     _gpuGeometryRenderer.releaseAtlas();
     _geometry = null;
@@ -679,7 +685,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       final marked = needsGeometryUpdate;
       _markGeometryCurrent();
       if (!_reusesGeometry(geometryBounds, marked: marked)) {
-        _clearGeometry();
+        _releaseGeometry();
         _encodeGeometry(geometryBounds);
       }
     }
@@ -688,6 +694,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
     paintRetainedEffect(context, offset, (effectContext, effectOffset) {
       if (debugPaintLiquidGlassGeometry) {
+        clearGlassShadows();
         _debugPaintGeometry(effectContext, effectOffset);
       } else if (_geometry != null) {
         _paintMaterialFilter(effectContext, effectOffset, materialPaintBounds);
