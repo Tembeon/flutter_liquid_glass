@@ -221,10 +221,17 @@ final class _SheetZoom(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final _lookSize = ZoomLookSize(_own);
-  // How much is left to see of a sheet that goes back while nothing shows its
-  // source any more, or null while that never was.
+  // How much is left to see of a sheet that goes back with no look over it, as
+  // nothing showed its source when it set off, or null while that never was.
   MotionValue<double>? _remains;
+  bool _goesBare = false;
   bool _sourceShows = true;
+  // Whether another sheet came out of the source as this one went back, which
+  // draws nothing since.
+  bool _given = false;
+  // Whether the screen's dimming goes on from the sheet that was gone as this
+  // one came.
+  bool _shadeGoesOn = false;
   RectAnimation _animation = const RectAnimation.all(ZoomTuning.zoomIn);
 
   /// Reads the glass of the source as each zoom starts
@@ -305,20 +312,21 @@ final class _SheetZoom(
   /// Whether a liquid zoom still moves though no part of the motion does: it
   /// draws until its fusion's envelopes end.
   bool get holds =>
-      _liquid && phase != _ZoomPhase.none && !_fusions.endedAt(_now);
+      _liquid && !_given && phase != _ZoomPhase.none && !_fusions.endedAt(_now);
 
   /// Whether a sheet that goes back into its source is in it, and still, or
   /// gone where it was.
   bool get isIn =>
+      _given ||
       _rect.restsAt(_now, 0.5) &&
-      (_remains?.restsAt(_now) ?? true) &&
-      (!_liquid || (_drop.restsAt(_now, 0.5) && _fusions.endedAt(_now)));
+          (_remains?.restsAt(_now) ?? true) &&
+          (!_liquid || (_drop.restsAt(_now, 0.5) && _fusions.endedAt(_now)));
 
   /// How far the zoom has come out from under the screen's dimming, 0 to 1.
-  double get shade => _shade.valueAt(_now).clamp(0.0, 1.0);
+  double get shade => _given ? 0 : _shade.valueAt(_now).clamp(0.0, 1.0);
 
   /// What [shade] comes to rest at.
-  double get shadeTarget => _shade.target.clamp(0.0, 1.0);
+  double get shadeTarget => _given ? 0 : _shade.target.clamp(0.0, 1.0);
 
   /// The height the sheet is laid out at while the zoom draws it.
   double get laid => _laid.valueAt(_now);
@@ -329,14 +337,15 @@ final class _SheetZoom(
     final t = _now;
     final reach = _reach.valueAt(t).clamp(0.0, 1.0);
     return SheetZoom(
-      rect: _rect.valueAt(t).shift(_carriedAt(t)),
+      rect: _rect.valueAt(t),
       reach: reach,
       source: _lookSize.valueAt(t),
       sourceRadius: _source!.borderRadius.topLeft.x,
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
-      opacity:
-          lerpDouble(_sourceOpacity, 1, reach)! *
-          (_remains?.valueAt(t).clamp(0.0, 1.0) ?? 1),
+      opacity: _given
+          ? 0
+          : lerpDouble(_sourceOpacity, 1, reach)! *
+                (_remains?.valueAt(t).clamp(0.0, 1.0) ?? 1),
     );
   }
 
@@ -344,12 +353,10 @@ final class _SheetZoom(
   LiquidZoom? get liquid => _liquid && draws ? _liquidAt(_now) : null;
 
   LiquidZoom _liquidAt(double t) {
-    final carried = _carriedAt(t);
-    final rect = _rect.valueAt(t).shift(carried);
-    final drop = _drop.valueAt(t).shift(carried);
+    final drop = _drop.valueAt(t);
     final round = math.min(drop.width, drop.height) / 2;
     return LiquidZoom._(
-      rect: rect,
+      rect: _rect.valueAt(t),
       rounding: _rounding.valueAt(t),
       drop: RRect.fromRectAndRadius(
         drop,
@@ -364,6 +371,7 @@ final class _SheetZoom(
 
   /// The sheet's motion has come to [t].
   void advanced(double t) {
+    _ride.advanced(t);
     if (!_liquid) return;
     if (!draws) {
       _fusion.settle();
@@ -396,31 +404,48 @@ final class _SheetZoom(
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (_sourceShows != (geometry != null)) {
       _sourceShows = geometry != null;
-      if (phase == _ZoomPhase.closing) {
-        _fadeOut(t);
+      if (_sourceShows && _goesBare) {
+        _goesBare = false;
+        _remains?.retarget(t, 1, spring: ZoomTuning.zoomOut);
         _lookBack(t);
       }
     }
-    final left = _ride.leftBy(t, geometry);
+    final along = _ride.goesAlong(
+      t,
+      shows: geometry != null,
+      look: lookOf?.call(),
+    );
     if (geometry == null) return;
-    final size = _source?.rect.size;
+    final last = _source;
     _source = geometry;
     _sourceOpacity = preview != null && lookOf?.call() == preview
         ? 1
         : geometry.opacity;
     _layLook(t);
     if (phase != _ZoomPhase.closing) return;
-    if (geometry.rect.size == size && left == Offset.zero) return;
-    _closeSource = _closeSource!.shift(left);
-    final source = Rect.fromCenter(
-      center: _closeSource!.center,
-      width: _sourceRect.width,
-      height: _sourceRect.height,
-    );
+    if (along) {
+      final resized = geometry.laidOutSize != last!.laidOutSize;
+      for (final (part, to) in [
+        if (_liquid) ...[(_rect, _dropOf(_glassRect)), (_drop, _glassRect)],
+        if (!_liquid) (_rect, _sourceRect),
+      ]) {
+        part.shift(
+          part.target,
+          resized
+              ? Rect.fromCenter(
+                  center: to.center,
+                  width: part.target.width,
+                  height: part.target.height,
+                )
+              : to,
+        );
+      }
+      if (!resized) return;
+    }
     if (_liquid) {
       // Each axis still waits what is left of its delay.
       final since = t - _closeStart;
-      final glass = _glass!.insets.deflateRect(source);
+      final glass = _glassRect;
       _rect.retarget(
         t,
         _dropOf(glass),
@@ -432,21 +457,9 @@ final class _SheetZoom(
         animation: _delayedSince(LiquidZoomTuning.sourceBack, since),
       );
     } else {
-      _rect.retarget(t, source, animation: _animation);
+      _rect.retarget(t, _sourceRect, animation: _animation);
     }
   }
-
-  // Fades a sheet out that has no source to go back into, and in again where
-  // the source is back or the sheet comes out once more.
-  void _fadeOut(double t) {
-    final shows = _sourceShows || phase != _ZoomPhase.closing;
-    if (shows && _remains == null) return;
-    _left.retarget(t, shows ? 1 : 0, spring: ZoomTuning.zoomOut);
-  }
-
-  MotionValue<double> get _left => _remains ??= _own(
-    MotionValue<double>(1, converter: MotionConverter.opacity),
-  );
 
   void _layLook(double t) => _lookSize.follow(
     t,
@@ -460,45 +473,7 @@ final class _SheetZoom(
         : _animation.width,
   );
 
-  // Where the source stood as the close began, in the container's coordinates,
-  // and wherever it was placed at once since: what the closing sheet heads to,
-  // drawn moved along with the rest of the source's way ([SourceRide]).
-  Rect? _closeSource;
   final _ride = SourceRide();
-
-  // How far the closing sheet is drawn moved along with the source at [t]
-  // ([ZoomFrame.carried]).
-  Offset _carriedAt(double t) => switch (_closeSource) {
-    final from? when phase == _ZoomPhase.closing => ZoomFrame.carried(
-      from,
-      _sourceRect,
-      _reach.valueAt(t),
-    ),
-    _ => Offset.zero,
-  };
-
-  // The close ends where the sheet is drawn, and as fast: its course takes the
-  // move it was drawn with.
-  void _endCarry(double t) {
-    final from = _closeSource;
-    if (from == null) return;
-    final carried = _carriedAt(t);
-    _closeSource = null;
-    if (carried == Offset.zero) return;
-    final along = ZoomFrame.carriedVelocity(
-      from,
-      _sourceRect,
-      _reach.valueAt(t),
-      _reach.velocityAt(t),
-    );
-    for (final part in [_rect, if (_liquid) _drop]) {
-      final at = part.valueAt(t);
-      final RectVelocity(:center, :size) = part.velocityAt(t);
-      part
-        ..shift(at, at.shift(carried))
-        ..setVelocity(t, RectVelocity(center: center + along, size: size));
-    }
-  }
 
   static RectAnimation _delayedSince(RectAnimation animation, double since) =>
       RectAnimation(
@@ -552,108 +527,34 @@ final class _SheetZoom(
     );
   }
 
-  // The origin of the zoom this one goes back as, until it opens, and whether
-  // another went on from this one, which draws nothing since.
-  Offset? _takenAt;
-  bool _given = false;
-
-  /// Whether it goes on from where another zoom had the sheet, and has not
-  /// opened since.
-  bool get goesOn => _takenAt != null;
-
-  /// Whether another zoom out of the source may go on from this one.
+  /// Whether another sheet that comes out of the source now replaces this one.
   bool get isLanding => phase == _ZoomPhase.closing && !_given && !isIn;
 
-  /// Goes on back into the source as [from] does at [t], from where it is
-  /// drawn, until it opens; [from] draws nothing any more.
-  ///
-  /// NEAR, as a page pushed again does: a sheet shown again meanwhile is not
-  /// captured on iOS.
-  void takeOver(double t, _SheetZoom from) {
-    _takenAt = _sheet.origin = from._sheet.origin;
-    _given = false;
-    phase = _ZoomPhase.closing;
-    _glass = from._glass;
-    _animation = from._animation;
-    _closeStart = from._closeStart;
-    _closeSource = from._closeSource;
-    for (final (part, last) in [
-      (_laid, from._laid),
-      (_shade, from._shade),
-      (_reach, from._reach),
-      (_look, from._look),
-      (_sheet._fill, from._sheet._fill),
-      (_left, from._left),
-      if (_liquid) (_rounding, from._rounding),
-    ]) {
-      part
-        ..snap(t, last.valueAt(t))
-        ..setVelocity(t, last.velocityAt(t))
-        ..retarget(t, last.target, spring: last.spring);
-    }
-    final since = t - _closeStart;
-    for (final (part, last, animation) in [
-      (_rect, from._rect, _animation),
-      if (_liquid) (_drop, from._drop, LiquidZoomTuning.sourceBack),
-    ]) {
-      part
-        ..snap(t, last.valueAt(t))
-        ..setVelocity(t, last.velocityAt(t))
-        ..retarget(
-          t,
-          last.target,
-          animation: _delayedSince(animation, since),
-        );
-    }
-    if (_liquid) _fusions.goOnFrom(from._fusions);
-    _lookSize.follow(
-      t,
-      from._lookSize.valueAt(t),
-      look: lookOf?.call(),
-      drawn: false,
-    );
-    _layLook(t);
-    from._give(t);
+  /// This sheet comes out of the source while [last] goes back into it: that is
+  /// gone in the frame this one comes, as on iOS, and what lies below goes on
+  /// from where that one has it.
+  void replace(double t, _SheetZoom last) {
+    _shadeGoesOn = true;
+    _shade
+      ..snap(t, last._shade.valueAt(t))
+      ..setVelocity(t, last._shade.velocityAt(t))
+      ..retarget(t, 0, spring: last._shade.spring);
+    last._given = true;
   }
 
-  void _give(double t) {
-    _given = true;
-    _rect.snap(t, _rect.target);
-    _shade.snap(t, 0);
-    _left.snap(t, 0);
-    if (_liquid) {
-      _drop.snap(t, _drop.target);
-      _fusions.clear();
-    }
-  }
+  /// The one that came in its place is gone before it was drawn: it goes on
+  /// back.
+  void takeBack() => _given = false;
 
-  // The sheet that goes on from another's zoom stands in a place of its own, of
-  // its own height, and reads the source's glass itself.
-  void _settleIn(double t, Offset origin) {
-    _takenAt = null;
-    final by = origin - _sheet.origin;
-    if (by != Offset.zero) {
-      _closeSource = _closeSource?.shift(by);
-      for (final part in [_rect, if (_liquid) _drop]) {
-        final at = part.valueAt(t);
-        part.shift(at, at.shift(by));
-      }
-    }
-    if (_liquid) _glass = glassSource?.call();
-  }
-
-  /// Zooms the sheet out of its source from [t], or on from where a close, a
-  /// drag or the zoom before it has it.
+  /// Zooms the sheet out of its source from [t], or on from where a close or a
+  /// drag has it.
   void open(double t) {
-    final taken = _takenAt;
-    if (taken != null) _settleIn(t, taken);
-    _endCarry(t);
     final pull = _sheet._pull;
     if (phase == _ZoomPhase.none) {
       _glass = pull == null ? glassSource?.call() : null;
       _laid.snap(t, _heightAt(t));
       _rect.snap(t, _liquid ? _dropOf(_glassRect) : _sourceRect);
-      _shade.snap(t, 0);
+      if (!_shadeGoesOn) _shade.snap(t, 0);
       _reach.snap(t, 0);
       _look.snap(t, 1);
       if (_liquid) {
@@ -664,7 +565,8 @@ final class _SheetZoom(
       }
     }
     phase = _ZoomPhase.opening;
-    _fadeOut(t);
+    _shadeGoesOn = _goesBare = false;
+    _remains?.retarget(t, 1, spring: ZoomTuning.zoomOut);
     if (_liquid) {
       _animation = LiquidZoomTuning.open;
       _fusions.start(t, opening: true);
@@ -684,10 +586,6 @@ final class _SheetZoom(
         spring: ZoomTuning.crossfade,
         delay: ZoomTuning.crossfadeDelay,
       );
-    }
-    if (taken != null) {
-      layAt(t, _heightAt(t));
-      _turnFill(t);
     }
     land(t);
     _shade.retarget(t, 1, spring: ZoomTuning.zoomIn);
@@ -833,8 +731,13 @@ final class _SheetZoom(
     if (!draws) _drawAt(t, _standing);
     _shade.snap(t, shown);
     phase = _ZoomPhase.closing;
-    _closeSource = _sourceRect;
-    _fadeOut(t);
+    _ride.setOff(t);
+    _goesBare = !_sourceShows && _look.valueAt(t) < MotionRest.opacity;
+    if (_goesBare || _remains != null) {
+      (_remains ??= _own(
+        MotionValue<double>(1, converter: MotionConverter.opacity),
+      )).retarget(t, _goesBare ? 0 : 1, spring: ZoomTuning.zoomOut);
+    }
     if (velocity != 0 && !scrubbed) {
       _rect.setVelocity(t, RectVelocity(center: Offset(0, velocity)));
     }
@@ -860,7 +763,7 @@ final class _SheetZoom(
   // as the sheet sets off has none: what it was last shown as may be another
   // thing.
   void _lookBack(double t) {
-    if (!_sourceShows) return;
+    if (_goesBare) return;
     _look.retarget(
       t,
       1,

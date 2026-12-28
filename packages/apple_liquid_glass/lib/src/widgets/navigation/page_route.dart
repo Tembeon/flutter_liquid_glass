@@ -546,8 +546,8 @@ Rect navigatorRect(NavigatorState? navigator) {
 final _zoomOf = Expando<ZoomPageMotion>('ZoomPageMotion');
 
 /// The zoom of a page at [page] out of [source], a [GlassPageRoute]'s or a
-/// full-screen presentation's: one that opens as the last still zooms back goes
-/// on from it.
+/// full-screen presentation's: as one opens, the last is gone where it still
+/// zooms back.
 @internal
 ZoomPageMotion zoomOutOf(
   MotionSource source, {

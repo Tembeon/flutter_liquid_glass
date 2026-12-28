@@ -399,18 +399,19 @@ final class SheetMotion extends Motion
   @override
   bool get hidesSource => followed(_zoom.draws || !traits.reduceMotion);
 
-  /// The source is at [geometry] at [t]: a sheet zooming back into it
-  /// is drawn moved along with it as far as it has shrunk into it
-  /// ([ZoomFrame.carried]), and heads to a size it takes. One that nothing
-  /// shows any more, as a row scrolled out of its list, is null: the sheet goes
-  /// to where it last was, and fades out on its way.
+  /// The source is at [geometry] at [t]: a sheet zooming back into it goes
+  /// along with it, whatever moves it, and heads to a size it takes
+  /// ([SourceRide]). One that nothing shows any more, as a row taken out of its
+  /// list, is null: the sheet goes to where it last was, whole, and is gone
+  /// once it is there.
+  ///
+  /// Measured on iOS out of a card. NEAR: out of glass of its own it goes the
+  /// same, and one whose source is gone as it sets off fades out on its way.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == (_zoom._sourceShows ? _zoom._source : null)) return;
     advance(t);
     _zoom.sourceMoved(t, geometry);
-    // No spring says so where only the place is new: a sheet on its way back is
-    // moved along with it.
     changed();
   }
 
@@ -1045,7 +1046,7 @@ final class SheetMotion extends Motion
       _index = index;
       _restAt(t, index);
       _height.snap(t, heights[index]);
-      if (!_zoom.goesOn) _fill.snap(t, _toDocked ? 1 : 0);
+      _fill.snap(t, _toDocked ? 1 : 0);
       changed();
       _landing = null;
       if (_opened && !_left) present(t);
@@ -1203,8 +1204,8 @@ final class SheetMotion extends Motion
   }
 
   // The sheet that may still go back into the same source as this one opens,
-  // known until this one is laid out, and whether nothing draws this one any
-  // more, which goes before it rests where the app stills it.
+  // the one this replaced until it is laid out, and whether nothing draws this
+  // one any more, which goes before it rests where the app stills it.
   SheetMotion? _landing;
   bool _gone = false;
 
@@ -1218,15 +1219,15 @@ final class SheetMotion extends Motion
     if (_landing case final landing? when _takes(landing)) {
       advance(t);
       landing.advance(t);
-      _zoom.takeOver(t, landing._zoom);
+      _zoom.replace(t, landing._zoom);
       landing.changed();
-      changed();
+    } else {
+      _landing = null;
     }
   }
 
   bool _takes(SheetMotion from) =>
       !traits.reduceMotion &&
-      _hold == null &&
       _zoom.hasSource &&
       from._zoom.isLanding &&
       !from._gone &&
@@ -1236,12 +1237,13 @@ final class SheetMotion extends Motion
   bool leave(double t) {
     _left = true;
     if (!isLaidOut) {
-      if (_landing case final landing? when _zoom.goesOn && !landing._gone) {
-        advance(t);
-        landing.advance(t);
-        landing._zoom.takeOver(t, _zoom);
-        landing.changed();
+      if (_landing case final landing? when !landing._gone) {
+        landing
+          ..advance(t)
+          .._zoom.takeBack()
+          ..changed();
       }
+      _landing = null;
       return false;
     }
     final back = _backVelocity;
@@ -1936,8 +1938,8 @@ extension SheetMotionLiquid on SheetMotion {
   /// ([SheetZoom.opacity]) for as long as the source shows it.
   set preview(Object? value) => _zoom.preview = value;
 
-  /// The sheet that last left the same source: this one goes on from it as it
-  /// opens, where that still zooms back then.
+  /// The sheet that last left the same source: gone as this one opens, where it
+  /// still zooms back then.
   set landing(SheetMotion? value) => _landing = value;
 
   /// Nothing draws the sheet any more: no other goes on from it.
