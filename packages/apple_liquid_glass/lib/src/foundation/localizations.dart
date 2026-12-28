@@ -317,7 +317,11 @@ abstract base class const GlassLocalizations() {
   /// The label of the wheel of years.
   String get yearLabel;
 
-  /// The label of the wheel of hours.
+  /// The label of the wheel of hours, the hour's whole name.
+  ///
+  /// Beside a count-down's hours the word of [countDownHoursUnit] has room for
+  /// this one too: German's "Std." stands as far before the minutes as
+  /// "Stunde" would.
   String get hourLabel;
 
   /// The label of the wheel of minutes.
