@@ -285,10 +285,11 @@ Windows and Linux, with fake glass on the web.
   `apple_liquid_glass_test`, whose actions do. A `semanticLabel` you gave stays,
   and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
-  longer moves the page's bars, and none of them lies over it: a list in a
-  `GlassContentScroll` there dissolves at the rim instead, and a
-  `GlassSafeAreaBar` there stands at the edge of its glass.
-  `GlassScrollEdgeEffect.hidden` leaves the rows whole up to the rim.
+  longer moves the page's bars, and none of them lies over it: the rim cuts the
+  rows of a list there, as on iOS, and a `GlassSafeAreaBar` there stands at the
+  edge of its glass. For a while a `GlassContentScroll` there dissolved the rows
+  toward the rim: `GlassScrollEdgeMasked` has no `above` and `below` any more,
+  which `dart fix` takes out.
 - `GlassBarCapsuleSpec` asserts that only a flexible capsule has a `maxWidth`: a
   capsule of a fixed width never read it, so leave it out there.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
@@ -455,8 +456,6 @@ Windows and Linux, with fake glass on the web.
 - **A page that knows what scrolls:** the bars of a `GlassPageScaffold` follow
   its scroll view by themselves. A `GlassContentScroll` around it sets the edge
   effects, the keyboard's dismissal and which of nested scroll views to follow.
-  Around a list in floating glass of your own it dissolves the rows toward the
-  rim, as `GlassScrollEdgeMasked.above` and `below` do for parts of your own.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a
