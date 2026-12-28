@@ -213,6 +213,10 @@ abstract class PointerLine<P extends InputTarget>() {
   /// part and scrolls nothing inside the box, so the first keeps its part.
   bool get slides => false;
 
+  /// Whether a touch that stops a scroll view inside the box reaches the part
+  /// it lands on, as it does while that rests.
+  bool get takesStops => false;
+
   /// Whether a touch that lands at [position] on no part slides.
   bool slidesFrom(Offset position) => false;
 
@@ -670,7 +674,7 @@ abstract class PointerLine<P extends InputTarget>() {
     // The parts lie in the scroll view the touch stops, whose own children
     // hear no touch while it moves.
     final onParts = switch (origin) {
-      _Landed(:final stopsScroll) => !stopsScroll,
+      _Landed(:final stopsScroll) => !stopsScroll || takesStops,
       _HandedOn() || _Captured() => true,
     };
     final sliding = _touches.values.where((other) => other.slides);
