@@ -1323,16 +1323,39 @@ void main() {
       }
     });
 
-    testWidgets('stands clear of the keyboard', (tester) async {
+    testWidgets('stands in the middle of the whole window with a keyboard up, '
+        'and no lower than its margin over that', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
-      await tester.pumpWidget(
-        _app(viewer(), keyboard: const EdgeInsets.only(bottom: 336)),
-      );
-      final finger = await hold(tester);
-      expect(_cardRect(tester).center, const Offset(201, (874 - 336) / 2));
-      await finger.up();
-      await tester.settleMotion();
+      for (final (keyboard, center) in const [
+        (290.0, 874 / 2),
+        (336.0, 874 - 336 - 16 - 220 / 2),
+      ]) {
+        await tester.pumpWidget(
+          _app(viewer(), keyboard: EdgeInsets.only(bottom: keyboard)),
+        );
+        final finger = await hold(tester);
+        expect(_cardRect(tester).center, Offset(201, center));
+        await finger.up();
+        await tester.settleMotion();
+      }
     });
+
+    testWidgets(
+      'shrinks into the room over a keyboard on a phone on its side',
+      (
+        tester,
+      ) async {
+        GlassTestWindows.iPhoneLandscape.apply(tester);
+        await tester.pumpWidget(
+          _app(viewer(), keyboard: const EdgeInsets.only(bottom: 200)),
+        );
+        final finger = await hold(tester);
+        expect(_cardRect(tester).top, moreOrLessEquals(16));
+        expect(_cardRect(tester).bottom, moreOrLessEquals(402 - 200 - 16));
+        await finger.up();
+        await tester.settleMotion();
+      },
+    );
 
     testWidgets('is neither read nor hit, and at rest draws no frames', (
       tester,
