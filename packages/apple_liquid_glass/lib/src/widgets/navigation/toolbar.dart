@@ -70,7 +70,9 @@ final class const GlassToolbarStyle({
 /// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
 /// changes them. It draws in its page's traits, light or dark among them, or in
 /// the [GlassToolbarStyle.brightness] of its own, and in its page's theme and
-/// renderer.
+/// renderer. The page's content runs on under it as it is; under one with an
+/// item that stands on no glass ([GlassBarItem.sharesBackground]) it wears the
+/// film it has under a navigation bar ([GlassBarScrollEdge.floatingBare]).
 ///
 /// Where the window has iPhone Duo's column of bars, which
 /// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
@@ -238,8 +240,10 @@ class const GlassToolbar({
   double extentOf(BuildContext context) =>
       extentBeside(context, GlassPageBarLink.columnOf(context));
 
+  /// [GlassBarScrollEdge.floating], or with an item that stands on no glass
+  /// ([GlassBarItem.sharesBackground]) [GlassBarScrollEdge.floatingBare].
   @override
-  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.floating;
+  GlassBarScrollEdge get scrollEdge => scrollEdgeBeside(null);
 
   /// 0: a toolbar scrolls nothing away.
   @override
@@ -283,6 +287,18 @@ extension GlassToolbarInternal on GlassToolbar {
   static GlassBarMetrics columnMetricsOf(BuildContext context) =>
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       GlassBarMetrics.toolbar;
+
+  /// [GlassToolbar.scrollEdge] of a page that has [column], whose items are
+  /// none of the bar's at the bottom.
+  GlassBarScrollEdge scrollEdgeBeside(BarColumn? column) =>
+      items.any(
+        (entry) =>
+            entry is GlassBarItem &&
+            !entry.sharesBackground &&
+            (column == null || !glassBarEntryGoesInColumn(entry)),
+      )
+      ? GlassBarScrollEdge.floatingBare
+      : GlassBarScrollEdge.floating;
 
   /// [GlassToolbar.extentOf] of a page that has [column].
   double extentBeside(BuildContext context, BarColumn? column) {
