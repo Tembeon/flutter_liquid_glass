@@ -692,7 +692,7 @@ whose pins may meet.
 
 - Put the map under a sheet whose edge its buttons ride on, as [Map and places](gallery/map-sheet) does.
 - Point a [popover](widgets/popover#keep-the-page-in-use) at a place in place of the card, with
-  `modal: false`: it follows its anchor too, and finds the side where it fits.
+  `modal: false`: it goes along with its anchor too, and changes sides where it has no room.
 - Let the user's own place pulse with a [`MotionIdle`](motion/transitions#keep-something-moving).
 
 The widgets of this page: [GlassSurface](glass/surface), [input regions](motion/input),

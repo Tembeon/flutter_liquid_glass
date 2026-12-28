@@ -58,14 +58,19 @@ final class const GlassPopoverDetails({
 ///
 /// It follows the anchor: in every frame after layout it reads where the
 /// anchor is ([GlassAnchor.locate]) and, where that moved, places the
-/// popover again before the frame paints. It keeps its side as long as that
-/// holds it, and where another side shows more of it travels there on the
-/// spring it presents on, its arrow drawing in and growing out again. Content
-/// of a new size takes it on the same spring, laid out at each size on the
-/// way; content that animates its size itself carries the popover along. Under
-/// Reduce Motion it stands there at once, as it does in a window of another
-/// size. An anchor that leaves keeps the popover where it was. A popover that
-/// leaves goes along with its anchor, whole and on the side it stands on.
+/// popover again before the frame paints. On its side it is squeezed as the
+/// room there ends, to 87 points; then it stands on another side, from one
+/// frame to the next, and goes back as soon as the first holds it whole. Below
+/// an anchor that goes past the top of the room it goes there too, and off the
+/// screen.
+///
+/// Content of a new size takes it on the spring it presents on, laid out at
+/// each size on the way; content that animates its size itself carries the
+/// popover along. Where another side shows more of it then, or in a room of
+/// another size, it travels there on the same spring, its arrow drawing in and
+/// growing out again. Under Reduce Motion it stands there at once. An anchor
+/// that leaves keeps the popover where it was. A popover that leaves goes along
+/// with its anchor, whole and on the side it stands on.
 ///
 /// The content is clipped to the popover's body, the shape the glass
 /// draws. Neither paints nor takes touches while [motion]'s opacity is 0.
@@ -485,6 +490,10 @@ class _RenderPopover({
   // along.
   ({Size size, Size room, double? changed})? _stood;
 
+  // The time of the last frame that placed it for more than an anchor that
+  // moved: a frame lays it out more than once.
+  double? _remade;
+
   // The content's box as it was last measured, and the room it was offered;
   // none once anything but the popover's place changed.
   late BoxConstraints _offered;
@@ -603,23 +612,34 @@ class _RenderPopover({
     }
     final wentAlong = _goesAlong;
     _goesAlong = leaves && !changed;
+    if (stood == null ||
+        stood.room != room ||
+        changed ||
+        wentAlong && !_goesAlong) {
+      _remade = now;
+    }
+    final sourceMoves = _remade != now;
     final placement = _placement = _goesAlong
         ? _shifted(last!, anchor.center - _source.center)
         : _placementAt(
             anchor,
             padding: padding,
             shownOn: _opacity.value > 0 ? last?.arrowDirection : null,
+            sourceMoves: sourceMoves,
           );
     _source = anchor;
     final before = stood?.changed;
     final resizes =
         changed &&
         (before == null || now - before > PopoverTuning.ownResizePause);
-    if (turns() &&
+    final turned =
+        last != null && last.arrowDirection != placement.arrowDirection;
+    if (turned && sourceMoves) {
+      _departure = null;
+      _departs = false;
+    } else if (turns() &&
         last != null &&
-        (resizes ||
-            wentAlong && !_goesAlong ||
-            last.arrowDirection != placement.arrowDirection) &&
+        (resizes || turned || wentAlong && !_goesAlong) &&
         _opacity.value > 0) {
       _resizing = resizes || _resizing && _departure != null;
       final (:content, :side, arrowAt: _, :arrowOut, anchor: from) = _standing;
@@ -788,9 +808,11 @@ class _RenderPopover({
   PopoverPlacement _placementAt(
     Rect anchor, {
     EdgeInsets padding = EdgeInsets.zero,
+    bool sourceMoves = false,
     GlassPopoverArrowDirection? shownOn,
   }) => placeShownPopover(
     shownOn: shownOn,
+    sourceMoves: sourceMoves,
     size: _measured!,
     source: anchor,
     screen: size,
