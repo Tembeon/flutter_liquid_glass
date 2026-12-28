@@ -731,7 +731,8 @@ Windows and Linux, with fake glass on the web.
   move on, and a `stagger` that brings the actions in one after another.
   `GlassSwipeActionDetails.shown` tells a builder how much of its action shows.
 - `GlassMenuMetrics.cornerRadius` is the radius of an open menu and its submenus'
-  cards, 0 for square ones.
+  cards, 0 for square ones. `checkSize` and `chevronSize` are the marks of its
+  rows, which grow with the text as on iOS.
 - `GlassColorScheme.dimming`: what lies over the page behind sheets, alerts and
   context menus, once; the `dimmingColor` of a sheet's, an alert's, a menu's or a
   popover's style is one presentation's own. `Presentation.dimBuilder` draws the
