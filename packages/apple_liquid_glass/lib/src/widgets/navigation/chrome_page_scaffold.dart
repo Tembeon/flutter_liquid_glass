@@ -338,11 +338,12 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     super.dispose();
   }
 
-  static GlassBarEdge? _edge(PreferredSizeWidget? bar) => switch (bar) {
-    null => null,
-    GlassScaffoldBar(:final edge) => edge,
-    _ => GlassBarEdge.plain,
-  };
+  static GlassBarScrollEdge? _scrollEdgeOf(PreferredSizeWidget? bar) =>
+      switch (bar) {
+        null => null,
+        GlassScaffoldBar(:final scrollEdge) => scrollEdge,
+        _ => GlassBarScrollEdge.plain,
+      };
 
   double _extent(PreferredSizeWidget bar, BarColumn? column) => switch (bar) {
     GlassToolbar() => bar.extentBeside(context, column),
@@ -375,8 +376,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       null => media.padding.top,
       _ => math.max(media.padding.top, rowTop + _extent(navigationBar, column)),
     };
-    final bottomBar = _edge(toolbar);
-    final floating = bottomBar == GlassBarEdge.floating;
+    final bottomBar = _scrollEdgeOf(toolbar);
+    final floating = bottomBar == GlassBarScrollEdge.floating;
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;
@@ -423,8 +424,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     final edges = ChromeEdges(
       top: switch (navigationBar) {
         // Its row goes with the content, which so never passes under it.
-        GlassNavigationBar() when column != null => GlassBarEdge.floating,
-        _ => _edge(navigationBar),
+        GlassNavigationBar() when column != null => GlassBarScrollEdge.floating,
+        _ => _scrollEdgeOf(navigationBar),
       },
       topExtent: top,
       topSystemExtent: media.padding.top,

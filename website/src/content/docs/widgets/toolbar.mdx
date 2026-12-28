@@ -130,8 +130,9 @@ every capsule but the prominent ones, which keep their own.
 `brightness` draws the whole toolbar, its menus and its search field in light or dark, whatever the
 page is. Use it over a photo or a map that doesn't follow the theme.
 
-`itemBuilder` draws the inside of each button and leaves the capsule, the touch and the morph to the
-bar. The captions in the third panel are one builder for all the items.
+The `builder` of the `itemStyle`, or `itemBuilder` in `GlassToolbar.styleFrom`, draws the inside of each
+button and leaves the capsule, the touch and the morph to the bar. The captions in the third panel are
+one builder for all the items.
 
 ### Sizes
 
@@ -152,7 +153,8 @@ Positioned(
 
 To draw something like a toolbar yourself, ask for its measures: `GlassToolbar.heightOf`,
 `GlassToolbar.bottomInsetOf`, `GlassToolbar.sideInsetOf` and `GlassToolbar.metricsOf`. They come from
-the theme or from the window. A style you gave to one toolbar isn't in them.
+the theme or from the window. A style you gave to one toolbar isn't in them: hand it to
+`GlassToolbar.metricsOf`.
 
 ## Accessibility
 

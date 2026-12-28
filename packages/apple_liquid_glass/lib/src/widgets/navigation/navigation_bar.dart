@@ -354,25 +354,6 @@ class const GlassNavigationBar({
 
   /// The look, over the theme's.
   final GlassNavigationBarStyle? style,
-
-  /// Builds each button's content in place of the glyph or label the bar
-  /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null leaves it to the style's
-  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
-  ///
-  /// The back button goes through it too
-  /// ([GlassBarItemDetails.isBackButton]), and stays the same button to the bar
-  /// from page to page; a custom item does not.
-  ///
-  /// ```dart
-  /// GlassNavigationBar(
-  ///   title: const Text('Trip'),
-  ///   itemBuilder: (context, details) => details.isBackButton
-  ///       ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
-  ///       : details.child,
-  /// )
-  /// ```
-  final GlassBarItemBuilder? itemBuilder,
   super.key,
 }) extends StatefulWidget implements GlassScaffoldBar {
   /// Creates a navigation bar.
@@ -559,7 +540,7 @@ class const GlassNavigationBar({
       _scrolledUnderAfter(_largeIn(context), _fieldOf(context));
 
   @override
-  GlassBarEdge get edge => GlassBarEdge.navigation;
+  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.navigation;
 
   /// The large title and the search field the bar scrolls away first: its
   /// [searchField], or the one a container gives the pages under it, such as
@@ -661,9 +642,6 @@ class const GlassNavigationBar({
           style,
           defaultValue: null,
         ),
-      )
-      ..add(
-        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
       );
   }
 }
@@ -1242,7 +1220,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         look.itemStyle,
         metrics,
         glass: look.glass,
-        itemBuilder: widget.itemBuilder,
       );
       link.host.declare(
         link,

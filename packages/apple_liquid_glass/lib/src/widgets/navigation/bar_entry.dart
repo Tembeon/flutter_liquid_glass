@@ -69,8 +69,21 @@ final class const GlassBarItemStyle({
   final TextStyle? textStyle,
 
   /// Builds each button's content in place of the glyph or label the bar draws,
-  /// the back button's too, for every bar that wears this style; a bar's own
-  /// `itemBuilder` wins over it.
+  /// the back button's too ([GlassBarItemDetails.isBackButton]), which stays
+  /// the same button to the bar from page to page. The bar keeps the capsule,
+  /// the input, the menu and what screen readers hear; a [GlassBarCustomItem]
+  /// does not go through it.
+  ///
+  /// ```dart
+  /// GlassNavigationBar(
+  ///   title: const Text('Trip'),
+  ///   style: GlassNavigationBar.styleFrom(
+  ///     itemBuilder: (context, details) => details.isBackButton
+  ///         ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+  ///         : details.child,
+  ///   ),
+  /// )
+  /// ```
   ///
   /// The other fields still color and size the content the builder is given.
   final GlassBarItemBuilder? builder,
@@ -295,9 +308,7 @@ typedef GlassBarItemBuilder = Widget Function(
 ///
 /// See also:
 ///
-///  * `GlassToolbar.itemBuilder` and `GlassNavigationBar.itemBuilder`, which
-///    take the builder.
-///  * [GlassBarItemStyle], the look of the content the bar draws itself.
+///  * [GlassBarItemStyle.builder], which gets it.
 @immutable
 final class const GlassBarItemDetails({
   /// The button; for the back button ([isBackButton]) one the bar makes of it:
@@ -662,9 +673,7 @@ enum GlassBackButtonDisplayMode() {
   title,
 
   /// The chevron alone, read as "Back", as UIKit 27.2 draws it on an
-  /// iPhone; a given previous page title does not show.
-  generic,
-
-  /// The chevron alone, read as "Back"; the same as [generic] here.
+  /// iPhone in this mode and in its `generic`; a given previous page title does
+  /// not show.
   minimal,
 }

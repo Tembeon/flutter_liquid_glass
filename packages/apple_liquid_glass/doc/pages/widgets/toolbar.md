@@ -395,8 +395,8 @@ static Widget _captioned(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _captioned,
     style: GlassToolbar.styleFrom(
+      itemBuilder: _captioned,
       metrics: GlassBarMetrics.toolbar.copyWith(
         capsuleHeight: 64,
         buttonHeight: 54,
@@ -433,8 +433,9 @@ every capsule but the prominent ones, which keep their own.
 `brightness` draws the whole toolbar, its menus and its search field in light or dark, whatever the
 page is. Use it over a photo or a map that doesn't follow the theme.
 
-`itemBuilder` draws the inside of each button and leaves the capsule, the touch and the morph to the
-bar. The captions in the third panel are one builder for all the items.
+The `builder` of the `itemStyle`, or `itemBuilder` in `GlassToolbar.styleFrom`, draws the inside of each
+button and leaves the capsule, the touch and the morph to the bar. The captions in the third panel are
+one builder for all the items.
 
 ### Sizes
 
@@ -455,7 +456,8 @@ Positioned(
 
 To draw something like a toolbar yourself, ask for its measures: `GlassToolbar.heightOf`,
 `GlassToolbar.bottomInsetOf`, `GlassToolbar.sideInsetOf` and `GlassToolbar.metricsOf`. They come from
-the theme or from the window. A style you gave to one toolbar isn't in them.
+the theme or from the window. A style you gave to one toolbar isn't in them: hand it to
+`GlassToolbar.metricsOf`.
 
 ## Accessibility
 
@@ -488,7 +490,6 @@ you look for one.
 
 - `items`: `List<GlassBarEntry>`. The capsules' items, leading to trailing.
 - `style`: `GlassToolbarStyle?`. The look of this toolbar, over the theme's `GlassToolbarStyle`.
-- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 - `closeSemanticLabel`: `String?`. What accessibility reads for the search's close button; the localized "Close" when null.
 
 - GlassToolbar: An iOS 27 toolbar: glass capsules floating over the bottom of the screen.

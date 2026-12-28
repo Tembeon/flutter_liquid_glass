@@ -175,12 +175,12 @@ implement `GlassScaffoldBar` and answer for yourself:
   of its row, below the status bar. A floating bottom bar counts from the page's bottom edge and any
   other from the top of the home indicator's inset. It gets a `BuildContext`, so it can grow with the
   text size.
-- `GlassScaffoldBar.edge` says what kind of bar it is, which is what `automatic` goes by.
+- `GlassScaffoldBar.scrollEdge` says what kind of bar it is, which is what `automatic` goes by.
 - `GlassScaffoldBar.scrolledUnderAfterOf` is how far the content scrolls before it passes under the
   bar. Return the height of what your bar folds away first, or 0.
 - `preferredSize` is still there for Flutter's own slots, such as a `Scaffold`'s.
 
-<Values of="GlassBarEdge" />
+<Values of="GlassBarScrollEdge" />
 
 A bar that only adds a row to a page that has a navigation bar already is easier to make with
 [`GlassSafeAreaBar`](/widgets/safe-area-bar/).

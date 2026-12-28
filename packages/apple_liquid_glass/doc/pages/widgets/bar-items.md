@@ -528,7 +528,7 @@ static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _dotted,
+    style: GlassToolbar.styleFrom(itemBuilder: _dotted),
     items: [
       const GlassBarSpacer.flexible(),
       for (final (index, (icon, label)) in const [
@@ -557,7 +557,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
 - `prominentColor`: `Color?`. The capsule of a prominent item; the theme's primary color, then 0x0088FF, by default.
 - `prominentForegroundColor`: `Color?`. The glyph and label of a prominent item; by default the color that reads on `prominentColor`, as a prominent glass button's label (`GlassThemeData.primaryContrastingColor`, not measured on a bar), and white on the gray capsule of an item without an action.
 - `textStyle`: `TextStyle?`. The labels, over 17 points, medium (semibold when prominent).
-- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too, for every bar that wears this style; a bar's own `itemBuilder` wins over it.
+- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too (`GlassBarItemDetails.isBackButton`), which stays the same button to the bar from page to page. The bar keeps the capsule, the input, the menu and what screen readers hear; a `GlassBarCustomItem` does not go through it.
 - `transition`: `ContentTransition?`. How an item comes and goes as the bar's items change, in place of iOS's growth out of the middle of its capsule through a blur.
 
 To color disabled items apart, pass `styleFrom` a `disabledForegroundColor`. The capsule of a disabled
