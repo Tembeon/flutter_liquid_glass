@@ -1,43 +1,40 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/painting.dart';
-import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
-import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
-import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
-import 'package:liquid_glass_renderer/src/painting/rects.dart';
-import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
-import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_texels.dart';
 import 'package:meta/meta.dart';
-
-/// What glass measures of a shape that the shaders do not work out themselves.
-@internal
-extension MeasuredShape on LiquidShape {
-  /// The outline in a box of [size] for a [LiquidPathShape] and for a
-  /// [LiquidRoundedSuperellipse] whose left corners differ from its right ones;
-  /// null for a shape the shaders tell from a few numbers.
-  PathShapeBody? measuredIn(Size size) => switch (this) {
-    final LiquidPathShape path => path.bodyIn(size),
-    final LiquidRoundedSuperellipse box when box.isLopsided =>
-      SquircleCorners.bodyOf(box, steadySize(size)),
-    _ => null,
-  };
-}
 
 /// The four quadrants of a rounded superellipse with corners of any radii, as
 /// Impeller's `MakeBoundsRadii` cuts it: the radii at the ends of each side
 /// split it in their own ratio, and each quadrant is one of a symmetric rounded
-/// superellipse around the point where its two splits meet. The shape is what
-/// lies in all of them, so where two of them overlap in its middle the nearer
-/// edge says how deep a point is.
+/// superellipse around the point where its two splits meet.
+///
+/// The shape is what lies in all of them and in its box, so of the edges a
+/// point sees the nearest says how deep it lies (`getCornersSample` in
+/// sdf.glsl, `ShapeDistances`).
 @internal
+@immutable
 final class SquircleCorners {
-  SquircleCorners._(this._size, this._quadrants)
-    : _distances = ShapeDistances([
-        for (final quadrant in _quadrants) quadrant.row,
-      ]);
+  /// The quadrants of a rounded superellipse of [size] with [corners], the same
+  /// object for the corners and sizes asked for last.
+  factory SquircleCorners.of(BorderRadius corners, Size size) {
+    for (final kept in _latest) {
+      if (kept.size == size && kept.corners == corners) return kept;
+    }
+    final made = SquircleCorners._(corners, size, _quadrantsOf(corners, size));
+    if (_latest.length >= _kept) _latest.removeAt(0);
+    _latest.add(made);
+    return made;
+  }
 
-  factory SquircleCorners._of(BorderRadius corners, Size size) {
+  SquircleCorners._(this.corners, this.size, this.quadrants);
+
+  static final List<SquircleCorners> _latest = [];
+  static const int _kept = 8;
+
+  static List<SquircleQuadrant> _quadrantsOf(BorderRadius corners, Size size) {
     final fitted = corners.toRSuperellipse(Offset.zero & size).scaleRadii();
     final Size(:width, :height) = size;
     double split(double before, double after) =>
@@ -46,123 +43,96 @@ final class SquircleCorners {
     final bottom = width * split(fitted.blRadiusX, fitted.brRadiusX);
     final left = height * split(fitted.tlRadiusY, fitted.blRadiusY);
     final right = height * split(fitted.trRadiusY, fitted.brRadiusY);
-    return SquircleCorners._(size, [
-      for (final (x, y, center, radius) in [
-        (-1, -1, Offset(top, left), fitted.tlRadiusX),
-        (1, -1, Offset(top, right), fitted.trRadiusX),
-        (-1, 1, Offset(bottom, left), fitted.blRadiusX),
-        (1, 1, Offset(bottom, right), fitted.brRadiusX),
+    final middle = size.center(Offset.zero);
+    return List.unmodifiable([
+      for (final (wayX, wayY, meeting, radius) in [
+        (-1.0, -1.0, Offset(top, left), fitted.tlRadiusX),
+        (1.0, -1.0, Offset(top, right), fitted.trRadiusX),
+        (-1.0, 1.0, Offset(bottom, left), fitted.blRadiusX),
+        (1.0, 1.0, Offset(bottom, right), fitted.brRadiusX),
       ])
-        if (_reachOf(x, y, center, size) case final reach when !reach.isEmpty)
-          _Quadrant(x, y, center, reach, radius),
+        SquircleQuadrant._(
+          wayX: wayX,
+          wayY: wayY,
+          center: meeting - middle,
+          radius: radius,
+          squircle: roundedSuperellipseParameters(
+            Size(
+              2 * (wayX < 0 ? meeting.dx : width - meeting.dx),
+              2 * (wayY < 0 ? meeting.dy : height - meeting.dy),
+            ),
+            radius,
+          ),
+        ),
     ]);
   }
 
-  static Size _reachOf(int x, int y, Offset center, Size size) => Size(
-    x < 0 ? center.dx : size.width - center.dx,
-    y < 0 ? center.dy : size.height - center.dy,
+  /// The corners as they were asked for.
+  final BorderRadius corners;
+
+  /// The size of the box, in logical pixels as every length here.
+  final Size size;
+
+  /// Top left, top right, bottom left and bottom right.
+  final List<SquircleQuadrant> quadrants;
+
+  /// The quadrants as the geometry pass reads them: a row of
+  /// [texelsAQuadrant] each, their [SquircleLane]s, then their
+  /// [QuadrantLane]s.
+  late final ShapeTexels texels = (
+    samples: Float32List.fromList([
+      for (final quadrant in quadrants) ...[
+        ...quadrant.squircle.floats,
+        ...laneRow(QuadrantLane.values, {
+          QuadrantLane.centerX: quadrant.center.dx,
+          QuadrantLane.centerY: quadrant.center.dy,
+          QuadrantLane.radius: quadrant.radius,
+          QuadrantLane.drawn: quadrant.isEmpty ? 0 : 1,
+        }),
+      ],
+    ]),
+    columns: texelsAQuadrant,
+    rows: quadrantCount,
   );
 
-  final Size _size;
-  final List<_Quadrant> _quadrants;
-  final ShapeDistances _distances;
+  /// The columns of [texels].
+  static final int texelsAQuadrant =
+      (SquircleLane.values.length + QuadrantLane.values.length) ~/ 4;
 
-  static final List<(BorderRadius, PathShapeBody)> _bodies = [];
-  static const int _kept = 8;
-
-  /// The body of [shape] in a box of [size], the same one for equal corners and
-  /// sizes.
-  static PathShapeBody bodyOf(LiquidRoundedSuperellipse shape, Size size) {
-    final corners = shape.borderRadius;
-    for (final (of, body) in _bodies) {
-      if (body.size == size && of == corners) return body;
-    }
-    final body = PathShapeBody(
-      size,
-      Path()..addRSuperellipse(corners.toRSuperellipse(Offset.zero & size)),
-      bounds: Offset.zero & size,
-      measure: SquircleCorners._of(corners, size)._measured,
-    );
-    if (_bodies.length >= _kept) _bodies.removeAt(0);
-    _bodies.add((corners, body));
-    return body;
-  }
-
-  LiquidGlassField _measured(
-    Path path, {
-    required double step,
-    required int margin,
-  }) {
-    final Size(:width, :height) = _size;
-    final columns = (width / step).ceil() + 2 * margin + 1;
-    final rows = (height / step).ceil() + 2 * margin + 1;
-    final origin = Offset(-margin * step, -margin * step);
-    final samples = Float32List(columns * rows * 4);
-    final half = _size.shortestSide / 2;
-    for (var row = 0, at = 0; row < rows; row++) {
-      final y = origin.dy + row * step;
-      for (var column = 0; column < columns; column++, at += 4) {
-        final (distance, x: gx, y: gy) = _sample(origin.dx + column * step, y);
-        samples[at] = distance;
-        samples[at + 1] = gx;
-        samples[at + 2] = gy;
-        samples[at + 3] = half;
-      }
-    }
-    return LiquidGlassField(
-      samples: samples,
-      columns: columns,
-      rows: rows,
-      origin: origin,
-      step: step,
-      edge: path,
-    );
-  }
-
-  (double, {double x, double y}) _sample(double x, double y) {
-    final Size(:width, :height) = _size;
-    final acrossSide = x < width / 2 ? -1.0 : 1.0;
-    final downSide = y < height / 2 ? -1.0 : 1.0;
-    final across = math.max(-x, x - width);
-    final down = math.max(-y, y - height);
-    var distance = math.max(across, down);
-    var gx = across > down ? acrossSide : 0.0;
-    var gy = across > down ? 0.0 : downSide;
-    for (final (index, quadrant) in _quadrants.indexed) {
-      if (!quadrant.holds(x, y)) continue;
-      _distances.sampleUnion([index], x, y, 0);
-      if (_distances.distance < distance) continue;
-      distance = _distances.distance;
-      gx = _distances.opticalX;
-      gy = _distances.opticalY;
-    }
-    return (distance, x: gx, y: gy);
-  }
+  /// The rows of [texels].
+  static const int quadrantCount = 4;
 }
 
-final class _Quadrant {
-  _Quadrant(this._x, this._y, this._center, Size reach, double radius)
-    : row = ShapeRow.of(
-        LiquidRoundedSuperellipse(radius: radius),
-        size: reach * 2,
-        center: _center,
-        basis: (
-          axisX: const Offset(1, 0),
-          axisY: const Offset(0, 1),
-          determinant: 1,
-        ),
-        devicePixelRatio: 1,
-        blend: 0,
-        startsGroup: true,
-      );
+/// One quadrant of [SquircleCorners].
+@internal
+@immutable
+final class SquircleQuadrant {
+  const SquircleQuadrant._({
+    required this.wayX,
+    required this.wayY,
+    required this.center,
+    required this.radius,
+    required this.squircle,
+  });
 
-  // Which way from [_center] the quadrant lies.
-  final int _x;
-  final int _y;
-  final Offset _center;
+  /// Which way from [center] the quadrant lies, 1 or -1 along each axis.
+  final double wayX;
 
-  final ShapeRow row;
+  /// See [wayX].
+  final double wayY;
 
-  bool holds(double x, double y) =>
-      (x - _center.dx) * _x >= 0 && (y - _center.dy) * _y >= 0;
+  /// The center of its [squircle], from the center of the shape's box.
+  final Offset center;
+
+  /// The radius of its corner, fitted.
+  final double radius;
+
+  /// The symmetric rounded superellipse it is a quadrant of.
+  final SquircleParameters squircle;
+
+  /// How far it reaches from [center]: half the box of its [squircle].
+  Size get reach => Size(squircle.top.axis, squircle.right.axis);
+
+  /// Whether it holds nothing: another corner takes all of a side.
+  bool get isEmpty => reach.isEmpty;
 }

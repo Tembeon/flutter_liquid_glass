@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners_field.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
@@ -87,17 +88,33 @@ final class FrameShape {
     null => silhouette,
   };
 
-  /// The outline of a shape that is measured at the size it draws, or null for
-  /// one the shaders work out ([MeasuredShape.measuredIn]).
-  late final PathShapeBody? body = shape.shape.measuredIn(
-    shape.renderObject.paintSize,
-  );
+  /// The outline of a [LiquidPathShape] at the size it draws, or null for any
+  /// other shape.
+  late final PathShapeBody? body = _bodyOf(shape);
 
-  /// The [body] measured, far enough around it for the blend of its group, or
-  /// null where there is none and for a path that encloses nothing.
+  static PathShapeBody? _bodyOf(ShapeGeometry shape) => switch (shape.shape) {
+    final LiquidPathShape path => path.bodyIn(shape.renderObject.paintSize),
+    _ => null,
+  };
+
+  /// The outline of a [LiquidPathShape] measured, far enough around it for the
+  /// blend of its group, or null for any other shape and for a path that
+  /// encloses nothing.
   late final LiquidGlassField? field = body?.fieldFusing(
     committed.source.isContainer ? committed.cache.blend : 0,
   );
+
+  /// The field that fake glass draws the shape's surface from, or null for a
+  /// shape its shader works out from a few numbers.
+  LiquidGlassField? get surfaceField => switch (shape.shape) {
+    LiquidRoundedSuperellipse(:final borderRadius)
+        when shape.shape.isLopsided =>
+      SquircleCorners.of(
+        borderRadius,
+        steadySize(shape.renderObject.paintSize),
+      ).field,
+    _ => field,
+  };
 
   /// How the shape's body maps into the layer as laid out: [basis] without
   /// the scale its live frame draws it at, where its geometry is a container
@@ -255,8 +272,9 @@ final class FrameShapes {
   /// The committed shapes the layer draws, in paint order.
   late final List<FrameShape> drawn = UnmodifiableListView(_drawn);
 
-  /// Whether it draws a shape that is measured ([FrameShape.body]).
-  bool get drawsPaths => _drawn.any((drawn) => drawn.body != null);
+  /// Whether it draws a shape that the geometry pass reads from a texture.
+  bool get drawsPaths =>
+      _drawn.any((drawn) => drawn.shape.shape.rawType.isTexture);
 
   /// What the layer's shapes cover, in its coordinates: the [fusedParts] of
   /// each of its geometries, as the group's own bounds are.

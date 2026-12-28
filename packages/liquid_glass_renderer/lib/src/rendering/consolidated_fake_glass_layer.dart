@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
@@ -67,10 +68,10 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   );
   final _fieldImage = FakeGlassFieldImage();
 
-  /// The node images of the path shapes it draws.
+  /// The node images of the shapes it draws from fields.
   final Map<LiquidGlassShapeRenderObject, FakeGlassFieldImage> _pathImages = {};
 
-  /// How many node images of path shapes it holds.
+  /// How many node images of shapes it holds.
   @visibleForTesting
   int get debugPathImages => _pathImages.length;
 
@@ -332,7 +333,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     _pathImages.removeWhere((renderObject, image) {
       final drawn = frameShapes.drawn.any(
         (drawn) =>
-            drawn.body != null &&
+            drawn.shape.shape.rawType.isTexture &&
             identical(drawn.shape.renderObject, renderObject),
       );
       if (!drawn) image.dispose();
@@ -357,7 +358,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         ..translate(offset.dx, offset.dy);
       if (drawn.cut case final cut?) canvas.clipRRect(cut);
       canvas.transform(drawn.toLayer.storage);
-      if (drawn.field case final field?) {
+      if (drawn.surfaceField case final field?) {
         paintFakeGlassFieldBody(
           canvas,
           shaders: _fieldShaders,

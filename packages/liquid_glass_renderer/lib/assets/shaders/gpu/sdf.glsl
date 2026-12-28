@@ -423,9 +423,9 @@ SceneSample getPathSample(
 }
 
 // A squircle whose left corners differ from its right ones: the texture holds
-// its four quadrants, a row each (SquircleCorners.table). It is what lies in
-// all of them, and where none holds the point, or a side of another lies
-// nearer, that side.
+// its four quadrants, a row each (SquircleCorners.texels). Of the quadrants
+// that hold the point, two where they overlap and none in a gap between them,
+// and of the sides of its box, the nearest says how deep the point lies.
 SceneSample getCornersSample(
     int index,
     vec2 p,

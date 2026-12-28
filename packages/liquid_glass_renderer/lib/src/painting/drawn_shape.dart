@@ -68,8 +68,8 @@ extension DrawnShape on LiquidShape {
   bool get isPair => bottomCornerRadius != cornerRadius;
 
   /// Whether the left corners of a [LiquidRoundedSuperellipse] differ from its
-  /// right ones: the shaders tell no such shape from a few numbers, and read
-  /// its outline as a path's.
+  /// right ones: such a shape has too many numbers for its row, and the
+  /// geometry pass reads its quadrants from a texture.
   bool get isLopsided => switch (this) {
     LiquidRoundedSuperellipse(
       :final topLeft,
@@ -85,7 +85,7 @@ extension DrawnShape on LiquidShape {
   RawShapeType get rawType => switch (this) {
     LiquidRoundedSuperellipse() =>
       isLopsided
-          ? RawShapeType.path
+          ? RawShapeType.squircleCorners
           : isPair
           ? RawShapeType.squirclePair
           : RawShapeType.squircle,

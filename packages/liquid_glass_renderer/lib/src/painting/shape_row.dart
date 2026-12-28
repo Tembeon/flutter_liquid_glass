@@ -7,6 +7,8 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_texels.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 
 /// How a shape's own axes map into its layer: the images of its unit axes
 /// and their determinant.
@@ -31,20 +33,22 @@ ShapeBasis? shapeBasisOf(Offset Function(Offset point) toLayer) {
 @immutable
 final class ShapeRow {
   /// The row whose lanes are [shape], [superellipse] and [superellipseLower],
-  /// in the box [box], of a path measured by [field].
+  /// in the box [box], of a path measured by [field] or of [corners].
   const ShapeRow({
     required this.shape,
     required this.superellipse,
     required this.superellipseLower,
     required this.box,
     required this.field,
+    required this.corners,
   });
 
   /// [outline] at [size] in logical pixels, its axes mapped by [basis] and its
   /// center to [center] in the matte's.
   ///
   /// A path is [measured], at a size a hair off [size] at most; one that is
-  /// not counts as its box.
+  /// not counts as its box, and so does any shape that lies in a texture where
+  /// a draw reads [noTexture].
   factory ShapeRow.of(
     LiquidShape outline, {
     required Size size,
@@ -54,14 +58,24 @@ final class ShapeRow {
     required double blend,
     required bool startsGroup,
     ({LiquidGlassField field, Rect bounds})? measured,
+    bool noTexture = false,
   }) {
+    assert(!noTexture || measured == null, 'A measured path is a texture.');
     final dpr = devicePixelRatio;
     final (:axisX, :axisY, :determinant) = basis;
     final none = List<double>.filled(squircleFloats, 0);
     var superellipseLower = none;
     final List<double> superellipse;
+    final corners = switch (outline) {
+      LiquidRoundedSuperellipse(:final borderRadius)
+          when outline.isLopsided && !noTexture =>
+        SquircleCorners.of(borderRadius, size),
+      _ => null,
+    };
     if (measured != null) {
       superellipse = pathFloatsOf(measured.field, size, unitsPerPixel: dpr);
+    } else if (corners != null) {
+      superellipse = _cornersFloats(size, unitsPerPixel: dpr);
     } else if (outline.isPair) {
       final halves = roundedSuperellipsePairParameters(
         size,
@@ -78,7 +92,8 @@ final class ShapeRow {
         scale: dpr,
       ).floats;
     }
-    final type = measured == null && outline.rawType == RawShapeType.path
+    final type =
+        outline.rawType.isTexture && measured == null && corners == null
         ? RawShapeType.roundedRectangle
         : outline.rawType;
     final radius = outline.cornerRadius * dpr;
@@ -119,6 +134,7 @@ final class ShapeRow {
         bodyMiddle.dy + half.height,
       ],
       field: measured?.field,
+      corners: corners,
     );
   }
 
@@ -183,6 +199,19 @@ final class ShapeRow {
     PathLane.spare: 0,
   });
 
+  // The [superellipse] of a shape whose quadrants lie in a texture: a row of
+  // [PathLane]s, of which it needs none that cross a grid.
+  static List<double> _cornersFloats(
+    Size size, {
+    required double unitsPerPixel,
+  }) => laneRow(PathLane.values, {
+    for (final lane in PathLane.values) lane: 0,
+    PathLane.unitsPerPixel: unitsPerPixel,
+    PathLane.columns: SquircleCorners.texelsAQuadrant.toDouble(),
+    PathLane.rows: SquircleCorners.quadrantCount.toDouble(),
+    PathLane.halfThickness: size.shortestSide / 2 * unitsPerPixel,
+  });
+
   /// Half the thickness of the body [field] measures, the same at every node of
   /// a path's field.
   static double halfThicknessOf(LiquidGlassField field) => field.samples[3];
@@ -191,7 +220,7 @@ final class ShapeRow {
   final List<double> shape;
 
   /// The [SquircleLane]s of the superellipse, or of a pair's top half; the
-  /// [PathLane]s of a path.
+  /// [PathLane]s of a path and of [corners].
   final List<double> superellipse;
 
   /// The [SquircleLane]s of a pair's bottom half, zeros for every other shape.
@@ -202,6 +231,14 @@ final class ShapeRow {
 
   /// The outline of a path, in its own coordinates; null for any other shape.
   final LiquidGlassField? field;
+
+  /// The quadrants of a squircle whose left corners differ from its right ones,
+  /// in its own coordinates; null for any other shape.
+  final SquircleCorners? corners;
+
+  /// What the geometry pass reads of the shape from a texture, null for one the
+  /// row tells of alone.
+  ShapeTexels? get texels => field?.texels ?? corners?.texels;
 
   /// [lane] of the shape.
   double at(ShapeLane lane) => shape[lane.index];
@@ -242,6 +279,7 @@ Size _halfExtents(
             radius * sqrt(x * x + y * y);
       case RawShapeType.squircle:
       case RawShapeType.squirclePair:
+      case RawShapeType.squircleCorners:
       case RawShapeType.path:
         return x.abs() * halfSize.width + y.abs() * halfSize.height;
     }
