@@ -210,6 +210,47 @@ void main() {
       expect(motion.presence, PresenceStatus.hidden);
     });
 
+    test('the open menu of a capsule is gone at once, its source whole again, '
+        'and the next one opens out of it', () {
+      const button = Rect.fromLTWH(342, 62, 44, 44);
+      for (final reduceMotion in [false, true]) {
+        final motion = MenuMotion(
+          source: MenuCapsuleSource(
+            capsule: button,
+            item: button,
+            height: 44,
+            alone: true,
+          ),
+          bounds: const Size(402, 874),
+          itemCount: 3,
+        )..traits = MotionTraits(reduceMotion: reduceMotion);
+        var t = 0.0;
+        motion
+          ..pointerDown(t, button.center)
+          ..pointerUp(t += 0.05)
+          ..open(t);
+        while (!motion.isOpenInFull) {
+          motion.advance(t += 1 / 120);
+          expect(t, lessThan(1));
+        }
+        expect(motion.isSettled, isFalse, reason: 'its springs still move');
+        expect(motion.leaveWithPage(t), isFalse);
+        expect(motion.presence, PresenceStatus.hidden);
+        expect(motion.isPresented, isFalse);
+        motion
+          ..open(t)
+          ..advance(t += 0.05);
+        expect(motion.presence, PresenceStatus.opening);
+        expect(motion.contentOpacity, lessThan(0.9));
+        motion
+          ..leaveWithPage(t)
+          ..advance(t += 0.05);
+        expect(motion.isPresented, isTrue, reason: 'it had yet to open');
+        motion.advance(t + 3);
+        expect(motion.presence, PresenceStatus.hidden);
+      }
+    });
+
     test('a menu still on its way in closes back into its source', () {
       final motion = open(0.1);
       final wide = motion.menuBlob.rect.width;
