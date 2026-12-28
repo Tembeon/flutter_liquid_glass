@@ -30,36 +30,31 @@ class const DiaryPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Diary')),
-    child: GlassContentScroll(
-      edgeEffects: const GlassScrollEdgeEffects(
-        top: GlassScrollEdgeEffect.soft,
-      ),
-      child: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            sliver: SliverMainAxisGroup(
-              slivers: [
-                for (final MapEntry(key: month, value: entries)
-                    in _months.entries)
-                  GlassPinnedSection(
-                    header: MonthHeader(month),
-                    slivers: [
-                      SliverList.list(
-                        children: [
-                          for (final (title, note) in entries)
-                            GlassListRow(
-                              title: Text(title),
-                              subtitle: Text(note),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-              ],
-            ),
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              for (final MapEntry(key: month, value: entries)
+                  in _months.entries)
+                GlassPinnedSection(
+                  header: MonthHeader(month),
+                  slivers: [
+                    SliverList.list(
+                      children: [
+                        for (final (title, note) in entries)
+                          GlassListRow(
+                            title: Text(title),
+                            subtitle: Text(note),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
   // #enddocregion look
@@ -68,20 +63,14 @@ class const DiaryPage({super.key}) extends StatelessWidget {
 class const MonthHeader(final String month, {super.key})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: GlassDynamicColor.resolve(
-      GlassColors.systemGroupedBackground,
-      context,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      child: Text(
-        month,
-        style: GlassTheme.textStyleOf(
-          context,
-          GlassTextRole.title3,
-        ).copyWith(fontWeight: FontWeight.w700),
-      ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+    child: Text(
+      month,
+      style: GlassTheme.textStyleOf(
+        context,
+        GlassTextRole.title3,
+      ).copyWith(fontWeight: FontWeight.w700),
     ),
   );
 }
