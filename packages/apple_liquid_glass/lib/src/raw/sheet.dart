@@ -776,20 +776,21 @@ final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
 
   void stack(GlassStackedPresence presence) {
     if (_shown.contains(presence)) return;
-    _shown.add(presence..addListener(_moved));
+    // What a layout changes of one above shows below it in its own frame.
+    _shown.add(presence..addRenderListener(_moved));
     notifyListeners();
   }
 
   void unstack(GlassStackedPresence presence) {
     if (!_shown.remove(presence)) return;
-    presence.removeListener(_moved);
+    presence.removeRenderListener(_moved);
     notifyListeners();
   }
 
   @override
   void dispose() {
     for (final shown in _shown) {
-      shown.removeListener(_moved);
+      shown.removeRenderListener(_moved);
     }
     _shown.clear();
     super.dispose();

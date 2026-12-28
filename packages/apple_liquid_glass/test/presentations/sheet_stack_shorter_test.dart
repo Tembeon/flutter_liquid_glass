@@ -16,10 +16,14 @@ final class _Sheet() {
   final controller = GlassSheetController();
   final content = GlobalKey();
 
+  /// What another sheet can zoom out of.
+  final source = MotionSource();
+
   void show(
     BuildContext context,
     List<GlassSheetDetent> detents, {
     GlassSheetDetent? at,
+    MotionSource? from,
   }) {
     unawaited(
       showGlassSheet<void>(
@@ -27,7 +31,17 @@ final class _Sheet() {
         controller: controller,
         detents: detents,
         initialDetent: at ?? detents.first,
-        builder: (_) => SizedBox.expand(key: content),
+        source: from,
+        builder: (_) => SizedBox.expand(
+          key: content,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: GlassZoomSource(
+              source: source,
+              child: const SizedBox.square(dimension: 60),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -275,6 +289,59 @@ void main() {
     await gesture.up();
     for (var frame = 0; frame < 90; frame++) {
       await step('frame $frame after the finger');
+    }
+    await tester.settleMotion();
+  });
+
+  testWidgets('it stands whole under one that takes another detent as it zooms '
+      'in', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const capsule = GlassSheetDetent.height(70);
+    final lower = await _lower(tester, detents: const [capsule]);
+    final rest = lower.drawn();
+    final upper = _Sheet()
+      ..show(
+        lower.context,
+        const [capsule, GlassSheetDetent.medium],
+        from: lower.source,
+      );
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      if (frame == 6) upper.controller.animateTo(GlassSheetDetent.medium);
+      expect(
+        lower.drawn(),
+        rectMoreOrLessEquals(rest, epsilon: 0.5),
+        reason: 'frame $frame',
+      );
+    }
+  });
+
+  testWidgets('it is drawn at its new height in the frame that another takes '
+      'the way back of the one over it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final lower = await _lower(tester);
+    final first = _Sheet()
+      ..show(
+        lower.context,
+        const [GlassSheetDetent.height(200)],
+        from: lower.source,
+      );
+    await tester.settleMotion();
+    first.close();
+    for (var frame = 0; frame < 12; frame++) {
+      await tester.pump(glassPumpStep);
+      if (frame == 3) {
+        _Sheet().show(
+          lower.context,
+          const [GlassSheetDetent.height(300)],
+          from: lower.source,
+        );
+      }
+      expect(
+        lower.drawn().bottom,
+        moreOrLessEquals(866, epsilon: 0.5),
+        reason: 'frame $frame',
+      );
     }
     await tester.settleMotion();
   });
