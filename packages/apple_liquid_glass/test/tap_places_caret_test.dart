@@ -17,8 +17,13 @@ final _handles = find.byWidgetPredicate(
 
 final _fields =
     <String, Widget Function(TextEditingController text, FocusNode focus)>{
-      'text field': (text, focus) =>
-          GlassTextField(controller: text, focusNode: focus),
+      'text field': (text, focus) => GlassTextField(
+        controller: text,
+        focusNode: focus,
+        style: const GlassTextFieldStyle(
+          borderStyle: GlassTextFieldBorderStyle.roundedRect,
+        ),
+      ),
       'text view': (text, focus) =>
           GlassTextView(controller: text, focusNode: focus),
       'search field': (text, focus) =>
@@ -263,6 +268,134 @@ void main() {
       }
     }
   }, variant: _iOS);
+
+  testWidgets('a tap around the text of a text field that brings its focus '
+      'back leaves the caret at the place in the text nearest to it', (
+    tester,
+  ) async {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: Center(
+            child: SizedBox(
+              width: 500,
+              child: GlassTextField(
+                key: ValueKey(direction),
+                controller: text,
+                focusNode: focus,
+                prefix: const SizedBox.square(dimension: 24),
+                style: const GlassTextFieldStyle(
+                  borderStyle: GlassTextFieldBorderStyle.roundedRect,
+                  padding: EdgeInsets.all(20),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final box = tester.getRect(find.byType(GlassTextField));
+      final line = tester.getRect(find.byType(EditableText));
+      for (final (at, caret) in [
+        (Offset(_on(tester, 2, 0.8).dx, box.top + 4), ios ? 5 : 3),
+        (Offset(_on(tester, 6, 0.2).dx, box.bottom - 4), 6),
+        (Offset(_on(tester, 0).dx - 30, line.center.dy), 0),
+        (Offset(box.right - 4, line.center.dy), 16),
+      ]) {
+        await selectWideAndLeave(tester);
+        await tester.tapAt(at);
+        await tester.pump();
+        expect(focus.hasFocus, isTrue);
+        expect(text.selection.isCollapsed, isTrue, reason: '$direction, $at');
+        await tester.pumpAndSettle();
+        expect(text.selection.baseOffset, caret, reason: '$direction, $at');
+      }
+    }
+  }, variant: _touch);
+
+  testWidgets('a tap around the lines of a text view that brings its focus '
+      'back leaves the caret by the line it is beside, and on iOS under the '
+      'last one at the end', (tester) async {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    for (final (lines, padding) in [
+      ('Hello wide world\nand more', 40.0),
+      ('Hello wide world\nand more', 0.0),
+      ('Hello wide world\n', 40.0),
+    ]) {
+      text.text = lines;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: SizedBox(
+              width: 500,
+              height: 300,
+              child: GlassTextView(
+                key: ValueKey((lines, padding)),
+                controller: text,
+                focusNode: focus,
+                style: GlassTextView.styleFrom(
+                  padding: EdgeInsets.all(padding),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final box = tester.getRect(find.byType(GlassTextView));
+      final first = _on(tester, 0);
+      final render = _text(tester).renderEditable;
+      final second = render.localToGlobal(
+        render.getLocalRectForCaret(const TextPosition(offset: 17)).center,
+      );
+      final under = second.dy + (second.dy - first.dy);
+      final end = lines.length;
+      for (final (at, caret) in [
+        if (padding > 0) ...[
+          (Offset(box.left + 4, first.dy), 0),
+          (Offset(box.left + 4, second.dy), 17),
+          (Offset(_on(tester, 8, 0.8).dx, box.top + 4), ios ? 10 : 9),
+        ],
+        (Offset(box.right - 4, first.dy), 16),
+        (Offset(second.dx, under), ios ? end : 17),
+        (Offset(second.dx, box.bottom - 4), ios ? end : 17),
+        (Offset(box.left + 4, box.bottom - 4), ios ? end : 17),
+        (Offset(box.right - 4, box.bottom - 4), end),
+      ]) {
+        await selectWideAndLeave(tester);
+        await tester.tapAt(at);
+        await tester.pump();
+        expect(focus.hasFocus, isTrue);
+        final reason = '${lines.length} letters in $padding, $at';
+        expect(text.selection.isCollapsed, isTrue, reason: reason);
+        await tester.pumpAndSettle();
+        expect(text.selection.baseOffset, caret, reason: reason);
+        await tester.pump(const Duration(seconds: 1));
+        if (!tester.getRect(find.byType(EditableText)).contains(at)) continue;
+        text.selection = const TextSelection.collapsed(offset: 3);
+        await tester.pump();
+        await tester.tapAt(at);
+        await tester.pumpAndSettle();
+        expect(text.selection.baseOffset, caret, reason: 'focused, $reason');
+      }
+    }
+  }, variant: _touch);
+
+  for (final field in _fields.keys) {
+    testWidgets('a click before the text of a $field that brings its focus '
+        'back leaves the caret at its start', (tester) async {
+      await show(tester, field);
+      text.selection = _wide;
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(-3, 8),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
+      expect(text.selection.isCollapsed, isTrue);
+      expect(text.selection.baseOffset, 0);
+    }, variant: const TargetPlatformVariant({.macOS, .windows, .iOS}));
+  }
 
   testWidgets('a tap on the magnifier that brings a search field its focus '
       'back leaves the caret at the end of the text it is nearest to', (
