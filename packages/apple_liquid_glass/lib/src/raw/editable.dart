@@ -643,6 +643,7 @@ mixin GlassEditable<T extends StatefulWidget>
     final aligned = CaretRoom(
       textAlign: textAlign,
       cursorWidth: cursorWidth,
+      focusNode: focusNode,
       onLaidOut: _drawCaretFade,
       // The room asks for a place clear of the bars, and the scroll view of a
       // text that scrolls by itself not once more.
