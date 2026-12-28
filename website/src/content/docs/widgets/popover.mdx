@@ -99,9 +99,12 @@ showGlassPopover<void>(
 
 <Values of="GlassPopoverArrowDirection" />
 
-An open popover keeps its side while its anchor moves. Only when another side would show more of it does it change, and
-then it travels there, its arrow drawing in and growing out again. Content of a new size takes the popover with it on
-the same spring. With Reduce Motion it stands there at once.
+An open popover goes along with an anchor that moves, such as a button in a page that scrolls. Above a button that nears
+the top it is squeezed until 87 points of it are left, then stands below the button, and leaves the screen with it.
+Scroll back, and it goes above again once it fits there whole.
+
+Content of a new size takes the popover with it on a spring, to another side if that shows more of it, its arrow drawing
+in and growing out again. With Reduce Motion it stands there at once.
 
 If a side hasn't the room, the popover is squeezed into it, so let tall content
 scroll. With `canOverlapAnchor` it keeps its size and slides over the anchor.
