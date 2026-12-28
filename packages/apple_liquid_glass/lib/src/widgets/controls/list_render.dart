@@ -458,7 +458,7 @@ class _RenderValueRow({
     _detailLaid = detail;
     detailRest = _direction == TextDirection.ltr
         ? detail
-        : Offset(size.width - detail.dx - _detail.size.width, detail.dy);
+        : mirroredIn(detail & _detail.size, size.width).topLeft;
     _placeDetail();
     final apart = size.width - _detail.size.width;
     final room = switch (_text) {
