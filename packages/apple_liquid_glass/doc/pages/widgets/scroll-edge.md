@@ -63,8 +63,8 @@ The first demo shows two pages side by side, which takes a `Navigator` for each.
 
 ## Soft or hard
 
-- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar and under a toolbar with something in it that stands on no glass, none under any other floating toolbar or tab bar, soft under any other bar or the status bar. At the rim of glass that floats over a page, as `soft`.
-- `soft`: A light blur over a band reaching `GlassScrollEdgeBand.softReach` past the bar, fading into the background along it. Where the rim of floating glass cuts the content, with no bar at it, the content dissolves whole instead (`GlassScrollEdgeMasked.above`).
+- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar and under a toolbar with something in it that stands on no glass, none under any other floating toolbar or tab bar, soft under any other bar or the status bar.
+- `soft`: A light blur over a band reaching `GlassScrollEdgeBand.softReach` past the bar, fading into the background along it.
 - `hard`: The thin film of a navigation bar: a blur with raised saturation over the bar's own band and a hairline at its edge.
 - `hidden`: None.
 
@@ -93,7 +93,7 @@ there:
 | A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
-| No bar, at the rim of [floating glass](#in-a-floating-panel) | the content dissolves |
+| No bar, at the rim of [floating glass](#in-a-floating-panel) | none |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
 to show through to the bottom of the screen. A line of text among them has no glass to keep the content
@@ -172,8 +172,8 @@ the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to t
 ## In a floating panel
 
 A list in glass of your own over the page, such as the suggestions above a message field, has no bar
-at its ends. The glass itself cuts it, so half a fade would still leave a cut. Put the scroll view in
-a `GlassContentScroll`, and the rows dissolve to nothing at the rim:
+at its ends. The rim of the glass cuts its rows as they are, with no fade and no blur, as iOS cuts a
+table in a panel of glass:
 
 ```dart
 GlassSurface(
@@ -184,16 +184,9 @@ GlassSurface(
 )
 ```
 
-They dissolve over as many points as have scrolled past that end, 40 at most. A list at its start or
-its end shows whole there, and a section header that pins at the rim never dissolves. `hidden` and
-`hard` leave the rows as they are, and so does Reduce Transparency.
-
 What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's scroll view. The
 page's bars go on following the page, and a [`GlassSafeAreaBar`](widgets/safe-area-bar) in the panel belongs to the
 panel: the rows fade under it as they do under a bar on a sheet.
-
-`GlassScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
-`below` how much of the content lies past each end.
 
 ## Tell a page about a bar of your own
 
@@ -339,6 +332,6 @@ testWidgets('the diary slides under its bar', (tester) async {
 - GlassScrollEdgeEffect: How a `GlassContentScroll` separates its content where it passes under a bar.
 - GlassScrollEdgeEffects: The edge effects of the top and bottom edges of a `GlassContentScroll`.
 - GlassScrollEdgeMask: The content a scroll view's bands lie over on glass, faded by each band toward what lies under the content rather than toward a color: a floating sheet's pocket shows the sheet's glass through the content scrolled under its bar (iOS 27.2).
-- GlassScrollEdgeMasked: Paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) faded by the bands of `mask` that show over it, and dissolved toward its `above` and `below` ends; plainly without any of them, so content keeps its place whether it lies on glass.
+- GlassScrollEdgeMasked: Paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) faded by the bands of `mask` that show over it; plainly without any of them, so content keeps its place whether it lies on glass.
 - RenderGlassScrollEdge: The fade toward the background and the hairline of a scroll edge effect, faded as one by its presence through an opacity layer.
-- RenderGlassScrollEdgeMasked: The render object of `GlassScrollEdgeMasked`: its child in one shader mask layer for each band of `mask` that shows and each end the content dissolves toward, each erasing the child as far as it fades it, or in one layer of every fade where a renderer whose fills read the backdrop under the bands made one (`layerOfScrollEdgeFades`).
+- RenderGlassScrollEdgeMasked: The render object of `GlassScrollEdgeMasked`: its child in one shader mask layer for each band of `mask` that shows, each erasing the child as far as it fades it, or in one layer of every fade where a renderer whose fills read the backdrop under the bands made one (`layerOfScrollEdgeFades`).

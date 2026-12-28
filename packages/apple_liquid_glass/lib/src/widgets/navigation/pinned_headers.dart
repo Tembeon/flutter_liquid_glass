@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -114,44 +113,16 @@ final class PinnedHeaders() extends ValueNotifier<double> {
   /// Creates the registry with no header pinned.
   this : super(0);
 
-  /// The rows between the line the headers pin at and the nearest section with
-  /// a header, in points: 0 while one is pinned, infinite with no such
-  /// section as near as rows dissolve ([GlassScrollEdgeBand.softReach]).
-  ///
-  /// Rows may dissolve toward the line over that length, and no header does.
-  ValueListenable<double> get rows => _rows;
-  final _rows = ValueNotifier<double>(double.infinity);
+  final Map<Object, double> _heights = {};
 
-  final Map<Object, ({double height, double rows})> _headers = {};
-
-  /// [header] is [height] points tall while pinned, 0 while not, with [rows]
-  /// points between the line and its section.
-  void report(Object header, {required double height, required double rows}) {
-    if (rows >= GlassScrollEdgeBand.softReach) return forget(header);
-    _headers[header] = (height: height, rows: rows);
-    _tell();
-  }
-
-  /// [header] is gone.
-  void forget(Object header) {
-    if (_headers.remove(header) != null) _tell();
-  }
-
-  void _tell() {
-    var height = 0.0;
-    var rows = double.infinity;
-    for (final header in _headers.values) {
-      height = math.max(height, header.height);
-      rows = math.min(rows, header.rows);
+  /// [header] is pinned [height] points tall, or no longer pinned at 0.
+  void report(Object header, double height) {
+    if (height > 0) {
+      _heights[header] = height;
+    } else {
+      _heights.remove(header);
     }
-    value = height;
-    _rows.value = rows;
-  }
-
-  @override
-  void dispose() {
-    _rows.dispose();
-    super.dispose();
+    value = _heights.values.fold(0, math.max);
   }
 }
 
@@ -471,7 +442,7 @@ class _RenderPinnedSection({
   PinnedHeaders? get headers => _headers;
   set headers(PinnedHeaders? value) {
     if (identical(value, _headers)) return;
-    _headers?.forget(this);
+    _headers?.report(this, 0);
     _headers = value;
     markNeedsLayout();
   }
@@ -503,8 +474,8 @@ class _RenderPinnedSection({
     return null;
   }
 
-  // Null where the scroll view keeps some of it, or its header is as near the
-  // line as [headers] hears of it.
+  // Null where the scroll view keeps some of it, or [headers] still hears of
+  // its header as pinned.
   _Away? get _away {
     final length = geometry?.scrollExtent;
     if (length == null) return null;
@@ -512,13 +483,10 @@ class _RenderPinnedSection({
     if (scrolled > 0) {
       if (scrolled + constraints.cacheOrigin < length) return null;
       final past = scrolled - length - gap;
-      return line == null || line + past >= GlassScrollEdgeBand.softReach
-          ? _Away.before
-          : null;
+      return line == null || line + past >= 0 ? _Away.before : null;
     }
     if (constraints.remainingCacheExtent > precisionErrorTolerance) return null;
-    final ahead = constraints.viewportMainAxisExtent;
-    return line == null || ahead - line >= GlassScrollEdgeBand.softReach
+    return line == null || constraints.viewportMainAxisExtent >= line
         ? _Away.after
         : null;
   }
@@ -659,17 +627,12 @@ class _RenderPinnedSection({
     final pushed = pinned.pinned ? math.max(0, pinned.line - top) : 0.0;
     pinned.opacity = height <= 0 ? 1 : clampDouble(1 - pushed / height, 0, 1);
     final end = start + geometry!.scrollExtent - constraints.scrollOffset + gap;
-    final past = pinned.line - end;
-    _headers?.report(
-      this,
-      height: pinned.pinned && past < 0 ? height : 0,
-      rows: pinned.pinned ? math.max(0, past) : pinned.natural - pinned.line,
-    );
+    _headers?.report(this, pinned.pinned && end > pinned.line ? height : 0);
   }
 
   @override
   void detach() {
-    _headers?.forget(this);
+    _headers?.report(this, 0);
     super.detach();
   }
 }
