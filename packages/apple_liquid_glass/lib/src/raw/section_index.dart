@@ -843,8 +843,9 @@ class const _SectionsScope({
 /// [ScrubChangeEvent], for its haptic.
 ///
 /// A finger that slides along the strip keeps the touch from a pan around it
-/// that takes one from a control, such as a sheet's. NEAR: UIKit's slider does
-/// so along its track; an index on a sheet is not measured.
+/// that takes one from a control, such as a sheet's: measured on the iOS 27.3
+/// simulator, where a sheet at either detent stands still under a finger that
+/// goes down and up the index of its table, slow or fast.
 final class _IndexInput(final _RawGlassSectionIndexState state)
     extends Interaction {
   this : super(role: InteractionRole.control);
