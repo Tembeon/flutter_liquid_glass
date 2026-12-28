@@ -16,10 +16,14 @@ void main() {
     required double above,
     bool inner = false,
     bool bar = false,
+    FocusNode? focusNode,
   }) {
     final scroll = ScrollController(initialScrollOffset: offset);
     addTearDown(scroll.dispose);
-    const field = GlassTextField(placeholder: 'Subject');
+    final field = GlassTextField(
+      placeholder: 'Subject',
+      focusNode: focusNode,
+    );
     final list = ListView(
       controller: scroll,
       padding: EdgeInsets.fromLTRB(20, above, 20, 1900),
@@ -29,7 +33,7 @@ void main() {
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            children: const [field],
+            children: [field],
           )
         else
           field,
@@ -51,25 +55,34 @@ void main() {
 
   // Taps the field at `at` and returns how far it goes in each frame, as it is
   // drawn, while `keyboard` tells how high the keyboard stands. With `first`
-  // the field stands still in the focus by then, and that is done to it.
+  // the field stands still in the focus by then, and that is done to it, and
+  // `then` as the frames begin. With `focus` that takes the focus, and nothing
+  // is tapped.
   Future<List<double>> steps(
     WidgetTester tester,
     Widget app, {
     required Alignment at,
     double Function(int frame)? keyboard,
     VoidCallback? first,
+    VoidCallback? then,
+    FocusNode? focus,
   }) async {
     GlassTestWindows.iPhone.apply(tester);
     tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app);
     await tester.settleMotion();
-    final box = tester.getRect(field).deflate(3);
-    await tester.tapAt(at.withinRect(box));
+    if (focus != null) {
+      focus.requestFocus();
+    } else {
+      final box = tester.getRect(field).deflate(3);
+      await tester.tapAt(at.withinRect(box));
+    }
     if (first != null) {
       await tester.settleMotion();
       first();
       await tester.settleMotion();
+      then?.call();
     }
     final steps = <double>[];
     var from = tester.getTopLeft(field);
@@ -96,6 +109,55 @@ void main() {
   double sum(List<double> steps) => steps.fold(0, (a, b) => a + b);
   double fastest(List<double> steps) =>
       steps.map((step) => step.abs()).reduce(math.max);
+
+  // Where a way of `way` points stands `frames` of the test after it began, on
+  // the law measured on iOS.
+  double due(double way, int frames) =>
+      way * (1 - math.cos(math.pi * math.min(1, frames * 0.016 / 0.3))) / 2;
+
+  for (final (offset, tapped) in [
+    (60.0, true),
+    (150.0, false),
+    (300.0, false),
+  ]) {
+    testWidgets('a field that takes the focus comes back from under the bar in '
+        '0.3 s, eased in and out, ${tapped ? 'tapped' : 'given the focus'} '
+        'at $offset', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final along = await steps(
+        tester,
+        fieldIn(offset: offset, above: 130, focusNode: focus),
+        at: Alignment.bottomCenter,
+        focus: tapped ? null : focus,
+      );
+      final way = sum(along);
+      expect(way, greaterThan(50));
+      final started = along.indexWhere((step) => step != 0);
+      var gone = 0.0;
+      for (final (i, step) in along.skip(started).indexed) {
+        gone += step;
+        expect(
+          gone,
+          moreOrLessEquals(due(way, i + 1), epsilon: way * 0.01 + pixel),
+          reason: 'frame ${i + 1} of $along',
+        );
+      }
+    });
+  }
+
+  testWidgets('what is typed out of view comes back faster, as Flutter brings '
+      'its caret', (tester) async {
+    final along = await steps(
+      tester,
+      fieldIn(offset: 0, above: 130),
+      at: Alignment.center,
+      first: () => scrollTo(tester, 60),
+      then: () => tester.testTextInput.enterText('a'),
+    );
+    expect(sum(along), greaterThan(50));
+    expect(along.where((step) => step != 0), hasLength(lessThan(9)));
+  });
 
   for (final after in [0, 1, 3, 8]) {
     testWidgets('a field half under the bar glides out of it as it is tapped, '
