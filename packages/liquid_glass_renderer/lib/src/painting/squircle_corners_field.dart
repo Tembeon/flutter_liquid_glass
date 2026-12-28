@@ -13,13 +13,10 @@ import 'package:meta/meta.dart';
 /// any other from the nodes of a field.
 @internal
 extension SquircleCornersField on SquircleCorners {
-  static final Expando<LiquidGlassField> _fields = Expando();
-
   /// The field of the shape in a box of its size, its top left corner at the
-  /// origin.
-  LiquidGlassField get field => _fields[this] ??= _measured();
-
-  LiquidGlassField _measured() {
+  /// origin, measured anew each time: some 200 KB for a sheet, so what draws it
+  /// holds it, for as long as it does (`FakeGlassShapeNodes`).
+  LiquidGlassField measuredField() {
     final Size(:width, :height) = size;
     final step = PathShapeBody.stepIn(size);
     const margin = measuredFieldMargin;

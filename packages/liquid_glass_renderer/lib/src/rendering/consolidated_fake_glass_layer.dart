@@ -61,19 +61,19 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     ShaderProgram.fakeGlassFieldSurface,
     onLoaded: () {
       if (attached &&
-          (field != null || frameShapes.drawsPaths || joins.isNotEmpty)) {
+          (field != null || frameShapes.drawsTexels || joins.isNotEmpty)) {
         markNeedsPaint();
       }
     },
   );
   final _fieldImage = FakeGlassFieldImage();
 
-  /// The node images of the shapes it draws from fields.
-  final Map<LiquidGlassShapeRenderObject, FakeGlassFieldImage> _pathImages = {};
+  /// The nodes of the shapes it draws from fields.
+  final Map<LiquidGlassShapeRenderObject, FakeGlassShapeNodes> _shapeNodes = {};
 
-  /// How many node images of shapes it holds.
+  /// How many shapes it holds nodes of.
   @visibleForTesting
-  int get debugPathImages => _pathImages.length;
+  int get debugShapeNodes => _shapeNodes.length;
 
   final _joins = GlassJoins();
 
@@ -330,13 +330,13 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     }
     _surfaceShaders.begin();
     _fieldShaders.begin();
-    _pathImages.removeWhere((renderObject, image) {
+    _shapeNodes.removeWhere((renderObject, nodes) {
       final drawn = frameShapes.drawn.any(
         (drawn) =>
             drawn.shape.shape.rawType.isTexture &&
             identical(drawn.shape.renderObject, renderObject),
       );
-      if (!drawn) image.dispose();
+      if (!drawn) nodes.dispose();
       return !drawn;
     });
     canvas
@@ -358,13 +358,11 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         ..translate(offset.dx, offset.dy);
       if (drawn.cut case final cut?) canvas.clipRRect(cut);
       canvas.transform(drawn.toLayer.storage);
-      if (drawn.surfaceField case final field?) {
+      if (_nodesOf(drawn) case (:final field, :final nodes)?) {
         paintFakeGlassFieldBody(
           canvas,
           shaders: _fieldShaders,
-          nodes: _pathImages
-              .putIfAbsent(shape.renderObject, FakeGlassFieldImage.new)
-              .of(field),
+          nodes: nodes,
           field: field,
           look: _look,
           appearance: shape.appearance,
@@ -457,6 +455,18 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   // is drawn as its first.
   Iterable<FrameShape> get _filled =>
       field == null ? frameShapes.drawn : frameShapes.drawn.take(1);
+
+  // What [drawn] is drawn from, or null for a shape the surface shader works
+  // out from a few numbers.
+  ({LiquidGlassField field, Image nodes})? _nodesOf(FrameShape drawn) {
+    FakeGlassShapeNodes held() => _shapeNodes.putIfAbsent(
+      drawn.shape.renderObject,
+      FakeGlassShapeNodes.new,
+    );
+    if (drawn.field case final field?) return held().ofField(field);
+    if (drawn.corners case final corners?) return held().ofCorners(corners);
+    return null;
+  }
 
   void _paintFieldBody(Canvas canvas, Offset offset, LiquidGlassField field) {
     canvas
@@ -578,10 +588,10 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     _surfaceShaders.dispose();
     _fieldShaders.dispose();
     _fieldImage.dispose();
-    for (final image in _pathImages.values) {
-      image.dispose();
+    for (final nodes in _shapeNodes.values) {
+      nodes.dispose();
     }
-    _pathImages.clear();
+    _shapeNodes.clear();
     for (final images in _joinImages) {
       images.dispose();
     }
