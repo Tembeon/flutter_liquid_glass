@@ -187,19 +187,15 @@ extension _BarRuns on _Bar {
     final declaration = page._declaration;
     if (declaration == null) return null;
     final column = declaration.column;
-    // What a column leaves in the row stands together at its trailing end.
-    List<GlassBarEntry> left(List<GlassBarEntry> entries) => column == null
-        ? const []
-        : _entriesIn(column, entries, inColumn: false);
+    final leading = _entriesIn(column, declaration.leading, inColumn: false);
+    final leads = column?.leads ?? true;
     return (
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
         if (column == null && declaration.hasBack) ..._back(page, declaration),
       ],
-      leading: column == null
-          ? _capsules(page, declaration.leading, seen, gaps)
-          : const [],
+      leading: leads ? _capsules(page, leading, seen, gaps) : const [],
       title: [
         for (final capsule in _capsules(
           page,
@@ -222,7 +218,7 @@ extension _BarRuns on _Bar {
           ],
       ],
       trailing: [
-        ..._capsules(page, left(declaration.leading), seen, gaps),
+        if (!leads) ..._capsules(page, leading, seen, gaps),
         ..._capsules(
           page,
           _entriesIn(column, declaration.trailing, inColumn: false),

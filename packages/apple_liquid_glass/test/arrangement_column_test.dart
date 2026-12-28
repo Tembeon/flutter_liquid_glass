@@ -167,6 +167,24 @@ void main() {
     await halves.tapAll(tester);
   });
 
+  testWidgets('a screen reader reads the children one after the other, each '
+      'with its own bars', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final halves = _Halves(low: (halves) => [halves.item('sort')]);
+    for (final pose in [duoInner, duoCover]) {
+      await halves.pumpOn(tester, pose);
+      expect(
+        [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            if (node.label.isNotEmpty) node.label,
+        ],
+        ['Boxes', 'add', 'sort', 'Inbox', 'edit', 'share', 'trash', 'reply'],
+        reason: '${pose.window}',
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('right to left the primary is the one at the column', (
     tester,
   ) async {
