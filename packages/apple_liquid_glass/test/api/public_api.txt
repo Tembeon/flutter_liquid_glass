@@ -9002,6 +9002,7 @@ abstract base class Interaction
   final InteractionRole role
   Interaction sequenced(Interaction next)
   Set<InputKind> get takes
+  bool get waitsForScrolls
 abstract base class InteractionEvent
   const InteractionEvent({required double time, required InputSource source})
   final InputSource source
