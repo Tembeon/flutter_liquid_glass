@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
-import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
@@ -15,7 +14,9 @@ import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart'
     show MotionLayout;
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/text_hold.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -480,14 +481,16 @@ class _PickUp() extends ContextAction<MotionPickUpIntent> {
 // and drags the control it is on.
 //
 // Measured on the iOS 27.3 simulator: a row of a table lifts 0.33 s after
-// contact wherever the finger rests, on a control too, which then does nothing.
-// NEAR: what a hold on text that can be selected does there is not measured;
-// the text keeps it here, and selects.
+// contact wherever the finger rests, on a control too, which then does nothing,
+// and on text that can be selected, which has its word selected only as the
+// finger lifts where it rested. NEAR: a hold on a field that takes text is not
+// measured; it keeps its caret here.
 final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
   this : super(duration: 0.33, contendsWithControls: true);
 
-  int _pointer = 0;
+  PointerDownInput? _down;
   Offset _at = Offset.zero;
+  TextHold? _text;
 
   // The long press of a screen reader is the thing's own.
   @override
@@ -497,7 +500,10 @@ final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
   bool accepts(PointerDownInput down) =>
       super.accepts(down) &&
       down.kind != PointerDeviceKind.mouse &&
-      !down.isOnText;
+      !_touched(down.pointer).any(TextHold.isCarets);
+
+  Iterable<HitTestTarget> _touched(int pointer) =>
+      home.box?.touchedBy(pointer) ?? const [];
 
   bool get _left => home.heldByControl == pointer;
 
@@ -511,19 +517,35 @@ final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
-      case PointerDownInput(:final pointer, :final globalPosition):
-        _pointer = pointer;
-        _at = globalPosition;
-      case PointerMoveInput(:final globalPosition):
-        _at = globalPosition;
+      case PointerDownInput() when _down == null || pointer == null:
+        _down = input;
+        _at = input.globalPosition;
+        _text = null;
+      case PointerMoveInput() when input.pointer == _down?.pointer:
+        _at = input.globalPosition;
+        if (allowableMovement.strays(
+          _down!,
+          origin: _down!.position,
+          position: input.position,
+          regionBox: input.regionBox,
+        )) {
+          _text = null;
+        }
       default:
     }
     return super.handle(input);
   }
 
   @override
-  void Function(double t)? get onStart =>
-      (_) => home.pickUp(_pointer, _at);
+  void Function(double t)? get onStart => (_) {
+    final pointer = _down!.pointer;
+    _text = TextHold.of(home.context, _touched(pointer), at: _at);
+    home.pickUp(pointer, _at);
+  };
+
+  @override
+  void Function(double t)? get onCommit =>
+      (_) => _text?.release(_at, kind: _down!.kind);
 }
 
 // A mouse lifts as soon as it drags.
@@ -781,9 +803,39 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
       ..multiply(carrier.fitOf(content));
   }
 
+  // The pointers that are down on the child.
+  final Map<int, LineHitTestEntry> _landed = {};
+
+  /// What [pointer], which is down, landed on in the child, the innermost
+  /// first.
+  Iterable<HitTestTarget> touchedBy(int pointer) =>
+      _landed[pointer]?.inside ?? const [];
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final from = result.path.length;
+    if (!size.contains(position) ||
+        !hitTestChildren(result, position: position)) {
+      return false;
+    }
+    result.add(LineHitTestEntry(this, position, result, from: from));
+    return true;
+  }
+
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       _away == null && super.hitTestChildren(result, position: position);
+
+  @override
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
+    switch (event) {
+      case PointerDownEvent(:final pointer):
+        _landed[pointer] = entry;
+      case PointerUpEvent(:final pointer) || PointerCancelEvent(:final pointer):
+        _landed.remove(pointer);
+      default:
+    }
+  }
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
