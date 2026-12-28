@@ -397,12 +397,18 @@ class _RawGlassSectionIndexState()
     );
   }
 
-  // One behavior per ambient one: a new physics would make every scroll
-  // view below make a new position.
+  // Kept until the ambient one says it is another: a new physics makes every
+  // scroll view below make a new position. The page around may have built since
+  // and put an equal one there, of which nobody below is told.
   ScrollBehavior _behaviorFor(BuildContext context) {
     final ambient = ScrollConfiguration.of(context);
-    final kept = _behavior;
-    if (kept != null && identical(ambient, _ambient)) return kept;
+    final before = _ambient;
+    if (_behavior case final kept?
+        when before != null &&
+            ambient.runtimeType == before.runtimeType &&
+            (ambient == before || !ambient.shouldNotify(before))) {
+      return kept;
+    }
     _ambient = ambient;
     return _behavior = ambient.copyWith(
       physics: _LandingPhysics(
@@ -685,7 +691,7 @@ class _RenderSectionTarget({required var _Sections? _sections})
       to = math.max(to, metrics.minScrollExtent);
       end = metrics.maxScrollExtent;
     }
-    _sections?.land(_HeldJump(this, position, past: to - at));
+    _sections?.land(_HeldJump(this, past: to - at));
     markNeedsLayout();
     // The end is an estimate until the jump's frame lays it out: the jump goes
     // as far as it allows, the rest in that layout.
@@ -755,8 +761,7 @@ final class _Sections() {
 /// scroll along with their rows by a correction of their own, of which nobody
 /// tells. So the section is held to its place in the view, whoever moved it.
 final class _HeldJump(
-  final _RenderSectionTarget section,
-  final ViewportOffset _scroll, {
+  final _RenderSectionTarget section, {
 
   /// How far past the section's start the scroll stands.
   required final double past,
@@ -775,7 +780,10 @@ final class _HeldJump(
   /// How far the scroll has to go for the section, which starts at [start], to
   /// come to its place.
   double correctionFrom(double start) {
-    final by = start + past - _scroll.pixels;
+    // Asked of the viewport each time: where the scroll behavior changes in the
+    // jump's frame, the list goes on with a scroll position of its own.
+    final viewport = RenderAbstractViewport.of(section) as RenderViewportBase;
+    final by = start + past - viewport.offset.pixels;
     if (by.abs() <= _maxCorrections * _nudge) {
       _stood = true;
       return 0;
