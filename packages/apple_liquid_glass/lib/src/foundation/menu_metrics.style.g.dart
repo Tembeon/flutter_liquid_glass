@@ -18,6 +18,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
     double? imageCenter,
     double? titleStart,
     double? selectionCheckCenter,
+    Size? checkSize,
     double? selectionImageCenter,
     double? selectionTitleStart,
     double? selectionOnlyTitleStart,
@@ -25,6 +26,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
     int? titleLines,
     double? titleEnd,
     double? chevronCenter,
+    Size? chevronSize,
     double? headerHeight,
     double? headerLabelTop,
     double? headerStart,
@@ -65,6 +67,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       imageCenter: imageCenter ?? self.imageCenter,
       titleStart: titleStart ?? self.titleStart,
       selectionCheckCenter: selectionCheckCenter ?? self.selectionCheckCenter,
+      checkSize: checkSize ?? self.checkSize,
       selectionImageCenter: selectionImageCenter ?? self.selectionImageCenter,
       selectionTitleStart: selectionTitleStart ?? self.selectionTitleStart,
       selectionOnlyTitleStart:
@@ -73,6 +76,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       titleLines: titleLines ?? self.titleLines,
       titleEnd: titleEnd ?? self.titleEnd,
       chevronCenter: chevronCenter ?? self.chevronCenter,
+      chevronSize: chevronSize ?? self.chevronSize,
       headerHeight: headerHeight ?? self.headerHeight,
       headerLabelTop: headerLabelTop ?? self.headerLabelTop,
       headerStart: headerStart ?? self.headerStart,
@@ -117,6 +121,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
         other.imageCenter == self.imageCenter &&
         other.titleStart == self.titleStart &&
         other.selectionCheckCenter == self.selectionCheckCenter &&
+        other.checkSize == self.checkSize &&
         other.selectionImageCenter == self.selectionImageCenter &&
         other.selectionTitleStart == self.selectionTitleStart &&
         other.selectionOnlyTitleStart == self.selectionOnlyTitleStart &&
@@ -124,6 +129,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
         other.titleLines == self.titleLines &&
         other.titleEnd == self.titleEnd &&
         other.chevronCenter == self.chevronCenter &&
+        other.chevronSize == self.chevronSize &&
         other.headerHeight == self.headerHeight &&
         other.headerLabelTop == self.headerLabelTop &&
         other.headerStart == self.headerStart &&
@@ -166,6 +172,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       self.imageCenter,
       self.titleStart,
       self.selectionCheckCenter,
+      self.checkSize,
       self.selectionImageCenter,
       self.selectionTitleStart,
       self.selectionOnlyTitleStart,
@@ -173,6 +180,7 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       self.titleLines,
       self.titleEnd,
       self.chevronCenter,
+      self.chevronSize,
       self.headerHeight,
       self.headerLabelTop,
       self.headerStart,
@@ -253,6 +261,13 @@ mixin _$GlassMenuMetrics on Diagnosticable {
       ),
     );
     properties.add(
+      DiagnosticsProperty<Size>(
+        'checkSize',
+        self.checkSize,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
       DoubleProperty(
         'selectionImageCenter',
         self.selectionImageCenter,
@@ -292,6 +307,13 @@ mixin _$GlassMenuMetrics on Diagnosticable {
     );
     properties.add(
       DoubleProperty('chevronCenter', self.chevronCenter, defaultValue: null),
+    );
+    properties.add(
+      DiagnosticsProperty<Size>(
+        'chevronSize',
+        self.chevronSize,
+        defaultValue: null,
+      ),
     );
     properties.add(
       DoubleProperty('headerHeight', self.headerHeight, defaultValue: null),
@@ -454,6 +476,7 @@ GlassMenuMetrics? _$lerpGlassMenuMetrics(
       b.selectionCheckCenter,
       t,
     )!,
+    checkSize: Size.lerp(a.checkSize, b.checkSize, t)!,
     selectionImageCenter: lerpDouble(
       a.selectionImageCenter,
       b.selectionImageCenter,
@@ -473,6 +496,7 @@ GlassMenuMetrics? _$lerpGlassMenuMetrics(
     titleLines: t < 0.5 ? a.titleLines : b.titleLines,
     titleEnd: lerpDouble(a.titleEnd, b.titleEnd, t)!,
     chevronCenter: lerpDouble(a.chevronCenter, b.chevronCenter, t)!,
+    chevronSize: Size.lerp(a.chevronSize, b.chevronSize, t)!,
     headerHeight: lerpDouble(a.headerHeight, b.headerHeight, t)!,
     headerLabelTop: lerpDouble(a.headerLabelTop, b.headerLabelTop, t)!,
     headerStart: lerpDouble(a.headerStart, b.headerStart, t)!,

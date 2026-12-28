@@ -2833,9 +2833,11 @@ class GlassMenuCheckmark extends StatelessWidget
   const GlassMenuCheckmark({
     required GlassMenuItemState state,
     required Color color,
+    Size? size,
     Key? key,
   })
   final Color color
+  final Size? size
   final GlassMenuItemState state
   overrides: build, debugFillProperties
 base class GlassMenuController
@@ -2944,6 +2946,7 @@ final class GlassMenuMetrics with Diagnosticable
     double imageCenter = ...,
     double titleStart = ...,
     double selectionCheckCenter = ...,
+    Size checkSize = ...,
     double selectionImageCenter = ...,
     double selectionTitleStart = ...,
     double selectionOnlyTitleStart = ...,
@@ -2951,6 +2954,7 @@ final class GlassMenuMetrics with Diagnosticable
     int titleLines = ...,
     double titleEnd = ...,
     double chevronCenter = ...,
+    Size chevronSize = ...,
     double headerHeight = ...,
     double headerLabelTop = ...,
     double headerStart = ...,
@@ -2981,7 +2985,9 @@ final class GlassMenuMetrics with Diagnosticable
   final double cardHeaderHeight
   final double cellInset
   final double cellsAfterHeader
+  final Size checkSize
   final double chevronCenter
+  final Size chevronSize
   GlassMenuMetrics copyWith({
     double? width,
     double? topInset,
@@ -2994,6 +3000,7 @@ final class GlassMenuMetrics with Diagnosticable
     double? imageCenter,
     double? titleStart,
     double? selectionCheckCenter,
+    Size? checkSize,
     double? selectionImageCenter,
     double? selectionTitleStart,
     double? selectionOnlyTitleStart,
@@ -3001,6 +3008,7 @@ final class GlassMenuMetrics with Diagnosticable
     int? titleLines,
     double? titleEnd,
     double? chevronCenter,
+    Size? chevronSize,
     double? headerHeight,
     double? headerLabelTop,
     double? headerStart,
