@@ -104,7 +104,7 @@ class _SheetViewState()
     m,
   ) {
     final zoom = m.zoom;
-    final zoomed = _zoomed(m, Radius.zero, Radius.zero);
+    final zoomed = _zoomed(m);
     if (zoom == null || zoomed == null) return null;
     return (size: zoom.source, over: zoomed.body.size, opacity: zoom.look);
   });
@@ -204,7 +204,7 @@ class _SheetViewState()
         }
         final top = Radius.circular(m.topRadius);
         final bottom = Radius.circular(m.bottomRadius);
-        final zoomed = _zoomed(m, top, bottom);
+        final zoomed = _zoomed(m);
         return GlassFrame(
           shape: LiquidRoundedSuperellipse.vertical(
             top: (zoomed?.top ?? top).x,
@@ -218,12 +218,9 @@ class _SheetViewState()
   // A sheet zooming out of its source or back into it, in its own
   // coordinates: laid out at its size, it is drawn scaled to cover the
   // container from its top leading corner, so the container never shows
-  // past the sheet; its body is the container, and its corners are on
-  // their way from the source's to its own.
+  // past the sheet; its body is the container, with its corners.
   ({double scale, Rect body, Radius top, Radius bottom})? _zoomed(
     SheetMotion motion,
-    Radius top,
-    Radius bottom,
   ) {
     final zoom = motion.zoom;
     final width = motion.lastLayout?.size.width ?? 0;
@@ -232,21 +229,11 @@ class _SheetViewState()
     final rect = zoom.rect;
     final scale = math.max(rect.width / width, rect.height / height);
     if (scale <= 0) return null;
-    final body = Rect.fromLTWH(0, 0, rect.width / scale, rect.height / scale);
-    if (motion.liquid case final liquid?) {
-      return (
-        scale: scale,
-        body: body,
-        top: Radius.circular(liquid.radiusFor(top.x) / scale),
-        bottom: Radius.circular(liquid.radiusFor(bottom.x) / scale),
-      );
-    }
-    final from = Radius.circular(zoom.sourceRadius / scale);
     return (
       scale: scale,
-      body: body,
-      top: Radius.lerp(from, top, zoom.reach)!,
-      bottom: Radius.lerp(from, bottom, zoom.reach)!,
+      body: Rect.fromLTWH(0, 0, rect.width / scale, rect.height / scale),
+      top: Radius.circular(zoom.topRadius / scale),
+      bottom: Radius.circular(zoom.bottomRadius / scale),
     );
   }
 
@@ -845,7 +832,7 @@ class _SheetViewState()
     var bottom = Radius.circular(motion.bottomRadius);
     var top = Radius.circular(motion.topRadius);
     var body = Size(size.width, h);
-    final zoomed = _zoomed(motion, top, bottom);
+    final zoomed = _zoomed(motion);
     if (zoomed != null) {
       body = zoomed.body.size;
       top = zoomed.top;

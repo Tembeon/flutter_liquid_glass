@@ -40,6 +40,49 @@ void main() {
     });
   }
 
+  testWidgets('a region that stops acting as what it holds changes joins the '
+      'node around it, with its focus and its content kept', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final field = GlobalKey();
+    final press = PressInteraction();
+    Future<SemanticsNode> node({required bool acts}) async {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Semantics(
+            container: true,
+            child: InputRegion(
+              interactions: [if (acts) press],
+              focusNode: focus,
+              semantics: SemanticsProperties(button: acts),
+              child: StatefulBuilder(
+                key: field,
+                builder: (context, _) => Text(acts ? 'open' : 'shut'),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.getSemantics(find.text(acts ? 'open' : 'shut'));
+    }
+
+    final acting = await node(acts: true);
+    final around = acting.parent!;
+    final content = field.currentState;
+    focus.requestFocus();
+    await tester.pump();
+    final still = await node(acts: false);
+    expect(still.id, around.id);
+    expect(still.label, 'shut');
+    expect(still.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+    expect(focus.hasFocus, isTrue);
+    expect(field.currentState, same(content));
+    expect((await node(acts: true)).parent!.id, around.id);
+    semantics.dispose();
+  });
+
   final silent = <String, Widget Function(Widget child)>{
     'a region that only watches': (child) =>
         InputRegion(interactions: const [], child: child),

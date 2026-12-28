@@ -265,7 +265,10 @@ final class const MenuLayout({
     };
 
     var y = 0.0;
-    final besideChevron = math.min(m.titleEnd, m.chevronCenter - _chevronRoom);
+    final besideChevron = math.min(
+      m.titleEnd,
+      m.chevronCenter - m.chevronSize.width / 2 - _chevronGap,
+    );
 
     // A list row at y, its height returned.
     double placeRow(
@@ -604,15 +607,15 @@ final class const MenuLayout({
       'elements: $elements, loading: $loading)';
 }
 
-// How far before the center of a submenu's chevron its title ends.
-//
-// NEAR, ours: iOS's room between the two is not measured.
-const _chevronRoom = 13.0;
+// The room between the title of a submenu and its chevron, at every text size
+// (measured on the iOS 27.3 simulator).
+const _chevronGap = 4.0;
 
 // The most of [wanted] lines the header of a card takes that may be [tallest]:
 // one row shows under it.
 //
-// NEAR, ours: how tall iOS lets a header grow is not measured.
+// Ours, on purpose: iOS 27.3 has no such limit, and a long title pushes every
+// row of its card out of the menu.
 int _headerLinesIn(
   double tallest,
   GlassMenuMetrics m, {

@@ -99,6 +99,18 @@ Future<void> _drag(WidgetTester tester, int rows) async {
   await tester.pumpAndSettle();
 }
 
+// Moves [finger] [by] points down in frames of 16 ms.
+Future<void> _turn(
+  WidgetTester tester,
+  TestGesture finger, {
+  required double by,
+}) async {
+  for (var i = 0; i < 8; i++) {
+    await finger.moveBy(Offset(0, by / 8));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
 Future<FocusNode> _focused(WidgetTester tester) async {
   final focus = FocusNode();
   addTearDown(focus.dispose);
@@ -867,36 +879,258 @@ void main() {
     }
   });
 
-  testWidgets('a wheel given other rows, or none to turn to, under the finger '
-      "stands on its app's value and reports nothing more", (tester) async {
-    for (final (count, enabled) in [(8, true), (10, false)]) {
-      final reports = <int>[];
-      Widget wheel({required int count, required bool enabled}) => _app(
-        RawGlassWheel(
-          itemCount: count,
-          looping: true,
-          value: 5,
-          cylinder: const GlassPickerCylinder(height: 200, row: _row),
-          onChanged: enabled ? reports.add : null,
-          rowBuilder: (context, row) => Text('$row'),
+  // As measured on iOS 27.3: a wheel that comes to its first or last row at a
+  // speed, how far it goes past it and when it is back within half a point.
+  for (final (speed, past, seconds) in const [
+    (1000.0, 34.0, 0.68),
+    (500.0, 18.0, 0.60),
+    (260.0, 8.7, 0.53),
+    (240.0, 7.3, 0.52),
+    (100.0, 3.7, 0.43),
+  ]) {
+    testWidgets('a wheel that comes to an end at $speed points a second goes '
+        '$past past it and comes back in $seconds s', (tester) async {
+      for (final last in [false, true]) {
+        await tester.pumpWidget(
+          _app(
+            _Host(key: ValueKey(last), reports: const [], start: last ? 9 : 0),
+          ),
+        );
+        final position =
+            _controller(tester).position as ScrollPositionWithSingleContext;
+        final end = position.pixels;
+        position.goBallistic(last ? speed : -speed);
+        await tester.pump();
+        var furthest = 0.0;
+        var back = 0;
+        for (var i = 1; i <= 1000; i++) {
+          await tester.pump(const Duration(milliseconds: 1));
+          final off = (position.pixels - end) * (last ? 1 : -1);
+          expect(off, greaterThan(-0.01));
+          if (off > furthest) furthest = off;
+          if (off > 0.5) back = i;
+        }
+        expect(furthest, closeTo(past, 1.3));
+        expect(back / 1000, closeTo(seconds, 0.03));
+        expect(position.pixels, end);
+      }
+    });
+  }
+
+  testWidgets('a wheel thrown past its last row tells the app once, as it '
+      'comes to rest there', (tester) async {
+    final reports = <int>[];
+    final rows = <(int, int)>[];
+    await tester.pumpWidget(
+      _app(_Host(reports: reports, rows: rows, start: 6)),
+    );
+    await tester.flingFrom(
+      tester.getCenter(find.byType(RawGlassWheel)),
+      const Offset(0, -60),
+      1200,
+    );
+    final position = _controller(tester).position;
+    var furthest = 0.0;
+    while (position.isScrollingNotifier.value) {
+      expect(reports, isEmpty);
+      await tester.pump(const Duration(milliseconds: 8));
+      if (position.pixels > furthest) furthest = position.pixels;
+    }
+    await tester.pump();
+    expect(furthest, greaterThan(9 * _row + 25));
+    expect(position.pixels, 9 * _row);
+    expect(reports, [9]);
+    expect(rows, [(7, 0), (8, 0), (9, 0)]);
+  });
+
+  testWidgets('a wheel given other rows under the finger stands on its '
+      "app's value and reports nothing more", (tester) async {
+    final reports = <int>[];
+    Widget wheel(int count) => _app(
+      RawGlassWheel(
+        itemCount: count,
+        looping: true,
+        value: 5,
+        cylinder: const GlassPickerCylinder(height: 200, row: _row),
+        onChanged: reports.add,
+        rowBuilder: (context, row) => Text('$row'),
+      ),
+    );
+    await tester.pumpWidget(wheel(10));
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(RawGlassWheel)),
+    );
+    await _turn(tester, finger, by: -96);
+    expect(_shownRow(tester), greaterThan(5));
+    await tester.pumpWidget(wheel(8));
+    await tester.pump(const Duration(seconds: 1));
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(_shownRow(tester), 5);
+    expect(reports, isEmpty);
+  });
+
+  group('a wheel its app disables', () {
+    // The wheel of an app that hears the rows in [reports] and takes them
+    // where it [follows].
+    Future<ValueNotifier<bool>> pump(
+      WidgetTester tester,
+      List<int> reports, {
+      bool follows = true,
+      WidgetStatesController? states,
+    }) async {
+      final enabled = ValueNotifier(true);
+      addTearDown(enabled.dispose);
+      var value = 2;
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, setState) => ValueListenableBuilder(
+              valueListenable: enabled,
+              builder: (context, enabled, _) => RawGlassWheel(
+                itemCount: 10,
+                value: value,
+                cylinder: const GlassPickerCylinder(height: 200, row: _row),
+                statesController: states,
+                onChanged: enabled
+                    ? (row) {
+                        reports.add(row);
+                        if (follows) setState(() => value = row);
+                      }
+                    : null,
+                rowBuilder: (context, row) => Text('$row'),
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpWidget(wheel(count: 10, enabled: true));
+      return enabled;
+    }
+
+    testWidgets('under a finger follows it on, rests on the nearest row and '
+        'reports it once', (tester) async {
+      final reports = <int>[];
+      final states = WidgetStatesController();
+      addTearDown(states.dispose);
+      final enabled = await pump(tester, reports, states: states);
+      final offset = _controller(tester);
       final finger = await tester.startGesture(
         tester.getCenter(find.byType(RawGlassWheel)),
       );
-      for (var i = 0; i < 8; i++) {
-        await finger.moveBy(const Offset(0, -12));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(_shownRow(tester), greaterThan(5));
-      await tester.pumpWidget(wheel(count: count, enabled: enabled));
-      await tester.pump(const Duration(seconds: 1));
+      await _turn(tester, finger, by: -60);
+      final before = offset.offset;
+      enabled.value = false;
+      await tester.pump();
+      expect(offset.offset, before);
+      expect(states.value, {WidgetState.disabled});
+      await _turn(tester, finger, by: -90);
+      expect(offset.offset, moreOrLessEquals(before + 90));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(reports, isEmpty);
       await finger.up();
       await tester.pumpAndSettle();
-      expect(_shownRow(tester), 5, reason: '$count, $enabled');
-      expect(reports, isEmpty, reason: '$count, $enabled');
-    }
+      expect(reports, [(offset.offset / _row).round()]);
+      expect(_shownRow(tester), reports.single);
+      expect(reports.single, greaterThan(4));
+
+      await tester.dragFrom(
+        tester.getCenter(find.byType(RawGlassWheel)),
+        const Offset(0, 100),
+      );
+      await tester.pumpAndSettle();
+      expect(reports, hasLength(1));
+      expect(_shownRow(tester), reports.single);
+    });
+
+    testWidgets('under a finger that has not moved yet turns with it', (
+      tester,
+    ) async {
+      final reports = <int>[];
+      final enabled = await pump(tester, reports);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      enabled.value = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await _turn(tester, finger, by: -120);
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(reports, [5]);
+      expect(_shownRow(tester), 5);
+    });
+
+    testWidgets('as it glides glides on, and a touch does not stop it', (
+      tester,
+    ) async {
+      final reports = <int>[];
+      final enabled = await pump(tester, reports);
+      await tester.flingFrom(
+        tester.getCenter(find.byType(RawGlassWheel)),
+        const Offset(0, -60),
+        400,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      enabled.value = false;
+      await tester.pump();
+      final at = _controller(tester).offset;
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_controller(tester).offset, greaterThan(at));
+      await tester.pumpAndSettle();
+      expect(reports, [_shownRow(tester)]);
+      expect(reports.single, greaterThan(3));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(reports, hasLength(1));
+    });
+
+    testWidgets('and whose app does not take its last row goes back', (
+      tester,
+    ) async {
+      final reports = <int>[];
+      final enabled = await pump(tester, reports, follows: false);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+      );
+      await _turn(tester, finger, by: -130);
+      enabled.value = false;
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(reports, [5]);
+      expect(_shownRow(tester), 2);
+    });
+
+    testWidgets('and enables again under the same finger hears the turn once', (
+      tester,
+    ) async {
+      final reports = <int>[];
+      final enabled = await pump(tester, reports);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+      );
+      await _turn(tester, finger, by: -60);
+      enabled.value = false;
+      await tester.pump();
+      await _turn(tester, finger, by: -30);
+      enabled.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(reports, isEmpty);
+      await _turn(tester, finger, by: -40);
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(reports, [5]);
+      expect(_shownRow(tester), 5);
+      await _drag(tester, 2);
+      expect(reports, [5, 7]);
+    });
   });
 
   testWidgets('a wheel whose app does not take the tapped row goes back', (

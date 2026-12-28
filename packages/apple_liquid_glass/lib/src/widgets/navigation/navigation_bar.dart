@@ -4,7 +4,9 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/row_search_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
@@ -18,6 +20,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_row_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
@@ -81,13 +84,13 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// iPhone Duo a row 58 points tall of 48 point capsules 20 points in, its
 /// sheets and split columns included, whose title stands at the leading side in
 /// a box compact across. With a [largeTitle] the bar is 52 points taller, and
-/// 65.67 where the text size setting makes the title 52 points instead of 34:
-/// the large title sits under the row and scrolls away with the content of the
-/// page's scroll view, after which the inline title rises in, 0.45 s in and 0.7
-/// s out, from 15 points below and blurred; a jump of the content switches it
-/// at once. A finger's release that leaves the large title partly away springs
-/// to the nearer end. A phone held sideways has the inline title alone, and no
-/// large one.
+/// up to 73 where the text size setting makes the title 60 points instead of
+/// 34: the large title sits under the row and scrolls away with the content of
+/// the page's scroll view, after which the inline title rises in, 0.45 s in and
+/// 0.7 s out, from 15 points below and blurred; a jump of the content switches
+/// it at once. A finger's release that leaves the large title partly away
+/// springs to the nearer end. A phone held sideways has the inline title alone,
+/// and no large one.
 ///
 /// Where the window has iPhone Duo's column of bars, which
 /// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
@@ -105,10 +108,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
 /// decides. When [trailing] has no room beside [leading] even then, the
 /// trailing items go into an overflow menu: an ellipsis button at the
-/// trailing end, in the last capsule beside icons or alone beside labels,
-/// keeps its place first, and the items come back by their
-/// `visibilityPriority`, then from the leading side, until one would not
-/// fit; it and the rest are the menu's rows, in that order, each its title
+/// trailing end, in the last capsule beside icons and content of the app's
+/// own or alone beside labels, keeps its place first, and the items come back
+/// by their `visibilityPriority`, then from the leading side, until one would
+/// not fit; it and the rest are the menu's rows, in that order, each its title
 /// and icon, a submenu for an item with a menu. Where [leading] has no
 /// room beside the ellipsis button alone, all its items go into the same
 /// menu, before the trailing ones, which go with them: room one side frees
@@ -155,9 +158,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// knobs"). NEAR there: a subtitle, a title menu and a title item beside the
 /// column, the fade of a row the content takes away, fixed spaces between the
 /// column's items, which it leaves out, and the leading items going into the
-/// menu. A fit to two readings on that simulator, at the default text size and
-/// at the third accessibility one, and NEAR between and beyond them: the height
-/// of the large title's area. NEAR, not confirmed on the iOS 27.2 simulator:
+/// menu. Measured on the iOS 27.3 simulator: the height of the large title's
+/// area at every text size. NEAR, not confirmed on the iOS 27.2 simulator:
 /// the leading side's overflow; a title menu's section in the overflow menu; a
 /// lone trailing item going into the menu once the ellipsis shows; a title with
 /// a menu counting its circle in its width, heading the menu once its room runs
@@ -473,19 +475,22 @@ class const GlassNavigationBar({
     return EdgeInsets.only(left: sides.left, right: sides.right);
   }
 
-  // The height of the large title's area under the row at [scale], or at
-  // the default text size.
-  double _largeAt([GlassTextScale? scale]) =>
+  // The height of the large title's area under the row at [scale] on a screen
+  // of [pixelRatio], or at the default text size, where it is whole points.
+  double _largeAt([GlassTextScale? scale, double pixelRatio = 1]) =>
       largeTitle == null || largeTitleInBar
       ? 0
       : largeSubtitle == null
-      ? _Metrics.largeTitleHeightAt(scale)
+      ? _Metrics.largeTitleHeightAt(scale, pixelRatio)
       : _Metrics.subtitledLargeTitleHeightAt(scale);
 
   // The height of that area in the window of [context].
   double _largeIn(BuildContext context) =>
       _hasLarge(context) && !_standsBesideColumn(context)
-      ? _largeAt(GlassTextScale.of(context))
+      ? _largeAt(
+          GlassTextScale.of(context),
+          GlassTraitsInternal.viewPixelRatioAt(context),
+        )
       : 0;
 
   // Whether the row at [context] stands beside iPhone Duo's column, which has
@@ -690,7 +695,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // and a search that opens again meanwhile has them out from where they
   // stand.
   ValueNotifier<double>? _searching;
-  ValueNotifier<double>? _pageLift;
+  PageRise? _pageLift;
   final _rowRise = ValueNotifier<double>(0);
 
   // How much of the row shows as the content takes it away, which stops with a
@@ -825,6 +830,23 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     });
   }
 
+  // How far the content was scrolled, with the search stacked under the row
+  // folded away, as the toolbar's search set out: it goes up by what the bar
+  // took of the page then, which was no large title it had passed.
+  double _passed = 0;
+
+  // The scroll view that was.
+  ScrollPosition? _passedIn;
+
+  // How far the large title goes up: with the content.
+  final _largeRise = ValueNotifier<double>(0);
+
+  void _pass() {
+    final scroll = _scroll;
+    _passedIn = scroll?.position;
+    _passed = scroll == null ? 0 : math.max(0, _offsetIn(scroll) - _fieldFold);
+  }
+
   // The bar's row and the page stand as high as the toolbar's search has
   // them.
   void _rise() {
@@ -841,7 +863,15 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
     _rowShown.value = (2 - 2 * away / _rowHeight).clamp(0.0, 1.0);
     _rowRise.value = -math.max(travel * f, away);
-    _pageLift?.value = math.min(-travel * f, lift);
+    final page = _pageLift;
+    if (page == null) return;
+    final passed = math.min(_passed, _largeHeight * f);
+    page.lift(
+      math.min(-travel * f, lift),
+      scrolled: _scroll?.position,
+      by: passed,
+    );
+    _largeRise.value = page.value + passed;
   }
 
   // The search a build gives the page, which [_rise] reads: an active one that
@@ -870,8 +900,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _field == null ? 0 : StackedSearchMetrics.addedHeight;
 
   void _searched() {
-    _rise();
     final f = _searching?.value ?? 0;
+    if (f > 0 && !_risen) _pass();
+    _rise();
     final t = _clock.now;
     _searchedBy.write(t, f);
     if (f > 0) {
@@ -893,7 +924,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _bar.withdraw(aside: _aside);
     _leave();
     // Before a bar that comes in its place lifts the page for itself.
-    _pageLift?.value = 0;
+    _pageLift?.lift(0);
     _pageLift = null;
     super.deactivate();
   }
@@ -903,6 +934,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _searching?.removeListener(_searched);
     if (_bar.link case final link?) link.host.dropAside(link, _aside);
     _rowRise.dispose();
+    _largeRise.dispose();
     _rowShown.dispose();
     _fieldLift.dispose();
     _rowSearched.dispose();
@@ -913,9 +945,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     super.dispose();
   }
 
-  static double _offsetIn(ScrollMetrics? metrics) {
+  // Where [scroll] would stand with the page not lifted.
+  double _offsetIn(MotionScroll scroll) {
+    final metrics = scroll.metrics;
     if (metrics == null || !metrics.hasContentDimensions) return 0;
-    return metrics.fromTop;
+    return metrics.fromTop + (_pageLift?.backOf(scroll.position) ?? 0);
   }
 
   // The scroll view the bar follows changes during a build, so the bar
@@ -928,7 +962,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _scroll = next;
     final metrics = _metrics = next?.select((s) => s.metrics);
     metrics?.addRenderListener(_scrolled);
-    final scrolledBy = _scrolledBy = next?.select((s) => _offsetIn(s.metrics));
+    final scrolledBy = _scrolledBy = next?.select(_offsetIn);
     scrolledBy?.addRenderListener(_moved);
     _moved();
     _laidOut = false;
@@ -953,12 +987,16 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   }
 
   void _scrolled() {
+    if (_risen && !identical(_scroll?.position, _passedIn)) {
+      _pass();
+      _rise();
+    }
     final metrics = _scroll?.metrics;
     final laidOut = metrics != null && metrics.hasContentDimensions;
     final shown =
         !_large ||
         (laidOut &&
-            metrics.fromTop >=
+            _offsetIn(_scroll!) >=
                 widget._scrolledUnderAfter(_largeHeight, _field) - 0.5);
     final appears = !_laidOut;
     _laidOut = laidOut;
@@ -1099,11 +1137,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     TextStyle style, {
     Key? key,
   }) {
-    final scale = GlassTextScale.of(
-      context,
-      max: glassBarMaxTextScale,
-      role: role,
-    ).inRow;
+    final scale = glassBarTextScaleOf(context, role).inRow;
     return scale.apply(
       DefaultTextStyle(
         key: key,
@@ -1402,7 +1436,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         ),
         if (largeTitle != null || field != null)
           MotionTransition(
-            translateY: lift,
+            translateY: lift == null ? null : _largeRise,
             child: fill(
               Padding(
                 padding: EdgeInsets.only(
@@ -1545,20 +1579,19 @@ abstract final class _Metrics() {
   static double largeSubtitleTopAt(GlassTextScale scale) =>
       38.33 + _growth(GlassTextRole.largeTitle, scale);
 
-  /// The height a large title adds under the row: 52 points, and 65.67 where
-  /// the title is 52 points at the third accessibility size (iOS 27.2
-  /// simulator).
+  /// The height a large title adds under the row: 52 points up to the extra
+  /// large setting, where the title is 36 points, then 52.33, 54, 58, 61.67,
+  /// 65.67, 69.33 and 73 at the settings above it.
   ///
-  /// A fit to two readings, NEAR at every other size: a line through both
-  /// along the title's size, and past the second, where the title's line
-  /// already fills the area, as much more as that line grows by, or the page
-  /// would start on the title's descenders.
-  static double largeTitleHeightAt(GlassTextScale? scale) {
+  /// Measured on the iOS 27.3 simulator at each of the twelve settings; the
+  /// line through the title's size gives each to the device pixel, up to which
+  /// what it adds to the 52 points is rounded.
+  static double largeTitleHeightAt(GlassTextScale? scale, double pixelRatio) {
+    const least = 52.0;
     const role = GlassTextRole.largeTitle;
     final size = scale == null ? role.size : role.sizeFor(scale.scaler);
-    return size <= 52
-        ? 52 + (size - role.size) * (65.67 - 52) / (52 - 34)
-        : 65.67 + (size - 52) * largeTitle.height!;
+    final more = math.max(0, 16 + 0.95 * size - least).toDouble();
+    return least + upToDevicePixels(more, pixelRatio);
   }
 
   /// The height of a large title with a subtitle: 71.33 points (bars passport,

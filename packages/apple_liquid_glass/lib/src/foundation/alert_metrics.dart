@@ -22,17 +22,25 @@ part 'package:apple_liquid_glass/src/foundation/alert_metrics.style.g.dart';
 @immutable
 final class const GlassAlertMetrics({
   /// The width of an alert's platter, 320 by default.
+  ///
+  /// At the accessibility text sizes the platter is 366 / 320 times as wide:
+  /// 366 points by default, measured on the iOS 27.3 simulator.
   final double width = 320,
 
   /// The width of an action sheet shown as a popover, 240 by default
   /// (alerts passport, "Action sheet popover").
+  ///
+  /// NEAR: at the accessibility text sizes it widens as [width] does, not
+  /// measured in a popover.
   final double popoverWidth = 240,
 
   /// The radius of the platter's corners, 34 by default.
   final double cornerRadius = 34,
 
   /// The least space between the platter and the screen's sides, 20 by
-  /// default: an engineering layout default, not measured.
+  /// default: an engineering layout default, not measured. At the
+  /// accessibility text sizes it is 18 at most, what a platter of 366 points
+  /// leaves on an iPhone 16 Pro.
   final double screenMargin = 20,
 
   /// How far inside the safe area an alert too tall for it stops, at its top
@@ -84,7 +92,8 @@ final class const GlassAlertMetrics({
   ///
   /// It grows with the text size setting, to one and a half times that, 72 by
   /// default, at the third accessibility size; the button is a capsule until
-  /// its corners reach a radius of 32.
+  /// its corners reach a radius of 32. At the accessibility sizes a label too
+  /// wide for one line wraps, and each further line makes its button taller.
   ///
   /// Measured on the iOS 27.2 simulator at those two sizes. NEAR: between them
   /// it goes linearly; and iOS adds space around the title and the message at

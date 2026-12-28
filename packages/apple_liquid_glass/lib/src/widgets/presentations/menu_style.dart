@@ -316,19 +316,8 @@ abstract final class MenuLook() {
   /// The room between a row's title and its keys. Not measured.
   static const double shortcutGap = 16;
 
-  /// The checkmark bounds.
-  static const Size checkSize = Size(13.33, 12.33);
-
-  /// The mixed-state dash bounds.
+  /// The mixed-state dash bounds, beside a checkmark of 13.33 by 12.33.
   static const Size mixedSize = Size(12.67, 3.67);
-
-  /// The submenu chevron bounds.
-  ///
-  /// Measured on the iOS 27.2 simulator (menu API passport, "Recheck").
-  static const Size chevronSize = Size(9.33, 12.67);
-
-  /// The selection glyph slot; a layout default, not measured.
-  static const double markSlot = 16;
 
   /// The row image slot; a layout default, not measured.
   static const double imageSlot = 30;

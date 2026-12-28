@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -9,6 +10,10 @@ class const HeldGround({
   /// The fill.
   required final Color color,
 
+  /// The fill once lifted: UIKit's of the elevated level, and over the color of
+  /// the page where it shows what lies under it.
+  required final Color liftedColor,
+
   /// How much of the fill is glass where it lies, from 0 to 1, or null where
   /// none is.
   required final ValueListenable<double>? glass,
@@ -16,7 +21,7 @@ class const HeldGround({
   /// The corners of the fill where it lies.
   required final BorderRadius corners,
 
-  /// Its corners once lifted.
+  /// Its corners once lifted, on the screen.
   required final BorderRadius liftedCorners,
   required super.child,
   super.key,
@@ -45,13 +50,18 @@ class const HeldGround({
   /// what lies under it, or a glass one, comes as it lifts, so that it is
   /// never drawn twice.
   Color colorAt(double lift) {
-    final through = color.a < 1 ? 1.0 : glass?.value ?? 0;
-    return color.withValues(alpha: color.a * (1 - through * (1 - lift)));
+    final seeThrough = color.a < 1;
+    final through = seeThrough ? 1.0 : glass?.value ?? 0;
+    final fill = seeThrough
+        ? liftedColor
+        : Color.lerp(color, liftedColor, lift)!;
+    return fill.withValues(alpha: fill.a * (1 - through * (1 - lift)));
   }
 
   @override
   bool updateShouldNotify(HeldGround oldWidget) =>
       color != oldWidget.color ||
+      liftedColor != oldWidget.liftedColor ||
       !identical(glass, oldWidget.glass) ||
       corners != oldWidget.corners ||
       liftedCorners != oldWidget.liftedCorners;
@@ -103,4 +113,43 @@ class const HeldOutline({
   @override
   bool shouldReclip(HeldOutline oldClipper) =>
       inset != oldClipper.inset || corners != oldClipper.corners;
+}
+
+/// The shadow around the [outline] of a ground lifted by [lift], in a copy
+/// drawn [scale] times its size.
+@internal
+class const HeldShadow({
+  /// The outline.
+  required final HeldOutline outline,
+
+  /// From 0 where the held view lies to 1 in the open menu.
+  required final double lift,
+
+  /// How much larger than its size the copy is drawn.
+  required final double scale,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (lift <= 0 || scale <= 0) return;
+    final ground = outline.getClip(size);
+    LiftShadow.held.paint(
+      canvas,
+      ground.outerRect,
+      (box) => Path()
+        ..addRSuperellipse(
+          ground.shift(box.topLeft - ground.outerRect.topLeft),
+        ),
+      lift,
+      scale: scale,
+    );
+  }
+
+  @override
+  bool shouldRepaint(HeldShadow oldDelegate) =>
+      lift != oldDelegate.lift ||
+      scale != oldDelegate.scale ||
+      outline.shouldReclip(oldDelegate.outline);
+
+  @override
+  bool hitTest(Offset position) => false;
 }

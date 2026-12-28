@@ -200,8 +200,9 @@ void main() {
     expect(_drawnSize(tester, 'Footer'), closeTo(16 * 44 / 13, 0.01));
   });
 
-  testWidgets('an alert resolves and measures its text at its cap, so two '
-      'labels that fit side by side at the cap share a row', (tester) async {
+  testWidgets('an alert resolves its text at the size it draws at', (
+    tester,
+  ) async {
     _phone(tester, textScale: 3.5);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -219,10 +220,6 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    expect(
-      tester.getCenter(find.text('Ok')).dy,
-      tester.getCenter(find.text('No')).dy,
-    );
     expect(
       _expectOpticalSizesDrawn(tester),
       containsAll(['Title', 'Message', 'Ok', 'No']),
