@@ -6,11 +6,12 @@ part of 'continuity.dart';
 // [scaled] whether it is drawn at another scale than before, and [seen] in how
 // many frames it has been drawn; [time] is how long its frame took, in frames,
 // and [menu] whether a menu's glass is drawn in that frame or the one before;
-// [replaced] is whether it is in a page or a sheet that comes out of its source
-// as another goes, or in that one, [landed] whether it is in one that is gone
-// after it stood, [inBarItem] whether it is in an item of a bar that shows
-// something in both frames, and [besideMenu] whether it is in a bar that a menu
-// drawn in that frame or the one before comes out of.
+// [inGlass] is whether it lies all over glass that was there in the frame
+// before; [replaced] is whether it is in a page or a sheet that comes out of
+// its source as another goes, or in that one, [landed] whether it is in one
+// that is gone after it stood, [inBarItem] whether it is in an item of a bar
+// that shows something in both frames, and [besideMenu] whether it is in a bar
+// that a menu drawn in that frame or the one before comes out of.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
@@ -20,6 +21,7 @@ bool _packageCuts(
   required double time,
   required int seen,
   required bool menu,
+  required bool inGlass,
   required bool replaced,
   required bool landed,
   required bool inBarItem,
@@ -218,7 +220,13 @@ bool _packageCuts(
       reduced &&
           of('_Bodies') &&
           const {'appears', 'vanishes'}.contains(what) ||
-      // "An island turned to leave while it holds its appearance for the
+      // "An island that grows out of a neighbour comes out of its glass: its
+      // own is whole from the first frame" (`GlassContainer`).
+      what == 'appears' &&
+          inGlass &&
+          drawn.contains('Glass') &&
+          (of('_IslandBox') || of('_Bodies')) ||
+      // "An island turned to leave while it is still in its neighbour for the
       // stagger snaps to its full state", as does one that still materializes
       // (`GlassContainer`).
       of('_Bodies') &&

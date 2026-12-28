@@ -1105,7 +1105,11 @@ void main() {
                         const GlassIsland(
                           key: ValueKey('a'),
                           id: 'a',
-                          child: SizedBox(width: 60, height: 48),
+                          child: SizedBox(
+                            key: ValueKey('content-a'),
+                            width: 60,
+                            height: 48,
+                          ),
                         ),
                         box,
                       ],
@@ -1122,14 +1126,13 @@ void main() {
         ),
       );
 
-  double opacityOf(WidgetTester tester) => tester
-      .probeGlassContainer(find.byKey(const ValueKey('container')))
-      .island(find.byKey(const ValueKey('a')))!
-      .frame
-      .opacity;
+  double shownOf(WidgetTester tester) => contentOpacityOf(
+    tester,
+    find.byKey(const ValueKey('content-a')),
+  );
 
-  // How opaque the island is in the frame that has it back [frames] after it
-  // went, and once it rests.
+  // How much of the island's content shows in the frame that has it back
+  // [frames] after it went, and once it rests.
   Future<List<double>> back(
     WidgetTester tester,
     ValueNotifier<bool> shown, {
@@ -1139,9 +1142,9 @@ void main() {
     await tester.pumpMotionFrames(frames);
     withGlassContainerAnimation(() => shown.value = true);
     await tester.pump(glassPumpStep);
-    final first = opacityOf(tester);
+    final first = shownOf(tester);
     await tester.settleMotion();
-    return [first, opacityOf(tester)];
+    return [first, shownOf(tester)];
   }
 
   for (final renderer in <GlassRenderer>[

@@ -590,7 +590,7 @@ void main() {
     final unions = _unions(tester);
     expect(unions, hasLength(2));
     final born = unions.last;
-    expect(born.opacity, 0);
+    expect(born.opacity, 1);
     expect(born.rect!.width, lessThan(_item / 2));
     expect(born.rect!.center.dx, lessThan(x.right - _origin(tester).dx + 12));
     expect(_drawnContent(tester, 'y').$1, 0);
@@ -603,15 +603,22 @@ void main() {
     var pushed = 0.0;
     var shownAt = double.nan;
     var blurred = 0.0;
+    final heldAt = born.rect!.width;
     for (var i = 2; i < 50; i++) {
       await tester.pump(glassPumpStep);
       final [a, b] = _unions(tester);
       if (a.scaleX > widest) widest = a.scaleX;
       final left = a.rect!.center.dx - a.rect!.width * a.scaleX / 2;
       if (left > pushed) pushed = left;
-      if (shownAt.isNaN && b.opacity > 0.01) {
+      expect(b.opacity, 1, reason: 'frame $i');
+      final (shown, blur) = _drawnContent(tester, 'y');
+      if (shownAt.isNaN && shown > 0.01) {
         shownAt = pumpedSeconds(i);
-        blurred = _drawnContent(tester, 'y').$2;
+        blurred = blur;
+      }
+      if (shownAt.isNaN) {
+        // As much as its neighbour swells.
+        expect(b.rect!.width, lessThan(heldAt * 1.4), reason: 'frame $i');
       }
     }
     expect(shownAt, inInclusiveRange(hold, hold + 0.05));
@@ -897,7 +904,7 @@ void main() {
       final bodies = _unions(tester);
       expect(bodies, hasLength(3), reason: 'slides: $slides');
       final born = bodies.firstWhere(
-        (body) => body.rect!.width < before.width / 2 && body.opacity < 0.5,
+        (body) => body.rect!.width < before.width / 2 - 1,
       );
       expect(
         born.rect!.center.dx,
@@ -918,8 +925,8 @@ void main() {
         }
         if (i == 5) {
           expect(
-            frames.any((body) => body.opacity > 0.2 && body != frames.first),
-            isTrue,
+            _drawnContent(tester, 'p').$1,
+            greaterThan(0.2),
             reason: 'no hold, slides: $slides',
           );
         }
@@ -1315,9 +1322,15 @@ void main() {
     }
 
     final split = await freed('one');
-    // Glass of their own at full strength would lie twice over the body.
-    expect(split.first.map((body) => body!.opacity), everyElement(0));
-    expect(split.last.map((body) => body!.opacity), everyElement(1));
+    // Each comes in dense, small inside the body it leaves.
+    for (final body in split.first) {
+      expect(body!.opacity, 1);
+      expect(body.rect!.width, lessThan(_item / 2));
+    }
+    for (final body in split.last) {
+      expect(body!.opacity, 1);
+      expect(body.rect?.width ?? _item, moreOrLessEquals(_item, epsilon: 1));
+    }
     for (final (i, frame) in (await freed('another')).indexed) {
       for (final (j, body) in frame.indexed) {
         final as = split[i][j]!;
