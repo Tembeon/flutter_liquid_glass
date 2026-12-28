@@ -443,9 +443,10 @@ double _onGlassOf(double presence, double denseFrom) =>
     math.max(presence, denseFrom);
 
 // From where on the glass of a body that turns to leave at [presence] fades:
-// that of one that came in dense does from there.
+// that of one that shows whole does from there, whatever it turned around on
+// its way in.
 double _leftFrom(double presence, double denseFrom) =>
-    denseFrom > 0 ? denseFrom : presence.clamp(MotionRest.opacity, 1.0);
+    math.max(denseFrom, presence.clamp(MotionRest.opacity, 1.0));
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
 /// decides it.
@@ -3270,6 +3271,8 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   // From how present the body is on its glass shows in full
   // ([GlassIslandMomentum.denseFrom]).
   double _denseFrom = 1;
+  // Whether a body that leaves has gone, though its springs still settle.
+  bool _gone = false;
 
   late final _BodyTint _tint = own(_BodyTint());
   late final _BodyShape _outline = own(_BodyShape());
@@ -3284,14 +3287,25 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// Where the bounds come to rest, or null before they are placed.
   Rect? get restBounds => followed(_placed ? _bounds.target : null);
 
+  // How much its glass shows at [t]. A body that leaves is gone from the frame
+  // its presence reaches nothing, as [GlassIslandLeaveMotion.hideAtRest] has
+  // it: the spring runs past nothing and back, and glass that is dense down to
+  // a thousandth would show once more.
+  double _glassAt(double t) {
+    final p = _presence.valueAt(t);
+    if (_leaving && _presence.target <= 0 && p <= 0) _gone = true;
+    return _gone ? 0 : _glassOf(p, _denseFrom);
+  }
+
   /// The body in [shape] as other glass goes on from it at [t].
   GlassHandOver handOverAt(double t, LiquidShape shape) {
     final presence = _presence.valueAt(t);
+    final glass = _glassAt(t);
     final tint = _tint.drawnAt(t);
     return GlassHandOver(
       momentum: GlassIslandMomentum(
-        presence: _glassOf(presence, _denseFrom),
-        presenceVelocity: presence >= _denseFrom
+        presence: glass,
+        presenceVelocity: _gone || presence >= _denseFrom
             ? 0
             : _presence.velocityAt(t) / _denseFrom,
         velocity: _bounds.velocityAt(t),
@@ -3470,6 +3484,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     _placed = true;
     _animation = animation;
     _leaving = false;
+    _gone = false;
     _denseFrom = 1;
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
@@ -3581,6 +3596,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   }) {
     if (!_leaving) return;
     _leaving = false;
+    _gone = false;
     if (animation == null) {
       _materializing = null;
       _denseFrom = 1;
@@ -3645,7 +3661,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     final p = _presence.valueAt(t);
     if (p >= 1 && (_shrinks || !_leaving)) _apart = false;
     final appearance = _materializing;
-    final glass = _glassOf(p, _denseFrom);
+    final glass = _glassAt(t);
     final tint = _tint.drawnAt(t);
     final body = p >= 1 && !_apart
         ? GlassFrame(

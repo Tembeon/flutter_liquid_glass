@@ -1042,6 +1042,68 @@ void main() {
     expect(leaving.opacity, lessThan(1));
   });
 
+  group("a union's body that grows out of a neighbour", () {
+    const shape = LiquidShape.capsule;
+    const bounds = Rect.fromLTWH(0, 0, 120, 40);
+    const animation = RectAnimation.all(Spring(duration: 0.3, bounce: 0.25));
+    const appearance = GlassIslandAppearance.standard;
+    const plan = GlassIslandMatches(
+      Rect.fromLTWH(140, 16, 20, 8),
+      delay: 0.05,
+    );
+    GlassUnionMotion born() => GlassUnionMotion()
+      ..appear(
+        0,
+        bounds,
+        plan: plan,
+        animation: animation,
+        appearance: appearance,
+      );
+    void leave(GlassUnionMotion motion, double t) => motion.leave(
+      t,
+      plan: plan,
+      animation: animation,
+      appearance: appearance,
+    );
+
+    test('shows no more once it has shrunk back into it, whatever its spring '
+        'does after', () {
+      for (final at in [0.02, 0.05, 0.06, 0.08, 0.1, 0.2, 3.0]) {
+        final motion = born();
+        expect(motion.frameAt(at, shape).opacity, 1);
+        leave(motion, at);
+        final shown = <double>[];
+        for (var t = at; motion.leaves; t += 1 / 60) {
+          shown.add(motion.frameAt(t, shape).opacity);
+        }
+        expect(
+          shown.skipWhile((opacity) => opacity > 0),
+          everyElement(lessThanOrEqualTo(0)),
+          reason: 'left at $at',
+        );
+      }
+    });
+
+    test('leaves as any other once it is there, though it turned back on its '
+        'way in', () {
+      final straight = born();
+      final turned = born();
+      leave(turned, 0.02);
+      turned.comeBack(0.04, appearance: appearance, animation: animation);
+      for (final motion in [straight, turned]) {
+        expect(motion.frameAt(3, shape).opacity, 1);
+        leave(motion, 3);
+      }
+      for (var t = 3.0; straight.leaves; t += 1 / 60) {
+        expect(
+          turned.frameAt(t, shape).opacity,
+          moreOrLessEquals(straight.frameAt(t, shape).opacity, epsilon: 1e-3),
+          reason: 'at $t',
+        );
+      }
+    });
+  });
+
   test("an app's own variant is a value: its spring, hold and partner run "
       'the law, an island grows out of a partner as its appearance has it, '
       'and two alike are equal', () {

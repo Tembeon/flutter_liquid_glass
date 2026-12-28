@@ -98,7 +98,7 @@ const _walked = {
   'letters dragged between lists': [1, 4, 120020],
   'letters chosen by mouse and keys': [2, 3, 91125],
   'submenus under a mouse': [1, 2],
-  'an editor and its inspector': [1, 95013],
+  'an editor and its inspector': [1, 95013, 2612284001],
   'reactions in shapes of their own': [1],
   'a map under a sheet': [1, 300, 302],
   'a letter written in a bar': [1],
