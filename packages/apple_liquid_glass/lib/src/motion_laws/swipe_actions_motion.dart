@@ -110,7 +110,8 @@ final class const SwipeButtonPlacement({
 ///
 /// UIKit 27.3's swipe actions:
 /// - The row moves once the finger has gone [slop] points, then as far as the
-///   finger, a moment behind it on a spring of response 0.15.
+///   finger, a moment behind it on a spring of response 0.15. Several fingers
+///   move it as far as the middle between them goes, also as one of them lifts.
 /// - A button always stands at its whole width in its own place, its label
 ///   never cut, and scales about its middle ([buttons]). Under a finger the
 ///   row asks each for a scale: 0 until the row has moved the button's place

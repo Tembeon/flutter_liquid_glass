@@ -313,8 +313,9 @@ where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to fol
 
 <Values of="InputKind" />
 
-For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch` together. With the first alone a
-second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
+For a gesture of several fingers, take `InputKind.pointer` and `InputKind.fingers` together, or `InputKind.pinch` in
+place of the second where a trackpad's pinch and a zooming wheel belong to it too. With the first alone a second finger
+is turned away, and with the other alone no finger arrives at all. Each finger then comes with its own
 `TouchInput.pointer`, so keep them in a map.
 
 A region with `InputKind.wheel` on a list keeps the wheel from the scroll views around it. Give back what

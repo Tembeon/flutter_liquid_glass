@@ -264,10 +264,11 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// A swipe toward the leading edge shows the [trailing] actions at the trailing
 /// edge, one toward the trailing edge the [leading] actions at the leading
 /// edge, each side's first action outermost; a side without actions does not
-/// move. The row follows the finger once it has gone 25 points. Released faster
-/// than 50 points a second it settles open when the finger moved it open and
-/// closed when it moved it back; slower, open when it stands more than half its
-/// actions' width open, else closed. With [trailingFullSwipe] (or
+/// move. The row follows the finger once it has gone 25 points, and several
+/// fingers on it by the middle between them, until the last lifts. Released
+/// faster than 50 points a second it settles open when the finger moved it open
+/// and closed when it moved it back; slower, open when it stands more than half
+/// its actions' width open, else closed. With [trailingFullSwipe] (or
 /// [leadingFullSwipe]) the row follows the finger past its actions, and a move
 /// that takes it far enough commits, with UIKit's resistance past the commit.
 /// One that destroys commits sooner as the finger comes near the far edge of
