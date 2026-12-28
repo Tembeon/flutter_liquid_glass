@@ -104,6 +104,9 @@ A layer given no settings draws iOS 27 regular glass, as light or dark as the
 platform. Load it before the first frame:
 
 ```dart
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await precacheLiquidGlass();
