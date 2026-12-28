@@ -84,6 +84,7 @@ class RenderCaretRoom(
   var VoidCallback onLaidOut,
   var FocusNode _focusNode,
 ) extends RenderProxyBox {
+  FocusNode get focusNode => _focusNode;
   set focusNode(FocusNode value) {
     if (identical(value, _focusNode)) return;
     if (attached) {
