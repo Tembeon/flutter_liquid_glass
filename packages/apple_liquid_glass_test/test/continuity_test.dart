@@ -63,6 +63,14 @@ class const _ZoomBox({required final Widget child}) extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+class const _Zoomed() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: Color(0xFFF0E0D0),
+    child: Center(child: Text('zoomed')),
+  );
+}
+
 // Named as what lights a row of a list up.
 class const GlassListRowBody({required final Widget child, super.key})
     extends StatelessWidget {
@@ -1809,6 +1817,90 @@ void main() {
       expect(await way([0, 0, 0, 0, 0, 0]), isNotEmpty);
     },
   );
+
+  for (final (what, route)
+      in <
+        (
+          String,
+          Route<void> Function(BuildContext context, MotionSource source),
+        )
+      >[
+        (
+          'page',
+          (context, source) => GlassPageRoute<void>(
+            source: source,
+            builder: (_) => const _Zoomed(),
+          ),
+        ),
+        (
+          'sheet',
+          (context, source) => glassSheetRoute<void>(
+            context: context,
+            source: source,
+            builder: (_) => const _Zoomed(),
+          ),
+        ),
+      ]) {
+    testWidgets('leaves alone a $what that is gone as it is opened again on '
+        'its way back, and as it lands where nothing shows its source, and '
+        'names one that goes on its way', (tester) async {
+      final (source, shown) = (MotionSource(), ValueNotifier(true));
+      addTearDown(shown.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (context, shown, _) => shown
+                  ? GlassZoomSource(
+                      source: source,
+                      child: const SizedBox(
+                        width: 120,
+                        height: 80,
+                        child: Text('source'),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      Route<void> open() {
+        final pushed = route(navigator.currentContext!, source);
+        unawaited(navigator.currentState!.push(pushed));
+        return pushed;
+      }
+
+      final probe = GlassContinuityProbe(tester);
+      open();
+      await probe.pump(90);
+      navigator.currentState!.pop();
+      await probe.pump(8);
+      open();
+      await probe.pump(90);
+      expect(probe.takeJumps(), isEmpty, reason: 'opened again');
+
+      navigator.currentState!.pop();
+      await probe.pump(8);
+      shown.value = false;
+      await probe.pump(90);
+      expect(probe.takeJumps(), isEmpty, reason: 'nothing shows its source');
+
+      shown.value = true;
+      await probe.pump(3, cut: true);
+      final last = open();
+      await probe.pump(8);
+      navigator.currentState!.removeRoute(last);
+      await probe.pump(3);
+      expect(
+        probe.takeJumps().map((jump) => jump.value),
+        contains('vanishes'),
+        reason: 'gone on its way',
+      );
+    });
+  }
 
   testWidgets('leaves alone the highlight that goes from a row to the one that '
       'comes under the pointer, and names one that jumps with its row', (

@@ -101,6 +101,17 @@ class _Draws() extends ClipContext implements PaintingContext {
   final List<RenderObject> _owners = [];
   final List<double> _scrolls = [0];
   final List<Object?> _scrollers = [null];
+  final List<RenderObject> _zooms = [];
+
+  static final _zoomTypes = <Type, bool>{};
+
+  // Whether [object] draws a page or a sheet that zooms out of its source, all
+  // of it.
+  static bool _isZoom(RenderObject object) =>
+      _zoomTypes[object.runtimeType] ??= const {
+        '_RenderZoom',
+        '_RenderShown',
+      }.contains('${object.runtimeType}');
 
   /// How far each viewport scrolled in the last frame, in points.
   Map<Object, double> scrolled = {};
@@ -295,6 +306,7 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   void _enter(RenderObject child) {
     _owners.add(child);
+    if (_isZoom(child)) _zooms.add(child);
     if (child is! RenderViewportBase) return;
     final (pixels, room) = (child.offset.pixels, child.size);
     final (lastPixels, lastRoom) = _seen[child] ?? (pixels, room);
@@ -313,6 +325,7 @@ class _Draws() extends ClipContext implements PaintingContext {
       _scrolls.removeLast();
       _scrollers.removeLast();
     }
+    if (_isZoom(child)) _zooms.removeLast();
     _owners.removeLast();
   }
 
@@ -407,6 +420,7 @@ class _Draws() extends ClipContext implements PaintingContext {
         alpha: alpha,
         scrolls: _scrolls.last,
         scroller: _scrollers.last,
+        zooms: _zooms.isEmpty ? const [] : [..._zooms],
         picture: picture,
         solid: solid && alpha > 0.99 && _now.blur == 0,
         veils: solid && _now.blur == 0,

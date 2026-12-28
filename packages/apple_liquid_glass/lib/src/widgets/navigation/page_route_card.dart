@@ -183,17 +183,8 @@ class _RenderCard({
   bool get alwaysNeedsCompositing =>
       child != null && (_presence != null || _recede != null);
 
-  // The page's scale under a zooming page: it recedes about its center by
-  // [_recedeInset] of its width, to [_recedeFloor] at most.
-  double get _scale {
-    final r = _receding;
-    if (r <= 0) return 1;
-    final width = _laidOut.width;
-    final full = width <= 0
-        ? 1.0
-        : math.max(_recedeFloor, (width - _recedeInset) / width);
-    return 1 - (1 - full) * r.clamp(0.0, 1.0);
-  }
+  // The page's scale under a zooming page, about its center.
+  double get _scale => ZoomPageTuning.recedeScale(_laidOut.width, _receding);
 
   Matrix4 get _receded {
     final s = _scale;
@@ -353,15 +344,6 @@ class const _Covered({
     renderObject.following = followsMotion(context);
   }
 }
-
-/// How much narrower the page under a zooming page grows as it recedes, and
-/// the smallest share of its size it recedes to.
-///
-/// The inset is measured on the iOS 27.2 simulator: the page shrinks to
-/// 0.9138 of a 402 point page (navigation pages passport, "Recheck"). The
-/// floor is not measured.
-const double _recedeInset = 104 / 3;
-const double _recedeFloor = 0.8;
 
 class _RenderCovered({
   required var ValueListenable<List<GlassPageRoute<Object?>>> _covers,
