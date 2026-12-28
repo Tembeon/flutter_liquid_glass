@@ -1847,11 +1847,16 @@ final class SheetMotion extends Motion
   Rect visibleRect(double containerHeight) =>
       followed(zoom?.rect ?? _slidRect(containerHeight));
 
-  // [resting] leaves out what passes: a finger's lift and stretch, and what is
-  // still held of the sheet's last look.
-  Rect _slidRect(double containerHeight, {bool resting = false}) {
+  // The sheet as it slides, at [height], or at the height it has now. [resting]
+  // leaves out what passes: a finger's lift and stretch, and what is still held
+  // of the sheet's last look.
+  Rect _slidRect(
+    double containerHeight, {
+    double? height,
+    bool resting = false,
+  }) {
     final t = now;
-    final h = _height.valueAt(t);
+    final h = height ?? _height.valueAt(t);
     final s = resting
         ? _scaleFor(_dockFor(h), _insetOf(_lawCapsuleAt(t)))
         : _scaleAt(t);
@@ -1972,6 +1977,17 @@ extension SheetMotionLiquid on SheetMotion {
   /// The height the sheet is laid out at in this frame: [SheetMotion.height],
   /// or, while a zoom draws the sheet, the one on its way there.
   double get laidHeight => _zoom.draws ? _zoom.laid : height;
+
+  /// Where the sheet stands in its container once it is all the way in, as tall
+  /// as it is laid out in this frame ([laidHeight]): [SheetMotion.visibleRect]
+  /// without its way in and out. Null before the first [SheetMotion.layout].
+  Rect? get place => switch (followed(_layout)) {
+    null => null,
+    final layout => _slidRect(
+      layout.size.height,
+      height: laidHeight,
+    ).translate(_driftAt(now), -_offset.valueAt(now)),
+  };
 }
 
 /// What a sheet's laws read off its height and offset: how far it is in, how
