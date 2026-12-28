@@ -371,8 +371,8 @@ mixin _FlatLayer on RenderObject {
   bool get isRepaintBoundary => _layered;
 }
 
-/// A body that is not drawn by the one flat body it is of, right under the
-/// content of that, but lower.
+/// A body that lies lower than right under the content of the member it is of,
+/// so not that member draws it but the group, or the first of its members.
 sealed class const _GroupedBody(
   final List<RenderFlatGlass> members, {
 
