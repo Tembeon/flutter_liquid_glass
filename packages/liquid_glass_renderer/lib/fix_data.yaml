@@ -140,6 +140,50 @@ transforms:
         oldName: 'borderRadius'
         newName: 'radius'
 
+  - title: 'Set the radius of each corner'
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      method: 'copyWith'
+      inClass: 'LiquidRoundedSuperellipse'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'borderRadius'
+        newName: 'topLeft'
+      - kind: 'addParameter'
+        index: 2
+        name: 'topRight'
+        style: 'optional_named'
+        argumentValue:
+          expression: '{% radius %}'
+          requiredIf: "radius != ''"
+          variables:
+            radius:
+              kind: 'fragment'
+              value: 'arguments[borderRadius]'
+      - kind: 'addParameter'
+        index: 3
+        name: 'bottomLeft'
+        style: 'optional_named'
+        argumentValue:
+          expression: '{% radius %}'
+          requiredIf: "radius != ''"
+          variables:
+            radius:
+              kind: 'fragment'
+              value: 'arguments[borderRadius]'
+      - kind: 'addParameter'
+        index: 4
+        name: 'bottomRight'
+        style: 'optional_named'
+        argumentValue:
+          expression: '{% radius %}'
+          requiredIf: "radius != ''"
+          variables:
+            radius:
+              kind: 'fragment'
+              value: 'arguments[borderRadius]'
+
   - title: 'Use precacheLiquidGlass'
     date: 2026-11-17
     element:
