@@ -45,7 +45,11 @@ Future<void> _show(WidgetTester tester, Type page, Finder finder) async {
   for (var i = 0; i < 60; i++) {
     final y = finder.evaluate().isEmpty ? null : tester.getCenter(finder).dy;
     if (y != null && y > 300 && y < 600) break;
-    await tester.drag(scroll, Offset(0, y != null && y <= 300 ? 150 : -150));
+    // In the page's margin: a slider's thumb would keep the finger.
+    await tester.dragFrom(
+      tester.getRect(scroll).centerLeft + const Offset(6, 0),
+      Offset(0, y != null && y <= 300 ? 150 : -150),
+    );
     await _frames(tester, 20);
   }
   await _frames(tester, 30);
