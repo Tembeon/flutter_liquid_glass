@@ -442,6 +442,7 @@ Windows and Linux, with fake glass on the web.
   its card pale.
 - At those sizes a finger that holds a `GlassSegmentedControl` opens its segments
   in a bubble, one under the other in large text, and a tap on a row selects it.
+  Rows that do not fit in the window scroll.
 - `GlassBackdropFill.blur` blurs what lies under the box before the matrix, and
   `GlassTextScale.measure` takes a `textWidthBasis`, so that a text that wraps
   can measure as wide as its longest line.
