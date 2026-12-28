@@ -836,6 +836,13 @@ class const GlassListSection({
 
   /// A [GlassListStyle] from plain values, like `GlassButton.styleFrom`: a
   /// color for every state, or its `disabled...` twin for a disabled row.
+  ///
+  /// Without its twin [foregroundColor] and [secondaryColor] stay on a disabled
+  /// row, as a color an app gives a cell's text does in UIKit, and [iconColor]
+  /// and [disclosureColor] leave it its default color.
+  ///
+  /// Measured on the iOS 27.3 simulator: a title's color. NEAR: the other
+  /// colors.
   static GlassListStyle styleFrom({
     Color? backgroundColor,
     Color? overlayColor,
@@ -869,11 +876,11 @@ class const GlassListSection({
     separatorColor: GlassStyle.allOrNull(separatorColor),
     foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
-      disabledForegroundColor,
+      disabledForegroundColor ?? foregroundColor,
     ),
     secondaryColor: GlassStyle.enabledOrDisabled(
       secondaryColor,
-      disabledSecondaryColor,
+      disabledSecondaryColor ?? secondaryColor,
     ),
     iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
     destructiveColor: destructiveColor,

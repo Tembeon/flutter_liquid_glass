@@ -298,7 +298,8 @@ half a second.
 - `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
   [an alert](widgets/alert) from its `onPressed`.
 - `enabled: false` dims the texts and the icon and stops the row. Accessories keep their look, so
-  disable a switch in the row yourself.
+  disable a switch in the row yourself. A text color of your own stays too, as in iOS: give its
+  `disabledForegroundColor` or `disabledSecondaryColor` if it should dim.
 
 A row with no callback is plain content. It takes no touch and does not dim.
 
@@ -756,7 +757,7 @@ class const Departure({
 ```
 
 `GlassListSection.styleFrom` builds a `GlassListStyle` from plain colors, and has a second one for the
-parts that dim when a row is disabled. A row takes its own `style` first, then its section's, then
+parts that dim when a row is disabled. Without it a text keeps its color there. A row takes its own `style` first, then its section's, then
 the theme's:
 
 ```dart
