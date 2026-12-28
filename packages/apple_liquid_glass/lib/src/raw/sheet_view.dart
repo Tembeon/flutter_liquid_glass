@@ -936,7 +936,13 @@ class _SheetViewState()
       height: h,
       room: motion.laidHeight,
       transform: transform,
-      body: corners.toRSuperellipse(Offset.zero & body),
+      body: RSuperellipse.fromRectAndCorners(
+        Offset.zero & body,
+        topLeft: corners.topLeft,
+        topRight: corners.topRight,
+        bottomLeft: corners.bottomLeft,
+        bottomRight: corners.bottomRight,
+      ),
       glassEdge: _fusedOutline(motion)?.path,
     );
     _fill.value = motion.fill;

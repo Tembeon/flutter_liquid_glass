@@ -2007,6 +2007,7 @@ extension SheetMotionLiquid on SheetMotion {
   /// Reduce Motion"), and at rest on the Duo, on the iOS 27.3 simulator. NEAR:
   /// the Duo's on their way.
   BorderRadius cornersUnder(BorderRadius corners, double depth) {
+    final _ = now;
     Radius toward(Radius from, double to) =>
         Radius.lerp(from, Radius.circular(to), depth)!;
     if (_stance is InsetSheetStance) {
