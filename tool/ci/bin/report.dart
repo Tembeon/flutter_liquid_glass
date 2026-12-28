@@ -1,11 +1,11 @@
 // What the tests of a job did: which failed and why, and what took longest.
 //
-//   dart tool/ci/bin/report.dart <folder> <times>
+//   dart tool/ci/bin/report.dart <folder> [<times>]
 //
-// <folder> holds the reports tool/ci/test.sh leaves: in first/ those of every
-// package, in alone/ those on the files that failed there, tested again each
-// in a process of its own. They go to the step summary, with a note on every
-// failure, which GitHub shows on the run and beside the file in a pull
+// <folder> holds the reports tool/ci/test.sh leaves, one of every package, and
+// in alone/ those on the files that failed, tested again each in a process of
+// its own (tool/ci/test_job.sh). They go to the step summary, with a note on
+// every failure, which GitHub shows on the run and beside the file in a pull
 // request. <times> gets the seconds each file took, for bin/times.dart.
 
 import 'dart:convert';
@@ -16,13 +16,16 @@ import 'package:glass_ci/src/results.dart';
 const _slowest = 10;
 
 void main(List<String> arguments) {
-  final [folder, times] = arguments;
-  final results = readResults('$folder/first');
+  final folder = arguments[0];
+  final times = arguments.elementAtOrNull(1);
+  final results = readResults(folder);
   final alone = readResults('$folder/alone');
   final seconds = {for (final it in results.values) ...it.seconds};
-  File(times)
-    ..createSync(recursive: true)
-    ..writeAsStringSync(jsonEncode(seconds));
+  if (times != null) {
+    File(times)
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(seconds));
+  }
 
   final failures = [
     for (final MapEntry(key: package, value: it) in results.entries)
