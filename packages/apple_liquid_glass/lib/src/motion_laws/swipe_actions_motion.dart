@@ -165,13 +165,14 @@ final class const SwipeButtonPlacement({
 /// where the buttons stand, their scales and opacities, and the commit
 /// distances. Fitted to the same frames: the springs.
 ///
-/// NEAR: that the commit near the far edge waits for the strip to open is ours,
-/// so that a row with wide actions is not deleted before they all show. UIKit
-/// holds every release for about two frames, here only an action does. A
-/// stretched button goes home at its edge, where UIKit's shrinks about its
-/// middle, under the row. UIKit takes the content of a deleted row away at once
-/// and stretches the button into the empty row; here the content goes ahead of
-/// the button.
+/// NEAR: from a slow finger a strip wider than its row opens only past half
+/// of itself, as any other does; that is not measured. That the commit near the
+/// far edge waits for the strip to open is ours, so that a row with wide
+/// actions is not deleted before they all show. UIKit holds every release for
+/// about two frames, here only an action does. A stretched button goes home at
+/// its edge, where UIKit's shrinks about its middle, under the row. UIKit takes
+/// the content of a deleted row away at once and stretches the button into the
+/// empty row; here the content goes ahead of the button.
 ///
 /// See also:
 ///
