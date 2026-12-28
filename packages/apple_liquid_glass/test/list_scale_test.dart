@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
+import 'support/scroll_cache.dart';
 
 /// An id that counts how often a map or a set asked for it, and how often it
 /// was compared with another.
@@ -29,6 +30,7 @@ class const _Id(final int value) {
 
 Widget _rows(List<_Id> ids) => listHost(
   CustomScrollView(
+    scrollCacheExtent: scrollCache(250),
     slivers: [
       RawGlassList(
         ids: ids,
@@ -42,6 +44,7 @@ Widget _rows(List<_Id> ids) => listHost(
 Widget _section(List<_Id> ids, {ScrollController? controller}) => listHost(
   CustomScrollView(
     controller: controller,
+    scrollCacheExtent: scrollCache(250),
     slivers: [
       GlassSliverListSection(
         ids: ids,
