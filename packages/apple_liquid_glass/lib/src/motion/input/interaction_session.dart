@@ -58,9 +58,9 @@ final class const SessionOutput({
 /// ignored, and those of a control wait while an interaction around the region
 /// contends with it ([PointerDownInput.contestedAxes]). A second pointer during
 /// a touch is rejected, unless an interaction takes several
-/// ([InputKind.pinch]), which alone hears it. Timed deliveries come due at
-/// [nextDue] and run in [advance], so scroll timing replays from recorded
-/// input.
+/// ([InputKind.fingers], [InputKind.pinch]), which alone hears it. Timed
+/// deliveries come due at [nextDue] and run in [advance], so scroll timing
+/// replays from recorded input.
 /// Observers ([InteractionRole.observer]) hear every pointer they accept
 /// at once, beside all of this, and are not cancelled when another gesture
 /// takes the touch.
@@ -312,7 +312,7 @@ final class InteractionSession(List<Interaction> interactions) {
   ) {
     var output = before;
     for (final interaction in _accepting) {
-      if (interaction.takesSeveral || !givesUp(interaction)) continue;
+      if (interaction.takesPinch || !givesUp(interaction)) continue;
       if (!_cancelled.add(interaction)) continue;
       final heard = _held.remove(interaction) == null;
       final update = heard
@@ -565,7 +565,7 @@ extension InteractionSessionInternal on InteractionSession {
     final pinches = input is PointerMoveInput && input.pinches && !_claimed;
     final events = <InteractionEvent>[
       for (final observer in observers)
-        if (!pinches || observer.takesSeveral) ..._hear(observer, input).events,
+        if (!pinches || observer.takesPinch) ..._hear(observer, input).events,
     ];
     return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
   }
@@ -648,7 +648,7 @@ extension InteractionSessionInternal on InteractionSession {
           if (interaction.role != InteractionRole.observer &&
               interaction.hears(input) &&
               (!input.isTrackpadPan ||
-                  interaction.takesSeveral ||
+                  interaction.takesPinch ||
                   interaction.dragAxes.any(
                     (axis) => !_scrolledInside.contains(axis),
                   ))) {
@@ -748,7 +748,7 @@ extension InteractionSessionInternal on InteractionSession {
   /// [wheelPointer].
   void endWheel(double time, PointerCancelReason reason) {
     for (final interaction in interactions) {
-      if (!interaction.takesSeveral) continue;
+      if (!interaction.takesPinch) continue;
       _hear(
         interaction,
         PointerCancelInput(time: time, pointer: wheelPointer, reason: reason),

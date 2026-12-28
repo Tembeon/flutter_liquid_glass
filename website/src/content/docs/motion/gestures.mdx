@@ -115,6 +115,11 @@ Two fingers on a trackpad drag as one finger on the screen does, from where the 
 keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
 `trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
 
+A drag follows the finger that lands first and hears no other. With `severalFingers` it follows them all, by
+the middle between them, as the swipe of a list row does. A finger that joins moves nothing. One that lifts takes
+the travel along to the fingers that stay, so draw the thing on a spring there, as a row is. The drag ends with the
+last of them.
+
 A mouse that drags over text it can select, as in a field, selects it, and the region stays where it is. A
 finger drags the region by its text too. An interaction of your own that says its `dragAxes` leaves the text to
 the mouse as well.
