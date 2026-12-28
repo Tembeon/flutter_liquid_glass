@@ -1,0 +1,69 @@
+name: Stall probe
+
+on:
+  push:
+    branches:
+      - tembeon/project-thread-8eyb85
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
+jobs:
+  laws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Which silence ends a fetch
+        run: |
+          git --version; ldd /usr/lib/git-core/git-remote-https | grep curl; curl --version | head -1
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj /CN=127.0.0.1 2>/dev/null
+          cat >tcp.py <<'PY'
+          import socket, sys
+          s = socket.socket(); s.bind(("127.0.0.1", int(sys.argv[1]))); s.listen(9); k = []
+          while True: k.append(s.accept())
+          PY
+          python3 tcp.py 9001 &
+          openssl s_server -accept 9002 -key k.pem -cert c.pem -alpn h2 -quiet >/dev/null 2>&1 </dev/zero &
+          (sleep 400 | openssl s_server -accept 9003 -key k.pem -cert c.pem -alpn h2 -quiet >/dev/null 2>&1) &
+          (sleep 400 | openssl s_server -accept 9004 -key k.pem -cert c.pem -alpn http/1.1 -quiet >/dev/null 2>&1) &
+          sleep 1
+          git init -q r && cd r
+          for port in 9001 9003 9004; do
+            (
+              start=$(date +%s); code=0
+              GIT_SSL_NO_VERIFY=1 timeout 320 git fetch "https://127.0.0.1:$port/x" main >"../$port.log" 2>&1 || code=$?
+              echo "port $port: exit $code after $(($(date +%s) - start)) s: $(tail -1 "../$port.log")"
+            ) &
+          done
+          wait %5 %6 %7 || true
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Fetch as the checkout does
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          end=$((SECONDS + 420)); n=0; hung=0; longest=0
+          while ((SECONDS < end && n < 400)); do
+            n=$((n + 1)); rm -rf r; git init -q r 2>/dev/null
+            git -C r remote add origin "https://github.com/$GITHUB_REPOSITORY"
+            git -C r config "http.https://github.com/.extraheader" "AUTHORIZATION: basic $auth"
+            start=$(date +%s%3N); code=0
+            GIT_TRACE=1 GIT_TRACE_CURL=1 GIT_TRACE_CURL_NO_DATA=1 timeout -k 5 75 \
+              git -C r -c protocol.version=2 fetch --no-tags --prune --depth=1 origin "+$GITHUB_SHA:refs/remotes/origin/x" >fetch.log 2>&1 || code=$?
+            took=$(($(date +%s%3N) - start)); ((took > longest)) && longest=$took
+            if ((code != 0 || took > 10000)); then
+              hung=$((hung + 1)); echo "== fetch $n: exit $code after $took ms, at $(date -u +%T)"
+              grep -av 'Authorization\|<= recv data\|=> send data' fetch.log | cut -c1-200 | tail -60
+              ss -tnpoi 2>/dev/null | grep -A1 git || true
+            fi
+          done
+          echo "$n fetches, $hung hung or failed, the longest took $longest ms"
