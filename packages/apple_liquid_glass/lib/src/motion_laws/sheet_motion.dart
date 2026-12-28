@@ -943,10 +943,14 @@ final class SheetMotion extends Motion
   /// takes a sheet at rest to its place there at once, also where the sheet
   /// stands otherwise in it, as UIKit animates nothing while a window is
   /// resized: a large sheet stays below its top in every frame, as the page
-  /// under it stays in it. One on its way, or under a finger, goes on from
-  /// there, as far from its place as it was in the window's own measure (NEAR,
-  /// ours). Any other change moves it on its own spring, a form sheet's card
-  /// included; the first layout puts it in place at once.
+  /// under it stays in it. One on its way goes on from as many points from its
+  /// place there as it was from the last, on the springs it was on: on the iOS
+  /// 27.3 simulator the way of a phone that turns and the sheet's own add up
+  /// so. NEAR, ours: it stays below the window's top and no lower than its
+  /// smallest detent, as the window here takes its size in one frame, where the
+  /// phone turns for 0.3 s; and one under a finger is as high in the window as
+  /// it was held. Any other change moves it on its own spring, a form sheet's
+  /// card included; the first layout puts it in place at once.
   ///
   /// [fittedOver] is the height of the keyboard in this frame, where it is what
   /// the content changed its [SheetLayout.fittedHeight] for, as content that
@@ -1010,7 +1014,6 @@ final class SheetMotion extends Motion
     } else {
       way = .onSpring;
     }
-    final hidden = resized ? hiddenOffset : 0.0;
     _layout = layout;
     final lift = _attached ? 0.0 : layout.padding.bottom;
     if (way.movesAtOnce) {
@@ -1068,7 +1071,6 @@ final class SheetMotion extends Motion
                 short
           : null,
     );
-    if (resized && hidden > 0) _keepEntry(t, hiddenOffset / hidden);
     if (resized && stands) {
       // What rests in a window that is resized stands at its new place whole.
       _fill.snap(t, _fill.target);
@@ -1082,20 +1084,6 @@ final class SheetMotion extends Motion
   static bool _resizes(SheetLayout last, SheetLayout layout) =>
       layout.size != last.size ||
       (layout.stance.frame?.left ?? 0) != (last.stance.frame?.left ?? 0);
-
-  // A sheet that slides in or out is as far in as it was where the translation
-  // that hides it is [share] of what it was.
-  void _keepEntry(double t, double share) {
-    if (_drag != null || _zoom.draws || _offset.valueAt(t) == 0) return;
-    _scale(t, _offset, share);
-  }
-
-  void _scale(double t, MotionValue<double> value, double share) =>
-      value.setPresentation(
-        t,
-        value.valueAt(t) * share,
-        velocity: value.velocityAt(t) * share,
-      );
 
   // The content takes its height in [layout] from the keyboard, which stands
   // [keyboard] tall in this frame: the sheet goes with it toward the height its
@@ -1140,9 +1128,9 @@ final class SheetMotion extends Motion
   // one, goes on there on its own spring, and only what its height there
   // changed by comes at once, and as much as leaves it no lower than [least].
   // One on its way whose height stays what it was goes on as it did. In a
-  // window that changed its size to [share] of its height the sheet that is on
-  // its way, or under a finger, is as far from there as it was in the window's
-  // own measure.
+  // window that changed its size the sheet on its way is as many points from
+  // there as it was, and in one of [share] of the height that was a sheet under
+  // a finger as high as it was held.
   bool _relayout(
     double t,
     _Relayout way, {
@@ -1163,12 +1151,15 @@ final class SheetMotion extends Motion
       return false;
     }
     final to = _heights[_index];
-    final away = _index == was
-        ? (_height.valueAt(t) - _height.target) * share
-        : _height.valueAt(t) * share - to;
-    // No higher than the window it is in now: at its top the sheet stands.
-    final kept = way == .resized && to + away > math.max(to, _fullHeight)
-        ? math.max(0, _fullHeight - to) / away
+    final away = _height.valueAt(t) - (_index == was ? _height.target : to);
+    // No higher than the window it is in now, and no lower than its smallest
+    // detent: where that leaves it no way to go the sheet stands.
+    final kept = way == .resized && away != 0
+        ? away.clamp(
+                math.min(0, _heights.first - to),
+                math.max(0, _fullHeight - to),
+              ) /
+              away
         : 1.0;
     final goesOn =
         way.movesAtOnce && kept > 0 && (_index != was || !_height.settledAt(t));
@@ -1176,7 +1167,7 @@ final class SheetMotion extends Motion
       _height.setPresentation(
         t,
         math.max(to + away * kept, math.min(least ?? 0, to)),
-        velocity: _height.velocityAt(t) * share * kept,
+        velocity: _height.velocityAt(t) * kept,
       );
     }
     final stands = way.movesAtOnce && !goesOn;
@@ -1187,8 +1178,16 @@ final class SheetMotion extends Motion
       atOnce: stands,
       from: from,
     );
-    // One that leaves goes off the screen at the height it has now.
-    if (_dismissing && !_zoom.draws && _offset.target != hiddenOffset) {
+    if (_zoom.draws || _offset.target == 0) return stands;
+    if (way == .resized) {
+      // One that is off the screen stays there, and one that leaves is as far
+      // from there as it was, or where it stood.
+      _offset.shift(_offset.target, hiddenOffset);
+      if (_offset.valueAt(t) < 0) {
+        _offset.setPresentation(t, 0, velocity: _offset.velocityAt(t));
+      }
+    } else if (_dismissing && _offset.target != hiddenOffset) {
+      // One that leaves goes off the screen at the height it has now.
       _offset.retarget(t, hiddenOffset);
     }
     return stands;
@@ -1437,7 +1436,13 @@ final class SheetMotion extends Motion
       _height.snap(t, _heights[_index]);
       return;
     }
-    if (drag.comesIn) _scale(t, _height, share);
+    if (drag.comesIn) {
+      _height.setPresentation(
+        t,
+        _height.valueAt(t) * share,
+        velocity: _height.velocityAt(t) * share,
+      );
+    }
     final top = (drag.top - drag.travel) * share;
     drag.top = top + drag.travel;
     drag.slope = _stretchBand.slopeAt(top);
@@ -1993,7 +1998,7 @@ enum _Relayout() {
   // frame.
   atOnce,
 
-  // At once, in the measure of a window that changed its size.
+  // At once, in a window that changed its size.
   resized;
 
   bool get movesAtOnce => this == atOnce || this == resized;
