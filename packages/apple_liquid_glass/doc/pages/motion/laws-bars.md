@@ -337,7 +337,11 @@ class _ToolPanelState() extends State<ToolPanel> {
 
   void _toggle() {
     _open = !_open;
-    widget.motion.morph(widget.motion.clock.now, toSidebar: _open);
+    widget.motion.morph(
+      widget.motion.clock.now,
+      toSidebar: _open,
+      beside: _open,
+    );
   }
 
   @override
@@ -417,9 +421,9 @@ height goes first, and the width 0.13 seconds after it. `morph` starts either wa
 to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
-`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `makeRoom` sends it either way on a
-spring of 0.338 seconds with no overshoot, and it sets off with the width of the glass: at once as the sidebar
-comes, 0.13 seconds late as it goes. So call it after `morph`.
+`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `morph` sends it along where the
+sidebar is to stand `beside` the content, on a spring of 0.338 seconds with no overshoot, and it sets off with the
+width of the glass: at once as the sidebar comes, 0.13 seconds late as it goes.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
