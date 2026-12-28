@@ -20,6 +20,7 @@ import 'package:apple_liquid_glass/src/raw/refresh_control.dart'
     show hasRefreshControl;
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show DeviceGestureSettings, kTouchSlop;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
