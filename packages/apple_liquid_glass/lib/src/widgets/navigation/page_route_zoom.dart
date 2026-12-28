@@ -644,7 +644,7 @@ class _RenderZoom({
     final look = MatrixUtils.transformRect(
       _placed(pose.rect, pose.lookAt),
       Offset.zero & _lookSize.value,
-    ).intersect(pose.rect);
+    ).intersect(pose.rect).deflate(precisionErrorTolerance);
     final sides = (
       left: left > look.left,
       top: top > look.top,

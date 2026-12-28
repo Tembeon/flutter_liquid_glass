@@ -323,6 +323,30 @@ void main() {
     });
   }
 
+  testWidgets('a page as wide as the look of its source shows to its sides', (
+    tester,
+  ) async {
+    final card = ValueNotifier(const Size(137, 90));
+    addTearDown(card.dispose);
+    await _show(
+      tester,
+      card: card,
+      page: (_) => const RepaintBoundary(child: ColoredBox(color: _black)),
+    );
+    var frames = 0;
+    for (var i = 0; i < 200 && tester.binding.hasScheduledFrame; i++) {
+      await tester.pump(_step);
+      if (_container(tester) == null) continue;
+      frames++;
+      expect(
+        tester.layers.whereType<ClipRectLayer>(),
+        isEmpty,
+        reason: 'frame $i',
+      );
+    }
+    expect(frames, greaterThan(20));
+  });
+
   for (final size in const [Size(260, 80), Size(80, 160)]) {
     testWidgets('it shows once as a card of $size takes the place of the one '
         'the page came out of', (tester) async {
