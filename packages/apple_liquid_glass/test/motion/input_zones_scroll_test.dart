@@ -4,6 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 const double _height = 50;
 
+// A scroll view under two fingers follows the last of them on Android and the
+// one that goes the farthest on iOS.
+const _drags = TargetPlatformVariant({
+  TargetPlatform.iOS,
+  TargetPlatform.android,
+});
+
 /// Hears the touches on the host whole.
 final class _Host() extends Interaction {
   int downs = 0;
@@ -126,6 +133,55 @@ void main() {
     await first.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a finger that may slide over zones keeps the one it holds, and '
+      'the list where it is, whatever a second one does', (tester) async {
+    await show(tester, slides: true);
+    final first = await tester.startGesture(const Offset(200, 120));
+    await tester.pump(const Duration(milliseconds: 200));
+    final second = await tester.startGesture(const Offset(600, 400));
+    for (var i = 0; i < 10; i++) {
+      await second.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(scroll.offset, 0);
+    await second.up();
+    expect(taps, isEmpty);
+    await first.up();
+    expect(taps, [120 ~/ _height]);
+    await tester.pumpAndSettle();
+
+    final next = await tester.startGesture(const Offset(600, 400));
+    for (var i = 0; i < 5; i++) {
+      await next.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(scroll.offset, greaterThan(0));
+    await next.up();
+    await tester.pumpAndSettle();
+  }, variant: _drags);
+
+  testWidgets('a second finger takes the list on from the one that drags it '
+      'over zones it may slide over', (tester) async {
+    await show(tester, slides: true);
+    final first = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 5; i++) {
+      await first.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final dragged = scroll.offset;
+    expect(dragged, greaterThan(0));
+    final second = await tester.startGesture(const Offset(600, 400));
+    for (var i = 0; i < 5; i++) {
+      await second.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(scroll.offset, greaterThan(dragged));
+    await second.up();
+    await first.up();
+    await tester.pumpAndSettle();
+    expect(taps, isEmpty);
+  }, variant: _drags);
 
   testWidgets('a zone on a bar above the gliding list takes the touch', (
     tester,
