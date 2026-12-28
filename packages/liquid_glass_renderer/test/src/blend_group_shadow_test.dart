@@ -133,7 +133,8 @@ int _red(RgbaImage image, double x, double y) =>
     image.rgbaAt((x * 2).floor(), (y * 2).floor()).r;
 
 // How far down the shadow under the glass reaches at [x], and its darkest red
-// past the rim of the glass, which is darker.
+// past the rim of the glass, six rows of pixels where the edge leans, which is
+// darker.
 ({double reach, int darkest}) _under(RgbaImage image, double x) {
   final reds = [
     for (var y = 112.0; y < 200; y += 0.5)
@@ -141,7 +142,7 @@ int _red(RgbaImage image, double x, double y) =>
   ];
   return (
     reach: reds.length / 2,
-    darkest: reds.skip(3).fold(255, min),
+    darkest: reds.skip(6).fold(255, min),
   );
 }
 
@@ -216,7 +217,7 @@ void main() {
       for (var x = 62.0; x <= 210; x += 4) {
         final (:reach, :darkest) = _under(cast, x);
         expect(darkest, closeTo(127, 8), reason: 'at $x');
-        expect(reach, inInclusiveRange(6, 12), reason: 'at $x');
+        expect(reach, inInclusiveRange(6, 13), reason: 'at $x');
       }
     });
 
@@ -298,6 +299,37 @@ void main() {
       final cast = await _draw(tester, _pair(4, other: 0.3), fake: fake);
       expect(_red(cast, 131, 110), closeTo(_red(bare, 131, 110), 1));
       expect(_red(cast, 137, 110), lessThan(_red(bare, 137, 110) - 20));
+    });
+
+    testWidgets('$glass: an island far from one that fades in stays as it '
+        'was', (tester) async {
+      const far = Rect.fromLTWH(30, 40, 48, 48);
+      List<_Island> row(double visibility) => [
+        (rect: far, visibility: 1),
+        (rect: far.shift(const Offset(62, 0)), visibility: 1),
+        (rect: far.shift(const Offset(124, 0)), visibility: 1),
+        (rect: far.shift(const Offset(124, 62)), visibility: visibility),
+      ];
+      Future<RgbaImage> draw(double visibility) => _draw(
+        tester,
+        row(visibility),
+        fake: fake,
+        shadows: const [_drop],
+        shape: const LiquidRoundedSuperellipse(radius: 24),
+      );
+      final there = await draw(1);
+      final fading = await draw(0.5);
+      // The edge of a shadow this dark that moves by a pixel changes it by
+      // 128 levels.
+      for (var y = far.top - 4; y < far.bottom + 14; y += 0.5) {
+        for (var x = far.left - 4; x < far.right; x += 0.5) {
+          expect(
+            _red(fading, x, y),
+            closeTo(_red(there, x, y), 64),
+            reason: 'at $x, $y',
+          );
+        }
+      }
     });
 
     testWidgets('$glass: islands that meet and move on keep their shadows '

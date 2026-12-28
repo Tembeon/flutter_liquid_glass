@@ -256,21 +256,23 @@ final class GlassShadowRecorder {
         field.edge,
       ).cutOut(canvas, bodies.single.visibility);
     } else {
+      final silhouettes = GlassBodies(
+        _frame.drawn,
+        joins: joins,
+        grown: -CastSilhouette.edgeOverlap,
+      );
       for (final body in _apart(joins)) {
         if (body.length == 1) {
           _cutOutShape(canvas, _frame.drawn[body.single]);
           continue;
         }
         for (final part in _partsOf(body, _showAlike)) {
-          LiquidGlassSilhouette.path(
-            GlassBodies(
-              _frame.drawn,
-              joins: joins,
-              grown: -CastSilhouette.edgeOverlap,
-            ).outlineOf(part),
-          ).cutOut(
+          silhouettes.fill(
             canvas,
-            _frame.drawn[part.first].shape.appearance.visibility,
+            part,
+            CastSilhouette.cutOutPaint(
+              _frame.drawn[part.first].shape.appearance.visibility,
+            ),
           );
         }
       }
@@ -327,12 +329,10 @@ final class GlassShadowRecorder {
 
   List<_Silhouette> _edgeSilhouette(LiquidGlassField field) {
     if (_silhouettes.singleOrNull case final _EdgeSilhouette old
-        when identical(old.cut, field.edge)) {
+        when identical(old.edge, field.edge)) {
       return _silhouettes;
     }
-    return _silhouettes = [
-      _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
-    ];
+    return _silhouettes = [_EdgeSilhouette(field.edge, cut: field.edge)];
   }
 
   // Those of the drawn shapes, then those of [joins].
@@ -366,12 +366,19 @@ final class GlassShadowRecorder {
         ),
       );
     }
-    for (final GlassJoin(:field) in joins) {
+    for (final join in joins) {
+      final edge = join.field.edge;
       final old = next.length < previous.length ? previous[next.length] : null;
       next.add(
-        old is _EdgeSilhouette && identical(old.cut, field.edge)
+        old is _EdgeSilhouette && identical(old.edge, edge)
             ? old
-            : _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
+            : _EdgeSilhouette(
+                edge,
+                cut: join.outlineOf(
+                  join.looks,
+                  grown: -CastSilhouette.edgeOverlap,
+                ),
+              ),
       );
     }
     return _silhouettes = next;
@@ -655,13 +662,16 @@ final class _CutSilhouette extends _Silhouette {
   Float64List? get _toLayer => null;
 }
 
+/// The silhouette of glass whose edge in the layer is [edge].
 final class _EdgeSilhouette extends _Silhouette {
-  _EdgeSilhouette(LiquidGlassSilhouette edge)
+  _EdgeSilhouette(this.edge, {required Path cut})
     : super(
-        edge.cut,
-        cutsUnderEvenOdd: edge.cutsUnderEvenOdd,
-        bounds: edge.bounds,
+        cut,
+        cutsUnderEvenOdd: cut.fillType == PathFillType.evenOdd,
+        bounds: cut.getBounds(),
       );
+
+  final Path edge;
 
   @override
   Float64List? get _toLayer => null;

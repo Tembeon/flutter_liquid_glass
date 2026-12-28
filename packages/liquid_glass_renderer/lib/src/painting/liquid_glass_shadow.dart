@@ -398,12 +398,15 @@ extension CastSilhouette on LiquidGlassSilhouette {
   Path outside(Rect bounds) =>
       pathOutside(cut, bounds, cutsUnderEvenOdd: cutsUnderEvenOdd);
 
+  /// Takes [visibility] of what it fills out of what is drawn.
+  static Paint cutOutPaint(double visibility) => Paint()
+    ..color = Color.fromRGBO(0, 0, 0, visibility)
+    ..blendMode = BlendMode.dstOut;
+
   /// Takes [visibility] of what lies under the silhouette's [cut] out of
   /// what is drawn.
   void cutOut(Canvas canvas, double visibility) {
-    final paint = Paint()
-      ..color = Color.fromRGBO(0, 0, 0, visibility)
-      ..blendMode = BlendMode.dstOut;
+    final paint = cutOutPaint(visibility);
     switch (this) {
       case LiquidGlassShapeSilhouette(shape: LiquidPathShape()):
         canvas.drawPath(cut, paint);

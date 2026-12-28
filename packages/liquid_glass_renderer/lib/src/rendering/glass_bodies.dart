@@ -1,3 +1,5 @@
+import 'dart:ui' show ClipOp;
+
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
@@ -45,36 +47,86 @@ final class GlassBodies {
     var outline = Path();
     final combined = <Path>[];
     for (final body in apart(places)) {
-      final joins = [
-        for (final join in _joins)
-          if (join.members.any(body.contains)) join,
-      ];
-      final ownPath = body.any((place) {
-        final drawn = _drawn[place];
-        return drawn.body != null || _cuts(drawn);
-      });
+      final joins = _joinsOf(body);
+      final ownPath = body.any(_hasOwnPath);
       if (joins.isEmpty && ownPath) {
         combined.add(_shapeOutline(body.single));
         continue;
       }
       // Where others draw a part of a join, no shape reaches into it, and it
       // not into them.
-      if (ownPath || joins.any((join) => !join.members.every(body.contains))) {
+      if (ownPath || joins.any((join) => _sharesWithOthers(join, body))) {
         combined.add(_pieced(body, joins));
         continue;
       }
-      for (final place in body) {
-        outline.addPath(_shapeOutline(place), Offset.zero);
-      }
-      for (final join in joins) {
-        outline.addPath(_joinOutline(join, body), Offset.zero);
-      }
+      _addWhole(outline, body, joins);
     }
     // A path's own fill says what it holds, and may leave holes.
     for (final path in combined) {
       outline = Path.combine(PathOperation.union, outline, path);
     }
     return outline;
+  }
+
+  /// Fills what [outlineOf] of [places] covers with [paint].
+  ///
+  /// Where others draw a part of a join, the other shapes of the body still
+  /// fill their own outlines and not the traced ones [outlineOf] is pieced of,
+  /// so that nothing moves at their edges as others come into the body.
+  void fill(Canvas canvas, List<int> places, Paint paint) {
+    if (_field case final field?) return canvas.drawPath(field.edge, paint);
+    for (final body in apart(places)) {
+      final joins = _joinsOf(body);
+      final shared = [
+        for (final join in joins)
+          if (_sharesWithOthers(join, body)) join,
+      ];
+      if (shared.isEmpty || body.any(_hasOwnPath)) {
+        canvas.drawPath(outlineOf(body), paint);
+        continue;
+      }
+      canvas.save();
+      for (final join in shared) {
+        canvas.clipRect(join.rect, clipOp: ClipOp.difference);
+      }
+      final outline = Path();
+      _addWhole(outline, body, [
+        for (final join in joins)
+          if (!shared.contains(join)) join,
+      ]);
+      canvas
+        ..drawPath(outline, paint)
+        ..restore();
+      for (final join in shared) {
+        canvas
+          ..save()
+          ..clipRect(join.rect)
+          ..drawPath(_joinOutline(join, body), paint)
+          ..restore();
+      }
+    }
+  }
+
+  List<GlassJoin> _joinsOf(List<int> body) => [
+    for (final join in _joins)
+      if (join.members.any(body.contains)) join,
+  ];
+
+  bool _hasOwnPath(int place) {
+    final drawn = _drawn[place];
+    return drawn.body != null || _cuts(drawn);
+  }
+
+  static bool _sharesWithOthers(GlassJoin join, List<int> body) =>
+      !join.members.every(body.contains);
+
+  void _addWhole(Path outline, List<int> body, List<GlassJoin> joins) {
+    for (final place in body) {
+      outline.addPath(_shapeOutline(place), Offset.zero);
+    }
+    for (final join in joins) {
+      outline.addPath(_joinOutline(join, body), Offset.zero);
+    }
   }
 
   bool _cuts(FrameShape drawn) => !_casting && drawn.isCut;
