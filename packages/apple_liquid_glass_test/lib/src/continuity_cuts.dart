@@ -8,8 +8,9 @@ part of 'continuity.dart';
 // and [menu] whether a menu's glass is drawn in that frame or the one before;
 // [replaced] is whether it is in a page or a sheet that comes out of its source
 // as another goes, or in that one, [landed] whether it is in one that is gone
-// after it stood, and [inBarItem] whether it is in an item of a bar that shows
-// something in both frames.
+// after it stood, [inBarItem] whether it is in an item of a bar that shows
+// something in both frames, and [besideMenu] whether it is in a bar that a menu
+// drawn in that frame or the one before comes out of.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
@@ -22,6 +23,7 @@ bool _packageCuts(
   required bool replaced,
   required bool landed,
   required bool inBarItem,
+  required bool besideMenu,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
@@ -141,8 +143,7 @@ bool _packageCuts(
           const {'appears', 'vanishes'}.contains(what) ||
       // So it does from the capsule of a bar that its item stands in, with all
       // that lies in the capsule.
-      menu &&
-          (of('_BarIslands') || of('_BarItem')) &&
+      (menu && of('_BarIslands') || besideMenu) &&
           const {'appears', 'vanishes'}.contains(what) ||
       // A menu marks the row that is chosen at once, on its way out.
       menu &&
