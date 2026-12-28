@@ -120,16 +120,84 @@ void main() {
       bool homeIndicator = true,
       bool compactWidth = true,
       bool compactHeight = false,
+      bool innerDisplay = false,
     }) => SheetLayout.topOffsetFor(
       phone: phone,
       homeIndicator: homeIndicator,
       compactWidth: compactWidth,
       compactHeight: compactHeight,
+      innerDisplay: innerDisplay,
     );
     expect(offset(), 10);
     expect(offset(compactHeight: true, compactWidth: false), 8);
     expect(offset(homeIndicator: false), 20);
     expect(offset(phone: false, compactWidth: false), 20);
+    expect(offset(innerDisplay: true), 20);
+  });
+
+  test('the medium detent stands no taller than below a crease across the '
+      'window, for a detent that reads it too, and a keyboard raises it from '
+      'there', () {
+    const size = Size(653, 951);
+    const padding = EdgeInsets.only(top: 82, bottom: 34);
+    final most = SheetLayout.mediumBelowCrease(size.height, padding);
+    expect(most, 421.5);
+    List<double> values({double keyboard = 0, double? mediumMaximum}) {
+      final heights = SheetLayout(
+        size: size,
+        padding: padding,
+        keyboard: keyboard,
+        mediumMaximum: mediumMaximum,
+        detents: [
+          GlassSheetDetent.medium,
+          GlassSheetDetent.custom(
+            (context) => context.resolvedValueOf(GlassSheetDetent.medium)! + 50,
+          ),
+          const GlassSheetDetent.fraction(0.56),
+          GlassSheetDetent.large,
+        ],
+        selected: GlassSheetDetent.medium,
+      ).resolve();
+      return [for (final height in heights.heights) height - padding.bottom];
+    }
+
+    expect(values(mediumMaximum: most), [
+      421.5,
+      closeTo(467.6, 1e-9),
+      471.5,
+      835,
+    ]);
+    expect(values(), [
+      closeTo(467.6, 1e-9),
+      closeTo(467.6, 1e-9),
+      closeTo(517.6, 1e-9),
+      835,
+    ]);
+    expect(values(mediumMaximum: 600), values());
+    expect(values(mediumMaximum: most, keyboard: 300).first, 721.5);
+  });
+
+  test('a sheet recedes by 16 points at each side, and by 20 on a phone wider '
+      'than 402 points, unless its window has a safe area at both sides or the '
+      'sheet stands clear of them', () {
+    double margin(
+      double width, {
+      bool insetBothSides = false,
+      bool clearOfSides = false,
+    }) => SheetLayout.recede(
+      depth: 1,
+      recede: 1,
+      width: width,
+      top: 8,
+      fullTop: 8,
+      topOffset: 10,
+      insetBothSides: insetBothSides,
+      clearOfSides: clearOfSides,
+    ).shift.dx;
+    expect(margin(402), closeTo(16, 1e-9));
+    expect(margin(440), closeTo(20, 1e-9));
+    expect(margin(440, insetBothSides: true), closeTo(16, 1e-9));
+    expect(margin(450, clearOfSides: true), closeTo(16, 1e-9));
   });
 
   test('the medium detent is 0.56 of the maximum in a container taller than '

@@ -576,9 +576,9 @@ void main() {
       final lead = tester.getCenter(find.byKey(const Key('lead')));
       final trail = tester.getCenter(find.byKey(const Key('trail')));
       // Fold passport: a page or form sheet's bar on the Duo is 58 tall, and
-      // the sheet 8 in from the window's sides.
-      expect(lead.dx, moreOrLessEquals(8 + 20 + offset));
-      expect(trail.dx, moreOrLessEquals(466 - 8 - 20 - offset));
+      // the sheet 8 in from the window's sides, its glass 16 from the sheet's.
+      expect(lead.dx, moreOrLessEquals(8 + 16 + offset));
+      expect(trail.dx, moreOrLessEquals(466 - 8 - 16 - offset));
     });
 
     testWidgets("a sheet's page on a navigator inside another page keeps "
