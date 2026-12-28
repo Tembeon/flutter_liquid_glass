@@ -121,8 +121,9 @@ final class const SwipeButtonPlacement({
 /// - With a full swipe on a side the row follows the finger past that side's
 ///   actions with no resistance, its first button stretching with it while the
 ///   others fade, to 0.3 at the commit. The swipe commits where the row has
-///   moved its commit distance ([commitDistance]), whatever the speed. Past it
-///   the row resists the finger, moving the excess to the power 0.7.
+///   moved its commit distance ([commitDistance]), whatever the speed, and a
+///   finger that moves back takes it back at the same place. Past it the row
+///   resists the finger, moving the excess to the power 0.7.
 /// - A commit of an action that does not destroy has the first button cover
 ///   the others, which scale away under it.
 /// - A first action that destroys commits sooner under a finger that comes
@@ -131,8 +132,8 @@ final class const SwipeButtonPlacement({
 ///   points wide, 90 in one of 414 or wider), once the row stands past its
 ///   strip and has moved two thirds of the commit distance, half in a list of
 ///   414 or wider, and more under a faster finger ([drag]). The row then goes
-///   to its commit distance, once a touch, and keeps what that added: a finger
-///   that moves back takes the swipe back at once.
+///   to its commit distance, once a touch, and keeps what that added. A finger
+///   that moves back takes the swipe back as it leaves the edge.
 /// - The commit is decided as the finger moves, never at the release.
 /// - A release past the commit performs the first action: a trailing one that
 ///   destroys sweeps the row off its place on a spring of response 0.27, and
@@ -141,9 +142,9 @@ final class const SwipeButtonPlacement({
 ///   points a second at the release (the pan's velocity, which keeps the speed
 ///   of its last moves while the finger holds still) opens the row when it
 ///   moves the row open and closes it when it moves it back; a slower one opens
-///   it when it stands more than half its strip open, its stretch past the
-///   strip left out, and closes it short of that. A full swipe brought back
-///   under its commit goes by the same rule.
+///   it when it stands more than half its strip open, one wider than the row
+///   too, its stretch past the strip left out, and closes it short of that. A
+///   full swipe brought back under its commit goes by the same rule.
 /// - The row settles on a critically damped spring of response 0.49,
 ///   carrying the release's velocity. The buttons fade on the same spring and
 ///   scale on one of damping 0.71, each from where it stands.
@@ -166,14 +167,16 @@ final class const SwipeButtonPlacement({
 /// where the buttons stand, their scales and opacities, and the commit
 /// distances. Fitted to the same frames: the springs.
 ///
-/// NEAR: from a slow finger a strip wider than its row opens only past half
-/// of itself, as any other does; that is not measured. That the commit near the
-/// far edge waits for the strip to open is ours, so that a row with wide
-/// actions is not deleted before they all show. UIKit holds every release for
-/// about two frames, here only an action does. A stretched button goes home at
-/// its edge, where UIKit's shrinks about its middle, under the row. UIKit takes
-/// the content of a deleted row away at once and stretches the button into the
-/// empty row; here the content goes ahead of the button.
+/// Ours, and not what iOS 27.3 does: the commit near the far edge waits for the
+/// strip to open, so that a row with wide actions is not deleted before they
+/// all show. There a row 370 points wide, under a strip of 422, commits as the
+/// finger comes near the edge, 310 points off its place.
+///
+/// NEAR: UIKit holds every release for about two frames, here only an action
+/// does. A stretched button goes home at its edge, where UIKit's shrinks about
+/// its middle, under the row. UIKit takes the content of a deleted row away at
+/// once and stretches the button into the empty row; here the content goes
+/// ahead of the button.
 ///
 /// See also:
 ///
@@ -567,8 +570,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   ///
   /// With [touchX], how far the finger is from the leading edge of the list
   /// the row stands in, a destructive swipe commits sooner near the list's far
-  /// edge, by the finger's [velocity] in points a second. [listWidth] is how
-  /// wide that list is, or null for the row's width.
+  /// edge, by the finger's [velocity] in points a second, and stays committed
+  /// as long as the finger is near it. [listWidth] is how wide that list is, or
+  /// null for the row's width.
   ///
   /// The row's whole way from its place counts toward a commit, the strip it
   /// was taken open on with it, so an open row commits on a shorter pull
@@ -593,10 +597,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final side = _sideAt(position);
     final fullSwipe = _countOf(side) > 0 && _fullSwipeOf(side);
     final commit = commitDistance(side: side);
-    if (held.added == 0 &&
-        fullSwipe &&
-        _destroysOf(side) &&
-        position.abs() < commit) {
+    var committed = fullSwipe && position.abs() >= commit;
+    if (fullSwipe && !committed && _destroysOf(side)) {
       final list = listWidth ?? rowWidth;
       final nearEdge =
           touchX != null &&
@@ -608,11 +610,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         commit * _edgeShareIn(list, velocity),
         stripWidth(side: side),
       );
-      if (nearEdge && position.abs() >= sooner) {
-        position = commit * position.sign;
-      }
+      committed = nearEdge && position.abs() >= sooner;
+      if (committed && held.added == 0) position = commit * position.sign;
     }
-    final committed = fullSwipe && position.abs() >= commit;
     final next = _Held(
       held.grab,
       added: position - raw,
