@@ -193,6 +193,45 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets("a finger that rests on the cover's tabs opens them: a title "
+      'comes in under each glyph, which makes room for it', (tester) async {
+    final app = GlassTabScaffold(
+      tabs: [
+        _tab('One'),
+        _tab('Two', badge: const GlassBadge.count(2, key: Key('2'))),
+      ],
+    );
+    for (final direction in TextDirection.values) {
+      await _pump(tester, duoCover, app, direction: direction);
+      final platter = _platterOf(tester);
+      final alone = _middleOf(tester, 'Two glyph');
+      final gesture = await tester.startGesture(alone);
+      await tester.pumpMotionFrames(13);
+      expect(find.text('Two'), findsNothing);
+      Offset badge() => _middleOf(tester, '2') - _middleOf(tester, 'Two glyph');
+      final closed = badge();
+      var last = closed;
+      for (var i = 0; i < 100; i++) {
+        await tester.pumpMotionFrames(1);
+        expect(badge(), within(distance: 1, from: last));
+        last = badge();
+      }
+      final glyph = _middleOf(tester, 'Two glyph');
+      final title = tester.getRect(find.text('Two').first);
+      expect(title.top, greaterThan(glyph.dy + 10));
+      expect(title.center.dx, moreOrLessEquals(platter.center.dx, epsilon: 1));
+      expect(title.bottom, lessThan(platter.bottom));
+      expect(find.text('One'), findsWidgets);
+      expect(last.dx.abs(), greaterThan(closed.dx.abs() + 4));
+      expect(_platterOf(tester), platter);
+      await gesture.up();
+      await tester.settleMotion();
+      expect(find.text('Two'), findsNothing);
+      expect(_middleOf(tester, 'Two glyph'), alone);
+      expect(find.text('Two page'), findsOneWidget);
+    }
+  });
+
   testWidgets("a tab's badge stays inside its button", (tester) async {
     for (final direction in TextDirection.values) {
       for (final (pose, count) in [

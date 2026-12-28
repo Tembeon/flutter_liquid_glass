@@ -489,6 +489,13 @@ final class _PressFlex(
 /// Package-internal members of [GlassPressMotion].
 @internal
 extension GlassPressInternal on GlassPressMotion {
+  /// Gives the surface another [size] at [t], under a finger too: the press
+  /// goes on from there as one of a surface that large.
+  void resize(double t, Size size) {
+    this.size = size;
+    if (_flex.active) _flex.chase(t, _flex.targets, tracking: true);
+  }
+
   /// Goes on at [t] from where [other] deforms and lights its surface, whose
   /// touch ended with it, for the surface that takes its place: it returns to
   /// rest from there, tuned as [other] is.
