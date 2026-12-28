@@ -181,7 +181,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
     final strength = details.strength;
     if (strength == null) {
       return LiquidGlassBackdropFilter(
-        effect: LiquidGlassFilterEffect.colorMatrix(details.matrix),
+        effect: _fillEffect(details.matrix, details.blur),
         child: const SizedBox.expand(),
       );
     }
@@ -192,12 +192,19 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
         final share = strength.value;
         return LiquidGlassBackdropFilter(
           enabled: share > 0,
-          effect: LiquidGlassFilterEffect.colorMatrix(details.matrixAt(share)),
+          effect: _fillEffect(details.matrixAt(share), details.blur * share),
         );
       },
       child: const SizedBox.expand(),
     );
   }
+
+  static LiquidGlassFilterEffect _fillEffect(
+    List<double> matrix,
+    double blur,
+  ) => blur > 0
+      ? LiquidGlassFilterEffect.frost(sigma: blur, colorMatrix: matrix)
+      : LiquidGlassFilterEffect.colorMatrix(matrix);
 
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>

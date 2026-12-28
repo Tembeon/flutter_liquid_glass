@@ -9,24 +9,30 @@ import 'package:flutter/widgets.dart';
 
 /// When large content shows over a held control and how it comes and goes.
 ///
-/// NEAR, ours: none of it is measured. A still of the iOS 27.2 simulator has
-/// it up 2.6 s into a hold.
+/// Measured on the iOS 27.3 simulator, on a tab, a button of a toolbar and a
+/// control of an app's own.
 @internal
 abstract final class LargeContentTuning() {
   /// How long a finger rests before the content shows, in seconds from
-  /// contact: a long press's.
-  static const double delay = 0.5;
+  /// contact.
+  static const double delay = 0.15;
 
-  /// How far the finger may travel before the content shows, in points: a long
-  /// press's.
+  /// How far the finger may travel before the content shows, in points.
+  ///
+  /// NEAR: 8 leave it to show and 12 do not.
   static const double travel = 10;
 
-  /// How long the hold that opens a control's own menu takes, in seconds,
-  /// where the control's content shows first: long enough to read it and lift.
-  static const double menuHold = 1.5;
+  /// How long the hold that opens a control's own menu takes, in seconds from
+  /// contact, where the control's content shows first.
+  static const double menuHold = 1.3;
+
+  /// How long before that menu opens the content starts to go, in seconds.
+  static const double menuLead = 0.17;
 
   /// How the content fades in and out.
-  static const TimingCurve fade = TimingCurve(duration: 0.2);
+  ///
+  /// NEAR: the fade takes 0.08 to 0.1 s, soft at both ends.
+  static const TimingCurve fade = TimingCurve(duration: 0.1);
 }
 
 /// Where the finger of a [LargeContentPress] is.
@@ -51,7 +57,8 @@ final class const LargeContentTouch({
 /// down on, so the control answers the lift itself, and a longer hold still
 /// opens the control's menu. Once the content shows, a finger that slides onto
 /// another item takes the touch where the stage answers lifts itself
-/// ([LargeContentStage.lift]).
+/// ([LargeContentStage.lift]). It goes before a menu that the hold opens
+/// ([holdsMenu]).
 @internal
 final class LargeContentPress<T extends Object>({
   var LargeContentStage<T>? _stage,
@@ -78,6 +85,8 @@ final class LargeContentPress<T extends Object>({
   T? _from;
   T? _at;
   bool _taken = false;
+  ({int pointer, double after})? _menu;
+  bool _left = false;
 
   bool get _isActive => _stage?.isActive ?? false;
 
@@ -88,8 +97,27 @@ final class LargeContentPress<T extends Object>({
   bool accepts(PointerDownInput down) =>
       _down == null && _isActive && super.accepts(down);
 
+  /// Takes that a menu opens once [pointer] has held its source for [after]
+  /// seconds: the content goes before it does, unless the finger has slid onto
+  /// another item.
+  void holdsMenu(int pointer, {required double after}) =>
+      _menu = (pointer: pointer, after: after);
+
+  /// Takes that the hold opens no menu any more.
+  void dropsMenu() {
+    _menu = null;
+    _left = false;
+  }
+
+  double? get _leaveDue => switch ((_down, _menu)) {
+    (final down?, (:final pointer, :final after))
+        when !_left && down.pointer == pointer =>
+      down.contactTime + after - LargeContentTuning.menuLead,
+    _ => null,
+  };
+
   @override
-  double? get nextDue => _due;
+  double? get nextDue => _due ?? _leaveDue;
 
   @override
   InteractionUpdate handle(InteractionInput input) {
@@ -98,6 +126,7 @@ final class LargeContentPress<T extends Object>({
       case PointerDownInput() when accepts(input):
         _down = input;
         _taken = false;
+        _left = false;
         _touch = LargeContentTouch(
           position: input.position,
           globalPosition: input.globalPosition,
@@ -122,7 +151,9 @@ final class LargeContentPress<T extends Object>({
         if (!_taken) return _fail();
         final (stage, at) = (_stage!, _at);
         _end();
-        if (at == null) return const InteractionUpdate(fails: true);
+        if (at == null || !stage.isEnabled(at)) {
+          return const InteractionUpdate(fails: true);
+        }
         stage.lift!(at);
         return InteractionUpdate.activated(input);
       case PointerCancelInput() when input.pointer == down?.pointer:
@@ -134,25 +165,33 @@ final class LargeContentPress<T extends Object>({
 
   @override
   InteractionUpdate advance(double time) {
-    final due = _due;
-    if (due == null || time < due) return InteractionUpdate.none;
-    _due = null;
-    return _follow();
+    var update = InteractionUpdate.none;
+    if (_due case final due? when time >= due) {
+      _due = null;
+      update = _follow();
+    }
+    if (_leaveDue case final due? when _due == null && time >= due) {
+      _left = true;
+      return update.then(_follow());
+    }
+    return update;
   }
 
   // A finger off every item is still on the one it went down on for as long as
   // that item's control would answer its lift.
   InteractionUpdate _follow() {
     final (stage, touch) = (_stage!, _touch!);
-    final at = _at =
-        stage.itemAt(touch) ?? (touch.isInside && !_taken ? _from : null);
-    stage.show(at);
+    final at = _at = stage.itemAt(touch) ?? (_holdsFrom ? _from : null);
+    stage.show(_left && !_taken && at == _from ? null : at);
     if (_taken || at == null || at == _from || stage.lift == null) {
       return InteractionUpdate.none;
     }
     _taken = true;
     return const InteractionUpdate(verdict: .recognized);
   }
+
+  bool get _holdsFrom =>
+      _touch!.isInside && !_taken && _stage!.isEnabled(_from!);
 
   InteractionUpdate _fail() {
     _end();
@@ -166,6 +205,7 @@ final class LargeContentPress<T extends Object>({
     _touch = null;
     _from = null;
     _at = null;
+    _menu = null;
     _stage?.show(null);
   }
 }
@@ -186,6 +226,10 @@ final class LargeContentStage<T extends Object>(
   /// Answers a finger that lifts off an item it slid onto, or null where the
   /// control follows the finger itself.
   final ValueChanged<T>? lift,
+
+  /// Whether the control of an item answers a lift, or null where every item's
+  /// does.
+  final bool Function(T item)? _isEnabled,
 }) {
   /// A stage in the build of a widget's state.
   this;
@@ -201,6 +245,9 @@ final class LargeContentStage<T extends Object>(
   bool _isUp = false;
   bool _isActive = false;
   Widget? _last;
+
+  /// Whether the control of [item] answers a lift.
+  bool isEnabled(T item) => _isEnabled?.call(item) ?? true;
 
   /// Whether content shows at the text size, as of the last [follow].
   bool get isActive => _isActive;
@@ -285,6 +332,9 @@ final class LargeContentStage<T extends Object>(
 /// a hold opens them.
 @internal
 final class const LargeContentScope({
+  /// What shows it.
+  required final LargeContentPress press,
+
   /// Whether it does.
   required final bool shows,
   required super.child,
@@ -293,15 +343,25 @@ final class const LargeContentScope({
   /// Marks the controls of [child].
   this;
 
+  static LargeContentScope? _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LargeContentScope>();
+
   /// The hold that opens a menu at [context], in seconds, for one that takes
   /// [duration] where no content shows.
   static double holdOf(BuildContext context, double duration) =>
-      context.dependOnInheritedWidgetOfExactType<LargeContentScope>()?.shows ??
-          false
+      _of(context)?.shows ?? false
       ? math.max(duration, LargeContentTuning.menuHold)
       : duration;
 
+  /// The press that shows the content at [context] before a hold opens a menu
+  /// there, or null where none shows.
+  static LargeContentPress? pressOf(BuildContext context) =>
+      switch (_of(context)) {
+        LargeContentScope(shows: true, :final press) => press,
+        _ => null,
+      };
+
   @override
   bool updateShouldNotify(LargeContentScope oldWidget) =>
-      shows != oldWidget.shows;
+      shows != oldWidget.shows || !identical(press, oldWidget.press);
 }
