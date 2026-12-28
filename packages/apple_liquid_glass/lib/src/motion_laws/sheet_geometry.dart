@@ -37,7 +37,9 @@ extension _SheetGeometry on SheetMotion {
     final docked = dockedRadius;
     final d = _dockAt(t);
     final double radius;
-    if (_drag != null) {
+    if (d >= 1 && _zoom.draws) {
+      radius = _zoom.squareBelow ? 0 : _displayRadiusInZoom;
+    } else if (_drag != null) {
       radius = docked - (docked - floating) * (1 - d) * (1 - d);
     } else if (_toDocked) {
       if (_height.restsAt(t)) {

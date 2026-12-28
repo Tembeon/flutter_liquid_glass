@@ -39,6 +39,13 @@ abstract final class ZoomTuning() {
     dampingRatio: 0.8,
   );
 
+  /// The spring the container's corners turn into the source's on after a drag
+  /// let it go, and what lies below comes back on: from rest, whatever the
+  /// finger's speed.
+  ///
+  /// Measured.
+  static const Spring interactiveReach = Spring.response(0.4);
+
   /// The spring a presentation's content and the source's look crossfade on,
   /// both ways.
   ///
@@ -181,11 +188,18 @@ abstract final class LiquidZoomTuning() {
 @internal
 abstract final class ZoomFrame() {
   /// The radius of a container's corners at [reach], from the source's [from]
-  /// to [to].
+  /// to [to], on its way out and under a finger and from there back.
   ///
   /// The corners are those of what the container zooms into, which it shows at
   /// [scale], and turn into the source's at [sourceScale], its scale there. So
-  /// one that a finger holds small has them as much smaller.
+  /// one that a finger holds small has them as much smaller, and out of a round
+  /// source they are rounder on the way than at either end.
+  ///
+  /// One that goes back by itself turns them as they are drawn, on the spring
+  /// of its frame.
+  ///
+  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are
+  /// about 10 points rounder here, and out of a card up to 2.
   static double radius(
     double from,
     double to,
@@ -195,6 +209,23 @@ abstract final class ZoomFrame() {
   }) => sourceScale > 0
       ? lerpDouble(from / sourceScale, to, reach)! * scale
       : lerpDouble(from, to, reach)!;
+
+  /// How fast the [radius] changes as the reach goes at [reachVelocity] and the
+  /// scale at [scaleVelocity].
+  static double radiusVelocity(
+    double from,
+    double to,
+    double reach, {
+    required double scale,
+    required double sourceScale,
+    required double reachVelocity,
+    required double scaleVelocity,
+  }) {
+    if (sourceScale <= 0) return (to - from) * reachVelocity;
+    final start = from / sourceScale;
+    return (to - start) * reachVelocity * scale +
+        lerpDouble(start, to, reach)! * scaleVelocity;
+  }
 
   /// Where a body that no press moves is drawn, in parts of the place it rests
   /// in ([pressed]): all of it.
