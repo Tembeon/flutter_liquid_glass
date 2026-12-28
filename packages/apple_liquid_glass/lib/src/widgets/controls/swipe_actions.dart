@@ -154,8 +154,9 @@ final class const GlassSwipeActionsMotionStyle({
 /// the far edge of the list, and performs the side's first action on
 /// release, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
 /// trailing one with the row swept off, for the app to remove, any other with
-/// the row on its way home; a quick short
-/// flick only opens the row. A row the app removes from a section's `ids`
+/// the row on its way home; a quick short flick only opens the row. A tap on a
+/// destructive first trailing action sweeps the row off too, which comes home
+/// unless the app removes it. A row the app removes from a section's `ids`
 /// while it stands open or swept off, or as its action runs, is covered by its
 /// first action as the rows below close up; one already closing goes on
 /// closing. A tap on the open row closes it, and so does a
