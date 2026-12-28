@@ -147,19 +147,9 @@ extension _MenuShapes on MenuMotion {
   }
 
   MenuBlob _buttonBlobOf(_MenuFrame frame) {
-    if (_fading) {
-      final shape = _source.shape;
-      return MenuBlob(
-        rect: shape,
-        radius: math.min(
-          shape.shortestSide / 2,
-          _source.radius ?? double.infinity,
-        ),
-        scale: 1,
-        localSize: shape.size,
-      );
-    }
-    final p = _progress.valueAt(frame.time);
+    // The source of a menu that fades in place stays where it is, under the
+    // finger that presses it as any other.
+    final p = _fading ? 0.0 : _progress.valueAt(frame.time);
     final from = _sourceScaleAt(frame.time);
     final scale = from + (_tuning.sourceEndScale - from) * p;
     final start = _source.shape.center;

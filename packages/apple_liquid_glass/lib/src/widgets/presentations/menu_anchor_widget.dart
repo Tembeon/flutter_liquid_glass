@@ -397,6 +397,15 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   }
 
   @override
+  Matrix4 _contentTo(RenderBox overlay, RenderBox content) =>
+      transformBetween(
+        context.findRenderObject()!,
+        overlay,
+      )..multiply(
+        transformBetween(content, _control.currentContext!.findRenderObject()),
+      );
+
+  @override
   MenuSource? _sourceAgain(RenderBox overlay) => widget.sourceOf?.call(overlay);
 
   @override
@@ -547,11 +556,13 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   late final _keys = _MenuKey(this);
 
   // Read through the steps, so the press follows the motion's frames once
-  // there is one.
+  // there is one. A menu that draws the source gives it the press there.
   Matrix4 _pressTransform() {
     final motion = _steps?.value;
     if (motion == null || !widget.scalesOnTouch) return Matrix4.identity();
-    final s = motion.isPresented ? 1.0 : motion.pressScale;
+    final s = motion.isPresented && motion.drawsSource
+        ? 1.0
+        : motion.pressScale;
     return Matrix4.diagonal3Values(s, s, 1);
   }
 
