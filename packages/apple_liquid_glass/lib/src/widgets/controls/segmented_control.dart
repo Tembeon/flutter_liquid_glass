@@ -180,9 +180,11 @@ final class const GlassSegmentedControlStyle({
 /// At the five accessibility sizes ([GlassTextScale.isAccessibilitySize]) a
 /// finger that holds the control for 0.57 seconds opens a bubble instead, a
 /// popover with an arrow at the control's middle and the segments one under the
-/// other in body text of that size. From then on the finger does nothing: a tap
-/// on a row selects its segment, and one anywhere else closes the bubble. It
-/// takes [GlassSegmentedControlStyle.foregroundColor] and
+/// other in body text of that size, which scroll where they do not all fit in
+/// the window. From then on the finger does nothing: a tap on a row selects its
+/// segment, one on the row of a disabled segment does nothing, and one anywhere
+/// else closes the bubble. It takes
+/// [GlassSegmentedControlStyle.foregroundColor] and
 /// [GlassSegmentedControlStyle.thumbColor], and with no `Navigator` above none
 /// opens.
 /// A disabled control draws at half opacity. Segments are told apart by their
@@ -198,10 +200,10 @@ final class const GlassSegmentedControlStyle({
 /// opacity in light and dark (segmented control passport, "Disabled").
 /// Measured: the insert and remove of a segment (segmented control passport,
 /// "Insert, remove and control sizes"). Measured on the iOS 27.3 simulator: the
-/// bubble's times, sizes, place and colors. NEAR: that a title too long for the
-/// bubble shrinks, that more rows than the window holds get lower, and that a
-/// tap on the row of a disabled segment does nothing. Not measured: the focus
-/// ring and hover response, which are approximations of the platform.
+/// bubble's times, sizes, place and colors, and what its rows do. NEAR: that a
+/// title too long for the bubble shrinks, and how far rows that scroll are
+/// scrolled as they open, which was seen once. Not measured: the focus ring and
+/// hover response, which are approximations of the platform.
 ///
 /// See also:
 ///
