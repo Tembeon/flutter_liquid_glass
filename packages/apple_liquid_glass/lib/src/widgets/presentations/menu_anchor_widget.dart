@@ -497,6 +497,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // reach before the hold never opens the menu by holding.
   late Interaction _hold = _holdFor(_holdDuration);
   double _holdDuration = MenuMotion.holdDuration;
+  LargeContentPress? _largeContent;
 
   Interaction _holdFor(double duration) => _SourceHold(
     this,
@@ -505,6 +506,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     onStart: (t) {
       if (_held case final held?) _openByHold(held, t);
     },
+    onFail: (_) => _largeContent?.dropsMenu(),
   ).sequenced(_port.forward);
 
   // The hold takes the delay of the style it is built with; a touch held as
@@ -514,7 +516,9 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       context,
       style.tuning(context: false).holdDuration,
     );
-    if (duration == _holdDuration || _held != null) return;
+    if (_held != null) return;
+    _largeContent = LargeContentScope.pressOf(context);
+    if (duration == _holdDuration) return;
     _holdDuration = duration;
     _hold = _holdFor(duration);
   }
@@ -529,6 +533,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     _prepare();
     _pointerDown(pointer, t, global);
     _held = pointer;
+    _largeContent?.holdsMenu(pointer, after: _holdDuration);
   }
 
   // The source's own control runs its action on its tap; an action that
