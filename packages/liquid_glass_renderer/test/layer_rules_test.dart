@@ -62,9 +62,7 @@ const _rules = LayerRules(
           'own detached layer tree that is never part of a frame, the '
           "shader filter's one image is the empty pixel bound "
           'where a draw has no image of its own, the pass order is told by '
-          'the image of one pixel a pass filled, a color shift paints out of '
-          'an image of one gray pixel and learns from a few what the GPU '
-          'blends in a pass, the consolidated fake '
+          'the image of one pixel a pass filled, the consolidated fake '
           'glass layer shares one capture among its own reads, a seeded '
           'mask reads the backdrop its content fades over, as the planner '
           'decides where one is installed, bent '
@@ -77,7 +75,6 @@ const _rules = LayerRules(
         'lib/src/rendering/backdrop_filter_layer.dart',
         'lib/src/rendering/backdrop_rig.dart',
         'lib/src/rendering/bent_content.dart',
-        'lib/src/rendering/color_shift.dart',
         'lib/src/rendering/consolidated_fake_glass_layer.dart',
         'lib/src/rendering/fake_glass_field_image.dart',
         'lib/src/rendering/geometry_pass_order.dart',

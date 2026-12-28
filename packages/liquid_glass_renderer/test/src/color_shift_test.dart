@@ -1,11 +1,11 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: glass and
 // copies draw on Impeller only.
 //
-// A color matrix that moves red, green and blue by one amount, as a card's fill
-// on glass does, shifts the frame in place: toward white on every GPU, toward
-// black where the GPU blends with what its pass has drawn. It has to look as
-// the same matrix read from the backdrop does, wherever it lies, and cost the
-// glass under it nothing.
+// A color matrix that adds one amount to red, green and blue, as a card's fill
+// on dark glass does, shifts the frame in place. It has to look as the same
+// matrix read from the backdrop does, wherever it lies, and cost the glass
+// under it nothing. One that takes from them, as on light glass, reads: a
+// blend mode that darkens in place costs a phone more than the read does.
 @Tags(['composer'])
 library;
 
@@ -202,16 +202,21 @@ void main() {
     expect(largestDifference(known, read), lessThanOrEqualTo(within));
   }
 
-  testWidgets('a matrix that shifts to white or to black looks as the backdrop '
-      'read through it', (tester) async {
-    for (final levels in [22.0, -22.0, 90.0, -90.0]) {
-      final matrix = _shift(levels);
-      await expectSame(tester, matrix, inPlace: true);
-      await expectSame(tester, matrix, inPlace: true, scrolledTo: 7);
-    }
-  }, skip: skipProperGlassTests);
+  testWidgets(
+    'a matrix that shifts to white looks as the backdrop read through '
+    'it, and one to black reads it',
+    (tester) async {
+      for (final levels in [22.0, -22.0, 90.0, -90.0]) {
+        final matrix = _shift(levels);
+        final inPlace = levels > 0;
+        await expectSame(tester, matrix, inPlace: inPlace);
+        await expectSame(tester, matrix, inPlace: inPlace, scrolledTo: 7);
+      }
+    },
+    skip: skipProperGlassTests,
+  );
 
-  test('a shift to black is a matrix of one, level for level', () async {
+  test('a shift is a matrix of one, level for level', () async {
     const all = Rect.fromLTWH(0, 0, 256, 6);
     Future<Uint8List> of(void Function(Canvas canvas) paint) async {
       final recorder = ui.PictureRecorder();
@@ -232,7 +237,7 @@ void main() {
     final recorder = ui.PictureRecorder();
     levels(Canvas(recorder));
     final image = recorder.endRecording().toImageSync(256, 6);
-    for (final by in [-15.3, -7.65, -60.0, -200.0, -0.3]) {
+    for (final by in [22.95, 7.65, 60.0, 200.0, 0.3]) {
       final shifted = await of((canvas) {
         levels(canvas);
         final shift = ColorShift()..levels = by;
@@ -258,7 +263,7 @@ void main() {
       await expectSame(
         tester,
         _shift(levels),
-        inPlace: true,
+        inPlace: levels > 0,
         at: const Offset(30, 20),
       );
     }
@@ -275,8 +280,6 @@ void main() {
     );
     final none = await shown(tester, scene(0));
     final lit = await shown(tester, scene(22));
-    expect(shiftsInPlace(tester), isTrue);
-    final dimmed = await shown(tester, scene(-22));
     expect(shiftsInPlace(tester), isTrue);
     final card = tester.renderObject<RenderBox>(
       find.byType(LiquidGlassBackdropFilter).first,
@@ -298,11 +301,6 @@ void main() {
           inInclusiveRange(math.min(by, 255 - none[c]) - 1, by + 1),
           reason: '$at',
         );
-        expect(
-          none[c] - dimmed[c],
-          inInclusiveRange(math.min(by, none[c]) - 1, by + 1),
-          reason: '$at',
-        );
       }
     }
   }, skip: skipProperGlassTests);
@@ -313,7 +311,7 @@ void main() {
         await expectSame(
           tester,
           _shift(levels),
-          inPlace: true,
+          inPlace: levels > 0,
           button: true,
           scrolledTo: scrolledTo,
           within: 4,
@@ -332,23 +330,6 @@ void main() {
         around: (child) => Opacity(opacity: 0.5, child: child),
       );
     }
-  }, skip: skipProperGlassTests);
-
-  testWidgets('a shift to black reads the backdrop on a GPU that blends with '
-      'no pass of its own', (tester) async {
-    ColorShift.debugBlendsInPass = false;
-    addTearDown(() => ColorShift.debugBlendsInPass = null);
-    await expectSame(tester, _shift(-22), inPlace: false);
-    await expectSame(tester, _shift(22), inPlace: true);
-  }, skip: skipProperGlassTests);
-
-  testWidgets('the first shift to black asks what the GPU does, wherever full '
-      'glass draws, and one to white does not', (tester) async {
-    ColorShift.asked = false;
-    await tester.pumpWidget(_scene(_known(_shift(22))));
-    expect(ColorShift.asked, isFalse);
-    await tester.pumpWidget(_scene(_known(_shift(-22))));
-    expect(ColorShift.asked, isTrue);
   }, skip: skipProperGlassTests);
 
   for (final (name, matrix) in [
@@ -380,11 +361,9 @@ void main() {
     final read = await moving(_read(_shift(22)));
     expect(read.reads, hasLength(greaterThan(1)));
     expect(read.reads.first.source, isA<ImageRead>());
-    for (final levels in [22.0, -22.0]) {
-      final shifted = await moving(_known(_shift(levels)));
-      expect(shifted.reads, hasLength(1));
-      expect(shifted.reads.single.source, isA<SceneRead>());
-    }
+    final shifted = await moving(_known(_shift(22)));
+    expect(shifted.reads, hasLength(1));
+    expect(shifted.reads.single.source, isA<SceneRead>());
   }, skip: skipProperGlassTests);
 
   testWidgets('glass over a fill shows what the fill turns to, comes and goes '
