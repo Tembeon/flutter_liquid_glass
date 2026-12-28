@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _lists = ['A', 'B', 'C'];
 const _rows = 8;
 
-// The third row of each list ends a rounding error past the start of the fourth.
+// The third row of each list ends a rounding error past the start of the
+// fourth.
 final _board = Row(
   children: [
     for (final list in _lists)
