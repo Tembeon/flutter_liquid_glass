@@ -368,12 +368,16 @@ void main() {
   Future<List<int>> asked(
     WidgetTester tester, {
     required List<bool> platformView,
+    List<bool>? drawsAtOnce,
   }) async {
     binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
     debugGlassPolicy = const PlanPolicy();
     final asks = <int>[];
     for (final (i, shown) in platformView.indexed) {
       final before = FlutterGpuGeometryRenderer.debugDrawnAtOnceAsks;
+      if (drawsAtOnce != null) {
+        FlutterGpuGeometryRenderer.debugDrawnAtOnce = drawsAtOnce[i];
+      }
       await tester.pumpWidget(
         _scene(
           Opacity(
@@ -422,16 +426,29 @@ void main() {
       ]);
     }, skip: skipProperGlassTests);
 
-    testWidgets('each time from a platform view on, and once after it', (
+    testWidgets('each time from a platform view on, and twice after it', (
       tester,
     ) async {
       expect(
         await asked(
           tester,
-          platformView: [false, false, true, true, false, false],
+          platformView: [false, false, true, true, false, false, false],
         ),
-        [1, 0, 0, 1, 1, 0],
+        [1, 0, 0, 1, 1, 1, 0],
       );
+    }, skip: skipProperGlassTests);
+
+    testWidgets('until it has drawn a platform view of one frame, which has it '
+        'draw images at once only then', (tester) async {
+      expect(
+        await asked(
+          tester,
+          platformView: [false, true, false, false, false],
+          drawsAtOnce: [false, false, false, true, true],
+        ),
+        [1, 0, 1, 1, 0],
+      );
+      expect(binding.hasScheduledFrame, isTrue);
     }, skip: skipProperGlassTests);
 
     testWidgets('once more by the image after a platform view that had it draw '

@@ -20,7 +20,10 @@ abstract final class _PassOrder {
 
   // Whether an image was not drawn as it was taken, which is remembered for as
   // long as nothing can have moved the engine's raster to Dart's thread since
-  // ([FlutterGpuGeometryRenderer.rasterMayMove]).
+  // ([FlutterGpuGeometryRenderer.rasterMayMove]). A platform view of another
+  // engine in the same `FlutterEngineGroup`, which shares its threads, moves it
+  // with nobody to tell: images may then lack their glass for as long as that
+  // view is there.
   static bool _rastersApart = false;
 
   static bool? _debugSaid;

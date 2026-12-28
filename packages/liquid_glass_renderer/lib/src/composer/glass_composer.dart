@@ -47,6 +47,10 @@ final class GlassComposer implements GlassPlanner {
 
   GlassPlan? _last;
 
+  // Whether the frame before held one. The engine moves its raster only as it
+  // draws that frame, and may be asked for the next one before it does.
+  bool _hadPlatformView = false;
+
   /// The plan of the last frame it planned, if any.
   @visibleForTesting
   GlassPlan? get debugPlan => _last;
@@ -121,7 +125,11 @@ final class GlassComposer implements GlassPlanner {
       debugWarnBackdropReads(_last!, form);
     }
     final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
-    if (form.mayHoldPlatformView) FlutterGpuGeometryRenderer.rasterMayMove();
+    final platformView = form.mayHoldPlatformView;
+    if (platformView || _hadPlatformView) {
+      FlutterGpuGeometryRenderer.rasterMayMove();
+    }
+    _hadPlatformView = platformView;
     if (!inImage) _settle(form, _last!);
     for (final node in form.siteNodes) {
       node.frameSite.endFrame();

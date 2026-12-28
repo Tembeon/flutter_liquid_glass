@@ -501,8 +501,10 @@ final class GlassForm implements PlanScenery {
     return false;
   }
 
-  /// Whether a platform view is in the frame, or a layer of a type the composer
-  /// does not know, which may add one.
+  /// Whether a platform view is in the frame, or a layer with no children of a
+  /// type the composer does not know, which may add one. What a container of
+  /// such a type holds is looked through, and that it adds one itself is not
+  /// seen.
   bool get mayHoldPlatformView {
     for (var i = 0; i < _volatileCount; i++) {
       if (_volatile[i].kind
