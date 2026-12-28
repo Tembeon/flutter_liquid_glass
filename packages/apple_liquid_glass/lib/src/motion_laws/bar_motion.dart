@@ -1467,7 +1467,10 @@ final class BarItemMotion({
       size: frame.size,
       drawn: frame.drawn,
       scale: math.max(0, frame.scale + rest.scale * left),
-      presence: (frame.presence + rest.presence * left).clamp(0.0, 1.0),
+      presence: (frame.presence + rest.presence * math.max(0, left)).clamp(
+        0.0,
+        1.0,
+      ),
       blur: math.max(0, frame.blur + rest.blur * left),
       leaving: frame.leaving,
       way: frame.way,

@@ -80,9 +80,10 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// reading, which makes one `setState` animate the glass, where SwiftUI
 /// cuts. A change made inside `withSpring` moves the islands on that spring
 /// alone, with no swell and no stagger, and one inside `withoutAnimation`
-/// cuts. Under Reduce Motion the container's spring is critically damped,
-/// nothing swells, an island slides from its neighbour at full size and
-/// materializes by its opacity alone.
+/// cuts. Under Reduce Motion the container's spring is critically damped but
+/// for that of a bar ([GlassContainerVariant.toolbar]), nothing swells, an
+/// island slides from its neighbour at full size and materializes by its
+/// opacity alone.
 ///
 /// A window that takes another size is no change of the app's, nor is text that
 /// turns to read the other way or takes another size: whatever the new layout
@@ -2843,8 +2844,8 @@ class _GlassContainerState()
   // first; one inside withAnimation or withSpring moves the glass on that
   // animation alone; and one inside withoutAnimation cuts, as one with no
   // animation of its own does in the frame of a [WindowStep]. Under Reduce
-  // Motion the container's own animation runs critically damped, with no
-  // swell and no stagger. An island that layout moved slides as layout
+  // Motion the container's own animation runs on its variant's reduced spring,
+  // with no swell and no stagger. An island that layout moved slides as layout
   // does, on the animation of the enclosing transaction, or on the
   // container's own with none.
   _FrameChange _change() {
