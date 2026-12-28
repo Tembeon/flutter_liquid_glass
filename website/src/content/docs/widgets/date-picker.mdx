@@ -31,7 +31,8 @@ picking the date is what the page is for.
 Each one shows the `value` you pass and hands the new one to `onChanged`. Store it there with
 `setState`. Set the value first, then save it: a picker goes back to the old value if the app has not
 set the new one by the next frame. To refuse a value, leave yours as it is. Without `onChanged` a
-picker is disabled.
+picker is disabled, but a wheel that a finger turns at that moment is turned to the end, and the
+`onChanged` the picker had gets its value.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.

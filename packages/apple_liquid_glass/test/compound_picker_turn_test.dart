@@ -194,23 +194,56 @@ void _tests<T>(String name, _Picker<T> picker) => group(name, () {
     expect(picker.row(value), isNot(picker.row(picker.first)));
   });
 
-  testWidgets('goes back to its value where the app disables it in a turn', (
-    tester,
-  ) async {
-    final told = <T>[];
-    Widget app({required bool enabled}) =>
-        pickerApp(picker.build(picker.first, enabled ? told.add : null));
-    await tester.pumpWidget(app(enabled: true));
-    final finger = await _finger(tester);
-    await _drag(tester, finger, -2.4 * _row);
-    expect(_shown(tester), isNot(picker.row(picker.first)));
-    await tester.pumpWidget(app(enabled: false));
-    await _drag(tester, finger, -2.4 * _row);
-    await finger.up();
-    await settlePicker(tester);
-    expect(_shown(tester), picker.row(picker.first));
-    expect(told, isEmpty);
-  });
+  for (final takes in [true, false]) {
+    testWidgets('disabled in a turn follows the finger on and tells the app '
+        'once, that ${takes ? 'takes' : 'refuses'} it', (tester) async {
+      var value = picker.first;
+      final told = <T>[];
+      var enabled = true;
+      late StateSetter set;
+      await tester.pumpWidget(
+        pickerApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return picker.build(
+                value,
+                enabled
+                    ? (picked) {
+                        told.add(picked);
+                        if (takes) setState(() => value = picked);
+                      }
+                    : null,
+              );
+            },
+          ),
+        ),
+      );
+      final finger = await _finger(tester);
+      await _drag(tester, finger, -2.4 * _row);
+      final before = _shown(tester);
+      expect(before, isNot(picker.row(picker.first)));
+      set(() => enabled = false);
+      await tester.pump();
+      expect(_shown(tester), before);
+      await _drag(tester, finger, -2 * _row);
+      expect(_shown(tester), before + 2);
+      expect(told, isEmpty);
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await settlePicker(tester);
+      expect(told, hasLength(1));
+      expect(picker.row(told.single), before + 2);
+      expect(_shown(tester), picker.row(value));
+
+      final late = await _finger(tester);
+      await _drag(tester, late, 2 * _row);
+      await late.up();
+      await settlePicker(tester);
+      expect(told, hasLength(1));
+      expect(_shown(tester), picker.row(value));
+    });
+  }
 });
 
 void main() {
