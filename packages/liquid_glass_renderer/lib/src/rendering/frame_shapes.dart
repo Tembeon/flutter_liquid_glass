@@ -113,6 +113,9 @@ final class FrameShape {
   /// view under a transform does.
   late final ShapeBasis restingBasis = _restingBasis();
 
+  /// [scale] as laid out.
+  double get restingScale => sqrt(restingBasis.determinant.abs());
+
   /// The size of the shape's body as laid out, in its own coordinates: the
   /// size it rests at in a container ([ShapeGeometry.restingSize]), as drawn
   /// elsewhere.

@@ -51,7 +51,7 @@ final class GlassShadowRecorder {
     var grown = 0.0;
     for (final drawn in _frame.drawn) {
       for (final BoxShadow(:spreadRadius) in drawn.shape.shadows) {
-        grown = math.max(grown, spreadRadius * drawn.scale);
+        grown = math.max(grown, spreadRadius * drawn.restingScale);
       }
     }
     if (grown == 0) {
@@ -520,7 +520,8 @@ final class _EdgeBody extends _Body {
 }
 
 // What the shapes at [_places] draw of the body they form with others, casting
-// the shadow of the largest of them.
+// the shadow of the largest of them as laid out: one that pulses changes the
+// shadow of no other.
 final class _FusedBody extends _Body {
   _FusedBody(this._shapes, this._places, this._joins)
     : super(
@@ -533,8 +534,8 @@ final class _FusedBody extends _Body {
   static const double _larger = 1 + 1e-6;
 
   static double _areaOf(FrameShape drawn) {
-    final Size(:width, :height) = drawn.shape.renderObject.paintSize;
-    return width * height * drawn.basis.determinant.abs();
+    final Size(:width, :height) = drawn.restingSize;
+    return width * height * drawn.restingBasis.determinant.abs();
   }
 
   final List<FrameShape> _shapes;
@@ -546,10 +547,10 @@ final class _FusedBody extends _Body {
     for (final shadow in super.shadows)
       shadow.copyWith(
         offset:
-            drawn.basis.axisX * shadow.offset.dx +
-            drawn.basis.axisY * shadow.offset.dy,
-        blurRadius: shadow.blurRadius * drawn.scale,
-        spreadRadius: shadow.spreadRadius * drawn.scale,
+            drawn.restingBasis.axisX * shadow.offset.dx +
+            drawn.restingBasis.axisY * shadow.offset.dy,
+        blurRadius: shadow.blurRadius * drawn.restingScale,
+        spreadRadius: shadow.spreadRadius * drawn.restingScale,
       ),
   ];
 
