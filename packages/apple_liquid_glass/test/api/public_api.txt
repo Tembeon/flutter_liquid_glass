@@ -10012,6 +10012,7 @@ final class Presentation<T, M extends Presented>
     bool dismissesOnScroll = ...,
     bool catchable = ...,
     bool dismissesOnOutsideTap = ...,
+    bool holdsTouchesUntilGone = ...,
   })
   final String? barrierLabel
   final String Function(BuildContext)? barrierLabelOf
@@ -10025,6 +10026,7 @@ final class Presentation<T, M extends Presented>
   final bool dismissesOnOutsideTap
   final bool dismissesOnScroll
   final FocusNode? focusNode
+  final bool holdsTouchesUntilGone
   final FocusNode? initialFocus
   final bool Function(M)? modal
   final M Function(PresentationEnvironment) motion
