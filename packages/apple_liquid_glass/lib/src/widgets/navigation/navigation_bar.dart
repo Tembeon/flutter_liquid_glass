@@ -1550,12 +1550,14 @@ abstract final class _Metrics() {
   /// 65.67, 69.33 and 73 at the settings above it.
   ///
   /// Measured on the iOS 27.3 simulator at each of the twelve settings; the
-  /// line through the title's size gives each to the device pixel, which it is
-  /// rounded up to.
+  /// line through the title's size gives each to the device pixel, up to which
+  /// what it adds to the 52 points is rounded.
   static double largeTitleHeightAt(GlassTextScale? scale, double pixelRatio) {
+    const least = 52.0;
     const role = GlassTextRole.largeTitle;
     final size = scale == null ? role.size : role.sizeFor(scale.scaler);
-    return upToDevicePixels(math.max(52, 16 + 0.95 * size), pixelRatio);
+    final more = math.max(0, 16 + 0.95 * size - least).toDouble();
+    return least + upToDevicePixels(more, pixelRatio);
   }
 
   /// The height of a large title with a subtitle: 71.33 points (bars passport,

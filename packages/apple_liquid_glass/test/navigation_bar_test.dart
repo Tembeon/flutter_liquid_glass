@@ -964,6 +964,22 @@ void main() {
       }
     });
 
+    testWidgets('the page starts 52 points under the row at the default text '
+        'size where a point is no whole number of pixels', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      tester.view
+        ..devicePixelRatio = 2.625
+        ..physicalSize = GlassTestWindows.iPhone.size * 2.625;
+      await tester.pumpWidget(
+        sized(TextScaler.noScaling, _page(largeTitle: const Text('Trips'))),
+      );
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('Row 0')).dy - 62 - 54,
+        moreOrLessEquals(52, epsilon: 0.01),
+      );
+    });
+
     testWidgets('a text size set under a shown page moves the content and '
         'the inline title with the area', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
