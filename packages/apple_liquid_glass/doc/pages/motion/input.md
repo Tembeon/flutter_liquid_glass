@@ -190,7 +190,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
 | A switch or a slider inside a region with such a drag along the other axis | The control, once the finger has gone 10 points along it. A sheet that goes up and down leaves a slider to a finger that goes sideways. |
-| A control in a row with [swipe actions](widgets/swipe-actions) | The control, once the finger has gone 10 points along an axis in its `dragAxes` or down the list. Otherwise the row, after 25 points sideways. |
+| A control in a row with [swipe actions](widgets/swipe-actions) | The control, once the finger has gone 10 points along an axis in its `dragAxes` or down the list. Otherwise the row, after 25 points sideways. The row also has the finger of a `GlassStepper`, of a `GlassSegmentedControl.momentary` and of a `GlassSwitch` it did not hold first. |
 | A control inside a hold with `contendsWithControls`, as in a context menu | The hold, if the finger rests until it is due. The control, once the finger drags it or strays from the hold, whatever scrolls or slides around them. |
 | A drag or a pinch that fills a page, and the page's swipe back | On the page's edge the swipe, unless the finger goes along the edge or a second one lands. Anywhere else the drag. An interaction with the `control` role keeps its finger on the edge too. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
