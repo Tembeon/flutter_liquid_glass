@@ -39,6 +39,7 @@ class _ZoomState() extends State<_Zoom> {
     );
   });
   late final _lookSize = motion.select((m) => m.lookSize);
+  late final _lookShows = motion.select((m) => m.lookOpacity > 0);
   late final _shared = MatchedZoom(progress: motion.select((m) => m.reach));
 
   bool _begun = false;
@@ -158,6 +159,7 @@ class _ZoomState() extends State<_Zoom> {
                 zoom: _shared,
                 child: ZoomSourceLook(
                   host.source,
+                  shows: _lookShows,
                   moves: _pose,
                   placed: _placeLook,
                 ),
@@ -923,9 +925,14 @@ abstract final class _ZoomLook() {
 /// One look of a source in a [ZoomSourceLook]: laid out at the size the zoom
 /// gives it for as long as [shown] is [of] what this one is, and from then on
 /// as it was, [placed] as a look of that size.
+///
+/// It draws nothing where [shown] is past its [turn] before the zoom has
+/// [drawn] it.
 class const _LookPicture({
   required final _ShownSource shown,
+  required final int turn,
   required final int of,
+  required final Set<int> drawn,
   required final Matrix4 Function(Size size) placed,
   required final Listenable? moves,
   required super.child,
@@ -933,8 +940,14 @@ class const _LookPicture({
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderLookPicture createRenderObject(BuildContext context) =>
-      _RenderLookPicture(shown: shown, of: of, placed: placed, moves: moves)
-        ..following = followsMotion(context);
+      _RenderLookPicture(
+        shown: shown,
+        turn: turn,
+        of: of,
+        drawn: drawn,
+        placed: placed,
+        moves: moves,
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -942,7 +955,9 @@ class const _LookPicture({
     _RenderLookPicture renderObject,
   ) => renderObject
     ..shown = shown
+    ..turn = turn
     ..of = of
+    ..drawn = drawn
     ..placed = placed
     ..moves = moves
     ..following = followsMotion(context);
@@ -950,7 +965,9 @@ class const _LookPicture({
 
 class _RenderLookPicture({
   required var _ShownSource shown,
+  required var int turn,
   required var int of,
+  required var Set<int> drawn,
   required var Matrix4 Function(Size size) placed,
   required var Listenable? _moves,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
@@ -1005,6 +1022,12 @@ class _RenderLookPicture({
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (shown.turn == turn) {
+      drawn.add(turn);
+    } else if (!drawn.contains(turn)) {
+      layer = null;
+      return;
+    }
     if (_asLaidOut) {
       layer = null;
       return super.paint(context, offset);
