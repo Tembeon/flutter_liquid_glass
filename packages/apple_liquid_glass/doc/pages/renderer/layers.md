@@ -57,9 +57,10 @@ shapes lay out as they always do.
 
 `LiquidShape` is a closed set of four:
 
-- `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`, or
+- `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`,
   `LiquidRoundedSuperellipse.vertical` with a radius for the top pair and another for the bottom
-  pair. `LiquidShape.capsule` is as round as its box allows.
+  pair, or `LiquidRoundedSuperellipse.only` with one for each corner. `LiquidShape.capsule` is as
+  round as its box allows.
 - `LiquidRoundedRectangle` has circular corners of one radius.
 - `LiquidOval` fills its box with an ellipse.
 - `LiquidPathShape` takes any path: see [A shape from a path](renderer/path-shapes).

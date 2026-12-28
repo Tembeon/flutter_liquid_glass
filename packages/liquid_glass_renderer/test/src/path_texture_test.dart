@@ -1,6 +1,7 @@
-// The fields of a layer's paths lie side by side in one texture, which holds
-// them as they come, change and go: whatever it went through, a frame draws
-// as glass that begins with it.
+// The fields of a layer's paths, and the quadrants of its squircles whose left
+// corners differ from their right ones, lie side by side in one texture, which
+// holds them as they come, change and go: whatever it went through, a frame
+// draws as glass that begins with it.
 
 import 'dart:math' as math;
 
@@ -12,9 +13,15 @@ import 'path_outlines.dart';
 import 'shared.dart';
 
 const _view = Size(320, 260);
-const _outlines = [bubblePath, starPath, ringPath];
+const _outlines = <LiquidShape>[
+  LiquidPathShape(bubblePath),
+  LiquidRoundedSuperellipse.only(topLeft: 24, bottomRight: 6),
+  LiquidPathShape(starPath),
+  LiquidRoundedSuperellipse.only(topRight: 40, bottomLeft: 12, bottomRight: 3),
+  LiquidPathShape(ringPath),
+];
 
-/// A path of the layer: which outline, and where.
+/// A shape of the layer: which outline, and where.
 typedef _Body = ({int id, int outline, Rect rect});
 
 Widget _page(List<_Body> bodies, {required Key key}) => Directionality(
@@ -37,7 +44,7 @@ Widget _page(List<_Body> bodies, {required Key key}) => Directionality(
                 key: ValueKey(body.id),
                 rect: body.rect,
                 child: LiquidGlass(
-                  shape: LiquidPathShape(_outlines[body.outline]),
+                  shape: _outlines[body.outline],
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -98,7 +105,7 @@ List<List<_Body>> _story(int seed, {required int frames}) {
 
 void main() {
   for (var seed = 0; seed < 4; seed++) {
-    testWidgets('paths that come, change and go draw each frame as glass that '
+    testWidgets('shapes that come, change and go draw each frame as glass that '
         'begins with it (seed $seed)', (tester) async {
       useView(tester, _view);
       final story = _story(seed, frames: 24);

@@ -22,6 +22,7 @@ void main() {
     required bool paths,
     required int scenes,
     bool cuts = false,
+    bool corners = false,
   }) {
     var constants = 0;
     var cut = 0;
@@ -42,6 +43,7 @@ void main() {
         height: height.toDouble(),
         largest: [60.0, 240.0, 600.0][random.nextInt(3)],
         paths: paths,
+        corners: corners,
       );
       final shapes = cuts
           ? cutAtRandom(
@@ -158,7 +160,7 @@ void main() {
     }
     expect(constants, greaterThan(10000 * scenes / 160));
     expect(cut, greaterThan(1000 * scenes / 160));
-    expect(crowds, greaterThan(30 * scenes / 160));
+    expect(crowds, greaterThan((corners ? 25 : 30) * scenes / 160));
   }
 
   test(
@@ -170,6 +172,12 @@ void main() {
   test(
     'constant tiles and shape lists hold with paths among the shapes',
     () => holdsTiles(paths: true, scenes: 80),
+  );
+
+  test(
+    'constant tiles and shape lists hold with squircles of four corners of '
+    'their own among the shapes',
+    () => holdsTiles(paths: false, corners: true, scenes: 160),
   );
 
   test(
@@ -223,6 +231,7 @@ void main() {
           height: height.toDouble(),
           largest: 160,
           paths: scene.isOdd,
+          corners: scene % 4 > 1,
         );
         final shapes = cutAtRandom(
           random,
@@ -328,12 +337,13 @@ void main() {
       const width = 256;
       const height = 192;
       var coarseTiles = 0;
-      for (var scene = 0; scene < 600; scene++) {
+      for (var scene = 0; scene < 900; scene++) {
         final shapes = randomOracleScene(
           Random(scene),
           count: 1,
           width: width.toDouble(),
           height: height.toDouble(),
+          corners: scene >= 600,
         );
         coarseTiles += readCoarse(
           shapes,
@@ -353,7 +363,11 @@ void main() {
       'within a quarter pixel of a sheet, whose straight sides are coarse as '
       'those of a panel',
       () {
-        for (final type in [RawShapeType.squircle, RawShapeType.squirclePair]) {
+        for (final type in [
+          RawShapeType.squircle,
+          RawShapeType.squirclePair,
+          RawShapeType.squircleCorners,
+        ]) {
           var fineTiles = 0;
           var coarseTiles = 0;
           for (var scene = 0; scene < 12; scene++) {
@@ -362,6 +376,9 @@ void main() {
                 a + (b - a) * random.nextDouble();
             final width = between(300, 1080);
             final height = between(300, 1400);
+            final corners = [
+              for (var i = 0; i < 4; i++) Radius.circular(between(0, 170)),
+            ];
             final tiles = readCoarse(
               [
                 OracleShape(
@@ -370,6 +387,14 @@ void main() {
                   height: height,
                   radius: between(20, 150),
                   bottomRadius: between(0, 170),
+                  corners: type == RawShapeType.squircleCorners
+                      ? BorderRadius.only(
+                          topLeft: corners[0],
+                          topRight: corners[1],
+                          bottomLeft: corners[2],
+                          bottomRight: corners[3],
+                        )
+                      : null,
                   centerX: width / 2 + between(1, 4),
                   centerY: height / 2 + between(1, 4),
                 ),

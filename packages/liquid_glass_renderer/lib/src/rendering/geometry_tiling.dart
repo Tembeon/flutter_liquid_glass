@@ -253,6 +253,7 @@ final class Tiling {
     var farthest = 0.0;
     for (var i = 0; i < from.count; i++) {
       if (from.fields[i] != to.fields[i]) return null;
+      if (from.corners[i] != to.corners[i]) return null;
       for (final lane in ShapeLane.values) {
         if (lane == ShapeLane.centerX || lane == ShapeLane.centerY) continue;
         if (apart(from.at(i, lane), to.at(i, lane))) return null;
@@ -594,15 +595,16 @@ final class Tiling {
   /// [geometryMaxShapesPerDraw] changing one tile, which takes the nearest.
   final int droppedShapes;
 
-  /// Whether the texels of [run] evaluate a path.
-  bool reachesPath(TileRun run) {
+  /// Whether the pixels of [run] evaluate a shape that is read from a texture
+  /// ([ShapeSet.texelsAt]).
+  bool readsTexels(TileRun run) {
     final set = shapeSets[run.shapes];
     final members = run.members;
-    if (members.isWhole) return set.any((i) => shapes.fields[i] != null);
+    if (members.isWhole) return set.any((i) => shapes.texelsAt(i) != null);
     for (var slot = 0; slot < maxListed; slot++) {
       final place = members.placeAt(slot);
       if (place < 0) return false;
-      if (shapes.fields[set[place]] != null) return true;
+      if (shapes.texelsAt(set[place]) != null) return true;
     }
     return false;
   }
