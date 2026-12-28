@@ -182,7 +182,7 @@ final class const GlassPopoverStyle({
 /// goes across that page closes a modal one too; one on a page that does not
 /// scroll leaves it; and with the source in the page that scrolls under it, a
 /// popover that is not modal goes along with it as far as the screen lets it.
-/// NEAR: that the horizontal size class alone decides, so a phone regular across and
+/// That the horizontal size class alone decides, so a phone regular across and
 /// compact in height keeps the popover, is UIKit's documented adaptation, not
 /// measured, and so is the adaptation of a popover shown from a compact column
 /// or a form sheet in a regular window.

@@ -7,7 +7,6 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/presentation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,9 +83,11 @@ class _Page(final WidgetTester tester) {
     await finger.down(_beside);
     for (var frame = 0; frame < 70; frame++) {
       final time = glassPumpStep * (frame + 1);
-      if (frame < 10)
+      if (frame < 10) {
         await finger.moveBy(const Offset(0, -14), timeStamp: time);
-      if (frame == 10) await finger.up(timeStamp: time);
+      } else if (frame == 10) {
+        await finger.up(timeStamp: time);
+      }
       await tester.pump(glassPumpStep);
       offsets.add(scroll.offset);
       each?.call(frame);
@@ -127,8 +128,8 @@ void main() {
           },
         );
         expect(along, alone);
-        // The first frame of its motion shows it as it was: it is smaller in the
-        // one that first moves the page.
+        // The first frame of its motion shows it as it was: it is smaller in
+        // the one that first moves the page.
         expect(closes, alone.indexWhere((offset) => offset > 0) - 1);
         expect(page.isOpen, isFalse);
         expect(page.tapped, isEmpty);
