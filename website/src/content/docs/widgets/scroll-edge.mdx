@@ -76,7 +76,7 @@ there:
 | A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
-| No bar, at the rim of [floating glass](#in-a-floating-panel) | none |
+| No bar, at the rim of [floating glass](#in-a-floating-panel) | none, hard behind a pinned header |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
 to show through to the bottom of the screen. A line of text among them has no glass to keep the content
@@ -151,6 +151,10 @@ GlassSurface(
   ),
 )
 ```
+
+A section header that [pins](/widgets/page-scaffold/#pin-section-headers) at that rim does get a band,
+since the rows would run through it. The hard one, which `automatic` picks, is as tall as the header.
+The soft one reaches 40 points past it. Either is there only while a header is pinned.
 
 What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's scroll view. The
 page's bars go on following the page, and a [`GlassSafeAreaBar`](/widgets/safe-area-bar/) in the panel belongs to the
