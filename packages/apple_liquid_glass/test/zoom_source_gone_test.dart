@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A page or a sheet that goes back into a source which nothing shows any more,
-// or which goes itself: it is as faint as its source is there.
+// as a row that is taken out of its list: it lands whole where that was.
 
 Widget _opened(BuildContext _) => const ColoredBox(
   color: Color(0xFFF0E0D0),
@@ -71,61 +71,100 @@ double _shown(GlassContinuityProbe probe, String text) => probe.drawn
     )
     .fold(0, (most, opacity) => opacity > most ? opacity : most);
 
+// What [open] shows out of a card, which is gone once [stands] says so, and
+// where that stood.
+Future<(NavigatorState, Rect)> _pumped(
+  WidgetTester tester, {
+  required ValueNotifier<bool> stands,
+  required bool glass,
+  required Route<void> Function(BuildContext, MotionSource) open,
+}) async {
+  GlassTestWindows.iPhone.apply(tester);
+  final source = MotionSource();
+  final app = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(
+    GlassTestApp(
+      navigatorKey: app,
+      home: Align(
+        alignment: const Alignment(0, -0.5),
+        child: ValueListenableBuilder(
+          valueListenable: stands,
+          builder: (_, shows, _) =>
+              shows ? _card(source, glass: glass) : const SizedBox(),
+        ),
+      ),
+    ),
+  );
+  final navigator = app.currentState!;
+  final stood = source.geometry!.rect;
+  unawaited(navigator.push(open(navigator.context, source)));
+  await tester.settleMotion();
+  return (navigator, stood);
+}
+
 void main() {
   for (final (what, glass, open) in _presentations) {
-    for (final (moment, frames) in [
-      ('before it goes', null),
-      ('as it sets off', 2),
-      ('halfway', 8),
-      ('near its end', 14),
-    ]) {
-      testWidgets('$what fades out on its way back into a source that is gone '
-          '$moment', (tester) async {
-        GlassTestWindows.iPhone.apply(tester);
-        final source = MotionSource();
-        final app = GlobalKey<NavigatorState>();
+    for (final frames in [2, 8, 14]) {
+      testWidgets('$what ${glass ? 'fades out on its way to' : 'lands whole'} '
+          'where its source was that is gone $frames frames into the way '
+          'back', (tester) async {
         final stands = ValueNotifier(true);
         addTearDown(stands.dispose);
-        await tester.pumpWidget(
-          GlassTestApp(
-            navigatorKey: app,
-            home: Align(
-              alignment: const Alignment(0, -0.5),
-              child: ValueListenableBuilder(
-                valueListenable: stands,
-                builder: (_, shows, _) =>
-                    shows ? _card(source, glass: glass) : const SizedBox(),
-              ),
-            ),
-          ),
+        final (navigator, stood) = await _pumped(
+          tester,
+          stands: stands,
+          glass: glass,
+          open: open,
         );
-        final navigator = app.currentState!;
-        unawaited(navigator.push(open(navigator.context, source)));
-        await tester.settleMotion();
-        if (frames == null) {
-          stands.value = false;
-          await tester.settleMotion();
-        }
         final probe = GlassContinuityProbe(tester);
         navigator.pop();
-        await probe.pump(frames ?? 1);
+        await probe.pump(frames);
         stands.value = false;
+        if (glass) {
+          await probe.pump(90);
+          expect(probe.takeJumps(), isEmpty);
+          expect(find.text('opened'), findsNothing);
+          return;
+        }
         var seen = 0.0;
-        var last = 1.0;
-        for (var frame = 0; frame < 90; frame++) {
+        var last = Rect.zero;
+        for (;;) {
           await probe.pump(1);
           final shown = _shown(probe, 'source');
-          if (shown > seen) seen = shown;
-          if (shown == 0 && seen > 0 && last > 0) {
-            expect(last, lessThan(0.08), reason: 'frame $frame');
-          }
-          last = shown;
+          if (shown == 0) break;
+          expect(probe.takeJumps(), isEmpty);
+          expect(shown, greaterThanOrEqualTo(seen));
+          seen = shown;
+          last = tester.getRect(find.text('source'));
         }
-        expect(last, 0);
+        expect(seen, closeTo(1, 0.01));
+        expect(last, rectMoreOrLessEquals(stood, epsilon: 0.5));
+        await tester.settleMotion();
         expect(find.text('opened'), findsNothing);
-        expect(probe.takeJumps(), isEmpty);
       });
     }
+
+    testWidgets('$what fades out on its way back into a source that was gone '
+        'before it goes', (tester) async {
+      final stands = ValueNotifier(true);
+      addTearDown(stands.dispose);
+      final (navigator, _) = await _pumped(
+        tester,
+        stands: stands,
+        glass: glass,
+        open: open,
+      );
+      stands.value = false;
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      navigator.pop();
+      for (var frame = 0; frame < 90; frame++) {
+        await probe.pump(1);
+        expect(_shown(probe, 'source'), 0);
+      }
+      expect(find.text('opened'), findsNothing);
+      expect(probe.takeJumps(), isEmpty);
+    });
   }
 
   // As in a photo viewer over a long grid, which turned to a photo whose card

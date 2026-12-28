@@ -612,8 +612,13 @@ void _cases() {
       if (reduced) {
         expect(page, screen, reason: 'it fades in place');
       } else {
-        expect(page.width, lessThan(260));
-        expect((page.center - card.center).distance, lessThan(120));
+        final left = (page.width - card.width) / (screen.width - card.width);
+        expect(left, inExclusiveRange(0.05, 0.5));
+        expect(
+          (page.topCenter - card.topCenter).distance,
+          closeTo(left * (screen.topCenter - card.topCenter).distance, 1),
+          reason: 'its place goes back by as much of the way as its size',
+        );
       }
       await tester.settleMotion();
       expect(find.byKey(_page), findsNothing);

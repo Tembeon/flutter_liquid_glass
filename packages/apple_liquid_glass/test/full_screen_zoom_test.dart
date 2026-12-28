@@ -118,33 +118,6 @@ void _cases() {
     expect(result, 'done');
   });
 
-  for (final gap in [1, 2, 6]) {
-    testWidgets('shown again $gap frames after a pop it turns around without a '
-        'jump', (tester) async {
-      GlassTestWindows.iPhone.apply(tester);
-      final link = MotionSource();
-      late BuildContext presenter;
-      await tester.pumpWidget(_app(link, (c) => _show(presenter = c, link)));
-      await tester.tap(find.byKey(_card));
-      await tester.settleMotion();
-      final probe = GlassContinuityProbe(tester);
-      Future<void> pump(int frames) async {
-        for (var i = 0; i < frames; i++) {
-          await tester.pump(glassPumpStep);
-          probe.sample();
-        }
-      }
-
-      await pump(3);
-      Navigator.of(presenter).pop();
-      await pump(gap);
-      unawaited(_show(presenter, link));
-      await pump(90);
-      expect(probe.takeJumps(), isEmpty);
-      expect(_drawn(tester), _screen);
-    });
-  }
-
   testWidgets('a drag down shrinks it; let go short of the threshold it '
       'returns, flung past it zooms into the source and onDismissed runs', (
     tester,

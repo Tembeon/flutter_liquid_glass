@@ -112,11 +112,6 @@ class FusionTurns(
   void start(double t, {required bool opening}) =>
       _turns.add((start: t, opening: opening));
 
-  /// Goes on with the envelopes [from] runs.
-  void goOnFrom(FusionTurns from) => _turns
-    ..clear()
-    ..addAll(from._turns);
-
   /// The fusion radius at time [t].
   double radiusAt(double t) {
     var radius = 0.0;

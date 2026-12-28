@@ -5,7 +5,10 @@ part of 'continuity.dart';
 // side its words end at, [fades] whether less of it shows than before,
 // [scaled] whether it is drawn at another scale than before, and [seen] in how
 // many frames it has been drawn; [time] is how long its frame took, in frames,
-// and [menu] whether a menu's glass is drawn in that frame or the one before.
+// and [menu] whether a menu's glass is drawn in that frame or the one before;
+// [replaced] is whether it is in a page or a sheet that comes out of its source
+// as another goes, or in that one, and [landed] whether it is in one that is
+// gone after it stood.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
@@ -15,14 +18,22 @@ bool _packageCuts(
   required double time,
   required int seen,
   required bool menu,
+  required bool replaced,
+  required bool landed,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
   // The first of its names are of what draws it, the last of what holds it.
   final drawn = item.split(' < ').take(5).join();
   return
-  // A caret blinks.
-  of('_RenderEditableCustomPaint') ||
+  // "Opened again on its way back, it comes out of its source once more, and
+  // the last one is gone" (`GlassPageRoute`), and so does a sheet.
+  replaced ||
+      // "Where nothing shows the source any more it lands where that stood, and
+      // is gone" (`GlassPageRoute`).
+      landed && what == 'vanishes' ||
+      // A caret blinks.
+      of('_RenderEditableCustomPaint') ||
       // "A jump of the content shows or hides it at once, as UIKit does", as
       // does a bar that comes or goes over content (`GlassContentScroll`), and
       // the indicator ends where the bars leave the content.
