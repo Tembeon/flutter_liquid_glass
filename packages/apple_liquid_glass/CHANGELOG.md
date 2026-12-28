@@ -195,6 +195,13 @@ Windows and Linux, with fake glass on the web.
   `screen` and `cardSize`: `form: true, screen: side` is
   `card: SheetStance.formSize(side)`. `dart fix` renames `cardSize`; take the
   `form` beside it away.
+- The corners of a sheet are a `borderRadius` with one radius each, in a
+  `SheetMotion` and a `SheetZoom`, in place of `topRadius` and `bottomRadius`:
+  on an iPhone Duo the left ones differ from the right ones.
+  `SheetMotion.floatingRadius` and `dockedRadius` are gone, as `borderRadius`
+  has them where the sheet floats and where it docks. `glassCornerRadii` answers
+  a `BorderRadius` too, in place of a `GlassCornerRadii`: its `top` is
+  `topLeft.x`.
 - `SheetMotion.relayout` is gone: tell the motion the new `SheetLayout`, as its
   host does.
 - On an iPhone Duo an app has the column at the side of the screen, with the
@@ -222,10 +229,10 @@ Windows and Linux, with fake glass on the web.
 - `GlassMenuElementSize.automatic` was `large` by another name: write `large`.
 - `GlassMenuSelection` has the type of its values, which its `onChanged` is
   called with: write `GlassMenuSelection<SortOrder>(...)`.
-- `SheetMotion.topRadius` is the radius of a sheet's top corners, in place of
-  `topRadiusFor`, which had to be told iOS's own: a base you gave it is the
-  motion's `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a
-  sheet at the window's bottom edge.
+- `SheetMotion.topRadiusFor` is gone: `borderRadius` has the corners of a sheet
+  and does not have to be told iOS's own. A base you gave it is the motion's
+  `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a sheet at
+  the window's bottom edge.
 - What `withSpring` and `withAnimation` call at the end is `onComplete`, as a
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
 - iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is
@@ -360,8 +367,8 @@ Windows and Linux, with fake glass on the web.
   middle of the window, where it was a column at the bottom. For the column, name
   its place: `placement: GlassSheetPlacement.center`.
 - `SheetZoom` says the corners of a sheet that zooms as they are drawn, in
-  `topRadius` and `bottomRadius`, and `sourceRadius` is gone: a sheet of your
-  own takes them as they are.
+  `borderRadius`, and `sourceRadius` is gone: a sheet of your own takes them as
+  they are.
 
 ### New
 

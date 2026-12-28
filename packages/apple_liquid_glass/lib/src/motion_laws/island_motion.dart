@@ -3794,11 +3794,20 @@ final class _BodyShape() extends Motion {
     final (shape, size) = body;
     final most = size.shortestSide / 2;
     return switch (shape) {
-      LiquidRoundedSuperellipse(:final topRadius, :final bottomRadius)
-          when math.min(topRadius, bottomRadius) < most =>
-        LiquidRoundedSuperellipse.vertical(
-          top: math.min(topRadius, most),
-          bottom: math.min(bottomRadius, most),
+      LiquidRoundedSuperellipse(
+        :final topLeft,
+        :final topRight,
+        :final bottomLeft,
+        :final bottomRight,
+      )
+          when [topLeft, topRight, bottomLeft, bottomRight].any(
+            (radius) => radius < most,
+          ) =>
+        LiquidRoundedSuperellipse.only(
+          topLeft: math.min(topLeft, most),
+          topRight: math.min(topRight, most),
+          bottomLeft: math.min(bottomLeft, most),
+          bottomRight: math.min(bottomRight, most),
         ),
       LiquidRoundedRectangle(:final radius) when radius < most =>
         LiquidRoundedRectangle(radius: radius),

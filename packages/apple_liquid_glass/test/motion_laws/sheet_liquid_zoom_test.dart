@@ -254,7 +254,7 @@ void main() {
         if (frame == opened) motion.dismiss(t);
         if (frame == opened + 12) motion.present(t);
         if (motion.liquid case final liquid?) {
-          if (frame == 1) liquid.outline(38, 38);
+          if (frame == 1) liquid.outline(BorderRadius.circular(38));
           frames.add((liquid.rect, liquid.drop.outerRect));
         }
       }

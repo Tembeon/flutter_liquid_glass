@@ -52,9 +52,9 @@ final class const GlassBody._(
     outline: frame.outline,
   );
 
-  /// The radius of the body's corners in its own coordinates, its top
-  /// corners' where the bottom ones differ ([glassCornerRadii]).
-  double get radius => glassCornerRadii(shape, bounds.size).top;
+  /// The radius of the body's corners in its own coordinates, its top left
+  /// one's where they differ ([glassCornerRadii]).
+  double get radius => glassCornerRadii(shape, bounds.size).topLeft.x;
 
   /// The radius of the body's corners as seen in the box: [radius] scaled
   /// with the body, by the lesser of its scales where they differ.
@@ -113,7 +113,7 @@ final class const GlassBody._(
       '${outline == null ? '' : ', outline: ${describeIdentity(outline)}'})';
 }
 
-/// The radii [shape]'s top and bottom corners draw at in a box of [size]:
+/// The circular radii [shape]'s corners draw at in a box of [size]:
 /// radii that overflow a side scaled down together, as Flutter scales them
 /// (`scaleRadii`), and an oval's half its short side; none in an empty box,
 /// and none of a [LiquidPathShape], whose corners are its path's.
@@ -122,10 +122,8 @@ final class const GlassBody._(
 ///
 ///  * [GlassBody.radius], the corner radius of a body in its own coordinates.
 ///  * [GlassBody.drawnRadius], the same radius as seen in the box.
-GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size) {
-  if (size.isEmpty || shape is LiquidPathShape) {
-    return const GlassCornerRadii(top: 0, bottom: 0);
-  }
+BorderRadius glassCornerRadii(LiquidShape shape, Size size) {
+  if (size.isEmpty || shape is LiquidPathShape) return BorderRadius.zero;
   final box = Offset.zero & size;
   final drawn = switch (shape) {
     LiquidRoundedSuperellipse(:final borderRadius) =>
@@ -136,36 +134,11 @@ GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size) {
     ).scaleRadii(),
     LiquidOval() || LiquidPathShape() => null,
   };
-  if (drawn == null) {
-    final half = size.shortestSide / 2;
-    return GlassCornerRadii(top: half, bottom: half);
-  }
-  return GlassCornerRadii(top: drawn.tlRadiusX, bottom: drawn.blRadiusX);
-}
-
-/// The radii a shape's top and bottom corners draw at in a box.
-///
-/// See also:
-///
-///  * [glassCornerRadii], which answers them.
-@immutable
-final class const GlassCornerRadii({
-  /// The radius of the top corners, in points.
-  required final double top,
-
-  /// The radius of the bottom corners, in points.
-  required final double bottom,
-}) {
-  /// Creates the radii.
-  this;
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassCornerRadii && other.top == top && other.bottom == bottom;
-
-  @override
-  int get hashCode => Object.hash(top, bottom);
-
-  @override
-  String toString() => 'GlassCornerRadii($top, $bottom)';
+  if (drawn == null) return BorderRadius.circular(size.shortestSide / 2);
+  return BorderRadius.only(
+    topLeft: drawn.tlRadius,
+    topRight: drawn.trRadius,
+    bottomLeft: drawn.blRadius,
+    bottomRight: drawn.brRadius,
+  );
 }

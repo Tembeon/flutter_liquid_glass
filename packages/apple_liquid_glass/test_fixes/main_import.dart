@@ -18,7 +18,7 @@ void printFrames() {
 
 // foundation.dart: a function and a constant.
 double labelTop(LiquidShape shape, Size size) =>
-    glassCornerRadii(shape, size).top + glassMinimumTargetExtent;
+    glassCornerRadii(shape, size).topLeft.x + glassMinimumTargetExtent;
 
 // motion.dart: a mixin class.
 abstract base class Finger extends PointerFollower {}
