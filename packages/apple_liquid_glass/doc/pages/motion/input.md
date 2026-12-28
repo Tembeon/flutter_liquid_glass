@@ -190,7 +190,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
 | A switch or a slider inside a region with such a drag along the other axis | The control, once the finger has gone 10 points along it. A sheet that goes up and down leaves a slider to a finger that goes sideways. |
-| A control in a row with [swipe actions](widgets/swipe-actions) | The control, once the finger has gone 10 points along an axis in its `dragAxes` or down the list. Otherwise the row, after 25 points sideways. |
+| A control in a row with [swipe actions](widgets/swipe-actions) | The control, once the finger has gone 10 points along an axis in its `dragAxes` or down the list. Otherwise the row, after 25 points sideways. The row also has the finger of a `GlassStepper`, of a `GlassSegmentedControl.momentary` and of a `GlassSwitch` it did not hold first. |
 | A control inside a hold with `contendsWithControls`, as in a context menu | The hold, if the finger rests until it is due. The control, once the finger drags it or strays from the hold, whatever scrolls or slides around them. |
 | A drag or a pinch that fills a page, and the page's swipe back | On the page's edge the swipe, unless the finger goes along the edge or a second one lands. Anywhere else the drag. An interaction with the `control` role keeps its finger on the edge too. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
@@ -413,15 +413,17 @@ where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to fol
 - `pointer`: Touches, the mouse and the stylus: `PointerDownInput` and the inputs of its touch.
 - `trackpadPan`: Two-finger pans of a trackpad, as the inputs of a touch whose down is one (`PointerDownInput.isTrackpadPan`): a drag follows them, a press does not.
 - `wheel`: The scroll wheel, as `PointerScrollInput`s.
-- `pinch`: Every finger on the region at once, as the inputs of several touches: any other interaction hears one touch at a time. With it come the pinch and the turn of a trackpad (`PointerMoveInput.scale`) and the wheel that zooms (`PointerScaleInput`).
+- `fingers`: Every finger on the region at once, as the inputs of several touches: any other interaction hears one touch at a time.
+- `pinch`: Every finger on the region at once, as `fingers`, and with them the pinch and the turn of a trackpad (`PointerMoveInput.scale`) and the wheel that zooms (`PointerScaleInput`).
 - `activation`: Space, Enter and the accessibility tap, as `ActivateInput`s.
 - `adjustment`: The value keys of `AdjustValueIntent.defaultShortcuts` and the accessibility increase and decrease, as `AdjustInput`s.
 - `contextMenu`: A request for the context menu that comes without a pointer (the keys of `ContextMenuIntent.defaultShortcuts`), as a `ContextMenuInput`.
 - `longPress`: The accessibility long press, as a `LongPressInput`.
 - `dismiss`: The accessibility dismiss (`SemanticsAction.dismiss`, the escape gesture of VoiceOver), as a `DismissInput`.
 
-For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch` together. With the first alone a
-second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
+For a gesture of several fingers, take `InputKind.pointer` and `InputKind.fingers` together, or `InputKind.pinch` in
+place of the second where a trackpad's pinch and a zooming wheel belong to it too. With the first alone a second finger
+is turned away, and with the other alone no finger arrives at all. Each finger then comes with its own
 `TouchInput.pointer`, so keep them in a map.
 
 A region with `InputKind.wheel` on a list keeps the wheel from the scroll views around it. Give back what

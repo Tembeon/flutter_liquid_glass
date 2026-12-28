@@ -31,21 +31,24 @@ import 'package:flutter/widgets.dart';
 /// ```
 ///
 /// At the five accessibility sizes ([GlassTextScale.isAccessibilitySize]) a
-/// finger that rests on [child] for half a second brings up a card with [icon]
+/// finger that rests on [child] for 0.15 seconds brings up a card with [icon]
 /// over [title], whose text has the size of a title at that setting. The touch
 /// stays the child's: a button answers the lift, and a menu that a hold opens
-/// waits until the card could be read. In a glass bar the finger slides from
-/// button to button and the one it lifts from answers. The card takes no touch
-/// and no focus, and a screen reader, which reads the control itself, passes it
-/// by. At the other sizes, and with no `Overlay` above, nothing shows.
+/// waits for 1.3 seconds, as the card goes. In a glass bar the finger slides
+/// from button to button and the one it lifts from answers; a disabled one
+/// shows its card pale. The card takes no touch and no focus, and a screen
+/// reader, which reads the control itself, passes it by. At the other sizes,
+/// and with no `Overlay` above, nothing shows.
 ///
-/// Fidelity. Measured on the iOS 27.2 simulator at the largest size: the card's
-/// size, corners, place and colors in the light, and the size of its glyph and
-/// text (tab bar passport, "Large content viewer and IC platter"). NEAR: the
-/// card is filled with the color iOS's frosted material has over a white page,
-/// and its dark colors, the half second, the fades, the wrapping of a long
-/// title, the wait of a menu and that a disabled button of ours shows no card
-/// are not measured.
+/// The card is square while the window has the width, and light in the dark
+/// too. What lies under it shows through, blurred, except under Reduce
+/// Transparency and on flat glass.
+///
+/// Fidelity. Measured on the iOS 27.3 simulator: when the card comes and goes,
+/// its size and colors, how far it blurs what lies under it, the place of its
+/// glyph and that a disabled button of a bar shows it pale; on 27.2 its corners
+/// and place. NEAR: how a card that is larger than what it holds shares the
+/// rest above and below its title.
 ///
 /// See also:
 ///
@@ -101,7 +104,8 @@ class _GlassLargeContentViewerState() extends State<GlassLargeContentViewer> {
     contentOf: (context, _) =>
         LargeContentCard(title: widget.title, icon: widget.icon),
   );
-  late final _interactions = [LargeContentPress(stage: _stage, around: true)];
+  late final _press = LargeContentPress<State>(stage: _stage, around: true);
+  late final _interactions = [_press];
 
   @override
   void dispose() {
@@ -116,7 +120,11 @@ class _GlassLargeContentViewerState() extends State<GlassLargeContentViewer> {
       interactions: _interactions,
       reach: glassButtonReach,
       child: _stage.over(
-        LargeContentScope(shows: _stage.isActive, child: widget.child),
+        LargeContentScope(
+          press: _press,
+          shows: _stage.isActive,
+          child: widget.child,
+        ),
       ),
     );
   }
@@ -127,6 +135,9 @@ class _GlassLargeContentViewerState() extends State<GlassLargeContentViewer> {
 class const LargeContentCard({
   required final String? title,
   required final Widget? icon,
+
+  /// Whether the control answers a lift: one that does not is drawn pale.
+  final bool enabled = true,
   super.key,
 }) extends StatelessWidget {
   /// Draws the card.
@@ -135,37 +146,48 @@ class const LargeContentCard({
   /// The card of a control that shows [label], which [title] names where a
   /// screen reader reads it otherwise: a text is the card's title, anything
   /// else its glyph.
-  factory of(Widget? label, {String? title}) {
+  factory of(Widget? label, {String? title, bool enabled = true}) {
     final text = glassLabelTextOf(label);
     final drawsText = text != null && label is! Icon;
     return LargeContentCard(
       title: drawsText ? text : title ?? text,
       icon: drawsText ? null : label,
+      enabled: enabled,
     );
   }
 
-  static const double _side = 217;
+  static const double _side = 220;
   static const double _margin = 16;
-  static const double _padding = 16;
-  static const double _iconTop = 21;
+  static const double _sideMargin = 48;
+  static const double _padding = 18;
+  static const double _iconTop = 35;
+  static const double _iconTopMost = 54;
   static const double _iconSize = 68;
-  static const double _titleBottom = 29;
-  static const _shape = RoundedSuperellipseBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
-  );
+  static const double _titleTop = 18.5;
+  static const double _titleBottom = 24.5;
+  static const double _spareUnderTitle = 0.37;
+  static const _radius = BorderRadius.all(Radius.circular(16));
 
   // The glyph's size before it is grown to the card's: a bar's.
   static const double _glyph = 24;
 
-  static const _fill = GlassDynamicColor.withBrightness(
-    color: Color(0xFFF5F6F5),
-    darkColor: Color(0xFF252525),
-  );
-  static const _content = GlassDynamicColor.withBrightnessAndContrast(
-    color: Color(0xFF6B6D6B),
-    darkColor: Color(0xFFB0B0B0),
-    highContrastColor: Color(0xFF000000),
-    darkHighContrastColor: Color(0xFFFFFFFF),
+  static const double _ownShare = 0.81;
+  static const double _ownLevel = 243;
+  static const _fill = <double>[
+    1 - _ownShare, 0, 0, 0, _ownShare * _ownLevel, //
+    0, 1 - _ownShare, 0, 0, _ownShare * _ownLevel, //
+    0, 0, 1 - _ownShare, 0, _ownShare * _ownLevel, //
+    0, 0, 0, 1, 0, //
+  ];
+  static const double _blur = 30;
+  static const _flatFill = Color(0xFFF5F5F5);
+  static const _opaqueFill = Color(0xFFDEDEDE);
+  static const _content = Color.from(alpha: 0.57, red: 0, green: 0, blue: 0);
+  static const _disabledContent = Color.from(
+    alpha: 0.155,
+    red: 0,
+    green: 0,
+    blue: 0,
   );
 
   @override
@@ -182,8 +204,12 @@ class const LargeContentCard({
   Widget _build(BuildContext context, BoxConstraints room) {
     const role = GlassTextRole.title1;
     final scale = GlassTextScale.of(context, role: role);
-    final color = GlassDynamicColor.resolve(_content, context);
+    final color = enabled ? _content : _disabledContent;
     final style = GlassTheme.textStyleOf(context, role).copyWith(color: color);
+    final widest = math.max(
+      _side,
+      room.maxWidth - 2 * (_sideMargin - _margin),
+    );
     final title = this.title;
     final text = title == null
         ? Size.zero
@@ -192,15 +218,20 @@ class const LargeContentCard({
                 title,
                 style,
                 textDirection: Directionality.of(context),
-                maxWidth: math.max(0, room.maxWidth - 2 * _padding),
+                maxWidth: widest - 2 * _padding,
+                textWidthBasis: TextWidthBasis.longestLine,
               )
               .size;
-    final width = math.max(_side, text.width + 2 * _padding);
-    final titled = text.height + _titleBottom;
-    final height = math.max(
-      width,
-      icon == null ? titled : _iconTop + _iconSize + titled,
+    final tall =
+        text.height +
+        (icon == null
+            ? 2 * _titleBottom
+            : _iconTop + _iconSize + _titleTop + _titleBottom);
+    final width = math.min(
+      widest,
+      [_side, text.width + 2 * _padding, tall].reduce(math.max),
     );
+    final height = math.max(width, tall);
     final label = title == null
         ? null
         : Text(
@@ -220,33 +251,43 @@ class const LargeContentCard({
               ),
             ),
           );
+    final iconTop = math.min(_iconTopMost, _iconTop + height - tall);
+    final spare = height - tall - (iconTop - _iconTop);
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: GlassDynamicColor.resolve(_fill, context),
-          shape: _shape,
-        ),
+      child: ClipRSuperellipse(
+        borderRadius: _radius,
         child: SizedBox(
           width: width,
           height: height,
-          child: switch ((glyph, label)) {
-            (final glyph?, final label?) => Padding(
-              padding: const EdgeInsets.fromLTRB(
-                _padding,
-                _iconTop,
-                _padding,
-                _titleBottom,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GlassBackdropFill(
+                  matrix: _fill,
+                  blur: _blur,
+                  fallback: GlassTraits.of(context).reduceTransparency
+                      ? _opaqueFill
+                      : _flatFill,
+                ),
               ),
-              child: Column(
-                children: [
-                  Expanded(child: Center(child: glyph)),
-                  label,
-                ],
-              ),
-            ),
-            _ => Center(child: glyph ?? label),
-          },
+              if (glyph != null && label != null) ...[
+                Positioned(
+                  top: iconTop,
+                  left: 0,
+                  right: 0,
+                  child: Center(child: glyph),
+                ),
+                Positioned(
+                  left: _padding,
+                  right: _padding,
+                  bottom: _titleBottom + spare * _spareUnderTitle,
+                  child: label,
+                ),
+              ] else
+                Positioned.fill(child: Center(child: glyph ?? label)),
+            ],
+          ),
         ),
       ),
     );

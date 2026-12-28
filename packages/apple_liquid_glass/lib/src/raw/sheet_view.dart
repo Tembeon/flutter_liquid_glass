@@ -140,6 +140,7 @@ class _SheetViewState()
   final _frame = ValueNotifier(
     _Frame(
       height: 0,
+      room: 0,
       transform: Matrix4.identity(),
       body: RSuperellipse.zero,
     ),
@@ -215,6 +216,44 @@ class _SheetViewState()
         );
       });
 
+  // Where the sheet draws in its container and how tall it is laid out there:
+  // as its motion has it, less what it gives way under the sheets stacked on
+  // it.
+  //
+  // One that floats draws in to where a shorter sheet over it stands, in step
+  // with that one's way in, so nothing of it is left to vanish as it hides, and
+  // grows back as that one leaves. A docked one gives no way, and one under a
+  // sheet as tall or taller has none to give.
+  //
+  // Measured on the iOS 27.3 simulator: sheets of 200, 260 and 300 points that
+  // come and go over one at medium, and over one at large. NEAR: under a finger
+  // that pulls the upper one, under a capsule, whose sides stand further in,
+  // and as the lower one docks or zooms.
+  ({Rect rect, double height}) _drawn(SheetMotion motion) {
+    final rect = motion.visibleRect(motion.lastLayout!.size.height);
+    final height = motion.laidHeight;
+    final floats = 1 - motion.dock;
+    final place = motion.place!;
+    var left = place;
+    for (final above in _stack._above.whereType<_SheetPresence>()) {
+      final covered = above.place?.intersect(left) ?? left;
+      if (floats <= 0 || covered == left) continue;
+      left = Rect.lerp(left, covered, above.entry * floats)!;
+    }
+    if (left == place) return (rect: rect, height: height);
+    final across = rect.width / place.width;
+    final down = rect.height / place.height;
+    return (
+      rect: Rect.fromLTRB(
+        rect.left + (left.left - place.left) * across,
+        rect.top + (left.top - place.top) * down,
+        rect.right + (left.right - place.right) * across,
+        rect.bottom + (left.bottom - place.bottom) * down,
+      ),
+      height: height * left.height / place.height * place.width / left.width,
+    );
+  }
+
   // A sheet zooming out of its source or back into it, in its own
   // coordinates: laid out at its size, it is drawn scaled to cover the
   // container from its top leading corner, so the container never shows
@@ -224,9 +263,9 @@ class _SheetViewState()
   ) {
     final zoom = motion.zoom;
     final width = motion.lastLayout?.size.width ?? 0;
-    final height = motion.laidHeight;
-    if (zoom == null || width <= 0 || height <= 0) return null;
-    final rect = zoom.rect;
+    if (zoom == null || width <= 0) return null;
+    final (:rect, :height) = _drawn(motion);
+    if (height <= 0) return null;
     final scale = math.max(rect.width / width, rect.height / height);
     if (scale <= 0) return null;
     return (
@@ -827,8 +866,7 @@ class _SheetViewState()
     // by the time the content is laid out is then told again.
     final _ = _frames.value;
     final size = motion.lastLayout!.size;
-    final h = motion.laidHeight;
-    final drawn = motion.visibleRect(size.height);
+    final (rect: drawn, height: h) = _drawn(motion);
     var bottom = Radius.circular(motion.bottomRadius);
     var top = Radius.circular(motion.topRadius);
     var body = Size(size.width, h);
@@ -910,6 +948,7 @@ class _SheetViewState()
       hidden: hidden,
       cover: cover,
       height: h,
+      room: motion.laidHeight,
       transform: transform,
       body: RSuperellipse.fromLTRBAndCorners(
         0,
@@ -1284,7 +1323,10 @@ class _SheetViewState()
                                 child: _underLook(_mayFade(inner)),
                               )
                             else
-                              _underLook(_mayFade(inner)),
+                              _SheetRoom(
+                                frame: _frame,
+                                child: _underLook(_mayFade(inner)),
+                              ),
                             if (!_fullScreen &&
                                 _stance is! FormSheetStance &&
                                 (_spec.showDragHandle || detents.length > 1))
@@ -1337,7 +1379,7 @@ final class _SheetPresence(final _SheetViewState _sheet)
 
   @override
   late final List<Listenable> sources = [
-    _motion.select((m) => (m.entry, m.dock, m.presence, m.dimming)),
+    _motion.select((m) => (m.entry, m.dock, m.presence, m.dimming, m.place)),
     _sheet._stack,
     _sheet._dimming,
   ];
@@ -1355,6 +1397,10 @@ final class _SheetPresence(final _SheetViewState _sheet)
   double get dimming => _motion.dimming;
 
   Color get dimmingColor => _sheet._dimming.value;
+
+  // Where the sheet stands in its container once it is all the way in, or null
+  // before its first layout.
+  Rect? get place => _motion.place;
 
   @override
   PresenceStatus get presence => _motion.presence;

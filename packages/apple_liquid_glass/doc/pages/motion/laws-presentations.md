@@ -452,7 +452,7 @@ that knows the size it was scaled from.
 | Rows that appear while it is open | Grow it on 0.565 s, damping 0.84 |
 
 Reduce Motion fades a button's menu in and out at its place, with no neck. `fadesInPlace` tells you so. A context menu
-still opens by its morph and only fades on the way out.
+still opens by its morph and only fades on the way out, sliding over the space to the view it was opened for.
 
 ### Its rows
 

@@ -430,14 +430,14 @@ void main() {
       expect(rect.left, closeTo(rest.left, 1e-6));
       slides.add((rect.top - rest.top) * toward);
       opacities.add(frame.opacity);
-      expect(slides.last, closeTo(23.4 * (1 - frame.opacity), 1e-6));
+      expect(slides.last, closeTo(16 * (1 - frame.opacity), 1e-6));
     }
     expect(menuPanels(tester).firstOrNull, isNull);
     expect(slides.length, greaterThan(10));
     for (var i = 1; i < opacities.length; i++) {
       expect(opacities[i], lessThanOrEqualTo(opacities[i - 1]));
     }
-    expect(slides.last, greaterThan(20));
+    expect(slides.last, greaterThan(14));
   });
 
   testWidgets('a menu that closes as a scroll moves its view lands its '

@@ -22,6 +22,23 @@ final class _ItemInput(final Object id) {
   /// to, on the stage of the band that shows the item.
   final largeContent = LargeContentPress<Object>();
 
+  /// What a disabled item hears, whose zone takes no touch: the same.
+  late final List<Interaction> disabledPress = [_disabledContent];
+  final _disabledContent = LargeContentPress<Object>();
+
+  /// Shows the item's large content on [stage].
+  void showLargeContentOn(LargeContentStage<Object> stage) {
+    largeContent.stage = stage;
+    _disabledContent.stage = stage;
+  }
+
+  /// Shows it on [stage] no more.
+  void leaveLargeContent(LargeContentStage<Object> stage) {
+    for (final press in [largeContent, _disabledContent]) {
+      if (identical(press.stage, stage)) press.stage = null;
+    }
+  }
+
   late final List<Interaction> press = [
     largeContent,
     PressInteraction(onTap: (_) => onPressed?.call()),

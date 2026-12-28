@@ -50,44 +50,42 @@ class const MenuDim({
 /// back into it.
 @immutable
 class const MenuReducedMotion({
-  /// The spring the menu fades out on in place.
+  /// The spring a menu fades out on in place, and its source under a menu that
+  /// opens.
   required final Spring close,
 
-  /// The spring the menu fades in on in place, or null for a menu whose
-  /// open keeps its morph under Reduce Motion.
+  /// The spring a menu fades in on in place, and its source under a menu that
+  /// closes; null for a menu whose open keeps its morph under Reduce Motion.
   final Spring? open,
 
-  /// How far, in points, the fading menu slides toward its source as it
-  /// closes: its frame moves by this times how far it has faded.
-  final double closeSlide = 0,
+  /// Whether the menu slides toward its preview as it fades out, by the space
+  /// between the two ([MenuAttachment.gap]) in all.
+  final bool closesGap = false,
 }) {
   /// Creates a reduced motion from explicit values.
   this;
 
   /// A menu out of a bar item or a button: the menu and its source
-  /// cross-fade in place, no frame moving, both ways on one critically
-  /// damped spring of response 0.4 s, which the source fades on too.
+  /// cross-fade in place, no frame moving, on two critically damped springs
+  /// that set out together. What comes in does so on a response of 0.5 s, as
+  /// the square of its progress; what goes, on one of 0.4 s, the source as the
+  /// square of what is left of it and the menu evenly.
   ///
-  /// Measured: UIKit gives every menu presentation this spring under Reduce
-  /// Motion (context-menu passport, "Dismiss without Reduce Motion, preview
-  /// tap, accessory"). NEAR: the iOS 27.2 simulator's open fits a critically
-  /// damped 0.49 s spring starting about 0.15 s after the call, and its close
-  /// 0.43 s at damping 0.96.
+  /// Measured on the iOS 27.3 simulator, a bar item's menu and a button's.
   static const tap = MenuReducedMotion(
-    open: Spring.response(0.4),
+    open: Spring.response(0.5),
     close: Spring.response(0.4),
   );
 
   /// A context menu: its open keeps the morph out of the held view, and its
-  /// close fades the menu and slides it 23.4 points toward its preview on one
-  /// critically damped spring of response 0.35 s, with no scale.
+  /// close fades the menu evenly and slides it over the space to its preview
+  /// on one critically damped spring of response 0.4 s, with no scale.
   ///
-  /// Fitted to the iOS 27.2 simulator. NEAR: the slide was read on one
-  /// 188 point menu above its preview, where toward the preview is also
-  /// down; whether it follows the menu's height is unknown.
+  /// Measured on the iOS 27.3 simulator, with menus of several heights above
+  /// and below the lifted view and an app's own preview.
   static const context = MenuReducedMotion(
-    close: Spring.response(0.35),
-    closeSlide: 23.4,
+    close: Spring.response(0.4),
+    closesGap: true,
   );
 }
 

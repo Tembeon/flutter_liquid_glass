@@ -87,12 +87,15 @@ On the way in, everything takes a touch from its first frame. On the way out it 
 | Leaving | A touch |
 | --- | --- |
 | A sheet or a zoomed page that a finger let go of short of its dismissal, on its way back | Catches it where it is |
-| Anything dismissed: by a choice, Back, Escape, a tap outside, a drag far enough | Goes to what lies below |
+| An alert or an action sheet, dismissed | Goes nowhere until it is gone, so a second tap on a button does nothing |
+| Anything else dismissed: by a choice, Back, Escape, a tap outside, a drag far enough | Goes to what lies below |
 | A presentation of yours whose motion leaves by itself | Goes to what lies below, unless it is `catchable` |
 
 Alerts, menus and popovers don't move under a finger, so there is nothing to catch. A player that somebody
 throws away and wants back is another matter. Set `Presentation.catchable`, and a motion that starts to leave
 by itself keeps its presentation up until it is hidden, with its touches, its focus and its barrier.
+
+To keep a second tap from the page as an alert does, set `Presentation.holdsTouchesUntilGone`.
 
 `PresentedProgress` has the two commands a finger needs. `PresentedProgress.hold` puts the progress where the
 finger is, on the way in, at rest and on the way out. `PresentedProgress.release` lets go:
@@ -187,6 +190,7 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 - `dismissesOnScroll`: `bool`, by default `false`. Whether the presentation goes, as a menu of `RawMenuAnchor` does, when the nearest scrollable around where it was shown from starts to scroll: around a portal's anchor, or around the context a route was shown from with `showPresentation` (a route pushed otherwise has none).
 - `catchable`: `bool`, by default `false`. Whether a finger can catch the content on its way out, as it can a sheet that somebody let go of.
 - `dismissesOnOutsideTap`: `bool`, by default `false`. Whether a tap outside the content dismisses the presentation while it is not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the tap still reaches what it lands on.
+- `holdsTouchesUntilGone`: `bool`, by default `false`. Whether the page below takes no touch until the presentation has gone, as under an alert, whose window keeps every touch while it fades out: a second tap on its button then reaches nothing.
 
 The `motion` callback gets a `PresentationEnvironment` with the size to lay out in, the clock and the motion
 preferences. It runs once for each time the thing is shown. Make the motion on that clock, as in

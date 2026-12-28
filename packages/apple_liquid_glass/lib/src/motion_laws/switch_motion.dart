@@ -320,3 +320,11 @@ final class const SwitchShown({
   /// Creates the event.
   this;
 }
+
+/// What a row around a switch asks of its motion.
+@internal
+extension SwitchMotionInternal on SwitchMotion {
+  /// Whether the finger held still on the switch for
+  /// [SwitchMotion._deadZoneWindow] before it moved, so the thumb is its own.
+  bool get isHeld => followed(_downX != null && _slop == 0);
+}

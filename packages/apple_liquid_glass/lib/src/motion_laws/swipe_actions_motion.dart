@@ -110,7 +110,8 @@ final class const SwipeButtonPlacement({
 ///
 /// UIKit 27.3's swipe actions:
 /// - The row moves once the finger has gone [slop] points, then as far as the
-///   finger, a moment behind it on a spring of response 0.15.
+///   finger, a moment behind it on a spring of response 0.15. Several fingers
+///   move it as far as the middle between them goes, also as one of them lifts.
 /// - A button always stands at its whole width in its own place, its label
 ///   never cut, and scales about its middle ([buttons]). Under a finger the
 ///   row asks each for a scale: 0 until the row has moved the button's place
@@ -165,13 +166,14 @@ final class const SwipeButtonPlacement({
 /// where the buttons stand, their scales and opacities, and the commit
 /// distances. Fitted to the same frames: the springs.
 ///
-/// NEAR: that the commit near the far edge waits for the strip to open is ours,
-/// so that a row with wide actions is not deleted before they all show. UIKit
-/// holds every release for about two frames, here only an action does. A
-/// stretched button goes home at its edge, where UIKit's shrinks about its
-/// middle, under the row. UIKit takes the content of a deleted row away at once
-/// and stretches the button into the empty row; here the content goes ahead of
-/// the button.
+/// NEAR: from a slow finger a strip wider than its row opens only past half
+/// of itself, as any other does; that is not measured. That the commit near the
+/// far edge waits for the strip to open is ours, so that a row with wide
+/// actions is not deleted before they all show. UIKit holds every release for
+/// about two frames, here only an action does. A stretched button goes home at
+/// its edge, where UIKit's shrinks about its middle, under the row. UIKit takes
+/// the content of a deleted row away at once and stretches the button into the
+/// empty row; here the content goes ahead of the button.
 ///
 /// See also:
 ///
@@ -334,20 +336,22 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   ///
   /// NEAR: UIKit is known to keep an action that does not destroy that far past
   /// the strip; one that destroys keeps it here too, so that a narrow row does
-  /// not delete where it opens.
-  double commitDistance({required GlassSwipeSide side}) => followed(
-    math.min(
-      rowWidth,
-      math.max(
-        switch (side) {
-          _ when !_destroysOf(side) => commitShare * rowWidth,
-          GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
-          GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
-        },
-        stripWidth(side: side) + _commitPastStrip,
-      ),
-    ),
-  );
+  /// not delete where it opens. So does a strip no narrower than the row, past
+  /// the row's width then.
+  double commitDistance({required GlassSwipeSide side}) {
+    final strip = stripWidth(side: side);
+    final distance = math.max(
+      switch (side) {
+        _ when !_destroysOf(side) => commitShare * rowWidth,
+        GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
+        GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
+      },
+      strip + _commitPastStrip,
+    );
+    return followed(
+      strip < rowWidth ? math.min(rowWidth, distance) : distance,
+    );
+  }
 
   _Phase _phase = const _Free();
 

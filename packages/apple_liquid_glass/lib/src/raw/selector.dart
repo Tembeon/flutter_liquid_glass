@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/selector_motion.dart';
 import 'package:apple_liquid_glass/src/raw/large_content.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -596,6 +597,7 @@ class _RawGlassSelectorState()
     final x = _x(input.position);
     final slot = _motion.slotAt(x);
     if (_momentary) {
+      leaveFingerToRow(context, input.pointer, () => true);
       _flash(input.time, slot);
       return;
     }
