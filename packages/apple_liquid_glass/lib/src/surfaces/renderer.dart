@@ -110,8 +110,8 @@ abstract base class const GlassRenderer() {
       FlatGlassMagnifier(details: details);
 
   /// Builds the fill [details] describes, laid out over its box: what lies
-  /// under the box seen through a colour matrix; by default the flat
-  /// renderer's, which reads no backdrop and fills the box with the
+  /// under the box, blurred and seen through a colour matrix; by default the
+  /// flat renderer's, which reads no backdrop and fills the box with the
   /// fallback colour at the fill's strength.
   Widget buildBackdropFill(
     BuildContext context,

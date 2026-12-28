@@ -16,7 +16,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/large_content.dart'
-    show LargeContentScope;
+    show LargeContentPress, LargeContentScope;
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show elementBelow, hearDescribed;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';

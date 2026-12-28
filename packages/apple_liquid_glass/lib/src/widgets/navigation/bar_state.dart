@@ -732,9 +732,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
-      if (identical(input.largeContent.stage, largeContent)) {
-        input.largeContent.stage = null;
-      }
+      input.leaveLargeContent(largeContent);
     }
   }
 
