@@ -399,6 +399,10 @@ page, the page slides in instead. That choice holds for the life of the page.
 The source hides while its page shows over it. It still takes its space and its taps. A page that stands beside its
 source, as a detail beside a list, leaves it alone.
 
+On its way back the page goes along with its thumbnail when the list scrolls or places its cards anew. If the
+thumbnail goes meanwhile, the page lands where it was. Tap the thumbnail again before the page is back and a new page
+grows out of it: the one on its way back is gone in that frame.
+
 - `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
