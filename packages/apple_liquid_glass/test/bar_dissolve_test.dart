@@ -84,6 +84,14 @@ final class _Screen(final WidgetTester tester) {
     ),
   );
 
+  // The capsule of the title item.
+  Rect get capsule => tester
+      .probeGlassContainers()
+      .expand((probe) => probe.unions)
+      .where((body) => body.isShown)
+      .map((body) => body.scaledRect)
+      .firstWhere((rect) => rect.contains(_middle));
+
   Future<({int r, int g, int b, int a})> at(Offset point) =>
       boundaryPixelAt(tester, find.byKey(_screen), point);
 
@@ -330,13 +338,15 @@ void main() {
 
   for (final direction in TextDirection.values) {
     for (final way in ['push', 'pop', 'swipe that pops', 'swipe let go of']) {
-      testWidgets('what both pages draw alike goes to where it stands on the '
-          'next in no single frame: a $way (${direction.name})', (
+      testWidgets('what both pages draw alike at an end of the capsule stays '
+          'at that end, whole, in every frame: a $way (${direction.name})', (
         tester,
       ) async {
+        const subject = Key('what both draw');
         const item = GlassBarItem.custom(
           key: _key,
           child: Align(
+            key: subject,
             alignment: AlignmentDirectional.centerStart,
             child: SizedBox.square(
               dimension: 20,
@@ -353,17 +363,32 @@ void main() {
         }
         var last = await screen.line();
         final first = last;
+        void expectAtTheEnd() {
+          var (red, at) = (0.0, 0.0);
+          for (final (x, share) in last.indexed) {
+            red += share;
+            at += share * (x + 0.5);
+          }
+          expect(red, closeTo(20, 1));
+          final box = tester.getRect(find.byKey(subject));
+          final capsule = screen.capsule;
+          expect(box.left, greaterThan(capsule.left));
+          expect(box.right, lessThan(capsule.right));
+          expect(
+            at / red,
+            closeTo(switch (direction) {
+              TextDirection.ltr => box.left + 10,
+              TextDirection.rtl => box.right - 10,
+            }, 0.5),
+          );
+        }
+
+        expectAtTheEnd();
         Future<void> frames(int count) async {
           for (var i = 0; i < count; i++) {
             await tester.pump(glassPumpStep);
-            final line = await screen.line();
-            var changed = 0.0;
-            for (var x = 0; x < line.length; x++) {
-              changed += (line[x] - last[x]).abs();
-            }
-            // Of the 40 points that change where all of it goes at once.
-            expect(changed, lessThan(12));
-            last = line;
+            last = await screen.line();
+            expectAtTheEnd();
           }
         }
 
@@ -391,7 +416,6 @@ void main() {
             await finger.up();
         }
         await frames(40);
-        expect(last.reduce((sum, red) => sum + red), closeTo(20, 1));
         expect(
           listEquals(
             [for (final red in last) red > 0.5],
@@ -450,13 +474,7 @@ void main() {
     expect((await screen.at(start)).g, lessThan(16));
     await tester.settleMotion();
 
-    final capsule = tester
-        .probeGlassContainers()
-        .expand((probe) => probe.unions)
-        .where((body) => body.isShown)
-        .map((body) => body.scaledRect)
-        .firstWhere((rect) => rect.contains(_middle));
-    final outside = Offset(capsule.left - 6, 84);
+    final outside = Offset(screen.capsule.left - 6, 84);
     screen.navigator.currentState!.pop();
     await tester.pump();
     for (var i = 0; i < 4; i++) {
@@ -465,6 +483,45 @@ void main() {
       expect((r - g).abs(), lessThan(8), reason: 'frame $i: $r $g $b');
     }
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('what a title item as wide as its content showed sets out from '
+        'where it stood, for one of another width '
+        '(${direction.name})', (tester) async {
+      Widget page(Color color, double width) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Thread'),
+          leading: [
+            for (final name in ['a', 'b', 'c'])
+              barIcon(name, key: ValueKey(name)),
+          ],
+          titleItem: GlassBarItem.custom(
+            key: _key,
+            child: SizedBox(
+              width: width,
+              child: ColoredBox(color: color),
+            ),
+          ),
+          titleItemWidth: const GlassTitleItemWidth.fitted(),
+        ),
+        child: const ColoredBox(color: Color(0xFFFFFFFF)),
+      );
+      final screen = _Screen(tester);
+      await screen.pump(const SizedBox(), textDirection: direction);
+      screen.push(page(_red, 40));
+      await tester.settleMotion();
+      final stood = await screen.line();
+      expect(stood.reduce((sum, red) => sum + red), closeTo(40, 2));
+      screen.push(page(_green, 100));
+      for (var frame = 0; frame < 4; frame++) {
+        await tester.pump(glassPumpStep);
+        final line = await screen.line();
+        for (final (x, red) in line.indexed) {
+          expect(red, closeTo(stood[x], 0.1), reason: 'frame $frame at $x');
+        }
+      }
+    });
+  }
 
   testWidgets('assistive technology reads the item of the page that stays in '
       'the frame a page swiped off the screen ends, while what the item showed '
