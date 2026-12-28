@@ -56,7 +56,8 @@ final class TabSidebarMotion({
   double get side => _side.valueAt(now);
 
   /// Moves the glass between the sidebar's button and the sidebar at time
-  /// [t].
+  /// [t], and the content out of the side's way with [beside], or without it
+  /// back to where it stands with no side. What goes there already goes on.
   ///
   /// As UIKit moves it from its bar at the top on an iPad: to the sidebar it
   /// widens across first and grows down 0.105 s later, back to the bar it
@@ -64,11 +65,27 @@ final class TabSidebarMotion({
   /// drops that stage. Under Reduce Motion each stage runs on the liquid
   /// morph's reduced form, critically damped at 0.15 s.
   ///
+  /// The content sets off with the glass's place and width: at once as the
+  /// side comes, and 0.13 s later as the glass goes back to the button. Its
+  /// spring is critically damped with a 0.338 s response either way. NEAR:
+  /// under Reduce Motion it goes with the glass, on the same spring.
+  ///
   /// Fitted to the iOS 27.2 simulator (tab-sidebar-api passport, "A split view
   /// in each tab"). Measured: the Reduce Motion spring
   /// (liquid-morph-transitions passport, "Spec").
-  void morph(double t, {required bool toSidebar}) {
+  void morph(double t, {required bool toSidebar, required bool beside}) {
     final to = toSidebar ? 1.0 : 0.0;
+    final turns = _across.target != to;
+    final room = beside ? 1.0 : 0.0;
+    if (_room.target != room) {
+      _room.retarget(
+        t,
+        room,
+        spring: _roomSpring,
+        delay: turns && !toSidebar && !beside ? _hideDelay : 0,
+      );
+    }
+    if (!turns) return;
     void aim(MotionValue<double> value, Spring spring, [double delay = 0]) =>
         value.retarget(t, to, spring: spring, delay: delay);
     if (toSidebar) {
@@ -80,35 +97,15 @@ final class TabSidebarMotion({
     }
   }
 
-  /// Puts the glass at the sidebar or its button at once at time [t]: a
-  /// window laid out anew moves it as UIKit lays out a rotated one.
-  void jump(double t, {required bool toSidebar}) {
+  /// Puts the glass at the sidebar or its button, and the content clear of the
+  /// side with [beside] or where it stands with no side, at once at time [t]: a
+  /// window laid out anew moves them as UIKit lays out a rotated one.
+  void jump(double t, {required bool toSidebar, required bool beside}) {
     final to = toSidebar ? 1.0 : 0.0;
     _across.snap(t, to);
     _down.snap(t, to);
+    _room.snap(t, beside ? 1 : 0);
   }
-
-  /// Moves the content out of the side's way at time [t], or with [beside]
-  /// false back to where it stands with no side.
-  ///
-  /// It sets off with the glass's place and width: at once as the side comes,
-  /// and 0.13 s later as the glass goes back to the button, so call it after
-  /// [morph]. Its spring is critically damped with a 0.338 s response either
-  /// way. NEAR: under Reduce Motion it goes with the glass, on the same spring.
-  ///
-  /// Fitted to the iOS 27.2 simulator (tab-sidebar-api passport, "A split view
-  /// in each tab").
-  void makeRoom(double t, {required bool beside}) => _room.retarget(
-    t,
-    beside ? 1 : 0,
-    spring: _roomSpring,
-    delay: beside || _across.target == 1 ? 0 : _hideDelay,
-  );
-
-  /// Puts the content clear of the side, or where it stands with no side, at
-  /// once at time [t], as [jump] does the glass.
-  void jumpRoom(double t, {required bool beside}) =>
-      _room.snap(t, beside ? 1 : 0);
 
   /// Moves the side's width to [to] at time [t] as it folds into the rail or
   /// out of it: the package's own spring, critically damped with a 0.2 s

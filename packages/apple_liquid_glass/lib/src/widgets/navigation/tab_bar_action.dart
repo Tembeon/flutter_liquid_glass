@@ -110,7 +110,7 @@ extension GlassTabBarActionLook on GlassTabBarAction {
   Color? fillIn(BuildContext context) => switch (this) {
     GlassTabBarAction(prominent: false) => null,
     GlassTabBarAction(onPressed: null) => GlassDynamicColor.resolve(
-      GlassColors.systemGray4,
+      disabledProminentTint,
       context,
     ),
     _ => GlassTheme.tintOf(context, color: tint),

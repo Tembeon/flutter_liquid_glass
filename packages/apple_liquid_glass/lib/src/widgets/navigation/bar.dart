@@ -9,6 +9,8 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart'
+    show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
@@ -32,6 +34,8 @@ import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart'
+    show disabledProminentTint;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
@@ -169,7 +173,7 @@ GlassBarLook glassBarLookAt(
   renderer: GlassRendererScope.maybeOf(context),
   itemStyle: itemStyle,
   tint: GlassTheme.tintOf(context, color: itemStyle?.prominentColor),
-  disabledTint: GlassDynamicColor.resolve(GlassColors.systemGray4, context),
+  disabledTint: GlassDynamicColor.resolve(disabledProminentTint, context),
   metrics: metrics,
   glass: switch (glass) {
     Glass(:final tint?) => glass.withTint(
@@ -249,19 +253,28 @@ final class const GlassWayBack(
   /// The page it leaves, whose page below names the back button; null for a
   /// route that is no glass page.
   required final GlassPageBarLink? from,
+
+  /// Whether its back button stands beside the page's own leading items, where
+  /// one a page below gives goes for them: a page written for a column beside
+  /// another has no button of its own back to that one.
+  final bool stays = false,
 }) {
   /// Goes back by [go], from the page [from].
   this;
 
   /// Pops [page] off the glass page below it.
-  new of(GlassPageBarLink page) : this(page.goBack, from: page);
+  new of(GlassPageBarLink page, {bool stays = false})
+    : this(page.goBack, from: page, stays: stays);
 
   @override
   bool operator ==(Object other) =>
-      other is GlassWayBack && other.go == go && identical(other.from, from);
+      other is GlassWayBack &&
+      other.go == go &&
+      identical(other.from, from) &&
+      other.stays == stays;
 
   @override
-  int get hashCode => Object.hash(go, from);
+  int get hashCode => Object.hash(go, from, stays);
 }
 
 /// What a page declares to its navigator's bar.

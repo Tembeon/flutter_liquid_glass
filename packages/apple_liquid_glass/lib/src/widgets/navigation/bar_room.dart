@@ -369,7 +369,7 @@ abstract final class BarRoom() {
   static BarColumnBox? columnBoxOf(BuildContext context) {
     final environment = GlassEnvironment.of(context);
     final column = environment.barColumn;
-    if (column.side == null || column.reservedWidth <= 0) return null;
+    if (column.side == null || !column.hasRoom) return null;
     return (
       column: column,
       size: MediaQuery.sizeOf(context),
@@ -528,7 +528,7 @@ abstract final class BarRoom() {
     final environment = GlassEnvironment.of(context);
     final column = environment.barColumn;
     bool runsAlong(GlassBarColumnSide side) =>
-        column.side == side && column.reservedWidth > 0;
+        column.side == side && column.hasRoom;
     double safe(double padding, GlassBarColumnSide side) => runsAlong(side)
         ? column.reservedWidth + (besideColumn ? 0 : coverGap)
         : padding - safeAreaReach;

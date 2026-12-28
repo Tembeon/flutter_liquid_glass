@@ -692,7 +692,7 @@ class GlassButton extends StatelessWidget {
     // regular glass takes the tint too.
     final fill = _prominent
         ? WidgetStateMapper<Color?>({
-            WidgetState.disabled: GlassColors.systemGray4,
+            WidgetState.disabled: disabledProminentTint,
             WidgetState.any: _clear ? _prominentClearGrey : tint,
           })
         : _clear

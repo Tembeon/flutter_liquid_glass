@@ -53,7 +53,11 @@ class _ToolPanelState() extends State<ToolPanel> {
 
   void _toggle() {
     _open = !_open;
-    widget.motion.morph(widget.motion.clock.now, toSidebar: _open);
+    widget.motion.morph(
+      widget.motion.clock.now,
+      toSidebar: _open,
+      beside: _open,
+    );
   }
 
   @override
