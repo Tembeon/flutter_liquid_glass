@@ -180,7 +180,7 @@ final class _Classifier {
               for (var k = 0; k < kept; k++) {
                 list = list.withMember(
                   k,
-                  members[_kept[k]],
+                  listable ? members[_kept[k]] : _kept[k],
                   startsGroup: k == 0,
                 );
               }
@@ -216,7 +216,7 @@ final class _Classifier {
   int _wholeAlone(int over) {
     if (over & _Near.deep != 0) return _Whole.deep;
     if (over & _Near.ring == 0) return _Whole.outside;
-    return !_near.coarse || !listable || over & _Near.folds != 0
+    return !_near.coarse || over & _Near.folds != 0
         ? _Whole.byTile
         : _Whole.ring;
   }
@@ -230,7 +230,9 @@ final class _Classifier {
   ) {
     if (_upper <= -_near.inward) return _Whole.deep;
     if (_lower >= _near.outward) return _Whole.outside;
-    if (!_near.coarse || !listable) return _Whole.byTile;
+    if (!_near.coarse || shapes.length > geometryMaxShapesPerDraw) {
+      return _Whole.byTile;
+    }
     if (_unionFolds(kept, sharp: sharp)) return _Whole.byTile;
     for (var k = 0; k < kept; k++) {
       if (shapes[_kept[k]].foldsOverTile(column, row)) return _Whole.byTile;
