@@ -345,10 +345,9 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
 /// (swipe actions passport, "Geometry" and "Look"). Measured on the iOS 27.3
 /// simulator: which controls leave a swipe their finger, at 600 points a second
-/// and after a rest. NEAR: a switch was not measured after a rest, where it
-/// keeps the finger here. NEAR: how UIKit fits actions wider than the row is
-/// not measured. NEAR, ours: the keys that open the row and where the focus
-/// goes; iOS gives these keys to no row.
+/// and after a rest. NEAR: how UIKit fits actions wider than the row is not
+/// measured. NEAR, ours: the keys that open the row and where the focus goes;
+/// iOS gives these keys to no row.
 ///
 /// See also:
 ///

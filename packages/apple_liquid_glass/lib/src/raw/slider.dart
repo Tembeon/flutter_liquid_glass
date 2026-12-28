@@ -89,7 +89,8 @@ final class const GlassSliderDetails({
 /// within a 48 point tall area around the slider (34 points tall, [metrics]),
 /// and a track without a thumb within a 44 point one, where the slider's
 /// parent leaves that room. In a scroll view the handle takes the finger at
-/// contact, and no scroll begins there. The value commands of the arrow keys
+/// contact, and no scroll begins there; whichever way the finger goes from it,
+/// neither does a sheet around it move. The value commands of the arrow keys
 /// (mirrored in right-to-left), Home and End, and the accessibility increase
 /// and decrease step it, a continuous slider by a tenth of the range (not
 /// measured) and a stepped one to the next stop on that side, or take it to
@@ -759,6 +760,7 @@ final class _SliderInput({
   this : super(role: InteractionRole.control);
 
   bool _touching = false;
+  Offset _from = Offset.zero;
   ReadingMirror _mirror = ReadingMirror.none;
 
   @override
@@ -767,8 +769,6 @@ final class _SliderInput({
   @override
   Set<Axis> get dragAxes => const {Axis.horizontal};
 
-  // NEAR for a slider without a thumb, whose whole track is the handle: only
-  // one with a thumb was seen in a scroll view.
   @override
   bool get waitsForScrolls => false;
 
@@ -793,17 +793,18 @@ final class _SliderInput({
         return const InteractionUpdate(fails: true);
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _from = input.position;
         _mirror = input.readingMirror;
         start();
         motion.pointerDown(input.time, _mirror.map(input).position.dx);
         return const InteractionUpdate(verdict: .claimed);
       case PointerMoveInput() when _touching:
-        final began = motion.isDragging;
         motion.pointerMove(input.time, _mirror.map(input).position.dx);
-        // UISlider keeps a pan along its track that starts on the thumb
-        // from the views around it (gestureRecognizerShouldBegin:), so a
-        // sheet's pan no longer takes the touch once the slider's began.
-        if (!began && motion.isDragging) {
+        // A hold around the slider has a finger that rests; one that goes
+        // from the thumb, whichever way, is the slider's to its release, and
+        // neither a sheet nor a list in it takes it (measured on the iOS 27.3
+        // simulator).
+        if ((input.position - _from).distance >= SliderMotion.panSlop) {
           return const InteractionUpdate(verdict: .recognized);
         }
       case PointerUpInput() when _touching:
