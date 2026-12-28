@@ -164,23 +164,50 @@ void main() {
     expect(leftOf(tester, 'row'), closeTo(-strip(2), 0.5));
   });
 
-  testWidgets('actions too wide for their row share its width', (
-    tester,
-  ) async {
-    await tester.pumpWidget(row(actions: 3, actionWidth: 200));
-    await swipeRow(tester, 'row', -300);
-    expect(leftOf(tester, 'row'), closeTo(-swipeHostWidth, 0.5));
-    for (var i = 0; i < 3; i++) {
-      final action = tester.getRect(find.text('action $i'));
-      expect(action.left, greaterThanOrEqualTo(10 - 0.5));
-      expect(action.width, closeTo((swipeHostWidth - 40) / 3, 0.5));
-    }
-    // A row squeezed to nothing and back.
-    for (final width in const [15.0, 0.0, swipeHostWidth]) {
-      await tester.pumpWidget(row(actions: 3, width: width, actionWidth: 200));
+  testWidgets('actions too wide for their row stand whole from its edge in, '
+      'and the row opens on all of them', (tester) async {
+    const wide = 200.0;
+    await tester.pumpWidget(row(actions: 3, actionWidth: wide));
+    // A pull far short of half the strip opens it at a finger's speed, and
+    // from a finger that holds still only past that half.
+    Future<void> pull(double by, {required bool holds}) async {
+      final finger = await tester.startGesture(const Offset(390, 22));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(Offset(by / 10, 0));
+        await tester.pump(glassPumpStep);
+      }
+      for (var i = 0; holds && i < 2; i++) {
+        await finger.moveBy(const Offset(0, 1));
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up();
       await tester.settleMotion();
     }
-    expect(leftOf(tester, 'row'), closeTo(-swipeHostWidth, 0.5));
+
+    await pull(-300, holds: true);
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
+    await pull(-100, holds: false);
+    expect(leftOf(tester, 'row'), closeTo(-strip(3, wide), 0.5));
+    void expectWhole() {
+      for (var i = 0; i < 3; i++) {
+        final action = tester.getRect(find.text('action $i'));
+        expect(action.width, closeTo(wide, 0.5));
+        expect(
+          action.right,
+          closeTo(swipeHostWidth - 10 - i * (wide + 10), 0.5),
+        );
+      }
+    }
+
+    expectWhole();
+    // A row squeezed to nothing and back.
+    for (final width in const [15.0, 0.0, swipeHostWidth]) {
+      await tester.pumpWidget(row(actions: 3, width: width, actionWidth: wide));
+      await tester.settleMotion();
+    }
+    expect(leftOf(tester, 'row'), closeTo(-strip(3, wide), 0.5));
+    expectWhole();
+    expect(log, isEmpty);
   });
 
   testWidgets('a row swept off stays off as it gets wider', (tester) async {
