@@ -31,6 +31,20 @@ abstract final class PhoneWindow() {
             (environment.isRegularWidth && environment.isRegularHeight));
   }
 
+  /// Whether the window of [context] is iPhone Duo's on its inner display,
+  /// whose shorter side is 669 points; the cover display's is 466.
+  static bool isInnerDisplay(BuildContext context) =>
+      MediaQuery.sizeOf(context).shortestSide >= _innerFrom && isDuo(context);
+
+  static const double _innerFrom = 600;
+
+  /// Whether the crease of the inner display runs across the window of
+  /// [context], at half its height: in portrait, folded or flat.
+  static bool isCreasedAcross(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.height > size.width && isInnerDisplay(context);
+  }
+
   /// Whether the Duo's status cluster takes the top padding of the box of
   /// [context] beside the row: an occlusion from the top down to the
   /// padding that ends at one side of the box and is short of its width. An

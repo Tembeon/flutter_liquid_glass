@@ -102,25 +102,28 @@ enum NavigationBarSize() {
   /// "In an iPad window"; split view passport, "iPad 11 inch, full window").
   tablet,
 
-  /// iPhone Duo's, on either display, with its bar column or without, and in
-  /// its sheets: a 58 point row of [GlassBarMetrics.tallNavigation] buttons 20
-  /// points in from its box's sides, in every column.
+  /// iPhone Duo's, on either display, with its bar column or without: a 58
+  /// point row of [GlassBarMetrics.tallNavigation] buttons 20 points in from
+  /// its box's sides, in every column.
   ///
   /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
   /// controllers" and "Split view in a tab").
-  tall;
+  tall,
+
+  /// [tall] in a sheet of iPhone Duo, 16 points in from its box's sides.
+  ///
+  /// Measured on the iOS 27.3 simulator, on the inner display and half open.
+  tallPresented;
+
+  /// Whether the bar is iPhone Duo's.
+  bool get isTall => this == tall || this == tallPresented;
 
   /// The height of the row.
-  double get height => switch (this) {
-    compact || tablet => navigationRowHeight,
-    tall => 58,
-  };
+  double get height => isTall ? 58 : navigationRowHeight;
 
   /// The bar's buttons.
-  GlassBarMetrics get metrics => switch (this) {
-    compact || tablet => GlassBarMetrics.navigation,
-    tall => GlassBarMetrics.tallNavigation,
-  };
+  GlassBarMetrics get metrics =>
+      isTall ? GlassBarMetrics.tallNavigation : GlassBarMetrics.navigation;
 }
 
 /// Gives the bars of [child] the navigation bar of the window around it,
@@ -267,18 +270,19 @@ abstract final class BarRoom() {
   /// Measured on the iOS 27.2 simulator (fold passport, "Presentations and the
   /// crease").
   static NavigationBarSize presentedSizeOf(BuildContext context) =>
-      navigationSizeOf(context) == NavigationBarSize.tall
-      ? NavigationBarSize.tall
+      navigationSizeOf(context).isTall
+      ? NavigationBarSize.tallPresented
       : NavigationBarSize.compact;
 
   /// The space between the sides of the box of [context] and a navigation
-  /// bar's outer items: 10 in a tablet's window regular across, 20 on
-  /// iPhone Duo ([NavigationBarSize]), and else [navigationMarginOf].
+  /// bar's outer items: 10 in a tablet's window regular across, and else
+  /// [navigationMarginOf].
   static double navigationInsetOf(BuildContext context) =>
       switch (navigationSizeOf(context)) {
-        NavigationBarSize.compact => navigationMarginOf(context),
         NavigationBarSize.tablet => 10,
-        NavigationBarSize.tall => 20,
+        NavigationBarSize.compact ||
+        NavigationBarSize.tall ||
+        NavigationBarSize.tallPresented => navigationMarginOf(context),
       };
 
   /// The space between the sides of the box of [context] and a navigation bar's
@@ -288,13 +292,15 @@ abstract final class BarRoom() {
   /// its sides, as the 440 point iPhone Pro Max gives, and 16 otherwise: the
   /// 402 point iPhone 16 Pro, a sheet as narrow, and an iPhone in landscape,
   /// whose side safe areas take over. On iPhone Duo 20, a 320 point column's
-  /// title included. Elsewhere 16: an iPad's large title stands about 20 in
+  /// title included, and 16 in its sheets, as the rows of a list there (NEAR
+  /// for the title). Elsewhere 16: an iPad's large title stands about 20 in
   /// alone and 16 past a tab sidebar beside it, which no reading settles
   /// (NEAR).
   ///
   /// Measured (bars passport, "Metrics"; fold passport, "Split view in a tab").
   static double navigationMarginOf(BuildContext context) {
-    if (navigationSizeOf(context) == NavigationBarSize.tall) return 20;
+    final size = navigationSizeOf(context);
+    if (size.isTall) return size == NavigationBarSize.tall ? 20 : 16;
     final padding = MediaQuery.paddingOf(context);
     if (GlassEnvironment.of(context).formFactor != GlassFormFactor.phone) {
       return 16;

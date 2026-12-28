@@ -587,7 +587,8 @@ On a Duo a sheet keeps 8 points clear of the sides of the window even at full he
 the edges of any other phone. On the large display it is 653 points wide, in the middle, and the page
 stays visible beside it. Its content gets no safe area at the sides, so a bar column of the page takes
 nothing of it, and its own bars keep their buttons in rows. Half open, the sheet stands to the left of the
-fold.
+fold. With the large display held upright the fold runs across the middle, and a sheet at the medium
+detent stands whole below it.
 
 ## Grow it out of what was tapped
 
