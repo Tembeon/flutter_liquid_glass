@@ -198,8 +198,8 @@ abstract final class ZoomFrame() {
   /// One that goes back by itself turns them as they are drawn, on the spring
   /// of its frame.
   ///
-  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are up to
-  /// 10 points rounder here, and out of a card up to 2.
+  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are
+  /// about 10 points rounder here, and out of a card up to 2.
   static double radius(
     double from,
     double to,

@@ -310,6 +310,9 @@ Windows and Linux, with fake glass on the web.
   detent is `GlassSheetDetent.fitted` is a card as tall as its content in the
   middle of the window, where it was a column at the bottom. For the column, name
   its place: `placement: GlassSheetPlacement.center`.
+- `SheetZoom` says the corners of a sheet that zooms as they are drawn, in
+  `topRadius` and `bottomRadius`, and `sourceRadius` is gone: a sheet of your
+  own takes them as they are.
 
 ### New
 
