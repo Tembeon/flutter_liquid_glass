@@ -411,7 +411,7 @@ Widget _writePane(
   final size = BarRoom.navigationSizeOf(context);
   // A phone with nothing across its top is told by what it has at its sides
   // ([BarRoom.rowTopOf]), which a pane at neither side has nothing of.
-  final rowTop = !top && size == NavigationBarSize.tall
+  final rowTop = !top && size.isTall
       ? NavigationBarWindow.lowerRowTop
       : window?.rowTop ??
             (top && data.padding.top <= 0 ? BarRoom.rowTopOf(context) : null);

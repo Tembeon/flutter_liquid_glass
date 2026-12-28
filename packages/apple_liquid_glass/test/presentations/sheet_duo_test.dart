@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/bar_items.dart';
 import '../support/duo_poses.dart';
 import 'support.dart';
 
@@ -131,6 +132,45 @@ void main() {
     expect(media.padding, const EdgeInsets.only(bottom: 34));
     expect(GlassEnvironment.of(content).isRegularWidth, isTrue);
   });
+
+  testWidgets(
+    'the 48 points of glass of a button in its bar stand 16 in from '
+    'its sides',
+    (tester) async {
+      for (final pose in [
+        duoCover,
+        duoInner,
+        duoInnerPortrait,
+        duoInnerHalfOpen,
+      ]) {
+        for (final direction in TextDirection.values) {
+          await _present(
+            tester,
+            pose,
+            direction: direction,
+            builder: (context) => GlassPageScaffold(
+              key: sheetContentKey,
+              navigationBar: GlassNavigationBar(
+                title: const Text('Sheet'),
+                leading: [barIcon('close')],
+                trailing: [barIcon('done')],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          );
+          final sheet = sheetRect(tester);
+          final [left, right] = [
+            for (final name in ['close', 'done'])
+              tester.getCenter(find.byKey(Key(name))).dx,
+          ]..sort();
+          final reason = '${pose.window}, ${direction.name}';
+          expect(left - 24 - sheet.left, 16, reason: reason);
+          expect(sheet.right - right - 24, 16, reason: reason);
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    },
+  );
 
   testWidgets('its corners are its own: 40, the bottom ones 47 in the corners '
       'of the display, and square once it docks', (tester) async {
