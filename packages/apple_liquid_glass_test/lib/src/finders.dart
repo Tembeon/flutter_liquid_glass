@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/widgets.dart' show debugGlassBarItemOf;
 import 'package:flutter/gestures.dart';
@@ -76,11 +75,10 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
         element.renderObject.debugSemantics?.label == _readingOf(destination)) {
       yield destination;
     }
-    // iPhone Duo's cover draws a tab's glyph alone.
+    // iPhone Duo's column draws a tab's glyph alone.
     if (column != null &&
         (identical(destination.icon, widget) ||
             identical(destination.selectedIcon, widget)) &&
-        !GlassEnvironment.of(column).isRegularWidth &&
         _tabColumnIndexOf(element, column) == i) {
       yield destination;
     }
@@ -173,8 +171,8 @@ extension GlassFinders on CommonFinders {
 
   /// Finds the tab of [tab] where it shows: the title a tab bar draws for
   /// it, the circle of a prominent tab, its row in a tab sidebar, a
-  /// `GlassTabSidebarRow`, or its glyph on the cover display of an iPhone Duo,
-  /// whose column of bars shows no titles there.
+  /// `GlassTabSidebarRow`, or its glyph in an iPhone Duo's column of bars,
+  /// which shows no titles.
   ///
   /// [tab] is a `GlassTabDestination.id` (`GlassTab.id`), or what the tab
   /// reads: its `semanticLabel`, or the text of its label. Unlike

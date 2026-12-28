@@ -43,6 +43,8 @@ Widget _page({
   child: body,
 );
 
+Widget _text(String data) => Builder(builder: (_) => Text(data));
+
 class const _Glyph(final String name) extends StatefulWidget {
   @override
   State<_Glyph> createState() => _GlyphState();
@@ -89,6 +91,32 @@ void main() {
       expect(_at(tester, 'compose'), Offset(middle, foot - 24));
     });
   }
+
+  testWidgets("a toolbar's icons with no space between them share one capsule "
+      'at the foot of the column', (tester) async {
+    for (final (pose, foot) in [(duoCover, 654.0), (duoInner, 645.0)]) {
+      for (final space in const [GlassBarSpacer.flexible(), GlassBarSpacer()]) {
+        await _pump(
+          tester,
+          pose,
+          _page(
+            toolbar: [
+              barIcon('trash'),
+              space,
+              barIcon('reply'),
+              barIcon('compose'),
+            ],
+          ),
+        );
+        expect(drawnGlassOf(tester), [
+          Rect.fromLTWH(pose.left, foot - 100 - 60, 48, 48),
+          Rect.fromLTWH(pose.left, foot - 100, 48, 100),
+        ]);
+        expect(_at(tester, 'reply').dy, foot - 24 - 52);
+        expect(_at(tester, 'compose').dy, foot - 24);
+      }
+    }
+  });
 
   // The text item's width in the bars passport differs with the test's font:
   // only where its capsule ends is measured.
@@ -139,6 +167,52 @@ void main() {
       );
       expect(tester.getRect(find.text('Page')).right, end);
       expect(_at(tester, 'add').dx, left + 24);
+    });
+
+    testWidgets("$window: a view of the app's own as the title stands in the "
+        'middle of the row, whatever is beside it, and its subtitle under it', (
+      tester,
+    ) async {
+      Widget page(
+        Widget title, {
+        List<GlassBarEntry> trailing = const [],
+      }) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: title,
+          subtitle: const Text('Sub'),
+          trailing: trailing,
+        ),
+        child: const SizedBox.expand(),
+      );
+      const key = Key('own');
+      for (final own in const [
+        SizedBox(key: key, width: 90, height: 30),
+        Icon(key: key, IconData(0xe000)),
+        Icon(key: key, IconData(0xf0000)),
+        Row(
+          key: key,
+          mainAxisSize: MainAxisSize.min,
+          children: [Icon(IconData(0xe000)), Text('Own')],
+        ),
+      ]) {
+        for (final trailing in [
+          const <GlassBarEntry>[],
+          [const GlassBarItem(label: Text('Edit'), onPressed: _nothing)],
+        ]) {
+          await _pump(tester, pose, page(own, trailing: trailing));
+          final middle = moreOrLessEquals((20 + end) / 2);
+          expect(_at(tester, 'own').dx, middle, reason: '$own');
+          expect(tester.getCenter(find.text('Sub')).dx, middle);
+        }
+      }
+
+      await _pump(
+        tester,
+        pose,
+        page(ColoredBox(color: const Color(0xFFFFFFFF), child: _text('Own'))),
+      );
+      expect(tester.getRect(find.text('Own')).left, 20);
+      expect(tester.getRect(find.text('Sub')).left, 20);
     });
 
     testWidgets('$window: titles and views of an app stay in the rows, the '

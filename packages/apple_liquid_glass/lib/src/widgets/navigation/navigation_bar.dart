@@ -721,12 +721,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // it.
   bool _besideColumn = false;
 
-  // Whether the inline title stands at the leading end of the row wherever it
-  // fits: beside the window's column, and on iPhone Duo in a box compact across
-  // such as its cover or the primary column of a split view.
-  //
-  // Measured on the iOS 27.2 simulator (fold passport, "Vertical bar knobs" and
-  // "Split view in a tab"). NEAR: a sheet's title there.
+  // Whether an inline title of text stands at the leading end of the row
+  // wherever it fits: beside the window's column, and where all titles do
+  // ([BarRoom.titlesLeadIn]).
   bool _titleLeads = false;
 
   // The height of the large title's area at the page's text size, and whether
@@ -778,10 +775,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);
-    _titleLeads =
-        _besideColumn ||
-        BarRoom.navigationSizeOf(context).isTall &&
-            !GlassEnvironment.of(context).isRegularWidth;
+    _titleLeads = _besideColumn || BarRoom.titlesLeadIn(context);
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
     final searching = PageLift.searchingOf(context);
@@ -1159,11 +1153,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     Color color,
     BuildContext context,
   ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: _titleLeads
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+    return _TitleLines(
+      leads: _titleLeads,
       children: [
         _line(
           context,
@@ -1342,7 +1333,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                   titles: titles,
                   inset: inset,
                   capsuleCenter: capsuleCenter,
-                  covered: GlassBarInset.of(context),
+                  beside: BarRoom.titlesBesideOf(context),
                   leads: true,
                   top: _besideColumn ? null : _Metrics.inBarTitleTop,
                 ),
@@ -1368,8 +1359,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     titles: titles,
                     inset: inset,
                     capsuleCenter: capsuleCenter,
-                    covered: GlassBarInset.of(context),
-                    line: _titleLeads ? null : _lineStart,
+                    beside: BarRoom.titlesBesideOf(context),
+                    line: _lineStart,
                     leads: _titleLeads,
                   ),
                   child: MotionTransition(

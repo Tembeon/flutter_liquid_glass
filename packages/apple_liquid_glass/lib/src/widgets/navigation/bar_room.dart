@@ -135,6 +135,10 @@ class const NavigationBarWindow({
   required final NavigationBarSize size,
   required super.child,
 
+  /// Whether titles stand at the leading end of the row
+  /// ([BarRoom.titlesLeadIn]), or null where the box itself tells.
+  final bool? titlesLead,
+
   /// The least top of the navigation row in the box, or null for the top
   /// padding: a sheet's bar stands [sheetRowTop] below the sheet's top, and a
   /// pane's as far down as the bar of the window around it.
@@ -175,6 +179,7 @@ class const NavigationBarWindow({
   @override
   bool updateShouldNotify(NavigationBarWindow oldWidget) =>
       size != oldWidget.size ||
+      titlesLead != oldWidget.titlesLead ||
       rowTop != oldWidget.rowTop ||
       sheet != oldWidget.sheet;
 }
@@ -258,6 +263,37 @@ abstract final class BarRoom() {
             ? NavigationBarSize.tablet
             : NavigationBarSize.compact,
     };
+  }
+
+  /// Whether an inline title in the box of [context] stands at the leading end
+  /// of the row wherever it fits, rather than in the middle: on iPhone Duo in a
+  /// window compact across, as its cover. A column of a split view keeps the
+  /// titles of the window around it.
+  ///
+  /// Measured on the iOS 27.2 and 27.3 simulators (fold passport, "Vertical bar
+  /// knobs"). NEAR: a sheet's title there.
+  static bool titlesLeadIn(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<NavigationBarWindow>()
+          ?.titlesLead ??
+      navigationSizeOf(context).isTall &&
+          !GlassEnvironment.of(context).isRegularWidth;
+
+  /// How much of the sides of the box of [context] a title in the middle of its
+  /// row leaves out: what covers them, but of iPhone Duo's column
+  /// ([GlassBarInset.leadingIsColumn]) little.
+  ///
+  /// Measured on the iOS 27.3 simulator in six widths of a split view's column
+  /// under the column of bars. NEAR: that it is the same in every one of them,
+  /// which nothing else in the bar explains.
+  static BarSides titlesBesideOf(BuildContext context) {
+    final covered = GlassBarInset.of(context);
+    final column = GlassBarInset._columnAt(context);
+    const underColumn = 18.0;
+    return (
+      left: column.left ? underColumn : covered.left,
+      right: column.right ? underColumn : covered.right,
+    );
   }
 
   /// The navigation bar of a sheet or popover presented over the box of
@@ -359,14 +395,37 @@ abstract final class BarRoom() {
       height: navigationSizeOf(context).height,
       besideColumn: besideColumn,
     );
-    final column = GlassBarInset._columnAt(context);
     return (
       top: top,
-      sides: (
-        left: titles.left - (column.left ? inset : 0),
-        right: titles.right - (column.right ? inset : 0),
-      ),
+      sides: _upToColumn(context, titles, inset),
       titles: titles,
+    );
+  }
+
+  /// [sidesOf] of a toolbar's items [inset] in from the box's sides: up to a
+  /// column that covers the row, as a navigation bar's
+  /// ([GlassBarInset.leadingIsColumn]).
+  ///
+  /// Measured on the iOS 27.3 simulator.
+  static BarSides itemSidesOf(
+    BuildContext context, {
+    required double inset,
+    bool besideColumn = false,
+  }) => _upToColumn(
+    context,
+    sidesOf(context, inset: inset, besideColumn: besideColumn),
+    inset,
+  );
+
+  static BarSides _upToColumn(
+    BuildContext context,
+    BarSides sides,
+    double inset,
+  ) {
+    final column = GlassBarInset._columnAt(context);
+    return (
+      left: sides.left - (column.left ? inset : 0),
+      right: sides.right - (column.right ? inset : 0),
     );
   }
 

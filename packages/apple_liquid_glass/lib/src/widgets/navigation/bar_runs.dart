@@ -95,25 +95,22 @@ extension _BarRuns on _Bar {
     );
   }
 
-  // What it has at its foot: every item of the toolbar alone.
+  // What it has at its foot: the toolbar's items, a space of either kind
+  // between two of them parting their groups.
   //
-  // Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
-  // controllers").
+  // Measured on the iOS 27.3 simulator.
   List<List<(Object, _Button)>> _columnFoot(
     GlassPageBarLink page,
     Map<Object, int> seen,
     Map<Object, double> gaps,
-  ) => [
-    for (final entry in page._toolbar ?? const <GlassBarEntry>[])
-      ..._capsules(
-        page,
-        _entriesIn(page._column, [entry], inColumn: true),
-        seen,
-        gaps,
-        declaredBy: GlassBarKind.toolbar,
-        look: page._toolbarLook,
-      ),
-  ];
+  ) => _capsules(
+    page,
+    _entriesIn(page._column, page._toolbar ?? const [], inColumn: true),
+    seen,
+    gaps,
+    declaredBy: GlassBarKind.toolbar,
+    look: page._toolbarLook,
+  );
 
   // A toolbar's runs while its search is focused: in each run only the
   // field's capsule, and the close button at the end of the last run, as
