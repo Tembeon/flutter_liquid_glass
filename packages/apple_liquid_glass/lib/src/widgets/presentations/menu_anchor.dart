@@ -224,6 +224,12 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// source, or null for none.
   RenderBox? _sourceContent() => null;
 
+  /// The way from [content], the source's, to [overlay], without the press the
+  /// menu gives the source: the button shape has that press
+  /// ([MenuMotion.buttonBlob]).
+  Matrix4 _contentTo(RenderBox overlay, RenderBox content) =>
+      transformBetween(content, overlay);
+
   /// How present the source is: as what it stands in is, and as
   /// [_sourceLook] pictures it there.
   double get _sourceFade =>

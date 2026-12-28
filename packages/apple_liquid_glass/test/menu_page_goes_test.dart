@@ -363,4 +363,41 @@ void main() {
       await tester.settleMotion();
     }
   });
+
+  testWidgets('a button pressed on a page that comes back rises under the '
+      'finger while its menu still fades', (tester) async {
+    final stage = _Stage(tester, holder: _Holder.button);
+    await stage.pump();
+    final button = tester.getCenter(stage.holderText);
+    double width() {
+      final box = tester.renderObject<RenderBox>(find.text('Holder'));
+      return MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      ).width;
+    }
+
+    final rest = width();
+    await stage.open();
+    stage.leave(_Leave.covered);
+    await tester.pumpMotionFrames(2);
+    stage.navigator.currentState!.pop();
+    await tester.pumpMotionFrames(20);
+    expect(find.text('Rename'), findsOneWidget);
+    final probe = GlassContinuityProbe(tester)..sample();
+    final finger = await tester.startGesture(button);
+    final widths = [rest];
+    for (var i = 0; i < 12; i++) {
+      await probe.pump(1);
+      widths.add(width());
+    }
+    expect(widths[6], greaterThan(rest * 1.05));
+    expect(widths.last, greaterThan(rest * 1.12));
+    for (final (i, now) in widths.indexed.skip(1)) {
+      expect((now - widths[i - 1]).abs(), lessThan(4), reason: 'frame $i');
+    }
+    expect(probe.takeJumps(), isEmpty);
+    await finger.up();
+    await tester.settleMotion();
+  });
 }

@@ -1088,7 +1088,7 @@ final class MenuMotion._({
   MenuBlob get rootBlob => followed(_frame.rootBlob);
 
   /// The button shape: shrinks into the menu; stands at the source's
-  /// frame while the menu [fadesInPlace].
+  /// frame, scaled by its press alone, while the menu [fadesInPlace].
   MenuBlob get buttonBlob => followed(_buttonBlobOf(_frame));
 
   /// Whether something besides the parts keeps the motion awake: a close

@@ -244,6 +244,37 @@ void main() {
     expect(opacity, closeTo(0, 1e-3));
   });
 
+  test('a button pressed while its faded menu still goes lifts at once where '
+      'Reduce Motion is off by then, and lies still where it is on', () {
+    for (final reduceMotion in [false, true]) {
+      final motion = _buttonMenu(reduceMotion: true)
+        ..advance(0)
+        ..open(0)
+        ..advance(1)
+        ..close(1)
+        ..advance(1.3)
+        ..traits = MotionTraits(reduceMotion: reduceMotion)
+        ..pointerDown(1.3, _button.center);
+      expect(motion.fadesInPlace, isTrue);
+      for (var t = 1.3; t < 1.5; t += 1 / 60) {
+        motion.advance(t);
+        final reason = 'reduced $reduceMotion, t $t';
+        final lifted = Rect.fromCenter(
+          center: _button.center,
+          width: _button.width * motion.pressScale,
+          height: _button.height * motion.pressScale,
+        );
+        _expectRect(motion.buttonBlob.rect, lifted, reason: reason);
+        expect(motion.buttonBlob.scale, motion.pressScale, reason: reason);
+      }
+      expect(
+        motion.pressScale,
+        reduceMotion ? 1 : greaterThan(1.05),
+        reason: 'reduced $reduceMotion',
+      );
+    }
+  });
+
   test('without Reduce Motion the same menu grows out of its button', () {
     final motion = _buttonMenu(reduceMotion: false);
     motion.advance(0);
