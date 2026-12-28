@@ -4,9 +4,9 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart' show FlatGlassLook;
+import 'package:apple_liquid_glass/src/widgets/controls/segment_bubble.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -177,6 +177,14 @@ final class const GlassSegmentedControlStyle({
 /// Labels follow neither the text size nor Bold Text, as UIKit's do up to the
 /// largest accessibility size (segmented control passport, "Spec"), and a
 /// segment is as wide as the wider of its label's regular and selected styles.
+/// At the five accessibility sizes ([GlassTextScale.isAccessibilitySize]) a
+/// finger that holds the control for 0.57 seconds opens a bubble instead, a
+/// popover with an arrow at the control's middle and the segments one under the
+/// other in body text of that size. From then on the finger does nothing: a tap
+/// on a row selects its segment, and one anywhere else closes the bubble. It
+/// takes [GlassSegmentedControlStyle.foregroundColor] and
+/// [GlassSegmentedControlStyle.thumbColor], and with no `Navigator` above none
+/// opens.
 /// A disabled control draws at half opacity. Segments are told apart by their
 /// values: a change of [segments] inside `withSpring` inserts and removes
 /// segments as UIKit's `insertSegment` and `removeSegment` animate them, and
@@ -189,8 +197,11 @@ final class const GlassSegmentedControlStyle({
 /// (segmented control passport, "Spec"), and on an iPhone 16 Pro the disabled
 /// opacity in light and dark (segmented control passport, "Disabled").
 /// Measured: the insert and remove of a segment (segmented control passport,
-/// "Insert, remove and control sizes"). Not measured: the focus ring and hover
-/// response, which are approximations of the platform.
+/// "Insert, remove and control sizes"). Measured on the iOS 27.3 simulator: the
+/// bubble's times, sizes, place and colors. NEAR: that a title too long for the
+/// bubble shrinks, that more rows than the window holds get lower, and that a
+/// tap on the row of a disabled segment does nothing. Not measured: the focus
+/// ring and hover response, which are approximations of the platform.
 ///
 /// See also:
 ///
@@ -405,67 +416,84 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;
-    return RawGlassSelector(
-      itemCount: segments.length,
-      itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
+    return SegmentBubble(
+      rows: [
+        for (final segment in segments)
+          (
+            label: segment.label,
+            semanticLabel: segment.semanticLabel,
+            enabled: segment.enabled,
+          ),
+      ],
       selectedIndex: _selectedIndex,
+      momentary: _momentary,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
       onReselected: onReselected == null
           ? null
           : (index) => onReselected(segments[index].value),
-      disabledItems: {
-        for (var i = 0; i < segments.length; i++)
-          if (!segments[i].enabled) i,
-      },
-      layout: SegmentedSelectorLayout(
-        fixed: segments.any((segment) => segment.width != null)
-            ? [for (final segment in segments) segment.width]
-            : null,
-        proportional: proportionalWidth,
-        metrics: look.metrics!,
-        momentary: _momentary,
-        allowsContinuousInteraction: allowsContinuousInteraction,
-      ),
-      statesController: statesController,
-      focusNode: focusNode,
-      autofocus: autofocus,
       semanticLabel: semanticLabel,
-      itemLabels: [
-        for (final segment in segments)
-          segment.semanticLabel ?? glassLabelTextOf(segment.label),
-      ],
-      largeContentBuilder: (context, index) => LargeContentCard.of(
-        segments[index].label,
-        title: segments[index].semanticLabel,
-      ),
-      itemBuilder: (context, item) => _SegmentLabel(
-        segment: segments[item.index],
-        look: look,
-        states: item.states,
-      ),
-      builder:
-          look.builder ??
-          (context, details) => dimmedWhenDisabled(
-            details.states,
-            Stack(
-              children: [
-                Positioned.fill(
-                  child: GlassSelectorBody(
-                    details: details,
-                    color: look.backgroundColor?.resolve(details.states),
+      foregroundColor: look.foregroundColor,
+      thumbColor: look.thumbColor,
+      focusColor: look.focusColor,
+      hoverColor: look.hoverColor,
+      builder: (onChanged) => RawGlassSelector(
+        itemCount: segments.length,
+        itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
+        selectedIndex: _selectedIndex,
+        onChanged: onChanged,
+        onReselected: onReselected == null
+            ? null
+            : (index) => onReselected(segments[index].value),
+        disabledItems: {
+          for (var i = 0; i < segments.length; i++)
+            if (!segments[i].enabled) i,
+        },
+        layout: SegmentedSelectorLayout(
+          fixed: segments.any((segment) => segment.width != null)
+              ? [for (final segment in segments) segment.width]
+              : null,
+          proportional: proportionalWidth,
+          metrics: look.metrics!,
+          momentary: _momentary,
+          allowsContinuousInteraction: allowsContinuousInteraction,
+        ),
+        statesController: statesController,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        semanticLabel: semanticLabel,
+        itemLabels: [
+          for (final segment in segments)
+            segment.semanticLabel ?? glassLabelTextOf(segment.label),
+        ],
+        itemBuilder: (context, item) => _SegmentLabel(
+          segment: segments[item.index],
+          look: look,
+          states: item.states,
+        ),
+        builder:
+            look.builder ??
+            (context, details) => dimmedWhenDisabled(
+              details.states,
+              Stack(
+                children: [
+                  Positioned.fill(
+                    child: GlassSelectorBody(
+                      details: details,
+                      color: look.backgroundColor?.resolve(details.states),
+                    ),
                   ),
-                ),
-                details.items(
-                  lens: GlassSelectorLens(
-                    details: details,
-                    color: look.thumbColor?.resolve(details.states),
+                  details.items(
+                    lens: GlassSelectorLens(
+                      details: details,
+                      color: look.thumbColor?.resolve(details.states),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+      ),
     );
   }
 

@@ -223,11 +223,12 @@ Widget build(BuildContext context) => LayoutBuilder(
 
 `GlassBackdropFill` is what a vibrant fill is made of: a box that shows everything drawn under it
 through a color matrix. The matrix is the one `ColorFilter.matrix` takes, so inverting, night mode, a
-sepia print or a single channel are all twenty numbers away. It paints `fallback` instead under a
+sepia print or a single channel are all twenty numbers away. `blur` blurs what lies under the box before
+the matrix, which makes a material of it. It paints `fallback` instead under a
 flat renderer, which reads nothing from the screen, and while Reduce Transparency is on.
 
 The box asks the renderer to draw it. A renderer of yours gets a `GlassBackdropFillDetails` with the
-matrix, the fallback and the strength; `GlassBackdropFillDetails.matrixAt` and
+matrix, the blur, the fallback and the strength; `GlassBackdropFillDetails.matrixAt` and
 `GlassBackdropFillDetails.fallbackAt` give both at any share.
 
 ## Start a presentation of your own
@@ -292,8 +293,8 @@ back while something is stacked. `GlassStackHost.dock` is how far you are docked
 - `glass`: `ValueListenable<double>`. How much of what the content sits on is glass (`GlassMaterialContext.glass`).
 - `child`: `Widget`. The content.
 
-- GlassBackdropFill: A box filled with what lies under it seen through `matrix`, drawn by the renderer above (`GlassRenderer.buildBackdropFill`); a renderer that reads no backdrop fills it with `fallback`.
-- GlassBackdropFillDetails: What a renderer needs to fill a box with what lies under it seen through a colour matrix, as iOS 27 draws a cell over a floating sheet's glass.
+- GlassBackdropFill: A box filled with what lies under it, blurred by `blur` and seen through `matrix`, drawn by the renderer above (`GlassRenderer.buildBackdropFill`); a renderer that reads no backdrop fills it with `fallback`.
+- GlassBackdropFillDetails: What a renderer needs to fill a box with what lies under it seen through a colour matrix, as iOS 27 draws a cell over a floating sheet's glass, and blurred before it, as it draws a material.
 - GlassMaterialContext: What the content at a context sits on: glass, or an opaque fill.
 - GlassMaterialScope: Says what the content below sits on, for `GlassMaterialContext.of`.
 - GlassPresentationBoundary: Where a presentation's own place begins: what it carries from where it was shown, and what it starts afresh.

@@ -226,6 +226,7 @@ finger drags one thing across all of them, such as a lens.
 - `activatesOnMove`: `bool`, by default `false`. Whether the zone an arrow, Home or End moves focus to is activated too, as a keyboard activation: a selection that follows focus, as in a radio group or a segmented control.
 - `slides`: `bool`, by default `false`. Whether a finger moves its touch onto the zone it slides onto.
 - `slidesFrom`: `bool Function(Offset position)?`. Where a touch that lands on no zone still slides, in the host's coordinates, when `slides`; null for nowhere.
+- `takesStops`: `bool`, by default `false`. Whether a touch that stops a scroll view inside the host reaches the zone it lands on, as it does while the scroll view rests.
 - `zoneAt`: `T? Function(Offset position)?`. Which zone lies at a position in the host's coordinates, when the control answers that itself; null finds it from the zones' frames.
 - `feedback`: `MotionHaptic? Function(T zone, InteractionEvent event)?`. The haptic for an event of a zone, or null for none.
 - `onEdge`: `bool Function(T zone, TraversalDirection direction)?`. Called when an arrow finds no zone in its direction, with the focused zone; true when the control handled it (a calendar turning its month), false to let Flutter's directional focus move on.

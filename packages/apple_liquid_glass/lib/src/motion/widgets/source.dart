@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/veil.dart';
 import 'package:flutter/foundation.dart';
@@ -257,10 +258,13 @@ class const MotionSourceBox({
   @override
   RenderObject createRenderObject(BuildContext context) =>
       RenderMotionSourceBox(
-        source: source,
-        borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
-        measureBorderRadius: measureBorderRadius,
-      )..isCopy = MotionCopy.of(context);
+          source: source,
+          borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
+          measureBorderRadius: measureBorderRadius,
+        )
+        ..isCopy = MotionCopy.of(context)
+        ..leasedShown = leasedShownIn(context)
+        ..following = _follows(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -268,8 +272,15 @@ class const MotionSourceBox({
       ..source = source
       ..borderRadius = borderRadius.resolve(Directionality.maybeOf(context))
       ..measureBorderRadius = measureBorderRadius
-      ..isCopy = MotionCopy.of(context);
+      ..isCopy = MotionCopy.of(context)
+      ..leasedShown = leasedShownIn(context)
+      ..following = _follows(context);
   }
+
+  // Asked only where there is something to hear, or a tab that comes and goes
+  // builds every source in it again.
+  static bool _follows(BuildContext context) =>
+      leasedShownIn(context) == null || followsMotion(context);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -302,7 +313,7 @@ class RenderMotionSourceBox({
 
   /// Measures the corners ([MotionSourceBox.measureBorderRadius]).
   var BorderRadius? Function(RenderBox box)? measureBorderRadius,
-}) extends RenderProxyBox {
+}) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Creates the box of [source].
   this {
     _view = _BoxView(this, source: source);
@@ -313,6 +324,17 @@ class RenderMotionSourceBox({
   /// Whether the box is in a [MotionCopy], which says nothing of where the
   /// source is.
   bool isCopy = false;
+
+  /// How much of a leased source shows here at least
+  /// ([MotionCopy.leasedShown]).
+  ValueListenable<double>? get leasedShown => _leasedShown;
+  ValueListenable<double>? _leasedShown;
+  set leasedShown(ValueListenable<double>? value) {
+    if (identical(value, _leasedShown)) return;
+    _leasedShown = value;
+    motionFollow.hear([if (value != null) (value, _shownChanged)]);
+    _shownChanged();
+  }
 
   /// The source shown.
   MotionSource get source => _view.source;
@@ -325,8 +347,13 @@ class RenderMotionSourceBox({
   // How much of the child is drawn.
   double _shown = 1;
 
+  double get _shownNow => math.max(
+    source.shown,
+    (leasedShown?.value ?? 0).clamp(0.0, 1.0),
+  );
+
   void _shownChanged() {
-    final shown = source.shown;
+    final shown = _shownNow;
     if (shown == _shown) return;
     final composited = alwaysNeedsCompositing;
     _shown = shown;
@@ -351,7 +378,7 @@ class RenderMotionSourceBox({
   }
 
   @override
-  bool paintsChild(RenderBox child) => !_view.source.isHidden;
+  bool paintsChild(RenderBox child) => _shownNow > 0;
 
   @override
   void paint(PaintingContext context, Offset offset) {

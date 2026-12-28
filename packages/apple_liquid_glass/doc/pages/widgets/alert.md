@@ -77,7 +77,8 @@ switch (answer) {
 An alert that only tells something has one button, a `GlassAlertCancel` that says OK.
 
 An action with a value can have an `onPressed` too. Either way your code can show the next thing: the
-future completes as the alert starts to fade, and `onPressed` runs once it has gone.
+future completes as the alert starts to fade, and `onPressed` runs once it has gone. Until then the page
+takes no touch, so a second tap on the button does nothing.
 
 A `Navigator.pop` of yours closes the alert too. With a value it answers with that value and runs no
 `onPressed`. Without one it counts as the cancel action, whose `onPressed` runs.

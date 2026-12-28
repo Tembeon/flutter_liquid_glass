@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -418,6 +419,7 @@ class _RawGlassStepperState()
     extends State<RawGlassStepper>
     with ControlStates<RawGlassStepper>, RowActionsClaim<RawGlassStepper> {
   late final _StepperInput _input = _StepperInput(
+    onDown: (pointer) => leaveFingerToRow(context, pointer, () => true),
     onPressed: _pressedTurned,
     canStep: _canStep,
     onStep: _stepBy,
@@ -640,6 +642,7 @@ class _RawGlassStepperState()
 
 /// A stepper's touch, its repeat and its value commands.
 final class _StepperInput({
+  required final ValueChanged<int> onDown,
   required final ValueChanged<GlassStepperHalf?> onPressed,
   required final bool Function(GlassStepperHalf half) canStep,
   required final ValueChanged<GlassStepperHalf> onStep,
@@ -707,6 +710,7 @@ final class _StepperInput({
         } else {
           _repeat.reset();
         }
+        onDown(input.pointer);
         _track(input.position, _box);
         onBegin();
         return const InteractionUpdate(verdict: .claimed);

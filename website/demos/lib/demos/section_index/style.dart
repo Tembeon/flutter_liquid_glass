@@ -21,27 +21,24 @@ class const GuestsPage(final Map<String, List<String>> guests, {super.key})
         textStyle: const TextStyle(fontWeight: FontWeight.w800),
       ),
       // #enddocregion look
-      child: GlassContentScroll(
-        edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  for (final MapEntry(key: letter, value: names)
-                      in guests.entries)
-                    GlassSliverListSection(
-                      layout: GlassListLayout.plain,
-                      header: Text(letter),
-                      itemCount: names.length,
-                      itemBuilder: (context, i) =>
-                          GlassListRow(title: Text(names[i])),
-                    ),
-                ],
-              ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                for (final MapEntry(key: letter, value: names)
+                    in guests.entries)
+                  GlassSliverListSection(
+                    layout: GlassListLayout.plain,
+                    header: Text(letter),
+                    itemCount: names.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(names[i])),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

@@ -179,7 +179,8 @@ final class const GlassSwipeActionsMotionStyle({
 /// the others are capsules. The buttons of a side share the widest one's width
 /// where the row holds them so, else each takes its own; where the row does not
 /// hold even that, an action with an icon drops its title, as it does when the
-/// title is taller than its button. Where every action of a side has an icon
+/// title is taller than its button. A title is never cut to its button: one
+/// wider than the row the list cuts. Where every action of a side has an icon
 /// and a title and the strip is 60 points tall or more with room for a button
 /// 30 tall, the icon stands in a capsule 60 wide (a 50 point circle once there
 /// is room for one) with the title beneath it, 4 points below, in

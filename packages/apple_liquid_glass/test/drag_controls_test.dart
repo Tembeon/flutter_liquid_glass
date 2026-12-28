@@ -9,12 +9,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
-    Future<bool> lifts(WidgetTester tester, Finder at) async {
+    Future<bool> lifts(
+      WidgetTester tester,
+      Finder at, {
+      bool atOnce = false,
+    }) async {
       final gesture = await tester.startGesture(
         tester.getCenter(at),
         kind: kind,
       );
-      if (kind == PointerDeviceKind.touch) await tester.pumpMotionFrames(40);
+      if (kind == PointerDeviceKind.touch && !atOnce) {
+        await tester.pumpMotionFrames(40);
+      }
       for (var i = 0; i < 8; i++) {
         await gesture.moveBy(const Offset(5, 1));
         await tester.pump(glassPumpStep);
@@ -30,6 +36,7 @@ void main() {
       'button lift it and still take a tap, by ${kind.name}',
       (tester) async {
         var value = 0.5;
+        var on = true;
         final pressed = <String>[];
         await tester.pumpWidget(
           GlassTestApp(
@@ -42,7 +49,10 @@ void main() {
                       value: value,
                       onChanged: (next) => setState(() => value = next),
                     ),
-                    GlassSwitch(value: true, onChanged: (_) {}),
+                    GlassSwitch(
+                      value: on,
+                      onChanged: (next) => setState(() => on = next),
+                    ),
                     GlassListRow(
                       title: const Text('row'),
                       onPressed: () => pressed.add('row'),
@@ -57,9 +67,21 @@ void main() {
             ),
           ),
         );
-        expect(await lifts(tester, find.byType(GlassSlider)), isFalse);
+        for (final control in [GlassSlider, GlassSwitch]) {
+          final at = find.byType(control);
+          expect(await lifts(tester, at, atOnce: true), isFalse);
+        }
         expect(value, greaterThan(0.5));
-        expect(await lifts(tester, find.byType(GlassSwitch)), isFalse);
+        final dragged = (value, on);
+        // A finger that rests on them lifts the thing as beside them.
+        for (final control in [GlassSlider, GlassSwitch]) {
+          expect(
+            await lifts(tester, find.byType(control)),
+            kind == PointerDeviceKind.touch,
+            reason: '$control',
+          );
+        }
+        if (kind == PointerDeviceKind.touch) expect((value, on), dragged);
         expect(await lifts(tester, find.text('row')), isTrue);
         expect(await lifts(tester, find.text('button')), isTrue);
         expect(pressed, isEmpty);
@@ -94,6 +116,7 @@ void main() {
     WidgetTester tester,
     Widget control, {
     required PointerDeviceKind kind,
+    bool rests = false,
     AlignmentDirectional from = AlignmentDirectional.center,
     Offset by = const Offset(6, 0),
     TextDirection direction = TextDirection.ltr,
@@ -124,7 +147,7 @@ void main() {
       from.resolve(direction).withinRect(tester.getRect(find.byKey(place))),
       kind: kind,
     );
-    await tester.pumpMotionFrames(kind == PointerDeviceKind.mouse ? 2 : 45);
+    await tester.pumpMotionFrames(rests ? 45 : 2);
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(
         direction == TextDirection.ltr ? by : Offset(-by.dx, by.dy),
@@ -195,8 +218,8 @@ void main() {
       };
   for (final MapEntry(key: name, value: (build, from, by))
       in controls.entries) {
-    testWidgets('$name in a thing keeps the drag of a mouse, and that of a '
-        'finger that rested on it', (tester) async {
+    testWidgets('$name in a thing keeps the drag of a mouse and of a finger '
+        'that goes at once', (tester) async {
       for (final direction in TextDirection.values) {
         for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
           var heard = 0;
@@ -216,6 +239,139 @@ void main() {
     });
   }
 
+  final held = {
+    for (final MapEntry(key: name, value: (build, from, _)) in controls.entries)
+      name: (build, from),
+    'a slider': (
+      (VoidCallback heard) =>
+          GlassSlider(value: 0.5, onChanged: (_) => heard()),
+      AlignmentDirectional.center,
+    ),
+    'a switch': (
+      (VoidCallback heard) =>
+          GlassSwitch(value: true, onChanged: (_) => heard()),
+      AlignmentDirectional.center,
+    ),
+    'a stepper': (
+      (VoidCallback heard) => GlassStepper(value: 5, onChanged: (_) => heard()),
+      const AlignmentDirectional(0.5, 0),
+    ),
+    'a wheel': (
+      (VoidCallback heard) => GlassPicker(
+        columns: [
+          GlassPickerColumn(
+            titles: [for (var i = 0; i < 6; i++) '$i'],
+            value: 2,
+            onChanged: (_) => heard(),
+          ),
+        ],
+      ),
+      AlignmentDirectional.center,
+    ),
+    'a button': (
+      (VoidCallback heard) =>
+          GlassButton(onPressed: heard, child: const Text('button')),
+      AlignmentDirectional.center,
+    ),
+  };
+  for (final MapEntry(key: name, value: (build, from)) in held.entries) {
+    testWidgets('a finger that rests on $name in a thing lifts the thing, and '
+        'the control does nothing', (tester) async {
+      for (final direction in TextDirection.values) {
+        for (final by in const [Offset(6, 0), Offset(0, 6)]) {
+          var heard = 0;
+          final lifted = await drags(
+            tester,
+            build(() => heard++),
+            kind: PointerDeviceKind.touch,
+            rests: true,
+            from: from,
+            by: by,
+            direction: direction,
+          );
+          final reason = '${direction.name} by $by';
+          expect(lifted, isTrue, reason: reason);
+          // A section index goes to the letter it is touched on at contact.
+          final atContact = name == 'a section index' ? 1 : 0;
+          expect(heard, atContact, reason: reason);
+        }
+      }
+    });
+  }
+
+  testWidgets('a finger that rests lifts a row a third of a second after '
+      'contact, on a control as beside it, and with a menu once the menu has '
+      'the touch', (tester) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Column(
+          children: [
+            MotionDragSource<String>(
+              item: 'row',
+              child: Row(
+                children: [
+                  const Text('row'),
+                  GlassSwitch(value: true, onChanged: (_) {}),
+                ],
+              ),
+            ),
+            MotionDragSource<String>(
+              item: 'menu',
+              child: GlassContextMenu(
+                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+                child: const GlassListRow(title: Text('menu')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    Future<double> liftsAfter(Finder at, {bool goesOn = false}) async {
+      final gesture = await tester.startGesture(tester.getCenter(at));
+      var held = 0;
+      while (DragPlaces.of(tester.view).held == null && held < 1000) {
+        await tester.pump(const Duration(milliseconds: 10));
+        held += 10;
+        if (goesOn && held >= 430) await gesture.moveBy(const Offset(0, 8));
+      }
+      await gesture.up();
+      await tester.settleMotion();
+      return held / 1000;
+    }
+
+    expect(await liftsAfter(find.text('row')), closeTo(0.33, 0.011));
+    expect(await liftsAfter(find.byType(GlassSwitch)), closeTo(0.33, 0.011));
+    expect(await liftsAfter(find.text('menu')), 1);
+    await tester.tapAt(Offset.zero);
+    await tester.settleMotion();
+    expect(
+      await liftsAfter(find.text('menu'), goesOn: true),
+      closeTo(0.44, 0.021),
+    );
+  });
+
+  testWidgets('a finger that rests on text in a thing selects, and one beside '
+      'it lifts the thing', (tester) async {
+    final text = TextEditingController(text: 'some words to hold');
+    addTearDown(text.dispose);
+    for (final (from, lifts) in const [
+      (AlignmentDirectional.center, false),
+      (AlignmentDirectional(0, -0.9), true),
+    ]) {
+      final lifted = await drags(
+        tester,
+        Padding(
+          padding: const EdgeInsets.all(30),
+          child: GlassTextField(controller: text),
+        ),
+        kind: PointerDeviceKind.touch,
+        rests: true,
+        from: from,
+      );
+      expect(lifted, lifts, reason: '$from');
+    }
+  });
+
   testWidgets('a control that is disabled lifts the thing it is in', (
     tester,
   ) async {
@@ -233,7 +389,12 @@ void main() {
         const GlassSwitch(value: true, onChanged: null),
       ]) {
         expect(
-          await drags(tester, control, kind: kind),
+          await drags(
+            tester,
+            control,
+            kind: kind,
+            rests: kind == PointerDeviceKind.touch,
+          ),
           isTrue,
           reason: '$control by ${kind.name}',
         );

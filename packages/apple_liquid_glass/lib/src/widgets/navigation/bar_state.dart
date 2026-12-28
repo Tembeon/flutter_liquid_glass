@@ -503,6 +503,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             _capsuleOf(held)?.id == capsule.id,
       );
 
+  /// Whether what [item] shows on one page dissolves into what it shows on the
+  /// next: a title item, as wide as its capsule, and every item where the bar
+  /// cross-fades with its page. The next look of any other stands whole at
+  /// once.
+  bool dissolves(Object item) =>
+      (buttons[item]?.fills ?? false) ||
+      (changes.lastOrNull?.spec ?? motion.spec).inPlace;
+
+  /// How far what the item of [frame] shows stands from the middle of its box:
+  /// while a change stretches the box, it stands against the leading edge of
+  /// it, as wide as it is laid out.
+  Offset _toLeadingEdge(BarItemFrame frame) {
+    if (buttons[frame.id]?.fills ?? false) return Offset.zero;
+    final BarItemFrame(:size, :drawn, :scale) = frame;
+    return Offset(
+          (rtl ? drawn.width - size.width : size.width - drawn.width) / 2,
+          (size.height - drawn.height) / 2,
+        ) *
+        scale;
+  }
+
   /// Whether [item]'s capsule stands on glass of the bar's.
   bool hasGlass(Object item) => buttons[item]?.item?.sharesBackground ?? true;
 
@@ -711,9 +732,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
-      if (identical(input.largeContent.stage, largeContent)) {
-        input.largeContent.stage = null;
-      }
+      input.leaveLargeContent(largeContent);
     }
   }
 
@@ -2263,8 +2282,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     itemFrames.removeWhere((item, _) => !held.contains(item));
     final row = Offset(0, rowTop);
     final transition = look?.itemStyle?.transition;
-    for (final moved in motion.items) {
-      final frame = row == Offset.zero ? moved : moved.movedBy(row);
+    for (final drawn in motion.items) {
+      final by = row + _toLeadingEdge(drawn);
+      final frame = by == Offset.zero ? drawn : drawn.movedBy(by);
       itemFrames[frame.id] = transition == null
           ? frame
           : frame.wearing(

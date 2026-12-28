@@ -71,6 +71,21 @@ Widget _button(ValueChanged<Object> say) => GlassButton(
   child: const SizedBox(width: 200, child: Text('Reply')),
 );
 
+Widget _switch(ValueChanged<Object> say) =>
+    GlassSwitch(value: true, onChanged: say);
+
+Widget _stepper(ValueChanged<Object> say) =>
+    GlassStepper(value: 5, max: 10, onChanged: say);
+
+Widget _momentary(ValueChanged<Object> say) => GlassSegmentedControl.momentary(
+  segments: const [
+    GlassSegment(value: 0, label: Text('A')),
+    GlassSegment(value: 1, label: Text('B')),
+    GlassSegment(value: 2, label: Text('C')),
+  ],
+  onChanged: say,
+);
+
 void main() {
   Future<_End> drag(
     WidgetTester tester,
@@ -163,6 +178,7 @@ void main() {
     'a selector that only taps and shows no selection': (_answers, 0.8),
     'a segmented control that only taps': (_segments, 0.8),
     'a button': (_button, 0.8),
+    'a stepper': (_stepper, 0.75),
   };
   for (final MapEntry(key: name, value: (control, at)) in letsGo.entries) {
     testWidgets('a swipe of the row begins on $name, which hears of no tap', (
@@ -213,11 +229,6 @@ void main() {
     "a slider's thumb": (
       (say) => GlassSlider(value: 0.8, onChanged: say),
       0.78,
-    ),
-    'a switch': ((say) => GlassSwitch(value: true, onChanged: say), 0.6),
-    'a stepper': (
-      (say) => GlassStepper(value: 5, max: 10, onChanged: say),
-      0.75,
     ),
   };
   for (final MapEntry(key: name, value: (control, at)) in keeps.entries) {
@@ -272,6 +283,81 @@ void main() {
     }
   });
 
+  testWidgets('a switch leaves the row a finger that does not rest, and hears '
+      'of no toggle', (tester) async {
+    for (final direction in TextDirection.values) {
+      for (final landing in _Landing.values) {
+        final reason = '${landing.name}, ${direction.name}';
+        final end = await drag(
+          tester,
+          _switch,
+          by: sideways,
+          at: 0.6,
+          landing: landing,
+          direction: direction,
+        );
+        final rests = landing.rests > 1;
+        expect(
+          end.open,
+          rests ? isNull : GlassSwipeSide.trailing,
+          reason: reason,
+        );
+        expect(end.said, rests ? [false] : isEmpty, reason: reason);
+      }
+      final down = await drag(
+        tester,
+        _switch,
+        by: const Offset(0, -96),
+        at: 0.6,
+        landing: _Landing.rested,
+        direction: direction,
+      );
+      expect(down.scrolled, 0);
+    }
+  });
+
+  testWidgets('a momentary segmented control calls its segment and leaves the '
+      'finger to the row', (tester) async {
+    for (final direction in TextDirection.values) {
+      for (final landing in _Landing.values) {
+        final reason = '${landing.name}, ${direction.name}';
+        final end = await drag(
+          tester,
+          _momentary,
+          by: sideways,
+          landing: landing,
+          direction: direction,
+        );
+        expect(end.open, GlassSwipeSide.trailing, reason: reason);
+        expect(end.said, [2], reason: reason);
+      }
+    }
+  });
+
+  testWidgets('a control that leaves its finger to a swipe has it toward a '
+      'side with no actions', (tester) async {
+    for (final direction in TextDirection.values) {
+      final toggled = await drag(
+        tester,
+        (say) => GlassSwitch(value: false, onChanged: say),
+        by: -sideways,
+        at: 0.4,
+        direction: direction,
+      );
+      expect(toggled.open, isNull, reason: direction.name);
+      expect(toggled.said, [true], reason: direction.name);
+      final stepped = await drag(
+        tester,
+        _stepper,
+        by: const Offset(40, 0),
+        at: 0.2,
+        direction: direction,
+      );
+      expect(stepped.open, isNull, reason: direction.name);
+      expect(stepped.said, [6], reason: direction.name);
+    }
+  });
+
   testWidgets('a menu keeps the finger that rested on its button, and one '
       'that did not swipes the row', (tester) async {
     Widget menu(ValueChanged<Object> say) => GlassMenuAnchor(
@@ -319,6 +405,7 @@ void main() {
       (say) => _answers(say, selected: 0),
       _segments,
       _button,
+      _stepper,
     ]) {
       final probe = GlassContinuityProbe(tester);
       final end = await drag(
@@ -331,6 +418,16 @@ void main() {
       expect(end.open, GlassSwipeSide.trailing);
       expect(probe.takeJumps(), isEmpty);
     }
+    final probe = GlassContinuityProbe(tester);
+    final end = await drag(
+      tester,
+      _switch,
+      by: sideways,
+      at: 0.6,
+      probe: probe,
+    );
+    expect(end.open, GlassSwipeSide.trailing);
+    expect(probe.takeJumps(), isEmpty);
   });
 
   testWidgets('a button is pressed by a finger that moves less than a swipe', (
