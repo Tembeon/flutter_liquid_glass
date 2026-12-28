@@ -99,7 +99,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// card's shadow and recedes about its center, by 34.67 points of its width (to
 /// 0.8 of its size at most); popped, it shrinks back into the source on UIKit's
 /// zoom-out spring and goes along with it, whatever moves that meanwhile. Where
-/// nothing shows the source any more it lands where that stood, and is gone.
+/// another [GlassZoomSource] shows the source by then, as the card of the photo
+/// a viewer turned to, it goes back into that one and shows nothing more of the
+/// one it came out of. Where nothing shows the source any more it lands where
+/// that stood, and is gone.
 /// Opened again on its way back, it comes out of its source once more, and the
 /// last one is gone. Under Reduce Motion a push or pop without a finger fades
 /// the page in and out in place instead, and the source stays shown; each goes
@@ -740,7 +743,7 @@ ValueGetter<Object?> zoomLookOf(MotionSource source) {
 // other let through a quarter of what lies under them half the way, also where
 // both show the same, as a card a lazy list builds anew does.
 //
-// NEAR: how iOS changes the look is not captured.
+// NEAR: how iOS changes a look that is drawn is not captured.
 final class const _LookOverLook() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
@@ -750,14 +753,22 @@ final class const _LookOverLook() extends ContentTransition {
 
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: one that changes shows as it is now, and where another control
-/// shows the source by then, that one's look fades in over the one the
-/// presentation grew out of, which goes as it was laid out.
+/// shows the source by then, the presentation goes back into that one's look
+/// and shows nothing of the one it grew out of.
+///
+/// Another control that comes while the look is drawn has its look fade in over
+/// that one, which goes as it was laid out.
 ///
 /// It is a picture of the control, which may be a button: the focus is for the
 /// control itself.
+///
+/// Measured on iOS.
 @internal
 class const ZoomSourceLook(
   final MotionSource source, {
+
+  /// Whether the presentation draws the look now.
+  required final ValueListenable<bool> shows,
 
   /// Where the presentation draws a look of a size in its container now.
   required final Matrix4 Function(Size size) placed,
@@ -766,27 +777,67 @@ class const ZoomSourceLook(
   /// where they never are.
   final Listenable? moves,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<ZoomSourceLook> createState() => _ZoomSourceLookState();
+}
+
+class _ZoomSourceLookState() extends State<ZoomSourceLook> {
+  // The looks drawn since the presentation last drew none, each by its
+  // [_ShownSource.turn].
+  final _drawn = <int>{};
+  // The first of them, which comes in place of nothing one saw.
+  int _first = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.shows.addListener(_showsOrNot);
+  }
+
+  @override
+  void didUpdateWidget(ZoomSourceLook oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(widget.shows, oldWidget.shows)) return;
+    oldWidget.shows.removeListener(_showsOrNot);
+    widget.shows.addListener(_showsOrNot);
+  }
+
+  @override
+  void dispose() {
+    widget.shows.removeListener(_showsOrNot);
+    super.dispose();
+  }
+
+  void _showsOrNot() {
+    if (!widget.shows.value) _drawn.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final shown = _shownAs(source);
+    final shown = _shownAs(widget.source);
     return MotionCopy(
       child: ExcludeFocus(
         child: ListenableBuilder(
           listenable: shown,
-          builder: (context, _) => switch (shown.picture) {
-            final picture? => MotionContentTransition(
+          builder: (context, _) {
+            final picture = shown.picture;
+            if (picture == null) return const SizedBox.shrink();
+            if (_drawn.isEmpty) _first = shown.turn;
+            return MotionContentTransition(
+              key: ValueKey(_first),
               transition: const _LookOverLook(),
               child: _LookPicture(
                 shown: shown,
+                turn: shown.turn,
                 of: shown.of,
-                placed: placed,
-                moves: moves,
+                drawn: _drawn,
+                placed: widget.placed,
+                moves: widget.moves,
                 key: ValueKey(shown.turn),
                 child: shown.place?.wrap(picture) ?? picture,
               ),
-            ),
-            null => const SizedBox.shrink(),
+            );
           },
         ),
       ),
