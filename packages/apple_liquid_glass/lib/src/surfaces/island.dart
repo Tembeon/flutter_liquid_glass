@@ -2726,7 +2726,7 @@ class _GlassContainerState()
           animation: turns?.animation?.center,
           delay: turns?.wait ?? 0,
         );
-      if (_shownAgain.remove(slot.id)) slot.motion.stand(now);
+      if (_shownAgain.contains(slot.id)) slot.motion.stand(now);
       final before = slot.motion.boundsAt(now);
       if (before == null) {
         _bear(
@@ -2843,6 +2843,7 @@ class _GlassContainerState()
       slot.frame.value = _frameOf(slot, now);
       _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
     }
+    _shownAgain.clear();
     final lifted = {
       for (final members in _frame.unions.values) ...members.keys,
     };
