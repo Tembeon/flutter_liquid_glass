@@ -637,8 +637,10 @@ stands in the middle of the row, with its subtitle under it. Items with a label 
 row, before the column.
 
 Buttons that find no room in the column wait behind an ellipsis at the end of the `trailing` capsule. The
-[toolbar's](widgets/toolbar) go there first, all of them, and then those of `trailing` by their
-[`visibilityPriority`](widgets/bar-items#when-the-room-runs-out).
+[toolbar's](widgets/toolbar) go there first, as many as have to, and then those of `trailing` by their
+[`visibilityPriority`](widgets/bar-items#when-the-room-runs-out). On a page with nothing in `trailing`
+the ellipsis stands under the toolbar's buttons. The menu of a button in the column opens over the
+column.
 
 The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
 

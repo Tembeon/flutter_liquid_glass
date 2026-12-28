@@ -724,8 +724,8 @@ void main() {
       );
       await tester.settleMotion();
       await tester.tapGlassBarItem('Add');
-      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Trash');
-      expect(tapped, ['Add', 'Trash']);
+      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Reply');
+      expect(tapped, ['Add', 'Reply']);
       await tester.popGlassPage();
       expect(find.text('Notes page'), findsOneWidget);
     },

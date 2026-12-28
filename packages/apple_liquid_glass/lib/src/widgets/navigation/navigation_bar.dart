@@ -156,23 +156,23 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// column, what the row keeps beside it and how many of them stay beside its
 /// ellipsis (fold passport, "The vertical bar column" and "Vertical bar
 /// knobs"). NEAR there: a subtitle, a title menu and a title item beside the
-/// column, the fade of a row the content takes away, fixed spaces between the
-/// column's items, which it leaves out, and the leading items going into the
-/// menu. Measured on the iOS 27.3 simulator: the height of the large title's
-/// area at every text size. NEAR, not confirmed on the iOS 27.2 simulator:
-/// the leading side's overflow; a title menu's section in the overflow menu; a
-/// lone trailing item going into the menu once the ellipsis shows; a title with
-/// a menu counting its circle in its width, heading the menu once its room runs
-/// out short of going whole, keeping its room under a large title at rest, and
-/// cut at a room narrower than its circle. NEAR, not measured on the iPad or
-/// the Duo: an iPad's large title and stacked search field, kept 16 points in;
-/// an iPad's sheets and popovers, kept on the compact bar; the Duo's inline
-/// title line, kept on its capsules' centers, its icons' spacing by their
-/// glyphs, and its search tab's bar shrinking to 54 while active. Not ported:
-/// UIKit's center item groups; the bar sliding away in 0.2 s as a page hides
-/// it, where it goes at once here with the scaffold's `navigationBar`; and iOS
-/// 27's `navigationBarMinimization`, which shrinks the bar as the content
-/// scrolls.
+/// column, the fade of a row the content takes away, and the leading items
+/// going into the menu. Measured on the iOS 27.3 simulator: which of a
+/// toolbar's items stay there, where the ellipsis and the menus stand, and the
+/// height of the large title's area at every text size. NEAR, not confirmed on
+/// the iOS 27.2 simulator: the leading side's overflow; a title menu's section
+/// in the overflow menu; a lone trailing item going into the menu once the
+/// ellipsis shows; a title with a menu counting its circle in its width,
+/// heading the menu once its room runs out short of going whole, keeping its
+/// room under a large title at rest, and cut at a room narrower than its
+/// circle. NEAR, not measured on the iPad or the Duo: an iPad's large title and
+/// stacked search field, kept 16 points in; an iPad's sheets and popovers, kept
+/// on the compact bar; the Duo's inline title line, kept on its capsules'
+/// centers, its icons' spacing by their glyphs, and its search tab's bar
+/// shrinking to 54 while active. Not ported: UIKit's center item groups; the
+/// bar sliding away in 0.2 s as a page hides it, where it goes at once here
+/// with the scaffold's `navigationBar`; and iOS 27's
+/// `navigationBarMinimization`, which shrinks the bar as the content scrolls.
 ///
 /// See also:
 ///

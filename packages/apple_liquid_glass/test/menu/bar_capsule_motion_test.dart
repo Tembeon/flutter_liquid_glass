@@ -177,12 +177,13 @@ void main() {
       final motion = MenuMotion(
         source: MenuCapsuleSource(
           capsule: group,
-          item: Rect.fromCenter(center: at, width: 48, height: 52),
+          item: Rect.fromCenter(center: at, width: 48, height: 38),
           height: 38,
           alone: false,
+          axis: Axis.vertical,
         ),
         bounds: const Size(466, 678),
-        padding: const EdgeInsets.only(right: 84, bottom: 34),
+        padding: const EdgeInsets.only(right: 24, bottom: 34),
         itemCount: 3,
       );
       _tap(motion, at);
@@ -199,13 +200,13 @@ void main() {
     });
 
     test('stands beside the tapped item, not at the end of the group', () {
-      for (final (item, top) in [(200.0, 174.0), (252.0, 226.0)]) {
+      for (final (item, top) in [(198.0, 174.0), (250.0, 226.0)]) {
         final motion = open(item);
         expect(motion.menuRect.top, closeTo(top, 0.01));
-        expect(motion.menuRect.right, 382);
+        expect(motion.menuRect.right, 442);
       }
-      final last = open(404);
-      expect(last.menuRect.bottom, closeTo(430, 0.01));
+      final last = open(406);
+      expect(last.menuRect.bottom, closeTo(431.3, 0.01));
     });
 
     test('takes its whole height again as the menu closes', () {

@@ -53,14 +53,15 @@ GlassColumnLayout _layoutOf({
   List<GlassBarCapsuleSpec> trailing = const [],
   List<GlassBarCapsuleSpec> toolbar = const [],
   List<int>? trailingPriorities,
+  List<int>? toolbarPriorities,
   Set<Object> apart = const {},
 }) => layoutGlassColumn(
   fixed: fixed,
   leading: leading,
   trailing: trailing,
   toolbar: toolbar,
-  leadingPriorities: List.filled(_countOf(leading), 0),
   trailingPriorities: trailingPriorities ?? List.filled(_countOf(trailing), 0),
+  toolbarPriorities: toolbarPriorities ?? List.filled(_countOf(toolbar), 0),
   more: const GlassBarButtonSpec(#more, 18, GlassBarButtonKind.icon),
   room: room,
   metrics: GlassBarMetrics.toolbar,
@@ -214,18 +215,21 @@ void main() {
   });
 
   group('the ellipsis takes', () {
-    // [groups] is the top and the height of each.
+    // [groups] is the top and the height of each, [more] the top of the group
+    // that ends in the ellipsis.
     void frames(
       String name,
       _Pose pose, {
       required List<(double, double)> groups,
       required List<Object> menu,
+      double? more,
       List<int> fixed = const [],
       List<int> leading = const [],
       List<int> trailing = const [],
       List<int> toolbar = const [],
       double platter = 0,
       List<int>? priorities,
+      List<int>? toolbarPriorities,
       Set<Object> apart = const {},
     }) => test(name, () {
       List<GlassBarCapsuleSpec> run(String name, List<int> groups) {
@@ -249,6 +253,7 @@ void main() {
         trailing: run('trailing', trailing),
         toolbar: run('toolbar', toolbar),
         trailingPriorities: priorities,
+        toolbarPriorities: toolbarPriorities,
         room: _roomOf(pose, platter),
         apart: apart,
       );
@@ -256,41 +261,96 @@ void main() {
         for (final rect in _groups(layout.groups)) (rect.top, rect.height),
       ], groups);
       expect(layout.overflowed, menu);
-      final items = [
-        for (final group in layout.groups)
-          for (final item in group.items) item.id,
-      ];
-      expect(items.last, menu.isEmpty ? isNot(#more) : #more);
+      expect(
+        [
+          for (final group in layout.groups)
+            if (group.items.last.id == #more) group.rect.top,
+        ],
+        [?more],
+      );
     });
 
+    frames(
+      'what the toolbar has no room for under a trailing item',
+      _cover,
+      leading: const [1],
+      trailing: const [1],
+      toolbar: const [4],
+      platter: _platter(3),
+      groups: const [(174, 48), (234, 100), (380, 100)],
+      more: 234,
+      menu: const ['toolbar 2', 'toolbar 3'],
+    );
+    frames(
+      'the same inside, where one of three stays',
+      _inner,
+      leading: const [1],
+      trailing: const [3],
+      toolbar: const [3],
+      platter: _platter(3),
+      groups: const [(124, 48), (184, 204), (423, 48)],
+      more: 184,
+      menu: const ['toolbar 1', 'toolbar 2'],
+    );
+    frames(
+      'nothing where the toolbar has room',
+      _inner,
+      leading: const [1],
+      trailing: const [1],
+      toolbar: const [4],
+      platter: _platter(3),
+      groups: const [(124, 48), (184, 48), (267, 204)],
+      menu: const [],
+    );
+    frames(
+      'a place under the toolbar where the column has no trailing side',
+      _cover,
+      leading: const [1],
+      toolbar: const [6],
+      platter: _platter(3),
+      groups: const [(174, 48), (268, 152), (432, 48)],
+      more: 432,
+      menu: const ['toolbar 3', 'toolbar 4', 'toolbar 5'],
+    );
+    frames(
+      'it over five tabs inside',
+      _inner,
+      leading: const [1],
+      toolbar: const [6],
+      platter: _platter(5),
+      groups: const [(124, 48), (211, 100), (323, 48)],
+      more: 323,
+      menu: const ['toolbar 2', 'toolbar 3', 'toolbar 4', 'toolbar 5'],
+    );
+    frames(
+      'it on a page of a toolbar alone',
+      _cover,
+      toolbar: const [6],
+      platter: _platter(5),
+      groups: const [(220, 100), (332, 48)],
+      more: 332,
+      menu: const ['toolbar 2', 'toolbar 3', 'toolbar 4', 'toolbar 5'],
+    );
     frames(
       'the toolbar and two of five trailing items on the cover',
       _cover,
       leading: const [1],
       trailing: const [5],
-      toolbar: const [1, 1],
+      toolbar: const [1],
       platter: _platter(3),
       groups: const [(174, 48), (234, 204)],
-      menu: const ['trailing 3', 'trailing 4', 'toolbar 0', 'toolbar 1'],
-    );
-    frames(
-      'the toolbar and one of them inside',
-      _inner,
-      leading: const [1],
-      trailing: const [5],
-      toolbar: const [1, 1],
-      platter: _platter(3),
-      groups: const [(124, 48), (184, 256)],
-      menu: const ['trailing 4', 'toolbar 0', 'toolbar 1'],
+      more: 234,
+      menu: const ['trailing 3', 'trailing 4', 'toolbar 0'],
     );
     frames(
       'the toolbar alone in landscape, under the status cluster',
       _coverCameraLeft,
       leading: const [1],
       trailing: const [1],
-      toolbar: const [1, 1],
+      toolbar: const [2],
       platter: _platter(3),
       groups: const [(82, 48), (142, 100)],
+      more: 142,
       menu: const ['toolbar 0', 'toolbar 1'],
     );
     frames(
@@ -298,30 +358,43 @@ void main() {
       (height: 384 + glassColumnInset, left: 606, top: 24),
       leading: const [1],
       trailing: const [1],
-      toolbar: const [1, 1],
+      toolbar: const [2],
       platter: _platter(3),
       groups: const [(24, 48), (84, 100)],
+      more: 84,
       menu: const ['toolbar 0', 'toolbar 1'],
     );
 
-    const fourGroups = 174.0 + 4 * 48 + 3 * 12 + glassColumnInset;
+    const touching = 174.0 + 4 * 48 + 2 * 12 + glassColumnInset;
     frames(
-      'nothing where all have room',
-      (height: fourGroups, left: 394, top: 174),
+      'nothing where the toolbar comes up to the group over it',
+      (height: touching, left: 394, top: 174),
       leading: const [1],
       trailing: const [1],
       toolbar: const [1, 1],
-      groups: const [(174, 48), (234, 48), (294, 48), (354, 48)],
+      groups: const [(174, 48), (234, 48), (282, 48), (342, 48)],
       menu: const [],
     );
     frames(
-      'the whole toolbar where one point lacks',
-      (height: fourGroups - 1, left: 394, top: 174),
+      'one of its groups where a point lacks',
+      (height: touching - 1, left: 394, top: 174),
       leading: const [1],
       trailing: const [1],
       toolbar: const [1, 1],
-      groups: const [(174, 48), (234, 100)],
-      menu: const ['toolbar 0', 'toolbar 1'],
+      groups: const [(174, 48), (234, 100), (341, 48)],
+      more: 234,
+      menu: const ['toolbar 1'],
+    );
+    frames(
+      'the buttons of a toolbar of the least priority',
+      _cover,
+      leading: const [1],
+      toolbar: const [6],
+      platter: _platter(3),
+      toolbarPriorities: const [0, 0, 0, 0, 0, 1],
+      groups: const [(174, 48), (268, 152), (432, 48)],
+      more: 432,
+      menu: const ['toolbar 2', 'toolbar 3', 'toolbar 4'],
     );
 
     const twoGroups = 174.0 + 48 + 12 + 48 + glassColumnInset;
@@ -332,6 +405,7 @@ void main() {
       trailing: const [4],
       priorities: const [0, 0, 1, 0],
       groups: const [(174, 48), (234, 152)],
+      more: 234,
       menu: const ['trailing 1', 'trailing 3'],
     );
     frames(
@@ -342,25 +416,19 @@ void main() {
       leading: const [2],
       trailing: const [2],
       groups: const [(174, 48), (234, 48)],
+      more: 234,
       menu: const ['leading 0', 'leading 1', 'trailing 0', 'trailing 1'],
     );
     frames(
       'its place alone under an item that shares no glass',
       _coverCameraLeft,
       trailing: const [1],
-      toolbar: const [1, 1, 1],
+      toolbar: const [3],
       platter: _platter(3),
       apart: const {'trailing 0'},
-      groups: const [(82, 48), (142, 48)],
-      menu: const ['toolbar 0', 'toolbar 1', 'toolbar 2'],
-    );
-    frames(
-      'a toolbar that stands alone in the column and has no room',
-      _coverCameraLeft,
-      toolbar: const [1, 1, 1, 1],
-      platter: _platter(3),
-      groups: const [(82, 48)],
-      menu: const ['toolbar 0', 'toolbar 1', 'toolbar 2', 'toolbar 3'],
+      groups: const [(82, 48), (142, 48), (220, 48)],
+      more: 142,
+      menu: const ['toolbar 1', 'toolbar 2'],
     );
   });
 }

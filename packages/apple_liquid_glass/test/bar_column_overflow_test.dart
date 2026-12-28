@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu/menu_stage.dart';
 import 'support/bar_items.dart';
 import 'support/duo_column.dart';
 
@@ -17,22 +18,35 @@ Offset _at(WidgetTester tester, String icon) =>
 double _moreTop(WidgetTester tester) =>
     tester.getTopLeft(find.bySemanticsLabel('More')).dy - 2;
 
+Matcher _near(double value) => moreOrLessEquals(value, epsilon: 0.01);
+
 Future<void> _openMore(WidgetTester tester) async {
   await tester.tapAt(tester.getCenter(find.bySemanticsLabel('More')));
   await tester.settleMotion();
 }
 
-// Three tabs, the first of a page with [trailing] and [toolbar].
+// Those of [names] that the open menu has a row of, from its top.
+List<String> _menuRows(WidgetTester tester, List<String> names) {
+  double top(String name) => tester.getRect(find.text(name)).top;
+  return [
+    for (final name in names)
+      if (find.text(name).evaluate().isNotEmpty) name,
+  ]..sort((a, b) => top(a).compareTo(top(b)));
+}
+
+// A page with [trailing] and [toolbar] in each of [tabs] tabs, three to five.
 Widget _app(
   DuoPose pose, {
   List<GlassBarEntry>? trailing,
   List<GlassBarEntry>? toolbar,
+  bool leading = true,
+  int tabs = 3,
   bool hidesTabBar = false,
   TextDirection direction = TextDirection.ltr,
 }) => duoApp(
   GlassTabScaffold(
     tabs: [
-      for (final name in ['One', 'Two', 'Three'])
+      for (final name in ['One', 'Two', 'Three', 'Four', 'Five'].take(tabs))
         GlassTab(
           id: name,
           icon: const SizedBox.square(dimension: 24),
@@ -41,7 +55,7 @@ Widget _app(
             hidesTabBar: hidesTabBar,
             navigationBar: GlassNavigationBar(
               title: Text('Page $name'),
-              leading: [barIcon('back')],
+              leading: [if (leading) barIcon('back')],
               trailing:
                   trailing ?? [for (final name in _trailing) barIcon(name)],
             ),
@@ -91,16 +105,178 @@ void main() {
           await tester.settleMotion();
         }
         await _openMore(tester);
-        expect(
-          [
-            for (final name in [..._trailing, ..._toolbar])
-              if (find.text(name).evaluate().isNotEmpty) name,
-          ],
-          [..._trailing.skip(stay), ..._toolbar],
-        );
+        expect(_menuRows(tester, [..._trailing, ..._toolbar]), [
+          ..._trailing.skip(stay),
+          ..._toolbar,
+        ]);
       }
     });
   }
+
+  // What iOS 27.3 shows of a page with some buttons in the navigation bar and
+  // some in the toolbar: the glass of the bars' groups from the top, and the
+  // buttons that stay in the toolbar.
+  for (final (name, pose, tabs, leading, trailing, toolbar, groups, stay)
+      in const [
+        (
+          'the toolbar keeps the buttons it has room for',
+          duoCover,
+          3,
+          true,
+          1,
+          4,
+          [(174.0, 48.0), (234.0, 100.0), (380.0, 100.0)],
+          2,
+        ),
+        (
+          'one of three where the navigation bar has as many',
+          duoInner,
+          3,
+          true,
+          3,
+          3,
+          [(124.0, 48.0), (184.0, 204.0), (423.0, 48.0)],
+          1,
+        ),
+        (
+          'all of them where they fit under it',
+          duoInner,
+          3,
+          true,
+          1,
+          4,
+          [(124.0, 48.0), (184.0, 48.0), (267.0, 204.0)],
+          4,
+        ),
+        (
+          'the ellipsis under them with no trailing button over it',
+          duoCover,
+          3,
+          true,
+          0,
+          6,
+          [(174.0, 48.0), (268.0, 152.0), (432.0, 48.0)],
+          3,
+        ),
+        (
+          'and on a page of a toolbar alone',
+          duoCover,
+          5,
+          false,
+          0,
+          6,
+          [(220.0, 100.0), (332.0, 48.0)],
+          2,
+        ),
+        (
+          'over five tabs inside',
+          duoInner,
+          5,
+          true,
+          0,
+          6,
+          [(124.0, 48.0), (211.0, 100.0), (323.0, 48.0)],
+          2,
+        ),
+      ]) {
+    testWidgets('${pose.window.name}: $name', (tester) async {
+      final names = [for (var i = 0; i < toolbar; i++) 'tool $i'];
+      pose.window.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          pose,
+          tabs: tabs,
+          leading: leading,
+          trailing: [for (var i = 0; i < trailing; i++) barIcon('item $i')],
+          toolbar: [for (final name in names) barIcon(name)],
+        ),
+      );
+      for (final frame in ['first', 'settled']) {
+        expect(
+          drawnGlassOf(tester).take(groups.length),
+          [
+            for (final (top, height) in groups)
+              Rect.fromLTWH(pose.left, top, 48, height),
+          ],
+          reason: '$frame frame',
+        );
+        await tester.settleMotion();
+      }
+      expect(
+        _at(tester, names[stay - 1]) - _at(tester, names.first),
+        Offset(0, 52.0 * (stay - 1)),
+      );
+      if (stay == toolbar) {
+        expect(find.bySemanticsLabel('More'), findsNothing);
+        return;
+      }
+      await _openMore(tester);
+      expect(_menuRows(tester, names), names.skip(stay));
+    });
+  }
+
+  for (final direction in TextDirection.values) {
+    testWidgets("a button's menu opens over the column, up to the side of its "
+        'glass, in $direction', (tester) async {
+      GlassBarItem menu(String name) => GlassBarItem(
+        icon: SizedBox.square(key: Key(name), dimension: 22),
+        semanticLabel: name,
+        menuChildren: [
+          for (final row in ['First', 'Second'])
+            GlassMenuItem(title: row, onPressed: () {}),
+        ],
+      );
+      Future<Rect> opened(Offset at) async {
+        await tester.tapAt(at);
+        await tester.settleMotion();
+        final rect = menuPanels(tester).single.rect!;
+        await tester.tapAt(const Offset(200, 440));
+        await tester.settleMotion();
+        return rect;
+      }
+
+      for (final pose in [duoCover, duoInner, duoCoverCameraLeft]) {
+        final onRight = pose != duoCoverCameraLeft;
+        final [_, second] = pose.tops;
+        pose.window.apply(tester);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _app(
+            pose,
+            direction: direction,
+            trailing: [menu('top')],
+            toolbar: [menu('foot')],
+          ),
+        );
+        await tester.settleMotion();
+        final top = await opened(_at(tester, 'top'));
+        expect(onRight ? top.right : top.left, pose.left + (onRight ? 48 : 0));
+        expect(top.top, _near(second));
+        final foot = await opened(_at(tester, 'foot'));
+        expect(foot.right, top.right);
+        final overTabs = pose.window.size.height - 24 - 162 - 12;
+        expect(foot.bottom, _near(overTabs + 1.7));
+      }
+    });
+  }
+
+  testWidgets("the ellipsis's menu ends at the foot of its group", (
+    tester,
+  ) async {
+    duoCover.window.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        duoCover,
+        trailing: [for (final name in _trailing) barIcon(name)],
+        toolbar: const [],
+      ),
+    );
+    await tester.settleMotion();
+    await _openMore(tester);
+    final menu = menuPanels(tester).single.rect!;
+    expect(menu.right, 442);
+    expect(menu.bottom, _near(438 + 1.3));
+  });
 
   testWidgets('a row of the menu does what its button would', (tester) async {
     final heard = <String>[];
@@ -181,13 +357,10 @@ void main() {
     await tester.settleMotion();
     expect(_at(tester, 'status').dx, lessThan(duoCover.left));
     await _openMore(tester);
-    expect(
-      [
-        for (final name in [..._trailing, ..._toolbar])
-          if (find.text(name).evaluate().isNotEmpty) name,
-      ],
-      [..._trailing.skip(3), ..._toolbar],
-    );
+    expect(_menuRows(tester, [..._trailing, ..._toolbar]), [
+      ..._trailing.skip(3),
+      ..._toolbar,
+    ]);
   });
 
   testWidgets('an item of more priority keeps its place, and the others come '
