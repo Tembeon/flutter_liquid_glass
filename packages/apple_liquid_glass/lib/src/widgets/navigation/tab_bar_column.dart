@@ -10,15 +10,15 @@ part of 'tab_bar.dart';
 /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
 /// controllers" and "Hidden tab bar and minimize"). NEAR: where a tab's glyph,
 /// title and badge stand in its button, how wide a title may be and the size of
-/// the glyph, which are a compact bar's, and the action's circle, which UIKit
-/// has none of.
+/// the glyph, which are a compact bar's, where they stand once a finger has
+/// opened the tabs, and the action's circle, which UIKit has none of.
 @internal
 class const GlassTabColumn({
   /// The bar whose tabs the column has.
   required final GlassTabBar bar,
 
   /// Whether a tab's title shows under its glyph, as on the Duo's inner
-  /// display; its cover shows the glyphs alone.
+  /// display; its cover shows the glyphs alone until a finger opens the tabs.
   required final bool titled,
   super.key,
 }) extends StatelessWidget {
@@ -35,27 +35,25 @@ class const GlassTabColumn({
       _layout.heightOf(bar.destinations.length) +
       (bar.trailing is GlassTabBarAction ? _gap + glassColumnWidth : 0);
 
-  // A tab's button, as a compact bar has it around the middle of the button:
-  // without its title the glyph takes that middle.
-  static GlassTabBarMetrics _metrics({required bool titled}) {
+  // A tab's button, as a compact bar has it around the middle of the button.
+  static final GlassTabBarMetrics _metrics = () {
     const compact = GlassTabBarMetrics.compact;
     final height = TabColumnSelectorLayout.button.height;
     final lower = (height - compact.height) / 2;
-    final glyphCenter = titled ? compact.glyphCenter + lower : height / 2;
     return compact.copyWith(
       height: height,
-      glyphCenter: glyphCenter,
+      glyphCenter: compact.glyphCenter + lower,
       titleBottom: compact.titleBottom + lower,
-      badgeDrop: compact.badgeDrop + glyphCenter - compact.glyphCenter,
+      badgeDrop: compact.badgeDrop + lower,
       circleSize: glassColumnWidth,
     );
-  }
+  }();
 
   @override
   Widget build(BuildContext context) => _BarTraits(
     style: bar.style,
     builder: (context) {
-      final metrics = _metrics(titled: titled);
+      final metrics = _metrics;
       final look = GlassTheme.resolveStyle(
         context,
         bar.style,
@@ -75,8 +73,8 @@ class const GlassTabColumn({
           states: item.states,
           circled: false,
           morph: null,
+          opening: item.opening,
           titled: titled,
-          narrow: true,
         ),
       );
       return switch (bar.trailing) {

@@ -404,7 +404,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('an app that asks for no column has its bars in their rows', (
+  testWidgets('an app that turns the column off has its bars in their rows', (
     tester,
   ) async {
     const classic = (

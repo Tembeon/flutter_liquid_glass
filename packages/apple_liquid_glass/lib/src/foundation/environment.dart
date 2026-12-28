@@ -57,7 +57,7 @@ enum GlassBarColumnSide() {
 /// See also:
 ///
 ///  * [GlassEnvironment.barColumn], where a layout reads it.
-///  * [GlassBarColumnBehavior], whether the app asks for the column.
+///  * [GlassBarColumnBehavior], with which an app turns the column off.
 @immutable
 final class GlassBarColumn {
   /// A column on [side] with [reservedWidth] of the window's padding.
@@ -72,8 +72,8 @@ final class GlassBarColumn {
 
   const GlassBarColumn._none() : side = null, reservedWidth = 0;
 
-  /// No column: every device but iPhone Duo, and the Duo when the app asked
-  /// for the classic layout.
+  /// No column: every device but iPhone Duo, and the Duo when the app turned
+  /// the column off ([GlassBarColumnBehavior.disabled]).
   static const GlassBarColumn none = GlassBarColumn._none();
 
   /// The side the system wants the column on; null in [none] alone.
