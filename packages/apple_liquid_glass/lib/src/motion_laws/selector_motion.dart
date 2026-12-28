@@ -314,9 +314,8 @@ final class const TabBarSelectorLayout({
 ///
 /// Measured on the iOS 27.2 simulator: the bar and its buttons (fold passport,
 /// "The vertical bar column") and the open bar on the cover display ("Touch on
-/// the column"). NEAR: the lens rests as large as the button under it, as a tab
-/// bar's does; its own size is not measured. NEAR, too: the open bar on the
-/// inner display is as on the cover, and it goes 4 points below its foot.
+/// the column"); on the iOS 27.3 simulator: the lens, which rests as large as
+/// the button under it, and the open bar on the inner display.
 final class const TabColumnSelectorLayout() extends SelectorLayout {
   /// The layout of the column's tabs.
   this;

@@ -12,9 +12,6 @@ class const _TabContent({
 
   /// See [_TabItem.opening].
   final ValueListenable<double>? opening,
-
-  /// See [_TabItem.titled].
-  final bool titled = true,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -29,7 +26,6 @@ class const _TabContent({
         titleGoneAt: circled ? TabBarMinimizeMotion.lensGoneAt : null,
         circleBadge: circled,
         metrics: metrics,
-        titled: titled,
         children: [
           IconTheme.merge(
             data: IconThemeData(color: color, size: metrics.glyphSize),

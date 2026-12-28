@@ -26,16 +26,18 @@ class _TitleLayout(
   /// simulator). On iPhone Duo the title's line is not measured (NEAR).
   required final double capsuleCenter,
 
-  /// How much of the row's sides a sidebar or a hinge's band covers: the
-  /// title centers on the rest, where the window buttons and the safe area
+  /// How much of the row's sides the title leaves out of what it centers on
+  /// ([BarRoom.titlesBesideOf]), where the window buttons and the safe area
   /// leave it on the window's center.
-  required final BarSides covered,
+  required final BarSides beside,
 
-  /// Where the title's own line starts, or null to go after its block.
+  /// The title's own line, or null for a title that goes after its block.
   final _TitleLine? line,
 
   /// Whether the title stands at the leading side, as a large title in the
-  /// bar does and every one beside iPhone Duo's column, rather than centered.
+  /// bar does and every one of text beside iPhone Duo's column, rather than
+  /// centered; a view of the app's own stands there in the middle between the
+  /// row's [sides], whatever stands beside it.
   final bool leads = false,
 
   /// How far below the row's top the title stands, or null on the line of the
@@ -44,8 +46,8 @@ class _TitleLayout(
 }) extends SingleChildLayoutDelegate {
   this : super(relayout: link.inlineTitle.room.inFrame);
 
-  ({double left, double right}) _boxIn(Size size) =>
-      (left: covered.left, right: size.width - covered.right);
+  // Whether a title of text is to stand at the leading side.
+  bool get _leads => leads && (line?.isText ?? true);
 
   GlassTitleRoom _roomIn(Size size) {
     final bandLeft = sides.left - inset;
@@ -70,7 +72,7 @@ class _TitleLayout(
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final (:place, :centered) = _placeOf(size, childSize);
-    final inset = line?.inset ?? 0;
+    final inset = _leads ? 0.0 : line?.inset ?? 0;
     link.inlineTitle.stands(
       switch (direction) {
         TextDirection.ltr => place.dx + inset,
@@ -89,9 +91,9 @@ class _TitleLayout(
         ? room.end - childSize.width
         : room.start;
     final top = this.top ?? capsuleCenter - childSize.height / 2;
-    if (leads) return (place: Offset(first, top), centered: false);
-    final box = _boxIn(size);
-    final center = (box.left + box.right) / 2;
+    if (_leads) return (place: Offset(first, top), centered: false);
+    final (:left, :right) = leads ? sides : beside;
+    final center = (left + size.width - right) / 2;
     final half = childSize.width / 2;
     final fits =
         center - half >= room.start - 0.01 && center + half <= room.end + 0.01;
@@ -109,7 +111,7 @@ class _TitleLayout(
       titles != oldDelegate.titles ||
       inset != oldDelegate.inset ||
       capsuleCenter != oldDelegate.capsuleCenter ||
-      covered != oldDelegate.covered;
+      beside != oldDelegate.beside;
 }
 
 /// An inline title in the room the bar gives it, drawn, hit and read
@@ -156,14 +158,84 @@ class const _CrampedTitleDrops({
   }
 }
 
-/// How far in from the side of its block a title's own line starts: a subtitle
-/// wider than it, cut or not, leaves it in the middle.
+/// A title's own line in its block.
 ///
 /// The title's box writes it as it is laid out, before the layout around it
 /// places it. Two bars may share a page's link, so neither reads the title of
 /// the other there.
 final class _TitleLine() {
+  /// How far in from the side of its block it starts: a subtitle wider than it,
+  /// cut or not, leaves it in the middle.
   double inset = 0;
+
+  /// Whether it is text and nothing else, whatever wraps it, rather than a view
+  /// of the app's own.
+  bool isText = true;
+}
+
+// Whether all that [box] draws is text, and no [Icon], which Flutter draws as a
+// paragraph of one character for private use.
+bool _isText(RenderObject box) {
+  if (box is RenderParagraph) {
+    return switch (box.text.toPlainText().runes.toList()) {
+      [>= 0xE000 && <= 0xF8FF || >= 0xF0000] => false,
+      _ => true,
+    };
+  }
+  var holds = false;
+  var all = true;
+  box.visitChildren((child) {
+    holds = true;
+    all = all && _isText(child);
+  });
+  return holds && all;
+}
+
+/// A title's line over its subtitle's: each in the middle of the other, or
+/// where the title [leads] and is text, both from the leading side.
+class const _TitleLines({
+  required final bool leads,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
+  @override
+  _RenderTitleLines createRenderObject(BuildContext context) =>
+      _RenderTitleLines(leads, Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTitleLines renderObject,
+  ) => renderObject
+    ..leads = leads
+    ..textDirection = Directionality.of(context);
+}
+
+class _RenderTitleLines(var bool _leads, TextDirection direction)
+    extends RenderFlex {
+  this
+    : super(
+        direction: Axis.vertical,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        textDirection: direction,
+      );
+
+  bool get leads => _leads;
+  set leads(bool value) {
+    if (value == _leads) return;
+    _leads = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (_leads && _isText(firstChild!)) return;
+    for (var line = firstChild; line != null; line = childAfter(line)) {
+      final at = line.parentData! as FlexParentData;
+      at.offset = Offset((size.width - line.size.width) / 2, at.offset.dy);
+    }
+  }
 }
 
 /// A line of the title, which its key moves as a subtitle comes or goes: what
@@ -263,6 +335,22 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
     };
   }
 
+  // The title's own line in [block], beside its subtitle and its menu's glyph.
+  static RenderObject _ownLine(RenderObject block) {
+    RenderObject? line;
+    void find(RenderObject child) {
+      if (line != null) return;
+      if (child is _RenderMovedLine) {
+        line = child;
+      } else {
+        child.visitChildren(find);
+      }
+    }
+
+    find(block);
+    return line ?? block;
+  }
+
   @override
   void performLayout() {
     super.performLayout();
@@ -285,7 +373,9 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
       child.layout(constraints.copyWith(maxWidth: stood), parentUsesSize: true);
       size = constraints.constrain(child.size);
     }
-    line.inset = child == null ? 0 : _lineInset;
+    line
+      ..inset = child == null ? 0 : _lineInset
+      ..isText = child == null || _isText(_ownLine(child));
     _link?.inlineTitle.fits(fits: !dropped);
     if (dropped == _dropped) return;
     _dropped = dropped;

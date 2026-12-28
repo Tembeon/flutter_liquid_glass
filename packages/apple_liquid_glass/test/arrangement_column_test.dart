@@ -64,7 +64,11 @@ class _Halves({
       secondary: _page(
         'Inbox',
         trailing: [item('edit'), item('share')],
-        toolbar: [item('trash'), item('reply')],
+        toolbar: [
+          item('trash'),
+          const GlassBarSpacer.flexible(),
+          item('reply'),
+        ],
       ),
     );
   }
@@ -170,14 +174,16 @@ void main() {
     await halves.pumpOn(tester, duoInner, direction: TextDirection.rtl);
     expect(
       drawnGlassOf(tester),
-      containsAll(const [
-        Rect.fromLTWH(879, 124, 48, 48),
-        Rect.fromLTWH(20, 24, 104, 48),
+      containsAll([
+        const Rect.fromLTWH(879, 124, 48, 48),
+        const Rect.fromLTWH(20, 24, 104, 48),
+        _isAt(const Rect.fromLTWH(20, 597, 48, 48)),
+        _isAt(const Rect.fromLTWH(407.67, 597, 48, 48)),
       ]),
     );
     expect(halves.paddings, {
       'Boxes': const EdgeInsets.fromLTRB(0, 82, 84, 34),
-      'Inbox': const EdgeInsets.fromLTRB(0, 82, 0, 76),
+      'Inbox': const EdgeInsets.fromLTRB(0, 82, 0, 24 + 48),
     });
     await halves.tapAll(tester);
   });

@@ -17,16 +17,17 @@ part of 'tab_bar.dart';
 /// of the bar's content. The selected tab's badge moves to its place on the
 /// circle on the way.
 ///
-/// A tab that is not [titled] has its glyph alone in the middle of the button
-/// at an [opening] of 0. The glyph goes to its place, its badge with it, as the
-/// title comes in under it.
+/// A tab of iPhone Duo's column has its glyph alone in the middle of the button
+/// at an [opening] of 0, its badge at the top of the button, past the trailing
+/// edge of the column's glass. Both go to their places as the title comes in
+/// under the glyph.
 class const _TabItem({
   required final ValueListenable<double>? morph,
 
   /// How far a finger has opened the tabs of iPhone Duo's column
   /// ([GlassSelectorItemDetails.opening]), whose buttons are hardly wider than
-  /// a glyph: a title takes all their width, and a badge stays inside them.
-  /// Null in a bar.
+  /// a glyph: an open tab's title takes all their width, and its badge stays
+  /// inside them. Null in a bar.
   required final ValueListenable<double>? opening,
   required final double? titleGoneAt,
   required final GlassTabBarMetrics metrics,
@@ -35,9 +36,6 @@ class const _TabItem({
   /// Whether the badge moves to its place on the minimized circle as the
   /// bar turns into it: on the selected tab's copy, which travels there.
   final bool circleBadge = false,
-
-  /// Whether the title shows in a tab no finger has opened.
-  final bool titled = true,
 }) extends MultiChildRenderObjectWidget {
   @override
   MultiChildRenderObjectElement createElement() => _TabItemElement(this);
@@ -50,7 +48,6 @@ class const _TabItem({
     metrics,
     Directionality.of(context),
     circleBadge: circleBadge,
-    titled: titled,
   )..following = followsMotion(context);
 
   @override
@@ -60,7 +57,6 @@ class const _TabItem({
     renderObject.titleGoneAt = titleGoneAt;
     renderObject.circleBadge = circleBadge;
     renderObject.metrics = metrics;
-    renderObject.titled = titled;
     renderObject.direction = Directionality.of(context);
     renderObject.following = followsMotion(context);
   }
@@ -71,8 +67,7 @@ class _TabItemElement(_TabItem super.widget)
     extends MultiChildRenderObjectElement {
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
-    final _TabItem(:titled, :opening) = widget as _TabItem;
-    final shows = titled || opening!.value > 0;
+    final shows = ((widget as _TabItem).opening?.value ?? 1) > 0;
     for (final (i, child) in children.indexed) {
       if (i != 1 || shows) visitor(child);
     }
@@ -88,7 +83,6 @@ class _RenderTabItem(
   var GlassTabBarMetrics _metrics,
   var TextDirection _direction, {
   var bool _circleBadge = false,
-  var bool _titled = true,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TabItemParentData>,
@@ -100,12 +94,12 @@ class _RenderTabItem(
 
   final _titleFade = LayerHandle<OpacityLayer>();
 
-  // How wide a tab of the column is until a finger opens it.
-  static final double _closedWidth = TabColumnSelectorLayout.button.width;
+  // How far a badge of the column ends past its glass until a finger opens the
+  // tab.
+  static const double _closedBadgeOutset = 2;
 
-  // How far inward a badge of the column stands from its place until a finger
-  // opens the tab.
-  double _badgeInward = 0;
+  // How far to the right of its place a badge of the column stands until then.
+  double _badgeClosed = 0;
 
   ValueListenable<double>? get morph => _morph;
   set morph(ValueListenable<double>? value) {
@@ -146,13 +140,6 @@ class _RenderTabItem(
   set metrics(GlassTabBarMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
-    markNeedsLayout();
-  }
-
-  bool get titled => _titled;
-  set titled(bool value) {
-    if (value == _titled) return;
-    _titled = value;
     markNeedsLayout();
   }
 
@@ -236,11 +223,7 @@ class _RenderTabItem(
       BoxConstraints(
         maxWidth: math.max(
           0,
-          switch (_opening) {
-            null => size.width - TabBarLayout.titleMargin,
-            _ when _titled => math.min(size.width, _closedWidth),
-            _ => size.width,
-          },
+          _opening == null ? size.width - TabBarLayout.titleMargin : size.width,
         ),
       ),
       parentUsesSize: true,
@@ -254,24 +237,24 @@ class _RenderTabItem(
     );
     final badge = _badge;
     if (badge == null) return;
+    final inColumn = _opening != null;
     badge.layout(
-      BoxConstraints(
-        maxWidth: _opening == null ? double.infinity : _closedWidth,
-      ),
+      BoxConstraints(maxWidth: inColumn ? size.width : double.infinity),
       parentUsesSize: true,
     );
+    final width = badge.size.width;
     final at = _at(_glyph);
-    final left = _rtl
-        ? at.dx + _metrics.badgeInset - badge.size.width
+    final besideGlyph = _rtl
+        ? at.dx + _metrics.badgeInset - width
         : at.dx + glyph.width - _metrics.badgeInset;
-    double inside(double width) {
-      final start = (size.width - width) / 2;
-      return left.clamp(start, start + width - badge.size.width);
-    }
-
-    final open = _opening == null ? left : inside(size.width);
-    _badgeInward = _opening == null ? 0 : inside(_closedWidth) - open;
-    _place(badge, Offset(open, TabBarLayout.buttonInset + _metrics.badgeDrop));
+    final left = inColumn
+        ? besideGlyph.clamp(0.0, size.width - width)
+        : besideGlyph;
+    _place(badge, Offset(left, TabBarLayout.buttonInset + _metrics.badgeDrop));
+    if (!inColumn) return;
+    const reach = glassColumnWidth / 2 + _closedBadgeOutset;
+    final middle = size.width / 2;
+    _badgeClosed = (_rtl ? middle - reach : middle + reach - width) - left;
   }
 
   void _layOutBeside() {
@@ -337,15 +320,13 @@ class _RenderTabItem(
   }
 
   // How far the glyph and the badge stand from their places until a finger has
-  // opened the tab: lower while no title is under them, the badge inside the
-  // button.
+  // opened the tab: the glyph lower while no title is under it.
   Offset _closed(RenderBox child) {
     final opening = _opening?.value ?? 1;
     if (opening == 1 || identical(child, _title)) return Offset.zero;
-    return Offset(
-          identical(child, _badge) ? _badgeInward : 0,
-          _titled ? 0 : _metrics.height / 2 - _metrics.glyphCenter,
-        ) *
+    return (identical(child, _badge)
+            ? Offset(_badgeClosed, 0)
+            : Offset(0, _metrics.height / 2 - _metrics.glyphCenter)) *
         (1 - opening);
   }
 
@@ -362,11 +343,9 @@ class _RenderTabItem(
     final title = offset + _at(_title);
     final morph = _morph?.value ?? 0;
     final goneAt = _titleGoneAt;
-    final left = !_titled
-        ? _opening!.value
-        : goneAt == null || morph == 0
-        ? 1.0
-        : 1 - morph / goneAt;
+    final left =
+        _opening?.value ??
+        (goneAt == null || morph == 0 ? 1.0 : 1 - morph / goneAt);
     if (left >= 1) {
       _titleFade.layer = null;
       context.paintChild(_title, title);
