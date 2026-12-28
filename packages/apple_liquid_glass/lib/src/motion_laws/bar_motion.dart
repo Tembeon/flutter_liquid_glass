@@ -1613,6 +1613,7 @@ final class BarItemMotion({
       blur: math.max(0, frame.blur + rest.blur * left),
       leaving: frame.leaving,
       way: frame.way,
+      aside: frame.aside,
     );
   }
 
@@ -1633,6 +1634,13 @@ final class BarItemMotion({
           (present && !_goes(id) ? _driftOf(capsule) : Offset.zero),
       swell: present ? _pulseAt(capsule).height : 1,
     );
+  }
+
+  /// The middle of the box the item [id] comes to rest in, or null where it
+  /// goes to none.
+  Offset? restOf(Object id) {
+    final _ = now;
+    return _items.laidOut(id)?.center;
   }
 
   /// The frame of the item [id], or null when it is not in the bar.
