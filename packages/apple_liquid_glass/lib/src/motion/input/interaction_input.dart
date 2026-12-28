@@ -147,7 +147,8 @@ final class const PointerDownInput({
   /// the move on that leaves nothing to contend, as one that strays from a
   /// hold, or that drags along one of the control's [Interaction.dragAxes]
   /// which is not among these. A control that recognizes its gesture first, as
-  /// a slider does once the finger goes from its thumb, holds the touch at once.
+  /// a slider does once the finger goes from its thumb, holds the touch at
+  /// once.
   ///
   /// It is asked anew each time this is read.
   Set<Axis>? get contestedAxes => _contestedAxes?.call();
