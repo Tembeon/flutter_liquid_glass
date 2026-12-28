@@ -147,4 +147,93 @@ void main() {
     await finger.up(timeStamp: now());
     await tester.settleMotion();
   });
+
+  // The app puts another page in place of the one a finger moves, by the
+  // navigator's own call: that one is gone in the frame, and its swipe with it.
+  for (final held in [true, false]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('a page in place of the one a finger '
+          '${held ? 'holds' : 'let go of'} has its bar where it stands at once '
+          'and to the end, glyphs and glass, ${direction.name}', (
+        tester,
+      ) async {
+        final now = pinDeviceTime(tester);
+        GlassTestWindows.iPhone.apply(tester);
+        Route<void> page(List<String> trailing) => GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [for (final name in trailing) _icon(name)],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        );
+        Future<NavigatorState> show(List<Route<void>> pages) async {
+          final navigator = GlobalKey<NavigatorState>();
+          await tester.pumpWidget(
+            GlassTestApp(
+              key: UniqueKey(),
+              textDirection: direction,
+              home: Navigator(
+                key: navigator,
+                onGenerateInitialRoutes: (_, _) => pages,
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          return navigator.currentState!;
+        }
+
+        List<Rect> bar() => [
+          tester.getRect(find.byKey(const ValueKey('icon a'))),
+          for (final container in tester.probeGlassContainers(
+            find.byType(GlassContainer),
+          ))
+            for (final body in container.bodies)
+              if (body.isShown && !body.rect.isEmpty) body.scaledRect,
+        ]..sort((a, b) => a.left.compareTo(b.left));
+
+        await show([
+          page(['a', 'b']),
+          page(['a']),
+        ]);
+        final stands = bar();
+
+        final swiped = page(['a']);
+        final navigator = await show([
+          page(['a', 'b']),
+          swiped,
+        ]);
+        final (edge, inward) = switch (direction) {
+          .ltr => (2.0, 1.0),
+          .rtl => (GlassTestWindows.iPhone.size.width - 2, -1.0),
+        };
+        final finger = await tester.startGesture(Offset(edge, 400));
+        Future<void> move(double by) async {
+          await finger.moveBy(Offset(by * inward, 0), timeStamp: now());
+          await tester.pump(glassPumpStep);
+        }
+
+        for (var i = 0; i < 12; i++) {
+          await move(15);
+        }
+        for (var i = 0; i < 4; i++) {
+          await move(-2);
+        }
+        if (!held) {
+          await finger.up(timeStamp: now());
+          await tester.pumpMotionFrames(3);
+        }
+        expect(bar(), isNot(stands), reason: 'the bar leans');
+
+        navigator.replace(oldRoute: swiped, newRoute: page(['a']));
+        for (var i = 0; i < 40; i++) {
+          held ? await move(1) : await tester.pump(glassPumpStep);
+          expect(bar(), stands, reason: 'frame $i');
+        }
+        if (held) await finger.up(timeStamp: now());
+        await tester.settleMotion();
+        expect(bar(), stands);
+      });
+    }
+  }
 }
