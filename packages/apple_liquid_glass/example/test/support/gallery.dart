@@ -33,13 +33,18 @@ Offset centerOf(WidgetTester tester, Finder finder) {
 }
 
 /// Pumps the gallery drawn by [renderer] in an iPhone 17 Pro's window, or
-/// an 11 inch iPad Pro's for [iPad], in portrait unless [landscape], and
+/// a 13 inch iPad Pro's for [iPad], in portrait unless [landscape], and
 /// returns its settings to change.
+///
+/// The window is that device's whatever this one is: on an iPhone the app's
+/// scope reads a phone's classes from UIKit, which know nothing of the size
+/// the test gives the view. [within] puts the app into what stands around it.
 Future<ValueNotifier<GallerySettings>> launchGallery(
   WidgetTester tester, {
   GalleryRenderer renderer = GalleryRenderer.flat,
   bool iPad = false,
   bool landscape = false,
+  Widget Function(Widget app)? within,
 }) async {
   final scale = iPad ? 2.0 : 3.0;
   final portrait = iPad ? const Size(1032, 1376) : const Size(402, 874);
@@ -51,7 +56,15 @@ Future<ValueNotifier<GallerySettings>> launchGallery(
   addTearDown(tester.view.reset);
   final settings = ValueNotifier(GallerySettings(renderer: renderer));
   addTearDown(settings.dispose);
-  await tester.pumpWidget(GalleryApp(notifier: settings));
+  final app = GlassEnvironmentOverride(
+    formFactor: iPad ? GlassFormFactor.tablet : GlassFormFactor.phone,
+    horizontalSizeClass: iPad ? GlassSizeClass.regular : GlassSizeClass.compact,
+    verticalSizeClass: iPad || !landscape
+        ? GlassSizeClass.regular
+        : GlassSizeClass.compact,
+    child: GalleryApp(notifier: settings),
+  );
+  await tester.pumpWidget(within?.call(app) ?? app);
   await frames(tester, 30);
   return settings;
 }
