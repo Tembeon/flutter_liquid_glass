@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -63,11 +64,6 @@ mixin WheelScrollPhysics on ScrollPhysics {
   static final Expando<_Rest> _rests = Expando('where a scroll rests');
 
   static _Rest _restOf(ScrollMetrics position) => _rests[position] ??= _Rest();
-
-  /// The seconds between two steps of one scroll at most. NEAR: longer than the
-  /// frames between those of a trackpad and shorter than the time between two
-  /// notches turned one by one.
-  static const _oneScroll = 0.1;
 
   /// A finger moves [position], and will let go of it: called from
   /// [applyPhysicsToUserOffset].
@@ -142,7 +138,8 @@ mixin WheelScrollPhysics on ScrollPhysics {
       var scroll = rest.scroll;
       if (scroll == null ||
           scroll.way != way ||
-          scroll.sinceStep.elapsedMicroseconds / 1e6 > _oneScroll) {
+          scroll.sinceStep.elapsedMicroseconds / 1e6 >
+              PointerScrollInput.oneScroll) {
         scroll = rest.scroll = _WheelScroll(last, way);
       }
       scroll
