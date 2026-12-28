@@ -3246,6 +3246,18 @@ transforms:
       - kind: 'rename'
         newName: 'GlassScrollEdgeMasked'
 
+  - title: "Remove 'above' and 'below'"
+    date: 2026-12-28
+    element:
+      uris: ['surfaces.dart']
+      constructor: ''
+      inClass: 'GlassScrollEdgeMasked'
+    changes:
+      - kind: 'removeParameter'
+        name: 'above'
+      - kind: 'removeParameter'
+        name: 'below'
+
   - title: 'Rename to RenderGlassScrollEdge'
     date: 2026-12-27
     element:
