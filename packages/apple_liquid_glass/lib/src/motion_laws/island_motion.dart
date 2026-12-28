@@ -509,9 +509,10 @@ abstract final class GlassIslandLaw() {
   /// [others] in its container: the other islands where they stood before
   /// the change and the islands that left in it, as iOS reads a partner
   /// (islands passport: a partner as it was before the transaction; a
-  /// removed and an inserted island with different ids cross-morph). The
-  /// islands that come in with it, where they come to rest ([joining]),
-  /// are never its partner, but it reaches one through them ([partnerOf]).
+  /// removed and an inserted island with different ids cross-morph), and none
+  /// that an earlier change still moves (iOS 27.3 simulator). The islands
+  /// that come in with it, where they come to rest ([joining]), are never its
+  /// partner, but it reaches one through them ([partnerOf]).
   ///
   /// An island that grows out of a partner starts as [variant]'s
   /// appearance has it. Where the change runs the container's own animation
