@@ -178,24 +178,18 @@ Windows and Linux, with fake glass on the web.
   `nearest: (offset) => ...`, worked out from what it is given.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
-<<<<<<< origin/beta
 - `SheetStance.of` takes the size of a form sheet's `card` in place of `form`,
   `screen` and `cardSize`: `form: true, screen: side` is
   `card: SheetStance.formSize(side)`. `dart fix` renames `cardSize`; take the
   `form` beside it away.
 - `SheetMotion.relayout` is gone: tell the motion the new `SheetLayout`, as its
   host does.
-- An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
-  its bars in the column of an iPhone Duo: what it drew there itself goes, and a
-  `GlassTabLayout.bottom` from a policy of its own keeps the tabs at the bottom.
-=======
 - On an iPhone Duo an app has the column at the side of the screen, with the
   buttons and the tabs of its bars in it, where it had the status bar on top:
   what an app drew in the column itself goes, and a `GlassTabLayout.bottom` from
   a policy of its own keeps the tabs at the bottom. For the layout from before
   give the `GlassScope` or the `GlassApp`
   `barColumnBehavior: GlassBarColumnBehavior.disabled`.
->>>>>>> refs/chain/D
   `GlassTabPlacement` has a `column`, which a `switch` over it needs a case for.
 - A `SelectorLayout` answers how tall a control is with `heightOf(count)`, where
   it had a `height`: tabs one under another are as tall as they are many.
