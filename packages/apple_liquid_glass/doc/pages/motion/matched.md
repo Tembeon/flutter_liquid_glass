@@ -375,6 +375,7 @@ the copy, and the first one is left without it. Give those none in a child that 
 - `child`: `Widget`. What is built a second time.
 - `enabled`: `bool`, by default `true`. Whether `child` is a copy. False keeps the widget in the tree, and with it the state in `child`, where a build turns into the only one; in a copy around this one `child` stays a copy.
 - `standsIn`: `bool`, by default `false`. Whether the copy has taken the place of what it copies, as a card that is lifted off its page: what is in `child` says where it is, as anywhere, and leaves to the first build only what one of the two can have.
+- `leasedShown`: `ValueListenable<double>?`. How much of a `MotionSource` in `child` shows in the copy while a presentation leases it, from 0 to 1; null for none, as in its other places.
 
 - MatchMembership: A `MatchParticipant`'s place in the identity it takes part in, from `MatchMembership.join` to `leave`.
 - MatchParticipant: A participant of a matched identity that is no box of its own, such as one shape among those a render object draws: it says where it is and draws the identity where its `MatchMembership` presents it.

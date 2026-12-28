@@ -9402,10 +9402,12 @@ class MotionCopy extends StatelessWidget
     required Widget child,
     bool enabled = ...,
     bool standsIn = ...,
+    ValueListenable<double>? leasedShown,
     Key? key,
   })
   final Widget child
   final bool enabled
+  final ValueListenable<double>? leasedShown
   static bool of(BuildContext context)
   final bool standsIn
   overrides: build, debugFillProperties
