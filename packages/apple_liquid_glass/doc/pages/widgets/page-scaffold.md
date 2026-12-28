@@ -253,36 +253,31 @@ whole list by itself.
 Widget build(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(largeTitle: Text('Diary')),
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(
-      top: GlassScrollEdgeEffect.soft,
-    ),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: month, value: entries)
-                  in _months.entries)
-                GlassPinnedSection(
-                  header: MonthHeader(month),
-                  slivers: [
-                    SliverList.list(
-                      children: [
-                        for (final (title, note) in entries)
-                          GlassListRow(
-                            title: Text(title),
-                            subtitle: Text(note),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: month, value: entries)
+                in _months.entries)
+              GlassPinnedSection(
+                header: MonthHeader(month),
+                slivers: [
+                  SliverList.list(
+                    children: [
+                      for (final (title, note) in entries)
+                        GlassListRow(
+                          title: Text(title),
+                          subtitle: Text(note),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 );
 ```
@@ -291,11 +286,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 navigation bar, and that edge rises as the large title folds. The next section pushes the header out,
 and it fades as it goes.
 
-Two things keep a pinned header readable, and the demo does both:
-
-- Paint the page's background behind the header, because the rows pass under it.
-- Set a soft top edge in `edgeEffects`. The effect grows by the header's height while a header is
-  pinned and lies over the header too, and the hard one washes its text out.
+A header needs no background to stay readable. While it is pinned, the bar's
+[edge effect](widgets/scroll-edge) grows by its height and takes the rows under it, and the header
+is drawn over the effect.
 
 Outside a page the header pins at the top of the scroll view, with no edge effect.
 
@@ -502,7 +495,7 @@ testWidgets('the last trip stops above the toolbar', (tester) async {
 - `showsIndicators`: `bool`, by default `true`. Whether the vertical scroll views inside show their scroll indicator, as UIKit's `showsVerticalScrollIndicator` and SwiftUI's `scrollIndicators(_:)` say; true by default.
 - `indicatorsFlashTrigger`: `Object?`. A value that flashes the scroll indicators each time it changes, as SwiftUI's `scrollIndicatorsFlash(trigger:)` does: each indicator whose content does not fit fades in, shows for a moment and fades out, as UIKit's `flashScrollIndicators()` does.
 
-- `header`: `Widget`. The header that pins at the bar, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) on the page's background.
+- `header`: `Widget`. The header that pins at the bar, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
 - `slivers`: `List<Widget>`. The slivers of the section, laid out after `header`.
 
 - GlassContentScroll: Marks the scroll view the bars of its page follow, and draws its edge effects where its content passes under them.
