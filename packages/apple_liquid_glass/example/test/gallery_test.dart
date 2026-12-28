@@ -1074,7 +1074,15 @@ void galleryTests({bool onDevice = false, TestPart? part}) {
       addTearDown(tester.view.reset);
       final settings = ValueNotifier(const GallerySettings());
       addTearDown(settings.dispose);
-      await tester.pumpWidget(GalleryApp(notifier: settings));
+      // A Mac's classes on an iPhone too, where the scope reads a phone's.
+      await tester.pumpWidget(
+        GlassEnvironmentOverride(
+          formFactor: GlassFormFactor.desktop,
+          horizontalSizeClass: GlassSizeClass.regular,
+          verticalSizeClass: GlassSizeClass.regular,
+          child: GalleryApp(notifier: settings),
+        ),
+      );
       await frames(tester, 30);
       Future<(GlassFormFactor, GlassSizeClass, GlassSizeClass)> posed(
         GalleryPose pose,
