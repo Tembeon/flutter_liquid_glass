@@ -519,22 +519,23 @@ class _Trace._(
     final content = _content;
     final halfMinor = content.shortestSide / 2;
     final center = content.center;
-    // The rounded box whose optical corner each quadrant of the content
-    // turns its normals by: left top, right top, left bottom, right
-    // bottom.
+    // The corners the content turns its normals by: left top, right top, left
+    // bottom, right bottom.
     final radii = List<double>.filled(4, radius);
     for (final (x, y, extent) in [(_w, _h, _high), (0.0, _h, _low)]) {
       final corner = _map(x, y);
       radii[(corner.dx < center.dx ? 0 : 1) + (corner.dy < center.dy ? 0 : 2)] =
           extent / _cornerExtent;
     }
-    final boxes = <double, OutlineBoxes>{};
-    final quadrants = [
-      for (final r in radii)
-        boxes[r] ??= OutlineBoxes([
-          RRect.fromRectAndRadius(content, Radius.circular(r)),
-        ]),
-    ];
+    final box = OutlineBoxes([
+      RRect.fromRectAndCorners(
+        content,
+        topLeft: Radius.circular(radii[0]),
+        topRight: Radius.circular(radii[1]),
+        bottomLeft: Radius.circular(radii[2]),
+        bottomRight: Radius.circular(radii[3]),
+      ),
+    ]);
     final vertical =
         _direction == GlassPopoverArrowDirection.down ||
         _direction == GlassPopoverArrowDirection.up;
@@ -587,10 +588,8 @@ class _Trace._(
         if (fromArrow[at] == 0) {
           final x = left + oi * step;
           final y = top + oj * step;
-          final boxes =
-              quadrants[(x < center.dx ? 0 : 1) + (y < center.dy ? 0 : 2)];
-          if (boxes.inOpticalCorner(0, x, y)) {
-            boxes.opticalTurn(0, x, y, turn, 0);
+          if (box.inOpticalCorner(0, x, y)) {
+            box.opticalTurn(0, x, y, turn, 0);
             final cos = turn[0];
             final sin = turn[1];
             final tx = rx * cos - ry * sin;

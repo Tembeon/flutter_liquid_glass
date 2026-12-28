@@ -579,7 +579,7 @@ GlassOutline unionOutline(List<RRect> shapes) {
 /// connected part, a box inside another adding nothing.
 Path _unionPath(List<RRect> shapes) {
   for (final shape in shapes) {
-    assertRowUniformCorners(shape);
+    assertCircularCorners(shape);
   }
   final kept = [
     for (var i = 0; i < shapes.length; i++)
