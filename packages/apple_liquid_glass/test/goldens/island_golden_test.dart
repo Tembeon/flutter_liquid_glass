@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/capturing_view.dart';
+import '../support/islands.dart' show contentOpacityOf;
 import 'golden_grid.dart';
 
 const _island = 44.0;
@@ -20,7 +21,7 @@ const _cellSize = Size(240, 100);
 /// held [at] seconds after the change on the container's own animation.
 enum _Moment(final String label, final double at) {
   rest('rest', 0),
-  matched('matched 0.375 s', 0.375),
+  matched('matched 0.425 s', 0.425),
   materialize('materialize 0.15 s', 0.15),
 }
 
@@ -127,24 +128,25 @@ Future<AsyncCallback?> _holdComing(
 void _verifyHeld(WidgetTester tester, _Moment moment) {
   final probe = tester.probeGlassContainer();
   final coming = probe.island(_third)!;
-  expect(coming.opacity, inExclusiveRange(0.05, 0.95), reason: '$coming');
+  final midway = inExclusiveRange(0.05, 0.95);
   switch (moment) {
     case _Moment.matched:
+      expect(coming.opacity, 1, reason: 'its glass is whole: $coming');
+      expect(contentOpacityOf(tester, _thirdContent), midway);
       final partner = probe.unions.single.scaledRect.width;
       expect(
         (partner - (_island * 2 + _unionGap)).abs(),
         greaterThan(1),
         reason: 'the union it grew out of swells and settles: $partner',
       );
-      final content = tester.getRect(
-        find.descendant(of: _third, matching: find.byType(SizedBox)).first,
-      );
+      final content = tester.getRect(_thirdContent);
       expect(
         content.width,
         lessThan(_island * 0.9),
         reason: "its content grows with its presence: $content",
       );
     case _Moment.materialize:
+      expect(coming.opacity, midway, reason: '$coming');
       expect(coming.swell, greaterThan(1.01), reason: 'settles: $coming');
     case _Moment.rest:
       break;
@@ -165,6 +167,10 @@ final _third = find.descendant(
   of: find.byKey(_thirdKey),
   matching: find.byType(GlassIsland),
 );
+
+final _thirdContent = find
+    .descendant(of: _third, matching: find.byType(SizedBox))
+    .first;
 
 /// A union of two islands, A and B, and a third, C, close enough to fuse
 /// with it, in a container; with [comes], the container is absent until

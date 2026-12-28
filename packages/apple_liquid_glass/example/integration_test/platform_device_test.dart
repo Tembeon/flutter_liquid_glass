@@ -109,11 +109,17 @@ void main() {
   );
 
   testWidgets(
-    'on iOS UIKit reports the window: its class, and a safe area at the top',
+    'on iOS UIKit reports the window: its class, and a safe area at the top, '
+    'or beside the page where the status stands over the side column',
     (tester) async {
       final seen = await _pumpScope(tester);
       expect(seen.environment.formFactor, isNot(GlassFormFactor.desktop));
-      expect(seen.media.padding.top, greaterThan(0));
+      final MediaQueryData(:padding) = seen.media;
+      expect(switch (seen.environment.barColumn.side) {
+        null => padding.top,
+        GlassBarColumnSide.left => padding.left,
+        GlassBarColumnSide.right => padding.right,
+      }, greaterThan(0));
     },
     skip: !_onDevice || !Platform.isIOS,
   );

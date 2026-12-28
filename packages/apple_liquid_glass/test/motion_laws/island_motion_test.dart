@@ -671,22 +671,22 @@ void main() {
     expect(width(), moreOrLessEquals(flown));
   });
 
-  for (final fuses in [true, false]) {
-    test('a body still growing out of a neighbour it '
-        '${fuses ? 'runs into' : 'does not run into'} that leaves with none '
+  for (final whole in [true, false]) {
+    test('a body still growing out of a neighbour in glass that '
+        '${whole ? 'is whole' : 'fades in'} that leaves with none '
         'to shrink into goes from how present, large and sharp it is', () {
       const appearance = GlassIslandAppearance.standard;
       const box = Rect.fromLTWH(0, 0, 60, 48);
       const animation = RectAnimation.all(Spring.smooth);
       final motion = GlassIslandMotion(shape: LiquidShape.capsule)
         ..size = box.size
-        ..fadeIn(0, animation.center, fuses: fuses)
+        ..fadeIn(0, animation.center, whole: whole)
         ..advance(0.15);
       final body = motion.frame;
       final content = motion.bodyContent;
       double shown() => motion.frame.opacity * motion.bodyContent.opacity;
       final seen = shown();
-      expect(body.opacity, fuses ? 1 : inExclusiveRange(0.2, 0.8));
+      expect(body.opacity, whole ? 1 : inExclusiveRange(0.2, 0.8));
       expect(seen, inExclusiveRange(0.2, 0.8));
       motion.leave(
         0.15,
@@ -1043,6 +1043,68 @@ void main() {
     expect(leaving.apart, isFalse);
     expect(leaving.blur, 0);
     expect(leaving.opacity, lessThan(1));
+  });
+
+  group("a union's body that grows out of a neighbour", () {
+    const shape = LiquidShape.capsule;
+    const bounds = Rect.fromLTWH(0, 0, 120, 40);
+    const animation = RectAnimation.all(Spring(duration: 0.3, bounce: 0.25));
+    const appearance = GlassIslandAppearance.standard;
+    const plan = GlassIslandMatches(
+      Rect.fromLTWH(140, 16, 20, 8),
+      delay: 0.05,
+    );
+    GlassUnionMotion born() => GlassUnionMotion()
+      ..appear(
+        0,
+        bounds,
+        plan: plan,
+        animation: animation,
+        appearance: appearance,
+      );
+    void leave(GlassUnionMotion motion, double t) => motion.leave(
+      t,
+      plan: plan,
+      animation: animation,
+      appearance: appearance,
+    );
+
+    test('shows no more once it has shrunk back into it, whatever its spring '
+        'does after', () {
+      for (final at in [0.02, 0.05, 0.06, 0.08, 0.1, 0.2, 3.0]) {
+        final motion = born();
+        expect(motion.frameAt(at, shape).opacity, 1);
+        leave(motion, at);
+        final shown = <double>[];
+        for (var t = at; motion.leaves; t += 1 / 60) {
+          shown.add(motion.frameAt(t, shape).opacity);
+        }
+        expect(
+          shown.skipWhile((opacity) => opacity > 0),
+          everyElement(lessThanOrEqualTo(0)),
+          reason: 'left at $at',
+        );
+      }
+    });
+
+    test('leaves as any other once it is there, though it turned back on its '
+        'way in', () {
+      final straight = born();
+      final turned = born();
+      leave(turned, 0.02);
+      turned.comeBack(0.04, appearance: appearance, animation: animation);
+      for (final motion in [straight, turned]) {
+        expect(motion.frameAt(3, shape).opacity, 1);
+        leave(motion, 3);
+      }
+      for (var t = 3.0; straight.leaves; t += 1 / 60) {
+        expect(
+          turned.frameAt(t, shape).opacity,
+          moreOrLessEquals(straight.frameAt(t, shape).opacity, epsilon: 1e-3),
+          reason: 'at $t',
+        );
+      }
+    });
   });
 
   test("an app's own variant is a value: its spring, hold and partner run "

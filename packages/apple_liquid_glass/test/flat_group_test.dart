@@ -19,6 +19,7 @@ const _spacing = 40.0;
 
 const _blue = Glass.regular(tint: Color(0xFF007AFF));
 const _orange = Glass.regular(tint: Color(0xFFFF9500));
+const _clear = Glass.clear();
 const _white = Color(0xFFFFFFFF);
 const _black = Color(0xFF000000);
 
@@ -593,6 +594,44 @@ void main() {
         reason: name,
       );
     }
+  });
+
+  testWidgets('glass that lies over glass of another kind lies under the '
+      'content of both', (tester) async {
+    const mark = ColoredBox(color: Color(0xFFFF0000));
+    const red = (r: 255, g: 0, b: 0, a: 255);
+    Widget marked({required Glass glass, required Alignment at}) => _surface(
+      glass: glass,
+      child: Align(
+        alignment: at,
+        child: const SizedBox.square(dimension: 20, child: mark),
+      ),
+    );
+    Widget pair({required double clear}) => Stack(
+      children: [
+        _at(100, marked(glass: _blue, at: Alignment.center)),
+        _at(clear, marked(glass: _clear, at: Alignment.centerRight)),
+      ],
+    );
+    // From 120 on the clear one covers the mark of the other.
+    await _pump(tester, pair(clear: 120));
+    var drawn = await _pixels(tester);
+    expect(drawn.at(const Offset(150, 100)), red);
+    expect(drawn.at(const Offset(210, 100)), red);
+    // It still lies over the body of the other, by which it is lighter.
+    expect(drawn.at(const Offset(110, 100)), (r: 0, g: 122, b: 255, a: 255));
+    expect(drawn.at(const Offset(180, 100)).r, greaterThan(40));
+
+    // In the frame that takes it off the other, and brings it back.
+    await _pump(tester, pair(clear: 240));
+    drawn = await _pixels(tester);
+    expect(drawn.at(const Offset(180, 100)), (r: 0, g: 122, b: 255, a: 255));
+    expect(drawn.at(const Offset(150, 100)), red);
+    expect(drawn.at(const Offset(330, 100)), red);
+    await _pump(tester, pair(clear: 120));
+    drawn = await _pixels(tester);
+    expect(drawn.at(const Offset(150, 100)), red);
+    expect(drawn.at(const Offset(180, 100)).r, greaterThan(40));
   });
 
   testWidgets('a scroll takes the body along, cut where its view ends', (

@@ -66,10 +66,11 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// whole from the first frame, one body with the neighbour's, and its content
 /// alone fades in. Under the container's own animation it first stays in the
 /// neighbour for the stagger, and rides its swell; where the same change also
-/// moves or resizes the neighbour it sets off at once. Glass that shrinks back
-/// into a neighbour fades with its content, and so does glass that comes out
-/// where it has none to run together with: from a neighbour it never fuses
-/// with, as clear beside regular, or one whose own glass went at once.
+/// moves or resizes the neighbour it sets off at once. None comes out of a
+/// neighbour that an earlier change still moves: it materializes in its place.
+/// Glass that shrinks back into a neighbour fades with its content, and so does
+/// glass that comes out where none shows, as out of a neighbour whose own glass
+/// went at once.
 ///
 /// A change made inside [withGlassContainerAnimation] runs the container's
 /// own animation: the [variant]'s spring (iOS 27's default container
@@ -1110,17 +1111,6 @@ Rect _with(Rect rect, {required Rect from, required Rect to}) => Rect.fromLTRB(
   rect.right + to.right - from.right,
   rect.bottom + to.bottom - from.bottom,
 );
-
-// Whether two bodies of a container run together where they meet: not a lens
-// or a track, which lies over another or under it, and clear glass and regular
-// each with their own kind.
-bool _fuse((Glass, GlassRole) a, (Glass, GlassRole) b) {
-  bool joins(GlassRole role) => switch (role) {
-    GlassRole.lens || GlassRole.track => false,
-    GlassRole.control || GlassRole.panel || GlassRole.bar => true,
-  };
-  return joins(a.$2) && joins(b.$2) && a.$1.isClear == b.$1.isClear;
-}
 
 // How far the edge that goes farthest goes from [a] to [b].
 double _farthest(Rect a, Rect b) => [
@@ -2349,11 +2339,17 @@ class _GlassContainerState()
 
   // What the islands of [own], one or those of a [union] born with them, may
   // grow out of as they come in now: the other islands and the unions where
-  // they stood before the change, and the islands that left in it with no
-  // island holding their identity, which are [changing], as are those that
-  // layout moved or resized in it; and the islands that came in with them,
-  // where they are now, through which they reach a partner.
-  _Partners _partnersBeside(Set<_GlassIslandState> own, {_UnionSlot? union}) {
+  // they stood before the change, but for those still on their way there
+  // ([_isOnItsWay]) unless what comes in [turnsBack] from its leave, which
+  // began in one of them; the islands that left in it with no island holding
+  // their identity, which are [changing], as are those that layout moved or
+  // resized in it; and the islands that came in with them, where they are now,
+  // through which they reach a partner.
+  _Partners _partnersBeside(
+    Set<_GlassIslandState> own, {
+    required bool turnsBack,
+    _UnionSlot? union,
+  }) {
     _anchor();
     final sources = <Rect>[];
     final owners = <Rect, Object>{};
@@ -2370,6 +2366,7 @@ class _GlassContainerState()
         final rect = other._part.bodyIn(
           MatrixUtils.transformRect(toGlobal, before),
         );
+        if (!turnsBack && _isOnItsWay(other, rect)) continue;
         sources.add(rect);
         owners[rect] = other;
         if (!_samePlace(before, other._rectIn(host))) changing.add(rect);
@@ -2386,6 +2383,7 @@ class _GlassContainerState()
         ]);
         if (bounds == null) continue;
         final rect = MatrixUtils.transformRect(toGlobal, bounds);
+        if (!turnsBack && _isOnItsWay(slot, rect)) continue;
         sources.add(rect);
         owners[rect] = slot;
         if (!_samePlace(bounds, _laidOutBounds(slot))) changing.add(rect);
@@ -2412,6 +2410,22 @@ class _GlassContainerState()
       changing: changing,
       owners: owners,
     );
+  }
+
+  // Whether an earlier change still moves [body], an island or a union that
+  // [stood] there on the screen: it is no partner then, and an island that
+  // comes in beside it materializes in its place (iOS 27.3 simulator: beside a
+  // neighbour 0.07 s and 0.2 s into a way of 130 points, which goes on with no
+  // swell). NEAR: a shorter way is not measured, nor a neighbour still on its
+  // way out of one of its own, which is a partner where it stands.
+  bool _isOnItsWay(Object body, Rect stood) {
+    final comesOut = switch (body) {
+      _GlassIslandState(:final _motion) => _motion.comesOut,
+      _UnionSlot(:final motion) => motion.comesOut,
+      _ => true,
+    };
+    return !comesOut &&
+        !_samePlace(_shownRect(body) ?? stood, stood, within: _still);
   }
 
   // What the members of [slot] span where layout has them now.
@@ -2547,39 +2561,34 @@ class _GlassContainerState()
   }
 
   // Glass that comes out of a neighbour is whole from its first frame where it
-  // lies in glass that shows and that it runs together with. It fades in as its
-  // content does where there is none: beside clear glass for regular, or where
-  // its neighbour left with no glass to see, as under a page over the bars.
+  // lies in glass that shows, whether the two run together or not (islands
+  // passport, timing: clear glass out of regular, iOS 27.3 simulator). It
+  // fades in as its content does where there is none: where its neighbour left
+  // with no glass to see, as under a page over the bars.
   void _resolveComingOut() {
     if (_frame.comingOut.isEmpty) return;
     final now = _clock.now;
     for (final body in _frame.comingOut) {
       switch (body) {
-        case _GlassIslandState(:final _glassAndRole, :final _motion):
+        case _GlassIslandState(:final _motion):
           if (!_islands.contains(body) || _motion.leaves) continue;
-          _motion.runsTogether(
-            now,
-            fuses: _liesInGlass(body, _glassAndRole),
-          );
-        case _UnionSlot(:final glass, :final motion):
-          motion.runsTogether(
-            now,
-            fuses: _liesInGlass(body, (glass, GlassRole.control)),
-          );
+          _motion.showGlass(now, whole: _liesInGlass(body));
+        case _UnionSlot(:final motion):
+          motion.showGlass(now, whole: _liesInGlass(body));
       }
     }
   }
 
-  // Whether whole glass that the [glass] of [body] runs together with shows all
-  // over it, that of none that comes out of its own neighbour in this frame.
-  bool _liesInGlass(Object body, (Glass, GlassRole) glass) {
+  // Whether whole glass shows all over [body], that of none that comes out of
+  // its own neighbour in this frame.
+  bool _liesInGlass(Object body) {
     final host = _host;
     final shown = _shownRect(body);
     if (host == null || shown == null) return false;
     final now = _clock.now;
     final toGlobal = host.getTransformTo(null);
-    bool holds(double opacity, Rect? rect, (Glass, GlassRole) of) {
-      if (opacity < 1 || rect == null || !_fuse(glass, of)) return false;
+    bool holds(double opacity, Rect? rect) {
+      if (opacity < 1 || rect == null) return false;
       final reach = rect.inflate(_still);
       return reach.expandToInclude(shown) == reach;
     }
@@ -2589,20 +2598,12 @@ class _GlassContainerState()
               island._unionSlot == null &&
               !_frame.comingOut.contains(island) &&
               !(island._participant.membership?.hidden ?? false) &&
-              holds(
-                island._motion.frame.opacity,
-                _shownRect(island),
-                island._glassAndRole,
-              ),
+              holds(island._motion.frame.opacity, _shownRect(island)),
         ) ||
         _unions.values.any(
           (union) =>
               !_frame.comingOut.contains(union) &&
-              holds(
-                union.frame.value.opacity,
-                _shownRect(union),
-                (union.glass, GlassRole.control),
-              ),
+              holds(union.frame.value.opacity, _shownRect(union)),
         ) ||
         _slots.any(
           (slot) =>
@@ -2611,7 +2612,6 @@ class _GlassContainerState()
               holds(
                 slot.motion.frame.opacity,
                 MatrixUtils.transformRect(toGlobal, slot.motion.rectAt(now)),
-                (slot.glass, slot.role),
               ),
         ) ||
         _liveLeaving.any((island) {
@@ -2624,7 +2624,6 @@ class _GlassContainerState()
               toGlobal,
               (frame.rect ?? Offset.zero & box.size).shift(box.topLeft),
             ),
-            island._glassAndRole,
           );
         });
   }
@@ -3297,10 +3296,11 @@ class _GlassContainerState()
     required _FrameChange change,
     required Set<_GlassIslandState> own,
     required MotionTraits traits,
+    bool turnsBack = false,
     _UnionSlot? union,
   }) {
     final host = _host;
-    final partners = _partnersBeside(own, union: union);
+    final partners = _partnersBeside(own, turnsBack: turnsBack, union: union);
     final plan = change.planOf(
       GlassIslandLaw.insertion(
         rest,
@@ -3327,10 +3327,9 @@ class _GlassContainerState()
   }
 
   // [plan] to grow out of [neighbour], which rests at [partner], from where
-  // that has its glass now: one still on its way there from an earlier change,
-  // or still in a neighbour of its own, has it elsewhere, and glass that waited
-  // where it rests would show beside it. NEAR: iOS measured beside a neighbour
-  // at rest alone, so none waits in one that moves.
+  // that has its glass now: one still on its way out of a neighbour of its own
+  // has it elsewhere, and glass that waited where it rests would show beside
+  // it. NEAR: not measured, so none waits there.
   GlassIslandMatches _fromShown(
     GlassIslandMatches plan,
     Rect partner,
@@ -4090,6 +4089,7 @@ class _GlassContainerState()
       change: change,
       own: {island},
       traits: island._motion.traits,
+      turnsBack: true,
     );
   }
 
@@ -4194,7 +4194,6 @@ class _GlassContainerState()
   // than the frame read it, as its slot closes up: it goes on from there if it
   // comes back.
   bool _movedAsItLeaves(_RenderIslandHost host, _GlassIslandState island) =>
-      !island._out &&
       !_samePlace(
         _placeIn(host, island).laidOut,
         _frame.places[island]?.laidOut,
@@ -4828,7 +4827,7 @@ class _GlassContainerState()
           frame: GlassFrame(rect: Offset.zero & rect.size),
           carried: RectVelocity.zero,
         );
-    if (live != null && live.mounted) {
+    if (live != null && !live._out) {
       final by = switch (live._rectIn(host)) {
         final box? => rect.topLeft - box.topLeft,
         null => Offset.zero,
@@ -6083,9 +6082,11 @@ class _GlassIslandState() extends State<GlassIsland> {
   };
 
   // Where the island's box is laid out in [ancestor]'s coordinates, the
-  // screen's when null.
+  // screen's when null: nowhere once it is out of the tree, where its container
+  // still counts one that was leaving until the frame's end.
   Rect? _rectIn(RenderObject? ancestor) {
     if (kDebugMode) debugIslandPlaceReads++;
+    if (_out) return null;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
@@ -6110,19 +6111,20 @@ class _GlassIslandState() extends State<GlassIsland> {
     final traits = _motion.traits;
     final change = container._change();
     final appearance = change.variant.appearance.under(traits);
-    final (plan, neighbour) = container._planInsert(
-      body,
-      this,
-      change: change,
-      own: {this},
-      traits: traits,
-    );
     final now = _clock.now;
     // The body of this identity still leaving: a match shrinking into a
     // neighbour turns back from where it stands, with no hold; a
     // materialize does not turn back, its body dropped as this one starts
     // over (islands passport, interruption).
     final back = container._turnBack(_identity);
+    final (plan, neighbour) = container._planInsert(
+      body,
+      this,
+      change: change,
+      own: {this},
+      traits: traits,
+      turnsBack: back != null,
+    );
     container._takeContentBack(this);
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
@@ -6176,8 +6178,6 @@ class _GlassIslandState() extends State<GlassIsland> {
         ? null
         : SourceGeometry(rect: rect, velocity: _motion.placedVelocity);
   }
-
-  (Glass, GlassRole) get _glassAndRole => (widget.glass, widget.role);
 
   // Whether the glass goes on as an island's of another container of its slot,
   // or from one: an island that matches, where it draws any.
@@ -6251,7 +6251,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     RectAnimation? animation,
     _Look? look,
   ) {
-    final box = mounted ? _rectIn(host) : null;
+    final box = _rectIn(host);
     if (box == null) return null;
     return _departure(
       SourceGeometry(
