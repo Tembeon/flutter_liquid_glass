@@ -1235,7 +1235,11 @@ class _GlassTabScaffoldState()
         child: LayoutBuilder(
           builder: (context, constraints) {
             final size = constraints.biggest;
-            final column = BarRoom.columnOf(context, tabs: 0);
+            final column = BarRoom.columnOf(
+              context,
+              tabs: 0,
+              box: GlassBarColumnScope.maybeOf(context)?.box,
+            );
             final layout = switch (widget.layout.resolve(
               GlassEnvironment.of(context),
               size,

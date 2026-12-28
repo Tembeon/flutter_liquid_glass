@@ -469,10 +469,7 @@ class const GlassNavigationBar({
   /// An app's own control on the row stands inside it to line up with the bar's
   /// items, after the window buttons on the same gap.
   static EdgeInsets itemPaddingOf(BuildContext context) {
-    final sides = BarRoom.navigationRowOf(
-      context,
-      besideColumn: _standsBesideColumn(context),
-    ).sides;
+    final sides = BarRoom.navigationRowOf(context).sides;
     return EdgeInsets.only(left: sides.left, right: sides.right);
   }
 
@@ -1288,17 +1285,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _bar.withdraw(aside: _aside);
     }
     final standalone = _bar.standalone;
-    final (top: rowTop, :sides, :titles) = BarRoom.navigationRowOf(
-      context,
-      besideColumn: _besideColumn,
-    );
+    final (top: rowTop, :sides, :titles) = BarRoom.navigationRowOf(context);
     final inset = BarRoom.navigationInsetOf(context);
     final margin = BarRoom.navigationMarginOf(context);
-    final below = BarRoom.sidesOf(
-      context,
-      inset: margin,
-      besideColumn: _besideColumn,
-    );
+    final below = BarRoom.sidesOf(context, inset: margin);
     final capsuleCenter = metrics.capsuleHeight / 2;
     final row = SizedBox(
       height: _rowHeight,
