@@ -619,7 +619,8 @@ abstract class PointerLine<P extends InputTarget>() {
         for (final (:position, :moves) in scrolls)
           ..._scrolledBy(position, moves: moves),
       },
-      selectsText: () => _selectsUnder(context, _touchedBy(origin, position)),
+      selectsText: () =>
+          textsUnder(context, _touchedBy(origin, position)).isNotEmpty,
       contestedAxes: origin is _Captured
           ? null
           : () => mounted
@@ -1159,27 +1160,34 @@ List<ScrollableState> scrollablesUnder(
     (element as StatefulElement).state as ScrollableState,
 ];
 
-/// Whether [touched] holds text under [context] that a mouse selects as it
-/// drags, and a finger as it rests.
+/// The text under [context] that a mouse on [touched] selects as it drags, and
+/// a finger as it rests: the elements of its gesture detectors.
 ///
 /// The text itself does not say: what Flutter selects with, in a field and in a
 /// `SelectionArea`, is a gesture detector that hears a tap go on into a drag. A
 /// field has one too where its text cannot be selected, and says so.
-bool _selectsUnder(BuildContext context, Iterable<HitTestTarget> touched) =>
-    !touched.any(
+@internal
+List<Element> textsUnder(
+  BuildContext context,
+  Iterable<HitTestTarget> touched,
+) =>
+    touched.any(
       (target) => target is RenderEditable && !target.selectionEnabled,
-    ) &&
-    _elementsUnder(
-      context,
-      touched,
-      (element) => switch (element.widget) {
-        RawGestureDetector(:final gestures)
-            when gestures.containsKey(TapAndPanGestureRecognizer) ||
-                gestures.containsKey(TapAndHorizontalDragGestureRecognizer) =>
-          element.findRenderObject(),
-        _ => null,
-      },
-    ).isNotEmpty;
+    )
+    ? const []
+    : _elementsUnder(
+        context,
+        touched,
+        (element) => switch (element.widget) {
+          RawGestureDetector(:final gestures)
+              when gestures.containsKey(TapAndPanGestureRecognizer) ||
+                  gestures.containsKey(
+                    TapAndHorizontalDragGestureRecognizer,
+                  ) =>
+            element.findRenderObject(),
+          _ => null,
+        },
+      );
 
 /// The elements under [context] whose [boxOf] is among [touched].
 List<Element> _elementsUnder(

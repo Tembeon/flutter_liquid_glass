@@ -648,10 +648,6 @@ extension InteractionInputInternal on InteractionInput {
 /// Package-internal copies of a [PointerDownInput].
 @internal
 extension PointerDownInputInternal on PointerDownInput {
-  /// Whether it landed on text inside the region that it can select: a mouse as
-  /// it drags ([selectsText]), a finger as it rests there.
-  bool get isOnText => _selectsText?.call() ?? false;
-
   /// This input with the region's facts replaced.
   PointerDownInput copyWith({
     Offset? position,

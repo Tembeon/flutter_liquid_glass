@@ -200,9 +200,12 @@ the button of a card, and a drag moves a slider, a switch, a segmented control o
 [dial of your own](/motion/gestures/). The [swipe actions](/widgets/swipe-actions/) of a row go to a quick finger as
 well.
 
-A mouse doesn't rest first, so what follows a drag keeps it: the slider moves, and a card is lifted beside the slider
-or by one that is disabled. Text that can be selected keeps both, the drag of a mouse and the hold of a finger: a row
-with a text field is lifted beside it.
+A mouse doesn't rest first, so what follows a drag keeps it: the slider moves, text is selected, and a card is lifted
+beside them or by a slider that is disabled.
+
+Text to read that can be selected, as in a `SelectionArea`, lifts the thing under a finger too. A finger that then lifts
+where it rested, and hasn't carried the thing anywhere, selects the word. A field that takes text keeps the hold for its
+caret, so a row with a text field is lifted beside it.
 
 A thing can have a [context menu](/widgets/context-menu/) as well. Its hold opens the menu, and a finger that
 goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide
