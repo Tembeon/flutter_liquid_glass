@@ -360,16 +360,19 @@ class GlassPageRoute<T>({
       (context, animation, secondaryAnimation, allowSnapshotting, child) =>
           switch (ModalRoute.of(context)) {
             null || GlassPageRoute() => null,
-            final route => _PosedUnder(
-              covers: _stack.over(route),
-              clock: _motion.clock,
-              child: _Covered(
-                covers: _stack.over(route),
-                around: route,
-                child: child,
-              ),
-            ),
+            final route => _coveringOther(route, child),
           };
+
+  Widget _coveringOther(ModalRoute<Object?> route, Widget? child) {
+    // A page of another kind that was popped runs its animation back.
+    final leaves = !(route.animation?.status.isForwardOrCompleted ?? true);
+    final covers = (_stack..replace(route, this, leaves: leaves)).over(route);
+    return _PosedUnder(
+      covers: covers,
+      clock: _motion.clock,
+      child: _Covered(covers: covers, around: route, child: child),
+    );
+  }
 
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
@@ -441,6 +444,9 @@ class GlassPageRoute<T>({
   @override
   void didChangeNext(Route<Object?>? nextRoute) {
     super.didChangeNext(nextRoute);
+    if (nextRoute is GlassPageRoute) {
+      _stack.replace(this, nextRoute, leaves: !_motion.isShown);
+    }
     _bar.host.nextChanged(
       _bar,
       next: nextRoute,
