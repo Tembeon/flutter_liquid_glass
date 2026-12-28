@@ -317,15 +317,15 @@ void main() {
         '(${direction.name})', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final ltr = direction == TextDirection.ltr;
-      for (final (title, subtitle, detail, leading) in const [
-        ('Title', null, 'Detail', false),
-        ('xxxxxxxxxxxx', null, 'Detail', false),
-        ('xxxxxxxxxx', null, 'value of', false),
-        ('xxxxxxxxxx xxxxxxxx', null, null, false),
-        ('xxxxxxxxxxxxxxxxxx', null, null, false),
-        ('Title', 'yyyyyyyyyyyyyyyyyyyyyyyyyyyy', null, false),
-        ('xxxxxxxxxx xxxxxx', null, null, true),
-        ('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', null, 'Detail', false),
+      for (final (title, subtitle, detail, leading, crosses) in const [
+        ('Title', null, 'Detail', false, false),
+        ('xxxxxxxxxxxx', null, 'Detail', false, true),
+        ('xxxxxxxxxx', null, 'value of', false, true),
+        ('xxxxxxxxxx xxxxxxxx', null, null, false, false),
+        ('xxxxxxxxxxxxxxxxxx', null, null, false, false),
+        ('Title', 'yyyyyyyyyyyyyyyyyyyyyyyyyyyy', null, false, false),
+        ('xxxxxxxxxx xxxxxx', null, null, true, false),
+        ('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', null, 'Detail', false, false),
       ]) {
         Widget app({required bool editing}) => listHost(
           Directionality(
@@ -372,7 +372,10 @@ void main() {
               reason: '"${texts[i]}" $at',
             );
           }
-          if (detail != null) {
+          // One that goes under the text and comes up again crosses its end by
+          // a straight line.
+          final rests = ahead == start || ahead == start + 40;
+          if (detail != null && (!crosses || rests)) {
             final both = rects.first.intersect(rects.last);
             expect(
               math.min(both.width, both.height),
@@ -548,12 +551,6 @@ void main() {
         for (final editing in [true, false]) {
           await tester.pumpWidget(app(editing: editing));
           var laid = below();
-          // Whether the detail stands under the text.
-          bool under() =>
-              detail != null &&
-              tester.getRect(find.text(detail)).top >=
-                  tester.getRect(find.text(title)).bottom;
-          var stood = under();
           var (lastText, lastEnd) = (text(), end());
           expect(lastText, moreOrLessEquals(rests[!editing]!.$1));
           for (var frame = 0; frame < 60; frame++) {
@@ -565,12 +562,9 @@ void main() {
               expect((below() - laid).abs(), lessThan(8));
               laid = below();
             }
-            // A detail that comes up beside the text hops there.
-            final stands = under();
-            if (endNow != null && stands == stood) {
+            if (endNow != null && title == 'Title') {
               expect((endNow - lastEnd!).abs(), lessThan(8));
             }
-            stood = stands;
             (lastText, lastEnd) = (textNow, endNow);
           }
           rests[editing] = (lastText, lastEnd);
@@ -581,6 +575,100 @@ void main() {
         }
       }
     });
+  }
+
+  for (final direction in TextDirection.values) {
+    for (final (name, title, subtitle, detail) in const [
+      ('goes under its title', 'xxxxxxxxxx', null, 'value of'),
+      ('goes under a subtitle', 'Stop 0', 'xxxxxx yyyyyy', 'value of'),
+    ]) {
+      testWidgets('a detail that $name as its row goes into editing slides '
+          'there and back by a straight line, with the row '
+          '(${direction.name})', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final ltr = direction == TextDirection.ltr;
+        Widget app({required bool editing}) => listHost(
+          Directionality(
+            textDirection: direction,
+            child: GlassListEditing(
+              editing: editing,
+              child: GlassListSection(
+                onReorderItem: (_, _) {},
+                ids: const [0],
+                children: [
+                  GlassListRow(
+                    title: Text(title),
+                    subtitle: subtitle == null ? null : Text(subtitle),
+                    detail: Text(detail),
+                    accessories: [
+                      GlassListAccessory.delete(onPressed: () {}),
+                      const GlassListAccessory.reorder(),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        // Where a text starts in the row, in the reading direction.
+        Offset at(String text) {
+          final row = tester.getRect(find.byType(GlassListRow));
+          final rect = tester.getRect(find.text(text));
+          return Offset(
+            ltr ? rect.left - row.left : row.right - rect.right,
+            rect.top - row.top,
+          );
+        }
+
+        Future<List<(Offset, Offset)>> edit({
+          required bool editing,
+          int frames = 60,
+        }) async {
+          final way = [(at(title), at(detail))];
+          await tester.pumpWidget(app(editing: editing));
+          way.add((at(title), at(detail)));
+          for (var frame = 0; frame < frames; frame++) {
+            await tester.pump(glassPumpStep);
+            way.add((at(title), at(detail)));
+          }
+          return way;
+        }
+
+        await tester.pumpWidget(app(editing: false));
+        final out = at(detail);
+        final into = await edit(editing: true);
+        final back = await edit(editing: false);
+        expect(at(detail), offsetMoreOrLessEquals(out, epsilon: 0.01));
+        for (final way in [into, back]) {
+          final (from, to) = (way.first.$2, way.last.$2);
+          expect(to.dy, isNot(moreOrLessEquals(from.dy, epsilon: 3)));
+          expect((to.dx - from.dx).abs(), greaterThan(60));
+          for (final (i, (words, value)) in way.indexed) {
+            // As far on its way as the title is on its own, both ways at once.
+            final share =
+                (words.dx - way.first.$1.dx) /
+                (way.last.$1.dx - way.first.$1.dx);
+            final due = Offset.lerp(from, to, share)!;
+            expect(value.dx, closeTo(due.dx, 0.5), reason: 'frame $i');
+            expect(value.dy, closeTo(due.dy, 0.5), reason: 'frame $i');
+          }
+        }
+
+        // Turned back on its way.
+        await edit(editing: true, frames: 8);
+        final turned = await edit(editing: false);
+        for (final way in [into, back, turned]) {
+          for (var i = 1; i < way.length; i++) {
+            expect(
+              (way[i].$2 - way[i - 1].$2).distance,
+              lessThan(0.25 * (into.last.$2 - into.first.$2).distance + 1),
+              reason: 'frame $i',
+            );
+          }
+        }
+        expect(at(detail), offsetMoreOrLessEquals(out, epsilon: 0.01));
+      });
+    }
   }
 
   testWidgets('a row kept alive out of view goes into editing and out of it '
