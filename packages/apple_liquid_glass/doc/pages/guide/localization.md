@@ -337,7 +337,7 @@ translating: for the person who hears it, it is the whole button.
 - `hideYearPickerLabel`: `String`. The label of a calendar's month title while it shows the month and year wheels: a tap shows the days again.
 - `monthLabel`: `String`. The label of the wheel of months.
 - `yearLabel`: `String`. The label of the wheel of years.
-- `hourLabel`: `String`. The label of the wheel of hours.
+- `hourLabel`: `String`. The label of the wheel of hours, the hour's whole name.
 - `minuteLabel`: `String`. The label of the wheel of minutes.
 - `dayPeriodLabel`: `String`. The label of the wheel of the half of the day.
 - `countDownMinutesUnit`: `String`. The unit beside a count-down's minutes: "min".
