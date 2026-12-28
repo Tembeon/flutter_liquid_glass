@@ -195,7 +195,7 @@ class const GlassPageScaffold({
 
 class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   final _statusBar = GlobalKey();
-  final _lift = ValueNotifier<double>(0);
+  final _lift = PageRise();
   final _searching = ValueNotifier<double>(0);
   GlassTabBarHiding? _tabBar;
   // How much of the tab bar's room the page keeps, 1 to 0: it moves only when
@@ -564,8 +564,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
 /// shared bar's capsules.
 @internal
 class const PageLift({
-  /// The page's offset, 0 at rest and negative while lifted.
-  required final ValueNotifier<double> lift,
+  /// How far the page is up.
+  required final PageRise lift,
 
   /// How far the toolbar's search has come into focus, 0 to 1: written by
   /// the toolbar's search, followed by the navigation bar, which rises out
@@ -578,7 +578,7 @@ class const PageLift({
   this;
 
   /// The lift around [context], or null.
-  static ValueNotifier<double>? maybeOf(BuildContext context) =>
+  static PageRise? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<PageLift>()?.lift;
 
   /// The toolbar search's focus around [context], or null.
