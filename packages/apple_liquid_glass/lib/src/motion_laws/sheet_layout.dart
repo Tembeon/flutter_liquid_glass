@@ -59,6 +59,11 @@ final class const SheetLayout({
   /// sheet ([topOffsetFor]).
   final double topOffset = phoneTopOffset,
 
+  /// The tallest value [GlassSheetDetent.medium] takes, as
+  /// [mediumBelowCrease] gives it, or null where nothing holds it under its
+  /// share of the [maximum].
+  final double? mediumMaximum,
+
   /// How much room the sheet's window has across, which a custom detent
   /// reads ([GlassSheetDetentContext.horizontalSizeClass]).
   final GlassSizeClass horizontalSizeClass = GlassSizeClass.compact,
@@ -102,19 +107,41 @@ final class const SheetLayout({
 
   /// UIKit's top offset for a window: [phoneTopOffset] on a phone with a
   /// home indicator ([homeIndicator]), compact in width; 8 where the window
-  /// is compact in height; 20 elsewhere, on a tablet or a phone with a Home
-  /// button.
+  /// is compact in height; 20 elsewhere, on a tablet, a phone with a Home
+  /// button or iPhone Duo's inner display ([innerDisplay]), in portrait too,
+  /// where it is compact in width.
   ///
-  /// Measured.
+  /// Measured; the inner display in both orientations and half open as a book
+  /// on the iOS 27.3 simulator.
   static double topOffsetFor({
     required bool phone,
     required bool homeIndicator,
     required bool compactWidth,
     required bool compactHeight,
+    bool innerDisplay = false,
   }) {
     if (compactHeight) return 8;
-    return phone && homeIndicator && compactWidth ? phoneTopOffset : 20;
+    return phone && homeIndicator && compactWidth && !innerDisplay
+        ? phoneTopOffset
+        : 20;
   }
+
+  /// How far below the crease of iPhone Duo's inner display a sheet at
+  /// [GlassSheetDetent.medium] stands, in points.
+  ///
+  /// NEAR: one reading, unfolded flat in portrait on the iOS 27.3 simulator,
+  /// where the medium detent is 421.5 points, 46 short of its share.
+  static const double _creaseGap = 12;
+
+  /// The tallest value [GlassSheetDetent.medium] takes where the crease of
+  /// iPhone Duo's inner display runs across the middle of a window [height]
+  /// points tall with the safe area [padding], as in portrait: the sheet stands
+  /// whole on the lower half, 12 points clear of the crease.
+  static double mediumBelowCrease(double height, EdgeInsets padding) =>
+      math.max(
+        0,
+        height / 2 - _creaseGap - sheetFloatingInset - padding.bottom,
+      );
 
   /// The width of a detached sheet's content at the default text size, in
   /// points: the sheet is this and a margin each side wide (936 with 20, 928
@@ -252,12 +279,17 @@ final class const SheetLayout({
   /// The side margin a docked sheet [width] wide recedes by on each side
   /// behind a sheet stacked on it that is all the way in: 16 points, or 20
   /// on a phone wider than 402 points whose window does not have a safe area
-  /// on both of its sides ([insetBothSides]).
+  /// on both of its sides ([insetBothSides]) and whose sheet does not stand
+  /// [clearOfSides], as iPhone Duo's does.
   ///
   /// Measured; the 16 also on a 402 point phone (sheets passport, "Spec - sheet
-  /// on sheet, dimming, Reduce Motion").
-  static double _recedeMargin(double width, {bool insetBothSides = false}) =>
-      width > 402 && !insetBothSides ? 20 : 16;
+  /// on sheet, dimming, Reduce Motion") and on both displays of the Duo, on the
+  /// iOS 27.3 simulator.
+  static double _recedeMargin(
+    double width, {
+    required bool insetBothSides,
+    required bool clearOfSides,
+  }) => width > 402 && !insetBothSides && !clearOfSides ? 20 : 16;
 
   /// How far a docked sheet recedes behind a sheet stacked on it that a
   /// finger holds [depth] of its way in docked, 0 to 1: UIKit's perspective
@@ -281,7 +313,8 @@ final class const SheetLayout({
   /// sheet, one that already rests a [topOffset] band below another docked
   /// sheet, rises by [topOffset] times [recede] instead, so the band above
   /// the sheet stacked on it shows this one. [insetBothSides] says whether
-  /// the window has a safe area on both of its sides.
+  /// the window has a safe area on both of its sides, and [clearOfSides]
+  /// whether the sheet stands in from them ([InsetSheetStance]).
   ///
   /// Measured; the scale and the top on the iOS 27.2 simulator (sheets
   /// passport, "Spec - sheet on sheet, dimming, Reduce Motion").
@@ -294,8 +327,13 @@ final class const SheetLayout({
     required double topOffset,
     bool banded = false,
     bool insetBothSides = false,
+    bool clearOfSides = false,
   }) {
-    final margin = _recedeMargin(width, insetBothSides: insetBothSides);
+    final margin = _recedeMargin(
+      width,
+      insetBothSides: insetBothSides,
+      clearOfSides: clearOfSides,
+    );
     final s = width <= 0 ? 1.0 : 1 - 2 * margin * recede / width;
     final rise = banded
         ? topOffset * recede
@@ -354,6 +392,7 @@ final class const SheetLayout({
     largestUndimmed: largestUndimmed,
     stance: stance,
     topOffset: topOffset,
+    mediumMaximum: mediumMaximum,
     horizontalSizeClass: horizontalSizeClass,
     verticalSizeClass: verticalSizeClass,
   );
@@ -383,17 +422,23 @@ final class const SheetLayout({
   /// rise (sheets passport, "Spec - keyboard and scrolling").
   SheetDetentHeights resolve() {
     late final GlassSheetDetentContext context;
+    double? valueOf(GlassSheetDetent detent) {
+      final value = detent.valueIn(context, fittedHeight: fittedHeight);
+      return switch (mediumMaximum) {
+        final most? when value != null && detent == GlassSheetDetent.medium =>
+          math.min(value, most),
+        _ => value,
+      };
+    }
+
     context = GlassSheetDetentContext(
       maximum: maximum,
       container: size,
       horizontalSizeClass: horizontalSizeClass,
       verticalSizeClass: verticalSizeClass,
-      resolvedValueOf: (detent) =>
-          detent.valueIn(context, fittedHeight: fittedHeight),
+      resolvedValueOf: valueOf,
     );
-    final resolved = [
-      for (final d in detents) d.valueIn(context, fittedHeight: fittedHeight),
-    ];
+    final resolved = [for (final d in detents) valueOf(d)];
     final active = resolved.any((r) => r != null);
     final raw = [
       for (final r in resolved)
@@ -470,6 +515,7 @@ final class const SheetLayout({
       other.largestUndimmed == largestUndimmed &&
       other.stance == stance &&
       other.topOffset == topOffset &&
+      other.mediumMaximum == mediumMaximum &&
       other.horizontalSizeClass == horizontalSizeClass &&
       other.verticalSizeClass == verticalSizeClass;
 
@@ -484,6 +530,7 @@ final class const SheetLayout({
     largestUndimmed,
     stance,
     topOffset,
+    mediumMaximum,
     horizontalSizeClass,
     verticalSizeClass,
   );

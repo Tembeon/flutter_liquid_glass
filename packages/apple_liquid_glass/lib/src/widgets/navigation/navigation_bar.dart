@@ -780,7 +780,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _besideColumn = GlassNavigationBar._standsBesideColumn(context);
     _titleLeads =
         _besideColumn ||
-        BarRoom.navigationSizeOf(context) == NavigationBarSize.tall &&
+        BarRoom.navigationSizeOf(context).isTall &&
             !GlassEnvironment.of(context).isRegularWidth;
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
