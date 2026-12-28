@@ -166,7 +166,7 @@ void main() {
     // Impeller blurs from the corner of the pass, which the fade may move.
     expect(
       worst,
-      lessThanOrEqualTo(7),
+      lessThanOrEqualTo(6),
       reason: 'at ${where % _view.width}, ${where ~/ _view.width}',
     );
   }
@@ -288,7 +288,17 @@ Widget _page(Widget content) => Directionality(
     child: Stack(
       fit: StackFit.expand,
       children: [
-        AppLayered(child: underlayPage()),
+        // The rim of fake glass adds light, and a share of it cannot be told
+        // where the whole is past white: the screen cuts it there, and the
+        // pass of a fade does not where it holds more than white, as Metal's
+        // passes of wide gamut do. So nothing on the page is white.
+        AppLayered(
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: const BoxDecoration(color: Color(0x40000000)),
+            child: underlayPage(),
+          ),
+        ),
         content,
       ],
     ),
