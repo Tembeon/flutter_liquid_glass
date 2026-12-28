@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
@@ -205,7 +207,9 @@ void main() {
   });
 
   testWidgets("under Reduce Motion a page's island flies into the bar's "
-      'capsule of its key critically damped', (tester) async {
+      "capsule of its key on the bar's spring, a little past it and back", (
+    tester,
+  ) async {
     final page = await pump(
       tester,
       traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
@@ -222,12 +226,11 @@ void main() {
     final rest = path.last;
     expect(rest, lessThan(60));
     expect(path.first, greaterThan(rest + 100), reason: 'from the island');
-    for (var i = 1; i < path.length; i++) {
-      expect(
-        path[i],
-        inInclusiveRange(rest - 0.01, path[i - 1] + 0.01),
-        reason: 'frame $i: no swell past the capsule, $path',
-      );
+    final way = path.first - rest;
+    final furthest = path.reduce(math.min);
+    expect((rest - furthest) / way, inInclusiveRange(0.02, 0.035));
+    for (var i = 1; i <= path.indexOf(furthest); i++) {
+      expect(path[i], lessThan(path[i - 1] + 0.01), reason: 'frame $i: $path');
     }
   });
 
