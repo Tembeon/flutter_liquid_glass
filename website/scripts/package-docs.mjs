@@ -11,7 +11,7 @@ process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 process.env.DOCS_BASE = '/flutter_liquid_glass';
 
 const { pageMarkdown } = await import('../src/lib/markdown.mjs');
-const { site, href } = await import('../src/site.mjs');
+const { site, href, sourceUrl } = await import('../src/site.mjs');
 const { topics } = await import('../src/nav.mjs');
 const { searchWords } = await import('../src/search-words.mjs');
 const { symbolsOfPage } = await import('../src/components/api/model.mjs');
@@ -22,7 +22,10 @@ const check = process.argv.includes('--check');
 
 const slugs = new Set(topics.flatMap((topic) => topic.groups.flatMap((group) => group.pages.map((page) => page.slug))));
 
-/** Names stand without their links and pages are written as the tool takes them. */
+/**
+ * Names stand without their links, pages are written as the tool takes them,
+ * and only what no package holds leads to the repository.
+ */
 const links = {
   api: (_, text) => text,
   page: (target, text) => {
@@ -31,7 +34,10 @@ const links = {
     return page && slugs.has(page[1]) ? `[${text}](${page[1]}${page[2] ?? ''})` : `[${text}](${new URL(href(target), site.url).href})`;
   },
   source: (file, line, text) => {
-    if (!file.startsWith('packages/') && text !== file) return text;
+    if (!file.startsWith('packages/')) {
+      const name = text === file ? `\`${file.split('/').slice(-2).join('/')}\`` : text;
+      return `[${name}](${sourceUrl(file, line)})`;
+    }
     const own = home.slice('../'.length);
     const place = `${file.startsWith(own) ? file.slice(own.length) : file}${line ? `:${line}` : ''}`;
     return text === file ? `\`${place}\`` : `${text} (\`${place}\`)`;

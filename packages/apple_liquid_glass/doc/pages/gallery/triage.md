@@ -207,7 +207,7 @@ class _TriageState() extends State<Triage> {
 
 ### One selection, three ways to use it
 
-`website/demos/lib/demos/blocks/triage.dart`
+[`blocks/triage.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/triage.dart)
 
 ```dart
 Widget _list() {
@@ -273,7 +273,7 @@ Widget _row(Letter letter) => MotionDragSource<Letter>(
 
 ### Keys that are written once
 
-`website/demos/lib/demos/blocks/triage.dart`
+[`blocks/triage.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/triage.dart)
 
 ```dart
 GlassNavigationBar _bar(Set<Letter> chosen) => GlassNavigationBar(
@@ -300,7 +300,7 @@ With nothing selected they are disabled, and their keys with them.
 
 ### One change, with a way back
 
-`website/demos/lib/demos/blocks/triage.dart`
+[`blocks/triage.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/triage.dart)
 
 ```dart
 void _move(Iterable<Letter> letters, String folder) {
@@ -330,7 +330,7 @@ Undo puts back all that went together.
 
 ### Folders that take letters
 
-`website/demos/lib/demos/blocks/triage.dart`
+[`blocks/triage.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/triage.dart)
 
 ```dart
 Widget _sidebar() => ListView(

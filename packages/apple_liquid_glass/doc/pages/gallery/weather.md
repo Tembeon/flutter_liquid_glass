@@ -526,7 +526,7 @@ class RenderFoldingSliver(
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its pictures: `Photo` holds this site's, so give `Sky` two photos of
 your own, one by day and one by night. Open `WeatherPage` as a page of an app that has a `GlassScope`
@@ -540,7 +540,7 @@ above its navigator, as in [Your first app](guide/first-app): without one, glass
 and the line under it read it. The sky is a stack of two photos with a warm gradient between them,
 and a `MotionTransition` sets how much of each shows:
 
-`website/demos/lib/demos/apps/weather.dart`
+[`apps/weather.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/weather.dart)
 
 ```dart
 /// Day, dusk and night by the hour: two photos and the glow between them.
@@ -581,7 +581,7 @@ The lens needs a value for every move of the finger, so it is a `RawGlassSlider`
 as tall as the strip. The builder draws the hours and the curve in place of a track, and puts a
 `GlassSurface.live` with `GlassRole.lens` where `details.thumb` says:
 
-`website/demos/lib/demos/apps/weather.dart`
+[`apps/weather.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/weather.dart)
 
 ```dart
 @override
@@ -637,7 +637,7 @@ in `build` would be a new builder each time, and every move would build the stri
 A panel is a sliver of its own. It measures its child at full height, then lays it out again as tall
 as what is still below the pinned summary, and never shorter than its title:
 
-`website/demos/lib/demos/apps/weather.dart`
+[`apps/weather.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/weather.dart)
 
 ```dart
 class const FoldingSliver({
@@ -695,7 +695,7 @@ Once only the title is left the panel slides on, and `presence` takes the glass 
 `presence` goes into the `GlassFrame` of the panel and not into an `Opacity` around it. The surface
 then fades its refraction and its light together with what is in it:
 
-`website/demos/lib/demos/apps/weather.dart`
+[`apps/weather.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/weather.dart)
 
 ```dart
 /// A glass panel that folds under its title as it scrolls past the line the

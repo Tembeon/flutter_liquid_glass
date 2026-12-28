@@ -345,7 +345,7 @@ Copy the file, give `OrdersPage` a `fetch` of your own and put your rows where `
 `Load` is a sealed class, so the `switch` in the page has to answer for loading, failed, empty and
 loaded. Leave one out and the code does not compile:
 
-`website/demos/lib/demos/blocks/page_states.dart`
+[`blocks/page_states.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/page_states.dart)
 
 ```dart
 @override
@@ -398,7 +398,7 @@ The two notices have the same type, so they carry keys.
 A loading row is a `GlassListRow` too, with a `Bone` for each text. The bone holds an empty `Text`,
 which is as tall as a line, so the rows keep their height when the texts arrive, at every text size:
 
-`website/demos/lib/demos/blocks/page_states.dart`
+[`blocks/page_states.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/page_states.dart)
 
 ```dart
 /// Rows as tall as the ones to come, with a soft wave running down them.
@@ -492,7 +492,7 @@ stops them while the page is covered, and under Reduce Motion they stand still.
 
 ### A notice says what to do
 
-`website/demos/lib/demos/blocks/page_states.dart`
+[`blocks/page_states.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/page_states.dart)
 
 ```dart
 /// An icon, a line that says what is up and a way on, for a page without

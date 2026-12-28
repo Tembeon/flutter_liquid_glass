@@ -108,6 +108,8 @@ child: GlassSectionIndex(
 ),
 ```
 
+The whole demo: [`section_index/cards.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/section_index/cards.dart).
+
 In the `plain` layout a section's header pins under the navigation bar while its rows scroll by, as in
 the first demo. The headers of the other layouts scroll away with their rows.
 
@@ -191,6 +193,8 @@ style: GlassSectionIndex.styleFrom(
   textStyle: const TextStyle(fontWeight: FontWeight.w800),
 ),
 ```
+
+The whole demo: [`section_index/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/section_index/style.dart).
 
 - `foregroundColor` and `textStyle` are the titles'. The text style is merged over the stock 11
   point semibold.
@@ -290,6 +294,8 @@ draw:
   With 0 the content runs under the strip, which suits photos.
 - `metrics` sizes the strip:
 
+Fields of `GlassSectionIndexMetrics`:
+
 - `width`: `double`. The strip's width.
 - `titlePitch`: `double`. The distance between two titles' centers.
 - `touchPitch`: `double`. The distance between two titles' touch bands.
@@ -324,8 +330,10 @@ testWidgets('M jumps to Maja', (tester) async {
 
 ### GlassSectionIndex
 
-- `titles`: `List<String>`. The titles, one per section, in the list's order.
-- `child`: `Widget`. The list.
+Parameters of `GlassSectionIndex`:
+
+- `titles`: `List<String>`, required. The titles, one per section, in the list's order.
+- `child`: `Widget`, required. The list.
 - `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
 - `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index.
 - `layout`: `GlassListLayout?`. The layout of the list's sections, which sets the strip's width and how far the sections end from the list's trailing edge; null for the one the `GlassListSection`s and `GlassSliverListSection`s in `child` have.
@@ -336,13 +344,17 @@ testWidgets('M jumps to Maja', (tester) async {
 
 ### GlassSectionIndexTarget
 
-- `sliver`: `Widget`. The section.
+Parameters of `GlassSectionIndexTarget`:
+
+- `sliver`: `Widget`, required. The section.
 - `offset`: `double`, by default `0`. How far below the start of `sliver` a jump lands at the strip's top, such as the space a plain section keeps above its header.
 
 ### RawGlassSectionIndex
 
-- `titles`: `List<String>`. The titles, one per section, in the list's order.
-- `child`: `Widget`. The list.
+Parameters of `RawGlassSectionIndex`:
+
+- `titles`: `List<String>`, required. The titles, one per section, in the list's order.
+- `child`: `Widget`, required. The list.
 - `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
 - `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index, as UIKit's default does.
 - `titleBuilder`: `GlassSectionIndexTitleBuilder?`. Builds a title, or null for its text in the ambient text style at its own size whatever the text size setting.

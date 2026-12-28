@@ -101,7 +101,7 @@ class const PhotoCard(
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -173,6 +173,8 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
+The whole demo: [`context_menu/preview.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/preview.dart).
+
 ## Put reactions above it
 
 `accessoryBuilder` puts a widget of yours above the lifted view, such as a row of reactions to a message:
@@ -213,6 +215,8 @@ Widget build(BuildContext context) => GlassContextMenu(
   child: MessageBubble('See you at the lake at six?', reaction: _reaction),
 );
 ```
+
+The whole demo: [`context_menu/accessory.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/accessory.dart).
 
 It keeps its own size while the view under it scales, 16 points above the view, and comes and goes with the
 menu. `accessoryAlignment` picks the edge of the view it shares: `start`, `center` or `end`. Where that takes
@@ -265,7 +269,9 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`context_menu/commit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/commit.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
@@ -356,7 +362,9 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`context_menu/secondary_click.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/secondary_click.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 From the keyboard, the context menu key or Shift+F10 opens the menu of the focused view. A view with
 no control inside gets a Tab stop of its own. If there is a control inside, its stop is the only one,
@@ -399,8 +407,10 @@ testWidgets('a held photo can be deleted', (tester) async {
 
 ## Reference
 
-- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
-- `child`: `Widget`. What is held.
+Parameters of `GlassContextMenu`:
+
+- `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries.
+- `child`: `Widget`, required. What is held.
 - `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
 - `accessoryBuilder`: `WidgetBuilder?`. Builds a view shown above the open preview while the menu is, such as a row of reactions to a message, or null for none.
 - `accessoryAlignment`: `GlassMenuAccessoryAlignment`, by default `GlassMenuAccessoryAlignment.start`. Which edge of the open preview the accessory stands on.

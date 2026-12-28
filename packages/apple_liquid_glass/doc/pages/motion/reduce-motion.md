@@ -36,6 +36,8 @@ Widget _slot({required bool reduceMotion}) => MotionTraitsOverride(
 );
 ```
 
+The whole demo: [`reduce_motion/both.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/reduce_motion/both.dart).
+
 Some people get dizzy or ill from things that fly, zoom and bounce, and turn on Reduce Motion in the
 system settings. Both cards above run the same code. The one on the right stands under a
 `MotionTraitsOverride` that says so.
@@ -133,6 +135,8 @@ for every page.
 ## Reference
 
 ### MotionTraits
+
+Parameters of `MotionTraits`:
 
 - `reduceMotion`: `bool`, by default `false`. Whether motion values move on their animations' Reduce Motion alternatives (`MotionAnimation.reduced`): a change inside a transaction and a `MotionValue.retarget` alike.
 - `prefersCrossFade`: `bool?`. Prefer Cross-Fade Transitions: a transition that would move a view from one place to another, such as a page's push or a matched identity's flight, cross-fades the two instead.

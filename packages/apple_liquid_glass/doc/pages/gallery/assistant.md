@@ -459,7 +459,7 @@ text, as the client of a language model does.
 A network brings nothing for half a second and then thirty words at once. `_shown` counts the words on
 the page. It is a `MotionValue` that springs after the number that has arrived, so a burst flows in:
 
-`website/demos/lib/demos/blocks/assistant.dart`
+[`blocks/assistant.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/assistant.dart)
 
 ```dart
 /// Text whose new words fade in one after another at an even pace, however
@@ -534,7 +534,7 @@ to the next line while you read.
 A list that stands at its end stays there as it grows. One that was scrolled up to read again stays
 where it is. A `ScrollPhysics` can say that before the frame is painted, so the page never lags:
 
-`website/demos/lib/demos/blocks/assistant.dart`
+[`blocks/assistant.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/assistant.dart)
 
 ```dart
 /// Keeps a list that stands at its end there as it grows, and leaves one that
@@ -565,7 +565,7 @@ Away from the end a round button with an arrow buds out of the field and leads b
 
 ### Send turns into Stop
 
-`website/demos/lib/demos/blocks/assistant.dart`
+[`blocks/assistant.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/assistant.dart)
 
 ```dart
 @override
@@ -639,7 +639,7 @@ has come so far.
 A screen reader hears "Answering", and the whole answer once it is done. Read out as it grows, the
 answer would start over with every word:
 
-`website/demos/lib/demos/blocks/assistant.dart`
+[`blocks/assistant.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/assistant.dart)
 
 ```dart
 Semantics(

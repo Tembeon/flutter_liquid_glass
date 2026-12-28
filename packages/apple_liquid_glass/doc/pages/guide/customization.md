@@ -157,7 +157,9 @@ Widget build(BuildContext context) => RawGlassSelector(
 );
 ```
 
-`PhotoLook` and `FilteredPhoto` are in a file beside this one.
+The whole demo: [`customization/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/customization/raw.dart).
+
+[`PhotoLook`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/customization/_editor.dart#L4) and [`FilteredPhoto`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/customization/_editor.dart#L28) are in a file beside this one.
 
 ## Pick the level
 

@@ -26,6 +26,8 @@ static const _kinds = <(String, LiquidGlassSettings)>[
 ];
 ```
 
+The whole demo: [`renderer_settings/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_settings/basic.dart).
+
 `LiquidGlassLayer.settings` takes a `LiquidGlassSettings`. Leave it out and you get iOS 27 regular
 glass.
 
@@ -99,6 +101,8 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`renderer_settings/lift.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_settings/lift.dart).
+
 *Live glass on the page: A lens over ruled paper with a choice of two kinds, its lift and its width*
 
 - `LiquidGlassSettings.ios27Lens` keeps the colors of the page. At rest it does nothing to the page
@@ -118,7 +122,7 @@ for the two thumbs, and `pulls`.
 `LiquidGlassSettings.ios27Loupe` is only the glass. It wears the look of its open size, 85 points
 high, however small it is while it opens, so write `open` from 0 to 1 along with its size. It does
 not magnify, because no glass here does: draw the text larger under it yourself, as the
-[example loupe](https://github.com/whynotmake-it/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
+[example loupe](https://github.com/Tembeon/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
 does. Reduce Motion takes away its bend and its parted colors, Reduce Transparency only the bend. It
 is a `LiquidGlassIos27LoupeSettings`, measured on the iOS 27.2 simulator.
 
@@ -177,7 +181,9 @@ final sharp = panel.copyWith(blur: 0);
 
 ### LiquidGlassSettings.custom
 
-- `colorModel`: `LiquidGlassColorModel`. The face and rim of the glass, and its blur where `blur` is null.
+Parameters of `LiquidGlassSettings.custom`:
+
+- `colorModel`: `LiquidGlassColorModel`, required. The face and rim of the glass, and its blur where `blur` is null.
 - `refractionHeight`: `double`, by default `20`. Width of the refracting bevel in logical pixels, measured inward from the silhouette.
 - `refractionAmount`: `double`, by default `60`. How far inside the silhouette, in logical pixels, the outermost pixel of the glass samples the backdrop.
 - `refractionFitsShape`: `bool`, by default `true`. Whether small shapes shrink the bevel to fit.
@@ -187,6 +193,8 @@ final sharp = panel.copyWith(blur: 0);
 
 ### LiquidGlassSettings.ios27Regular
 
+Parameters of `LiquidGlassSettings.ios27Regular`:
+
 - `castsShadow`: `bool`, by default `true`. Whether every shape casts the shadow iOS 27 casts under regular glass: a faint contact shadow up to 64 points on the shorter side, the full one from 160. Clear glass casts none.
 
 `LiquidGlassSettings.ios27Clear` takes no parameters. The three lenses take `lift` and the loupe
@@ -194,12 +202,18 @@ final sharp = panel.copyWith(blur: 0);
 
 ### Fields of the iOS kinds
 
+Fields of `LiquidGlassIos27Settings`:
+
 - `clear`: `bool`. Whether this is `Glass.clear`.
 - `castsShadow`: `bool`. Whether every shape casts the shadow iOS 27 casts under regular glass: a faint contact shadow up to 64 points on the shorter side, the full one from 160. Clear glass casts none.
+
+Fields of `LiquidGlassIos27LensSettings`:
 
 - `lift`: `double`. How far the lens is lifted, from 0 at rest to 1, drawn past either end as that end.
 - `small`: `bool`. Whether the lens is a switch's or a slider's thumb.
 - `pulls`: `bool`. Whether the lens pulls in its surroundings as it lifts.
+
+Fields of `LiquidGlassIos27LoupeSettings`:
 
 - `open`: `double`. How far the loupe is open, from 0 closed to 1, drawn past either end as that end.
 

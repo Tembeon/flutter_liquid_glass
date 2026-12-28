@@ -36,6 +36,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`blending/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blending/basic.dart).
+
 Wrap the shapes in a `LiquidGlassBlendGroup` below their `LiquidGlassLayer`. The group lays nothing
 out: its child is any widget, and every `LiquidGlass` in it, however deep, joins in. You move the
 shapes with ordinary widgets, and the glass between them follows.
@@ -95,6 +97,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
   ),
 );
 ```
+
+The whole demo: [`blending/expand.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blending/expand.dart).
 
 The three drops stay in the tree while they are under the button. If a shape grows or shrinks instead, lay it
 out at its full size and draw it smaller with a [live frame](renderer/live). The group sizes its lens by the
@@ -182,14 +186,18 @@ an outline up to about a millisecond in a debug build, so keep a fusion for as l
 
 ### `LiquidGlassBlendGroup`
 
-- `child`: `Widget`. The child widget containing liquid glass shapes.
+Parameters of `LiquidGlassBlendGroup`:
+
+- `child`: `Widget`, required. The child widget containing liquid glass shapes.
 - `blend`: `double`, by default `20`. How far apart, in logical pixels, two shapes of the group start to blend, as the spacing of a UIKit glass container does: edges facing each other closer than `blend` bulge toward each other, and closer than half of it they join; edges that run side by side stay straight.
 
 ### `LiquidGlassPlacedShape`
 
-- `shape`: `LiquidShape`. The shape.
-- `size`: `Size`. The size it fills.
-- `transform`: `Matrix4`. Where it lies.
+Parameters of `LiquidGlassPlacedShape`:
+
+- `shape`: `LiquidShape`, required. The shape.
+- `size`: `Size`, required. The size it fills.
+- `transform`: `Matrix4`, required. Where it lies.
 
 - LiquidGlassBlendGroup: A widget that groups multiple liquid glass shapes for blending.
 - LiquidGlassFusion: The body several shapes run together into, as glass of a `LiquidGlassBlendGroup` draws them: its outline, and how much of it is each shape's.

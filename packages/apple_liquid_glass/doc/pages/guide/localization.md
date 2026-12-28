@@ -42,6 +42,8 @@ final class const DutchGlassLocalizations() extends DefaultGlassLocalizations {
 }
 ```
 
+The whole demo: [`localization/calendar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/localization/calendar.dart).
+
 ## What the widgets say by themselves
 
 Most text on a screen is yours. A few things the widgets have to say on their own: the names of months
@@ -60,7 +62,7 @@ so you can start with the calendar and go on from there. The class above is the 
 
 Then write the delegate that loads it:
 
-`website/demos/lib/demos/localization/calendar.dart`
+[`localization/calendar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/localization/calendar.dart)
 
 ```dart
 class const DutchGlassDelegate()
@@ -110,7 +112,7 @@ dependencies:
 
 One class then writes the dates of every locale `intl` knows:
 
-`website/demos/lib/demos/localization/_intl.dart`
+[`localization/_intl.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/localization/_intl.dart)
 
 ```dart
 final class const IntlGlassLocalizations(final String locale)
@@ -203,7 +205,7 @@ final class const IntlGlassLocalizations(final String locale)
 Its delegate loads the data of `intl` first. Until then `DateFormat` throws, so `isSupported` must not
 ask it:
 
-`website/demos/lib/demos/localization/_intl.dart`
+[`localization/_intl.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/localization/_intl.dart)
 
 ```dart
 class const IntlGlassDelegate()
@@ -294,6 +296,8 @@ an ellipsis in bars, tabs, segments, badges, pop-up buttons and the buttons of a
 
 The defaults are the English ones. A string that only a screen reader says is still worth
 translating: for the person who hears it, it is the whole button.
+
+Fields of `GlassLocalizations`:
 
 - `alertLabel`: `String`. The name of an alert whose title and message are not plain text, as `CupertinoLocalizations.alertDialogLabel` names one.
 - `actionSheetDismissLabel`: `String`. The label of the dimming behind an action sheet, whose tap dismisses it.

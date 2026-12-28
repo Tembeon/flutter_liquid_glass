@@ -463,7 +463,7 @@ One finger moves the map, two zoom and turn it, and so do a trackpad and a mouse
 Where the middle of the map lies, how many times it is enlarged and how far it is turned are `MotionValue`s, so
 fingers write them, springs move them and everything on the map reads them:
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 /// Where the map lies: its middle on the screen, how many times it is
@@ -544,7 +544,7 @@ class MapCamera() {
 A pin works its place out from the camera, and what it draws is one `GlassFrame`: a round drop, its card, or any
 shape between the two.
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 /// A drop of glass on the map. Drops that come close on the screen run into
@@ -598,7 +598,7 @@ follows the map while it grows because both are the same frame.
 
 When two pins come close on the screen, both get the same place to stand, on one spring:
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 /// Puts the pins that lie within 46 points of each other on the screen into
@@ -645,7 +645,7 @@ them flicker.
 The glass takes no touch of its own here, since each surface is laid out over the whole map. An `InputZones`
 has a zone for each pin instead, at the place it is drawn:
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 Widget _glass() => InputZones<_Pin>(

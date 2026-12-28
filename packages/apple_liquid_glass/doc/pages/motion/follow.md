@@ -34,6 +34,8 @@ void _throw(Offset velocity) {
 }
 ```
 
+The whole demo: [`motion_follow/throw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_follow/throw.dart).
+
 ## Let a throw decide
 
 A finger that lets go of a moving window has already said where it should go. `Projection` works that
@@ -66,7 +68,9 @@ void _release(DragInteractionDetails drag) {
 speed on it goes one stop further anyway, because a flick that ends where it began feels broken. List the
 stops in ascending order for this. An empty list throws.
 
-- `lookahead`: `double`. How many seconds of the release velocity the landing adds.
+Parameters of `Projection`:
+
+- `lookahead`: `double`, required. How many seconds of the release velocity the landing adds.
 - `minDistance`: `double`, by default `0`. The shortest projected travel that counts.
 - `minSpeed`: `double`, by default `0`. The slowest release, in units a second, that projects at all.
 
@@ -109,6 +113,8 @@ void _glide(double speed) {
 }
 ```
 
+The whole demo: [`motion_follow/ruler.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_follow/ruler.dart).
+
 A spring reaches its stop in the time it was given, however hard the throw was. A ruler, a dial or a row of
 cards that somebody spins should run out like a scroll view, and still rest on a mark. Pick the stop
 nearest the landing, hand the value its speed and send it there with `ScrollDeceleration.glide`.
@@ -136,6 +142,8 @@ void _spin(double stopsPerSecond) {
 `ScrollDeceleration.fast` runs out sooner; project with `Projection.fast` then. For pages that turn one at a
 time take `PagingPhysics`: see [Moving with a scroll](motion/scroll).
 
+Parameters of `ScrollGlide`:
+
 - `deceleration`: `ScrollDeceleration`, by default `ScrollDeceleration.normal`. The deceleration of a throw left to itself.
 - `pointsPerUnit`: `double`, by default `1`. How many logical pixels one unit of the value covers, by which the glide knows how slow is at rest.
 - `reduced`: `MotionAnimation?`. The alternative animation to use under Reduce Motion, or null to keep this animation.
@@ -157,7 +165,9 @@ The threshold is compared with the landing. `flickVelocity` is a speed that leav
 lands. Pass several exits, each with its own `ProjectionDirection`, and you get back the first that the
 release takes: up for one thing, down for another.
 
-- `threshold`: `double`. The landing past which the release exits.
+Parameters of `ProjectionExit`:
+
+- `threshold`: `double`, required. The landing past which the release exits.
 - `direction`: `ProjectionDirection`, by default `ProjectionDirection.forward`. The direction of the exit along the axis.
 - `flickVelocity`: `double?`. The speed in `direction` that exits wherever the release lands; none when null.
 
@@ -180,6 +190,8 @@ late final List<Interaction> _interactions = [
   ),
 ];
 ```
+
+The whole demo: [`motion_follow/band.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_follow/band.dart).
 
 A drag that stops dead at its end feels like a failure. A `RubberBand` lets it go on and shows less and
 less of it. Inside `min` and `max` it changes nothing. Past an end the first point shows 55 % of itself,
@@ -215,9 +227,11 @@ void _letGo(PointerUpInput input) {
 }
 ```
 
-- `min`: `double`. The lower end; `double.negativeInfinity` for none.
-- `max`: `double`. The upper end; `double.infinity` for none.
-- `dimension`: `double`. How far past an end a raw position can ever show.
+Parameters of `RubberBand`:
+
+- `min`: `double`, required. The lower end; `double.negativeInfinity` for none.
+- `max`: `double`, required. The upper end; `double.infinity` for none.
+- `dimension`: `double`, required. How far past an end a raw position can ever show.
 - `coefficient`: `double`, by default `defaultCoefficient`. The slope at the edge.
 
 ## Drag a drawer, in both reading directions

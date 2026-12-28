@@ -17,6 +17,8 @@ Widget build(BuildContext context) => GlassScope(
 );
 ```
 
+The whole demo: [`guide_theme/brand.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_theme/brand.dart).
+
 A `GlassThemeData` holds what differs from iOS. Every field is optional, and a theme with none of
 them set is iOS as it is. The page above has no colors in it. Only the theme above it changes.
 
@@ -24,7 +26,7 @@ them set is iOS as it is. The page above has no colors in it. Only the theme abo
 
 Build the theme once, outside `build`, and give it to the `GlassScope` at the root:
 
-`website/demos/lib/demos/guide_theme/brand.dart`
+[`guide_theme/brand.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_theme/brand.dart)
 
 ```dart
 const _beet = GlassDynamicColor.withBrightness(
@@ -68,6 +70,8 @@ final harvest = GlassThemeData(
   ],
 );
 ```
+
+Fields of `GlassThemeData`:
 
 - `primaryColor`: `Color?`. The accent, UIKit's `tintColor`; `GlassColors.systemBlue` when null.
 - `primaryContrastingColor`: `Color?`. The text and glyphs on a fill of `primaryColor` (Flutter: `CupertinoThemeData.primaryContrastingColor`, `ColorScheme.onPrimary`), such as a prominent button's label, the selected row of a tab sidebar, a prominent bar item, an alert's default action and a calendar's chosen day when it is today.
@@ -269,6 +273,8 @@ Widget build(BuildContext context) => Row(
 );
 ```
 
+The whole demo: [`guide_theme/nested.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_theme/nested.dart).
+
 A sheet, an alert or a popover shown from the orange card is orange too. It takes the nested theme
 of the place it was shown from, even though it is drawn far above it.
 
@@ -455,14 +461,18 @@ and resolves what it gives for light, dark and contrast.
 
 ## Reference
 
-- `data`: `GlassThemeData`. The theme.
-- `child`: `Widget`. The subtree the theme applies to.
+Parameters of `GlassTheme`:
+
+- `data`: `GlassThemeData`, required. The theme.
+- `child`: `Widget`, required. The subtree the theme applies to.
 
 ### The color scheme
 
 `GlassThemeData.colorScheme` takes a `GlassColorScheme`, the colors that several components share.
 Fills and separators belong to the components, so you change those in a style.
 `GlassTheme.colorsOf` gives the scheme back resolved, as a `GlassResolvedColorScheme`.
+
+Fields of `GlassColorScheme`:
 
 - `label`: `Color?`. Primary text, in place of `GlassColors.label`.
 - `secondaryLabel`: `Color?`. Secondary text, in place of `GlassColors.secondaryLabel`.

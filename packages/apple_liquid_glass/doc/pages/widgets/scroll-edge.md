@@ -29,7 +29,9 @@ child: GlassContentScroll(
 ),
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`scroll_edge/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_edge/basic.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 iOS 27's bars have no background. The title stands on the page itself and the buttons are glass
 capsules, so without help a line of text that scrolls up would run straight through the title. The
@@ -62,6 +64,8 @@ The first demo shows two pages side by side, which takes a `Navigator` for each.
 [Page scaffold](widgets/page-scaffold#use-it) says why.
 
 ## Soft or hard
+
+Values of `GlassScrollEdgeEffect`:
 
 - `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar and under a toolbar with something in it that stands on no glass, none under any other floating toolbar or tab bar, soft under any other bar or the status bar. In glass that floats over a page, hard behind a header pinned at its rim.
 - `soft`: A light blur over a band reaching `GlassScrollEdgeBand.softReach` past the bar, fading into the background along it.
@@ -115,7 +119,9 @@ child: GlassContentScroll(
 ),
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`scroll_edge/toolbar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_edge/toolbar.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 When its icons get lost over busy photos, ask for `soft` or `hard` at the bottom. The hard film then
 ends 10 points above the toolbar, as measured on iOS, and the soft one lets go above that.
@@ -165,6 +171,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`scroll_edge/sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_edge/sheet.dart).
 
 `GlassContentScroll` does this by itself wherever it lies on glass. A scroll view you build from
 the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to the bands through
@@ -226,6 +234,8 @@ class const StationBar({required final String station, super.key})
 }
 ```
 
+The whole demo: [`scroll_edge/own_bar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_edge/own_bar.dart).
+
 - `GlassScaffoldBar.extentOf` is how far the bar reaches into the page. A top bar counts from the top
   of its row, below the status bar. A floating bottom bar counts from the page's bottom edge and any
   other from the top of the home indicator's inset. It gets a `BuildContext`, so it can grow with the
@@ -234,6 +244,8 @@ class const StationBar({required final String station, super.key})
 - `GlassScaffoldBar.scrolledUnderAfterOf` is how far the content scrolls before it passes under the
   bar. Return the height of what your bar folds away first, or 0.
 - `preferredSize` is still there for Flutter's own slots, such as a `Scaffold`'s.
+
+Values of `GlassBarScrollEdge`:
 
 - `navigation`: A navigation bar: a hard edge under it.
 - `floating`: A bar floating over the content, as a toolbar or a tab bar: no edge, the content runs on under the bar's glass to the page's edge.
@@ -262,8 +274,12 @@ Widget buildScrollEdge(
 );
 ```
 
+The whole demo: [`scroll_edge/halftone.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scroll_edge/halftone.dart).
+
 `GlassScrollEdgeDetails` says what to draw, and `GlassScrollEdgeBand` lays your painter out where the
 band belongs, 40 points longer for a soft one (`GlassScrollEdgeBand.softReach`):
+
+Fields of `GlassScrollEdgeDetails`:
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under a navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) over a toolbar.
 - `hard`: `bool`. Whether the effect is UIKit's hard one, the thin film of a navigation bar: a blur with raised saturation and brightness over the bar's own band, a uniform fade toward `background` and a hairline at the bar's edge.
@@ -324,13 +340,17 @@ testWidgets('the diary slides under its bar', (tester) async {
 
 ### GlassScrollEdgeEffects
 
+Fields of `GlassScrollEdgeEffects`:
+
 - `top`: `GlassScrollEdgeEffect`. The effect at the top edge.
 - `bottom`: `GlassScrollEdgeEffect`. The effect at the bottom edge.
 
 ### GlassScrollEdgeBand
 
-- `details`: `GlassScrollEdgeDetails`. What to draw.
-- `paint`: `Widget`. The render object widget that draws the band.
+Parameters of `GlassScrollEdgeBand`:
+
+- `details`: `GlassScrollEdgeDetails`, required. What to draw.
+- `paint`: `Widget`, required. The render object widget that draws the band.
 
 - GlassBarScrollEdge: How a page's scroll edge meets a bar, which picks the edge effect a `GlassContentScroll` draws there when its effect is `GlassScrollEdgeEffect.automatic`.
 - GlassScaffoldBar: A bar a `GlassPageScaffold` places in its navigation bar or toolbar slot, pads its page by and gives an edge effect.
