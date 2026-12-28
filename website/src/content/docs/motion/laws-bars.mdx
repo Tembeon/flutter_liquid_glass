@@ -209,8 +209,9 @@ An island is one piece of glass in a [`GlassContainer`](/glass/containers/). Whe
 | `GlassIslandCut` | Is there at once |
 
 The neighbor is the nearest island within the container's `spacing`. One with a third of the area or less does not
-count, so a large panel never grows out of a small dot. An island without an id has no neighbor: it always
-materializes. You choose between the last three with a `GlassIslandTransition`.
+count, so a large panel never grows out of a small dot, and a `GlassContainer` leaves out one that an earlier change
+still moves. An island without an id has no neighbor: it always materializes. You choose between the last three with
+a `GlassIslandTransition`.
 
 The timing is a `GlassContainerVariant`:
 
