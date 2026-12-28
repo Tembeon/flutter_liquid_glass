@@ -48,7 +48,7 @@ Offset _on(WidgetTester tester, int letter, [double part = 0.5]) {
       .getBoxesForSelection(
         TextSelection(baseOffset: letter, extentOffset: letter + 1),
       )
-      .single;
+      .first;
   return text.localToGlobal(
     Offset(
       box.start + (box.end - box.start) * part,
