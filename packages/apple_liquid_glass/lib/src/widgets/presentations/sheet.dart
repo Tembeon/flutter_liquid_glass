@@ -397,17 +397,19 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
 /// middle and 653 points wide on the inner one, 8 points under the window's
-/// top or at the safe area's. [sizing] changes nothing but the width class its
-/// content reads, compact in a form sheet, and the dimming covers the whole
-/// window. A phone is a Duo by what its system reports of the window, which a
-/// [GlassPlatformScope] reads.
+/// top or at the safe area's. In portrait on the inner display one at the
+/// medium detent stands whole below the crease, folded or flat. [sizing]
+/// changes nothing but the width class its content reads, compact in a form
+/// sheet, and the dimming covers the whole window. A phone is a Duo by what its
+/// system reports of the window, which a [GlassPlatformScope] reads.
 ///
 /// On a hinge, or a fold half open, that splits the screen from top to
 /// bottom, the sheet stands in the part left of it, up to the band's
-/// center, in either reading direction, its content keeping out of the
-/// band, as UIKit's page sheet does on the iPhone Duo at 99 degrees. The
-/// dimming covers the whole screen. A band across the screen, as in the
-/// laptop posture, leaves the sheet across it, as UIKit's.
+/// center, in either reading direction, its content keeping out of the band.
+/// On the iPhone Duo it ends 8 points before the center, as UIKit's page sheet
+/// does at 99 degrees, and its content has all of its width. The dimming covers
+/// the whole screen. A band across the screen, as in the laptop posture, leaves
+/// a sheet at its large detent across it, as UIKit's.
 ///
 /// Where the window is compact in height, a phone in landscape, the sheet
 /// covers the whole window at every detent, docked, with the display's
@@ -476,10 +478,13 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// points taller as those measure. Measured on the iOS 27.2 simulator: a
 /// sheet's frame on iPhone Duo's displays, half open as well (fold passport,
 /// "Presentations and the crease"), and its way between detents there (sheets
-/// passport, "Wide windows and the Duo"). NEAR: its corners there, 40 and at
-/// the bottom of the cover display 47, are one reading each, and a drag of it,
-/// a sheet stacked on it and its capsule on the inner display follow the
-/// phone's law. NEAR: a form sheet's release speed and travel lie inside
+/// passport, "Wide windows and the Duo"). Measured there on the iOS 27.3
+/// simulator: its capsule, a sheet stacked on another, the medium detent in
+/// portrait and a drag on the cover display. NEAR: its corners, 40 and at the
+/// bottom of the cover display 47, are one reading each, the medium detent's
+/// 12 points from the crease are one too, and a drag on the inner display and
+/// the medium detent in the laptop posture are not measured. NEAR: a form
+/// sheet's release speed and travel lie inside
 /// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
 /// 660 point card), and whether the travel follows a card of another height is
 /// not measured. NEAR: its glass is the floating page sheet's; UIKit's material
