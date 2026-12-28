@@ -67,11 +67,12 @@ part of 'list.dart';
 /// [enabled] ignores touches and dims its text and leading symbol as
 /// UIKit's content configuration does: the title and the symbol take the
 /// tertiary label of [GlassTheme.colorsOf], the subtitle and detail its
-/// quaternary label; its control, accessory and fill keep their look. A
-/// row without [onPressed] is not disabled and keeps its colors. Inside a
-/// section the row draws the separator below itself, except on the
-/// section's last row (a plain section's last row draws one unless a footer
-/// follows). Right-to-left text mirrors the row and the chevron.
+/// quaternary label, where the style gives its text no color of the app's
+/// ([GlassListSection.styleFrom]); its control, accessory and fill keep their
+/// look. A row without [onPressed] is not disabled and keeps its colors. Inside
+/// a section the row draws the separator below itself, except on the section's
+/// last row (a plain section's last row draws one unless a footer follows).
+/// Right-to-left text mirrors the row and the chevron.
 ///
 /// Below a [GlassListEditing] that is editing, a row listing
 /// [GlassListAccessory.delete] or [GlassListAccessory.insert] or, where the
