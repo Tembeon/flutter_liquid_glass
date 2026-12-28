@@ -350,8 +350,8 @@ void main() {
     );
   });
 
-  testWidgets('a finger that rests on text in a thing selects, and one beside '
-      'it lifts the thing', (tester) async {
+  testWidgets('a finger that rests on the text of a field in a thing holds its '
+      'caret, and one beside it lifts the thing', (tester) async {
     final text = TextEditingController(text: 'some words to hold');
     addTearDown(text.dispose);
     for (final (from, lifts) in const [
