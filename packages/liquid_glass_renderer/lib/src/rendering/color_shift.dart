@@ -79,7 +79,7 @@ final class ColorShift {
   // goes on in another over a copy of it, dearer than a read of a part of the
   // backdrop.
   static bool _needsNoRead(double levels) =>
-      levels > 0 || (debugBlendsInPass ?? _blendsInPass ?? false);
+      levels > 0 || (debugBlendsInPass ?? false);
 
   /// Whether a shift toward black has asked what the GPU does, as the first of
   /// a process does; a test sets it back.
