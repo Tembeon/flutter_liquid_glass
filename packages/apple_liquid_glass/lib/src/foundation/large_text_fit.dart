@@ -6,43 +6,47 @@ import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
 /// [child], a text of one line, which larger text does not cut: wider than
-/// its room it draws smaller, down to its size at the default text size, and
-/// is cut as its overflow says only where it does not fit there either.
+/// its room it draws smaller, down to [least] of its size, and is cut as its
+/// overflow says only where it does not fit there either.
 ///
-/// UIKit: a label's `minimumScaleFactor`. NEAR, ours: how far UIKit shrinks
-/// the titles drawn in this is not measured, so none gets smaller than a
-/// reader sees it who left the text size alone.
+/// UIKit: a label's `minimumScaleFactor`.
 @internal
 class const LargeTextFit({
   /// The scale [child] draws at.
   required final GlassTextScale scale,
   required super.child,
+
+  /// The least share of its size [child] draws at, or null for the one that
+  /// gives it its size at the default text size.
+  ///
+  /// NEAR, ours: null stands where UIKit's own share is not measured, so that
+  /// no title gets smaller than a reader sees it who left the text size alone.
+  final double? least,
   super.key,
 }) extends SingleChildRenderObjectWidget {
   /// Keeps [child] whole at large text sizes.
   this;
 
-  double get _growth {
+  double get _least {
     final size = GlassTextRole.body.size;
-    return math.max(1, scale.scaler.scale(size) / size);
+    return least ?? math.min(1, size / scale.scaler.scale(size));
   }
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderLargeTextFit(_growth);
+      _RenderLargeTextFit(_least);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderLargeTextFit).growth = _growth;
+      (renderObject as _RenderLargeTextFit).least = _least;
 }
 
-class _RenderLargeTextFit(var double _growth) extends RenderProxyBox {
-  // How many times larger than at the default text size the text is: how much
-  // more room than there is the child lays out in.
-  double get growth => _growth;
-  set growth(double value) {
-    if (value == _growth) return;
-    _growth = value;
+class _RenderLargeTextFit(var double _least) extends RenderProxyBox {
+  // The child lays out in as much more room than there is as this shrinks it.
+  double get least => _least;
+  set least(double value) {
+    if (value == _least) return;
+    _least = value;
     markNeedsLayout();
   }
 
@@ -50,7 +54,7 @@ class _RenderLargeTextFit(var double _growth) extends RenderProxyBox {
 
   BoxConstraints _roomOf(BoxConstraints constraints) => constraints.copyWith(
     minWidth: 0,
-    maxWidth: constraints.maxWidth * _growth,
+    maxWidth: constraints.maxWidth / _least,
     minHeight: 0,
   );
 

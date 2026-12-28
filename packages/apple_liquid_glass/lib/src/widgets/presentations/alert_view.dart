@@ -115,13 +115,14 @@ class _AlertViewState() extends State<_AlertView> {
 
   Widget _place(Widget body, BuildContext context) {
     final metrics = _look.metrics!;
+    final scale = GlassTextScale.of(context);
     if (widget.anchor case final anchor?) {
       return RawGlassPopover(
         anchor: anchor,
         motion: widget.motion as PopoverMotion,
         permittedArrowDirections: widget.permitted,
         canOverlapAnchor: true,
-        maxWidth: metrics.popoverWidth,
+        maxWidth: metrics.popoverWidth * _AlertLook.widthGrowth(scale),
         defaultContentSize: null,
         backgroundBuilder: (context, details) => GlassPopoverBackground(
           details: details,
@@ -137,8 +138,11 @@ class _AlertViewState() extends State<_AlertView> {
           EdgeInsets.symmetric(vertical: metrics.safeAreaInset),
       anchorPoint: widget.anchorPoint,
     );
+    final margin = scale.isAccessibilitySize
+        ? math.min(metrics.screenMargin, _AlertLook.largeTextMargin)
+        : metrics.screenMargin;
     return Padding(
-      padding: onPart + EdgeInsets.symmetric(horizontal: metrics.screenMargin),
+      padding: onPart + EdgeInsets.symmetric(horizontal: margin),
       child: Center(
         child: MotionTransition(
           pose: _pose,
@@ -206,6 +210,13 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
 
   GlassAlertMetrics get _metrics => _look.metrics!;
 
+  // The width of the platter, where its box allows it.
+  double get _platterWidth =>
+      (_form == GlassAlertForm.popover
+          ? _metrics.popoverWidth
+          : _metrics.width) *
+      _AlertLook.widthGrowth(_text);
+
   @override
   void initState() {
     super.initState();
@@ -255,11 +266,7 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
       highlight.look = _highlightLook;
     }
     _direction = Directionality.of(context);
-    _text = GlassTextScale.of(
-      context,
-      max: _AlertLook.maxTextScale,
-      role: GlassTextRole.body,
-    );
+    _text = GlassTextScale.of(context, role: GlassTextRole.body);
     _labelBase = GlassTheme.textStyleOf(context, GlassTextRole.body);
     Color resolved(Color? color) => GlassDynamicColor.resolve(color!, context);
     _colors = (
@@ -283,8 +290,11 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
 
   // Whether each label fits half the block, measured as it draws: a Text,
   // plain or rich, at the alert's text scale. Any other label has no width
-  // to measure, nor has a span that holds a widget.
+  // to measure, nor has a span that holds a widget. At the accessibility text
+  // sizes a button has the whole width: measured on the iOS 27.2 simulator at
+  // the third with OK and Cancel, NEAR at the others.
   bool _fitsInRow(double width) {
+    if (_text.isAccessibilitySize) return false;
     final metrics = _metrics;
     final each = (width - metrics.buttonGap) / 2;
     for (final action in _actions) {
@@ -370,26 +380,28 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
     return _highlights[index];
   }
 
-  // Where action [index] lies in a block [width] wide.
-  Rect _slot(int index, double width) {
-    final metrics = _metrics;
-    final height = _buttonHeight;
-    final gap = metrics.buttonGap;
-    if (_row) {
-      final each = (width - gap) / 2;
-      final first = (index == 0) != (_direction == TextDirection.rtl);
-      return Rect.fromLTWH(first ? 0 : each + gap, 0, each, height);
+  // Where action [index] lies in [ancestor], or in the block of the buttons
+  // without one, as it was laid out.
+  Rect? _slot(int index, [RenderObject? ancestor]) {
+    final block = _block.currentContext?.findRenderObject();
+    if (block is! RenderFlex ||
+        !block.attached ||
+        !block.hasSize ||
+        index >= block.childCount) {
+      return null;
     }
-    return Rect.fromLTWH(0, index * (height + gap), width, height);
+    final button = block.getChildrenAsList()[index];
+    if (!button.hasSize) return null;
+    return MatrixUtils.transformRect(
+      transformBetween(button, ancestor ?? block),
+      Offset.zero & button.size,
+    );
   }
 
   // As tall as the text size asks: the actions' role is the body's.
   double get _buttonHeight =>
       _metrics.buttonHeight *
       _AlertLook.buttonGrowth(_text.scaler.scale(GlassTextRole.body.size));
-
-  double get _buttonRadius =>
-      math.min(_buttonHeight / 2, _AlertLook.maxButtonRadius);
 
   static MotionHaptic? _feedback(int action, InteractionEvent event) =>
       switch (event) {
@@ -408,7 +420,6 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
           label: _labelStyle(action),
           fill: _fillOf(action),
           height: _buttonHeight,
-          radius: _buttonRadius,
           textInset: metrics.buttonTextInset,
           scale: _text,
         ),
@@ -416,22 +427,15 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
     if (_row) {
       return Row(
         key: _block,
-        children: [
-          Expanded(child: buttons[0]),
-          SizedBox(width: metrics.buttonGap),
-          Expanded(child: buttons[1]),
-        ],
+        spacing: metrics.buttonGap,
+        children: [for (final button in buttons) Expanded(child: button)],
       );
     }
     return Column(
       key: _block,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < buttons.length; i++) ...[
-          if (i > 0) SizedBox(height: metrics.buttonGap),
-          buttons[i],
-        ],
-      ],
+      spacing: metrics.buttonGap,
+      children: buttons,
     );
   }
 
@@ -589,20 +593,14 @@ class _GlassAlertState<T extends Object>()
   // cuts it.
   InputZoneFrame? _frameOf(int index) {
     final card = _card.currentContext?.findRenderObject();
-    final block = _block.currentContext?.findRenderObject();
-    if (card is! RenderBox ||
-        block is! RenderBox ||
-        !card.hasSize ||
-        !block.hasSize ||
-        !block.attached ||
-        index >= _shown.length) {
-      return null;
-    }
-    final slot = _slot(index, block.size.width);
-    final rect = MatrixUtils.transformRect(transformBetween(block, card), slot);
+    if (card is! RenderBox || !card.hasSize) return null;
+    final rect = _slot(index, card);
+    if (rect == null) return null;
     return InputZoneFrame(
       rect,
-      borderRadius: BorderRadius.circular(_buttonRadius),
+      borderRadius: BorderRadius.circular(
+        _AlertLook.buttonRadius(rect.height),
+      ),
       clip: Offset.zero & card.size,
     );
   }
@@ -615,12 +613,8 @@ class _GlassAlertState<T extends Object>()
     final card = TextFieldTapRegion(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final metrics = _metrics;
-          final width = math.min(
-            _inPopover ? metrics.popoverWidth : metrics.width,
-            constraints.maxWidth,
-          );
-          _layOutActions(width - 2 * metrics.buttonInset);
+          final width = math.min(_platterWidth, constraints.maxWidth);
+          _layOutActions(width - 2 * _metrics.buttonInset);
           return _buildCard(width, context);
         },
       ),
@@ -655,7 +649,6 @@ class _GlassAlertState<T extends Object>()
       key: key,
       role: role,
       style: own.merge(look),
-      maxTextScale: _AlertLook.maxTextScale,
       child: child,
     );
 
@@ -851,23 +844,22 @@ class _GlassAlertActionsState<T extends Object>()
   }
 
   InputZoneFrame? _frameOf(int index) {
-    final block = _block.currentContext?.findRenderObject();
-    if (block is! RenderBox || !block.hasSize || index >= _shown.length) {
-      return null;
-    }
+    final slot = _slot(index);
+    if (slot == null) return null;
     return InputZoneFrame(
-      _slot(index, block.size.width),
-      borderRadius: BorderRadius.circular(_buttonRadius),
+      slot,
+      borderRadius: BorderRadius.circular(
+        _AlertLook.buttonRadius(slot.height),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final metrics = _metrics;
       final width = constraints.hasBoundedWidth
           ? constraints.maxWidth
-          : metrics.width - 2 * metrics.buttonInset;
+          : _platterWidth - 2 * _metrics.buttonInset;
       _layOutActions(width);
       return _text.apply(
         _zonesAround(
@@ -892,11 +884,7 @@ class const _AlertFieldLook({
   @override
   Widget build(BuildContext context) {
     const role = GlassTextRole.body;
-    final scale = GlassTextScale.of(
-      context,
-      max: _AlertLook.maxTextScale,
-      role: role,
-    );
+    final scale = GlassTextScale.of(context, role: role);
     final text = scale.resolve(
       GlassTheme.textStyleOf(
         context,

@@ -176,11 +176,10 @@ section index never get larger. Others stop part of the way:
 | Items and inline titles of a bar, the actions behind a row | 1.24 |
 | The search field of a bar | 1.5 |
 | Calendar | 1.2, and 1.65 at the accessibility sizes |
-| Alert | 2.4 |
 
-Where a title has one line and no more room, as an action of an alert, a tab in the sidebar and the month
-of a calendar have, it shrinks before it loses a letter. It never gets smaller than at the default text
-size.
+Where a title has one line and no more room, as a tab in the sidebar and the month of a calendar have, it
+shrinks before it loses a letter. It never gets smaller than at the default text size. A button of an
+alert shrinks its label further, to 0.58 of its size, and wraps it at the accessibility sizes instead.
 
 Bold Text sets the same labels bolder, except in tab bars and segmented controls.
 
