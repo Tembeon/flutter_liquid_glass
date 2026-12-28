@@ -154,19 +154,16 @@ typedef GlassBarLook = ({
   Color disabledTint,
   GlassBarMetrics metrics,
   Glass glass,
-  GlassBarItemBuilder? itemBuilder,
 });
 
 /// The look at [context] of a bar whose items wear [itemStyle], whose
-/// capsules stand at [metrics] and are made of [glass] (regular by default),
-/// and whose buttons' content [itemBuilder] builds, when given.
+/// capsules stand at [metrics] and are made of [glass] (regular by default).
 @internal
 GlassBarLook glassBarLookAt(
   BuildContext context,
   GlassBarItemStyle? itemStyle,
   GlassBarMetrics metrics, {
   Glass? glass,
-  GlassBarItemBuilder? itemBuilder,
 }) => (
   traits: GlassTraits.of(context),
   theme: GlassTheme.maybeOf(context),
@@ -181,7 +178,6 @@ GlassBarLook glassBarLookAt(
     ),
     _ => glass ?? const Glass.regular(),
   },
-  itemBuilder: itemBuilder ?? itemStyle?.builder,
 );
 
 /// The space between the box of a bar of [kind] at [context] and its outer
@@ -227,7 +223,6 @@ GlassBarColumnPart? glassBarColumnPartAt(
       disabledTint: look.disabledTint,
       metrics: GlassToolbarInternal.columnMetricsOf(context),
       glass: look.glass,
-      itemBuilder: look.itemBuilder,
     ),
   ),
 };

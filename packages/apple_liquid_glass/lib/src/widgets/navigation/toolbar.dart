@@ -130,14 +130,6 @@ class const GlassToolbar({
   /// The look of this toolbar, over the theme's [GlassToolbarStyle].
   final GlassToolbarStyle? style,
 
-  /// Builds each button's content in place of the glyph or label the bar
-  /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null leaves it to the style's
-  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
-  ///
-  /// A custom item does not go through it.
-  final GlassBarItemBuilder? itemBuilder,
-
   /// What accessibility reads for the search's close button; the localized
   /// "Close" when null.
   final String? closeSemanticLabel,
@@ -155,7 +147,7 @@ class const GlassToolbar({
     Color? disabledForegroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
-    TextStyle? textStyle,
+    TextStyle? itemTextStyle,
     GlassBarItemBuilder? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
@@ -167,7 +159,7 @@ class const GlassToolbar({
       disabledForegroundColor: disabledForegroundColor,
       prominentColor: prominentColor,
       prominentForegroundColor: prominentForegroundColor,
-      textStyle: textStyle,
+      textStyle: itemTextStyle,
       builder: itemBuilder,
       transition: itemTransition,
     ),
@@ -204,11 +196,15 @@ class const GlassToolbar({
   /// Measured (bars passport, "Metrics").
   static double sideInsetOf(BuildContext context) => _inset;
 
-  /// The geometry of the capsules and buttons of a toolbar at [context]:
-  /// the theme's [GlassToolbarStyle.metrics], else iOS's,
+  /// The geometry of the capsules and buttons of a toolbar at [context] in
+  /// [style]: its [GlassToolbarStyle.metrics], else the theme's, else iOS's,
   /// [GlassBarMetrics.toolbar] in a window regular in height and
   /// [GlassBarMetrics.compactToolbar] in one compact in height.
-  static GlassBarMetrics metricsOf(BuildContext context) =>
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassToolbarStyle? style,
+  }) =>
+      style?.metrics ??
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       _windowMetricsOf(context);
 
@@ -243,7 +239,7 @@ class const GlassToolbar({
       extentBeside(context, GlassPageBarLink.columnOf(context));
 
   @override
-  GlassBarEdge get edge => GlassBarEdge.floating;
+  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.floating;
 
   /// 0: a toolbar scrolls nothing away.
   @override
@@ -263,9 +259,6 @@ class const GlassToolbar({
           style,
           defaultValue: null,
         ),
-      )
-      ..add(
-        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
       )
       ..add(
         StringProperty(
@@ -298,7 +291,7 @@ extension GlassToolbarInternal on GlassToolbar {
             context,
             inset: GlassToolbar.bottomInsetOf(context),
           ) +
-          _lookAt(context).metrics!.capsuleHeight;
+          GlassToolbar.metricsOf(context, style: style).capsuleHeight;
     }
     return items.every(
           (entry) =>
@@ -353,7 +346,6 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       style.itemStyle,
       metrics,
       glass: style.glass,
-      itemBuilder: widget.itemBuilder,
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,

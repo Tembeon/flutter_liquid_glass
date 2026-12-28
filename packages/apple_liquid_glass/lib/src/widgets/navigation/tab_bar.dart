@@ -539,10 +539,10 @@ class const GlassTabBar({
   final String? semanticLabel,
 
   /// When the bar minimizes as the content under it scrolls;
-  /// [GlassTabBarMinimizeBehavior.automatic] does not minimize, as an
+  /// [GlassTabBarMinimizeBehavior.never] does not minimize, as an
   /// iPhone tab bar that does not opt in.
   final GlassTabBarMinimizeBehavior minimizeBehavior =
-      GlassTabBarMinimizeBehavior.automatic,
+      GlassTabBarMinimizeBehavior.never,
 
   /// The content of the glass accessory above the bar (UIKit
   /// `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
@@ -982,7 +982,7 @@ class const GlassTabBar({
         EnumProperty<GlassTabBarMinimizeBehavior>(
           'minimizeBehavior',
           minimizeBehavior,
-          defaultValue: GlassTabBarMinimizeBehavior.automatic,
+          defaultValue: GlassTabBarMinimizeBehavior.never,
         ),
       )
       ..add(

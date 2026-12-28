@@ -358,11 +358,11 @@ class _GreenhouseState() extends State<_Greenhouse> {
 
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
-    style: _styleOf(widget.level, widget.tabs),
+    tabBarStyle: _styleOf(widget.level, widget.tabs),
     backgroundColor: GlassColors.systemGroupedBackground,
     minimizeBehavior: widget.minimizes
         ? GlassTabBarMinimizeBehavior.onScrollDown
-        : GlassTabBarMinimizeBehavior.automatic,
+        : GlassTabBarMinimizeBehavior.never,
     bottomAccessory: widget.accessory ? const _Reminder() : null,
     search: widget.search
         ? GlassTabBarSearch(

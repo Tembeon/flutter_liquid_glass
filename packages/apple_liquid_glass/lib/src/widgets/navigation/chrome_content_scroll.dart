@@ -502,21 +502,21 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   /// how far it reaches past the bar's extent.
   static ({bool hard, double past})? _band(
     GlassScrollEdgeEffect style,
-    GlassBarEdge? bar,
+    GlassBarScrollEdge? bar,
   ) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
-    (GlassScrollEdgeEffect.soft, GlassBarEdge.floating) => (
+    (GlassScrollEdgeEffect.soft, GlassBarScrollEdge.floating) => (
       hard: false,
       past: _floatingReach,
     ),
     (GlassScrollEdgeEffect.soft, _) => (hard: false, past: 0),
-    (GlassScrollEdgeEffect.hard, GlassBarEdge.floating) => (
+    (GlassScrollEdgeEffect.hard, GlassBarScrollEdge.floating) => (
       hard: true,
       past: _floatingReach,
     ),
     (GlassScrollEdgeEffect.hard, _) => (hard: true, past: 0),
-    (_, GlassBarEdge.navigation) => (hard: true, past: 0),
-    (_, GlassBarEdge.floating) => null,
+    (_, GlassBarScrollEdge.navigation) => (hard: true, past: 0),
+    (_, GlassBarScrollEdge.floating) => null,
     _ => (hard: false, past: 0),
   };
 

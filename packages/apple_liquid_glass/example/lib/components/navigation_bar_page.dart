@@ -26,7 +26,8 @@ enum _Level(@override final String title, @override final String note)
   ),
   parts(
     'Parts',
-    'itemBuilder: petals that open behind a glyph while you hold it.',
+    'GlassBarItemStyle.builder: petals that open behind a glyph while you '
+        'hold it.',
   ),
 }
 
@@ -157,7 +158,6 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
         value: _bars.back,
         options: const {
           GlassBackButtonDisplayMode.title: 'Title',
-          GlassBackButtonDisplayMode.generic: 'Generic',
           GlassBackButtonDisplayMode.minimal: 'Minimal',
         },
         onChanged: (back) => _set(_bars.copyWith(back: back)),
@@ -354,12 +354,17 @@ class _JournalState() extends State<_Journal> {
     foregroundColor: WidgetStatePropertyAll(_ink),
     prominentColor: Color(0xFF8E44AD),
   );
+  static final _bloom = GlassBarItem.styleFrom(
+    builder: (context, details) => BloomItem(details: details),
+  );
 
   bool get _styled => widget.level == _Level.style;
 
-  GlassBarItemBuilder? get _itemBuilder => widget.level == _Level.parts
-      ? (context, details) => BloomItem(details: details)
-      : null;
+  GlassBarItemStyle? get _itemStyle => switch (widget.level) {
+    _Level.style => _plum,
+    _Level.parts => _bloom,
+    _ => null,
+  };
 
   final _query = TextEditingController();
   final _write = MotionSource();
@@ -451,14 +456,13 @@ class _JournalState() extends State<_Journal> {
   GlassToolbar _toolbar() => GlassToolbar(
     style: GlassToolbarStyle(
       brightness: _brightness,
-      itemStyle: !widget.bars.tinted && _styled ? _plum : null,
+      itemStyle: widget.bars.tinted && _styled ? null : _itemStyle,
       glass: widget.bars.tinted
           ? const Glass.regular(tint: Color(0x3334C759))
           : _styled
           ? _lilac
           : null,
     ),
-    itemBuilder: _itemBuilder,
     items: _selecting
         ? [
             GlassBarItem(
@@ -534,8 +538,8 @@ class _JournalState() extends State<_Journal> {
           : GlassNavigationBarStyle(
               brightness: _brightness,
               backgroundColor: _barColor,
+              itemStyle: _itemStyle,
             ),
-      itemBuilder: _itemBuilder,
       title: widget.bars.large ? null : const Text('Journal'),
       largeTitle: widget.bars.large ? const Text('Journal') : null,
       largeTitleInBar: widget.bars.inBar && !widget.bars.titleItem,

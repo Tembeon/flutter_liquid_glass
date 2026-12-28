@@ -161,7 +161,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// alone stands where the first item of the content's navigation bar would
 /// stand, the content's bars starting past it as they start past the window
 /// buttons, and keeps the content's safe area; a page that hides the tab
-/// bar leaves the button in place. [GlassTabController.sidebarShown] keeps
+/// bar leaves the button in place. [GlassTabController.showsSidebar] keeps
 /// what the buttons chose.
 ///
 /// The sidebar stands on the layout's [GlassTabLayout.sidebarPanel]:
@@ -188,10 +188,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// button then folds it into the rail and back. The arrow keys on the edge step
 /// it the same way, and a double tap on it brings back the sidebar at its
 /// preferred width. [GlassTabController.sidebarWidth] and
-/// [GlassTabController.sidebarRail] keep what the hand chose; the button shows
-/// the form chosen last, and [GlassTabController.layoutState] keeps it all
-/// across launches. The sidebar stops short of a hinge, or a fold half open,
-/// that splits the window from top to bottom.
+/// [GlassTabController.showsSidebarAsRail] keep what the hand chose; the button
+/// shows the form chosen last, and [GlassTabController.layoutState] keeps it
+/// all across launches. The sidebar stops short of a hinge, or a fold half
+/// open, that splits the window from top to bottom.
 ///
 /// The search tab is a tab of the bar and a row of the
 /// sidebar, and beside the sidebar and in the column of an iPhone Duo its
@@ -296,7 +296,7 @@ class const GlassTabScaffold({
   /// ([GlassTabBar.accessoryBuilder]).
   ///
   /// Beside a tab sidebar, where the accessory is as wide as its content, it
-  /// keeps the capsule, on the background of [style].
+  /// keeps the capsule, on the background of [tabBarStyle].
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
 
   /// The action of a glass circle beside the bar, and of a row of the
@@ -327,24 +327,24 @@ class const GlassTabScaffold({
   /// When the bar minimizes as the content under it scrolls
   /// ([GlassTabBar.minimizeBehavior]); tabs in iPhone Duo's column never do.
   final GlassTabBarMinimizeBehavior minimizeBehavior =
-      GlassTabBarMinimizeBehavior.automatic,
+      GlassTabBarMinimizeBehavior.never,
 
   /// The bar's look, over the theme's and the bar's defaults.
-  final GlassTabBarStyle? style,
+  final GlassTabBarStyle? tabBarStyle,
 
   /// What accessibility reads for the bar as a whole.
-  final String? semanticLabel,
+  final String? tabBarSemanticLabel,
 
   /// Where the bar writes its states, or null for its own
   /// ([GlassTabBar.statesController]).
-  final WidgetStatesController? statesController,
+  final WidgetStatesController? tabBarStatesController,
 
   /// The bar's focus node, or null for its own ([GlassTabBar.focusNode]).
   ///
   /// The scaffold takes no autofocus for its bar: the page of the tab shown
   /// takes the focus as its route comes in. An app gives the bar the focus
   /// through this node.
-  final FocusNode? focusNode,
+  final FocusNode? tabBarFocusNode,
 
   /// The background behind the tabs; the background of
   /// [GlassTheme.colorsOf], systemBackground, by default.
@@ -353,8 +353,9 @@ class const GlassTabScaffold({
   /// Whether a hand resizes the tab sidebar and a list tab's column by
   /// their edges: the sidebar folds into a rail of icons past its minimum
   /// and hides past the rail as the layout allows
-  /// ([GlassTabController.sidebarWidth], [GlassTabController.sidebarRail]),
-  /// the column hides past its minimum where its button shows
+  /// ([GlassTabController.sidebarWidth],
+  /// [GlassTabController.showsSidebarAsRail]), the column hides past its
+  /// minimum where its button shows
   /// ([GlassTabController.splitOf]).
   final bool resizable = true,
 
@@ -443,28 +444,34 @@ class const GlassTabScaffold({
         EnumProperty<GlassTabBarMinimizeBehavior>(
           'minimizeBehavior',
           minimizeBehavior,
-          defaultValue: GlassTabBarMinimizeBehavior.automatic,
+          defaultValue: GlassTabBarMinimizeBehavior.never,
         ),
       )
       ..add(
         DiagnosticsProperty<GlassTabBarStyle>(
-          'style',
-          style,
+          'tabBarStyle',
+          tabBarStyle,
           defaultValue: null,
         ),
       )
-      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        StringProperty(
+          'tabBarSemanticLabel',
+          tabBarSemanticLabel,
+          defaultValue: null,
+        ),
+      )
       ..add(
         DiagnosticsProperty<WidgetStatesController>(
-          'statesController',
-          statesController,
+          'tabBarStatesController',
+          tabBarStatesController,
           defaultValue: null,
         ),
       )
       ..add(
         DiagnosticsProperty<FocusNode>(
-          'focusNode',
-          focusNode,
+          'tabBarFocusNode',
+          tabBarFocusNode,
           defaultValue: null,
         ),
       )
@@ -1161,10 +1168,10 @@ class _GlassTabScaffoldState()
       destinations: tabs,
       selectedIndex: math.max(0, selected),
       onDestinationSelected: onSelected,
-      style: widget.style,
-      statesController: widget.statesController,
-      focusNode: widget.focusNode,
-      semanticLabel: widget.semanticLabel,
+      style: widget.tabBarStyle,
+      statesController: widget.tabBarStatesController,
+      focusNode: widget.tabBarFocusNode,
+      semanticLabel: widget.tabBarSemanticLabel,
       minimizeBehavior: widget.minimizeBehavior,
       bottomAccessory: widget.bottomAccessory,
       accessoryBuilder: widget.accessoryBuilder,
@@ -1341,11 +1348,11 @@ class _GlassTabScaffoldState()
           );
     final minWidth = math.min(range.min, maxWidth);
     _Side sideNow() {
-      final rail = layout.sidebarFolds && controller.sidebarRail;
+      final rail = layout.sidebarFolds && controller.showsSidebarAsRail;
       return (
         shown:
             !layout.sidebarHides ||
-            (controller.sidebarShown ?? (beside || rail)),
+            (controller.showsSidebar ?? (beside || rail)),
         rail: rail,
         width: (controller.sidebarWidth ?? range.preferredIn(size.width)).clamp(
           minWidth,
@@ -1366,7 +1373,7 @@ class _GlassTabScaffoldState()
     final strings = GlassLocalizations.of(context);
     final sideToggle = layout.sidebarHides
         ? (
-            onPressed: () => controller.sidebarShown = false,
+            onPressed: () => controller.showsSidebar = false,
             semanticLabel: strings.hideSidebarLabel,
           )
         : layout.sidebarFolds
@@ -1382,7 +1389,7 @@ class _GlassTabScaffoldState()
           listToggle ??
           (shown
               ? sideToggle?.onPressed
-              : () => controller.sidebarShown = true),
+              : () => controller.showsSidebar = true),
       child: _RegularChrome(
         size: size,
         items: _listed(context),
@@ -1390,7 +1397,7 @@ class _GlassTabScaffoldState()
         onSelected: _selectListed,
         beside: beside,
         side: side,
-        onSidebar: (value) => controller.sidebarShown = value,
+        onSidebar: (value) => controller.showsSidebar = value,
         onRail: (value) => controller._showSidebar(rail: value),
         toggle: sideToggle,
         minSidebarWidth: minWidth,
@@ -1405,8 +1412,12 @@ class _GlassTabScaffoldState()
         margin: margin,
         opaque: panel == GlassTabSidebarPanel.flush && beside,
         quiet: quiet,
-        look: GlassTheme.resolveStyle(context, widget.style, _barDefaults),
-        semanticLabel: widget.semanticLabel,
+        look: GlassTheme.resolveStyle(
+          context,
+          widget.tabBarStyle,
+          _barDefaults,
+        ),
+        semanticLabel: widget.tabBarSemanticLabel,
         accessory: widget.bottomAccessory,
         action: widget.action,
         header: widget.sidebarHeader,

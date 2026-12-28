@@ -816,7 +816,7 @@ void main() {
   for (final (mode, given, shown) in [
     (GlassBackButtonDisplayMode.title, null, null),
     (GlassBackButtonDisplayMode.title, 'Root', 'Root'),
-    (GlassBackButtonDisplayMode.generic, null, null),
+    (GlassBackButtonDisplayMode.minimal, null, null),
     (GlassBackButtonDisplayMode.minimal, 'Root', null),
   ]) {
     testWidgets('a ${mode.name} back button with ${given ?? 'no'} previous '
