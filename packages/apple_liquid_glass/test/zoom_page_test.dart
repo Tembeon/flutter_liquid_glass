@@ -50,8 +50,9 @@ Widget _app(GlobalKey<NavigatorState> navigator, MotionSource link) =>
       ),
     );
 
-Route<void> _route(MotionSource link) => GlassPageRoute<void>(
+Route<void> _route(MotionSource link, {Color? dim}) => GlassPageRoute<void>(
   source: link,
+  zoomDimmingColor: dim,
   builder: (context) => const ColoredBox(
     key: _page,
     color: Color(0xFFFFFFFF),
@@ -604,8 +605,8 @@ void _cases() {
       expect(tester.getRect(find.byKey(_page)), screen);
       expect(
         tester.getRect(find.byKey(_card).first).width,
-        lessThan(card.width * 0.95),
-        reason: 'the page below comes back from where it had drawn back to',
+        reduced ? card.width : lessThan(card.width * 0.95),
+        reason: 'the page below stands as under any page that goes this way',
       );
       await tester.pumpMotionFrames(12);
       final page = tester.getRect(find.byKey(_page));
@@ -628,7 +629,8 @@ void _cases() {
   }
 
   testWidgets('a finger that takes a page opened under Reduce Motion hides its '
-      'source under it, and Back shows it again', (tester) async {
+      'source under it, over a page that stands where it is, and Back shows it '
+      'again', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
@@ -640,15 +642,18 @@ void _cases() {
         child: _app(navigator, link),
       ),
     );
+    final card = tester.getRect(find.byKey(_card));
     navigator.currentState!.push(_route(link));
     await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(200, 400));
     await gesture.moveBy(const Offset(0, 12));
     await tester.pump(glassPumpStep);
     expect(link.isHidden, isTrue);
+    expect(tester.getRect(find.byKey(_card).first), card);
     await gesture.moveBy(const Offset(0, 60));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    expect(tester.getRect(find.byKey(_card).first), card);
     await gesture.up();
     await tester.settleMotion();
     navigator.currentState!.pop();
@@ -656,6 +661,30 @@ void _cases() {
     expect(link.isHidden, isFalse);
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
+  });
+
+  testWidgets('under Reduce Motion the page below is as dim under a finger as '
+      'without it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const dim = Color(0x40FF0000);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: true),
+        child: _app(navigator, link),
+      ),
+    );
+    navigator.currentState!.push(_route(link, dim: dim));
+    await tester.settleMotion();
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    addTearDown(gesture.cancel);
+    await gesture.moveBy(const Offset(0, 12));
+    await gesture.moveBy(const Offset(0, 60));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(Navigator), dimsThePageBelow(dim, strength: 0.99));
   });
 
   testWidgets('a finger that takes a page still fading in under Reduce Motion '
