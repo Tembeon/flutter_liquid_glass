@@ -329,11 +329,12 @@ void main() {
       ),
     );
 
+    double topOf(SheetMotion motion) =>
+        motion.visibleRect(motion.lastLayout!.size.height).top;
+
     /// How far up its window [motion] draws the sheet, 1 at its top.
-    double share(SheetMotion motion) {
-      final height = motion.lastLayout!.size.height;
-      return 1 - motion.visibleRect(height).top / height;
-    }
+    double share(SheetMotion motion) =>
+        1 - topOf(motion) / motion.lastLayout!.size.height;
 
     for (final (way, start) in <(String, void Function(SheetMotion))>[
       ('goes down to a lower detent', (motion) => motion.animateTo(2, 0)),
@@ -350,7 +351,7 @@ void main() {
           turn(motion, t);
           for (var i = 0; i < 60; i++) {
             expect(
-              motion.visibleRect(turned.height).top,
+              topOf(motion),
               greaterThan(-0.5),
               reason: 'turned after $wait frames, $i later',
             );
@@ -360,28 +361,76 @@ void main() {
       });
     }
 
-    for (final leaves in [false, true]) {
-      test('has a sheet that ${leaves ? 'leaves' : 'comes in'} as far in as it '
-          'was', () {
-        for (var wait = 1; wait < 40; wait++) {
-          final motion = _opening([_medium, _large]);
-          var t = 0.0;
-          if (leaves) {
-            motion
-              ..advance(t = 2)
-              ..dismiss(t);
+    // Measured on the iOS 27.3 simulator, large to medium and coming in as a
+    // phone turns: the place goes over with the turn, and the sheet is as many
+    // points from it as on its way without the turn.
+    for (final (way, starts, start)
+        in <(String, double, void Function(SheetMotion))>[
+          ('comes in', 0, (motion) {}),
+          (
+            'goes down to a lower detent',
+            2,
+            (motion) => motion.animateTo(2, 0),
+          ),
+          ('goes up to a higher detent', 2, (motion) => motion.animateTo(2, 2)),
+          ('leaves', 2, (motion) => motion.dismiss(2)),
+        ]) {
+      test('has a sheet that $way go on as many points from its place', () {
+        SheetMotion sheet() {
+          final motion = _opening([_low, _medium, _large], selected: _medium);
+          if (starts > 0) motion.advance(starts);
+          start(motion);
+          return motion;
+        }
+
+        const taller = 1000.0;
+        final place = topOf(sheet()..advance(starts + 4));
+        final (rests, goes) = (sheet(), starts + 4);
+        rests.advance(goes);
+        resize(rests, goes, taller);
+        final placeThere = topOf(rests);
+        for (var wait = 1; wait < 60; wait += 3) {
+          final (left, resized) = (sheet(), sheet());
+          var t = starts + wait * _frame;
+          resized.advance(t);
+          resize(resized, t, taller);
+          for (var i = 0; i < 60; i++) {
+            left.advance(t);
+            resized.advance(t);
+            expect(
+              topOf(resized) - placeThere,
+              // The gap under a floating sheet closes over the way between two
+              // detents, which is another one there.
+              closeTo(topOf(left) - place, 3),
+              reason: 'resized after $wait frames, $i later',
+            );
+            t += _frame;
           }
-          motion.advance(t += wait * _frame);
-          final was = share(motion);
-          resize(motion, t, _screen.height / 2);
-          expect(share(motion), closeTo(was, 0.05), reason: '$wait');
-          motion.advance(t + _frame);
-          expect(share(motion), closeTo(was, 0.1), reason: '$wait');
-          motion.advance(t + 2);
-          expect(share(motion), closeTo(leaves ? 0 : 0.55, 0.05));
         }
       });
     }
+
+    test('has no sheet that goes up stand below its smallest detent', () {
+      final rests = _opening([_medium, _large])..advance(2);
+      resize(rests, 2, _screen.height / 2);
+      for (var wait = 0; wait < 40; wait++) {
+        final motion = _opening([_medium, _large])
+          ..advance(2)
+          ..animateTo(2, 1);
+        var t = 2 + wait * _frame;
+        motion.advance(t);
+        resize(motion, t, _screen.height / 2);
+        for (var i = 0; i < 60; i++) {
+          expect(
+            topOf(motion),
+            // Its gap to the bottom goes over from the one it had.
+            lessThan(topOf(rests) + 8),
+            reason: 'resized after $wait frames, $i later',
+          );
+          motion.advance(t += _frame);
+        }
+      }
+    });
 
     test('keeps a sheet under the finger that holds it', () {
       final motion = _opening([_medium, _large])
