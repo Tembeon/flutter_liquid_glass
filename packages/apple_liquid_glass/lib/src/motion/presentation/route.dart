@@ -1017,8 +1017,10 @@ class _ContentRootState() extends State<_ContentRoot> {
   @override
   Widget build(BuildContext context) {
     final route = widget.route;
+    // Not the barrier, which a route that is popped leaves out of every touch.
     return PresentationInert(
       session: route._session,
+      absorbs: route.presentation.holdsTouchesUntilGone,
       catches: route._caught,
       child: PresentationRoot(
         session: route._session,

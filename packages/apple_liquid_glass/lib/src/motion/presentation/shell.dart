@@ -579,6 +579,10 @@ class const PresentationInert({
   /// The content.
   required final Widget child,
 
+  /// Whether a touch then stops here while the presentation is modal, instead
+  /// of going on to what lies below.
+  final bool absorbs = false,
+
   /// A box in [child] that takes each touch itself while this answers it,
   /// whatever between it and here would keep the touch from it.
   final ValueGetter<RenderBox?>? catches,
@@ -590,6 +594,7 @@ class const PresentationInert({
   @override
   Widget build(BuildContext context) => _DismissingGate(
     session: session,
+    absorbs: absorbs,
     catches: catches,
     child: ValueListenableBuilder<bool>(
       valueListenable: session.dismissing,
@@ -604,12 +609,13 @@ class const PresentationInert({
 
 class const _DismissingGate({
   required final PresentationSession session,
+  required final bool absorbs,
   required final ValueGetter<RenderBox?>? catches,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDismissingGate(session, catches);
+      _RenderDismissingGate(session, catches, absorbs: absorbs);
 
   @override
   void updateRenderObject(
@@ -618,17 +624,21 @@ class const _DismissingGate({
   ) {
     renderObject
       ..session = session
+      ..absorbs = absorbs
       ..catches = catches;
   }
 }
 
 class _RenderDismissingGate(
   var PresentationSession session,
-  var ValueGetter<RenderBox?>? catches,
-) extends RenderProxyBox {
+  var ValueGetter<RenderBox?>? catches, {
+  required var bool absorbs,
+}) extends RenderProxyBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (session.isDismissing) return false;
+    if (session.isDismissing) {
+      return absorbs && session.modal.value && size.contains(position);
+    }
     final caught = catches?.call();
     if (caught == null || !caught.hasSize) {
       return super.hitTest(result, position: position);
