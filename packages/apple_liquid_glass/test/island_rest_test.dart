@@ -529,12 +529,16 @@ void main() {
 
       testWidgets('an island that comes in beside a list inside the '
           'container grows out of where its neighbour in the list stood, as '
-          'it does where the same change leaves that neighbour in place', (
+          'it does with no hold where the change leaves that neighbour in '
+          'place', (
         tester,
       ) async {
         // The body of island y, below the list, in the frames after it comes
-        // in with [change] to the list.
-        Future<List<Rect>> run(List<String> change) async {
+        // in with [change] to the list, by [animate].
+        Future<List<Rect>> run(
+          List<String> change,
+          void Function(VoidCallback) animate,
+        ) async {
           MotionClock.debugReset();
           final state = ValueNotifier((ids: ['a', 'b'], below: false));
           addTearDown(state.dispose);
@@ -549,9 +553,7 @@ void main() {
             ),
           );
           await tester.pump();
-          withGlassContainerAnimation(
-            () => state.value = (ids: change, below: true),
-          );
+          animate(() => state.value = (ids: change, below: true));
           await tester.pump();
           final drawn = <Rect>[];
           for (var i = 0; i < 6; i++) {
@@ -561,8 +563,11 @@ void main() {
           return drawn;
         }
 
-        final stays = await run(['a', 'b']);
-        final moves = await run(['-x', 'a', 'b']);
+        final stays = await run(
+          ['a', 'b'],
+          (change) => withSpring(GlassContainerVariant.standard.spring, change),
+        );
+        final moves = await run(['-x', 'a', 'b'], withGlassContainerAnimation);
         expect(_boxOf(tester, 'a').left, 48);
         for (var i = 0; i < stays.length; i++) {
           expect(

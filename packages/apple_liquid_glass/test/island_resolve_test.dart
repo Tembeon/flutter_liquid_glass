@@ -1,13 +1,10 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
-import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
-    show RenderMatched;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'motion_laws/support/onset.dart' show pumpedSeconds;
-import 'support/islands.dart' show expectLeavingContentOver;
+import 'support/islands.dart' show contentOpacityOf, expectLeavingContentOver;
 
 final class const _Island(
   final String id,
@@ -115,21 +112,6 @@ List<(GlassFrame, Glass)> _unions(WidgetTester tester) => [
   ))
     (body.frame!.value, body.glass),
 ];
-
-// How fast the identity of an island flies now, in global coordinates.
-RectVelocity _flightOf(WidgetTester tester, String id) => tester
-    .renderObject<RenderMatched>(
-      find
-          .descendant(
-            of: find.byKey(ValueKey(id)),
-            matching: find.byType(Matched),
-          )
-          .first,
-    )
-    .participant
-    .membership!
-    .presented!
-    .velocity;
 
 // How fast [center] moves now: from its moves over the next two
 // milliseconds, the change of speed between them taken out.
@@ -356,7 +338,7 @@ void main() {
     final start = _drawn(tester, 'b');
     expect(start.center, b.rect.center);
     expect(start.size, const Size(16, 10));
-    expect(_frameOf(tester, 'b').opacity, lessThan(0.01));
+    expect(_frameOf(tester, 'b').opacity, 1);
     var tallest = 0.0;
     var pushed = 0.0;
     final widths = <double>[];
@@ -372,7 +354,7 @@ void main() {
     expect(widths.last, lessThan(100));
     expect(tallest, greaterThan(1.15));
     expect(pushed, inInclusiveRange(4.5, 7));
-    expect(_frameOf(tester, 'b').opacity, greaterThan(0.5));
+    expect(_drawn(tester, 'b').width, greaterThan(40));
     await tester.pumpAndSettle();
     expect(_unions(tester).single.$1.rect, a.rect);
     expect(_frameOf(tester, 'b').rect, isNull);
@@ -490,13 +472,13 @@ void main() {
   });
 
   testWidgets('a match turned inside its hold leaves from its full size and '
-      'presence, its content with it, though its glass never showed; turned '
-      'after it, its body keeps moving and fading as it did (islands '
-      'passport, interruption, iOS 27.2 simulator)', (tester) async {
+      'presence, its content with it, though it never showed; turned after '
+      'it, its body keeps moving as it did, and goes from as dense as it was '
+      '(islands passport, interruption, iOS 27.2 simulator)', (tester) async {
     const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
     const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
     // Content that pushes a layer of its own and holds a repaint boundary,
-    // none of it painted while the glass holds.
+    // none of it painted while the island holds.
     const drawing = _Island(
       'b',
       Rect.fromLTWH(310, 100, 80, 50),
@@ -512,7 +494,7 @@ void main() {
     _scene(tester).change(const [a, drawing]);
     await tester.pump();
     await tester.pumpMotionFrames(3);
-    expect(_frameOf(tester, 'b').opacity, lessThan(0.01));
+    expect(contentOpacityOf(tester, find.text('b')), 0);
     _scene(tester).change(const [a]);
     await tester.pump();
     final held = _ghosts(tester).single;
@@ -526,20 +508,26 @@ void main() {
 
     _scene(tester).change(const [a, b]);
     await tester.pump();
-    await tester.pumpMotionFrames(12);
-    final coming = _frameOf(tester, 'b');
-    expect(coming.opacity, inExclusiveRange(0.01, 0.5));
+    await tester.pumpMotionFrames(14);
+    expect(_frameOf(tester, 'b').opacity, 1);
+    expect(_drawn(tester, 'b').width, inExclusiveRange(20, 60));
     final moving = _drawn(tester, 'b').center.dx;
     _scene(tester).change(const [a]);
     await tester.pump();
     final turned = _ghosts(tester).single;
-    expect(turned.opacity, lessThan(0.6));
+    expect(turned.opacity, moreOrLessEquals(1, epsilon: 0.1));
     expect(turned.rect!.center.dx, greaterThanOrEqualTo(moving));
     await tester.pump(glassPumpStep);
-    expect(
-      _ghosts(tester).single.rect!.center.dx,
-      greaterThan(turned.rect!.center.dx),
-    );
+    final next = _ghosts(tester).single;
+    expect(next.rect!.center.dx, greaterThan(turned.rect!.center.dx));
+    var faintest = next.opacity;
+    for (var i = 0; i < 40 && _ghosts(tester).isNotEmpty; i++) {
+      final opacity = _ghosts(tester).single.opacity;
+      expect(opacity, lessThanOrEqualTo(faintest), reason: 'frame $i');
+      faintest = opacity;
+      await tester.pump(glassPumpStep);
+    }
+    expect(faintest, lessThan(0.5));
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
   });
@@ -677,30 +665,38 @@ void main() {
     expect(body.rect, const Rect.fromLTWH(0, 0, 170, 50));
   });
 
-  testWidgets('a match turned after its hold leaves at the velocity its '
-      "flight has as it turns, not at the last two frames' average", (
+  testWidgets('a match turned after its hold leaves at the velocity its body '
+      "grows with as it turns, not at the last two frames' average", (
     tester,
   ) async {
     const a = _Island('a', Rect.fromLTWH(200, 100, 80, 50));
     const b = _Island('b', Rect.fromLTWH(310, 100, 80, 50));
-    await tester.pumpWidget(const _Scene(islands: [a]));
-    await tester.pump();
-    _scene(tester).change(const [a, b]);
-    await tester.pump();
-    await tester.pumpMotionFrames(11);
-    final before = _drawn(tester, 'b').center;
-    await tester.pump(glassPumpStep);
-    final twoFrames = (_drawn(tester, 'b').center - before) / pumpedSeconds(1);
-    final flight = _flightOf(tester, 'b').center;
-    final apart = (twoFrames - flight).distance;
+    // The average of the last two of the frames up to the turn.
+    Future<Offset> grow() async {
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(const _Scene(islands: [a]));
+      await tester.pump();
+      _scene(tester).change(const [a, b]);
+      await tester.pump();
+      await tester.pumpMotionFrames(13);
+      final before = _drawn(tester, 'b').center;
+      await tester.pump(glassPumpStep);
+      return (_drawn(tester, 'b').center - before) / pumpedSeconds(1);
+    }
+
+    final twoFrames = await grow();
+    final growth = await _speed(tester, () => _drawn(tester, 'b').center);
+    final apart = (twoFrames - growth).distance;
     expect(apart, greaterThan(5), reason: 'the case tells the two apart');
+    await grow();
     _scene(tester).change(const [a]);
     await tester.pump();
     final leaves = await _speed(
       tester,
       () => _ghosts(tester).single.rect!.center,
     );
-    expect((leaves - flight).distance, lessThan(apart / 4));
+    expect((leaves - growth).distance, lessThan(apart / 4));
   });
 
   testWidgets('an island back while its body shrinks into its partner flies '
