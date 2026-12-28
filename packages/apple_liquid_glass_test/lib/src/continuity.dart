@@ -1361,7 +1361,9 @@ class _Item({
         final segments = ancestor.widget is GlassSegmentedControl;
         if (names.length < 10 || segments) add(ancestor);
         return names.length < 10 ||
-            names.contains('GlassSelectorLens') && !segments;
+            !segments &&
+                (names.contains('GlassSelectorLens') ||
+                    names.contains('RawGlassSelector'));
       });
     }
     _ownerOf[owner] = names.join(' < ');
