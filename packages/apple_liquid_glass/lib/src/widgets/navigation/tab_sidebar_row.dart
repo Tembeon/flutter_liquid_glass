@@ -16,11 +16,12 @@ typedef GlassTabSidebarRowBuilder = Widget Function(
 @immutable
 final class const GlassTabSidebarRowDetails({
   /// The tab the row shows; on the action's row, the action's icon with its
-  /// semantic label for a title.
+  /// semantic label for a title, and on a group's header the group's label with
+  /// an empty icon.
   required final GlassTabDestination destination,
 
   /// The tab's position in [GlassTabSidebar.destinations], or null on the
-  /// action's row.
+  /// action's row and a group's header.
   required final int? index,
 
   /// Whether the row's tab is the selected one.
@@ -52,6 +53,13 @@ final class const GlassTabSidebarRowDetails({
   /// The action the row runs ([GlassTabSidebar.action]), or null on a tab's
   /// row.
   final GlassTabBarAction? action,
+
+  /// The group whose header the row is, or null on a tab's and the action's
+  /// row.
+  final GlassTabGroup? group,
+
+  /// Whether the group's rows are hidden, on its header.
+  final bool isCollapsed = false,
 }) {
   /// Describes a row.
   this;
@@ -71,9 +79,10 @@ final class const GlassTabSidebarRowDetails({
 ///
 /// The defaults are UIKit's: rows 44 tall at the default text size, their
 /// glyphs 24 in the accent, titles 17 points, medium where selected, the
-/// selected row a pill of the accent, or a gray one while quiet. The
-/// sidebar lays its rows out by the [rowHeight] and [padding] of its own
-/// style: the rail centers its rows as circles [rowHeight] wide.
+/// selected row a pill of the accent, or a gray one while quiet, a group's
+/// header 10 under the row above it. The sidebar lays its rows out by the
+/// [rowHeight], [groupSpacing] and [padding] of its own style: the rail centers
+/// its rows as circles [rowHeight] wide.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the defaults (tab sidebar
 /// passport, "A split view in each tab").
@@ -132,10 +141,18 @@ final class const GlassTabSidebarStyle({
   /// The size of a row's glyph: 24 by default.
   final double? iconSize,
 
+  /// The text style of a group's title ([GlassTabGroup.label]), over the
+  /// theme's body style: medium in the secondary label color by default, which
+  /// its chevron takes too.
+  final TextStyle? groupTextStyle,
+
   /// The height of a row at the default text size, which a
   /// [GlassTabSidebarRow] grows past with its text, and the width of its
   /// circle on the rail: 44 by default.
   final double? rowHeight,
+
+  /// The space above a group's header under other rows: 10 by default.
+  final double? groupSpacing,
 
   /// The room around the rows inside the sidebar: from its leading and
   /// trailing sides, from the top of its safe area, which leaves the
@@ -167,7 +184,9 @@ final _sidebarDefaults = GlassTabSidebarStyle(
     WidgetState.selected: _Regular.selectedRow,
   }),
   iconSize: _Regular.rowIconSize,
+  groupTextStyle: _Regular.groupTitle,
   rowHeight: _Regular.rowHeight,
+  groupSpacing: _Regular.groupSpacing,
   padding: _Regular.rowsPadding,
 );
 
@@ -189,6 +208,8 @@ extension on GlassTabSidebarStyle {
         body.lineHeightFor(scale.scaler);
     return height + math.max<double>(0, line - body.lineHeight);
   }
+
+  double get spacing => groupSpacing ?? _Regular.groupSpacing;
 
   double get glyph => iconSize ?? _Regular.rowIconSize;
 
@@ -245,6 +266,13 @@ extension on GlassTabSidebarStyle {
 /// takes; a script whose line is taller than the row grows it too. On the
 /// rail it keeps its circle around the glyph.
 ///
+/// The header of a group ([GlassTabSidebarRowDetails.group]) is as tall, its
+/// title at the row's start in [GlassTabSidebarStyle.groupTextStyle] and a
+/// chevron at its end, forward while the group is collapsed and down while it
+/// is not, turning on the spring the rows move on. Toward the rail the title
+/// fades and the chevron comes to stand in the circles' column; a header
+/// without a chevron ([GlassTabGroup.collapsible]) folds away.
+///
 /// A [GlassTabSidebar.rowBuilder] can stack its own parts over it, or
 /// give one row a look of its own with [style]; the sidebar's rail stays
 /// laid out by the sidebar's row height.
@@ -252,7 +280,10 @@ extension on GlassTabSidebarStyle {
 /// Fidelity. NEAR: at the larger text sizes, the accessibility sizes among
 /// them, the row grows as a UIKit list cell does, inferred and not measured
 /// on the sidebar (tab sidebar passport). UIKit's sidebar has no row for an
-/// action, so a prominent one's look is the package's own.
+/// action, so a prominent one's look is the package's own. Measured on the iOS
+/// 27.2 simulator: a group's header, its size, its text and its chevron (tab
+/// sidebar passport). NEAR: how the header answers a press and a pointer, as a
+/// row does.
 ///
 /// See also:
 ///
@@ -270,13 +301,14 @@ class const GlassTabSidebarRow({
   /// Creates the default row for [details].
   this;
 
-  // The height of the title's line, which a script with tall lines draws past
-  // the text size's own; 0 for a label that is not plain text.
-  double _lineOf(
+  // The height of a title's line, which a script with tall lines draws past
+  // the text size's own; 0 for a [label] that is not plain text.
+  static double _lineOf(
     BuildContext context,
     GlassTextScale scale,
     TextStyle style,
-  ) => switch (details.destination.label) {
+    Widget label,
+  ) => switch (label) {
     Text(data: final data?, style: final own) =>
       scale
           .measure(
@@ -295,6 +327,9 @@ class const GlassTabSidebarRow({
     final look = (style?.merge(details.style) ?? details.style).merge(
       _sidebarDefaults,
     );
+    if (details.group case final group?) {
+      return _GroupHeader(details: details, group: group, look: look);
+    }
     final destination = details.destination;
     final selected = details.isSelected;
     final quiet = details.quietSelection;
@@ -347,7 +382,10 @@ class const GlassTabSidebarRow({
     final badge = destination.badge;
     final height = _lerp(
       look.height,
-      math.max(look.openHeightAt(scale), _lineOf(context, scale, titleStyle)),
+      math.max(
+        look.openHeightAt(scale),
+        _lineOf(context, scale, titleStyle, destination.label),
+      ),
       open,
     );
     final radius = height / 2;
@@ -426,24 +464,10 @@ class const GlassTabSidebarRow({
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: scale.apply(
-                                    DefaultTextStyle(
-                                      style: titleStyle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      child: switch (destination.label) {
-                                        final Text text => Align(
-                                          alignment:
-                                              AlignmentDirectional.centerStart,
-                                          heightFactor: 1,
-                                          child: LargeTextFit(
-                                            scale: scale,
-                                            child: text,
-                                          ),
-                                        ),
-                                        final label => label,
-                                      },
-                                    ),
+                                  child: _titled(
+                                    destination.label,
+                                    style: titleStyle,
+                                    scale: scale,
                                   ),
                                 ),
                                 if (badge != null) ...[
@@ -466,6 +490,26 @@ class const GlassTabSidebarRow({
     );
   }
 
+  // [label] on one line, in [style] at [scale].
+  static Widget _titled(
+    Widget label, {
+    required TextStyle style,
+    required GlassTextScale scale,
+  }) => scale.apply(
+    DefaultTextStyle(
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      child: label is Text
+          ? Align(
+              alignment: AlignmentDirectional.centerStart,
+              heightFactor: 1,
+              child: LargeTextFit(scale: scale, child: label),
+            )
+          : label,
+    ),
+  );
+
   static Decoration _pill(Color? color, double radius) => ShapeDecoration(
     color: color,
     shape: RoundedSuperellipseBorder(
@@ -487,6 +531,119 @@ class const GlassTabSidebarRow({
       WidgetStateMapper<Color?>({
         WidgetState.pressed: content.withValues(alpha: content.a / 4),
       });
+}
+
+// The header of [group]: its title, and the chevron that turns as the group
+// collapses and opens.
+class const _GroupHeader({
+  required final GlassTabSidebarRowDetails details,
+  required final GlassTabGroup group,
+  required final GlassTabSidebarStyle look,
+}) extends StatefulWidget {
+  @override
+  State<_GroupHeader> createState() => _GroupHeaderState();
+}
+
+class _GroupHeaderState() extends State<_GroupHeader> {
+  late final _disclosure = OutlineDisclosureMotion(
+    expanded: !widget.details.isCollapsed,
+    clock: MotionClockScope.of(context),
+  );
+  late final MotionSelection<double> _turn = _disclosure.select((m) => m.turn);
+
+  @override
+  Widget build(BuildContext context) {
+    final _GroupHeader(:details, :group, :look) = widget;
+    final open = details.open;
+    _disclosure.expand(_disclosure.clock.now, expanded: !details.isCollapsed);
+    const role = GlassTextRole.body;
+    final scale = GlassTextScale.of(context, role: role);
+    final color = GlassDynamicColor.resolve(
+      look.groupTextStyle?.color ?? GlassTheme.colorsOf(context).secondaryLabel,
+      context,
+    );
+    final style = scale
+        .resolve(
+          GlassTheme.textStyleOf(context, role).merge(look.groupTextStyle),
+        )
+        .copyWith(color: color);
+    final openHeight = math.max(
+      look.openHeightAt(scale),
+      GlassTabSidebarRow._lineOf(context, scale, style, group.label),
+    );
+    final collapses = group.collapsible;
+    final height = _lerp(collapses ? look.height : 0, openHeight, open);
+    const chevron = 44.0;
+    final chevronEnd = _lerp(
+      (look.height - chevron) / 2,
+      _Regular.groupChevronEnd,
+      open,
+    );
+    const titleStart = _Regular.groupTitleStart;
+    final titleEnd = collapses ? chevronEnd + chevron : _Regular.rowEnd;
+    final openTitleEnd = collapses
+        ? _Regular.groupChevronEnd + chevron
+        : _Regular.rowEnd;
+    final title = GlassTabSidebarRow._titled(
+      group.label,
+      style: style,
+      scale: scale,
+    );
+    final overlay = look.overlayColor;
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: height,
+        child: GlassHighlightPaint(
+          statesListenable: details.statesListenable,
+          pressColor: overlay?.resolve(const {WidgetState.pressed}),
+          hoverColor: overlay?.resolve(const {WidgetState.hovered}),
+          focusColor: overlay?.resolve(const {WidgetState.focused}),
+          shape: LiquidRoundedSuperellipse(radius: height / 2),
+          child: Stack(
+            children: [
+              if (open > 0)
+                PositionedDirectional(
+                  start: titleStart,
+                  end: titleEnd,
+                  top: 0,
+                  bottom: 0,
+                  child: Opacity(
+                    opacity: open,
+                    child: open < 1
+                        ? ClipRect(
+                            child: OverflowBox(
+                              alignment: AlignmentDirectional.centerStart,
+                              minWidth: 0,
+                              maxWidth: math.max(
+                                0,
+                                details.openWidth - titleStart - openTitleEnd,
+                              ),
+                              minHeight: openHeight,
+                              maxHeight: openHeight,
+                              child: title,
+                            ),
+                          )
+                        : title,
+                  ),
+                ),
+              if (collapses)
+                PositionedDirectional(
+                  end: chevronEnd,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: GlassListRowMark.outlineDisclosure(
+                      turn: _turn,
+                      color: color,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 enum _RowPart() {

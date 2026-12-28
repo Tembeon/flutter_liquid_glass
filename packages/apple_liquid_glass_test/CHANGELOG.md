@@ -7,7 +7,7 @@
   `insertGlassRow`, `selectGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`,
   `liftGlassItem`, `dragGlassItem`, `tapGlassRowDetail`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
   `startGlassPageBackSwipe`, `openGlassSearch`, `closeGlassSearch`, `selectGlassTab`,
-  `toggleGlassSidebar`, `scrollGlassContent`, `scrollGlassTo`, `pullGlassRefresh`, `pickGlassMenuItem`,
+  `toggleGlassTabGroup`, `toggleGlassSidebar`, `scrollGlassContent`, `scrollGlassTo`, `pullGlassRefresh`, `pickGlassMenuItem`,
   `openGlassContextMenu`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,
   `dismissGlassPresentation`, `dismissGlassToast`, `selectGlassSheetDetent`, `dragGlassSheet`,
   `dragGlassSheetAway`, `flingGlassSheet`, `dragGlassZoomClosed`, `closeGlassFullScreen`,
@@ -29,7 +29,7 @@
 - `GlassCostTester` on `WidgetTester`: `watchGlassCost`, the passes and reads the glass of a stretch
   of frames takes of the GPU, as a `GlassCost`.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(keyOrTitle)`, `find.glassTab(idOrTitle)`,
-  `find.glassListRow(row)`, `find.glassSidebarButton()`.
+  `find.glassTabGroup(idOrTitle)`, `find.glassListRow(row)`, `find.glassSidebarButton()`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
 - `MotionClockTester` on `WidgetTester`: `runMotionClock`, `expectOnMotionClock` and
   `drawnClocks`, for a tree on a `ManualMotionClock` (re-exported).

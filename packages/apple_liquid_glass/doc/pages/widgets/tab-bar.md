@@ -895,6 +895,8 @@ Parameters of `GlassTabDestination`:
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
 - `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
+- `group`: `GlassTabGroup?`. The group a sidebar stands the tab's row in, or null for a row of its own.
+- `menuChildren`: `List<GlassMenuEntry>`, by default `const []`. The entries of the menu the tab's row in a sidebar opens, or none.
 
 ### GlassTabBarSearch
 

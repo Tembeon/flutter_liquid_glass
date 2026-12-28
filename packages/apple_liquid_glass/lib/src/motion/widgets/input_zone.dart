@@ -173,6 +173,14 @@ final class const InputZone<T extends Object>({
   /// belong to a region around the host.
   final bool focusable = true,
 
+  /// Whether an arrow, Home or End that moves the focus here activates the zone
+  /// too, in a host that activates what the focus moves to
+  /// ([InputZones.activatesOnMove]).
+  ///
+  /// False for a zone that is no choice among the others, such as the header
+  /// over a group of them, which only Space, Enter and a tap activate.
+  final bool activatesOnMove = true,
+
   /// What accessibility reads for the zone, or null for a node with only
   /// what the zone does: Flutter's description of a rectangle that has no
   /// widget, as `CustomPainterSemantics.properties` and `Semantics`.

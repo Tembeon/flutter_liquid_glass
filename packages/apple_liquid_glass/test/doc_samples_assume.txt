@@ -576,6 +576,7 @@ late Widget inbox;
 class Photo {}
 
 late int tab;
+late Set<String> collapsed;
 late List<Photo> favorites;
 void setState(VoidCallback fn) {}
 

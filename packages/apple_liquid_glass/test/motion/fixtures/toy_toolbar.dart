@@ -107,6 +107,9 @@ class const ToyToolbar({
 
   /// Whether an arrow activates the item it moves to.
   final bool activatesOnMove = false,
+
+  /// The items an arrow only moves to all the same.
+  final Set<String> onlyFocused = const {},
   super.key,
 }) extends StatefulWidget {
   /// Creates the toolbar over [motion].
@@ -142,6 +145,7 @@ class _ToyToolbarState() extends State<ToyToolbar> {
             id: item,
             interactions: _interactions[item]!,
             enabled: !widget.disabled.contains(item),
+            activatesOnMove: !widget.onlyFocused.contains(item),
             mouseCursor: _cursor,
             reach: const PressReach(minimumHit: Size.square(44)),
             semantics: SemanticsProperties(

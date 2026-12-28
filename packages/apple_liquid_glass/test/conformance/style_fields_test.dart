@@ -411,6 +411,31 @@ final List<_Subject<_Style>> _subjects = [
       },
     },
   ),
+  _Subject<GlassTabSidebarStyle>(
+    (probe, style, {required enabled}) => GlassTabSidebar(
+      selectedIndex: 0,
+      onDestinationSelected: _ignore,
+      onCollapsedGroupsChanged: _ignore,
+      style: style,
+      destinations: const [
+        GlassTabDestination(icon: _icon, label: Text('Home')),
+        GlassTabDestination(
+          icon: _icon,
+          label: Text('Books'),
+          group: GlassTabGroup(id: 'library', label: Text('Library')),
+        ),
+      ],
+    ),
+    width: 280,
+    height: 400,
+    {
+      _At.rest: {
+        'groupTextStyle': (c, n) =>
+            GlassTabSidebarStyle(groupTextStyle: _text(n)),
+        'groupSpacing': (c, n) => GlassTabSidebarStyle(groupSpacing: n),
+      },
+    },
+  ),
   _Subject<GlassSearchFieldStyle>(
     (probe, style, {required enabled}) =>
         GlassSearchField(style: style, enabled: enabled),

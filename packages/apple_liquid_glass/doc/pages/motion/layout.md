@@ -248,6 +248,7 @@ Fields of `LayoutPlan`:
 - `absent`: `MotionPose`. The pose the item wears while absent: an entering item starts in it and a leaving one ends in it.
 - `restDistance`: `ValueGetter<double>?`. The distance, in logical pixels, within which the item's rect rests, asked each time rest is; `MotionRest.length` when it is null. A leaving item goes once its presence and its rect both rest, so a finer `restDistance` keeps an item that shrinks into a `destination` drawn until it lands.
 - `mask`: `Rect?`. Where, in the layout's rects, an entering or leaving item shows until it rests: what lies outside is hidden, as UIKit's hiding mask reveals rows sliding out from under a row; null shows it all.
+- `maskAlong`: `Object?`. The id of an item that takes the `mask` along: until both rest, the mask stands as far from its place as that item is drawn from where layout puts it. So a row slides out from under one that moves itself. Null keeps the mask in its place.
 
 ## Let a box grow with its content
 

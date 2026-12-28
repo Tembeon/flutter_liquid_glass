@@ -4026,6 +4026,27 @@ final Map<String, Map<String, _Change>> _written = {
       style: on ? const GlassTabSidebarStyle() : null,
       header: _child,
     ),
+    'collapsedGroups': ({required on}) => on
+        ? GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            collapsedGroups: const {'a'},
+            header: _child,
+          )
+        : GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            header: _child,
+          ),
+    'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onCollapsedGroupsChanged: on ? (_) {} : null,
+      header: _child,
+    ),
     'footer': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
@@ -4119,6 +4140,27 @@ final Map<String, Map<String, _Change>> _written = {
       style: on ? const GlassTabSidebarStyle() : null,
       footer: _child,
     ),
+    'collapsedGroups': ({required on}) => on
+        ? GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            collapsedGroups: const {'a'},
+            footer: _child,
+          )
+        : GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            footer: _child,
+          ),
+    'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onCollapsedGroupsChanged: on ? (_) {} : null,
+      footer: _child,
+    ),
     'header': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
@@ -4210,6 +4252,27 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       style: on ? const GlassTabSidebarStyle() : null,
+      topBackground: _child,
+    ),
+    'collapsedGroups': ({required on}) => on
+        ? GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            collapsedGroups: const {'a'},
+            topBackground: _child,
+          )
+        : GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            topBackground: _child,
+          ),
+    'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onCollapsedGroupsChanged: on ? (_) {} : null,
       topBackground: _child,
     ),
     'header': ({required on}) => GlassTabSidebar(

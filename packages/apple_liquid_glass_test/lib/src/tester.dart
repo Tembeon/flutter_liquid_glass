@@ -277,8 +277,9 @@ extension GlassTester on WidgetTester {
   ///
   /// Where the tabs stand in a sidebar hidden behind its button, as a
   /// `GlassTabScaffold` keeps them in a narrow window, it taps the button
-  /// first and picks the tab from the sidebar that shows. Where the tab's
-  /// bar shows its search, it leaves the search as a finger does, as
+  /// first and picks the tab from the sidebar that shows, and where the tab's
+  /// group is collapsed there, it taps the group's header before. Where the
+  /// tab's bar shows its search, it leaves the search as a finger does, as
   /// [closeGlassSearch] does: it ends the typing by the close button and
   /// taps the circle the tabs turned into, which shows the selected tab; any
   /// other tab it then taps in the bar turned back. A bar minimized into its
@@ -313,6 +314,9 @@ extension GlassTester on WidgetTester {
           await settleMotion();
         }
       }
+      if (glassGroupHiding(tab) case final group?) {
+        await toggleGlassTabGroup(group.id);
+      }
       final target = find.glassTab(tab);
       if (target.evaluate().isEmpty) {
         throw FlutterError(
@@ -339,6 +343,30 @@ extension GlassTester on WidgetTester {
     } finally {
       semantics.dispose();
     }
+  }
+
+  /// Taps the header of [group] in a tab sidebar, which hides its rows or shows
+  /// them again, and waits.
+  ///
+  /// [group] is a `GlassTabGroup.id`, or what the header reads, as
+  /// `find.glassTabGroup` takes it.
+  Future<void> toggleGlassTabGroup(String group) async {
+    final header = find.glassTabGroup(group);
+    if (header.evaluate().isEmpty) {
+      throw FlutterError(
+        'No header of the tab group $group shows on screen. '
+        'toggleGlassTabGroup takes the id of a group or what its header reads'
+        '${_shown(glassTabGroupsShown())}.',
+      );
+    }
+    if (!widget<GlassTabSidebarRow>(header.first).details.group!.collapsible) {
+      throw FlutterError(
+        'The tab group $group does not collapse: its GlassTabGroup.collapsible '
+        'is false.',
+      );
+    }
+    await _tap(_reached(header.first, name: 'the header of $group'));
+    await settleMotion();
   }
 
   /// Taps the button that shows or hides a sidebar and waits: the tab
@@ -407,9 +435,10 @@ extension GlassTester on WidgetTester {
     await _pickInMenu(title, submenus);
   }
 
-  /// Presses [target], the child of a `GlassContextMenu` or a
-  /// `GlassListRow` under a `GlassListContextMenu`, and holds it until its
-  /// menu shows, then lifts the finger, which leaves the menu open, and
+  /// Presses [target], the child of a `GlassContextMenu`, a `GlassListRow`
+  /// under a `GlassListContextMenu` or a row of a tab sidebar with
+  /// `menuChildren` (`find.glassTab`, `find.glassTabGroup`), and holds it until
+  /// its menu shows, then lifts the finger, which leaves the menu open, and
   /// waits.
   ///
   /// It holds until a menu's entries show rather than for a set time, so

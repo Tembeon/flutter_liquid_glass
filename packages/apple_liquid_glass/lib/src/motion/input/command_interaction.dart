@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 /// An interaction that the keyboard and accessibility reach and no touch
 /// does: Space, Enter and the accessibility tap call [onActivate], the
 /// value keys and the accessibility increase and decrease call [onAdjust],
-/// the accessibility dismiss calls [onDismiss].
+/// the accessibility dismiss calls [onDismiss], and Shift+F10 and the context
+/// menu key call [onContextMenu].
 ///
 /// UIKit: an accessibility element's `accessibilityActivate`,
 /// `accessibilityIncrement` and `accessibilityPerformEscape`. Flutter: the
@@ -21,6 +22,8 @@ import 'package:flutter/foundation.dart';
 /// See also:
 ///
 ///  * `PressInteraction`, which answers touches as well as keys.
+///  * `SecondaryClickInteraction`, which asks for a context menu with the
+///    pointer too.
 ///  * [ActivateInput], the command that reaches its activation.
 ///  * [AdjustInput], the command that reaches its value steps.
 final class CommandInteraction({
@@ -35,19 +38,27 @@ final class CommandInteraction({
   /// Called with each dismissal: what a toast or a banner that a swipe
   /// dismisses offers instead of the swipe.
   final ValueChanged<DismissInput>? onDismiss,
+
+  /// Called with each context menu the keys ask for: what a zone whose menu a
+  /// pointer opens elsewhere opens it with.
+  final ValueChanged<ContextMenuInput>? onContextMenu,
 }) extends Interaction {
-  /// Creates an interaction for [onActivate], [onAdjust], [onDismiss] or
-  /// any of them together.
+  /// Creates an interaction for [onActivate], [onAdjust], [onDismiss],
+  /// [onContextMenu] or any of them together.
   this
     : assert(
-        onActivate != null || onAdjust != null || onDismiss != null,
-        'A CommandInteraction needs onActivate, onAdjust or onDismiss: '
-        'with none of them it answers nothing.',
+        onActivate != null ||
+            onAdjust != null ||
+            onDismiss != null ||
+            onContextMenu != null,
+        'A CommandInteraction needs onActivate, onAdjust, onDismiss or '
+        'onContextMenu: with none of them it answers nothing.',
       ),
       takes = {
         if (onActivate != null) InputKind.activation,
         if (onAdjust != null) InputKind.adjustment,
         if (onDismiss != null) InputKind.dismiss,
+        if (onContextMenu != null) InputKind.contextMenu,
       };
 
   @override
@@ -63,6 +74,8 @@ final class CommandInteraction({
         tellApp(() => onAdjust!(input));
       case DismissInput() when onDismiss != null:
         tellApp(() => onDismiss!(input));
+      case ContextMenuInput() when onContextMenu != null:
+        tellApp(() => onContextMenu!(input));
       default:
     }
     return InteractionUpdate.none;

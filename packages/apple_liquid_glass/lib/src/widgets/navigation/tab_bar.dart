@@ -27,6 +27,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.
 import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -143,8 +144,92 @@ base class const GlassTabDestination({
   /// A tab that only opens under a held thing needs none: put a
   /// [MotionSpringLoading] around the bar or the scaffold.
   final GlassTabDrop<Object>? drop,
+
+  /// The group a sidebar stands the tab's row in, or null for a row of its own.
+  ///
+  /// The tabs of one group say so by a [GlassTabGroup] of the same id, best the
+  /// same value. A bar and a tab's position among the destinations know of no
+  /// groups.
+  final GlassTabGroup? group,
+
+  /// The entries of the menu the tab's row in a sidebar opens, or none.
+  ///
+  /// A hold lifts the row beside the menu, a press of the secondary mouse
+  /// button opens it at the pointer, and Shift+F10 or the context menu key on
+  /// the focused row, as `GlassContextMenu` does. Screen readers find the items
+  /// as actions of the row. A bar shows no menu.
+  final List<GlassMenuEntry> menuChildren = const [],
 }) {
   /// Creates a tab showing [icon] over [label].
+  this;
+}
+
+/// A group of tabs in a sidebar: a header with their rows under it, which a tap
+/// on the header hides and shows again.
+///
+/// UIKit: `UITabGroup`. SwiftUI: `TabSection`. Flutter: none.
+///
+/// ```dart
+/// GlassTabSidebar(
+///   destinations: [
+///     const GlassTabDestination(
+///       icon: Icon(CupertinoIcons.house),
+///       label: Text('Home'),
+///     ),
+///     for (final album in ['Dunes', 'Lakes'])
+///       GlassTabDestination(
+///         icon: const Icon(CupertinoIcons.photo),
+///         label: Text(album),
+///         group: const GlassTabGroup(id: 'albums', label: Text('Albums')),
+///       ),
+///   ],
+///   selectedIndex: tab,
+///   onDestinationSelected: (index) => setState(() => tab = index),
+///   collapsedGroups: collapsed,
+///   onCollapsedGroupsChanged: (groups) => setState(() => collapsed = groups),
+/// )
+/// ```
+///
+/// A sidebar stands its groups under the tabs without one, in the order of
+/// their first tabs, and each group's tabs in their own order, wherever they
+/// stand among the others. A group stands at the sidebar's end where its first
+/// tab does ([GlassTabDestination.atSidebarEnd]). On the rail the header keeps
+/// only its chevron.
+///
+/// A tab bar, at the bottom of a phone or in iPhone Duo's column, shows the
+/// tabs of a group among the others, with no header and none of them hidden, as
+/// a `TabSection` does on the iPhone.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: that the groups stand under
+/// the other tabs, the search tab among them, though it came last (tab sidebar
+/// passport). NEAR, ours: the rail, which UIKit has none of.
+///
+/// See also:
+///
+///  * [GlassTabDestination.group], which puts a tab in one.
+///  * `GlassTabSidebar.collapsedGroups` and
+///    `GlassTabController.collapsedGroups`, the groups that hide their rows.
+@immutable
+final class const GlassTabGroup({
+  /// What tells the group apart, and what is kept of it.
+  required final String id,
+
+  /// The header's title.
+  required final Widget label,
+
+  /// What accessibility reads for the header; null reads the text of its
+  /// [label].
+  final String? semanticLabel,
+
+  /// Whether the header hides and shows the rows: a header that does not has no
+  /// chevron, and folds away toward the rail.
+  final bool collapsible = true,
+
+  /// The entries of the menu the header opens, or none, as a tab's row does
+  /// ([GlassTabDestination.menuChildren]).
+  final List<GlassMenuEntry> menuChildren = const [],
+}) {
+  /// Creates the group [id] under a header showing [label].
   this;
 }
 
@@ -194,6 +279,13 @@ final class const GlassTabDrop<T extends Object>({
     onDrop: onDrop,
     child: child,
   );
+}
+
+/// What the header of a group reads.
+@internal
+extension GlassTabGroupInternal on GlassTabGroup {
+  /// What accessibility reads for the header.
+  String? get reading => semanticLabel ?? glassLabelTextOf(label);
 }
 
 /// What a tab reads and shows wherever a bar or a sidebar draws it.

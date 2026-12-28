@@ -485,6 +485,11 @@ Windows and Linux, with fake glass on the web.
   the field and the circle beside them the button.
 - `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
   its row in a sidebar, for the one thing an app is about.
+- `GlassTab.group` stands the tabs of a `GlassTabGroup` under a header in the
+  sidebar, which hides and shows their rows;
+  `GlassTabController.collapsedGroups` is which are collapsed, and
+  `GlassTabLayoutState` keeps it. `menuChildren` of a tab or a group is the
+  context menu of its row. A bar shows every tab in its own order.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the
   side of the screen, under the clock, and the tabs of a `GlassTabScaffold` at
   the foot (`GlassTabLayout.column`). `GlassBarColumnBehavior.disabled` turns it
@@ -617,6 +622,11 @@ Windows and Linux, with fake glass on the web.
 - **Lists that come in one after another:** `LayoutPlanner.flip` takes
   `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
   with, and `stagger`, the time between two that enter.
+- `LayoutPlan.maskAlong` has the mask of an item go along with another one, so
+  rows slide out from under a header that moves itself.
+- `InputZone.activatesOnMove` keeps a zone out of a selection that follows the
+  focus, such as the header over some of its choices, and
+  `CommandInteraction.onContextMenu` hears Shift+F10 and the context menu key.
 - **Motion without an end** says so: `MotionPart.isEndless`, true by itself for
   what repeats forever. The actions of `apple_liquid_glass_test` do not wait
   for it, so a test drives a screen with a spinner or typing dots.
