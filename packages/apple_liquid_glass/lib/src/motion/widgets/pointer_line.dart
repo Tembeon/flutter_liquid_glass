@@ -209,7 +209,8 @@ abstract class PointerLine<P extends InputTarget>() {
   /// with no part under it, moves on to the part it comes over as a fresh
   /// contact there, and leaves the part it was on when it comes over none.
   ///
-  /// One touch at a time slides; another one reaches no part.
+  /// One touch at a time slides; another one that lands meanwhile reaches no
+  /// part and scrolls nothing inside the box, so the first keeps its part.
   bool get slides => false;
 
   /// Whether a touch that lands at [position] on no part slides.
@@ -672,12 +673,19 @@ abstract class PointerLine<P extends InputTarget>() {
       _Landed(:final stopsScroll) => !stopsScroll,
       _HandedOn() || _Captured() => true,
     };
+    final sliding = _touches.values.where((other) => other.slides);
+    // A scroll view inside that took this touch would take the one that slides
+    // along with it: its drag has all the fingers on it or none.
+    final heldOff =
+        origin is _Landed &&
+        !down.isTrackpadPan &&
+        sliding.any((other) => other.member != null);
     touch.slides =
         slides &&
         onParts &&
         !down.isTrackpadPan &&
         (landed != null || origin is _HandedOn || slidesFrom(down.position)) &&
-        !_touches.values.any((other) => other.slides);
+        sliding.isEmpty;
     touch.over = landed;
     final part = !onParts || slides && !touch.slides ? null : landed;
     // Both hear the down before either is answered: a target that takes
@@ -706,14 +714,13 @@ abstract class PointerLine<P extends InputTarget>() {
         touchBeganHaptics(target.context);
       }
       if (origin is _Landed && (touch.competing || touch.slides)) {
-        final member = _ArenaMember(_lost, _accepted);
-        touch.member = member;
-        member.entry = GestureBinding.instance.gestureArena.add(
-          pointer,
-          member,
-        );
+        touch.member = _enter(pointer);
         GestureBinding.instance.pointerRouter.addRoute(pointer, _route);
       }
+    }
+    if (heldOff) {
+      final member = touch.member ?? _enter(pointer);
+      member.entry?.resolve(GestureDisposition.accepted);
     }
     if (base != null && baseAsked != null) {
       base.answer(baseAsked.observed);
@@ -725,6 +732,12 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     // No arena says whose a captured touch is: nothing else has it.
     if (origin is _Captured) _tellAccepted(touch, down.time);
+  }
+
+  _ArenaMember _enter(int pointer) {
+    final member = _ArenaMember(_lost, _accepted);
+    member.entry = GestureBinding.instance.gestureArena.add(pointer, member);
+    return member;
   }
 
   static ({SessionOutput observed, SessionOutput tracked}) _ask(
