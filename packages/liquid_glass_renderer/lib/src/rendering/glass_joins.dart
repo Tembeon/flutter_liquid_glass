@@ -1,6 +1,6 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/level_outline.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
@@ -13,7 +13,6 @@ import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
-import 'package:meta/meta.dart';
 
 export 'package:liquid_glass_renderer/painting.dart'
     show LiquidGlassFusion, LiquidGlassPlacedShape;
@@ -154,6 +153,11 @@ final class GlassJoins {
   List<GlassJoin> get all => _all;
   List<GlassJoin> _all = const [];
 
+  /// Groups sampled for joins since this was last cleared: neither held still
+  /// nor moved as one.
+  @visibleForTesting
+  static int debugSampled = 0;
+
   /// Finds the joins of [drawn], whose glass draws [outset] past its edge.
   void update(List<FrameShape> drawn, {required double outset}) {
     final groups = <RenderLiquidGlassGeometry, _Group>{};
@@ -211,6 +215,7 @@ final class _Group {
     required int first,
     required double outset,
   }) {
+    if (!kReleaseMode) GlassJoins.debugSampled++;
     final blend = shapes.first.committed.cache.blend;
     final outlines = _outlinesOf(shapes);
     return _Group._(
