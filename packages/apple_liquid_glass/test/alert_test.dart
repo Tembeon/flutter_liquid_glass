@@ -887,6 +887,68 @@ void main() {
     expect(chosen, isNotNull);
   });
 
+  for (final sheet in [false, true]) {
+    testWidgets(
+      'a finger holds a button of ${sheet ? 'an action sheet' : 'an '
+                'alert'} and chooses it as it lifts, while a second one drags the '
+      'buttons',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(alertApp(navigator));
+        int? chosen;
+        final held = WidgetStatesController();
+        addTearDown(held.dispose);
+        const title = Text('Pick');
+        final actions = [
+          for (var i = 0; i < 30; i++)
+            GlassAlertAction(
+              value: i,
+              statesController: i == 4 ? held : null,
+              child: Text('Button $i'),
+            ),
+        ];
+        final context = _context(navigator);
+        unawaited(
+          (sheet
+                  ? showGlassActionSheet<int>(
+                      context: context,
+                      title: title,
+                      actions: actions,
+                    )
+                  : showGlassAlert<int>(
+                      context: context,
+                      title: title,
+                      actions: actions,
+                    ))
+              .then((value) => chosen = value),
+        );
+        await tester.settleMotion();
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        final first = await tester.startGesture(
+          tester.getCenter(find.text('Button 4')),
+        );
+        await tester.pump(glassPumpStep);
+        final second = await tester.startGesture(
+          tester.getCenter(find.text('Button 8')),
+        );
+        for (var i = 0; i < 20; i++) {
+          await second.moveBy(const Offset(0, -10));
+          await tester.pump(glassPumpStep);
+        }
+        expect(scroll.position.pixels, 0);
+        expect(held.value, contains(WidgetState.pressed));
+        await second.up();
+        await tester.pump(glassPumpStep);
+        expect(held.value, contains(WidgetState.pressed));
+        await first.up();
+        await tester.settleMotion();
+        expect(chosen, 4);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+
   testWidgets('a tap outside an alert does nothing; outside an action sheet '
       'it cancels', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
