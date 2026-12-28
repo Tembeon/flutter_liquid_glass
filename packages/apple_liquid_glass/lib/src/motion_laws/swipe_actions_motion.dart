@@ -110,7 +110,7 @@ final class const SwipeButtonPlacement({
 ///
 /// UIKit 27.3's swipe actions:
 /// - The row moves once the finger has gone [slop] points, then as far as the
-///   finger, a moment behind it on a spring of response 0.18.
+///   finger, a moment behind it on a spring of response 0.15.
 /// - A button always stands at its whole width in its own place, its label
 ///   never cut, and scales about its middle ([buttons]). Under a finger the
 ///   row asks each for a scale: 0 until the row has moved the button's place
@@ -183,8 +183,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   static const _appearSpring = Spring.response(0.49, dampingRatio: 0.71);
 
   // Under a finger: what keeps up with it (the row, how opaque the buttons
-  // are, the first covering the others), and the scale of the buttons.
-  static const _trackSpring = Spring.response(0.18, dampingRatio: 1);
+  // are, the first covering the others, its content at its edge), and the scale
+  // of the buttons.
+  static const _trackSpring = Spring.response(0.15, dampingRatio: 0.91);
   static const _growSpring = Spring.response(0.57, dampingRatio: 0.7);
 
   /// How far the finger goes before the row moves: the content offset is
@@ -974,9 +975,9 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
 /// How far a destructive first action's content has gone to its edge toward the
 /// row, as a full swipe stretches the action ([turn]).
 ///
-/// UIKit moves it inside the commit's animation. Not measured: the curve. NEAR:
-/// it goes there and back on the spring that has a first action that does not
-/// destroy cover the others at its commit.
+/// Measured on the iOS 27.3 simulator: it sets out in the very frame the swipe
+/// becomes full, and goes there and back on the spring the row and the button's
+/// edge move on.
 @internal
 final class SwipeContentMotion({super.clock}) extends Motion {
   late final _edge = own(
