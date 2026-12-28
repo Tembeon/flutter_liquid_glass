@@ -84,8 +84,8 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   @visibleForTesting
   List<GlassJoin> get debugJoins => joins;
 
-  /// The node images of [joins], in their order.
-  final List<FakeGlassJoinImages> _joinImages = [];
+  /// The nodes of [joins].
+  final _joinImages = FakeGlassJoinImages();
 
   /// Capture shared by this layer's own backdrop reads. Without it, a
   /// separately served shape would sample the shared filter's output in
@@ -408,23 +408,25 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   }
 
   void _paintJoins(Canvas canvas, Offset offset, List<Rect> quads) {
-    while (_joinImages.length > joins.length) {
-      _joinImages.removeLast().dispose();
-    }
+    final appearances = [
+      for (final join in joins)
+        [
+          for (final look in join.looks)
+            frameShapes.drawn[look.members.first].shape.appearance,
+        ],
+    ];
+    final nodes = _joinImages.of(joins, [
+      for (final worn in appearances)
+        [
+          for (final appearance in worn)
+            fakeGlassSurfaceTint(_look, appearance).a,
+        ],
+    ]);
     if (joins.isEmpty) return;
     canvas
       ..save()
       ..translate(offset.dx, offset.dy);
     for (final (i, join) in joins.indexed) {
-      if (i == _joinImages.length) _joinImages.add(FakeGlassJoinImages());
-      final appearances = [
-        for (final look in join.looks)
-          frameShapes.drawn[look.members.first].shape.appearance,
-      ];
-      final images = _joinImages[i].of(join, [
-        for (final appearance in appearances)
-          fakeGlassSurfaceTint(_look, appearance).a,
-      ]);
       final cuts = [
         for (final member in join.members) ?frameShapes.drawn[member].cut,
       ];
@@ -436,11 +438,11 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         field: join.field,
         quad: quads[i],
         looks: [
-          for (final (at, appearance) in appearances.indexed)
+          for (final (at, appearance) in appearances[i].indexed)
             (
               appearance: appearance,
-              face: images[at].face,
-              edges: images[at].edges,
+              face: nodes[i][at].face,
+              edges: nodes[i][at].edges,
             ),
         ],
         look: _look,
@@ -592,10 +594,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       nodes.dispose();
     }
     _shapeNodes.clear();
-    for (final images in _joinImages) {
-      images.dispose();
-    }
-    _joinImages.clear();
+    _joinImages.dispose();
     super.dispose();
   }
 }
