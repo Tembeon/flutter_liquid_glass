@@ -53,9 +53,15 @@ abstract final class SegmentBubbleTuning() {
   /// What the bubble's width is over the widest of its images.
   static const double imageSpace = 40;
 
-  /// How large an image is drawn, as a multiple of its size in its segment, at
-  /// the accessibility text sizes.
-  static const imageScales = [1.5, 1.8, 2.2, 2.5, 3.0];
+  static const _imageScales = [1.5, 1.8, 2.2, 2.5, 3.0];
+
+  /// How large an image is drawn beside text at [scale], as a multiple of its
+  /// size in its segment.
+  ///
+  /// NEAR: no smaller than there at the other text sizes, which the text can
+  /// come to under an open bubble.
+  static double imageScaleAt(GlassTextScale scale) =>
+      math.max(1, _imageScales.atTextSize(scale.scaler));
 
   /// The opacity of what the row of a disabled segment shows.
   static const double disabledOpacity = 0.3;
@@ -79,6 +85,14 @@ typedef SegmentBubbleRow = ({
   Widget label,
   String? semanticLabel,
   bool enabled,
+});
+
+/// Draws the label of a segment in the style of one that is selected or not, but
+/// in the color it is given.
+typedef SegmentLabelDrawer = Widget Function(
+  Widget label, {
+  required bool isSelected,
+  required Color color,
 });
 
 /// A segmented control with the bubble that a held finger opens at the
@@ -128,6 +142,9 @@ class const SegmentBubble({
     Widget Function(Object? value, Widget label) labelBox,
   )
   builder,
+
+  /// Draws a copy of a label in [color] as its segment would.
+  required final SegmentLabelDrawer drawLabel,
   super.key,
 }) extends StatefulWidget {
   /// Opens a bubble over what [builder] builds.
@@ -147,7 +164,7 @@ class _SegmentBubbleState() extends State<SegmentBubble> {
   final _shown = ValueNotifier<_Shown?>(null);
   VoidCallback? _cancelTelling;
 
-  final _imageSizes = <Object?, Size>{};
+  final _images = <Object?, _LaidOutImage>{};
 
   // The segment a momentary control was pressed at by the touch that is down.
   int? _pressed;
@@ -166,11 +183,11 @@ class _SegmentBubbleState() extends State<SegmentBubble> {
     });
   }
 
-  _Shown get _now => (bubble: widget, imageSizes: Map.of(_imageSizes));
+  _Shown get _now => (bubble: widget, images: Map.of(_images));
 
-  void _imageLaidOut(Object? value, Size size) {
-    if (_imageSizes[value] == size) return;
-    _imageSizes[value] = size;
+  void _imageLaidOut(Object? value, _LaidOutImage image) {
+    if (_images[value] == image) return;
+    _images[value] = image;
     _tell();
   }
 
@@ -247,17 +264,20 @@ class _SegmentBubbleState() extends State<SegmentBubble> {
   );
 }
 
-typedef _Shown = ({SegmentBubble bubble, Map<Object?, Size> imageSizes});
+typedef _LaidOutImage = ({BoxConstraints room, Size size});
+
+typedef _Shown = ({SegmentBubble bubble, Map<Object?, _LaidOutImage> images});
 
 String? _titleOf(Widget label) =>
     label is Icon ? null : glassLabelTextOf(label);
 
 bool _drawsImage(Widget label) => label is! Icon && _titleOf(label) == null;
 
-// An image grows in the bubble from the size it has in its segment.
+// An image grows in the bubble from the size it has in its segment, where it is
+// laid out in the same room.
 class const _ImageBox(
   final Object? value,
-  final void Function(Object? value, Size size) onLaidOut,
+  final void Function(Object? value, _LaidOutImage image) onLaidOut,
   Widget label,
 ) extends SingleChildRenderObjectWidget {
   this : super(child: label);
@@ -276,7 +296,7 @@ class const _ImageBox(
 
 class _RenderImageBox(
   var Object? _value,
-  var void Function(Object? value, Size size) onLaidOut,
+  var void Function(Object? value, _LaidOutImage image) onLaidOut,
 ) extends RenderProxyBox {
   Object? get value => _value;
   set value(Object? value) {
@@ -288,7 +308,7 @@ class _RenderImageBox(
   @override
   void performLayout() {
     super.performLayout();
-    onLaidOut(value, size);
+    onLaidOut(value, (room: constraints, size: size));
   }
 }
 
@@ -359,7 +379,7 @@ class _RowsState() extends State<_Rows> {
     final glyph = Size.square(
       role.sizeFor(scale.scaler) * SegmentBubbleTuning.glyphScale,
     );
-    final imageScale = SegmentBubbleTuning.imageScales.atTextSize(scale.scaler);
+    final imageScale = SegmentBubbleTuning.imageScaleAt(scale);
     final titleHeight = role.lineHeightFor(scale.scaler).ceilToDouble();
     final rows = _bubble.rows;
     final drawn = <Size>[];
@@ -367,7 +387,7 @@ class _RowsState() extends State<_Rows> {
     var width = 0.0;
     var opensAt = 0.0;
     for (final (index, row) in rows.indexed) {
-      final image = _imageSizeOf(row);
+      final image = _imageOf(row)?.size;
       final size = switch (_titleOf(row.label)) {
         final title? =>
           scale
@@ -419,8 +439,13 @@ class _RowsState() extends State<_Rows> {
     );
   }
 
-  Size? _imageSizeOf(SegmentBubbleRow row) =>
-      _drawsImage(row.label) ? _shown.imageSizes[row.value] ?? Size.zero : null;
+  static final _LaidOutImage _nothing = (
+    room: BoxConstraints.tight(Size.zero),
+    size: Size.zero,
+  );
+
+  _LaidOutImage? _imageOf(SegmentBubbleRow row) =>
+      _drawsImage(row.label) ? _shown.images[row.value] ?? _nothing : null;
 
   static double _spaceOf(SegmentBubbleRow row) => _drawsImage(row.label)
       ? SegmentBubbleTuning.imageSpace
@@ -476,13 +501,20 @@ class _RowsState() extends State<_Rows> {
                     ? SizedBox.fromSize(
                         size: drawn,
                         child: FittedBox(
-                          child: IconTheme(
-                            data: IconThemeData(size: 24, color: color),
-                            child: SizedBox.fromSize(
-                              size: _imageSizeOf(row),
+                          child: switch (_imageOf(row)) {
+                            (:final room, size: _) => ConstrainedBox(
+                              constraints: room,
+                              child: _bubble.drawLabel(
+                                MotionCopy(child: row.label),
+                                isSelected: isSelected,
+                                color: color,
+                              ),
+                            ),
+                            null => IconTheme(
+                              data: IconThemeData(size: 24, color: color),
                               child: MotionCopy(child: row.label),
                             ),
-                          ),
+                          },
                         ),
                       )
                     : Text(

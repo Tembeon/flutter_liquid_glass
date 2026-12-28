@@ -491,6 +491,91 @@ void main() {
     expect(list(tester).height, moreOrLessEquals(80 + 76));
   });
 
+  testWidgets('a label of several widgets grows as it stands in its segment', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    for (final selected in [0, 1]) {
+      await tester.pumpWidget(
+        app(
+          initial: selected,
+          segments: [
+            const GlassSegment(value: 0, label: Text('Day')),
+            GlassSegment(
+              value: 1,
+              label: Builder(
+                builder: (context) => const Row(
+                  key: Key('label'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [Icon(IconData(0x2605), size: 14), Text('Week')],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.settleMotion();
+      final own = tester.getSize(
+        find
+            .descendant(
+              of: _control,
+              matching: find.byKey(const Key('label')),
+            )
+            .first,
+      );
+      await _open(tester);
+      final drawn = tester.getRect(_inBubble(find.byKey(const Key('label'))));
+      expect(drawn.width, moreOrLessEquals(own.width * 3));
+      expect(drawn.height, moreOrLessEquals(own.height * 3));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('text that gets smaller under an open bubble leaves an image no '
+      'smaller than in its segment', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final text = ValueNotifier<double>(53);
+    addTearDown(text.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: text,
+        builder: (context, text, _) => GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(text / 17)),
+            child: child!,
+          ),
+          home: Center(
+            child: GlassSegmentedControl<int>(
+              segments: const [
+                GlassSegment(value: 0, label: Text('Day')),
+                GlassSegment(
+                  value: 1,
+                  label: SizedBox.square(key: Key('image'), dimension: 20),
+                ),
+              ],
+              value: 0,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await _open(tester);
+    for (final (size, side) in [(28, 30), (17, 20), (14, 20), (53, 60)]) {
+      text.value = size.toDouble();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(_inBubble(find.byKey(const Key('image')))).width,
+        moreOrLessEquals(side.toDouble()),
+        reason: '$size points of text',
+      );
+    }
+  });
+
   testWidgets('a control whose segments act as buttons shows the pressed one, '
       'and its row presses it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

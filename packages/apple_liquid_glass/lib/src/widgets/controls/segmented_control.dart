@@ -443,6 +443,14 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       thumbColor: look.thumbColor,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,
+      drawLabel: (label, {required isSelected, required color}) => _LabelStyle(
+        style: look.textStyle!.resolve({
+          if (isSelected) WidgetState.selected,
+        })!,
+        color: color,
+        iconColor: color,
+        child: label,
+      ),
       builder: (onChanged, labelBox) => RawGlassSelector(
         itemCount: segments.length,
         itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
@@ -571,7 +579,6 @@ class const _SegmentLabel({
     final states = segment.enabled
         ? this.states.difference({WidgetState.disabled})
         : this.states;
-    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final color = StateColors(context, states)(look.foregroundColor);
     var iconColor = color;
     if (!segment.enabled) {
@@ -581,19 +588,11 @@ class const _SegmentLabel({
       )(look.foregroundColor);
       iconColor = enabled.withValues(alpha: enabled.a * 0.5);
     }
-    final label = scale.apply(
-      IconTheme.merge(
-        data: IconThemeData(color: iconColor),
-        child: GlassTextOfRole(
-          style: scale.resolve(
-            look.textStyle!.resolve(states)!.copyWith(color: color),
-          ),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          child: labelBox(segment.value, segment.label),
-        ),
-      ),
+    final label = _LabelStyle(
+      style: look.textStyle!.resolve(states)!,
+      color: color,
+      iconColor: iconColor,
+      child: labelBox(segment.value, segment.label),
     );
     return GlassHighlightPaint.held(
       heldStates: states,
@@ -611,6 +610,31 @@ class const _SegmentLabel({
               child: label,
             )
           : SizedBox.expand(child: Center(child: label)),
+    );
+  }
+}
+
+/// A segment's label in [style], at the one size it has whatever the text size.
+class const _LabelStyle({
+  required final TextStyle style,
+  required final Color color,
+  required final Color iconColor,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
+    return scale.apply(
+      IconTheme.merge(
+        data: IconThemeData(color: iconColor),
+        child: GlassTextOfRole(
+          style: scale.resolve(style.copyWith(color: color)),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          child: child,
+        ),
+      ),
     );
   }
 }
