@@ -21,7 +21,8 @@ import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
         GlassIslandMotionInternal,
         GlassIslandRide,
         GlassMemberLeavesMotion,
-        GlassUnionMotion;
+        GlassUnionMotion,
+        liesApart;
 import 'package:apple_liquid_glass/src/motion_laws/island_pulse_blur.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/clip.dart';
@@ -66,8 +67,10 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// whole from the first frame, one body with the neighbour's, and its content
 /// alone fades in. Under the container's own animation it first stays in the
 /// neighbour for the stagger, and rides its swell; where the same change also
-/// moves or resizes the neighbour it sets off at once. None comes out of a
-/// neighbour that an earlier change still moves: it materializes in its place.
+/// moves or resizes the neighbour, or its place touches the neighbour, it sets
+/// off at once. A neighbour that an earlier change still moves counts from
+/// where it is drawn in that frame: the island comes out of it there, and rides
+/// along while it waits.
 /// Glass that shrinks back into a neighbour fades with its content, and so does
 /// glass that comes out where none shows, as out of a neighbour whose own glass
 /// went at once.
@@ -994,8 +997,11 @@ typedef _Birth = ({
 
 /// What an island did to the partner of a [_Match].
 enum _Meeting() {
-  /// It grew out of the partner.
+  /// It grew out of the partner, from which its place lies apart.
   came,
+
+  /// It grew out of the partner in a place that touches it or lies in it.
+  cameTouching,
 
   /// It shrank into the partner.
   left,
@@ -2363,8 +2369,8 @@ class _GlassContainerState()
 
   // What the islands of [own], one or those of a [union] born with them, may
   // grow out of as they come in now: the other islands and the unions where
-  // they stood before the change, but for those still on their way there
-  // ([_isOnItsWay]) unless what comes in [turnsBack] from its leave, which
+  // they stood before the change, those still on their way there where they are
+  // drawn ([_drawnAt]) unless what comes in [turnsBack] from its leave, which
   // began in one of them; the islands that left in it with no island holding
   // their identity, which are [changing], as are those that layout moved or
   // resized in it; and the islands that came in with them, where they are now,
@@ -2390,10 +2396,10 @@ class _GlassContainerState()
         final rect = other._part.bodyIn(
           MatrixUtils.transformRect(toGlobal, before),
         );
-        if (!turnsBack && _isOnItsWay(other, rect)) continue;
-        sources.add(rect);
-        owners[rect] = other;
-        if (!_samePlace(before, other._rectIn(host))) changing.add(rect);
+        final stood = turnsBack ? rect : _drawnAt(other, rect);
+        sources.add(stood);
+        owners[stood] = other;
+        if (!_samePlace(before, other._rectIn(host))) changing.add(stood);
       } else if (other._restRect() case final rect?) {
         joining.add(rect);
       }
@@ -2407,10 +2413,10 @@ class _GlassContainerState()
         ]);
         if (bounds == null) continue;
         final rect = MatrixUtils.transformRect(toGlobal, bounds);
-        if (!turnsBack && _isOnItsWay(slot, rect)) continue;
-        sources.add(rect);
-        owners[rect] = slot;
-        if (!_samePlace(bounds, _laidOutBounds(slot))) changing.add(rect);
+        final stood = turnsBack ? rect : _drawnAt(slot, rect);
+        sources.add(stood);
+        owners[stood] = slot;
+        if (!_samePlace(bounds, _laidOutBounds(slot))) changing.add(stood);
       }
     }
     for (final MapEntry(key: identity, value: (:rect, :of))
@@ -2436,21 +2442,29 @@ class _GlassContainerState()
     );
   }
 
-  // Whether an earlier change still moves [body], an island or a union that
-  // [stood] there on the screen: it is no partner then, and an island that
-  // comes in beside it materializes in its place (iOS 27.3 simulator: beside a
-  // neighbour 0.07 s and 0.2 s into a way of 130 points, which goes on with no
-  // swell). NEAR: a shorter way is not measured, nor a neighbour still on its
-  // way out of one of its own, which is a partner where it stands.
-  bool _isOnItsWay(Object body, Rect stood) {
-    final comesOut = switch (body) {
-      _GlassIslandState(:final _motion) => _motion.comesOut,
-      _UnionSlot(:final motion) => motion.comesOut,
-      _ => true,
-    };
-    return !comesOut &&
-        !_samePlace(_shownRect(body) ?? stood, stood, within: _still);
+  // Where the law reads [body], an island or a union that rests at [rest] on
+  // the screen: where it is drawn while an earlier change still moves it, so
+  // that what comes in grows out of it as near as it is in that frame (islands
+  // passport, a partner on the move, iOS 27.3 simulator: out of one drawn 38
+  // points off or nearer where the spacing is 40, in its own place beside one
+  // 41 off or more, wherever that heads). One still on its way out of a
+  // neighbour of its own is read where it rests, as iOS does.
+  Rect _drawnAt(Object body, Rect rest) {
+    if (_comesOut(body)) return rest;
+    final shown = _shownRect(body);
+    return shown == null || _samePlace(shown, rest, within: _still)
+        ? rest
+        : shown;
   }
+
+  static bool _flies(Object body) =>
+      body is _GlassIslandState && body._motion.flies;
+
+  static bool _comesOut(Object body) => switch (body) {
+    _GlassIslandState(:final _motion) => _motion.comesOut,
+    _UnionSlot(:final motion) => motion.comesOut,
+    _ => false,
+  };
 
   // What the members of [slot] span where layout has them now.
   Rect? _laidOutBounds(_UnionSlot slot) => _boundsOf([
@@ -2462,7 +2476,12 @@ class _GlassContainerState()
   // whole, until that sets off: it stands at [stood], in the box of the island
   // or in the container.
   GlassIslandRide _rideOf(Object body, Object neighbour, Rect stood) {
-    final ride = GlassIslandRide(stood);
+    final now = _clock.now;
+    final ride = switch (neighbour) {
+      _GlassIslandState(:final _motion) => _motion.rideFor(now, stood),
+      _UnionSlot(:final motion) => motion.rideFor(now, stood),
+      _ => GlassIslandRide(stood),
+    };
     _waitingGlass.add((
       body: body,
       neighbour: neighbour,
@@ -2532,15 +2551,17 @@ class _GlassContainerState()
     }
   }
 
-  // Glass sets off at once from a neighbour that goes, joins a union or moves
-  // beside it, whatever is left of its wait.
+  // Glass sets off at once from a neighbour that goes, joins a union, moves
+  // beside it or flies, whatever is left of its wait.
   void _resolveWaiting() {
     if (_waitingGlass.isEmpty) return;
     final now = _clock.now;
     _waitingGlass.removeWhere((glass) {
       final (:body, :neighbour, :stood, :ride) = glass;
       if (!_islands.contains(body) && !_unions.containsValue(body)) return true;
-      if (!_samePlace(stood, _besides(body, neighbour))) ride.setOff(now);
+      if (_flies(neighbour) || !_samePlace(stood, _besides(body, neighbour))) {
+        ride.setOff(now);
+      }
       return ride.isOver;
     });
   }
@@ -3361,18 +3382,27 @@ class _GlassContainerState()
       ),
       inserted: true,
     );
-    _meet(plan, partners.owners, rest.center, .came, change);
     if (plan case GlassIslandMatches(:final partner?)) {
+      _meet(
+        plan,
+        partners.owners,
+        rest.center,
+        liesApart(rest, partner) ? .came : .cameTouching,
+        change,
+      );
       final neighbour = partners.owners[partner];
       return (_fromShown(plan, partner, neighbour), neighbour);
     }
     return (plan, null);
   }
 
-  // [plan] to grow out of [neighbour], which rests at [partner], from where
-  // that has its glass now: one still on its way out of a neighbour of its own
-  // has it elsewhere, and glass that waited where it rests would show beside
-  // it. NEAR: not measured, so none waits there.
+  // [plan] to grow out of [neighbour], which the law read at [partner], from
+  // where that has its glass now: one still on its way out of a neighbour of
+  // its own has it elsewhere, and glass that waited where it rests would show
+  // beside it. So none waits in that one, nor in one whose identity flies,
+  // which no [GlassIslandRide] follows. iOS ends such a way out in that frame
+  // instead, with a jump of all three, which is not taken over. NEAR: nothing
+  // is measured beside a flight.
   GlassIslandMatches _fromShown(
     GlassIslandMatches plan,
     Rect partner,
@@ -3380,7 +3410,9 @@ class _GlassContainerState()
   ) {
     final shown = neighbour == null ? null : _shownRect(neighbour);
     if (shown == null || _samePlace(shown, partner, within: _still)) {
-      return plan;
+      return neighbour != null && _flies(neighbour)
+          ? GlassIslandMatches(plan.partnerEnd, partner: partner)
+          : plan;
     }
     return GlassIslandMatches(_carried(plan.partnerEnd, partner, shown));
   }
