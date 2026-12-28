@@ -83,6 +83,10 @@ Windows and Linux, with fake glass on the web.
   indicator needs a `ScrollHandoffRegion` with `ScrollHandoff.none` around it.
 - A finger on a scroll bar's thumb scrolls the list wherever it stands: with a
   `ScrollHandoffController`, that of a sheet for one, it moved the container.
+- `ScrollHandoff.takes` and `keeps` answer how much of a move the container
+  takes, no longer whether it takes it: the content scrolls by the rest. For
+  true return `delta`, for false 0, and a part where the content comes to its
+  start, or the container to its end, within the move.
 - `TapInteraction.onTap` hears where the tap was beside its time, as
   `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
   `ActivateInput` has a `position` too, which a test that makes one has to give.
@@ -114,15 +118,19 @@ Windows and Linux, with fake glass on the web.
   `apple_liquid_glass_test` does it for you.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
-- `PointerDownInput.contested` answers for the touch as it goes on, no longer
-  for its down alone, and what makes one passes `contestedAxes`, the axes along
-  which gestures around may still take the touch: `contestedAxes: () => {}` in
-  place of `contested: true`, for a hold, and `() => {Axis.vertical}` for a sheet.
+- `PointerDownInput.contestedAxes`, the axes along which gestures around may
+  still take the touch, is in place of `contested`, and answers for the touch as
+  it goes on: `contestedAxes != null` where you read `contested`, and where you
+  make one `contestedAxes: () => {}` in place of `contested: true`, for a hold,
+  and `() => {Axis.vertical}` for a sheet.
 - A gesture of your own that has `contendsWithControls` and gives its touch up on
   a move says for which in `Interaction.contendsAt`, or a control inside waits
   until it has. It leaves a control inside the drags along an axis that is not
-  among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
-  names none, both: one that takes a finger that rests answers with none there.
+  among its `Interaction.contestedAxes`, by default its `dragAxes`: one that
+  takes a dragging finger from the controls inside names its axes there.
+- `MatchedZoomScope` is no longer an `InheritedWidget`: what you draw of a zoom's
+  source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
+  one of your own around it.
 - A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
   after the finger rested there. A control of your own in such a row keeps the
   finger that drags it where its interaction names the axis in
@@ -184,9 +192,12 @@ Windows and Linux, with fake glass on the web.
   `form` beside it away.
 - `SheetMotion.relayout` is gone: tell the motion the new `SheetLayout`, as its
   host does.
-- An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
-  its bars in the column of an iPhone Duo: what it drew there itself goes, and a
-  `GlassTabLayout.bottom` from a policy of its own keeps the tabs at the bottom.
+- On an iPhone Duo an app has the column at the side of the screen, with the
+  buttons and the tabs of its bars in it, where it had the status bar on top:
+  what an app drew in the column itself goes, and a `GlassTabLayout.bottom` from
+  a policy of its own keeps the tabs at the bottom. For the layout from before
+  give the `GlassScope` or the `GlassApp`
+  `barColumnBehavior: GlassBarColumnBehavior.disabled`.
   `GlassTabPlacement` has a `column`, which a `switch` over it needs a case for.
 - A `SelectorLayout` answers how tall a control is with `heightOf(count)`, where
   it had a `height`: tabs one under another are as tall as they are many.
@@ -200,6 +211,12 @@ Windows and Linux, with fake glass on the web.
   the header leaves room for a row by itself.
 - `MenuMotion.releaseBeforeOpen` is `releaseEarlyTouch`: it takes the release of a
   touch from before the opening whenever it comes. `dart fix` renames it.
+- `GlassMenuIconVisibility` is gone: a `GlassMenuItem` shows the `icon` it is
+  given, so leave out the one you hid. A small cell without one shows its title,
+  and a medium cell centers it.
+- `GlassMenuElementSize.automatic` was `large` by another name: write `large`.
+- `GlassMenuSelection` has the type of its values, which its `onChanged` is
+  called with: write `GlassMenuSelection<SortOrder>(...)`.
 - `SheetMotion.topRadius` is the radius of a sheet's top corners, in place of
   `topRadiusFor`, which had to be told iOS's own: a base you gave it is the
   motion's `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a
@@ -236,6 +253,26 @@ Windows and Linux, with fake glass on the web.
   `ListEditMotion.progress` and the like are a `double` in place of a
   `MotionValue`. Read them without `.value`, and follow one with
   `motion.select((m) => m.side)`.
+- `GlassTabScaffold` names what is its tab bar's: `tabBarStyle`,
+  `tabBarStatesController`, `tabBarFocusNode` and `tabBarSemanticLabel`, in
+  place of `style`, `statesController`, `focusNode` and `semanticLabel`. Its
+  controller's `sidebarShown` and `sidebarRail` are `showsSidebar` and
+  `showsSidebarAsRail`, as a split view's `showsPrimary` is. `dart fix` renames
+  them. A layout you stored reads as before.
+- The builder of a bar's items is in its style alone: write
+  `style: GlassToolbar.styleFrom(itemBuilder: ...)` in place of the `itemBuilder`
+  of a `GlassToolbar` or a `GlassNavigationBar`. `dart fix` moves it where the
+  bar has no `style` yet; a `const` before such a bar goes by hand.
+  `GlassToolbar.styleFrom` takes the text of the items as `itemTextStyle`, as
+  the navigation bar's does; `dart fix` renames it.
+- `GlassBarEdge` is `GlassBarScrollEdge`, and `GlassScaffoldBar.edge` is
+  `scrollEdge`. `dart fix` renames them but for the getter of a bar of your own.
+- `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
+  are gone, as each did what the value beside it does: write `never` and
+  `minimal`.
+- `TabSidebarMotion.morph` and `jump` send the content along with the glass:
+  give them `beside`, whether the sidebar stands beside it, in place of a
+  `makeRoom` or a `jumpRoom` after them.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
@@ -249,13 +286,15 @@ Windows and Linux, with fake glass on the web.
   `GlassContentScroll` there dissolves at the rim instead, and a
   `GlassSafeAreaBar` there stands at the edge of its glass.
   `GlassScrollEdgeEffect.hidden` leaves the rows whole up to the rim.
+- `GlassBarCapsuleSpec` asserts that only a flexible capsule has a `maxWidth`: a
+  capsule of a fixed width never read it, so leave it out there.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
   of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
   you rename the type where you wrote it out, and `style:` to `shade:` on
   `GlassScrollIndicator`.
-- `GlassNavigationBar.itemBuilder` builds the back button too: a builder that
-  reads `details.item` meets one the bar made, and gives back `details.child`
-  where `details.isBackButton` to keep it.
+- The `itemBuilder` of `GlassNavigationBar.styleFrom` builds the back button
+  too: a builder that reads `details.item` meets one the bar made, and gives
+  back `details.child` where `details.isBackButton` to keep it.
 - Each child of a `GlassArrangement` that has a navigation bar draws it over
   itself; before, the page's one bar took the items of all. Where only one child
   shows, its bar is the page's, as before. A `Navigator` you put around a child
@@ -424,15 +463,19 @@ Windows and Linux, with fake glass on the web.
   the field and the circle beside them the button.
 - `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
   its row in a sidebar, for the one thing an app is about.
-- **The column of an iPhone Duo:** with `GlassBarColumnBehavior.automatic` the
-  buttons of a page's bars stand down the side of the screen, under the clock,
-  and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
+- **The column of an iPhone Duo:** the buttons of a page's bars stand down the
+  side of the screen, under the clock, and the tabs of a `GlassTabScaffold` at
+  the foot (`GlassTabLayout.column`). `GlassBarColumnBehavior.disabled` turns it
+  off.
   Buttons with no room there wait in a menu behind an ellipsis, and the field
   of a search tab stands in the row of the title. Of a `GlassSplitView` side by
   side the content has the column, and the list keeps a row of its own. The
-  children of a `GlassArrangement` that stand at the column share it.
-  `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
-  one under another.
+  children of a `GlassArrangement` that stand at the column share it, and a
+  full-screen page has one of its own.
+  The tabs open under a finger that rests on them or goes along them, and show
+  their labels. `TabColumnSelectorLayout` stands the items of a
+  `RawGlassSelector` of your own one under another, and
+  `GlassSelectorItemDetails.opening` tells an item how far they are open.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
@@ -487,6 +530,8 @@ Windows and Linux, with fake glass on the web.
 - **Two fingers:** `PinchInteraction` zooms and turns what they hold, one that
   joins or leaves included, with a trackpad's pinch and Control and the wheel.
   `wheelZooms` zooms with the wheel alone, as over a map.
+  `PointerScrollInput.oneScroll` is the longest pause between two steps of one
+  scroll, for an interaction of your own that counts them.
   An interaction of an app's own hears every finger with `InputKind.pinch`.
   A map or a canvas that fills a page leaves the page's edge to the swipe back
   (`Interaction.goesBeforeDrags`, `PointerDownInput.waitsForGestureAround`).

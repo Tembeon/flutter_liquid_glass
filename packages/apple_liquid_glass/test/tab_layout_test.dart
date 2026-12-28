@@ -295,9 +295,9 @@ void main() {
   test('a layout state goes through JSON and back, and reading leaves out '
       'what it does not recognize', () {
     const state = GlassTabLayoutState(
-      sidebarShown: false,
+      showsSidebar: false,
       sidebarWidth: 340,
-      sidebarRail: true,
+      showsSidebarAsRail: true,
       lists: {
         'mail': GlassSplitViewState(primaryWidth: 360, showsPrimary: false),
         'notes': GlassSplitViewState(showsPrimary: true),
@@ -334,14 +334,14 @@ void main() {
     var heard = 0;
     controller.addListener(() => heard++);
     controller.layoutState = const GlassTabLayoutState(
-      sidebarShown: false,
+      showsSidebar: false,
       sidebarWidth: 340,
       lists: {
         'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
       },
     );
     expect(heard, 1);
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(controller.sidebarWidth, 340);
     expect(controller.splitOf('mail').primaryWidth, 300);
     expect(controller.splitOf('mail').showsPrimary, isFalse);

@@ -48,9 +48,9 @@ final class const TurnInteractionDetails({
 /// UIKit: a control's tracking with an angle of its own. SwiftUI: a
 /// `DragGesture` with one. Flutter: nothing.
 ///
-/// It takes the finger as it lands, as a slider's thumb does, or in a scroll
-/// view once that had its chance to scroll (`InteractionRole.control`). The
-/// turn counts on from there: past the point where an angle starts over, and
+/// It takes the finger as it lands, or in a scroll view once that had its
+/// chance to scroll (`InteractionRole.control`), as a switch does. The turn
+/// counts on from there: past the point where an angle starts over, and
 /// through as many whole turns as the finger goes. A finger within
 /// [innerRadius] of the middle has no angle to speak of. It turns nothing
 /// there, and goes on from where it comes out.

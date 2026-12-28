@@ -1323,9 +1323,11 @@ class _Item({
 
   // What sets themes and traits says how all in it looks, and not what that is:
   // the copy of a view that a zoom draws stands in those around the view too.
+  // Nor does the part of a zoom, of which the zoom's own box tells.
   static const _carriers = {
     '_CarriedTraits',
     '_Placed',
+    '_ZoomPartScope',
     'GlassTintAdjustment',
     'GlassTraitsOverride',
     'GlassTraitsPlace',

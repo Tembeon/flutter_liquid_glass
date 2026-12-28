@@ -926,12 +926,16 @@ void main() {
     return (
       motion: motion,
       commands: {
-        'morph': (t) => motion.morph(t, toSidebar: out = random.nextBool()),
-        'jump': (t) => motion.jump(t, toSidebar: out = random.nextBool()),
-        'make room': (t) =>
-            motion.makeRoom(t, beside: beside = random.nextBool()),
-        'jump room': (t) =>
-            motion.jumpRoom(t, beside: beside = random.nextBool()),
+        'morph': (t) => motion.morph(
+          t,
+          toSidebar: out = random.nextBool(),
+          beside: beside = random.nextBool(),
+        ),
+        'jump': (t) => motion.jump(
+          t,
+          toSidebar: out = random.nextBool(),
+          beside: beside = random.nextBool(),
+        ),
         'fold': (t) => motion.fold(t, to: side = random.nextInt(2) * 320),
         'jump side': (t) =>
             motion.jumpSide(t, to: side = random.nextInt(2) * 320),

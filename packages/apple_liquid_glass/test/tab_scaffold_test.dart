@@ -902,8 +902,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         GlassTabScaffold(
-          focusNode: focus,
-          statesController: states,
+          tabBarFocusNode: focus,
+          tabBarStatesController: states,
           bottomAccessory: const Text('Playing'),
           accessoryBuilder: (context, details) => KeyedSubtree(
             key: const Key('app accessory'),

@@ -49,8 +49,9 @@ final class const SessionOutput({
 /// A control or content hears a touch at once outside a scroll view and
 /// [scrollDelay] after contact inside one, or sooner once the finger drags
 /// along one of its [Interaction.dragAxes] that no scroll view around
-/// scrolls; a gesture hears it at contact. A touch released while held back
-/// is delivered with its release, so a quick tap still activates. A touch
+/// scrolls; a gesture hears it at contact, and so does one that does not wait
+/// for scrolls ([Interaction.waitsForScrolls]). A touch released while held
+/// back is delivered with its release, so a quick tap still activates. A touch
 /// that a scroll takes while held back never reaches content; one already
 /// delivered is cancelled. When an interaction recognizes its gesture, the
 /// others are cancelled for the rest of the touch. Claims of content are
@@ -165,7 +166,8 @@ final class InteractionSession(List<Interaction> interactions) {
   double _deliveryTime(Interaction interaction, PointerDownInput down) =>
       switch (interaction.role) {
         InteractionRole.gesture => down.contactTime,
-        _ when down.scrollAxes.isEmpty => down.time,
+        _ when down.scrollAxes.isEmpty || !interaction.waitsForScrolls =>
+          down.time,
         _ => down.contactTime + scrollDelay,
       };
 
@@ -575,23 +577,21 @@ extension InteractionSessionInternal on InteractionSession {
   /// given it up.
   Set<Axis>? contest(int pointer, PointerMoveInput? move) {
     final hearing = _down?.pointer == pointer ? _accepting : _others[pointer];
-    Set<Axis>? axes;
-    for (final interaction in hearing ?? const <Interaction>[]) {
-      if (!interaction.contendsWithControls ||
-          _failed.contains(interaction) ||
-          _cancelled.contains(interaction) ||
-          move != null && _givesUpAt(interaction, move)) {
-        continue;
-      }
-      (axes ??= {}).addAll(interaction.contestedAxes);
-    }
-    return axes;
+    return contestOfAll([
+      for (final interaction in hearing ?? const <Interaction>[])
+        _contestOf(interaction, move),
+    ]);
   }
 
-  // One due by then is recognized first.
-  bool _givesUpAt(Interaction interaction, PointerMoveInput move) {
+  // What [interaction] may still take the touch along once the finger makes
+  // [move]. One due by then is recognized before it hears the move.
+  Set<Axis>? _contestOf(Interaction interaction, PointerMoveInput? move) {
+    if (_failed.contains(interaction) || _cancelled.contains(interaction)) {
+      return null;
+    }
     final due = interaction.nextDue;
-    return (due == null || due > move.time) && !interaction.contendsAt(move);
+    final first = due != null && move != null && due <= move.time;
+    return interaction.contests(first ? null : move);
   }
 
   /// Hands [move], on which a control inside the region took the touch, to the
@@ -601,11 +601,9 @@ extension InteractionSessionInternal on InteractionSession {
     var output = SessionOutput.none;
     if (_down?.pointer != move.pointer) return output;
     for (final interaction in _accepting) {
-      if (!interaction.contendsWithControls ||
-          _held.containsKey(interaction) ||
-          _failed.contains(interaction) ||
-          _cancelled.contains(interaction) ||
-          !_givesUpAt(interaction, move)) {
+      if (_held.containsKey(interaction) ||
+          _contestOf(interaction, null) == null ||
+          _contestOf(interaction, move) != null) {
         continue;
       }
       output = _apply(output, interaction, _hear(interaction, move));

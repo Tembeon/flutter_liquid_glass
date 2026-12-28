@@ -63,14 +63,14 @@ Widget _page({
 
 // An app's own bar: 40 points tall to Flutter's slots, [extent] to a page.
 class const _ScaffoldBar(
-  final GlassBarEdge _edge, {
+  final GlassBarScrollEdge _edge, {
   required final double extent,
   final double after = 0,
 }) extends StatelessWidget implements GlassScaffoldBar {
   this;
 
   @override
-  GlassBarEdge get edge => _edge;
+  GlassBarScrollEdge get scrollEdge => _edge;
 
   @override
   Size get preferredSize => const Size.fromHeight(40);
@@ -204,11 +204,11 @@ void main() {
       _app(
         GlassPageScaffold(
           navigationBar: const _ScaffoldBar(
-            GlassBarEdge.navigation,
+            GlassBarScrollEdge.navigation,
             extent: 80,
             after: 30,
           ),
-          toolbar: const _ScaffoldBar(GlassBarEdge.plain, extent: 50),
+          toolbar: const _ScaffoldBar(GlassBarScrollEdge.plain, extent: 50),
           child: _rows(controller),
         ),
       ),
@@ -239,7 +239,7 @@ void main() {
       _app(
         GlassPageScaffold(
           toolbar: const _ScaffoldBar(
-            GlassBarEdge.floating,
+            GlassBarScrollEdge.floating,
             extent: 100,
           ),
           child: _rows(controller),

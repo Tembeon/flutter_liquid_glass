@@ -243,31 +243,23 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (frost != null && frost == _resolved?.frost) return false;
     _resolved = resolveBackdropEffect(_effect, devicePixelRatio: dpr);
     _movedFilter = null;
-    _shift = colorShiftOf(_effect);
+    _shift.levels = colorShiftOf(_effect);
     return true;
   }
 
-  // How far the layer may shift the colors of the frame in place of a read of
-  // the backdrop ([colorShiftOf]), and whether it does where it lies this
-  // frame.
-  double? _shift;
-  bool _shifts = false;
-  final _colorShift = ColorShift();
+  // Shifts the colors of the frame in place of a read of the backdrop, where
+  // the effect does no more.
+  final _shift = ColorShift();
 
   void _placeShift() {
-    final shift = _shift;
-    final shifts =
-        shift != null &&
-        ColorShift.draws(shift) &&
-        _blendMode == BlendMode.srcOver &&
-        !drawnInPass(this);
-    if (shifts == _shifts) return;
-    _shifts = shifts;
-    markNeedsAddToScene();
+    final changed = _shift.place(
+      inPass:
+          _shift.levels != null &&
+          _blendMode == BlendMode.srcOver &&
+          !drawnInPass(this),
+    );
+    if (changed) markNeedsAddToScene();
   }
-
-  // [_shift] of what lies in the layer's clip.
-  ui.Picture get _shifted => _colorShift.over(_clip, _shift!);
 
   // Whether the layer leaves its backdrop as it was, so reads none: its band
   // only fades, or the engine drops its filter ([engineKeeps]).
@@ -282,7 +274,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
           });
 
   // Whether the layer shifts the frame's colors in place and reads nothing.
-  bool get _shiftsInPlace => _shifts && !_readsAlone;
+  bool get _shiftsInPlace => _shift.paints && !_readsAlone;
 
   // Whether the layer has a filter to draw where no stand-in draws it.
   bool get _filters =>
@@ -327,7 +319,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   void _setReadsAlone(bool value) {
     if (value == _readsAlone) return;
     _readsAlone = value;
-    if (_standIn != null || _shifts) markNeedsAddToScene();
+    if (_standIn != null || _shift.paints) markNeedsAddToScene();
   }
 
   void _prepare(ViewPixels view, SiteWalk? walk) {
@@ -421,7 +413,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       if (standIn.drawsChildren) addChildrenToScene(builder);
       return;
     }
-    if (_shiftsInPlace) builder.addPicture(Offset.zero, _shifted);
+    if (_shiftsInPlace) builder.addPicture(Offset.zero, _shift.over(_clip));
     if (!_filters) {
       addChildrenToScene(builder);
       return;
@@ -600,7 +592,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     }
     _narrowReads.clear();
     _shaderFilter.dispose();
-    _colorShift.dispose();
+    _shift.dispose();
     super.dispose();
   }
 }
@@ -654,7 +646,7 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
 
   /// What shifts the frame's colors in place of the layer's read of the
   /// backdrop, or null where it reads one.
-  ui.Picture? get shiftInPlace => _shiftsInPlace ? _shifted : null;
+  ui.Picture? get shiftInPlace => _shiftsInPlace ? _shift.over(_clip) : null;
 
   /// Whether the layer reads its own backdrop, which draws what it holds in
   /// the pass of that read.

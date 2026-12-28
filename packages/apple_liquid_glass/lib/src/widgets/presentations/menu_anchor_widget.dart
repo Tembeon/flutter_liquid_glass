@@ -175,7 +175,7 @@ class const GlassMenuAnchor({
 
   /// The value the menu's rows stand for and what a choice reports, as a
   /// pop-up button gives its menu; null for a menu of actions.
-  final GlassMenuSelection? selection,
+  final GlassMenuSelection<Object?>? selection,
   super.key,
 }) extends StatefulWidget {
   /// Creates an anchor of [menuChildren] around what [builder] builds, or
@@ -244,7 +244,7 @@ class const GlassMenuAnchor({
         ),
       )
       ..add(
-        DiagnosticsProperty<GlassMenuSelection>(
+        DiagnosticsProperty<GlassMenuSelection<Object?>>(
           'selection',
           selection,
           defaultValue: null,
@@ -289,7 +289,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   GlassMenuOrder get _order => widget.menuOrder;
 
   @override
-  GlassMenuSelection? get _selection => widget.selection;
+  GlassMenuSelection<Object?>? get _selection => widget.selection;
 
   @override
   GlassMenuController get _controller => widget.controller ?? _ownController;

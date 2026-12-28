@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 /// The content of a bar's item as a flower: petals open behind the glyph
 /// while a finger holds it, and stay open while the item is selected.
 ///
-/// A `GlassNavigationBar.itemBuilder` or a `GlassToolbar.itemBuilder` hands
-/// it the [details]; the capsule, the menu and the badge stay the bar's.
+/// A `GlassBarItemStyle.builder` hands it the [details]; the capsule, the menu
+/// and the badge stay the bar's.
 class const BloomItem({
   required final GlassBarItemDetails details,
   super.key,

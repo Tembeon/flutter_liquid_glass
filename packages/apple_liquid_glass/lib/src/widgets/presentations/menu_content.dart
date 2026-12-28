@@ -39,7 +39,7 @@ class MenuContent({
 
   /// The value the rows stand for and what a choice reports; null for a
   /// menu of actions.
-  GlassMenuSelection? selection;
+  GlassMenuSelection<Object?>? selection;
 
   /// Whether the menu is laid out right to left.
   bool rtl = false;
@@ -132,7 +132,7 @@ class MenuContent({
   void activate(MenuTarget target) {
     switch (target.entry) {
       case MenuOptionRow(:final option):
-        tellApp(() => selection?.onChanged?.call(option.value));
+        tellApp(() => selection?.report?.call(option.value));
       case GlassMenuItem(:final onPressed):
         if (onPressed != null) tellApp(onPressed);
     }
@@ -266,7 +266,7 @@ List<MenuSpec> menuSpecs(
   List<GlassMenuEntry> entries, {
   required String loadingLabel,
   List<GlassMenuEntry>? Function(GlassMenuDeferred deferred)? resolve,
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
   bool showsIcons = true,
 }) => [
   for (final entry in entries)
@@ -352,7 +352,7 @@ class const MenuItemIntent(final GlassMenuItem item) extends Intent;
 @internal
 MenuRowSpec menuRowSpec(
   GlassMenuEntry entry, {
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
   bool showsIcons = true,
 }) => switch (entry) {
   GlassSubmenu() => MenuRowSpec(
@@ -366,10 +366,7 @@ MenuRowSpec menuRowSpec(
   GlassMenuItem() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
-    hasIcon:
-        showsIcons &&
-        entry.icon != null &&
-        entry.iconVisibility != GlassMenuIconVisibility.hidden,
+    hasIcon: showsIcons && entry.icon != null,
     enabled: entry.enabled,
     keepsOpen: entry.keepsMenuOpen,
     marked: entry.state != GlassMenuItemState.off,
@@ -390,7 +387,7 @@ MenuRowSpec menuRowSpec(
 @internal
 MenuOptionRow menuOptionRow(
   GlassPopUpItem<Object?> option,
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
 ) {
   assert(
     selection != null,
@@ -431,6 +428,5 @@ final class const MenuOptionRow(
 MenuSpecSize menuSpecSize(GlassMenuElementSize size) => switch (size) {
   GlassMenuElementSize.small => MenuSpecSize.small,
   GlassMenuElementSize.medium => MenuSpecSize.medium,
-  GlassMenuElementSize.large ||
-  GlassMenuElementSize.automatic => MenuSpecSize.rows,
+  GlassMenuElementSize.large => MenuSpecSize.rows,
 };

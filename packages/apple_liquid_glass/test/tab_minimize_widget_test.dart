@@ -165,7 +165,7 @@ void main() {
   testWidgets('a bar that does not opt in never minimizes', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
-      _app(behavior: GlassTabBarMinimizeBehavior.automatic),
+      _app(behavior: GlassTabBarMinimizeBehavior.never),
     );
     await tester.pump();
     await dragContentUp(tester, 300);

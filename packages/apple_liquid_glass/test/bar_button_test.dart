@@ -247,15 +247,15 @@ void main() {
           toolbar: GlassToolbar(
             style: GlassToolbar.styleFrom(
               foregroundColor: const Color(0xFF00AA00),
+              itemBuilder: (context, details) {
+                heard[details.item.semanticLabel!] = details.states;
+                return SizedBox.square(
+                  key: ValueKey('built ${details.item.semanticLabel}'),
+                  dimension: 30,
+                  child: ColoredBox(color: details.foregroundColor),
+                );
+              },
             ),
-            itemBuilder: (context, details) {
-              heard[details.item.semanticLabel!] = details.states;
-              return SizedBox.square(
-                key: ValueKey('built ${details.item.semanticLabel}'),
-                dimension: 30,
-                child: ColoredBox(color: details.foregroundColor),
-              );
-            },
             items: [
               GlassBarItem(
                 icon: const SizedBox(key: Key('share'), width: 22, height: 22),
@@ -313,7 +313,7 @@ void main() {
       GlassPageScaffold(
         navigationBar: GlassNavigationBar(
           title: const Text('Title'),
-          itemBuilder: itemBuilder,
+          style: GlassNavigationBar.styleFrom(itemBuilder: itemBuilder),
           trailing: [
             GlassBarItem(
               icon: const SizedBox(key: Key('add'), width: 22, height: 22),
@@ -354,18 +354,20 @@ void main() {
             navigationBar: GlassNavigationBar(
               title: Text(title),
               previousPageTitle: 'Trips',
-              itemBuilder: !built
-                  ? null
-                  : (context, details) {
-                      heard = details;
-                      return details.isBackButton
-                          ? SizedBox(
-                              key: const Key('arrow'),
-                              width: width,
-                              height: 20,
-                            )
-                          : details.child;
-                    },
+              style: GlassNavigationBar.styleFrom(
+                itemBuilder: !built
+                    ? null
+                    : (context, details) {
+                        heard = details;
+                        return details.isBackButton
+                            ? SizedBox(
+                                key: const Key('arrow'),
+                                width: width,
+                                height: 20,
+                              )
+                            : details.child;
+                      },
+              ),
             ),
             child: const SizedBox.expand(),
           );
@@ -427,8 +429,8 @@ void main() {
     });
   }
 
-  testWidgets("a bar's items are drawn by its own builder, then its style's, "
-      "then the theme's", (tester) async {
+  testWidgets("a bar's items are drawn by its style's builder, then the "
+      "theme's", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     Widget box(String name) =>
         SizedBox.square(key: ValueKey(name), dimension: 24);
@@ -436,35 +438,27 @@ void main() {
       itemStyle: GlassBarItemStyle(builder: (_, _) => box(name)),
     );
     final theme = GlassThemeData(styles: [style('theme')]);
-    Future<void> pump({GlassToolbarStyle? own, GlassBarItemBuilder? builder}) =>
-        tester.pumpWidget(
-          _app(
-            GlassTheme(
-              data: theme,
-              child: GlassPageScaffold(
-                toolbar: GlassToolbar(
-                  style: own,
-                  itemBuilder: builder,
-                  items: [
-                    GlassBarItem(
-                      icon: const SizedBox(width: 22, height: 22),
-                      semanticLabel: 'Share',
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-                child: const SizedBox.expand(),
+    for (final (name, own) in [('theme', null), ('style', style('style'))]) {
+      await tester.pumpWidget(
+        _app(
+          GlassTheme(
+            data: theme,
+            child: GlassPageScaffold(
+              toolbar: GlassToolbar(
+                style: own,
+                items: [
+                  GlassBarItem(
+                    icon: const SizedBox(width: 22, height: 22),
+                    semanticLabel: 'Share',
+                    onPressed: () {},
+                  ),
+                ],
               ),
+              child: const SizedBox.expand(),
             ),
           ),
-        );
-    final own = style('style');
-    for (final (name, style, builder) in [
-      ('theme', null, null),
-      ('style', own, null),
-      ('call', own, (BuildContext _, GlassBarItemDetails _) => box('call')),
-    ]) {
-      await pump(own: style, builder: builder);
+        ),
+      );
       await tester.settleMotion();
       expect(find.byKey(ValueKey(name)), findsOneWidget);
     }

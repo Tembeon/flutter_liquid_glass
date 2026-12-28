@@ -47,6 +47,53 @@ void glass_install_hinge(void *view, void *interaction) {
   [flutterView addInteraction:hinge];
 }
 
+// UIKit posts nothing when a reserved region or the side column's edge
+// changes, and changes them after the safe area whose change Flutter reports.
+// What it does is run updateConstraints again in a view that read them there.
+API_AVAILABLE(ios(27.1))
+@interface GlassRegionWatch : UIView
+@property(nonatomic, copy) void (^changed)(void);
+@end
+
+@implementation GlassRegionWatch
+// A window without constraints runs no updateConstraints otherwise.
++ (BOOL)requiresConstraintBasedLayout {
+  return YES;
+}
+
+- (void)updateConstraints {
+  (void)self.traitCollection.verticalBarEdge;
+  for (UIViewReservedRegionKind *kind in @[
+         UIViewReservedRegionKind.occlusionRegionKind,
+         UIViewReservedRegionKind.divisionRegionKind,
+       ]) {
+    (void)[self reservedRegionsOfKind:kind options:UIViewReservedRegionQueryOptionsNone];
+  }
+  [super updateConstraints];
+  self.changed();
+}
+@end
+
+static char glassRegionWatchKey;
+
+void glass_watch_regions(void *view, void (^changed)(void)) {
+  if (@available(iOS 27.1, *)) {
+    UIView *flutterView = (__bridge UIView *)view;
+    GlassRegionWatch *watch = objc_getAssociatedObject(flutterView, &glassRegionWatchKey);
+    if (watch != nil) {
+      watch.changed = changed;
+      return;
+    }
+    watch = [[GlassRegionWatch alloc] initWithFrame:flutterView.bounds];
+    watch.changed = changed;
+    watch.userInteractionEnabled = NO;
+    watch.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    objc_setAssociatedObject(flutterView, &glassRegionWatchKey, watch,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [flutterView insertSubview:watch atIndex:0];
+  }
+}
+
 static char glassVerticalBarBehaviorKey;
 
 static NSInteger GlassPreferredVerticalBarBehavior(id self, SEL _cmd) {

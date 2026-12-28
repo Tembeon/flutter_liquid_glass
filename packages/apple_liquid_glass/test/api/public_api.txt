@@ -680,7 +680,6 @@ final class GlassArrangementState with Diagnosticable
   overrides: ==, debugFillProperties, hashCode
 enum GlassBackButtonDisplayMode
   title,
-  generic,
   minimal,
 class GlassBackChevron extends StatelessWidget
   const GlassBackChevron({Key? key})
@@ -803,10 +802,6 @@ final class GlassBarCustomItem extends GlassBarItem
     GlassMenuEntry? menuRepresentation,
   })
   final Widget child
-enum GlassBarEdge
-  navigation,
-  floating,
-  plain,
 sealed class GlassBarEntry
   const GlassBarEntry()
 sealed class GlassBarItem extends GlassBarEntry
@@ -986,6 +981,10 @@ final class GlassBarMetrics with Diagnosticable
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, debugFillProperties, hashCode
+enum GlassBarScrollEdge
+  navigation,
+  floating,
+  plain,
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({
     required GlassSearchController controller,
@@ -2810,7 +2809,7 @@ class GlassMenuAnchor extends StatefulWidget
     Widget? sourceLook,
     MotionSource? heldSource,
     bool scalesOnTouch = ...,
-    GlassMenuSelection? selection,
+    GlassMenuSelection<Object?>? selection,
     Key? key,
   })
   final Widget Function(BuildContext, GlassMenuController, Widget?)? builder
@@ -2823,7 +2822,7 @@ class GlassMenuAnchor extends StatefulWidget
   final void Function()? onClose
   final void Function()? onOpen
   final bool scalesOnTouch
-  final GlassMenuSelection? selection
+  final GlassMenuSelection<Object?>? selection
   final String? semanticLabel
   final Widget? sourceLook
   final MenuSource? Function(RenderBox)? sourceOf
@@ -2862,7 +2861,6 @@ enum GlassMenuElementSize
   small,
   medium,
   large,
-  automatic,
 sealed class GlassMenuEntry
   const GlassMenuEntry()
 typedef GlassMenuHeaderBuilder = Widget Function(BuildContext, GlassMenuHeaderDetails)
@@ -2896,10 +2894,6 @@ final class GlassMenuHighlightDetails
   })
   final ValueListenable<RRect?> rrect
   final GlassMenuStyle style
-enum GlassMenuIconVisibility
-  automatic,
-  visible,
-  hidden,
 base class GlassMenuItem extends GlassMenuEntry
   const GlassMenuItem({
     required String title,
@@ -2907,7 +2901,6 @@ base class GlassMenuItem extends GlassMenuEntry
     Widget? icon,
     Widget? selectedIcon,
     Color? iconColor,
-    GlassMenuIconVisibility iconVisibility = ...,
     bool enabled = ...,
     bool destructive = ...,
     bool hidden = ...,
@@ -2925,7 +2918,6 @@ base class GlassMenuItem extends GlassMenuEntry
   final bool hidden
   final Widget? icon
   final Color? iconColor
-  final GlassMenuIconVisibility iconVisibility
   final bool keepsMenuOpen
   final void Function(bool)? onHighlightChanged
   final void Function()? onPressed
@@ -3168,10 +3160,10 @@ class GlassMenuSectionHeader extends StatelessWidget
   final GlassMenuHeaderDetails details
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
-final class GlassMenuSelection
-  const GlassMenuSelection({Object? value, void Function(Object?)? onChanged})
-  final void Function(Object?)? onChanged
-  final Object? value
+final class GlassMenuSelection<T>
+  const GlassMenuSelection({T? value, void Function(T)? onChanged})
+  final void Function(T)? onChanged
+  final T? value
   overrides: ==, hashCode, toString
 final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
@@ -3270,14 +3262,12 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     String? backButtonTooltip,
     Widget? searchField,
     GlassNavigationBarStyle? style,
-    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     Key? key,
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
   final String? backButtonTooltip
   static double heightOf(BuildContext context)
-  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
   final Widget? largeSubtitle
   final Widget? largeTitle
@@ -3314,7 +3304,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final GlassTitleItemWidth titleItemWidth
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
-  overrides: createState, debugFillProperties, edge, extentOf, preferredSize, scrolledUnderAfterOf
+  overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Brightness? brightness,
@@ -4005,8 +3995,8 @@ class GlassSafeAreaBar extends StatefulWidget
   overrides: createState, debugFillProperties
 abstract interface class GlassScaffoldBar implements PreferredSizeWidget
   GlassScaffoldBar()
-  abstract GlassBarEdge get edge
   abstract double extentOf(BuildContext context)
+  abstract GlassBarScrollEdge get scrollEdge
   abstract double scrolledUnderAfterOf(BuildContext context)
 class GlassScope extends StatelessWidget
   const GlassScope({
@@ -5754,7 +5744,6 @@ final class GlassTabBarMetrics with Diagnosticable
   static const double wideFrom
   overrides: ==, debugFillProperties, hashCode
 enum GlassTabBarMinimizeBehavior
-  automatic,
   never,
   onScrollDown,
   onScrollUp,
@@ -5824,10 +5813,10 @@ base class GlassTabController extends ChangeNotifier
   String? get selectedTab
   set selectedTab(String? value)
   void setPages(String tab, List<GlassPage<Object?>> pages)
-  bool get sidebarRail
-  set sidebarRail(bool value)
-  bool? get sidebarShown
-  set sidebarShown(bool? value)
+  bool? get showsSidebar
+  set showsSidebar(bool? value)
+  bool get showsSidebarAsRail
+  set showsSidebarAsRail(bool value)
   double? get sidebarWidth
   set sidebarWidth(double? value)
   GlassSplitViewController splitOf(String tab)
@@ -5934,14 +5923,14 @@ abstract base class GlassTabLayoutPolicy
 final class GlassTabLayoutState
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json)
   const GlassTabLayoutState({
-    bool? sidebarShown,
+    bool? showsSidebar,
     double? sidebarWidth,
-    bool sidebarRail = ...,
+    bool showsSidebarAsRail = ...,
     Map<String, GlassSplitViewState> lists = ...,
   })
   final Map<String, GlassSplitViewState> lists
-  final bool sidebarRail
-  final bool? sidebarShown
+  final bool? showsSidebar
+  final bool showsSidebarAsRail
   final double? sidebarWidth
   Map<String, Object?> toJson()
   overrides: ==, hashCode, toString
@@ -5965,10 +5954,10 @@ class GlassTabScaffold extends StatefulWidget
     Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder,
     GlassTabSidebarStyle? sidebarStyle,
     GlassTabBarMinimizeBehavior minimizeBehavior = ...,
-    GlassTabBarStyle? style,
-    String? semanticLabel,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
+    GlassTabBarStyle? tabBarStyle,
+    String? tabBarSemanticLabel,
+    WidgetStatesController? tabBarStatesController,
+    FocusNode? tabBarFocusNode,
     Color? backgroundColor,
     bool resizable = ...,
     GlassTabLayoutPolicy layout = ...,
@@ -5980,7 +5969,6 @@ class GlassTabScaffold extends StatefulWidget
   final Color? backgroundColor
   final Widget? bottomAccessory
   final GlassTabController? controller
-  final FocusNode? focusNode
   final GlassTabLayoutPolicy layout
   static GlassTabLayout? maybeLayoutOf(BuildContext context)
   final GlassTabBarMinimizeBehavior minimizeBehavior
@@ -5988,15 +5976,16 @@ class GlassTabScaffold extends StatefulWidget
   final String? restorationId
   final GlassTabBarSearch? search
   final Widget Function(BuildContext)? searchBuilder
-  final String? semanticLabel
   final Map<ShortcutActivator, Intent>? shortcuts
   final Widget? sidebarFooter
   final Widget? sidebarHeader
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
   final GlassTabSidebarStyle? sidebarStyle
   final Widget? sidebarTopBackground
-  final WidgetStatesController? statesController
-  final GlassTabBarStyle? style
+  final FocusNode? tabBarFocusNode
+  final String? tabBarSemanticLabel
+  final WidgetStatesController? tabBarStatesController
+  final GlassTabBarStyle? tabBarStyle
   final List<GlassTab> tabs
   overrides: createState, debugFillProperties
 class GlassTabSidebar extends StatefulWidget
@@ -6819,16 +6808,17 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   const GlassToolbar({
     required List<GlassBarEntry> items,
     GlassToolbarStyle? style,
-    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     String? closeSemanticLabel,
     Key? key,
   })
   static double bottomInsetOf(BuildContext context)
   final String? closeSemanticLabel
   static double heightOf(BuildContext context)
-  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   final List<GlassBarEntry> items
-  static GlassBarMetrics metricsOf(BuildContext context)
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassToolbarStyle? style,
+  })
   static double sideInsetOf(BuildContext context)
   final GlassToolbarStyle? style
   static GlassToolbarStyle styleFrom({
@@ -6837,13 +6827,13 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     Color? disabledForegroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
-    TextStyle? textStyle,
+    TextStyle? itemTextStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   })
-  overrides: createState, debugFillProperties, edge, extentOf, preferredSize, scrolledUnderAfterOf
+  overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     Brightness? brightness,
@@ -9012,6 +9002,7 @@ abstract base class Interaction
   final InteractionRole role
   Interaction sequenced(Interaction next)
   Set<InputKind> get takes
+  bool get waitsForScrolls
 abstract base class InteractionEvent
   const InteractionEvent({required double time, required InputSource source})
   final InputSource source
@@ -9208,7 +9199,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsAt, contendsWithControls, contestedAxes, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9267,7 +9258,7 @@ enum MatchedZoomPart
   source,
   look,
   page,
-class MatchedZoomScope extends InheritedWidget
+class MatchedZoomScope extends StatelessWidget
   const MatchedZoomScope({
     required MotionSource source,
     required MatchedZoomPart part,
@@ -9275,11 +9266,12 @@ class MatchedZoomScope extends InheritedWidget
     MatchedZoom? zoom,
     Key? key,
   })
+  final Widget child
   static MatchedZoomScope? maybeOf(BuildContext context)
   final MatchedZoomPart part
   final MotionSource source
   final MatchedZoom? zoom
-  overrides: debugFillProperties, updateShouldNotify
+  overrides: build, debugFillProperties
 abstract base class Motion extends MotionPart
   Motion({MotionClock? clock})
   void advance(double t)
@@ -9754,7 +9746,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   final bool wheelZooms
-  overrides: advance, contendsWithControls, contestedAxes, dragAxes, dragged, handle, nextDue, takes
+  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
     required double time,
@@ -9846,7 +9838,6 @@ final class PointerDownInput extends TouchInput
   double get arenaSlop
   final int buttons
   final double contactTime
-  bool get contested
   Set<Axis>? get contestedAxes
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
@@ -9915,6 +9906,7 @@ final class PointerScrollInput extends InteractionInput
   })
   Offset get globalPosition
   final PointerDeviceKind kind
+  static const double oneScroll
   final Offset position
   final Offset scrollDelta
 final class PointerUpInput extends TouchInput
@@ -10083,7 +10075,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   @protected bool leave(DismissTrigger trigger)
   @protected bool get leavesWithPlace
   abstract Presentation<T, Presented> get presentation
-  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, canTransitionFrom, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
+  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, canTransitionFrom, canTransitionTo, createAnimation, delegatedTransition, didAdd, didChangeNext, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)
@@ -10253,10 +10245,10 @@ abstract base class ScrollHandoff
   ScrollHandoff()
   void cancel()
   abstract bool dragBy(double delta)
-  abstract bool keeps(double delta)
+  abstract double keeps(double delta)
   static final ScrollHandoff none
   abstract void release(double velocity)
-  abstract bool takes(
+  abstract double takes(
     ScrollPosition position,
     double delta, {
     required bool begins,
@@ -10333,6 +10325,7 @@ class SliverJumpList extends SliverList
     bool addSemanticIndexes = ...,
   })
   const SliverJumpList({required SliverChildDelegate delegate, Key? key})
+  static bool landsEndIn(RenderSliver sliver)
   overrides: createRenderObject, updateRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11474,7 +11467,8 @@ final class LensMotion extends Motion
   static const FlexValues chromeAtRest
   Size get chromeSize
   set chromeSize(Size value)
-  double height
+  double get height
+  set height(double value)
   bool get isDragging
   bool Function(int)? isSelectable
   double get lift
@@ -12823,11 +12817,9 @@ final class TabSidebarMotion extends Motion
   double get across
   double get down
   void fold(double t, {required double to})
-  void jump(double t, {required bool toSidebar})
-  void jumpRoom(double t, {required bool beside})
+  void jump(double t, {required bool toSidebar, required bool beside})
   void jumpSide(double t, {required double to})
-  void makeRoom(double t, {required bool beside})
-  void morph(double t, {required bool toSidebar})
+  void morph(double t, {required bool toSidebar, required bool beside})
   double get room
   double get side
 final class TextLoupeMotion extends Motion
@@ -13154,9 +13146,11 @@ final class GlassSelectorItemDetails
     required int index,
     required Set<WidgetState> states,
     ValueListenable<double> lensShare = ...,
+    ValueListenable<double> opening = ...,
   })
   final int index
   final ValueListenable<double> lensShare
+  final ValueListenable<double> opening
   final Set<WidgetState> states
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14274,7 +14268,6 @@ class GlassBadge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadgeStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCustomItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassBarEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassBarItemBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14282,6 +14275,7 @@ class GlassBarItemDetails (see package:apple_liquid_glass/apple_liquid_glass.dar
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarScrollEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSearchItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSpacer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14362,7 +14356,6 @@ class GlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassMenuHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuHighlightBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassMenuIconVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassMenuItemState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 import 'motion/fixtures/work_meter.dart';
-import 'presentations/support.dart' show backGesture;
+import 'presentations/support.dart' show backGesture, backTo;
 import 'support/bar_items.dart';
 
 Widget _app(
@@ -816,7 +816,7 @@ void main() {
   for (final (mode, given, shown) in [
     (GlassBackButtonDisplayMode.title, null, null),
     (GlassBackButtonDisplayMode.title, 'Root', 'Root'),
-    (GlassBackButtonDisplayMode.generic, null, null),
+    (GlassBackButtonDisplayMode.minimal, null, null),
     (GlassBackButtonDisplayMode.minimal, 'Root', null),
   ]) {
     testWidgets('a ${mode.name} back button with ${given ?? 'no'} previous '
@@ -2291,6 +2291,63 @@ void main() {
     expect(tinted.single.left < done && done < tinted.single.right, isTrue);
     expect(tinted.single.left < share && share < tinted.single.right, isFalse);
   });
+
+  for (final (name, below) in [
+    (
+      'prominent',
+      GlassBarItem.prominent(
+        icon: const SizedBox.square(dimension: 22),
+        semanticLabel: 'done',
+        onPressed: () {},
+      ),
+    ),
+    (
+      'bare',
+      GlassBarItem(
+        icon: const SizedBox.square(dimension: 22),
+        semanticLabel: 'done',
+        sharesBackground: false,
+        onPressed: () {},
+      ),
+    ),
+  ]) {
+    testWidgets('an item keeps its glass under a swipe back to a page with a '
+        '$name one in its place', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final items = ValueNotifier([barIcon('share')]);
+      addTearDown(items.dispose);
+      await tester.pumpWidget(
+        _app(navigator, _page('Home', trailing: [below])),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: items,
+              builder: (_, items, _) => _page('Detail', trailing: items),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await backTo(tester, 0.2);
+      items.value = [barIcon('share'), barIcon('plus')];
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final share = tester.getCenter(find.byKey(const Key('share'))).dx;
+      final glass = [
+        for (final surface in tester.widgetList<GlassSurface>(
+          find.byType(GlassSurface),
+        ))
+          if (surface.frame?.value case GlassFrame(:final rect?, :final tint)
+              when rect.left < share && share < rect.right)
+            tint,
+      ];
+      expect(glass, [null]);
+    });
+  }
 
   testWidgets('a glass page popped from over a dialog gives the bar back to '
       'the glass page under the dialog', (tester) async {

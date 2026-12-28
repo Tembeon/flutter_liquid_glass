@@ -5,15 +5,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('with hidden glyphs a small cell shows its 17 point title in '
+  testWidgets('without glyphs a small cell shows its 17 point title in '
       '38 points and a medium cell centers its title', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    GlassMenuItem item(String title) => GlassMenuItem(
-      title: title,
-      icon: const Icon(IconData(0x41), key: Key('glyph')),
-      iconVisibility: GlassMenuIconVisibility.hidden,
-      onPressed: () {},
-    );
+    GlassMenuItem item(String title) =>
+        GlassMenuItem(title: title, onPressed: () {});
     await tester.pumpWidget(
       GlassTestApp(
         home: Center(
@@ -40,7 +36,6 @@ void main() {
     await tester.tap(find.byKey(const Key('button')));
     await tester.settleMotion();
 
-    expect(find.byKey(const Key('glyph')), findsNothing);
     final share = tester.renderObject<RenderParagraph>(find.text('Share'));
     expect(
       share.textScaler.scale(share.text.style!.fontSize!),

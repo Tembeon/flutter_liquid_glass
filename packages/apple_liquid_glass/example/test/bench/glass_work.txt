@@ -34,10 +34,10 @@ sheet_liquid_zoom         frames 214  passes  3  copy 59k  levels 168k/634k  gla
 component_still           no glass
 component_slider          frames 171  passes  1  copy 39k  levels 30k/180k  glass 60k  finished 1486k/1486k
 component_slider_low      frames 171  passes  1  copy 37k  levels 27k/175k  glass 47k  finished 383k/383k
-component_panel           frames 171  passes  5  copy 74k  levels 228k/716k  glass 391k  finished 1631k/1631k
+component_panel           frames 171  passes  5  copy 75k  levels 232k/726k  glass 392k  finished 1631k/1631k
 component_menu            frames 172  passes  4  copy 74k  levels 178k/697k  glass 1175k  finished 1866k/1866k
 spinners_still            frames  11  passes  0  finished 1389k/1389k
-lava_still                frames  30  passes  7  copy 1848k  levels 220k/358k  glass 2106k
+lava_still                frames  30  passes  7  copy 1849k  levels 220k/358k  glass 2107k
 rows_scroll               frames 259  passes  6  copy 477k  levels 1180k/1797k  glass 1865k  finished 293k/293k
 video_still               frames  30  passes  6  copy 156k  levels 467k/1697k  glass 624k  finished 782k/782k
 feed_scroll               frames 287  passes  8  copy 146k  levels 550k/1549k  halving 4k/4k  glass 554k  finished 283k/283k

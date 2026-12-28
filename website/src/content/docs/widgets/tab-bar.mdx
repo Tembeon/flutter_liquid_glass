@@ -149,7 +149,7 @@ To send something into a tab, such as a photo into the bag, put a `MotionSourceB
 
 The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
 `GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
-content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
+content that scrolls at least 96 points, and a scroll from code never minimizes it. `never` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.
 
@@ -398,7 +398,7 @@ say so to the scaffold, and `brightness` then turns the glass, the tabs, the acc
 ```dart
 GlassTabScaffold(
   tabs: tabs,
-  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+  tabBarStyle: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
 )
 ```
 

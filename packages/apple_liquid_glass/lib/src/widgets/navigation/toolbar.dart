@@ -72,13 +72,13 @@ final class const GlassToolbarStyle({
 /// the [GlassToolbarStyle.brightness] of its own, and in its page's theme and
 /// renderer.
 ///
-/// Where the window has iPhone Duo's column of bars, which an app asks for with
-/// `GlassScope.barColumnBehavior`, the items with an icon stand down it, each a
-/// circle of its own, up from the tabs at its foot or from 24 points above the
-/// window's bottom. Where they have no room there beside the navigation bar's,
-/// all of them go into the menu of the ellipsis that ends that bar's group.
-/// Items with text, an app's own and the search field stay at the bottom,
-/// beside the column.
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
+/// it, each a circle of its own, up from the tabs at its foot or from 24 points
+/// above the window's bottom. Where they have no room there beside the
+/// navigation bar's, all of them go into the menu of the ellipsis that ends
+/// that bar's group. Items with text, an app's own and the search field stay at
+/// the bottom, beside the column.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
@@ -130,14 +130,6 @@ class const GlassToolbar({
   /// The look of this toolbar, over the theme's [GlassToolbarStyle].
   final GlassToolbarStyle? style,
 
-  /// Builds each button's content in place of the glyph or label the bar
-  /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null leaves it to the style's
-  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
-  ///
-  /// A custom item does not go through it.
-  final GlassBarItemBuilder? itemBuilder,
-
   /// What accessibility reads for the search's close button; the localized
   /// "Close" when null.
   final String? closeSemanticLabel,
@@ -155,7 +147,7 @@ class const GlassToolbar({
     Color? disabledForegroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
-    TextStyle? textStyle,
+    TextStyle? itemTextStyle,
     GlassBarItemBuilder? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
@@ -167,7 +159,7 @@ class const GlassToolbar({
       disabledForegroundColor: disabledForegroundColor,
       prominentColor: prominentColor,
       prominentForegroundColor: prominentForegroundColor,
-      textStyle: textStyle,
+      textStyle: itemTextStyle,
       builder: itemBuilder,
       transition: itemTransition,
     ),
@@ -204,11 +196,15 @@ class const GlassToolbar({
   /// Measured (bars passport, "Metrics").
   static double sideInsetOf(BuildContext context) => _inset;
 
-  /// The geometry of the capsules and buttons of a toolbar at [context]:
-  /// the theme's [GlassToolbarStyle.metrics], else iOS's,
+  /// The geometry of the capsules and buttons of a toolbar at [context] in
+  /// [style]: its [GlassToolbarStyle.metrics], else the theme's, else iOS's,
   /// [GlassBarMetrics.toolbar] in a window regular in height and
   /// [GlassBarMetrics.compactToolbar] in one compact in height.
-  static GlassBarMetrics metricsOf(BuildContext context) =>
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassToolbarStyle? style,
+  }) =>
+      style?.metrics ??
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       _windowMetricsOf(context);
 
@@ -239,23 +235,11 @@ class const GlassToolbar({
   /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
   /// controllers"), the column's.
   @override
-  double extentOf(BuildContext context) {
-    if (GlassPageBarLink.columnOf(context) case final column?) {
-      return items.every(
-            (entry) =>
-                entry is GlassBarSpacer || glassBarEntryGoesInColumn(entry),
-          )
-          ? 0
-          : BarRoom.navigationSizeOf(context).height +
-                column.foot -
-                glassColumnInset;
-    }
-    return BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
-        _lookAt(context).metrics!.capsuleHeight;
-  }
+  double extentOf(BuildContext context) =>
+      extentBeside(context, GlassPageBarLink.columnOf(context));
 
   @override
-  GlassBarEdge get edge => GlassBarEdge.floating;
+  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.floating;
 
   /// 0: a toolbar scrolls nothing away.
   @override
@@ -275,9 +259,6 @@ class const GlassToolbar({
           style,
           defaultValue: null,
         ),
-      )
-      ..add(
-        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
       )
       ..add(
         StringProperty(
@@ -302,6 +283,25 @@ extension GlassToolbarInternal on GlassToolbar {
   static GlassBarMetrics columnMetricsOf(BuildContext context) =>
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       GlassBarMetrics.toolbar;
+
+  /// [GlassToolbar.extentOf] of a page that has [column].
+  double extentBeside(BuildContext context, BarColumn? column) {
+    if (column == null) {
+      return BarRoom.bottomOf(
+            context,
+            inset: GlassToolbar.bottomInsetOf(context),
+          ) +
+          GlassToolbar.metricsOf(context, style: style).capsuleHeight;
+    }
+    return items.every(
+          (entry) =>
+              entry is GlassBarSpacer || glassBarEntryGoesInColumn(entry),
+        )
+        ? 0
+        : BarRoom.navigationSizeOf(context).height +
+              column.foot -
+              glassColumnInset;
+  }
 }
 
 class _GlassToolbarState() extends State<GlassToolbar> {
@@ -346,7 +346,6 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       style.itemStyle,
       metrics,
       glass: style.glass,
-      itemBuilder: widget.itemBuilder,
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
@@ -376,18 +375,17 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       );
     }
     final standalone = _bar.standalone;
-    final rest = BarRoom.bottomOf(
-      context,
-      inset: GlassToolbar.bottomInsetOf(context),
-    );
     if (standalone == null) {
-      return SizedBox(height: metrics.capsuleHeight + rest);
+      return SizedBox(height: widget.extentOf(context));
     }
     // The bar's box reaches above its row while its search stands away.
     return GlassBarView(
       host: standalone,
       kind: GlassBarKind.toolbar,
-      bottom: rest,
+      bottom: BarRoom.bottomOf(
+        context,
+        inset: GlassToolbar.bottomInsetOf(context),
+      ),
       sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInsetOf(context)),
     );
   }

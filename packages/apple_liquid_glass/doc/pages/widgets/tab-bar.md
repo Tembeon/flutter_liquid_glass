@@ -272,14 +272,13 @@ minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
 
 `minimizeBehavior` says when the bar gets out of the way:
 
-- `automatic`: The platform's default for the context.
-- `never`: The bar never minimizes.
+- `never`: The bar never minimizes, as with UIKit's `automatic`.
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 
 The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
 `GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
-content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
+content that scrolls at least 96 points, and a scroll from code never minimizes it. `never` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.
 
@@ -638,7 +637,7 @@ say so to the scaffold, and `brightness` then turns the glass, the tabs, the acc
 ```dart
 GlassTabScaffold(
   tabs: tabs,
-  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+  tabBarStyle: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
 )
 ```
 
@@ -862,7 +861,7 @@ testWidgets('the search finds a place', (tester) async {
 - `focusNode`: `FocusNode?`. The bar's focus node, or null for its own.
 - `autofocus`: `bool`, by default `false`. Whether the bar takes focus when it first appears.
 - `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
-- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls; `GlassTabBarMinimizeBehavior.automatic` does not minimize, as an iPhone tab bar that does not opt in.
+- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.never`. When the bar minimizes as the content under it scrolls; `GlassTabBarMinimizeBehavior.never` does not minimize, as an iPhone tab bar that does not opt in.
 - `bottomAccessory`: `Widget?`. The content of the glass accessory above the bar (UIKit `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
 - `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory`, or null for the default glass capsule.
 - `trailing`: `GlassTabBarTrailing?`. What stands at the trailing end, beside the bar on one glass group: a search tab (`GlassTabBarSearch`), an action (`GlassTabBarAction`) or a circle of the app's (`GlassTabBarCustomTrailing`); null for none.

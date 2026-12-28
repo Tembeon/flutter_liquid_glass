@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -153,14 +152,9 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
     floats: true,
     navigator: Navigator.maybeOf(context),
   );
-  late final _takesTouches = MotionSelection(
-    () => _hiding.shown.target == 1,
-    clock: MotionClockScope.of(context),
-  );
 
   @override
   Widget build(BuildContext context) {
-    _hiding.inFront = followsMotion(context);
     final bar = widget.bar;
     final tabBar = switch (bar) {
       final GlassTabBar bar when widget.height == null => bar,
@@ -187,11 +181,11 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
       key: _bar,
       edge: AxisDirection.down,
       extent: extent,
-      shown: _takesTouches,
+      shown: _hiding.takesTouches,
       child: MotionTransition(
         opacity: _hiding.turns.opacity,
         child: MotionVisibility(
-          visible: _takesTouches,
+          visible: _hiding.takesTouches,
           maintainPaint: true,
           child: TabBarPlace(turns: _hiding.turns, child: bar),
         ),
@@ -202,7 +196,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
         top: null,
         topExtent: media.padding.top,
         scrolledUnderAfter: 0,
-        bottom: GlassBarEdge.floating,
+        bottom: GlassBarScrollEdge.floating,
         bottomExtent: bottom,
         background: GlassDynamicColor.resolve(
           widget.backgroundColor ?? GlassTheme.colorsOf(context).background,

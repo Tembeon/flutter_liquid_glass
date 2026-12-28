@@ -56,16 +56,9 @@ class _TabFocus(
   // page put over it in this frame has asked for the focus, and hears of it
   // after the frame.
   static bool _movesOn(FocusNode held) {
-    var node = held;
-    var moves = false;
-    while (node is! _TabFocus) {
-      final scope = node.enclosingScope;
-      // Outside the tabs, as a sidebar's row is.
-      if (scope == null) return false;
-      moves = moves || !identical(scope.focusedChild, node);
-      node = scope;
-    }
-    return moves;
+    // None outside the tabs, as around a sidebar's row.
+    final tab = held.ancestors.whereType<_TabFocus>().firstOrNull;
+    return tab != null && !scopesLeadTo(held, upTo: tab);
   }
 
   // The control outside this scope that holds the focus.

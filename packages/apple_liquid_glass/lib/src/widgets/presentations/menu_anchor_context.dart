@@ -740,7 +740,7 @@ class _ContextMenuState()
     if (!opened) return true;
     _pointerCancel(pointer, t);
     _previewStays.value = false;
-    motion.takeSource();
+    motion.releaseSource();
     _close();
     return true;
   }

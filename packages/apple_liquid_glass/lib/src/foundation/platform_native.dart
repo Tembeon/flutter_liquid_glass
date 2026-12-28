@@ -318,8 +318,9 @@ final class _UIKitKeyboardReader._()
   }
 }
 
-/// One per isolate: UIKit keeps one hinge interaction on the Flutter view,
-/// and one answer to the side column, for the whole app.
+/// One per isolate: UIKit keeps one hinge interaction and one watch of the
+/// reserved regions on the Flutter view, and one answer to the side column,
+/// for the whole app.
 final class _UIKitWindowReader._()
     extends ChangeNotifier
     implements GlassWindowReader {
@@ -327,9 +328,9 @@ final class _UIKitWindowReader._()
 
   static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));
 
-  // The view the hinge interaction lies on, held so that no later view takes
-  // its address.
-  UIView? _hingeView;
+  // The view the hinge interaction and the regions' watch lie on, held so that
+  // no later view takes its address.
+  UIView? _watched;
   int _hingeStatus = UIHingeStatus.UIHingeStatusUnknown;
 
   @override
@@ -337,7 +338,14 @@ final class _UIKitWindowReader._()
     final controller = _controllerOnMainThread();
     if (controller == null) return GlassPlatformReport.none;
     final view = controller.view;
-    if (_duo && view != _hingeView) _watchHinge(view);
+    if (_duo && view != _watched) {
+      _watched = view;
+      _watchHinge(view);
+      glass_watch_regions(
+        view.ref.pointer.cast(),
+        ObjCBlock_ffiVoid.listener(notifyListeners),
+      );
+    }
     final traits = view.traitCollection;
     final bounds = _rectOf(view.bounds);
     final safeArea = view.safeAreaInsets;
@@ -436,7 +444,6 @@ final class _UIKitWindowReader._()
   // The hinge moves at about 30 updates a second; only its status decides
   // anything, so only a new status is reported.
   void _watchHinge(UIView view) {
-    _hingeView = view;
     final handler =
         ObjCBlock_ffiVoid_UIHingeInteraction_UIHingeInteractionUpdate.listener((
           _,

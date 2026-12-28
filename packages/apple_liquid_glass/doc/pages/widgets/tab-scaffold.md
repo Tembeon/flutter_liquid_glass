@@ -66,8 +66,9 @@ A tab is built when it is first selected. After that it stays: scroll positions,
 there when the user comes back. While it is out of sight its animations are paused.
 
 The [tab bar](widgets/tab-bar) of the scaffold is set up by parameters of the same names:
-`minimizeBehavior`, `bottomAccessory`, `accessoryBuilder` and `style`. The circle beside the tabs is
-`search` or `action`, one of the two.
+`minimizeBehavior`, `bottomAccessory` and `accessoryBuilder`. Its look is `tabBarStyle`, and what else
+is the bar's alone starts with `tabBar` too. The circle beside the tabs is `search` or `action`, one of
+the two.
 
 A floating tab bar covers the toolbar of a page.
 [Toolbar](widgets/toolbar#use-it) says where the buttons of such a page can go.
@@ -244,9 +245,11 @@ constant or compares by value, extend `GlassTabLayoutPolicy` and override
 
 ### In the column of an iPhone Duo
 
-With [the column asked for](guide/environment#the-iphone-duos-bar-column), the tabs stand one under
-another at its foot, below the buttons of the page. The outer display shows their icons alone, and the
-inner one the labels too. A screen reader reads the labels on both.
+The tabs stand one under another at the foot of
+[the column](guide/environment#the-iphone-duos-bar-column), below the buttons of the page. The outer display shows their icons alone, and the
+inner one the labels too. A screen reader reads the labels on both. Rest a finger on the tabs, or slide
+it along them, and they open: they grow, the outer display shows the labels too, and the tab under the
+finger is selected as it lifts.
 
 - The search tab is one tab more, and its field stands beside the title of its page. On the outer
   display it shows only during a search: the tab opens it with the keyboard, in place of the title, and
@@ -307,9 +310,9 @@ controller.addListener(() => store(controller.layoutState.toJson()));
 the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
 they left alone still follows the layout.
 
-The same choices are on the controller as `GlassTabController.sidebarShown`,
-`GlassTabController.sidebarWidth` and `GlassTabController.sidebarRail`. Set them to move the sidebar
-from code.
+The same choices are on the controller as `GlassTabController.showsSidebar`,
+`GlassTabController.sidebarWidth` and `GlassTabController.showsSidebarAsRail`. Set them to move the
+sidebar from code.
 
 **State restoration** With a `restorationId` the scaffold restores the selected tab and, by each tab's `id`, what the tab's
 first page restores. Pages you pushed don't come back: to restore those too, keep them in your own
@@ -501,20 +504,20 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `search`: `GlassTabBarSearch?`. The bar's search tab, or null for a bar without one; a scaffold has a search or an `action`, not both.
 - `searchBuilder`: `WidgetBuilder?`. Builds the page of the search tab, shown while the search is open.
 - `bottomAccessory`: `Widget?`. The content of the glass accessory above the bar (`GlassTabBar.bottomAccessory`), or null.
-- `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory` above the bar, or null for the default glass capsule (`GlassTabBar.accessoryBuilder`).
+- `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory` above the bar and beside iPhone Duo's column of bars, or null for the default glass capsule (`GlassTabBar.accessoryBuilder`).
 - `action`: `GlassTabBarAction?`. The action of a glass circle beside the bar, and of a row of the sidebar (`GlassTabBarAction`), or null.
 - `sidebarHeader`: `Widget?`. What stands above the rows of the tab sidebar, such as the app's name (`GlassTabSidebar.header`), or null.
 - `sidebarTopBackground`: `Widget?`. What fills the band at the top of the tab sidebar, under its button, such as an app's area that drags its window (`GlassTabSidebar.topBackground`), or null.
 - `sidebarFooter`: `Widget?`. What stands at the bottom of the tab sidebar, such as the account (`GlassTabSidebar.footer`), or null.
 - `sidebarRowBuilder`: `GlassTabSidebarRowBuilder?`. Draws the rows of the tab sidebar an app's own way (`GlassTabSidebar.rowBuilder`), or null for `GlassTabSidebarRow`s.
 - `sidebarStyle`: `GlassTabSidebarStyle?`. The look of the tab sidebar's rows (`GlassTabSidebar.style`), over the theme's `GlassTabSidebarStyle`.
-- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls (`GlassTabBar.minimizeBehavior`); tabs in iPhone Duo's column never do.
-- `style`: `GlassTabBarStyle?`. The bar's look, over the theme's and the bar's defaults.
-- `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
-- `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own (`GlassTabBar.statesController`).
-- `focusNode`: `FocusNode?`. The bar's focus node, or null for its own (`GlassTabBar.focusNode`).
+- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.never`. When the bar minimizes as the content under it scrolls (`GlassTabBar.minimizeBehavior`); tabs in iPhone Duo's column never do.
+- `tabBarStyle`: `GlassTabBarStyle?`. The bar's look, over the theme's and the bar's defaults.
+- `tabBarSemanticLabel`: `String?`. What accessibility reads for the bar as a whole.
+- `tabBarStatesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own (`GlassTabBar.statesController`).
+- `tabBarFocusNode`: `FocusNode?`. The bar's focus node, or null for its own (`GlassTabBar.focusNode`).
 - `backgroundColor`: `Color?`. The background behind the tabs; the background of `GlassTheme.colorsOf`, systemBackground, by default.
-- `resizable`: `bool`, by default `true`. Whether a hand resizes the tab sidebar and a list tab's column by their edges: the sidebar folds into a rail of icons past its minimum and hides past the rail as the layout allows (`GlassTabController.sidebarWidth`, `GlassTabController.sidebarRail`), the column hides past its minimum where its button shows (`GlassTabController.splitOf`).
+- `resizable`: `bool`, by default `true`. Whether a hand resizes the tab sidebar and a list tab's column by their edges: the sidebar folds into a rail of icons past its minimum and hides past the rail as the layout allows (`GlassTabController.sidebarWidth`, `GlassTabController.showsSidebarAsRail`), the column hides past its minimum where its button shows (`GlassTabController.splitOf`).
 - `layout`: `GlassTabLayoutPolicy`, by default `const GlassTabLayoutPolicy.automatic()`. Decides where the tabs stand and how a list tab shows its list for the environment and the scaffold's size.
 - `shortcuts`: `Map<ShortcutActivator, Intent>?`. The keys the scaffold binds while the focus is in it, or null for the platform's (`GlassToggleSidebarIntent.defaultShortcutsFor` `defaultTargetPlatform`): control-command-S to `GlassToggleSidebarIntent` on iOS and macOS, none elsewhere.
 
@@ -540,9 +543,9 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 ### GlassTabController
 
 - `selectedTab`: `String?`. The id of the selected tab, or null for the scaffold's first enabled tab.
-- `sidebarShown`: `bool?`. Whether the tab sidebar shows, as a sidebar or as `sidebarRail` has it, or null for what the layout shows by itself: the rail, the sidebar where it stands beside the content, its button alone where the sidebar would cover the content.
+- `showsSidebar`: `bool?`. Whether the tab sidebar shows, as a sidebar or as `showsSidebarAsRail` has it, or null for what the layout shows by itself: the rail, the sidebar where it stands beside the content, its button alone where the sidebar would cover the content.
 - `sidebarWidth`: `double?`. The width a hand gave the tab sidebar, or null for the layout's preferred width (`GlassTabLayout.sidebarWidth`).
-- `sidebarRail`: `bool`. Whether the tab sidebar shows as a rail of its tabs' icons, `GlassTabLayout.railWidth` wide and beside the content in either layout, where `sidebarShown` shows it and the layout folds the sidebar (`GlassTabLayout.sidebarFolds`).
+- `showsSidebarAsRail`: `bool`. Whether the tab sidebar shows as a rail of its tabs' icons, `GlassTabLayout.railWidth` wide and beside the content in either layout, where `showsSidebar` shows it and the layout folds the sidebar (`GlassTabLayout.sidebarFolds`).
 - `layoutState`: `GlassTabLayoutState`. What the user chose of the layout, to keep across launches: the sidebar's width and form, each list's width and whether it shows, and whether the sidebar shows where the scaffold's policy remembers it (`GlassTabLayoutPolicy.remembersSidebar`).
 
 ### GlassTabSidebar

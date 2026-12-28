@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart'
+    show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
@@ -336,13 +338,15 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     super.dispose();
   }
 
-  static GlassBarEdge? _edge(PreferredSizeWidget? bar) => switch (bar) {
-    null => null,
-    GlassScaffoldBar(:final edge) => edge,
-    _ => GlassBarEdge.plain,
-  };
+  static GlassBarScrollEdge? _scrollEdgeOf(PreferredSizeWidget? bar) =>
+      switch (bar) {
+        null => null,
+        GlassScaffoldBar(:final scrollEdge) => scrollEdge,
+        _ => GlassBarScrollEdge.plain,
+      };
 
-  double _extent(PreferredSizeWidget bar) => switch (bar) {
+  double _extent(PreferredSizeWidget bar, BarColumn? column) => switch (bar) {
+    GlassToolbar() => bar.extentBeside(context, column),
     GlassScaffoldBar() => bar.extentOf(context),
     _ => bar.preferredSize.height,
   };
@@ -362,17 +366,18 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           );
     final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
-    final column = GlassPageBarLink.columnOf(context);
-    final over = GlassEnvironment.of(context).barColumn.reservedWidth > 0
-        ? column
-        : null;
+    final column = GlassPageBarLink.columnOf(
+      context,
+      hidesTabBar: widget.hidesTabBar,
+    );
+    final over = GlassEnvironment.of(context).barColumn.hasRoom ? column : null;
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,
-      _ => math.max(media.padding.top, rowTop + _extent(navigationBar)),
+      _ => math.max(media.padding.top, rowTop + _extent(navigationBar, column)),
     };
-    final bottomBar = _edge(toolbar);
-    final floating = bottomBar == GlassBarEdge.floating;
+    final bottomBar = _scrollEdgeOf(toolbar);
+    final floating = bottomBar == GlassBarScrollEdge.floating;
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;
@@ -380,11 +385,11 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       null => math.max<double>(0, media.padding.bottom - keyboard),
       _ when floating => math.max<double>(
         0,
-        math.max(media.padding.bottom, _extent(toolbar)) - keyboard,
+        math.max(media.padding.bottom, _extent(toolbar, column)) - keyboard,
       ),
       _ => math.max<double>(
         0,
-        media.padding.bottom + _extent(toolbar) - keyboard,
+        media.padding.bottom + _extent(toolbar, column) - keyboard,
       ),
     };
     final background = GlassDynamicColor.resolve(
@@ -405,7 +410,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
         ? null
         : _shiftsOf(
             sheet,
-            extent: _extent(toolbar!),
+            extent: _extent(toolbar!, column),
             room: BarRoom.bottomOf(
               context,
               inset: GlassToolbar.bottomInsetOf(context),
@@ -419,8 +424,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     final edges = ChromeEdges(
       top: switch (navigationBar) {
         // Its row goes with the content, which so never passes under it.
-        GlassNavigationBar() when column != null => GlassBarEdge.floating,
-        _ => _edge(navigationBar),
+        GlassNavigationBar() when column != null => GlassBarScrollEdge.floating,
+        _ => _scrollEdgeOf(navigationBar),
       },
       topExtent: top,
       topSystemExtent: media.padding.top,
@@ -501,7 +506,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                 right: 0,
                 child: ClearOfToasts(
                   edge: AxisDirection.up,
-                  extent: _extent(navigationBar) - edges.scrolledUnderAfter,
+                  extent:
+                      _extent(navigationBar, column) - edges.scrolledUnderAfter,
                   child: PageLift(
                     lift: _lift,
                     searching: _searching,

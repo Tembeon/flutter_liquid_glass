@@ -193,6 +193,45 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets("a finger that rests on the cover's tabs opens them: a title "
+      'comes in under each glyph, which makes room for it', (tester) async {
+    final app = GlassTabScaffold(
+      tabs: [
+        _tab('One'),
+        _tab('Two', badge: const GlassBadge.count(2, key: Key('2'))),
+      ],
+    );
+    for (final direction in TextDirection.values) {
+      await _pump(tester, duoCover, app, direction: direction);
+      final platter = _platterOf(tester);
+      final alone = _middleOf(tester, 'Two glyph');
+      final gesture = await tester.startGesture(alone);
+      await tester.pumpMotionFrames(13);
+      expect(find.text('Two'), findsNothing);
+      Offset badge() => _middleOf(tester, '2') - _middleOf(tester, 'Two glyph');
+      final closed = badge();
+      var last = closed;
+      for (var i = 0; i < 100; i++) {
+        await tester.pumpMotionFrames(1);
+        expect(badge(), within(distance: 1, from: last));
+        last = badge();
+      }
+      final glyph = _middleOf(tester, 'Two glyph');
+      final title = tester.getRect(find.text('Two').first);
+      expect(title.top, greaterThan(glyph.dy + 10));
+      expect(title.center.dx, moreOrLessEquals(platter.center.dx, epsilon: 1));
+      expect(title.bottom, lessThan(platter.bottom));
+      expect(find.text('One'), findsWidgets);
+      expect(last.dx.abs(), greaterThan(closed.dx.abs() + 4));
+      expect(_platterOf(tester), platter);
+      await gesture.up();
+      await tester.settleMotion();
+      expect(find.text('Two'), findsNothing);
+      expect(_middleOf(tester, 'Two glyph'), alone);
+      expect(find.text('Two page'), findsOneWidget);
+    }
+  });
+
   testWidgets("a tab's badge stays inside its button", (tester) async {
     for (final direction in TextDirection.values) {
       for (final (pose, count) in [
@@ -482,6 +521,72 @@ void main() {
     expect(padding.bottom, 58 + 60);
   });
 
+  testWidgets('a row stands at the foot its own page has it, over an accessory '
+      'or, in a page that hides the tabs, over the window', (tester) async {
+    final labels = ValueNotifier('Select');
+    addTearDown(labels.dispose);
+    late EdgeInsets padding;
+    final body = Builder(
+      builder: (context) {
+        padding = MediaQuery.paddingOf(context);
+        return const SizedBox.expand();
+      },
+    );
+    await _pump(
+      tester,
+      duoCover,
+      GlassTabScaffold(
+        bottomAccessory: const SizedBox.expand(key: Key('player')),
+        tabs: [
+          _tab(
+            'One',
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: labels,
+              builder: (_, label, _) => _page(
+                'One page',
+                toolbar: [GlassBarItem(label: Text(label), onPressed: () {})],
+                body: body,
+              ),
+            ),
+          ),
+          _tab('Two'),
+        ],
+      ),
+    );
+    double middle(String text) => tester.getCenter(find.text(text)).dy;
+    const over = 606.0 - 12 - 24;
+    expect(middle('Select'), over);
+    expect(padding.bottom, 58 + 60);
+
+    final navigator = Navigator.of(tester.element(find.text('One page')));
+    navigator
+        .push(
+          GlassPageRoute<void>(
+            builder: (_) => _page(
+              'Detail',
+              hidesTabBar: true,
+              toolbar: [
+                GlassBarItem(label: const Text('Reply'), onPressed: () {}),
+              ],
+              body: body,
+            ),
+          ),
+        )
+        .ignore();
+    await tester.settleMotion();
+    final foot = duoCover.window.size.height - 24 - 24;
+    expect(middle('Reply'), foot);
+    expect(padding.bottom, 58);
+
+    labels.value = 'Choose';
+    await tester.settleMotion();
+    expect(middle('Reply'), foot);
+
+    navigator.pop();
+    await tester.settleMotion();
+    expect(middle('Choose'), over);
+  });
+
   testWidgets('a reader comes to the page, then to the column from its top: '
       "the navigation bar's items, the toolbar's and the tabs", (tester) async {
     final semantics = tester.ensureSemantics();
@@ -565,12 +670,6 @@ void main() {
 
   testWidgets('a window that loses the column has its tabs at the bottom, '
       'whatever the policy asks, and its pages as they were', (tester) async {
-    const classic = (
-      window: GlassTestWindows.duoCoverClassic,
-      column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      left: 0.0,
-      tops: <double>[],
-    );
     var built = 0;
     for (final layout in [
       const GlassTabLayoutPolicy.automatic(),
@@ -594,7 +693,7 @@ void main() {
       built = 0;
       await _pump(tester, duoCover, app);
       expect(_platterOf(tester), const Rect.fromLTWH(394, 492, 48, 162));
-      await _pump(tester, classic, app);
+      await _pump(tester, duoCoverWithoutRoom, app);
       expect(find.byType(GlassTabBar), findsOneWidget);
       expect(_platterOf(tester).bottom, 678 - 21);
       expect(_platterOf(tester).height, 62);

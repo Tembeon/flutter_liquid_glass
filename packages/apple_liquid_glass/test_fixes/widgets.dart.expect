@@ -191,3 +191,38 @@ const List<GlassAlertAction<bool>> deleteActions = [
 ];
 
 bool destroys(GlassAlertAction<bool> action) => action.destructive;
+
+Widget barScaffold(GlassTabBarStyle look, FocusNode focus) => GlassTabScaffold(
+  tabs: const [],
+  tabBarStyle: look,
+  tabBarSemanticLabel: 'Tabs',
+  tabBarStatesController: WidgetStatesController(),
+  tabBarFocusNode: focus,
+);
+
+GlassTabBarStyle? barScaffoldLook(GlassTabScaffold scaffold) => scaffold.tabBarStyle;
+
+GlassToolbarStyle toolbarLook(TextStyle text) =>
+    GlassToolbar.styleFrom(itemTextStyle: text);
+
+Widget drawnToolbar(Widget Function(BuildContext, GlassBarItemDetails) draw) =>
+    GlassToolbar(items: const [], style: GlassToolbar.styleFrom(itemBuilder: draw));
+
+Widget drawnBar(Widget Function(BuildContext, GlassBarItemDetails) draw) =>
+    GlassNavigationBar(title: const Text('Trip'), style: GlassNavigationBar.styleFrom(itemBuilder: draw));
+
+bool floats(GlassScaffoldBar bar) => bar.scrollEdge == GlassBarScrollEdge.floating;
+
+void showSidebar(GlassTabController tabs) {
+  tabs
+    ..showsSidebar = true
+    ..showsSidebarAsRail = false;
+}
+
+bool foldsSidebar(GlassTabController tabs) =>
+    (tabs.showsSidebar ?? true) && tabs.showsSidebarAsRail;
+
+Object sidebarState() =>
+    GlassTabLayoutState(showsSidebar: true, showsSidebarAsRail: true);
+
+bool? keptSidebar(GlassTabLayoutState state) => state.showsSidebar;
