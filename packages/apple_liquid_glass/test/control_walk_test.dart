@@ -718,6 +718,14 @@ Future<void> _walk(WidgetTester tester, _Control control, int seed) async {
   String why(String what) =>
       '$what\n${log.reversed.take(14).toList().reversed.join('\n')}';
   expect(tester.binding.hasScheduledFrame, isFalse, reason: why('no rest'));
+  // A finger held on the segments at a large text size leaves them open in a
+  // bubble, over which the control still shows what the app says.
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  if (navigator.canPop()) {
+    navigator.pop();
+    await tester.settleMotion();
+    check();
+  }
   expect(control.atRest(tester), isNull, reason: why('at rest'));
   expect(
     control.states.value.intersection(const {
