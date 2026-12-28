@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_row_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
@@ -690,7 +691,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // and a search that opens again meanwhile has them out from where they
   // stand.
   ValueNotifier<double>? _searching;
-  ValueNotifier<double>? _pageLift;
+  PageRise? _pageLift;
   final _rowRise = ValueNotifier<double>(0);
 
   // How much of the row shows as the content takes it away, which stops with a
@@ -825,6 +826,16 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     });
   }
 
+  // How far the content was scrolled, with the search stacked under the row
+  // folded away, as the toolbar's search set out: it goes up by what the bar
+  // took of the page then, which was no large title it had passed.
+  double _passed = 0;
+
+  // How far the large title goes up: with the content.
+  final _largeRise = ValueNotifier<double>(0);
+
+  double get _past => math.max(0, (_scrolledBy?.value ?? 0) - _fieldFold);
+
   // The bar's row and the page stand as high as the toolbar's search has
   // them.
   void _rise() {
@@ -841,7 +852,15 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
     _rowShown.value = (2 - 2 * away / _rowHeight).clamp(0.0, 1.0);
     _rowRise.value = -math.max(travel * f, away);
-    _pageLift?.value = math.min(-travel * f, lift);
+    final page = _pageLift;
+    if (page == null) return;
+    final passed = math.min(_passed, _largeHeight * f);
+    page.lift(
+      math.min(-travel * f, lift),
+      scrolled: _scroll?.position,
+      by: passed,
+    );
+    _largeRise.value = page.value + passed;
   }
 
   // The search a build gives the page, which [_rise] reads: an active one that
@@ -870,8 +889,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _field == null ? 0 : StackedSearchMetrics.addedHeight;
 
   void _searched() {
-    _rise();
     final f = _searching?.value ?? 0;
+    if (f > 0 && !_risen) _passed = _past;
+    _rise();
     final t = _clock.now;
     _searchedBy.write(t, f);
     if (f > 0) {
@@ -893,7 +913,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _bar.withdraw(aside: _aside);
     _leave();
     // Before a bar that comes in its place lifts the page for itself.
-    _pageLift?.value = 0;
+    _pageLift?.lift(0);
     _pageLift = null;
     super.deactivate();
   }
@@ -903,6 +923,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _searching?.removeListener(_searched);
     if (_bar.link case final link?) link.host.dropAside(link, _aside);
     _rowRise.dispose();
+    _largeRise.dispose();
     _rowShown.dispose();
     _fieldLift.dispose();
     _rowSearched.dispose();
@@ -913,9 +934,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     super.dispose();
   }
 
-  static double _offsetIn(ScrollMetrics? metrics) {
+  // Where [scroll] would stand with the page not lifted.
+  double _offsetIn(MotionScroll scroll) {
+    final metrics = scroll.metrics;
     if (metrics == null || !metrics.hasContentDimensions) return 0;
-    return metrics.fromTop;
+    return metrics.fromTop + (_pageLift?.backOf(scroll.position) ?? 0);
   }
 
   // The scroll view the bar follows changes during a build, so the bar
@@ -928,11 +951,15 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _scroll = next;
     final metrics = _metrics = next?.select((s) => s.metrics);
     metrics?.addRenderListener(_scrolled);
-    final scrolledBy = _scrolledBy = next?.select((s) => _offsetIn(s.metrics));
+    final scrolledBy = _scrolledBy = next?.select(_offsetIn);
     scrolledBy?.addRenderListener(_moved);
     _moved();
     _laidOut = false;
     _scrolled();
+    if (_risen) {
+      _passed = _past;
+      _rise();
+    }
   }
 
   void _moved() {
@@ -958,7 +985,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final shown =
         !_large ||
         (laidOut &&
-            metrics.fromTop >=
+            _offsetIn(_scroll!) >=
                 widget._scrolledUnderAfter(_largeHeight, _field) - 0.5);
     final appears = !_laidOut;
     _laidOut = laidOut;
@@ -1402,7 +1429,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         ),
         if (largeTitle != null || field != null)
           MotionTransition(
-            translateY: lift,
+            translateY: lift == null ? null : _largeRise,
             child: fill(
               Padding(
                 padding: EdgeInsets.only(

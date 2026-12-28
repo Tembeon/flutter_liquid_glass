@@ -153,8 +153,114 @@ void main() {
     });
   }
 
-  testWidgets('a list at its end keeps its last row where it stands as a '
-      "toolbar's search opens and closes", (tester) async {
+  // iOS 27.3: a search in the toolbar has the page go up by its bar, and by
+  // the large title where that shows.
+  for (final reverse in [false, true]) {
+    for (final (past, lift) in [
+      (0.0, 106.0),
+      (20.0, 86.0),
+      (52.0, 54.0),
+      (500.0, 54.0),
+      (double.infinity, 54.0),
+    ]) {
+      final list = reverse ? 'a list that grows from the bottom' : 'a list';
+      testWidgets("a toolbar's search has $list scrolled by $past go up by "
+          '$lift as it opens, and back as it closes', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        await show(
+          tester,
+          toolbar: true,
+          child: rows(controller: scroll, reverse: reverse),
+        );
+        final end = scroll.position.maxScrollExtent;
+        final from = math.min(past, end);
+        scroll.jumpTo(reverse ? end - from : from);
+        await tester.settleMotion();
+        final rest = {
+          for (var i = 0; i < 40; i++)
+            if (find.text('Row $i').evaluate().isNotEmpty)
+              i: tester.getRect(find.text('Row $i')).top,
+        };
+        double page() => tester.getRect(find.byType(ListView)).top;
+        void goes() {
+          for (final MapEntry(key: row, value: top) in rest.entries) {
+            final text = find.text('Row $row');
+            if (text.evaluate().isEmpty) continue;
+            expect(
+              tester.getRect(text).top,
+              moreOrLessEquals(
+                top + page() + math.min(from, -page() * 52 / 106),
+                epsilon: 0.01,
+              ),
+              reason: 'row $row',
+            );
+          }
+        }
+
+        await turnSearch(tester, open: true, look: goes);
+        final row = rest.keys.elementAt(rest.length ~/ 2);
+        expect(
+          tester.getRect(find.text('Row $row')).top,
+          moreOrLessEquals(rest[row]! - lift),
+        );
+        await turnSearch(tester, open: false, look: goes);
+        expect(page(), 0);
+        expect(scroll.offset, moreOrLessEquals(reverse ? end - from : from));
+      });
+    }
+  }
+
+  testWidgets('a list scrolled to its top while a search is open stands under '
+      'the status bar', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await show(tester, toolbar: true, child: rows(controller: scroll));
+    scroll.jumpTo(100);
+    await tester.settleMotion();
+    await turnSearch(tester, open: true);
+    final row = find.text('Row 0');
+    final before = tester.getRect(row).top;
+    scroll.jumpTo(scroll.offset - 10);
+    await tester.pump();
+    expect(tester.getRect(row).top, moreOrLessEquals(before + 10));
+    scroll.jumpTo(0);
+    await tester.settleMotion();
+    expect(tester.getRect(row).top, 62);
+  });
+
+  testWidgets('rows that come to a list at its end during a search show down '
+      'to where the page ends', (tester) async {
+    final scroll = ScrollController();
+    final count = ValueNotifier(40);
+    addTearDown(scroll.dispose);
+    addTearDown(count.dispose);
+    await show(
+      tester,
+      toolbar: true,
+      child: ValueListenableBuilder(
+        valueListenable: count,
+        builder: (context, count, _) => ListView(
+          controller: scroll,
+          children: [
+            for (var i = 0; i < count; i++)
+              SizedBox(height: 50, child: Text('Row $i')),
+          ],
+        ),
+      ),
+    );
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.settleMotion();
+    await turnSearch(tester, open: true);
+    final last = tester.getRect(find.text('Row 39')).top;
+    count.value = 60;
+    await tester.settleMotion();
+    expect(tester.getRect(find.text('Row 39')).top, moreOrLessEquals(last));
+    expect(scroll.position.viewportDimension, 874 + 106);
+  });
+
+  testWidgets('a list scrolled back over the room a search gave its page ends '
+      'where the page does', (tester) async {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
     await show(tester, toolbar: true, child: rows(controller: scroll));
@@ -162,9 +268,56 @@ void main() {
     await tester.settleMotion();
     double last() => tester.getRect(find.text('Row 39')).top;
     final rest = last();
-    void stays() => expect(last(), moreOrLessEquals(rest, epsilon: 0.01));
-    await turnSearch(tester, open: true, look: stays);
-    await turnSearch(tester, open: false, look: stays);
+    await turnSearch(tester, open: true);
+    expect(last(), moreOrLessEquals(rest - 54));
+    final finger = await tester.startGesture(const Offset(4, 850));
+    for (var i = 1; i <= 10; i++) {
+      final before = last();
+      await finger.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 16));
+      if (i > 2) expect(last(), moreOrLessEquals(before + 10));
+      expect(scroll.position.outOfRange, isFalse);
+    }
+    await finger.up();
+    await tester.settleMotion();
+    await tester.fling(find.byType(ListView), const Offset(0, -200), 2000);
+    await tester.settleMotion();
+    expect(last(), moreOrLessEquals(rest));
+  });
+
+  testWidgets('a list as tall in every page keeps to its content while a '
+      'search is open', (tester) async {
+    final scroll = ScrollController();
+    final count = ValueNotifier(40);
+    addTearDown(scroll.dispose);
+    addTearDown(count.dispose);
+    await show(
+      tester,
+      toolbar: true,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          height: 400,
+          child: ValueListenableBuilder(
+            valueListenable: count,
+            builder: (context, count, _) => ListView(
+              controller: scroll,
+              children: [
+                for (var i = 0; i < count; i++)
+                  SizedBox(height: 50, child: Text('Row $i')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.settleMotion();
+    await turnSearch(tester, open: true);
+    expect(scroll.offset, scroll.position.maxScrollExtent);
+    count.value = 20;
+    await tester.settleMotion();
+    expect(scroll.offset, scroll.position.maxScrollExtent);
   });
 
   for (final (physics, name) in [
@@ -187,7 +340,6 @@ void main() {
           scroll.jumpTo(end - short);
           await tester.settleMotion();
           await turnSearch(tester, open: true, keyboard: keyboard);
-          expect(scroll.position.outOfRange, isFalse);
           await turnSearch(tester, open: false, keyboard: keyboard);
           expect(
             scroll.offset,
@@ -217,8 +369,8 @@ void main() {
     }
   });
 
-  testWidgets('a list scrolled while a search is open stays there as it '
-      'closes', (tester) async {
+  testWidgets('a list scrolled while a search is open goes down from there as '
+      'it closes', (tester) async {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
     await show(tester, toolbar: true, child: rows(controller: scroll));
@@ -227,9 +379,10 @@ void main() {
     await turnSearch(tester, open: true);
     await tester.drag(find.byType(ListView), const Offset(0, 90));
     await tester.settleMotion();
-    final at = scroll.offset;
+    double row() => tester.getRect(find.text('Row 30')).top;
+    final at = row();
     await turnSearch(tester, open: false);
-    expect(scroll.offset, at);
+    expect(row(), moreOrLessEquals(at + 54));
   });
 
   testWidgets('a list that lost its rows to a search does not go back to '

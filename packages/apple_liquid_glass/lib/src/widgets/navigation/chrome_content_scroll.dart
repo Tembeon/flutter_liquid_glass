@@ -1006,16 +1006,23 @@ final class const _IndicatorBehavior(
         context.getInheritedWidgetOfExactType<_InVerticalScroll>() != null) {
       return built;
     }
-    return _InVerticalScroll(
-      child: switch (context) {
-        StatefulElement(state: final ScrollableState scrollable) => _Followable(
+    if (context case StatefulElement(state: final ScrollableState scrollable)) {
+      final lift = LiftedRoom.liftOf(context);
+      return _InVerticalScroll(
+        child: _Followable(
           scrollable: scrollable,
           follower: follower,
-          child: built,
+          child: lift == null
+              ? built
+              : LiftedScrollRoom(
+                  lift: lift,
+                  position: scrollable.position,
+                  child: built,
+                ),
         ),
-        _ => built,
-      },
-    );
+      );
+    }
+    return _InVerticalScroll(child: built);
   }
 
   @override
@@ -1027,24 +1034,8 @@ final class const _IndicatorBehavior(
       super.shouldNotify(oldDelegate);
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) {
-    final physics = WholePixelScrollPhysics(
-      parent: super.getScrollPhysics(context),
-    );
-    return switch (context.widget) {
-      Scrollable(:final axis) => LiftedRoomScrollPhysics.over(
-        physics,
-        scrollable: context,
-        lift:
-            axis == Axis.vertical &&
-                context.getInheritedWidgetOfExactType<_InVerticalScroll>() ==
-                    null
-            ? LiftedRoom.liftOf(context)
-            : null,
-      ),
-      _ => physics,
-    };
-  }
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      WholePixelScrollPhysics(parent: super.getScrollPhysics(context));
 
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
