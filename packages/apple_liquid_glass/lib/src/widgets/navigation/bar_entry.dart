@@ -631,8 +631,11 @@ final class GlassTitleItemWidth {
   ///
   /// The capsule follows its content at once, as the capsule of a button does
   /// whose label changes; a content that animates its own size takes the
-  /// capsule along. The bar's buttons go into the overflow menu as they do
-  /// around one that fills its room, whatever the content's width.
+  /// capsule along. Meanwhile the content keeps its own width and stands where
+  /// it comes to rest, as far as the capsule reaches there. One that expands
+  /// does better with [GlassTitleItemWidth.fill], which keeps what stands at an
+  /// end of it at that end. The bar's buttons go into the overflow menu as they
+  /// do around one that fills its room, whatever the content's width.
   const GlassTitleItemWidth.fitted({this.max = double.infinity})
     : isFitted = true,
       assert(max > 0, 'A title item has a width');
