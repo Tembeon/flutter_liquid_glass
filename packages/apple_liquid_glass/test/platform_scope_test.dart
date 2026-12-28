@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
+import 'package:apple_liquid_glass/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -467,6 +468,67 @@ void main() {
         settings: before.settings,
         keyboard: before.keyboard,
       ));
+    });
+
+    testWidgets('a bar stands clear of the status cluster from the frame UIKit '
+        'tells where it is, after the metrics', (tester) async {
+      GlassPlatformReport reportOf(GlassTestWindow window, Rect cluster) =>
+          GlassPlatformReport.fromUIKit(
+            formFactor: GlassFormFactor.phone,
+            horizontalSizeClass: GlassSizeClass.compact,
+            verticalSizeClass: GlassSizeClass.regular,
+            barColumnSide: null,
+            size: window.size,
+            safeArea: window.padding,
+            occlusions: [cluster],
+            activeDivisions: const [],
+            hingeFlat: true,
+          );
+      const inner = GlassTestWindows.duoInnerClassic;
+      const cover = GlassTestWindows.duoCoverClassic;
+      inner.apply(tester);
+      final reader = _FakeReader(reportOf(inner, inner.occlusions.single));
+      await tester.pumpWidget(
+        GlassPlatformScopeInternal.configured(
+          barColumnBehavior: GlassBarColumnBehavior.disabled,
+          platformReader: reader.platform,
+          child: GlassTestApp(
+            home: GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                trailing: [
+                  GlassBarItem(
+                    icon: const SizedBox.square(key: Key('add'), dimension: 20),
+                    semanticLabel: 'Add',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double end() =>
+          tester.getCenter(find.byKey(const Key('add'))).dx +
+          GlassBarMetrics.tallNavigation.capsuleHeight / 2;
+
+      // As the Duo closes, UIKit still has the inner display's cluster, turned.
+      reader.window.report = reportOf(
+        cover,
+        const Rect.fromLTWH(0, 0, 82, 144),
+      );
+      cover.apply(tester);
+      await tester.pump(glassPumpStep);
+      expect(end(), greaterThan(266));
+
+      reader.window.change(
+        reportOf(cover, const Rect.fromLTWH(266, 0, 200, 82)),
+      );
+      await tester.pump(glassPumpStep);
+      expect(end(), 262);
+      await tester.settleMotion();
+      expect(end(), 262);
     });
 
     testWidgets('reads again when the reader says the hinge moved, and '
