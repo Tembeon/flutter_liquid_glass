@@ -23,6 +23,9 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- A popover with `modal: false` stays up as the page scrolls, as on iOS with
+  `passthroughViews`. Where a scroll has to close it, close it from the scroll
+  view's notifications.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
@@ -132,7 +135,9 @@ Windows and Linux, with fake glass on the web.
   source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
   one of your own around it.
 - A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
-  after the finger rested there. A control of your own in such a row keeps the
+  after the finger rested there, and so it does on a stepper, on a momentary
+  segmented control, which calls its segment first, and on a switch that the
+  finger did not hold before. A control of your own in such a row keeps the
   finger that drags it where its interaction names the axis in
   `Interaction.dragAxes`.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
@@ -285,10 +290,11 @@ Windows and Linux, with fake glass on the web.
   `apple_liquid_glass_test`, whose actions do. A `semanticLabel` you gave stays,
   and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
-  longer moves the page's bars, and none of them lies over it: a list in a
-  `GlassContentScroll` there dissolves at the rim instead, and a
-  `GlassSafeAreaBar` there stands at the edge of its glass.
-  `GlassScrollEdgeEffect.hidden` leaves the rows whole up to the rim.
+  longer moves the page's bars, and none of them lies over it: the rim cuts the
+  rows of a list there, as on iOS, and a `GlassSafeAreaBar` there stands at the
+  edge of its glass. For a while a `GlassContentScroll` there dissolved the rows
+  toward the rim: `GlassScrollEdgeMasked` has no `above` and `below` any more,
+  which `dart fix` takes out.
 - `GlassBarCapsuleSpec` asserts that only a flexible capsule has a `maxWidth`: a
   capsule of a fixed width never read it, so leave it out there.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
@@ -427,12 +433,18 @@ Windows and Linux, with fake glass on the web.
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours. A navigation bar's back button has
   its hint from `GlassNavigationBar.backButtonTooltip`.
-- At the accessibility text sizes a finger that rests on a tab, a segment or a
-  button of a bar brings it up large in the middle of the window, as iOS's large
+- At the accessibility text sizes a finger that rests on a tab or a button of a
+  bar brings it up large in the middle of the window, as iOS's large
   content viewer does, and slides on to the next. `GlassLargeContentViewer` does
   so for a control of yours that does not grow with the text, and
   `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
-  opens a bar button's menu a second later then.
+  opens a bar button's menu after 1.3 seconds then, and a disabled button shows
+  its card pale.
+- At those sizes a finger that holds a `GlassSegmentedControl` opens its segments
+  in a bubble, one under the other in large text, and a tap on a row selects it.
+- `GlassBackdropFill.blur` blurs what lies under the box before the matrix, and
+  `GlassTextScale.measure` takes a `textWidthBasis`, so that a text that wraps
+  can measure as wide as its longest line.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.
@@ -455,8 +467,6 @@ Windows and Linux, with fake glass on the web.
 - **A page that knows what scrolls:** the bars of a `GlassPageScaffold` follow
   its scroll view by themselves. A `GlassContentScroll` around it sets the edge
   effects, the keyboard's dismissal and which of nested scroll views to follow.
-  Around a list in floating glass of your own it dissolves the rows toward the
-  rim, as `GlassScrollEdgeMasked.above` and `below` do for parts of your own.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a

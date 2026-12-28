@@ -360,7 +360,7 @@ extension CastSilhouette on LiquidGlassSilhouette {
   /// path's own, which need not shrink with its box.
   Rect get cutRect => switch (this) {
     LiquidGlassShapeSilhouette(shape: LiquidPathShape()) => filled,
-    _ => bounds.deflate(_antialiasedEdgeOverlap),
+    _ => bounds.deflate(edgeOverlap),
   };
 
   /// What the silhouette fills: [bounds], where a [LiquidPathShape] does not
@@ -371,7 +371,9 @@ extension CastSilhouette on LiquidGlassSilhouette {
     _ => bounds,
   };
 
-  static const _antialiasedEdgeOverlap = .5;
+  /// How far into the edge of a silhouette its shadows reach, so that no seam
+  /// shows between the two.
+  static const edgeOverlap = .5;
 
   /// The edge the silhouette cuts its shadows at: a shape's at [cutRect], a
   /// path's and a [LiquidPathShape]'s its own.
@@ -396,12 +398,15 @@ extension CastSilhouette on LiquidGlassSilhouette {
   Path outside(Rect bounds) =>
       pathOutside(cut, bounds, cutsUnderEvenOdd: cutsUnderEvenOdd);
 
+  /// Takes [visibility] of what it fills out of what is drawn.
+  static Paint cutOutPaint(double visibility) => Paint()
+    ..color = Color.fromRGBO(0, 0, 0, visibility)
+    ..blendMode = BlendMode.dstOut;
+
   /// Takes [visibility] of what lies under the silhouette's [cut] out of
   /// what is drawn.
   void cutOut(Canvas canvas, double visibility) {
-    final paint = Paint()
-      ..color = Color.fromRGBO(0, 0, 0, visibility)
-      ..blendMode = BlendMode.dstOut;
+    final paint = cutOutPaint(visibility);
     switch (this) {
       case LiquidGlassShapeSilhouette(shape: LiquidPathShape()):
         canvas.drawPath(cut, paint);

@@ -688,9 +688,11 @@ class GlassBackdropFill extends StatelessWidget
   const GlassBackdropFill({
     required List<double> matrix,
     required Color fallback,
+    double blur = ...,
     ValueListenable<double>? strength,
     Key? key,
   })
+  final double blur
   final Color fallback
   final List<double> matrix
   final ValueListenable<double>? strength
@@ -6426,6 +6428,7 @@ final class GlassTextScale
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
+    TextWidthBasis textWidthBasis = ...,
   })
   GlassTextMeasure measureSpan(
     InlineSpan span,
@@ -6433,6 +6436,7 @@ final class GlassTextScale
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
+    TextWidthBasis textWidthBasis = ...,
   })
   double? readerLineHeight(TextStyle style)
   TextStyle resolve(TextStyle style)
@@ -7310,6 +7314,11 @@ class MotionDragSource<T extends Object> extends StatefulWidget
   final Widget child
   final bool enabled
   final T item
+  static void leaveHold(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+  })
   static bool lift(
     BuildContext context, {
     required int pointer,
@@ -8734,6 +8743,7 @@ base class DragInteraction extends Interaction
     bool global = ...,
     bool followsTextDirection = ...,
     bool trackpadPans = ...,
+    bool severalFingers = ...,
     bool Function(DragInteractionDetails)? canStart,
     void Function(DragInteractionDetails)? onStart,
     void Function(DragInteractionDetails)? onUpdate,
@@ -8748,6 +8758,7 @@ base class DragInteraction extends Interaction
   final void Function(DragInteractionDetails)? onEnd
   final void Function(DragInteractionDetails)? onStart
   final void Function(DragInteractionDetails)? onUpdate
+  final bool severalFingers
   final double slop
   final bool trackpadPans
   overrides: contendsAt, contendsWithControls, dragAxes, dragged, handle, takes
@@ -8832,6 +8843,7 @@ enum InputKind
   pointer,
   trackpadPan,
   wheel,
+  fingers,
   pinch,
   activation,
   adjustment,
@@ -8945,6 +8957,7 @@ class InputZones<T extends Object> extends StatefulWidget
     bool activatesOnMove = ...,
     bool slides = ...,
     bool Function(Offset)? slidesFrom,
+    bool takesStops = ...,
     T? Function(Offset)? zoneAt,
     MotionHaptic? Function(T, InteractionEvent)? feedback,
     bool Function(T, TraversalDirection)? onEdge,
@@ -8977,6 +8990,7 @@ class InputZones<T extends Object> extends StatefulWidget
   final bool Function(Offset)? slidesFrom
   final InputZoneStops stops
   final bool Function(double)? takesSpace
+  final bool takesStops
   final T? Function(Offset)? zoneAt
   final List<InputZone<T>> zones
   overrides: createState, debugFillProperties
@@ -9400,10 +9414,12 @@ class MotionCopy extends StatelessWidget
     required Widget child,
     bool enabled = ...,
     bool standsIn = ...,
+    ValueListenable<double>? leasedShown,
     Key? key,
   })
   final Widget child
   final bool enabled
+  final ValueListenable<double>? leasedShown
   static bool of(BuildContext context)
   final bool standsIn
   overrides: build, debugFillProperties
@@ -10000,6 +10016,7 @@ final class Presentation<T, M extends Presented>
     bool dismissesOnScroll = ...,
     bool catchable = ...,
     bool dismissesOnOutsideTap = ...,
+    bool holdsTouchesUntilGone = ...,
   })
   final String? barrierLabel
   final String Function(BuildContext)? barrierLabelOf
@@ -10013,6 +10030,7 @@ final class Presentation<T, M extends Presented>
   final bool dismissesOnOutsideTap
   final bool dismissesOnScroll
   final FocusNode? focusNode
+  final bool holdsTouchesUntilGone
   final FocusNode? initialFocus
   final bool Function(M)? modal
   final M Function(PresentationEnvironment) motion
@@ -14026,8 +14044,10 @@ final class GlassBackdropFillDetails
   const GlassBackdropFillDetails({
     required List<double> matrix,
     required Color fallback,
+    double blur = ...,
     ValueListenable<double>? strength,
   })
+  final double blur
   final Color fallback
   Color fallbackAt(double share)
   final List<double> matrix
@@ -14168,13 +14188,9 @@ final class GlassScrollEdgeMask extends ChangeNotifier
 class GlassScrollEdgeMasked extends SingleChildRenderObjectWidget
   const GlassScrollEdgeMasked({
     required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
     Widget? child,
     Key? key,
   })
-  final ValueListenable<double>? above
-  final ValueListenable<double>? below
   final GlassScrollEdgeMask? mask
   overrides: createRenderObject, updateRenderObject
 class GlassStackHost (see package:apple_liquid_glass/foundation.dart)
@@ -14219,15 +14235,7 @@ class RenderGlassScrollEdge extends RenderBox with RenderMotionFollowMixin
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
 class RenderGlassScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderGlassScrollEdgeMasked({
-    required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
-  })
-  ValueListenable<double>? get above
-  set above(ValueListenable<double>? value)
-  ValueListenable<double>? get below
-  set below(ValueListenable<double>? value)
+  RenderGlassScrollEdgeMasked({required GlassScrollEdgeMask? mask})
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint

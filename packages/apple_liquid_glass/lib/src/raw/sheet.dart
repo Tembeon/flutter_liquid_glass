@@ -776,20 +776,21 @@ final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
 
   void stack(GlassStackedPresence presence) {
     if (_shown.contains(presence)) return;
-    _shown.add(presence..addListener(_moved));
+    // What a layout changes of one above shows below it in its own frame.
+    _shown.add(presence..addRenderListener(_moved));
     notifyListeners();
   }
 
   void unstack(GlassStackedPresence presence) {
     if (!_shown.remove(presence)) return;
-    presence.removeListener(_moved);
+    presence.removeRenderListener(_moved);
     notifyListeners();
   }
 
   @override
   void dispose() {
     for (final shown in _shown) {
-      shown.removeListener(_moved);
+      shown.removeRenderListener(_moved);
     }
     _shown.clear();
     super.dispose();
@@ -850,6 +851,9 @@ class _DetentIndex() extends ChangeNotifier implements ValueListenable<int> {
 @immutable
 class const _Frame({
   required final double height,
+  // How tall the content is laid out: as the sheet is by itself, which one that
+  // draws in under a shorter sheet stays.
+  required final double room,
   required final Matrix4 transform,
   required final RSuperellipse body,
   // The edge of the fused glass of a liquid zoom, in the container's

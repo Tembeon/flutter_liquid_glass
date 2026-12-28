@@ -323,7 +323,7 @@ void main() {
   });
 
   test('an island growing out of a partner under the default container '
-      "animation holds its appearance 0.1 + min(0.2, 0.4 r): not beside a "
+      "animation waits in it for 0.1 + min(0.2, 0.4 r): not beside a "
       'partner that changes too, not under Reduce Motion (iOS 27.2 '
       'simulator)', () {
     const screen = Size(402, 874);

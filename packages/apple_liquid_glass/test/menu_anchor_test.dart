@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'menu/menu_stage.dart';
 import 'motion/fixtures/resolve_rounds.dart';
 import 'paint_probe.dart';
+import 'support/reduced_menu.dart';
 
 const _titles = ['Copy', 'Share', 'Rename', 'Move', 'Delete'];
 
@@ -1207,7 +1208,7 @@ void main() {
       expect(menus[i].opacity, greaterThanOrEqualTo(menus[i - 1].opacity));
       expect(
         sources[i].opacity,
-        closeTo(1 - menus[i].opacity.clamp(0.0, 1.0), 1e-9),
+        closeTo(sourceUnderReducedMenu(menus[i].opacity), 2e-3),
       );
     }
     expect(menus.first.opacity, lessThan(0.5));

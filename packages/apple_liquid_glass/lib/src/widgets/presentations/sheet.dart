@@ -376,7 +376,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// recedes as the upper one comes in, by 16 points a side on a phone up to
 /// 402 wide (20 wider), its top kept where it was so a band of it shows
 /// above (not under Reduce Motion). A lower sheet below its large detent
-/// hides once the upper one has come in, and shows again as it leaves.
+/// draws in to the height of a shorter one as that comes in, hides once the
+/// upper one is in, and shows again as it leaves, growing back to its own.
 /// The sheet is a [GlassStackHost]: a presentation of the app's own stacks
 /// a [GlassStackedPresence] on it the same way, and a sheet shown from
 /// inside an app's presentation that places a host stacks on that host

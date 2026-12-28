@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/source_follower.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart'
+    show scrollablesUnder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -14,6 +16,10 @@ import 'package:flutter/widgets.dart';
 /// tap and hands it to [onTap], which goes through the dismissal gate, and
 /// blocks the semantics painted before it in its semantics container, which is
 /// the shell's to choose.
+///
+/// A finger that drags on it scrolls what it lies over where a scroll dismisses
+/// the presentation ([Presentation.dismissesOnScroll]), and dismisses it as the
+/// scroll begins.
 ///
 /// With a [label], or one of the presentation's own
 /// ([Presentation.barrierLabelOf]), and a policy that lets an outside tap
@@ -29,6 +35,14 @@ class const PresentationBarrier({
 
   /// Called for every tap on the barrier.
   required final VoidCallback onTap,
+
+  /// Called as a scroll view under the barrier starts to scroll with a finger
+  /// that came down on the barrier.
+  required final VoidCallback onScroll,
+
+  /// Called for each touch the scroll views under the barrier hear, which goes
+  /// on after the presentation is dismissed; null hears none.
+  final void Function(PointerDownEvent event)? pageTouched,
   super.key,
 }) extends StatelessWidget {
   /// The barrier of [session].
@@ -55,8 +69,100 @@ class const PresentationBarrier({
       // not leave.
       onDismiss: onTap,
     );
-    if (!dismissible || label == null) return barrier;
-    return Semantics(sortKey: const OrdinalSortKey(1), child: barrier);
+    final scrolls =
+        presentation.dismissesOnScroll &&
+            presentation.dismiss.allows(DismissTrigger.scroll)
+        ? _ScrollsBelow(
+            scrolled: onScroll,
+            pageTouched: pageTouched,
+            child: barrier,
+          )
+        : barrier;
+    if (!dismissible || label == null) return scrolls;
+    return Semantics(sortKey: const OrdinalSortKey(1), child: scrolls);
+  }
+}
+
+/// Gives each touch on [child] to the scroll views it lies over too. In the
+/// gesture arena a tap is then [child]'s and a drag along one of them its.
+class const _ScrollsBelow({
+  required final VoidCallback scrolled,
+  required final void Function(PointerDownEvent event)? pageTouched,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderScrollsBelow(scrolled, pageTouched);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderScrollsBelow renderObject,
+  ) {
+    renderObject
+      ..scrolled = scrolled
+      ..pageTouched = pageTouched;
+  }
+}
+
+class _RenderScrollsBelow(
+  var VoidCallback scrolled,
+  var void Function(PointerDownEvent event)? pageTouched,
+) extends RenderProxyBox {
+  bool _looksBelow = false;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      !_looksBelow && super.hitTest(result, position: position);
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is! PointerDownEvent) return;
+    final down = (event.original ?? event) as PointerDownEvent;
+    final under = HitTestResult();
+    _looksBelow = true;
+    WidgetsBinding.instance.hitTestInView(under, down.position, down.viewId);
+    _looksBelow = false;
+    final scrolls = {
+      for (final scrollable in scrollablesUnder(
+        WidgetsBinding.instance.rootElement!,
+        under.path.map((hit) => hit.target),
+      ))
+        scrollable.notificationContext!.findRenderObject():
+            scrollable.position.isScrollingNotifier,
+    };
+    if (scrolls.isEmpty) return;
+    for (final hit in under.path) {
+      // The box of a gesture detector is its semantics, around what listens.
+      if (hit.target case final RenderPointerListener listener
+          when scrolls.containsKey(listener) ||
+              scrolls.containsKey(listener.parent)) {
+        listener.handleEvent(down.transformed(hit.transform), hit);
+      }
+    }
+    pageTouched?.call(down);
+    _hear(down.pointer, scrolls.values);
+  }
+
+  // Tells of the first of [scrolls] that begins while [pointer] is down.
+  void _hear(int pointer, Iterable<ValueListenable<bool>> scrolls) {
+    void changed() {
+      if (scrolls.any((scroll) => scroll.value)) scrolled();
+    }
+
+    for (final scroll in scrolls) {
+      scroll.addListener(changed);
+    }
+    final router = GestureBinding.instance.pointerRouter;
+    late final PointerRoute ends;
+    ends = (event) {
+      if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
+      router.removeRoute(pointer, ends);
+      for (final scroll in scrolls) {
+        scroll.removeListener(changed);
+      }
+    };
+    router.addRoute(pointer, ends);
   }
 }
 
@@ -473,6 +579,10 @@ class const PresentationInert({
   /// The content.
   required final Widget child,
 
+  /// Whether a touch then stops here while the presentation is modal, instead
+  /// of going on to what lies below.
+  final bool absorbs = false,
+
   /// A box in [child] that takes each touch itself while this answers it,
   /// whatever between it and here would keep the touch from it.
   final ValueGetter<RenderBox?>? catches,
@@ -484,6 +594,7 @@ class const PresentationInert({
   @override
   Widget build(BuildContext context) => _DismissingGate(
     session: session,
+    absorbs: absorbs,
     catches: catches,
     child: ValueListenableBuilder<bool>(
       valueListenable: session.dismissing,
@@ -498,12 +609,13 @@ class const PresentationInert({
 
 class const _DismissingGate({
   required final PresentationSession session,
+  required final bool absorbs,
   required final ValueGetter<RenderBox?>? catches,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDismissingGate(session, catches);
+      _RenderDismissingGate(session, catches, absorbs: absorbs);
 
   @override
   void updateRenderObject(
@@ -512,17 +624,21 @@ class const _DismissingGate({
   ) {
     renderObject
       ..session = session
+      ..absorbs = absorbs
       ..catches = catches;
   }
 }
 
 class _RenderDismissingGate(
   var PresentationSession session,
-  var ValueGetter<RenderBox?>? catches,
-) extends RenderProxyBox {
+  var ValueGetter<RenderBox?>? catches, {
+  required var bool absorbs,
+}) extends RenderProxyBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (session.isDismissing) return false;
+    if (session.isDismissing) {
+      return absorbs && session.modal.value && size.contains(position);
+    }
     final caught = catches?.call();
     if (caught == null || !caught.hasSize) {
       return super.hitTest(result, position: position);

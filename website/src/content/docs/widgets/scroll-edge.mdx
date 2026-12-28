@@ -76,7 +76,7 @@ there:
 | A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
-| No bar, at the rim of [floating glass](#in-a-floating-panel) | the content dissolves |
+| No bar, at the rim of [floating glass](#in-a-floating-panel) | none |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
 to show through to the bottom of the screen. A line of text among them has no glass to keep the content
@@ -113,11 +113,13 @@ on a page without a `GlassPageScaffold`, needs a `GlassContentScroll` of its own
 
 ## Under a pinned header
 
-A section header that pins under the bar makes the band longer by its own height. The band lies over
-the header as well as the rows, so under the hard film, which is what a navigation bar gets, the
-header's text all but disappears. Ask for a soft edge at the top, and give the header a background
-that hides the rows behind it: [Pin section headers](/widgets/page-scaffold/#pin-section-headers) does
-both.
+A section header that pins under the bar makes the band longer by its own height, so the rows blur
+under the header as they do under the bar. The header itself is drawn over the band and stays sharp,
+with a hard edge as with a soft one. [Pin section headers](/widgets/page-scaffold/#pin-section-headers)
+shows one.
+
+In a list with such headers the band is part of the list: it goes where the list goes, and what you
+stack over the list, such as a button near the bar, lies over the band too.
 
 ## On a sheet
 
@@ -138,8 +140,8 @@ the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to t
 ## In a floating panel
 
 A list in glass of your own over the page, such as the suggestions above a message field, has no bar
-at its ends. The glass itself cuts it, so half a fade would still leave a cut. Put the scroll view in
-a `GlassContentScroll`, and the rows dissolve to nothing at the rim:
+at its ends. The rim of the glass cuts its rows as they are, with no fade and no blur, as iOS cuts a
+table in a panel of glass:
 
 ```dart
 GlassSurface(
@@ -150,16 +152,9 @@ GlassSurface(
 )
 ```
 
-They dissolve over as many points as have scrolled past that end, 40 at most. A list at its start or
-its end shows whole there, and a section header that pins at the rim never dissolves. `hidden` and
-`hard` leave the rows as they are, and so does Reduce Transparency.
-
 What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's scroll view. The
 page's bars go on following the page, and a [`GlassSafeAreaBar`](/widgets/safe-area-bar/) in the panel belongs to the
 panel: the rows fade under it as they do under a bar on a sheet.
-
-`GlassScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
-`below` how much of the content lies past each end.
 
 ## Tell a page about a bar of your own
 

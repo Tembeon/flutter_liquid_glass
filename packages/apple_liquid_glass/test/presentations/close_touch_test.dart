@@ -8,10 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 final class const _Case(
   final String name,
   final Future<void> Function(WidgetTester tester, BuildContext context) open,
-  final Future<void> Function(WidgetTester tester, BuildContext context) close,
-) {
+  final Future<void> Function(WidgetTester tester, BuildContext context)
+  close, {
+  final bool holds = false,
+}) {
   // Shows the presentation holding the text 'Content'.
   // Starts its close.
+  // Whether it keeps every touch from the page until it has gone.
 }
 
 Future<void> _tapOutside(WidgetTester tester, BuildContext context) =>
@@ -34,24 +37,34 @@ final _cases = [
     }
     await finger.up();
   }, _tapOutside),
-  _Case('alert', (tester, context) async {
-    unawaited(
-      showGlassAlert(
-        context: context,
-        title: const Text('Content'),
-        actions: [const GlassAlertAction(value: 'OK', child: Text('OK'))],
-      ),
-    );
-  }, (tester, context) => tester.tap(find.text('OK'))),
-  _Case('action sheet', (tester, context) async {
-    unawaited(
-      showGlassActionSheet(
-        context: context,
-        title: const Text('Content'),
-        actions: [const GlassAlertAction(value: 'OK', child: Text('OK'))],
-      ),
-    );
-  }, (tester, context) => tester.tap(find.text('OK'))),
+  _Case(
+    'alert',
+    (tester, context) async {
+      unawaited(
+        showGlassAlert(
+          context: context,
+          title: const Text('Content'),
+          actions: [const GlassAlertAction(value: 'OK', child: Text('OK'))],
+        ),
+      );
+    },
+    (tester, context) => tester.tap(find.text('OK')),
+    holds: true,
+  ),
+  _Case(
+    'action sheet',
+    (tester, context) async {
+      unawaited(
+        showGlassActionSheet(
+          context: context,
+          title: const Text('Content'),
+          actions: [const GlassAlertAction(value: 'OK', child: Text('OK'))],
+        ),
+      );
+    },
+    (tester, context) => tester.tap(find.text('OK')),
+    holds: true,
+  ),
   _Case('sheet', (tester, context) async {
     unawaited(
       showGlassSheet<void>(
@@ -75,8 +88,10 @@ final _cases = [
 void main() {
   for (final kase in _cases) {
     for (final ms in [100, 200, 300, 500, 800, 1500]) {
-      testWidgets('$ms ms into its close, a ${kase.name} lets a tap reach what '
-          'is below and leaves nothing running', (tester) async {
+      final kept = kase.holds && ms < 400;
+      testWidgets('$ms ms into its close, a ${kase.name} '
+          '${kept ? 'keeps a tap from' : 'lets a tap reach'} what is below and '
+          'leaves nothing running', (tester) async {
         GlassTestWindows.iPhone.apply(tester);
         var taps = 0;
         late BuildContext page;
@@ -146,7 +161,7 @@ void main() {
         }
         await tester.tapAt(tester.getCenter(find.byKey(const Key('below'))));
         final settled = await tester.settleMotion();
-        expect(taps, 1);
+        expect(taps, kept ? 0 : 1);
         expect(find.text('Content'), findsNothing);
         expect(settled, lessThan(150), reason: 'rests within 150 frames');
       });

@@ -121,9 +121,9 @@ GlassContextMenu(
 )
 ```
 
-The page grows out of the lifted view. With a `previewBuilder` it grows out of the child in its place on the page, as
-the preview closes. For one that grows out of the preview, put a `GlassZoomSource` with the same `source` around what
-`previewBuilder` returns too. What iOS does here was not measured.
+As on iOS, the page grows out of the child in its place on the page, while the lifted view or the preview goes back
+there under it. For one that grows out of the preview, put a `GlassZoomSource` with the same `source` around what
+`previewBuilder` returns too.
 
 ## Give a whole list one menu
 

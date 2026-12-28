@@ -385,6 +385,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       slidesFrom: (position) =>
           motion.areaAt(position) == MenuArea.list ||
           motion.onPreview(position),
+      takesStops: true,
       zoneAt: _zoneAt,
       feedback: _feedback,
       arrows: InputZoneArrows.grid,

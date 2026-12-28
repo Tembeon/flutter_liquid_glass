@@ -500,7 +500,8 @@ final class const GlassAlertTextField({
 /// the alert's route, as `showDialog`'s does. `onDismissed` runs once the
 /// alert has gone, after the chosen action's `onPressed`, as the completion
 /// of UIKit's dismissal does, also when the app closed it with
-/// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
+/// `Navigator.pop`. Until then the page takes no touch, so a second tap on a
+/// button reaches nothing under it. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
 /// closest to [anchorPoint], in global coordinates, or without it on the
@@ -517,10 +518,10 @@ final class const GlassAlertTextField({
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
 /// tint under the alert (colors passport, "Tint dimming"). Measured on the iOS
 /// 27.3 simulator: at the accessibility text sizes the size of the text, the
-/// platter's width and the labels that wrap. NEAR: the default action's label
-/// on a light accent takes the prominent glass button's white or black, not
-/// measured on an alert; and a finger that stops buttons gliding by chooses
-/// none of them, as in a list.
+/// platter's width and the labels that wrap; the page takes no touch until the
+/// alert has gone; and a finger that stops buttons gliding by chooses none of
+/// them. NEAR: the default action's label on a light accent takes the prominent
+/// glass button's white or black, not measured on an alert.
 ///
 /// See also:
 ///
@@ -916,6 +917,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       context,
       GlassTheme.givenStyle(context, style)?.dimmingColor,
     ),
+    holdsTouchesUntilGone: anchor == null,
     onDismissed: (answer) {
       // Without a choice or an answer of the app's the alert was cancelled.
       final action =

@@ -220,6 +220,8 @@ final class GlassContinuityProbe(
 
     final keyboard = (frame.keyboard - last.keyboard).abs();
     final (gone, replaced) = (frame.gone(last), frame.replaced(last));
+    final barItems = frame.barItems.intersection(last.barItems);
+    final menuBars = {...frame.menuBars, ...last.menuBars};
 
     void jump(_Item item, String what, String how, double from, double to) {
       final found = GlassJump._(frame.index, item.name, what, from, to, how);
@@ -237,6 +239,8 @@ final class GlassContinuityProbe(
         ),
         replaced: item.zooms.any(replaced.contains),
         landed: item.zooms.any(gone.contains) && item.moved < 1,
+        inBarItem: barItems.contains(item.barItem),
+        besideMenu: menuBars.contains(item.bar),
       )) {
         return;
       }
@@ -529,6 +533,16 @@ class _Frame(
 
   late final Set<RenderObject> _zooms = {
     for (final item in items) ...item.zooms,
+  };
+
+  /// The items of bars that show something in it.
+  late final Set<RenderObject> barItems = {
+    for (final item in items) ?item.barItem,
+  };
+
+  /// The bars that a menu it draws comes out of.
+  late final Set<RenderObject> menuBars = {
+    for (final item in items) ?_Item._menuBarOf[item.owner],
   };
 
   /// The pages and sheets that [last] drew and it does not.
@@ -882,6 +896,10 @@ class _Item({
 
   /// The pages and sheets it is drawn in, each the whole of one that zooms.
   required final List<RenderObject> zooms,
+
+  /// The bar it is drawn in, and the item of that.
+  required final RenderObject? bar,
+  required final RenderObject? barItem,
 
   /// The image it draws: another one is no motion of it.
   required final Object? picture,
@@ -1346,6 +1364,9 @@ class _Item({
   // By render object, read while it is in the tree: a jump is judged after.
   static final _ownerOf = Expando<String>();
 
+  // The bar an item of which has the menu whose glass a render object draws.
+  static final _menuBarOf = Expando<RenderObject>();
+
   static void see(RenderObject owner) {
     if (_ownerOf[owner] != null) return;
     final names = <String>['${owner.runtimeType}'];
@@ -1371,8 +1392,19 @@ class _Item({
         final segments = ancestor.widget is GlassSegmentedControl;
         if (names.length < 10 || segments) add(ancestor);
         return names.length < 10 ||
-            names.contains('GlassSelectorLens') && !segments;
+            !segments &&
+                (names.contains('GlassSelectorLens') ||
+                    names.contains('RawGlassSelector'));
       });
+      if (names.contains('MenuLiveGlass')) {
+        element.visitAncestorElements((ancestor) {
+          if (ancestor.renderObject case final bar? when _Draws._isBar(bar)) {
+            _menuBarOf[owner] = bar;
+            return false;
+          }
+          return true;
+        });
+      }
     }
     _ownerOf[owner] = names.join(' < ');
   }

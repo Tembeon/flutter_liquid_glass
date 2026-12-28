@@ -868,6 +868,116 @@ void main() {
     },
   );
 
+  testWidgets(
+    'leaves alone what the next page shows in an item of its bar, and '
+    'names what goes from one at once',
+    (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      Widget page(String name, Widget look) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(name),
+          trailing: [
+            GlassBarItem.custom(key: const ValueKey('item'), child: look),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(home: page('One', const Text('Edit'))),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              GlassPageRoute<void>(
+                builder: (_) => page(
+                  'Two',
+                  ValueListenableBuilder(
+                    valueListenable: shown,
+                    builder: (context, shown, _) => SizedBox(
+                      width: 90,
+                      child: shown ? const Text('Done') : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      );
+      await probe.pump(90);
+      expect(find.text('Done'), findsOneWidget);
+      expect(probe.takeJumps(), isEmpty);
+      shown.value = false;
+      await probe.pump(3);
+      final jump = probe.takeJumps().single;
+      expect(jump.value, 'vanishes');
+      expect(jump.widget, startsWith('"Done"'));
+    },
+  );
+
+  for (final (name, why, open, jumps) in [
+    ('leaves alone', 'as the menu of one had their glass', true, isEmpty),
+    ('names', 'with no menu open', false, ['appears', 'appears']),
+  ]) {
+    testWidgets(
+      '$name what the next page shows in two items of a bar that showed '
+      'nothing $why',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        Widget look(Color? color) => SizedBox.square(
+          dimension: 20,
+          child: color == null ? null : ColoredBox(color: color),
+        );
+        Widget page(Color? one, Color? other) => GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            trailing: [
+              for (final (i, color) in [one, other].indexed)
+                GlassBarItem(
+                  key: ValueKey(i),
+                  icon: look(color),
+                  semanticLabel: 'Item $i',
+                  menuChildren: const [GlassMenuItem(title: 'Entry')],
+                ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        );
+        const red = Color(0xFFCC0000);
+        const blue = Color(0xFF0000CC);
+        await tester.pumpWidget(
+          GlassTestApp(home: open ? page(red, blue) : page(null, null)),
+        );
+        await tester.settleMotion();
+        final probe = GlassContinuityProbe(tester)
+          // The menu goes with its page.
+          ..cuts = (jump) =>
+              jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow');
+        await probe.pump(3);
+        if (open) {
+          await tester.tap(find.bySemanticsLabel('Item 0'));
+          await probe.pump(60);
+          expect(find.text('Entry'), findsOneWidget);
+        }
+        unawaited(
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(
+                GlassPageRoute<void>(
+                  builder: (_) =>
+                      page(const Color(0xFF00CC00), const Color(0xFFCCCC00)),
+                ),
+              ),
+        );
+        await probe.pump(90);
+        expect(find.text('Entry'), findsNothing);
+        expect([for (final jump in probe.takeJumps()) jump.value], jumps);
+      },
+    );
+  }
+
   testWidgets('follows what sets off from under another like it that stays to '
       'fade, and names a jump of it', (tester) async {
     Widget two(double left, double shown) => Directionality(

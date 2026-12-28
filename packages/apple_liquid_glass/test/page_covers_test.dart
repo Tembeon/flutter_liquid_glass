@@ -60,6 +60,48 @@ void main() {
     },
   );
 
+  test('a page that takes the place of one covers it, and the one below once '
+      'that has gone', () {
+    covers.put(b, a);
+    b.active = false;
+    covers
+      ..put(c, a)
+      ..replace(b, c, leaves: false)
+      ..replace(b, c, leaves: false);
+    expect(covers.over(b).value, [c]);
+    expect(covers.over(a).value, [b]);
+    covers.forget(b);
+    expect(covers.over(a).value, [c]);
+  });
+
+  test('and over a page of another kind', () {
+    final other = _Route('other')..active = false;
+    covers
+      ..put(b, a)
+      ..replace(other, b, leaves: false);
+    expect(covers.over(other).value, [b]);
+    expect(covers.over(a).value, [b]);
+    covers.lift(b);
+    expect(covers.over(other).value, isEmpty);
+  });
+
+  test('one that was popped goes its own way', () {
+    covers.put(b, a);
+    b.pop();
+    covers
+      ..put(c, a)
+      ..replace(b, c, leaves: true);
+    expect(covers.over(b).value, isEmpty);
+    expect(covers.over(a).value, [b, c]);
+  });
+
+  test('a page that stays is not replaced', () {
+    covers
+      ..put(b, a)
+      ..replace(a, c, leaves: false);
+    expect(covers.over(a).value, [b]);
+  });
+
   test('a page the app took from under one that comes in stays under it', () {
     covers
       ..put(b, a)

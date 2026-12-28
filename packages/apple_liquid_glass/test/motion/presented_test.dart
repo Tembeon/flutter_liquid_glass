@@ -1570,16 +1570,20 @@ void main() {
         }
       });
 
-      testWidgets('$name: a finger that scrolls the live page goes on with it '
-          'as the presentation goes', (tester) async {
-        for (final trigger in [DismissTrigger.scroll, null]) {
+      testWidgets('$name: a finger that scrolls the page, live or under the '
+          'barrier, goes on with it as the presentation goes', (tester) async {
+        for (final (modal, trigger) in [
+          (false, DismissTrigger.scroll),
+          (true, DismissTrigger.scroll),
+          (false, null),
+        ]) {
           final made = <_Card>[];
           final scroll = ScrollController();
           final present = await pumpList(
             tester,
             _presentation(
               made,
-              modal: false,
+              modal: modal,
               onScroll: trigger == DismissTrigger.scroll,
             ),
             scroll: scroll,
@@ -1599,10 +1603,10 @@ void main() {
             }
             await finger.moveBy(const Offset(0, -20));
             await tester.pump(const Duration(milliseconds: 16));
-            expect(scroll.offset, 20.0 * i, reason: '$trigger');
+            expect(scroll.offset, 20.0 * i, reason: '$modal $trigger');
           }
           await finger.up();
-          expect(made.single.leaves, 1, reason: '$trigger');
+          expect(made.single.leaves, 1, reason: '$modal $trigger');
           await untilRest(tester);
           await tester.pumpWidget(const SizedBox());
           scroll.dispose();
