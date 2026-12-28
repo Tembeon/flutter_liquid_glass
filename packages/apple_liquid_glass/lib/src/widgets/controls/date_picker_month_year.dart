@@ -22,7 +22,8 @@ part of 'date_picker.dart';
 /// ```
 ///
 /// The wheel of years stands first where the language of the app says so:
-/// [GlassLocalizations.yearComesFirst].
+/// [GlassLocalizations.yearComesFirst]. The two then stand in the middle, as
+/// far apart as their widest words need.
 ///
 /// They have one size, in the middle of a wider place and drawn smaller in a
 /// narrower one (not measured).
@@ -31,7 +32,9 @@ part of 'date_picker.dart';
 /// calendar's overlay, with a month column of 133 points (date picker passport,
 /// "Spec - month and year wheels" and "Recheck"). They stand alone in that
 /// overlay's 288 by 216, where UIKit's yearAndMonth picker is 320 by 216 like
-/// its other wheels, its columns not measured.
+/// its other wheels, its columns not measured. Measured on the iOS 27.3
+/// simulator: the places of years before months in Japanese, Korean and
+/// Hungarian, which these meet within about 3 points (NEAR).
 ///
 /// See also:
 ///
@@ -80,7 +83,7 @@ class const GlassMonthYearPicker({
   this;
 
   /// The size of the wheels.
-  static const Size _size = Size(288, WheelLook.height);
+  static const Size _size = Size(_MonthYearMetrics.width, WheelLook.height);
 
   @override
   Widget build(BuildContext context) {
@@ -221,14 +224,20 @@ class _MonthYearWheelsState()
     final look = widget.look;
     final loc = GlassLocalizations.of(context);
     final yearFirst = loc.yearComesFirst;
-    final monthColumn = yearFirst
-        ? _MonthYearMetrics.trailingMonthColumn
-        : _MonthYearMetrics.monthColumn;
-    final yearColumn = yearFirst
-        ? _MonthYearMetrics.leadingYearColumn
-        : _MonthYearMetrics.yearColumn;
     const geometry = _MonthYearMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
+    double widest(Iterable<String> words) => _widestOf(
+      words,
+      scale: GlassTextScale.fixed(context).inRow,
+      style: wheelLook.textStyle!,
+      context: context,
+    );
+    final places = yearFirst
+        ? _MonthYearMetrics.yearFirst(
+            year: widest([loc.yearName(_years)]),
+            month: widest([for (var i = 1; i <= 12; i++) loc.monthName(i)]),
+          )
+        : _MonthYearMetrics.monthFirst;
     return _WheelGroup(
       wheels: 2,
       first: yearFirst ? 1 : 0,
@@ -245,8 +254,8 @@ class _MonthYearWheelsState()
           clipBehavior: Clip.none,
           children: [
             PositionedDirectional(
-              start: monthColumn.left,
-              width: monthColumn.width,
+              start: places.month.left,
+              width: places.month.width,
               top: 0,
               bottom: 0,
               child: _wheel(
@@ -259,12 +268,8 @@ class _MonthYearWheelsState()
                 label: loc.monthLabel,
                 rowsKey: loc,
                 alignment: AlignmentDirectional.centerStart,
-                padding: const EdgeInsetsDirectional.only(
-                  start: _MonthYearMetrics.monthStart,
-                ),
-                highlightPadding: yearFirst
-                    ? _MonthYearMetrics.trailingMonthHighlight
-                    : _MonthYearMetrics.monthHighlight,
+                padding: EdgeInsetsDirectional.only(start: places.monthStart),
+                highlightPadding: places.monthHighlight,
                 enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _month = row + 1),
                 part: parts[0],
@@ -272,8 +277,8 @@ class _MonthYearWheelsState()
               ),
             ),
             PositionedDirectional(
-              start: yearColumn.left,
-              width: yearColumn.width,
+              start: places.year.left,
+              width: places.year.width,
               top: 0,
               bottom: 0,
               child: _wheel(
