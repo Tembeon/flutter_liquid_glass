@@ -159,8 +159,10 @@ An island that comes or goes without another one to take its place follows its `
 - `materialize`: Fades in with its glass and content while it settles from up to 16 points larger on each axis and sharpens from a blur, apart from its neighbours until it is fully there, and fades out growing and blurring as it leaves.
 - `identity`: Appears and leaves at once.
 
-The neighbor a matched island grows out of swells once as it gives way. One that covers a third of
-the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+A matched island comes out of its neighbor's glass: its own is whole from the first frame and one body
+with that, and its content alone fades in. Clear glass and regular never fuse, so between those two the
+glass fades in as well. The neighbor swells once as it gives way. One that covers a third of the new
+island's area or less is passed over, so a wide panel never comes out of a small dot.
 
 The islands of the first frame stand in place, without a transition. A leaving island takes its
 content along as a picture of its last frame. If a video or a counter should go on running until it
@@ -442,4 +444,4 @@ is empty in a release build.
 - GlassGroup: Surfaces that belong together, for renderers and the parts of controls, such as a tab bar and its action button: apps group their glass with `GlassContainer`, which builds on it and also morphs its islands into each other by id.
 - GlassIsland: A glass body with an identity: in a `GlassContainer` it fuses with its neighbours, and when it comes, goes or takes the identity from another island its glass morphs instead of cutting.
 - GlassIslandController: Drives one island's glass from outside: a press any region of the app's own feeds, where the body the island draws stands and moves, and how a press carries what lies on it.
-- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour holds its appearance for the stagger, and the neighbour swells and is pushed.
+- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour stays in it for the stagger first, and the neighbour swells and is pushed.
