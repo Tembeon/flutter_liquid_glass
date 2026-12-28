@@ -614,9 +614,7 @@ abstract class PointerLine<P extends InputTarget>() {
         for (final (:position, :moves) in scrolls)
           ..._scrolledBy(position, moves: moves),
       },
-      selectsText: kind == PointerDeviceKind.mouse
-          ? () => _selectsUnder(context, _touchedBy(origin, position))
-          : null,
+      selectsText: () => _selectsUnder(context, _touchedBy(origin, position)),
       contestedAxes: origin is _Captured
           ? null
           : () => mounted
@@ -1144,7 +1142,7 @@ List<ScrollableState> _scrollablesUnder(
 ];
 
 /// Whether [touched] holds text under [context] that a mouse selects as it
-/// drags.
+/// drags, and a finger as it rests.
 ///
 /// The text itself does not say: what Flutter selects with, in a field and in a
 /// `SelectionArea`, is a gesture detector that hears a tap go on into a drag. A
