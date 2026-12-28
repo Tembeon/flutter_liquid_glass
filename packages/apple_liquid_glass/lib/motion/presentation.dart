@@ -18,7 +18,8 @@
 ///   button, and Android's predictive back driving a route whose motion is
 ///   `PredictiveBack`; for a presentation that asks
 ///   (`Presentation.dismissesOnScroll`, `Presentation.dismissesOnOutsideTap`),
-///   a scroll around where it was shown from and a tap outside;
+///   a scroll around where it was shown from or under its barrier and a tap
+///   outside;
 /// - screen readers: the presentation is a route of its own, named and
 ///   given a role by the presenter; a route's barrier hides the screen
 ///   behind it, and a barrier the presenter labels offers the dismissal

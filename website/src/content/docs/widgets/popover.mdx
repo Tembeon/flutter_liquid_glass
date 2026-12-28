@@ -24,7 +24,8 @@ Call it from a tap or later: the button has to be laid out already.
 
 The popover grows out of the tip of its arrow and goes back into it. `Navigator.pop` closes it with a
 result, which the returned future completes with. A tap beside it, Escape, Android's back, or a scroll
-of the list the button is in close it with null.
+of the page close it with null. A finger that drags the page beside it does both at once: the popover goes
+as the page begins to scroll, and the page scrolls on.
 
 The popover goes on the app's outermost navigator. Its glass comes from a `GlassScope`
 [above that navigator](/guide/scope/#put-it-above-the-navigator); with none there it draws flat.
@@ -124,8 +125,8 @@ An anchor that leaves the page while the popover is up keeps its last place.
 ## Keep the page in use
 
 By default the page waits: a tap beside the popover closes it and does nothing else. With `modal: false`
-the page stays live: touches beside the popover go to it and leave the popover up. Android's back and a
-scroll of the list around the button still close it, and so does Escape until the focus moves to the page,
+the page stays live: touches beside the popover go to it, and the popover stays up while the page scrolls.
+Android's back still closes it, and so does Escape until the focus moves to the page,
 as a tap into a field there moves it. On a phone this needs
 `GlassPopoverAdaptation.none` too, since the sheet covers the page.
 
@@ -164,8 +165,8 @@ PresentationRoute<void> showNames(BuildContext context, TextRange mention) {
   the popover stands still while the word grows; without one it follows the caret.
 - `takesFocus: false` keeps the keyboard up and the keys in the text, Escape too. A tap in the popover leaves
   the text its focus.
-- `isDismissible: false` keeps it up when the page scrolls to the caret. You close it when the word ends or no
-  name fits: `names.dismiss(DismissTrigger.programmatic)`.
+- It stays up when the page scrolls to the caret. You close it when the word ends or no name fits:
+  `names.dismiss(DismissTrigger.programmatic)`. `isDismissible: false` leaves that to you alone.
 - Between the word and the keyboard there is little room: let the content scroll.
 - The arrow keys and Return belong to the text as well. Take them in a `Focus` around the field while the popover
   shows, as the [note editor](/gallery/note-editor/) does.

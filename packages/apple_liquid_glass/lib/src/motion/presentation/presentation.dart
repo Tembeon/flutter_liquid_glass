@@ -199,6 +199,9 @@ final class const Presentation<T, M extends Presented>({
   ///
   /// The dismissal is a [DismissTrigger.scroll] through [dismiss], and the
   /// finger goes on with the scroll; scrolls inside the content do not count.
+  /// While the presentation is modal its barrier keeps taps, and a finger that
+  /// drags on it scrolls the scroll views it lies over, which dismisses the
+  /// presentation as well.
   final bool dismissesOnScroll = false,
 
   /// Whether a finger can catch the content on its way out, as it can a sheet
