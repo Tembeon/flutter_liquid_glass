@@ -290,7 +290,9 @@ A header needs no background to stay readable. While it is pinned, the bar's
 [edge effect](widgets/scroll-edge) grows by its height and takes the rows under it, and the header
 is drawn over the effect.
 
-Outside a page the header pins at the top of the scroll view, with no edge effect.
+In a [floating panel](widgets/scroll-edge#in-a-floating-panel) the header pins at the rim of the glass,
+in a `GlassContentScroll` with a band behind it. Outside both it pins at the top of the scroll view, with
+no edge effect.
 
 ## Hide the tab bar
 
