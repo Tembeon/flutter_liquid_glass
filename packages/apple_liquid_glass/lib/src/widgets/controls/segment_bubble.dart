@@ -87,8 +87,8 @@ typedef SegmentBubbleRow = ({
   bool enabled,
 });
 
-/// Draws the label of a segment in the style of one that is selected or not, but
-/// in the color it is given.
+/// Draws the label of a segment in the style of one that is selected or not,
+/// but in the color it is given.
 typedef SegmentLabelDrawer = Widget Function(
   Widget label, {
   required bool isSelected,
@@ -143,7 +143,7 @@ class const SegmentBubble({
   )
   builder,
 
-  /// Draws a copy of a label in [color] as its segment would.
+  /// Draws a copy of a label as its segment would.
   required final SegmentLabelDrawer drawLabel,
   super.key,
 }) extends StatefulWidget {
