@@ -354,6 +354,9 @@ Windows and Linux, with fake glass on the web.
   white for the look it had. The quiet selected row of a `GlassTabSidebar` is
   `GlassColors.quaternarySystemFill`, which shows in dark and under Increase
   Contrast too.
+- The content of a `GlassNavigationBar.titleItem` that fills its capsule is laid
+  out in every frame while the capsule changes its width, no longer once at the
+  width it comes to: what stands at an end of it stays there.
 - A phone held sideways shows a `GlassNavigationBar.largeTitle` in the row, as
   iOS does, and no large one.
 - The bars of a desktop window stand 8 points under its edge. If your app draws
