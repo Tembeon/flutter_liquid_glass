@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/plan/compile.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
@@ -120,6 +121,7 @@ final class GlassComposer implements GlassPlanner {
       debugWarnBackdropReads(_last!, form);
     }
     final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
+    if (form.mayHoldPlatformView) FlutterGpuGeometryRenderer.rasterMayMove();
     if (!inImage) _settle(form, _last!);
     for (final node in form.siteNodes) {
       node.frameSite.endFrame();
@@ -183,7 +185,11 @@ final class GlassComposer implements GlassPlanner {
   }
 
   @override
-  void dispose() => _emit.dispose();
+  void dispose() {
+    _emit.dispose();
+    // A platform view may come and go before the view has a planner again.
+    FlutterGpuGeometryRenderer.rasterMayMove();
+  }
 }
 
 // Where the page of [view] lies on what it draws into, in logical pixels: its
