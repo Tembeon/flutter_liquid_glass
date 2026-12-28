@@ -325,6 +325,7 @@ void main() {
   test('an island growing out of a partner under the default container '
       "animation waits in it for 0.1 + min(0.2, 0.4 r): not beside a "
       'partner that changes too, not under Reduce Motion (iOS 27.2 '
+      'simulator), not where its place touches the partner (iOS 27.3 '
       'simulator)', () {
     const screen = Size(402, 874);
     expect(
@@ -390,7 +391,12 @@ void main() {
     );
     const over = Rect.fromLTWH(130, 400, 60, 40);
     expect(GlassIslandLaw.matchOffset(over, big), Offset.zero);
-    expect(offsetDelay(over, big), 0.1);
+    expect(offsetDelay(over, big), 0);
+    expect(offsetDelay(const Rect.fromLTWH(150, 417, 60, 40), big), 0);
+    expect(
+      offsetDelay(const Rect.fromLTWH(154, 417, 60, 40), big),
+      greaterThan(0.1),
+    );
     expect(
       delay(
         traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
