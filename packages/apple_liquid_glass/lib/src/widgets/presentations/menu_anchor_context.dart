@@ -26,9 +26,10 @@ part of 'menu_anchor.dart';
 /// stands below, and the whole column moves up to fit.
 ///
 /// A page that an item opens from a [GlassZoomSource] in [child] grows out of
-/// the lifted copy, and with a [previewBuilder] out of [child] in its place as
-/// the preview closes, unless the preview holds a [GlassZoomSource] of the same
-/// source too (NEAR: not measured on iOS).
+/// [child] in its place, while the lifted copy or the preview of a
+/// [previewBuilder] goes back there under it (measured on the iOS 27.3
+/// simulator, a page and a sheet). Out of a preview that holds a
+/// [GlassZoomSource] of the same source it grows from there.
 ///
 /// Around or inside a thing that can be picked up (`MotionDragSource`, an item
 /// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
@@ -489,6 +490,16 @@ class _ContextMenuState()
     clock: MotionClockScope.of(context),
   );
 
+  // How much shows in the lifted copy of what a page has grown out of
+  // meanwhile. It goes back into its place, which is empty by then: whole as
+  // long as one sees it beside the page, and gone as the menu ends.
+  //
+  // NEAR: iOS keeps it whole, and the page covers it by then.
+  late final _copyShown = MotionSelection<double>(
+    () => ((_motion?.progress ?? 0) * 2).clamp(0.0, 1.0),
+    clock: MotionClockScope.of(context),
+  );
+
   // The size the lifted copy lies at in [rect], and how much larger it is
   // drawn: as the held view where it lands, as the one that was lifted in the
   // open preview, and in proportion between them.
@@ -928,10 +939,14 @@ class _ContextMenuState()
           ),
         );
       },
-      child: MotionCopy(
-        standsIn: true,
-        child: _committable(
-          _grounded(frames, _copy, scale: () => _liftedIn(_previewNow()).$2),
+      child: _committable(
+        MotionCopy(
+          leasedShown: _copyShown,
+          child: _grounded(
+            frames,
+            _copy,
+            scale: () => _liftedIn(_previewNow()).$2,
+          ),
         ),
       ),
     );
