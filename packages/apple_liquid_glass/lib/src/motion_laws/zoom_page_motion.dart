@@ -1024,16 +1024,23 @@ final class ZoomPageMotion({
         part.height - _size.height > MotionRest.length;
   }
 
-  bool _lookFills(double t) {
-    final part = _partAt(t);
+  bool _lookFills(double t) => _fills(_partAt(t), t);
+
+  // Whether the page alone fills the container, as one over a look that outgrows
+  // it does not until it is all but in.
+  bool _pageFills(double t) =>
+      _lineUp == null || _fills(Offset.zero & _size, t);
+
+  // Whether [rect] of the page covers what the container shows of that.
+  bool _fills(Rect rect, double t) {
     final shown = ZoomFrame.shownAround(
-      part,
+      _partAt(t),
       page: _size,
-      frame: rect.size,
+      frame: this.rect.size,
       reach: _reach.valueAt(t).clamp(0.0, 1.0),
       look: 1,
     );
-    return part.expandToInclude(shown.deflate(MotionRest.length)) == part;
+    return rect.expandToInclude(shown.deflate(MotionRest.length)) == rect;
   }
 
   Rect _partAt(double t, {Size? look}) => ZoomFrame.partUnder(
@@ -1510,7 +1517,7 @@ final class ZoomPageMotion({
 
   /// The opacity of the source's look, which is whole under the page's content
   /// until that covers it, so that nothing below the zoom shows through the
-  /// two.
+  /// two, nor beside a page that the look outgrows.
   ///
   /// It has a fade of its own where it is drawn over the content
   /// ([isLookOnTop]), and none is drawn under Reduce Motion, where the source
@@ -1520,7 +1527,7 @@ final class ZoomPageMotion({
     if (_inPlace || _given || _reduced && !_started) return 0;
     final look = isLookOnTop
         ? _look.valueAt(now).clamp(0.0, 1.0)
-        : fade < 1 || _landsFrom != null
+        : fade < 1 || _landsFrom != null || !_pageFills(now)
         ? 1.0
         : 0.0;
     return look * (_remains?.valueAt(now).clamp(0.0, 1.0) ?? 1);
