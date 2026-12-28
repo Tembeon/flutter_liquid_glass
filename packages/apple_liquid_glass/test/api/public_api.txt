@@ -12476,16 +12476,18 @@ final class SheetZoom
     required Rect rect,
     required double reach,
     required Size source,
-    required double sourceRadius,
+    required double topRadius,
+    required double bottomRadius,
     required double look,
     double opacity = ...,
   })
+  final double bottomRadius
   final double look
   final double opacity
   final double reach
   final Rect rect
   final Size source
-  final double sourceRadius
+  final double topRadius
   overrides: ==, hashCode, toString
 final class SliderChangeEnded extends SliderEvent
   const SliderChangeEnded(double value)
