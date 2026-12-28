@@ -256,8 +256,11 @@ class _Walk(
             (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
                 jump.value == 'appears' &&
                     jump.widget.contains('_CapsuleLook')) ||
-        // "Their menus go with it: one that shows fades out where it stands"
-        // (`_Bar.dropMenus`), over its button or title, back at once.
+        // "The open menu of a bar's capsule is gone at once"
+        // (`MenuMotion.leaveWithPage`), its button back.
+        jump.frame < _barMenuDropped &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains('GlassMenuRow') ||
         jump.frame < _menuDropped &&
             jump.value == 'appears' &&
             jump.widget.contains(
@@ -417,6 +420,8 @@ class _Walk(
   int switchedUntil = 0;
   int _pagesMoving = 0;
   int _menuDropped = 0;
+  int _barMenuDropped = 0;
+  bool _barMenu = false;
   int _letGo = 0;
   int _menuOut = 0;
   Route<void>? _page;
@@ -611,9 +616,10 @@ class _Walk(
       page = route;
       return true;
     });
-    if (page != _page && find.byType(GlassMenuRow).evaluate().isNotEmpty) {
-      _menuDropped = probe.frame + 4;
-    }
+    final rows = find.byType(GlassMenuRow).evaluate();
+    if (page != _page && rows.isNotEmpty) _menuDropped = probe.frame + 4;
+    if (page != _page && _barMenu) _barMenuDropped = probe.frame + 4;
+    _barMenu = rows.any(_isOfBarItem);
     _page = page;
     Object? top = stage.pages;
     stage.nested.currentState?.popUntil((route) {
@@ -1750,4 +1756,14 @@ void testContinuityWalks(int part, {required int of}) {
       }
     }, variant: TargetPlatformVariant.only(scene.platform));
   }
+}
+
+// Whether the menu [row] is in opens out of a button of a bar.
+bool _isOfBarItem(Element row) {
+  var found = false;
+  row.visitAncestorElements((ancestor) {
+    found = '${ancestor.widget.runtimeType}' == '_OpenMenuSemantics';
+    return !found;
+  });
+  return found;
 }
