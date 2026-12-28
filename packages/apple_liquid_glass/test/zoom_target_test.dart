@@ -274,7 +274,7 @@ void main() {
           child: FittedBox(
             fit: BoxFit.cover,
             clipBehavior: Clip.antiAlias,
-            child: GlassZoomTarget(child: _Photo(size: Size(600, 400))),
+            child: GlassZoomTarget(child: _Photo()),
           ),
         ),
       );

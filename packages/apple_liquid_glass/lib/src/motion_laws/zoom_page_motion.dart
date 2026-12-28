@@ -925,7 +925,7 @@ final class ZoomPageMotion({
         t,
         _sourceLaidOut,
         look: _lookOf?.call(),
-        drawn: !_pageFills(t),
+        drawn: !_pageFills,
       );
       _coversLook = _hasSource && _outgrowsPage(t);
       _lookOver = !_coversLook;
@@ -1024,23 +1024,27 @@ final class ZoomPageMotion({
         part.height - _size.height > MotionRest.length;
   }
 
-  bool _lookFills(double t) => _fills(_partAt(t), t);
-
-  // Whether the page alone fills the container, as one over a look that outgrows
-  // it does not until it is all but in.
-  bool _pageFills(double t) =>
-      _lineUp == null || _fills(Offset.zero & _size, t);
-
-  // Whether [rect] of the page covers what the container shows of that.
-  bool _fills(Rect rect, double t) {
+  bool _lookFills(double t) {
+    final part = _partAt(t);
     final shown = ZoomFrame.shownAround(
-      _partAt(t),
+      part,
       page: _size,
-      frame: this.rect.size,
+      frame: rect.size,
       reach: _reach.valueAt(t).clamp(0.0, 1.0),
       look: 1,
     );
-    return rect.expandToInclude(shown.deflate(MotionRest.length)) == rect;
+    return part.expandToInclude(shown.deflate(MotionRest.length)) == part;
+  }
+
+  // Whether the page alone fills the container: one that its look outgrows does
+  // not until it is all but in.
+  bool get _pageFills {
+    final frame = rect;
+    final placed = _pageIn(frame);
+    if (placed == null) return true;
+    final page = placed.shift & _size * placed.scale;
+    final shown = (Offset.zero & frame.size).deflate(MotionRest.length);
+    return page.expandToInclude(shown) == page;
   }
 
   Rect _partAt(double t, {Size? look}) => ZoomFrame.partUnder(
@@ -1527,7 +1531,7 @@ final class ZoomPageMotion({
     if (_inPlace || _given || _reduced && !_started) return 0;
     final look = isLookOnTop
         ? _look.valueAt(now).clamp(0.0, 1.0)
-        : fade < 1 || _landsFrom != null || !_pageFills(now)
+        : fade < 1 || _landsFrom != null || !_pageFills
         ? 1.0
         : 0.0;
     return look * (_remains?.valueAt(now).clamp(0.0, 1.0) ?? 1);
