@@ -614,6 +614,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     itemAt: _itemUnder,
     contentOf: _largeContentOf,
     lift: _lift,
+    isEnabled: _isEnabled,
   );
   // The band keeps its state as a renderer comes around it or goes.
   final _band = GlobalKey();
@@ -726,7 +727,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       selected: selected,
     );
     input.zoomFrom(bar, item is GlassBarButton ? item.zoomSource : null);
-    input.largeContent.stage = _largeContent;
+    input.showLargeContentOn(_largeContent);
     return InputZone<Object>(
       id: id,
       interactions: menu ? input.menuSource : input.press,
@@ -777,19 +778,46 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   Object? _itemUnder(LargeContentTouch touch) {
     final items = bar.items;
     if (items == null) return null;
-    final id = _zones.zoneAt(items.globalToLocal(touch.globalPosition));
+    final position = items.globalToLocal(touch.globalPosition);
+    final id = _zones.zoneAt(position) ?? _disabledAt(position);
     return id == null || bar.menuShows(id) ? null : id;
   }
+
+  Object? _disabledAt(Offset position) {
+    for (final id in _roster.keys) {
+      if (_isEnabled(id) || !bar.reachableIds.contains(id)) continue;
+      final frame = bar.zoneFrameOf(id);
+      if (frame == null || !frame.live) continue;
+      if (glassButtonReach.hitRect(frame.rect).contains(position)) return id;
+    }
+    return null;
+  }
+
+  bool _isEnabled(Object id) => switch (_roster[id]) {
+    _Button(item: GlassBarButton() || null) && final button => _actionOf(
+      button,
+    ).enabled,
+    _ => true,
+  };
 
   Widget? _largeContentOf(BuildContext context, Object id) =>
       switch (_roster[id]) {
         _Button(:final back?) => LargeContentCard(
           title: back.labelIn(context),
           icon: const GlassBackChevron(),
+          enabled: _isEnabled(id),
         ),
         _Button(item: final GlassBarButton item) => switch (item.icon) {
-          final icon? => LargeContentCard(title: _labelOf(item), icon: icon),
-          null => LargeContentCard.of(item.label, title: _labelOf(item)),
+          final icon? => LargeContentCard(
+            title: _labelOf(item),
+            icon: icon,
+            enabled: _isEnabled(id),
+          ),
+          null => LargeContentCard.of(
+            item.label,
+            title: _labelOf(item),
+            enabled: _isEnabled(id),
+          ),
         },
         _ => null,
       };
@@ -1437,10 +1465,20 @@ class const _BarItem({
     // where it is fitted; the glyph stands in its middle, as the menu's copy of
     // the capsule draws it.
     final own = _glyphOf(context, id, button);
+    final filled = button.fills
+        ? Center(widthFactor: button.fitted ? 1 : null, child: own)
+        : own;
+    final action = _actionOf(button);
+    final showsLarge = GlassTextScale.of(context).isAccessibilitySize;
     final drawn = ExcludeSemantics(
-      child: button.fills
-          ? Center(widthFactor: button.fitted ? 1 : null, child: own)
-          : own,
+      child: showsLarge
+          ? InputRegion(
+              interactions: bar.inputOf(id).disabledPress,
+              enabled: !action.enabled,
+              reach: glassButtonReach,
+              child: filled,
+            )
+          : filled,
     );
     // Keyed as Flutter's back buttons are, so `find.backButton()` finds the
     // bar's own and one an app makes of the chevron.
@@ -1471,7 +1509,6 @@ class const _BarItem({
         by: id,
       );
     }
-    final action = _actionOf(button);
     final menu = action.menu;
     final controller = bar.inputOf(id).menu;
     // A menu that goes with its page closes into the item, which may have none
@@ -1493,7 +1530,8 @@ class const _BarItem({
           child: MenuControlRead(
             controller: controller,
             child: LargeContentScope(
-              shows: GlassTextScale.of(context).isAccessibilitySize,
+              press: bar.inputOf(id).largeContent,
+              shows: showsLarge,
               child: GlassMenuAnchor(
                 key: ValueKey(bar.inputOf(id).menuPlace),
                 menuChildren: menu ?? const [],

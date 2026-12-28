@@ -132,11 +132,12 @@ usual. Lifted lenses, such as a switch's thumb, always read it.
 
 `GlassBackdropFill` is what a vibrant fill is made of: a box that shows everything drawn under it
 through a color matrix. The matrix is the one `ColorFilter.matrix` takes, so inverting, night mode, a
-sepia print or a single channel are all twenty numbers away. It paints `fallback` instead under a
+sepia print or a single channel are all twenty numbers away. `blur` blurs what lies under the box before
+the matrix, which makes a material of it. It paints `fallback` instead under a
 flat renderer, which reads nothing from the screen, and while Reduce Transparency is on.
 
 The box asks the renderer to draw it. A renderer of yours gets a `GlassBackdropFillDetails` with the
-matrix, the fallback and the strength; `GlassBackdropFillDetails.matrixAt` and
+matrix, the blur, the fallback and the strength; `GlassBackdropFillDetails.matrixAt` and
 `GlassBackdropFillDetails.fallbackAt` give both at any share.
 
 ## Start a presentation of your own

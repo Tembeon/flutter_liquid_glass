@@ -188,8 +188,13 @@ Bold Text sets the same labels bolder, except in tab bars and segmented controls
 
 At the accessibility sizes iOS shows what a bar keeps small in a card, large and in the middle of the window, for as
 long as a finger rests on it. The tabs with the circle beside them, the segments of a segmented control, and
-the buttons of a navigation bar and a toolbar do the same after half a second. The card
-follows the finger from one to the next, and the lift presses the one it shows.
+the buttons of a navigation bar and a toolbar do the same after 0.15 seconds. The card
+follows the finger from one to the next, and the lift presses the one it shows. The card of a disabled
+button is pale, and its lift presses nothing. A menu that a hold opens waits for 1.3 seconds, and the card
+goes as it comes.
+
+The card is light in the dark too, and shows the page under it blurred, or a solid gray under Reduce
+Transparency.
 
 A control of your own that can't grow, such as one in a bar, gets the card from a
 `GlassLargeContentViewer`:

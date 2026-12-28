@@ -688,9 +688,11 @@ class GlassBackdropFill extends StatelessWidget
   const GlassBackdropFill({
     required List<double> matrix,
     required Color fallback,
+    double blur = ...,
     ValueListenable<double>? strength,
     Key? key,
   })
+  final double blur
   final Color fallback
   final List<double> matrix
   final ValueListenable<double>? strength
@@ -6415,6 +6417,7 @@ final class GlassTextScale
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
+    TextWidthBasis textWidthBasis = ...,
   })
   GlassTextMeasure measureSpan(
     InlineSpan span,
@@ -6422,6 +6425,7 @@ final class GlassTextScale
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
+    TextWidthBasis textWidthBasis = ...,
   })
   double? readerLineHeight(TextStyle style)
   TextStyle resolve(TextStyle style)
@@ -14010,8 +14014,10 @@ final class GlassBackdropFillDetails
   const GlassBackdropFillDetails({
     required List<double> matrix,
     required Color fallback,
+    double blur = ...,
     ValueListenable<double>? strength,
   })
+  final double blur
   final Color fallback
   Color fallbackAt(double share)
   final List<double> matrix

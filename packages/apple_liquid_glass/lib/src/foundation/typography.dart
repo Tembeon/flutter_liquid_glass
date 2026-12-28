@@ -635,23 +635,29 @@ final class const GlassTextScale._(
 
   /// The size of [text] in [style], resolved as [resolve] does, laid out at
   /// this scale within [maxWidth], and the number of lines it takes.
+  ///
+  /// [textWidthBasis] says how wide a text that wraps is, as `Text` takes it:
+  /// as [maxWidth], or as its longest line.
   GlassTextMeasure measure(
     String text,
     TextStyle style, {
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+    TextWidthBasis textWidthBasis = TextWidthBasis.parent,
   }) => measureSpan(
     TextSpan(text: text),
     style,
     textDirection: textDirection,
     maxLines: maxLines,
     maxWidth: maxWidth,
+    textWidthBasis: textWidthBasis,
   );
 
   /// The size of [span] under [style], resolved as [resolve] does, laid out
   /// at this scale within [maxWidth], and the number of lines it takes: a
-  /// `Text.rich` label measured as it draws.
+  /// `Text.rich` label measured as it draws, as wide as [textWidthBasis] says
+  /// ([measure]).
   ///
   /// The span holds text alone; a [PlaceholderSpan] has no size to lay out.
   GlassTextMeasure measureSpan(
@@ -660,6 +666,7 @@ final class const GlassTextScale._(
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+    TextWidthBasis textWidthBasis = TextWidthBasis.parent,
   }) {
     assert(
       span.visitChildren((child) => child is! PlaceholderSpan),
@@ -676,6 +683,7 @@ final class const GlassTextScale._(
       // As a Text draws: the language picks a script's font and its forms.
       locale: _locale,
       textHeightBehavior: lineBehavior,
+      textWidthBasis: textWidthBasis,
     )..layout(maxWidth: maxWidth);
     final measured = GlassTextMeasure(
       size: painter.size,
