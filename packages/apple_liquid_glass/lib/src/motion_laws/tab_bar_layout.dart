@@ -50,9 +50,10 @@ enum TabBarHost() {
 ///
 /// UIKit lays the bar out wide where the window is regular across, or
 /// compact up and down with the bar at least [wideFrom] wide: an iPhone in
-/// landscape. This package also gives the wide bar to a tablet or desktop
-/// window where a tab sidebar does not stand beside the content, where
-/// UIKit puts a bar of the tabs at the top ([of]).
+/// landscape. An iPhone Duo's is compact in every window. This package also
+/// gives the wide bar to a tablet or desktop window where a tab sidebar does
+/// not stand beside the content, where UIKit puts a bar of the tabs at the top
+/// ([of]).
 ///
 /// Metrics of another size move by the same measured laws: the lens rests
 /// on their buttons and lifts over them by iOS's points, the bar flexes as
@@ -281,7 +282,8 @@ final class const GlassTabBarMetrics({
     searchFieldShare: SearchTabGeometry.wideFocusedShare,
   );
 
-  /// The metrics of a bar [width] wide in [environment].
+  /// The metrics of a bar [width] wide in [environment], but for an iPhone
+  /// Duo's, which are [compact] in every one.
   static GlassTabBarMetrics of(GlassEnvironment environment, double width) =>
       environment.isRegularWidth ||
           (!environment.isRegularHeight && width >= wideFrom)
