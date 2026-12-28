@@ -501,6 +501,18 @@ final class GlassForm implements PlanScenery {
     return false;
   }
 
+  /// Whether a platform view is in the frame, or a layer of a type the composer
+  /// does not know, which may add one.
+  bool get mayHoldPlatformView {
+    for (var i = 0; i < _volatileCount; i++) {
+      if (_volatile[i].kind
+          case VolatileKind.platformView || VolatileKind.unknownLayer) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   ReadLimit limitUnder(SiteFacts site) =>
       _limiting(site)?.kind.limit ?? ReadLimit.none;

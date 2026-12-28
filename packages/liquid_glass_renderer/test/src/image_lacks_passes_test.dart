@@ -8,6 +8,7 @@
 @Tags(['composer'])
 library;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -361,4 +362,121 @@ void main() {
       lessThanOrEqualTo(1),
     );
   }, skip: skipProperGlassTests);
+
+  // Glass over glass that moves, so each frame takes an image that holds
+  // geometry of its own.
+  Future<List<int>> asked(
+    WidgetTester tester, {
+    required List<bool> platformView,
+  }) async {
+    binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
+    debugGlassPolicy = const PlanPolicy();
+    final asks = <int>[];
+    for (final (i, shown) in platformView.indexed) {
+      final before = FlutterGpuGeometryRenderer.debugDrawnAtOnceAsks;
+      await tester.pumpWidget(
+        _scene(
+          Opacity(
+            opacity: 0.9,
+            child: _glass(const Rect.fromLTWH(50, 50, 140, 140)),
+          ),
+          under: Stack(
+            fit: StackFit.expand,
+            children: [
+              _glass(Rect.fromLTWH(20, 20, 210, 200 + i * 2)),
+              if (shown)
+                const Positioned(
+                  left: 0,
+                  top: 280,
+                  width: 40,
+                  height: 20,
+                  child: _PlatformView(),
+                ),
+            ],
+          ),
+        ),
+      );
+      expect(reports.last.imagesDrawn, greaterThan(0), reason: 'frame $i');
+      asks.add(FlutterGpuGeometryRenderer.debugDrawnAtOnceAsks - before);
+    }
+    return asks;
+  }
+
+  group('an engine with a raster thread of its own is asked', () {
+    setUp(() {
+      final known = FlutterGpuGeometryRenderer.debugPassesWait;
+      FlutterGpuGeometryRenderer.debugPassesWait = null;
+      FlutterGpuGeometryRenderer.debugDrawnAtOnce = false;
+      FlutterGpuGeometryRenderer.debugForgetDrawnAtOnce();
+      addTearDown(() {
+        FlutterGpuGeometryRenderer.debugPassesWait = known;
+        FlutterGpuGeometryRenderer.debugDrawnAtOnce = null;
+        FlutterGpuGeometryRenderer.debugForgetDrawnAtOnce();
+      });
+    });
+
+    testWidgets('once', (tester) async {
+      expect(await asked(tester, platformView: List.filled(6, false)), [
+        1,
+        for (var i = 1; i < 6; i++) 0,
+      ]);
+    }, skip: skipProperGlassTests);
+
+    testWidgets('each time from a platform view on, and once after it', (
+      tester,
+    ) async {
+      expect(
+        await asked(
+          tester,
+          platformView: [false, false, true, true, false, false],
+        ),
+        [1, 0, 0, 1, 1, 0],
+      );
+    }, skip: skipProperGlassTests);
+
+    testWidgets('once more by the image after a platform view that had it draw '
+        'images at once, and that image is drawn again', (tester) async {
+      expect(await asked(tester, platformView: [false, false, true]), [
+        1,
+        0,
+        0,
+      ]);
+      expect(binding.hasScheduledFrame, isFalse);
+      FlutterGpuGeometryRenderer.debugDrawnAtOnce = true;
+      expect(await asked(tester, platformView: [false]), [1]);
+      expect(binding.hasScheduledFrame, isTrue);
+      await tester.pump();
+      expect(reports.last.imagesDrawn, greaterThan(0));
+      expect(binding.hasScheduledFrame, isFalse);
+    }, skip: skipProperGlassTests);
+
+    testWidgets('again once the view had no glass', (tester) async {
+      expect(await asked(tester, platformView: [false, false]), [1, 0]);
+      await tester.pumpWidget(const SizedBox());
+      expect(await asked(tester, platformView: [false, false]), [1, 0]);
+    }, skip: skipProperGlassTests);
+  });
+}
+
+class _PlatformView extends LeafRenderObjectWidget {
+  const _PlatformView();
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPlatformView();
+}
+
+class _RenderPlatformView extends RenderBox {
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      context.addLayer(PlatformViewLayer(rect: offset & size, viewId: 1));
 }
