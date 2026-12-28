@@ -606,6 +606,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               )
               .length <
           2,
+      axis: _column ? Axis.vertical : Axis.horizontal,
     );
   }
 
@@ -2041,8 +2042,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         leading: specs(sides.leading),
         trailing: specs(sides.trailing),
         toolbar: trailing,
-        leadingPriorities: priorities(sides.leading),
         trailingPriorities: priorities(sides.trailing),
+        toolbarPriorities: priorities(runs.last),
         more: moreSpec,
         room: page._column!.place.room,
         metrics: metrics,

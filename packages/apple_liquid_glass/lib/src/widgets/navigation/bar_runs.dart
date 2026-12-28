@@ -407,6 +407,9 @@ extension _BarRuns on _Bar {
       GlassBarButton(
         icon: const _MoreGlyph(),
         semanticLabel: moreLabel,
+        // A column's menu goes on with the column, whichever way it opens
+        // (iOS 27.3 simulator).
+        menuOrder: _column ? GlassMenuOrder.fixed : GlassMenuOrder.automatic,
         menuChildren: [
           if (overflow != null && overflow.titleFolds)
             if (page._declaration?.titleMenu case final menu?)
