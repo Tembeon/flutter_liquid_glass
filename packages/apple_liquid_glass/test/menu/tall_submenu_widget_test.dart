@@ -97,27 +97,50 @@ void main() {
     expect(controller.isOpen, isFalse);
   });
 
-  testWidgets('a finger that stops the gliding rows chooses none of them and '
-      'opens no submenu; the next tap takes the row under it', (tester) async {
+  testWidgets('a finger that stops the gliding rows chooses the one under it '
+      'as it lifts, and one that goes on scrolls them', (tester) async {
     await open(tester);
     final at = rectOf(tester, 'Folder 5').center;
-    await tester.flingFrom(at, const Offset(0, -150), 1200);
-    await tester.pump(glassPumpStep);
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).last);
+    Future<TestGesture> stop() async {
+      await tester.flingFrom(at, const Offset(0, -150), 1200);
+      for (var i = 0; i < 7; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(list.position.isScrollingNotifier.value, isTrue);
+      final finger = await tester.startGesture(at);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      return finger;
+    }
+
+    final caught = await stop();
+    final from = list.position.pixels;
     for (var i = 0; i < 6; i++) {
+      await caught.moveBy(const Offset(0, 20));
       await tester.pump(glassPumpStep);
     }
-    final list = tester.state<ScrollableState>(find.byType(Scrollable).last);
-    expect(list.position.isScrollingNotifier.value, isTrue);
-    await tester.tapAt(at);
-    final stopped = list.position.pixels;
+    expect(list.position.pixels, inInclusiveRange(from - 120, from - 80));
+    await tester.pump(const Duration(milliseconds: 200));
+    await caught.up();
     await tester.settleMotion();
-    expect(list.position.pixels, stopped);
     expect(chosen, isEmpty);
     expect(controller.isOpen, isTrue);
 
-    await tester.tapAt(at);
+    final stops = await stop();
+    final stopped = list.position.pixels;
+    final under = [
+      for (var i = 0; i < 40; i++)
+        if (find.text('Folder $i').evaluate().isNotEmpty &&
+            (rectOf(tester, 'Folder $i').center.dy - at.dy).abs() < 20)
+          'Folder $i',
+    ];
+    await stops.up();
+    expect(list.position.pixels, stopped);
     await tester.settleMotion();
-    expect(chosen, hasLength(1));
+    expect(chosen, [under.first]);
+    expect(controller.isOpen, isFalse);
   });
 
   testWidgets('the header sends a scrolled card back, over the row that lies '

@@ -97,9 +97,10 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// Fidelity. Measured on iOS 27: the press (menu button passport, "Placement
 /// and triggers"). Measured on iPhone 16 Pro frames: the morph's springs (menu
 /// button passport, "Progress and shapes"). Measured on the iOS 27.3
-/// simulator: the fades under Reduce Motion. NEAR: under Reduce Motion the open
-/// starts at once, where iOS starts it about 0.15 s after the call; and a
-/// finger that stops rows gliding by chooses none of them, as in a list.
+/// simulator: the fades under Reduce Motion; and a finger that stops the rows
+/// of a long menu gliding by chooses the one under it as it lifts, or scrolls
+/// them on. NEAR: under Reduce Motion the open starts at once, where iOS starts
+/// it about 0.15 s after the call.
 ///
 /// See also:
 ///

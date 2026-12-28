@@ -93,6 +93,9 @@ final class _ZonesLine<T extends Object>(final _InputZonesState<T> host)
   bool get slides => host.widget.slides;
 
   @override
+  bool get takesStops => host.widget.takesStops;
+
+  @override
   bool slidesFrom(Offset position) =>
       host.widget.slidesFrom?.call(position) ?? false;
 
