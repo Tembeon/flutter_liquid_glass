@@ -264,10 +264,11 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// A swipe toward the leading edge shows the [trailing] actions at the trailing
 /// edge, one toward the trailing edge the [leading] actions at the leading
 /// edge, each side's first action outermost; a side without actions does not
-/// move. The row follows the finger once it has gone 25 points. Released faster
-/// than 50 points a second it settles open when the finger moved it open and
-/// closed when it moved it back; slower, open when it stands more than half its
-/// actions' width open, else closed. With [trailingFullSwipe] (or
+/// move. The row follows the finger once it has gone 25 points, and several
+/// fingers on it by the middle between them, until the last lifts. Released
+/// faster than 50 points a second it settles open when the finger moved it open
+/// and closed when it moved it back; slower, open when it stands more than half
+/// its actions' width open, else closed. With [trailingFullSwipe] (or
 /// [leadingFullSwipe]) the row follows the finger past its actions, and a move
 /// that takes it far enough commits, with UIKit's resistance past the commit.
 /// One that destroys commits sooner as the finger comes near the far edge of
@@ -802,6 +803,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   );
   late final _drag = _SwipeDrag(
     onDown: _buildActions,
+    joinsAt: _joinsAt,
     canStart: _canStart,
     onStart: _start,
     onUpdate: _update,
@@ -1346,6 +1348,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     return swipe is _RenderSwipe && swipe.closesAt(position);
   }
 
+  // NEAR, ours: a second finger on an action presses it, not measured.
+  bool _joinsAt(Offset position) => _stand is! _Shown || _closesAt(position);
+
   // A press on an action yields to the row's drag once the finger moves, and
   // does nothing as the row closes: a second tap runs no action twice.
   List<Interaction> _pressOf(_ActionId id) => _presses.putIfAbsent(
@@ -1544,11 +1549,15 @@ class _MenuKeys() {
   }
 }
 
-/// The drag that swipes the row, which tells where its finger is on the screen
-/// and how fast it moves along the row.
+/// The drag that swipes the row, which tells where its fingers are on the
+/// screen, by the middle between them, and how fast it moves along the row.
 final class _SwipeDrag({
   /// Called as a finger that may drag the row comes down.
   required final VoidCallback onDown,
+
+  /// Whether a finger that lands at a position beside another drags the row
+  /// with it.
+  required final bool Function(Offset position) joinsAt,
   required super.canStart,
   required super.onStart,
   required super.onUpdate,
@@ -1561,13 +1570,15 @@ final class _SwipeDrag({
         slop: SwipeActionsMotion.slop,
         contendsWithControls: true,
         followsTextDirection: true,
+        severalFingers: true,
       );
 
   PanVelocityTracker _speed = PanVelocityTracker();
-  int? _finger;
-  Offset _landed = Offset.zero;
+  final Map<int, ({Offset landed, Offset at})> _fingers = {};
 
-  Offset position = Offset.zero;
+  Offset get position =>
+      _fingers.values.fold(Offset.zero, (sum, finger) => sum + finger.at) /
+      _fingers.length.toDouble();
 
   double get velocity => _speed.velocity.dx;
 
@@ -1583,48 +1594,60 @@ final class _SwipeDrag({
   // takes it from those that only a tap answers, as a button.
   @override
   Set<Axis> get contestedAxes => switch (_control) {
-    (:final pointer, :final leaves) when pointer == _finger && leaves() =>
+    (:final pointer, :final leaves)
+        when _fingers.containsKey(pointer) && leaves() =>
       dragAxes,
     _ => const {},
   };
+
+  @override
+  bool accepts(PointerDownInput down) =>
+      super.accepts(down) && (_fingers.isEmpty || joinsAt(down.position));
 
   // A finger that goes up or down the list is no swipe, and the control under
   // it holds it against the scroll.
   @override
   bool contendsAt(PointerMoveInput move) {
-    final travel = move.globalPosition - _landed;
-    final sideways =
-        travel.dy.abs() < InteractionSession.panHysteresis ||
-        travel.dx.abs() > travel.dy.abs();
-    return sideways && super.contendsAt(move);
+    if (_fingers[move.pointer] case (:final landed, at: _)) {
+      final travel = move.globalPosition - landed;
+      final sideways =
+          travel.dy.abs() < InteractionSession.panHysteresis ||
+          travel.dx.abs() > travel.dy.abs();
+      if (!sideways) return false;
+    }
+    return super.contendsAt(move);
   }
 
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
-      case PointerDownInput() when _finger == null && accepts(input):
-        _finger = input.pointer;
-        _landed = input.globalPosition;
-        _speed = PanVelocityTracker();
-        _follow(input.time, input.globalPosition);
-        onDown();
-      case PointerMoveInput() when input.pointer == _finger:
-        _follow(input.time, input.globalPosition);
-      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
-          when pointer == _finger:
-        _finger = null;
-        _control = null;
+      case PointerDownInput(:final pointer, globalPosition: final at)
+          when accepts(input):
+        final update = super.handle(input);
+        _fingers[pointer] = (landed: at, at: at);
+        _changeHands(input.time);
+        if (_fingers.length == 1) onDown();
+        return update;
+      case PointerMoveInput(:final pointer, globalPosition: final at):
+        if (_fingers[pointer] case (:final landed, at: _)) {
+          _fingers[pointer] = (landed: landed, at: at);
+          _speed.addPosition(input.time, position);
+        }
+      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
+        if (_control?.pointer == pointer) _control = null;
+        if (_fingers.remove(pointer) != null && _fingers.isNotEmpty) {
+          _changeHands(input.time);
+        }
       default:
     }
     final update = super.handle(input);
-    if (update.fails) _finger = null;
+    if (update.fails) _fingers.clear();
     return update;
   }
 
-  void _follow(double time, Offset position) {
-    this.position = position;
-    _speed.addPosition(time, position);
-  }
+  // The middle of other fingers did not move to where it is.
+  void _changeHands(double time) =>
+      _speed = PanVelocityTracker()..addPosition(time, position);
 }
 
 /// A tap on an open row away from its actions: it closes the row. The row
