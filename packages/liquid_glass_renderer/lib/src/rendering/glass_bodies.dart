@@ -11,11 +11,32 @@ import 'package:meta/meta.dart';
 @internal
 final class GlassBodies {
   /// The bodies of the shapes [_drawn] with their [_joins], or of [_field].
-  const GlassBodies(this._drawn, {required this._joins, this._field});
+  ///
+  /// Their outlines lie [_grown] past their edges in the layer, those of a path
+  /// shape and of a field on them.
+  const GlassBodies(
+    this._drawn, {
+    required this._joins,
+    this._field,
+    this._grown = 0,
+  }) : _casting = false;
+
+  /// The bodies of the shapes [_drawn] with their [_joins] as they cast a
+  /// shadow that is [_grown] past them: no ground casts it twice, and a shape
+  /// that is cut casts it whole, as the clips that cut the shape cut its
+  /// shadow.
+  const GlassBodies.casting(
+    this._drawn, {
+    required this._joins,
+    this._grown = 0,
+  }) : _field = null,
+       _casting = true;
 
   final List<FrameShape> _drawn;
   final List<GlassJoin> _joins;
   final LiquidGlassField? _field;
+  final double _grown;
+  final bool _casting;
 
   /// The outline of the shapes at [places], with what they form where they
   /// join.
@@ -23,21 +44,22 @@ final class GlassBodies {
     if (_field case final field?) return field.edge;
     var outline = Path();
     final combined = <Path>[];
-    for (final body in _bodiesOf(places)) {
+    for (final body in apart(places)) {
       final joins = [
         for (final join in _joins)
           if (join.members.any(body.contains)) join,
       ];
       final ownPath = body.any((place) {
         final drawn = _drawn[place];
-        return drawn.body != null || drawn.isCut;
+        return drawn.body != null || _cuts(drawn);
       });
       if (joins.isEmpty && ownPath) {
         combined.add(_shapeOutline(body.single));
         continue;
       }
-      // Where others draw a part of a join, no shape reaches into it.
-      if (ownPath || joins.any((join) => !_drawsAllOf(join, body))) {
+      // Where others draw a part of a join, no shape reaches into it, and it
+      // not into them.
+      if (ownPath || joins.any((join) => !join.members.every(body.contains))) {
         combined.add(_pieced(body, joins));
         continue;
       }
@@ -45,7 +67,7 @@ final class GlassBodies {
         outline.addPath(_shapeOutline(place), Offset.zero);
       }
       for (final join in joins) {
-        outline.addPath(join.field.edge, Offset.zero);
+        outline.addPath(_joinOutline(join, body), Offset.zero);
       }
     }
     // A path's own fill says what it holds, and may leave holes.
@@ -55,32 +77,28 @@ final class GlassBodies {
     return outline;
   }
 
+  bool _cuts(FrameShape drawn) => !_casting && drawn.isCut;
+
   Path _shapeOutline(int place) {
     final drawn = _drawn[place];
-    if (drawn.body case final body?) {
-      return drawn.cutTo(body.path.transform(drawn.toLayer.storage));
-    }
-    return drawn.cutTo(
-      drawn.shape.shape
-          .getOuterPath(Offset.zero & drawn.shape.renderObject.paintSize)
-          .transform(_unmirrored(drawn).storage),
-    );
+    var box = Offset.zero & drawn.shape.renderObject.paintSize;
+    if (_grown != 0) box = box.inflate(_grown / drawn.scale);
+    final outline = switch (drawn.body) {
+      final body? => body.path.transform(drawn.toLayer.storage),
+      null =>
+        drawn.shape.shape
+            .getOuterPath(box)
+            .transform(_unmirrored(drawn).storage),
+    };
+    return _cuts(drawn) ? drawn.cutTo(outline) : outline;
   }
-
-  bool _drawsAllOf(GlassJoin join, List<int> body) =>
-      join.looks.every((look) => body.contains(look.members.first));
 
   // What the shapes of [body] draw of [join].
-  Path _joinOutline(GlassJoin join, List<int> body) {
-    if (_drawsAllOf(join, body)) return join.field.edge;
-    final outline = Path();
-    for (final look in join.looks) {
-      if (body.contains(look.members.first)) {
-        outline.addPath(look.cell, Offset.zero);
-      }
-    }
-    return outline;
-  }
+  Path _joinOutline(GlassJoin join, List<int> body) => join.outlineOf(
+    join.looks.where((look) => body.contains(look.members.first)),
+    grown: _grown,
+    apart: _casting,
+  );
 
   // The outline of the shapes of [body] and of [joins], theirs, in pieces that
   // share no ground: each join's inside its rect, and the shapes' outside it.
@@ -136,8 +154,8 @@ final class GlassBodies {
     return bounds;
   }
 
-  // [places] apart by the bodies they form.
-  List<List<int>> _bodiesOf(List<int> places) =>
+  /// [places] apart by the bodies they form.
+  List<List<int>> apart(List<int> places) =>
       _apart(places, [for (final join in _joins) join.members]);
 
   /// [places] apart by the bodies they form in one look, whose shapes show

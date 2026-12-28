@@ -46,6 +46,10 @@ final class FrameShape {
   /// How the shape's axes map into the layer, invertibly.
   final ShapeBasis basis;
 
+  /// How much larger the layer draws the shape than its own coordinates have
+  /// it, the mean of its two axes.
+  double get scale => sqrt(basis.determinant.abs());
+
   // What the clips around the shape, and not around every shape of its layer,
   // leave to draw in, in the layer's coordinates; null where there are none.
   final RRect? _within;
