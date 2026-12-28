@@ -264,7 +264,7 @@ class const MotionSourceBox({
         )
         ..isCopy = MotionCopy.of(context)
         ..leasedShown = leasedShownIn(context)
-        ..following = followsMotion(context);
+        ..following = _follows(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -274,8 +274,13 @@ class const MotionSourceBox({
       ..measureBorderRadius = measureBorderRadius
       ..isCopy = MotionCopy.of(context)
       ..leasedShown = leasedShownIn(context)
-      ..following = followsMotion(context);
+      ..following = _follows(context);
   }
+
+  // Asked only where there is something to hear, or a tab that comes and goes
+  // builds every source in it again.
+  static bool _follows(BuildContext context) =>
+      leasedShownIn(context) == null || followsMotion(context);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
