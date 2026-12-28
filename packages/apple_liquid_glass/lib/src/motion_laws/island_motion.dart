@@ -227,13 +227,10 @@ abstract final class GlassContainerTuning() {
   );
 
   /// The toolbar variant's, which glass bars run: response 0.416, damping
-  /// 0.75; critically damped at the same response under Reduce Motion
-  /// (islands passport, timing; measured on the iOS 27.2 simulator).
-  static const toolbar = Spring.response(
-    0.416,
-    dampingRatio: 0.75,
-    reduced: Spring.response(0.416),
-  );
+  /// 0.75 (islands passport, timing; measured on the iOS 27.2 simulator), under
+  /// Reduce Motion too (measured on the iOS 27.3 simulator: a bar's capsules on
+  /// a push, on a pop and as a toolbar's items are replaced).
+  static const toolbar = Spring.response(0.416, dampingRatio: 0.75);
 
   /// The search variant's, which the search field runs: response 0.25,
   /// damping 0.9; critically damped at the same response under Reduce
@@ -273,9 +270,9 @@ abstract final class GlassContainerTuning() {
 ///  * `GlassContainerChange.variant`, the variant one change asks for.
 @immutable
 final class const GlassContainerVariant({
-  /// The spring the islands move on. The named variants' are critically
-  /// damped at the same response under Reduce Motion ([Spring.reduced]),
-  /// as UIKit's are.
+  /// The spring the islands move on. Under Reduce Motion those of [standard]
+  /// and [search] are critically damped at the same response
+  /// ([Spring.reduced]), and [toolbar]'s stays as it is, as UIKit's do.
   required final Spring spring,
 
   /// The shortest hold of an island growing out of a partner, in seconds
@@ -312,9 +309,10 @@ final class const GlassContainerVariant({
   );
 
   /// The toolbar's, which glass bars and their items run: response 0.416,
-  /// damping 0.75, a hold of 0.083 + min(0.166, 0.33 r) (islands passport,
-  /// timing; measured on the iOS 27.2 simulator), and a quicker swell and
-  /// push of the partner ([GlassPartnerMotionStyle.toolbar]).
+  /// damping 0.75, under Reduce Motion too, a hold of
+  /// 0.083 + min(0.166, 0.33 r) (islands passport, timing; measured on the iOS
+  /// 27.2 simulator), and a quicker swell and push of the partner
+  /// ([GlassPartnerMotionStyle.toolbar]).
   static const toolbar = GlassContainerVariant(
     spring: GlassContainerTuning.toolbar,
     minHold: 0.083,

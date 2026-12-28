@@ -213,7 +213,12 @@ class const BarTransition._({
   );
 
   /// This spec under Reduce Motion: items appear at full size, unblurred,
-  /// with no swell; its animations move on their own reduced forms.
+  /// with no swell; its animations move on their own reduced forms, where they
+  /// have one.
+  ///
+  /// Measured on the iOS 27.3 simulator: on a push, on a pop and as a toolbar's
+  /// items are replaced, capsules keep their spring and only what swells and
+  /// grows is left out.
   BarTransition get reduced => BarTransition._(
     frameAnimation: frameAnimation,
     frameDelay: frameDelay,

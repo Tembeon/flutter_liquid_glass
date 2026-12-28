@@ -399,17 +399,20 @@ void main() {
     );
   });
 
-  test('every container variant keeps its response, critically damped, '
-      'under Reduce Motion: the default 0.5 / 0.7, the toolbar 0.416 / 0.75, '
-      'the search 0.25 / 0.9 (measured)', () {
-    for (final (spring, response, damping) in [
-      (GlassContainerTuning.standard, 0.5, 0.7),
-      (GlassContainerTuning.toolbar, 0.416, 0.75),
-      (GlassContainerTuning.search, 0.25, 0.9),
+  test('every container variant keeps its response under Reduce Motion, the '
+      'default 0.5 / 0.7 and the search 0.25 / 0.9 critically damped, the '
+      'toolbar 0.416 / 0.75 as it is (measured)', () {
+    for (final (spring, response, damping, reduced) in [
+      (GlassContainerTuning.standard, 0.5, 0.7, 1.0),
+      (GlassContainerTuning.toolbar, 0.416, 0.75, 0.75),
+      (GlassContainerTuning.search, 0.25, 0.9, 1.0),
     ]) {
       expect(spring.response, response);
       expect(spring.dampingRatio, damping);
-      expect(spring.resolve(reduceMotion: true), Spring.response(response));
+      expect(
+        spring.resolve(reduceMotion: true),
+        Spring.response(response, dampingRatio: reduced),
+      );
     }
     expect(SearchTuning.transitionSpring, GlassContainerTuning.search);
   });
