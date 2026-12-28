@@ -209,6 +209,52 @@ void main() {
     }
   }
 
+  testWidgets('the look that shows beside a page goes on at the size it is '
+      'drawn at as the page leaves before it is in, its source grown '
+      'meanwhile', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final source = MotionSource();
+    final app = GlobalKey<NavigatorState>();
+    final card = ValueNotifier(const Size(160, 120));
+    addTearDown(card.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: app,
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: card,
+            builder: (_, size, _) => _cardOf(source, size),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      app.currentState!.push(
+        GlassPageRoute<void>(
+          source: source,
+          builder: (_) => const SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: GlassZoomTarget(child: SizedBox(width: 800, height: 600)),
+            ),
+          ),
+        ),
+      ),
+    );
+    final widths = <double>[];
+    for (var frame = 0; frame < 30; frame++) {
+      if (frame == 6) card.value = const Size(320, 240);
+      if (frame == 18) app.currentState!.pop();
+      await tester.pump(glassPumpStep);
+      if (frame > 0) widths.add(tester.getSize(_look).width);
+    }
+    expect(widths.take(17), everyElement(160));
+    expect(widths.last, greaterThan(200));
+    for (final (i, next) in widths.skip(1).indexed) {
+      expect(next / widths[i], inInclusiveRange(0.9, 1.2), reason: '$i');
+    }
+  });
+
   for (final (what, open) in _presentations) {
     for (final (way, goes) in [('comes', false), ('goes', true)]) {
       for (final (how, away) in [
