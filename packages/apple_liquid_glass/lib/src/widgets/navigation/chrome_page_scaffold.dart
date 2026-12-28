@@ -384,15 +384,16 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;
+    final toolbarExtent = toolbar == null ? 0.0 : _extent(toolbar, column);
     final below = switch (toolbar) {
       null => math.max<double>(0, media.padding.bottom - keyboard),
       _ when floating => math.max<double>(
         0,
-        math.max(media.padding.bottom, _extent(toolbar, column)) - keyboard,
+        math.max(media.padding.bottom, toolbarExtent) - keyboard,
       ),
       _ => math.max<double>(
         0,
-        media.padding.bottom + _extent(toolbar, column) - keyboard,
+        media.padding.bottom + toolbarExtent - keyboard,
       ),
     };
     final background = GlassDynamicColor.resolve(
@@ -407,13 +408,16 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     // In a sheet that becomes a capsule a floating toolbar takes the
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the
-    // toolbar settles centred in it.
-    final sheet = floating ? GlassSheet.maybeCapsuleOf(context) : null;
+    // toolbar settles centred in it. One whose items all stand in the window's
+    // column leaves the capsule to the bar's title (iOS 27.3 simulator).
+    final sheet = floating && toolbarExtent > 0
+        ? GlassSheet.maybeCapsuleOf(context)
+        : null;
     final capsule = sheet == null
         ? null
         : _shiftsOf(
             sheet,
-            extent: _extent(toolbar!, column),
+            extent: toolbarExtent,
             room: BarRoom.bottomOf(
               context,
               inset: GlassToolbar.bottomInsetOf(context),

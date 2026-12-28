@@ -73,7 +73,7 @@ sheet. Use those before you branch on your own.
 - `horizontalSizeClass`: `GlassSizeClass`. The window's size class across.
 - `verticalSizeClass`: `GlassSizeClass`. The window's size class up and down.
 - `windowControls`: `GlassWindowControls`. The window buttons the first row makes room for.
-- `barColumn`: `GlassBarColumn`. iPhone Duo's bar column, or `GlassBarColumn.none`.
+- `barColumn`: `GlassBarColumn`. iPhone Duo's bar column, or `GlassBarColumn.none`. In a sheet that stands over the column it is as much of it as the sheet covers.
 - `occlusions`: `List<Rect>`. What the hardware covers inside the window, such as the Duo's status cluster and camera, in the window's coordinates.
 - `windowCornerRadius`: `double?`. The radius of the window's corners in points, or null where it is not known.
 - `isRegularWidth`: `bool`. Whether the window is regular across.
@@ -218,9 +218,10 @@ the title. The width of the column is in the side padding of `MediaQuery`, where
 Buttons the column has no room for go [into a menu](widgets/bar-items#when-the-room-runs-out) there. Of
 a [split view](widgets/split-view#on-the-iphone-duo) side by side, the content has the column and the
 list keeps a row of its own. Two parts of an [arrangement](widgets/arrangement#give-a-child-a-bar) one
-over the other share it. A [full-screen page](widgets/full-screen) has a column of its own. A sheet and a
-popover have none, and neither does a page in another package's route, such as a `MaterialPageRoute`:
-their buttons stay in rows.
+over the other share it. A [full-screen page](widgets/full-screen) has a column of its own, and so has a
+[sheet](widgets/sheet#on-the-iphone-duo) on the small display. On the large one a sheet has none, and
+neither does a popover or a page in another package's route, such as a `MaterialPageRoute`: their buttons
+stay in rows.
 
 To have no column and the status bar on top, as on any iPhone, turn it off:
 

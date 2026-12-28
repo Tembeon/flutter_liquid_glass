@@ -265,7 +265,8 @@ final class const GlassEnvironment({
   /// The window buttons the first row makes room for.
   final GlassWindowControls windowControls = GlassWindowControls.none,
 
-  /// iPhone Duo's bar column, or [GlassBarColumn.none].
+  /// iPhone Duo's bar column, or [GlassBarColumn.none]. In a sheet that stands
+  /// over the column it is as much of it as the sheet covers.
   final GlassBarColumn barColumn = GlassBarColumn.none,
 
   /// What the hardware covers inside the window, such as the Duo's status

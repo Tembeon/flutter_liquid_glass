@@ -64,6 +64,12 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
     final still = MotionTraitsOverride.of(context).reduceMotion;
     final bar = widget.bar;
     final (:side, :width, :height, :room, :foot) = widget.column;
+    final tabs = GlassTabColumn.heightOf(bar);
+    // Under the one button the column always has room for
+    // ([BarRoom.columnOf]), as in a sheet that became a capsule (iOS 27.3
+    // simulator), which cuts them.
+    final tabsTop = math.max(room.bottom - tabs, room.top + glassColumnWidth);
+    final cut = tabsTop + TabColumnSelectorLayout.button.height > height;
     final accessory = bar.bottomAccessory != null;
     final bottom = accessory
         ? math.max(media.padding.bottom, foot + TabBarLayout.accessoryHeight)
@@ -71,7 +77,6 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
     final sides = BarRoom.sidesOf(
       context,
       inset: BarRoom.navigationInsetOf(context),
-      besideColumn: true,
     );
     double accessoryInsetAt(GlassBarColumnSide at) =>
         _accessoryInset + (at == side ? _accessoryColumnGap : 0);
@@ -86,7 +91,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
       ),
       tabBar: _hiding,
       tabBarClearance: bottom - media.padding.bottom,
-      columnTabs: GlassTabColumn.heightOf(bar),
+      columnTabs: tabs,
       child: _ChromeParts(
         children: [
           MediaQuery(
@@ -117,12 +122,16 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
             right: side == GlassBarColumnSide.right
                 ? width - room.left - glassColumnWidth
                 : null,
-            bottom: height - room.bottom,
+            bottom: height - tabsTop - tabs,
             child: _read(
               2,
-              _hides(
-                GlassTabColumn(bar: bar),
-                shift: still ? null : _shift,
+              // A tab bar with none of its tabs in sight has nothing to say.
+              ExcludeSemantics(
+                excluding: cut,
+                child: _hides(
+                  GlassTabColumn(bar: bar),
+                  shift: still ? null : _shift,
+                ),
               ),
             ),
           ),
