@@ -55,9 +55,10 @@ class const _FlatGroupScope({required super.child}) extends InheritedWidget {
 /// glass draws them.
 ///
 /// It draws the shared bodies itself, under all it holds, as a layer of liquid
-/// glass does. Those in a clip, a scroll view or a fade below it the first of
-/// their members draws, under its content: only there does the clip cut them
-/// and the fade fade them, and a scroll moves them with no paint.
+/// glass does, and so it draws those that lie over each other and do not run
+/// together ([_LaidBody]). Shared ones in a clip, a scroll view or a fade below
+/// it the first of their members draws, under its content: only there does the
+/// clip cut them and the fade fade them, and a scroll moves them with no paint.
 class _RenderFlatGroup(var double? _spacing)
     extends RenderProxyBox
     with MotionResolveHost, _FlatLayer {
@@ -79,14 +80,14 @@ class _RenderFlatGroup(var double? _spacing)
   // In the order they came.
   final members = <RenderFlatGlass>{};
 
-  // The bodies the group draws itself.
-  List<_SharedBody> _shared = const [];
+  // The bodies the group draws itself, in the order it paints them.
+  List<_GroupedBody> _shared = const [];
 
   @override
   bool get _wantsLayer => _shared.any((body) => body.moves);
 
-  // The members that may run together, as they stood in the frame before, and
-  // the spacing they did so by.
+  // The members that may run together or lie over each other, as they stood in
+  // the frame before, and the spacing they did so by.
   List<List<_Standing>> _stood = const [];
   double? _stoodWithin;
 
@@ -105,14 +106,13 @@ class _RenderFlatGroup(var double? _spacing)
     if (_stand(standings)) return;
     _stood = standings;
     _stoodWithin = _spacing;
-    final found = <RenderFlatGlass, _SharedBody>{};
-    final own = <_SharedBody>[];
+    final found = <RenderFlatGlass, _GroupedBody>{};
     for (final body in _bodiesOf(standings)) {
-      if (body.painter == null) own.add(body);
       for (final member in body.members) {
         found[member] = body;
       }
     }
+    final own = _ownOf(standings, found);
     for (final member in members) {
       member._share(found[member]);
     }
@@ -147,9 +147,11 @@ class _RenderFlatGroup(var double? _spacing)
       if (!standing.shows(within: spacing + _SharedBody._shadowReach)) continue;
       (near[(standing.stage, member._joins)] ??= []).add(standing);
     }
+    final kinds = near.keys.where((key) => key.$1 == null).length;
     return [
-      for (final standings in near.values)
-        if (standings.length > 1) standings..sort(_Standing.inPaintOrder),
+      for (final MapEntry(key: (stage, _), value: standings) in near.entries)
+        if (standings.length > 1 || stage == null && kinds > 1)
+          standings..sort(_Standing.inPaintOrder),
     ];
   }
 
@@ -165,6 +167,33 @@ class _RenderFlatGroup(var double? _spacing)
         ]);
       }
     }
+  }
+
+  // The bodies the group draws itself, in the order they are painted: those of
+  // [found], and those of members in none that lie over another, which join it.
+  static List<_GroupedBody> _ownOf(
+    List<List<_Standing>> near,
+    Map<RenderFlatGlass, _GroupedBody> found,
+  ) {
+    final kinds = [
+      for (final standings in near)
+        if (standings.first.stage == null) standings,
+    ];
+    final standings = [for (final kind in kinds) ...kind];
+    if (kinds.length > 1) standings.sort(_Standing.inPaintOrder);
+    final boxes = [for (final standing in standings) standing.placed.bounds];
+    final own = <_GroupedBody>{};
+    for (final (i, standing) in standings.indexed) {
+      final body = found[standing.member];
+      if (body != null) {
+        own.add(body);
+      } else if (boxes.indexed.any(
+        (at) => at.$1 != i && at.$2.overlaps(boxes[i]),
+      )) {
+        own.add(found[standing.member] = _LaidBody.of(standing));
+      }
+    }
+    return [...own];
   }
 
   @override
@@ -342,21 +371,80 @@ mixin _FlatLayer on RenderObject {
   bool get isRepaintBoundary => _layered;
 }
 
-/// The one body several flat bodies run together into, each part of it in the
-/// colors of the member it is of.
-class _SharedBody._(
-  final List<RenderFlatGlass> members,
-  final LiquidGlassFusion _fusion, {
-
-  // Where the members stood in the group as [_fusion] was found.
-  required final List<LiquidGlassPlacedShape> _found,
+/// A body that is not drawn by the one flat body it is of, right under the
+/// content of that, but lower.
+sealed class const _GroupedBody(
+  final List<RenderFlatGlass> members, {
 
   /// The member that draws the body, or null where the group does.
   required final RenderFlatGlass? painter,
 
-  // From the coordinates of [_fusion] to those of what draws it.
+  // From the coordinates the body is painted in to those of what draws it.
   required final Matrix4 _place,
 }) {
+  /// Whether the frame of a member moves, fades or blurs it.
+  bool get moves => members.any((member) => member._moves);
+
+  /// Draws the body in the coordinates of [painter], or the group's, their
+  /// origin at [offset] of [canvas].
+  void paint(Canvas canvas, Offset offset) {
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+    canvas.transform(_place.storage);
+    _paintPlaced(canvas);
+    canvas.restore();
+  }
+
+  void _paintPlaced(Canvas canvas);
+
+  static const double _exact = 1e-6;
+
+  static bool _near(Matrix4 a, Matrix4 b) {
+    for (var entry = 0; entry < 16; entry++) {
+      if ((a.storage[entry] - b.storage[entry]).abs() > _exact) return false;
+    }
+    return true;
+  }
+}
+
+/// The body of one member that lies over another it does not run together with,
+/// or under one, so that neither covers the content of the other.
+class _LaidBody._(RenderFlatGlass member, {required super.place})
+    extends _GroupedBody {
+  this : super([member], painter: null);
+
+  /// The body of [standing]: the one it already has while it stays where it is.
+  factory of(_Standing standing) => switch (standing.member._shared) {
+    final _LaidBody last
+        when _GroupedBody._near(last._place, standing.toGroup) =>
+      last,
+    _ => _LaidBody._(standing.member, place: standing.toGroup),
+  };
+
+  @override
+  void _paintPlaced(Canvas canvas) {
+    final member = members.single;
+    final opacity = member.bodyFrame.drawnOpacity;
+    if (opacity == 1) return member._paintBodyIn(canvas, Offset.zero);
+    final fade = Paint();
+    fade.color = _SharedBody._stencil.withValues(alpha: opacity);
+    canvas.saveLayer(null, fade);
+    member._paintBodyIn(canvas, Offset.zero);
+    canvas.restore();
+  }
+}
+
+/// The one body several flat bodies run together into, each part of it in the
+/// colors of the member it is of.
+class _SharedBody._(
+  super.members,
+  final LiquidGlassFusion _fusion, {
+
+  // Where the members stood in the group as [_fusion] was found.
+  required final List<LiquidGlassPlacedShape> _found,
+  required super.painter,
+  required super.place,
+}) extends _GroupedBody {
   /// The body of [standings], whose [fusion] was found in this frame: the one
   /// they already have where it still holds.
   ///
@@ -365,7 +453,10 @@ class _SharedBody._(
   factory of(LiquidGlassFusion fusion, List<_Standing> standings) {
     final members = [for (final standing in standings) standing.member];
     var found = [for (final standing in standings) standing.placed];
-    final last = members.first._shared;
+    final last = switch (members.first._shared) {
+      final _SharedBody shared => shared,
+      _ => null,
+    };
     var kept = fusion;
     var moved = Offset.zero;
     if (last != null && listEquals(last.members, members)) {
@@ -388,7 +479,7 @@ class _SharedBody._(
     if (last != null &&
         identical(last._fusion, kept) &&
         identical(last.painter, first?.member) &&
-        _near(last._place, place)) {
+        _GroupedBody._near(last._place, place)) {
       return last;
     }
     return _SharedBody._(
@@ -415,7 +506,7 @@ class _SharedBody._(
       final moved = Offset(b[12] - a[12], b[13] - a[13]);
       if (((move ??= moved) - moved).distance > _still) return null;
       for (var entry = 0; entry < 12; entry++) {
-        if ((a[entry] - b[entry]).abs() > _exact) return null;
+        if ((a[entry] - b[entry]).abs() > _GroupedBody._exact) return null;
       }
     }
     return move;
@@ -423,25 +514,13 @@ class _SharedBody._(
 
   // What layout and paint round differently by, in points: no one sees it.
   static const double _still = 1e-3;
-  static const double _exact = 1e-6;
-
-  static bool _near(Matrix4 a, Matrix4 b) {
-    for (var entry = 0; entry < 16; entry++) {
-      if ((a.storage[entry] - b.storage[entry]).abs() > _exact) return false;
-    }
-    return true;
-  }
-
-  /// Whether the frame of a member moves, fades or blurs it.
-  bool get moves => members.any((member) => member._moves);
 
   // How far a shadow reaches past the body.
   static final double _shadowReach =
       3 * RenderFlatGlass._shadowSigma + RenderFlatGlass._shadowOffset.distance;
 
-  /// Draws the body in the coordinates of [painter], or the group's, their
-  /// origin at [offset] of [canvas].
-  void paint(Canvas canvas, Offset offset) {
+  @override
+  void _paintPlaced(Canvas canvas) {
     final outline = _fusion.outline;
     // A triangle of a fill that is cut where the canvas ends may count a sample
     // twice, which the even-odd rule takes for a hole.
@@ -449,9 +528,6 @@ class _SharedBody._(
     final reach = outline.getBounds().inflate(_shadowReach);
     final shown = [for (final member in members) member.bodyFrame.drawnOpacity];
     final whole = shown.every((opacity) => opacity == 1);
-    canvas.save();
-    canvas.translate(offset.dx, offset.dy);
-    canvas.transform(_place.storage);
     if (!whole) canvas.saveLayer(reach, Paint());
     _paintIn(
       canvas,
@@ -498,7 +574,6 @@ class _SharedBody._(
       );
       canvas.restore();
     }
-    canvas.restore();
   }
 
   static const _none = Color(0x00000000);
