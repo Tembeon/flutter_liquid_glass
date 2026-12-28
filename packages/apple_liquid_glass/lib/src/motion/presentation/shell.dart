@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
@@ -505,7 +507,11 @@ class _FocusInState() extends State<_FocusIn> {
     final enters = !_entered || _comesFromAround(scope);
     if (enters && _comes) {
       if (widget.covering?.call() case final covering?) {
-        return focusTop(covering);
+        // The scope tells of its focus as the focus manager goes through what
+        // changed, which a change of a node would add to.
+        return scheduleMicrotask(() {
+          if (covering.mounted) focusTop(covering);
+        });
       }
     }
     _entered = true;

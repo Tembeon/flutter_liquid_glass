@@ -82,6 +82,41 @@ void main() {
     },
   );
 
+  // Each scope is unfocusable from the swipe on until its route builds again,
+  // and the one on top turns focusable as another tells of its focus.
+  testWidgets('a route popped in the frame it was pushed in gives the focus to '
+      'the one under it, whose back swipe a dismissal ends', (tester) async {
+    final key = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(key));
+    final navigator = key.currentState!;
+    final below = _Route();
+    final swiped = _Route();
+    for (final route in [below, swiped]) {
+      unawaited(navigator.push(route));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+    }
+    swiped
+      ..handleStartBackGesture(progress: 1)
+      ..handleUpdateBackGestureProgress(progress: 0.6);
+    await tester.pump();
+    final between = _Route();
+    unawaited(navigator.push(between));
+    await tester.pump();
+    unawaited(navigator.push(_Route()));
+    swiped.dismiss(DismissTrigger.programmatic, 1);
+    navigator
+      ..pop()
+      ..removeRoute(between);
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tester.takeException(), isNull);
+    expect(below.isCurrent, isTrue);
+    expect(_scopeOf(below).hasFocus, isTrue);
+  });
+
   testWidgets('whatever pushes, pops, dismisses, removes and swipes back '
       'routes, each ends open or gone, told once, and the top one has the '
       'focus', (tester) async {
