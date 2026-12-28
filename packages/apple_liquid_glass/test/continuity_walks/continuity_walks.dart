@@ -30,6 +30,7 @@ import 'package:apple_liquid_glass/widgets.dart'
         GlassColumnDivider,
         GlassListRow,
         GlassMenuRow,
+        GlassPopoverBackground,
         GlassSplitViewColumn,
         GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -186,10 +187,15 @@ class _Walk(
         jump.frame < switchedUntil && !_endAsTheyBegan.contains(scene.name) ||
         // A popover that its side squeezes stands back from its source as more
         // of it is missing: "A step of the source moves its edges by twice
-        // that" (`popover_motion.dart`).
+        // the step at most" (`popover_motion.dart`).
         jump.frame < anchored &&
             jump.size < 15 &&
             jump.widget.contains('_PopoverLayout') ||
+        // As its anchor moves, a popover "stands on another side, from one
+        // frame to the next" (`RawGlassPopover`), as captured on iOS.
+        _changedSides.contains(jump.frame) &&
+            const {'top', 'bottom', 'left', 'right'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('_PopoverLayout|_AlertButton')) ||
         // A picker in a hand or on its way takes the app's value as it stops,
         // "jumping to it".
         jump.frame < wheeled &&
@@ -460,6 +466,8 @@ class _Walk(
   int _dividedUntil = -1;
   int _inBars = 0;
   final Set<int> _overflowed = {};
+  final Set<int> _changedSides = {};
+  List<GlassPopoverArrowDirection> _popoverSides = const [];
   int _refaded = -1;
   int _itemsChanged = -100;
   String _items = '';
@@ -702,6 +710,19 @@ class _Walk(
       driven: math.max(_revealed(step), math.max(driven, let)),
     );
     cut = false;
+    final sides = [
+      for (final GlassPopoverBackground(:details)
+          in tester.widgetList<GlassPopoverBackground>(
+            find.byType(GlassPopoverBackground, skipOffstage: false),
+          ))
+        details.shape.arrowDirection,
+    ];
+    if (probe.frame < anchored &&
+        sides.length == _popoverSides.length &&
+        !listEquals(sides, _popoverSides)) {
+      _changedSides.add(probe.frame);
+    }
+    _popoverSides = sides;
     if (_divides) {
       final split = stage.tabs.splitOf('Mail');
       final shows = (

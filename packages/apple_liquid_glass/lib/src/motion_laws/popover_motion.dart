@@ -338,6 +338,9 @@ PopoverPlacement placePopover({
 /// [PopoverTuning.sideGain] more of it. Then it goes to the side [placePopover]
 /// picks. It goes back to a side that is tried earlier once that holds it
 /// whole again. Under a source that leaves past the top it leaves too, whole.
+///
+/// NEAR: that an action sheet, which may overlap its source, changes sides as a
+/// popover does as the source moves.
 @internal
 PopoverPlacement placeShownPopover({
   required GlassPopoverArrowDirection? shownOn,
