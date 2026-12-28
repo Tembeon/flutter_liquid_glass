@@ -3,36 +3,36 @@
 # (fusions: menu silhouettes fused on the UI thread, no worker).
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
 GlassActivityIndicator spinning 0 0 2 16 0 21
-GlassListEditing editing on change 579 440 430 102 0 1
-GlassListEditing editing on moving 48 0 276 102 0 25
-GlassMenuAnchor open change 230 94 132 41 0 1
-GlassMenuAnchor open moving 20 9 80 42 1 51
-GlassMenuAnchor open rest 0 0 0 27 0 1
+GlassListEditing editing on change 747 488 478 102 0 1
+GlassListEditing editing on moving 48 0 300 102 0 25
+GlassMenuAnchor open change 256 103 140 41 0 1
+GlassMenuAnchor open moving 16 9 51 42 1 51
+GlassMenuAnchor open rest 0 0 0 28 0 1
 GlassPageView page turn drag 5 8 9 25 0 8
 GlassPageView page turn settle 18 8 9 25 0 33
-GlassPicker fling drag 1 14 49 53 0 6
-GlassPicker fling settle 27 14 49 53 0 99
-GlassScope theme change 47 0 0 15 0 1
+GlassPicker fling drag 1 14 49 54 0 6
+GlassPicker fling settle 34 14 49 54 0 107
+GlassScope theme change 46 0 0 15 0 1
 GlassScope theme moving 52 0 25 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
-GlassSliverListSection reorder drag 77 20 38 79 0 15
-GlassSliverListSection reorder drop 441 0 38 79 0 21
-GlassSwipeActions swipe drag 63 42 21 21 0 12
+GlassSliverListSection reorder drag 89 20 39 79 0 15
+GlassSliverListSection reorder drop 513 0 39 79 0 21
+GlassSwipeActions swipe drag 63 42 20 21 0 12
 GlassSwipeActions swipe settle 2 4 19 23 0 48
-showGlassFullScreen zoom close 115 22 112 68 0 39
-showGlassFullScreen zoom drag 78 22 112 64 0 12
-showGlassFullScreen zoom drag return 63 9 70 64 0 33
-showGlassFullScreen zoom open 365 147 150 68 0 45
-showGlassSheet drag dragging 10 64 68 71 0 30
-showGlassSheet drag rest 0 0 0 59 0 1
-showGlassSheet drag settle 7 66 71 77 0 34
-showGlassSheet liquid close 92 22 104 67 1 47
-showGlassSheet liquid close docked 92 22 89 90 1 50
-showGlassSheet liquid open 393 260 153 67 1 44
-showGlassSheet pull dragging 0 0 12 33 0 15
-showGlassSheet pull rest 0 0 0 33 0 1
-showGlassSheet pull settle 0 0 12 33 0 41
-showGlassSheet zoom close 92 8 84 61 0 30
-showGlassSheet zoom open 329 204 161 61 0 38
-showGlassSheet zoom scrub 0 4 32 59 0 12
-showGlassSheet zoom scrub return 0 4 32 59 0 32
+showGlassFullScreen zoom close 111 23 121 67 0 39
+showGlassFullScreen zoom drag 78 23 121 64 0 12
+showGlassFullScreen zoom drag return 63 9 75 64 0 33
+showGlassFullScreen zoom open 412 152 103 67 0 46
+showGlassSheet drag dragging 10 67 74 74 0 30
+showGlassSheet drag rest 0 0 0 61 0 1
+showGlassSheet drag settle 7 69 77 80 0 34
+showGlassSheet liquid close 88 20 101 68 1 47
+showGlassSheet liquid close docked 88 20 101 93 1 50
+showGlassSheet liquid open 440 276 111 68 1 44
+showGlassSheet pull dragging 0 0 16 34 0 15
+showGlassSheet pull rest 0 0 0 34 0 1
+showGlassSheet pull settle 0 0 16 34 0 41
+showGlassSheet zoom close 88 6 94 63 0 30
+showGlassSheet zoom open 376 220 174 63 0 38
+showGlassSheet zoom scrub 0 5 39 61 0 12
+showGlassSheet zoom scrub return 0 5 39 61 0 32
