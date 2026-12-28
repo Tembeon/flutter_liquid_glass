@@ -33,13 +33,19 @@ final class PageRise() extends ValueNotifier<double> {
   double backOf(ScrollPosition? position) =>
       position == null ? 0 : _back[position] ?? 0;
 
-  // How far to scroll the content of [position] back from where it stands.
+  // How far the content of [position] is still to be scrolled back from where
+  // it stands.
+  double _owes(ScrollPosition position) =>
+      (identical(position, _scrolled) ? _by : 0.0) - backOf(position);
+
   double _takeBack(ScrollPosition position) {
-    final back = identical(position, _scrolled) ? _by : 0.0;
-    final before = backOf(position);
-    _back[position] = back;
-    return back - before;
+    final by = _owes(position);
+    _back[position] = backOf(position) + by;
+    return by;
   }
+
+  // The scroll view of [from] goes on from there in [to].
+  void _goOn(ScrollPosition from, ScrollPosition to) => _back[to] = _back[from];
 }
 
 /// The room of a page's content, taller by as much as [lift] has the page
@@ -171,7 +177,7 @@ class const _LiftedScroll({
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderLiftedScroll createRenderObject(BuildContext context) =>
-      _RenderLiftedScroll(lift, position);
+      _RenderLiftedScroll(lift, position)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -179,13 +185,18 @@ class const _LiftedScroll({
     _RenderLiftedScroll renderObject,
   ) => renderObject
     ..lift = lift
-    ..position = position;
+    ..position = position
+    ..following = followsMotion(context);
 }
 
 class _RenderLiftedScroll(
   var PageRise _lift,
   var ScrollPosition _position,
-) extends RenderProxyBox {
+) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    motionFollow.hear([(_lift, _lifted)]);
+  }
+
   double _room = 0;
   double _height = 0;
   // Whether the scroll view grows with the room: one of a height of its own
@@ -205,12 +216,30 @@ class _RenderLiftedScroll(
   set lift(PageRise value) {
     if (identical(value, _lift)) return;
     _lift = value;
+    motionFollow.hear([(_lift, _lifted)]);
     markNeedsLayout();
+  }
+
+  // The page lays the scroll view out for a room of another height alone, and
+  // the bars may come to follow it while the page is up.
+  void _lifted() {
+    if (_lift._owes(_position) == 0) return;
+    markNeedsLayout();
+    // In a room of the same height it would not hear that it is scrolled.
+    _viewportIn(child)?.markNeedsLayout();
+  }
+
+  static RenderObject? _viewportIn(RenderObject? object) {
+    if (object is RenderAbstractViewport) return object;
+    RenderObject? found;
+    object?.visitChildren((child) => found ??= _viewportIn(child));
+    return found;
   }
 
   ScrollPosition get position => _position;
   set position(ScrollPosition value) {
     if (identical(value, _position)) return;
+    _lift._goOn(_position, value);
     if (attached) _position.removeListener(follow);
     _position = value;
     if (attached) value.addListener(follow);

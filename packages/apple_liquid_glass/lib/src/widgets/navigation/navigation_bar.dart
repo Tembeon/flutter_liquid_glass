@@ -831,10 +831,17 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // took of the page then, which was no large title it had passed.
   double _passed = 0;
 
+  // The scroll view that was.
+  ScrollPosition? _passedIn;
+
   // How far the large title goes up: with the content.
   final _largeRise = ValueNotifier<double>(0);
 
-  double get _past => math.max(0, (_scrolledBy?.value ?? 0) - _fieldFold);
+  void _pass() {
+    final scroll = _scroll;
+    _passedIn = scroll?.position;
+    _passed = scroll == null ? 0 : math.max(0, _offsetIn(scroll) - _fieldFold);
+  }
 
   // The bar's row and the page stand as high as the toolbar's search has
   // them.
@@ -890,7 +897,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   void _searched() {
     final f = _searching?.value ?? 0;
-    if (f > 0 && !_risen) _passed = _past;
+    if (f > 0 && !_risen) _pass();
     _rise();
     final t = _clock.now;
     _searchedBy.write(t, f);
@@ -956,10 +963,6 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _moved();
     _laidOut = false;
     _scrolled();
-    if (_risen) {
-      _passed = _past;
-      _rise();
-    }
   }
 
   void _moved() {
@@ -980,6 +983,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   }
 
   void _scrolled() {
+    if (_risen && !identical(_scroll?.position, _passedIn)) {
+      _pass();
+      _rise();
+    }
     final metrics = _scroll?.metrics;
     final laidOut = metrics != null && metrics.hasContentDimensions;
     final shown =

@@ -385,6 +385,49 @@ void main() {
     expect(row(), moreOrLessEquals(at + 54));
   });
 
+  for (final another in [true, false]) {
+    testWidgets('${another ? 'a list built' : 'a list given a controller'} '
+        'while a search is open stands as one that was there', (tester) async {
+      final lists = [
+        for (var i = 0; i < 2; i++) ScrollController(initialScrollOffset: 500),
+      ];
+      for (final list in lists) {
+        addTearDown(list.dispose);
+      }
+      final shown = ValueNotifier(0);
+      addTearDown(shown.dispose);
+      await show(
+        tester,
+        toolbar: true,
+        child: ValueListenableBuilder(
+          valueListenable: shown,
+          builder: (context, shown, _) => KeyedSubtree(
+            key: ValueKey(another ? shown : 0),
+            child: rows(controller: lists[shown]),
+          ),
+        ),
+      );
+      double row() => tester.getRect(find.text('Row 16')).top;
+      final rest = row();
+      await turnSearch(tester, open: true, keyboard: 336);
+      expect(row(), moreOrLessEquals(rest - 54));
+      shown.value = 1;
+      await eachFrame(
+        tester,
+        () async {},
+        () => expect(row(), moreOrLessEquals(rest - 54)),
+      );
+      await eachFrame(
+        tester,
+        () async => tester.view.viewInsets = FakeViewPadding.zero,
+        () => expect(row(), moreOrLessEquals(rest - 54)),
+      );
+      await turnSearch(tester, open: false);
+      expect(row(), moreOrLessEquals(rest));
+      expect(lists[1].offset, 500);
+    });
+  }
+
   testWidgets('a list that lost its rows to a search does not go back to '
       'where it stood', (tester) async {
     final scroll = ScrollController();
