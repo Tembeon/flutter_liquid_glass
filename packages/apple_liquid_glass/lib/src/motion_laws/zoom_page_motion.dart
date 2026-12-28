@@ -1571,6 +1571,8 @@ final class ZoomPageMotion({
 
   // The page underneath recedes with the dimming, as iOS moves both on the
   // transition's progress, and stands still under Reduce Motion.
+  //
+  // NEAR: under a page that a finger pulls open too, which iOS has no API for.
   @override
   double get recede => followed(_belowStill) ? 0 : dimming;
 }
