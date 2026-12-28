@@ -432,7 +432,11 @@ Windows and Linux, with fake glass on the web.
   content viewer does, and slides on to the next. `GlassLargeContentViewer` does
   so for a control of yours that does not grow with the text, and
   `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
-  opens a bar button's menu a second later then.
+  opens a bar button's menu after 1.3 seconds then, and a disabled button shows
+  its card pale.
+- `GlassBackdropFill.blur` blurs what lies under the box before the matrix, and
+  `GlassTextScale.measure` takes a `textWidthBasis`, so that a text that wraps
+  can measure as wide as its longest line.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.

@@ -4,8 +4,10 @@ import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart'
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'paint_probe.dart';
+import 'support/capturing_view.dart';
 import 'support/duo_column.dart';
 import 'support/tab_bar.dart';
 
@@ -19,17 +21,22 @@ Widget _app(
   TextDirection direction = TextDirection.ltr,
   EdgeInsets keyboard = EdgeInsets.zero,
   GlobalKey<NavigatorState>? navigatorKey,
+  GlassRenderer renderer = const FlatGlassRenderer(),
+  GlassThemeData theme = const GlassThemeData(),
+  Key? screen,
   Key? key,
 }) => GlassTestApp(
   key: key,
   navigatorKey: navigatorKey,
   traits: traits,
+  renderer: renderer,
+  theme: theme,
   textDirection: direction,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(
       context,
     ).copyWith(textScaler: textScaler, viewInsets: keyboard),
-    child: child!,
+    child: RepaintBoundary(key: screen, child: child),
   ),
   home: page,
 );
@@ -68,9 +75,15 @@ String? _shown(WidgetTester tester) => switch (_card.evaluate().toList()) {
   _ => null,
 };
 
-Rect _cardRect(WidgetTester tester) => tester.getRect(
-  find.descendant(of: _card, matching: find.byType(DecoratedBox)).first,
-);
+Finder get _fill =>
+    find.descendant(of: _card, matching: find.byType(GlassBackdropFill));
+
+Rect _cardRect(WidgetTester tester) => tester.getRect(_fill);
+
+Color _textColor(WidgetTester tester, String title) => tester
+    .widget<Text>(find.descendant(of: _card, matching: find.text(title)))
+    .style!
+    .color!;
 
 double _opacity(WidgetTester tester) => tester
     .widget<MotionTransition>(
@@ -139,10 +152,10 @@ void main() {
         find.descendant(of: _card, matching: find.text('Mail')),
       );
       // The title's text takes its own width, 4 letters of 58 points in the
-      // test font, 16 clear of each edge.
-      expect(card.width, 4 * 58 + 32);
+      // test font, 18 clear of each edge.
+      expect(card.width, 4 * 58 + 36);
       expect(card.height, card.width);
-      expect(card.bottom - title.bottom, 29);
+      expect(card.bottom - title.bottom, closeTo(40, 2));
       final glyph = tester.getRect(
         find.descendant(
           of: _card,
@@ -151,7 +164,7 @@ void main() {
       );
       expect(glyph.size, const Size.square(68));
       expect(glyph.center.dx, 201);
-      expect(glyph.center.dy, closeTo((card.top + 21 + title.top) / 2, 0.01));
+      expect(glyph.center.dy, closeTo(card.top + 88, 0.01));
 
       await finger.up();
       await tester.settleMotion();
@@ -159,23 +172,39 @@ void main() {
       expect(_selectedTab(tester), 'Mail');
     });
 
-    testWidgets('the card shows after half a second and fades both ways', (
-      tester,
-    ) async {
+    testWidgets('the card shows 0.15 seconds into the hold and fades both '
+        'ways in 0.1', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(_app(const _Tabs()));
       await tester.settleMotion();
-      final finger = await _hold(tester, _tab(tester, 'Mail'), seconds: 0.45);
+      final finger = await _hold(tester, _tab(tester, 'Mail'), seconds: 0.13);
       expect(_card, findsNothing);
-      await _frames(tester, 0.12);
+      await _frames(tester, 0.07);
       expect(_opacity(tester), inExclusiveRange(0, 1));
-      await _frames(tester, 0.3);
+      await _frames(tester, 0.07);
       expect(_opacity(tester), 1);
       await finger.up();
-      await _frames(tester, 0.1);
+      await _frames(tester, 0.05);
       expect(_opacity(tester), inExclusiveRange(0, 1));
-      await _frames(tester, 0.2);
+      await _frames(tester, 0.07);
       expect(_card, findsNothing);
+    });
+
+    testWidgets('a finger that moves 8 points before the card shows leaves it '
+        'to show, and one that moves 12 does not', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(const _Tabs()));
+      await tester.settleMotion();
+      final at = _tab(tester, 'Mail');
+      for (final (travel, shows) in [(8.0, true), (12.0, false)]) {
+        final finger = await tester.startGesture(at);
+        await tester.pump(glassPumpStep);
+        await finger.moveTo(at + Offset(travel, 0));
+        await _frames(tester, 0.5);
+        expect(_shown(tester), shows ? 'Mail' : null, reason: '$travel');
+        await finger.up();
+        await tester.settleMotion();
+      }
     });
 
     testWidgets(
@@ -524,20 +553,31 @@ void main() {
         }
       });
 
-      testWidgets('a hold in the $name opens its menu once the card was up, '
+      testWidgets('a hold in the $name opens its menu once the card is gone, '
           'and a lift before runs the action', (tester) async {
         GlassTestWindows.iPhone.apply(tester);
         await tester.pumpWidget(_app(page([item('Share'), menu()])));
         await tester.settleMotion();
-        var finger = await _hold(tester, glyph(tester, 'Sort'), seconds: 1.4);
-        expect(_shown(tester), 'Sort');
-        expect(find.text('By name'), findsNothing);
-        await finger.up();
-        await tester.settleMotion();
-        expect(log, ['Sort']);
-        expect(find.text('By name'), findsNothing);
+        for (final (seconds, title) in [(1.1, 'Sort'), (1.27, null)]) {
+          log.clear();
+          final finger = await _hold(
+            tester,
+            glyph(tester, 'Sort'),
+            seconds: seconds,
+          );
+          expect(_shown(tester), title);
+          expect(find.text('By name'), findsNothing);
+          await finger.up();
+          await tester.settleMotion();
+          expect(log, ['Sort']);
+          expect(find.text('By name'), findsNothing);
+        }
 
-        finger = await _hold(tester, glyph(tester, 'Sort'), seconds: 1.6);
+        final finger = await _hold(
+          tester,
+          glyph(tester, 'Sort'),
+          seconds: 1.35,
+        );
         expect(find.text('By name'), findsOneWidget);
         await _frames(tester, 0.5);
         expect(_card, findsNothing);
@@ -547,18 +587,57 @@ void main() {
         expect(find.text('By name'), findsOneWidget);
       });
 
-      testWidgets('a disabled button of the $name shows nothing', (
-        tester,
-      ) async {
+      testWidgets('a button of the $name whose menu a finger slides away from '
+          'shows its card again', (tester) async {
         GlassTestWindows.iPhone.apply(tester);
-        await tester.pumpWidget(
-          _app(page([item('Share', enabled: false), item('Flag')])),
-        );
+        await tester.pumpWidget(_app(page([item('Share'), menu()])));
         await tester.settleMotion();
-        final finger = await _hold(tester, glyph(tester, 'Share'));
+        final (share, sort) = (glyph(tester, 'Share'), glyph(tester, 'Sort'));
+        final finger = await _hold(tester, sort);
+        await _slide(tester, finger, sort, share);
+        expect(_shown(tester), 'Share');
+        await _slide(tester, finger, share, sort);
+        await _frames(tester, 1);
+        expect(_shown(tester), 'Sort');
+        expect(find.text('By name'), findsNothing);
+        await finger.up();
+        await tester.settleMotion();
+        expect(log, ['Sort']);
+      });
+
+      testWidgets('a disabled button of the $name shows its card pale and does '
+          'nothing', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        Widget build({required bool enabled}) =>
+            _app(page([item('Share', enabled: enabled), item('Flag')]));
+        await tester.pumpWidget(build(enabled: true));
+        await tester.settleMotion();
+        final (share, flag) = (glyph(tester, 'Share'), glyph(tester, 'Flag'));
+        var finger = await _hold(tester, share);
+        final plain = _textColor(tester, 'Share');
+        await finger.up();
+        await tester.settleMotion();
+        expect(log, ['Share']);
+        log.clear();
+
+        await tester.pumpWidget(build(enabled: false));
+        await tester.settleMotion();
+        finger = await _hold(tester, share);
+        expect(_shown(tester), 'Share');
+        expect(_textColor(tester, 'Share').a, lessThan(plain.a / 3));
+        await _slide(tester, finger, share, const Offset(201, 437));
+        await _frames(tester, 0.2);
         expect(_card, findsNothing);
         await finger.up();
         await tester.settleMotion();
+
+        finger = await _hold(tester, flag);
+        expect(_textColor(tester, 'Flag'), plain);
+        await _slide(tester, finger, flag, share);
+        expect(_shown(tester), 'Share');
+        await finger.up();
+        await tester.settleMotion();
+        expect(_card, findsNothing);
         expect(log, isEmpty);
       });
     }
@@ -1032,9 +1111,8 @@ void main() {
       }
     });
 
-    testWidgets('keeps a menu that a hold opens closed until the card was up', (
-      tester,
-    ) async {
+    testWidgets('keeps a menu that a hold opens closed until the card is '
+        'gone', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
@@ -1054,13 +1132,15 @@ void main() {
       final finger = await _hold(
         tester,
         tester.getCenter(find.byKey(const Key('source'))),
-        seconds: 1.4,
+        seconds: 1.1,
       );
       expect(_shown(tester), 'Sort');
       expect(find.text('By name'), findsNothing);
-      await _frames(tester, 0.7);
-      expect(find.text('By name'), findsOneWidget);
+      await _frames(tester, 0.17);
       expect(_card, findsNothing);
+      expect(find.text('By name'), findsNothing);
+      await _frames(tester, 0.08);
+      expect(find.text('By name'), findsOneWidget);
       await finger.up();
       await tester.settleMotion();
     });
@@ -1153,13 +1233,65 @@ void main() {
       tester.getCenter(find.byKey(const Key('own'))),
     );
 
-    testWidgets('a short title keeps the smallest card', (tester) async {
+    testWidgets('has the size and the place of its glyph measured at each '
+        'accessibility size', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
-      await tester.pumpWidget(_app(viewer(title: 'A')));
-      final finger = await hold(tester);
-      expect(_cardRect(tester).size, const Size.square(217));
-      await finger.up();
-      await tester.settleMotion();
+      const glyph = SizedBox.square(key: Key('large'), dimension: 24);
+      for (final (body, title, size, center) in [
+        (28, 'A', const Size.square(220), 87.7),
+        (33, 'A', const Size.square(220), 87.7),
+        (40, 'A', const Size.square(220), 85.7),
+        (47, 'A', const Size.square(220), 79.7),
+        (53, 'A', const Size.square(220), 74.0),
+        (53, 'ab cd', const Size.square(284.3), null),
+        (53, 'ab cd ef', const Size(306, 352.3), null),
+      ]) {
+        await tester.pumpWidget(
+          _app(
+            viewer(title: title, icon: glyph),
+            textScaler: TextScaler.linear(body / 17),
+            // The lines of iOS's font, taller than the test font's.
+            theme: const GlassThemeData(
+              textTheme: GlassTextTheme(title1: TextStyle(height: 1.193)),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final finger = await hold(tester);
+        final card = _cardRect(tester);
+        expect(card.width, closeTo(size.width, 0.5), reason: '$body $title');
+        expect(card.height, closeTo(size.height, 2), reason: '$body $title');
+        final large = tester.getRect(find.byKey(const Key('large')));
+        if (center != null) {
+          expect(large.center.dy - card.top, closeTo(center, 0.5));
+        }
+        await finger.up();
+        await tester.settleMotion();
+      }
+    });
+
+    testWidgets('of a title or a glyph alone holds it in the middle', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      const glyph = SizedBox.square(key: Key('large'), dimension: 24);
+      for (final (page, content, size) in [
+        (viewer(title: 'Edit'), find.text('Edit'), 4 * 58 + 36.0),
+        (
+          viewer(title: null, icon: glyph),
+          find.byKey(const Key('large')),
+          220.0,
+        ),
+      ]) {
+        await tester.pumpWidget(_app(page));
+        await tester.settleMotion();
+        final finger = await hold(tester);
+        final card = _cardRect(tester);
+        expect(card.size, Size.square(size));
+        expect(tester.getRect(content).center, card.center);
+        await finger.up();
+        await tester.settleMotion();
+      }
     });
 
     testWidgets('a long title wraps in the window, and what still does not fit '
@@ -1220,9 +1352,11 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('takes the appearance, and Increase Contrast', (tester) async {
+    testWidgets('looks the same in the dark and under Increase Contrast', (
+      tester,
+    ) async {
       GlassTestWindows.iPhone.apply(tester);
-      final seen = <(Color, Color)>{};
+      final seen = <Object>{};
       for (final brightness in Brightness.values) {
         for (final contrast in [false, true]) {
           await tester.pumpWidget(
@@ -1236,37 +1370,102 @@ void main() {
           );
           await tester.settleMotion();
           final finger = await hold(tester);
-          final fill = tester.widget<DecoratedBox>(
-            find.descendant(of: _card, matching: find.byType(DecoratedBox)),
-          );
-          final (background, text) = (
-            (fill.decoration as ShapeDecoration).color!,
-            tester
-                .widget<Text>(
-                  find.descendant(of: _card, matching: find.text('Day')),
-                )
-                .style!
-                .color!,
-          );
-          if (brightness == Brightness.light && !contrast) {
-            expect(background.toARGB32(), 0xFFF5F6F5);
-            expect(text.toARGB32(), 0xFF6B6D6B);
-          }
-          final (light, dark) = (
-            background.computeLuminance(),
-            text.computeLuminance(),
-          );
-          expect(light > dark, brightness == Brightness.light);
-          final ratio =
-              (0.05 + (light > dark ? light : dark)) /
-              (0.05 + (light > dark ? dark : light));
-          expect(ratio, greaterThan(contrast ? 7 : 4.5));
-          seen.add((background, text));
+          final fill = tester.widget<GlassBackdropFill>(_fill);
+          seen.add((
+            Object.hashAll(fill.matrix),
+            fill.fallback,
+            fill.blur,
+            _textColor(tester, 'Day'),
+          ));
           await finger.up();
           await tester.settleMotion();
         }
       }
-      expect(seen, hasLength(4));
+      expect(seen, hasLength(1));
+    });
+
+    testWidgets('lets what lies under it through, blurred, from the first '
+        'frame of its fade', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      const stripe = 16.0;
+      final screen = GlobalKey();
+      Widget page(Color even, Color odd) => _app(
+        renderer: const LiquidGlassRenderer(),
+        screen: screen,
+        Stack(
+          children: [
+            Positioned.fill(
+              child: Column(
+                children: [
+                  for (var index = 0; index < 874 / stripe; index++)
+                    Flexible(
+                      child: ColoredBox(
+                        color: index.isEven ? even : odd,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            viewer(title: 'A'),
+          ],
+        ),
+      );
+      const black = Color(0xFF000000);
+      const white = Color(0xFFFFFFFF);
+      // Down the card, clear of its title and its corners.
+      Future<List<int>> levels() async {
+        final pixels = await boundaryPixels(tester, find.byKey(screen));
+        final card = _cardRect(tester);
+        return [
+          for (var y = card.top + 40; y < card.bottom - 40; y++)
+            pixels.at(Offset(card.left + 6, y)).g,
+        ];
+      }
+
+      for (final (even, odd, level) in [
+        (black, black, 197),
+        (white, white, 245),
+        (black, white, 221),
+      ]) {
+        await tester.pumpWidget(page(even, odd));
+        await tester.settleMotion();
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byKey(const Key('own'))),
+        );
+        await _frames(tester, 0.2);
+        expect(_opacity(tester), inExclusiveRange(0.2, 0.9));
+        final (low, high) = level == 197 ? (0, 197) : (221, 255);
+        if (even == odd) {
+          for (final value in await levels()) {
+            expect(value, inInclusiveRange(low, high));
+          }
+        }
+        await _frames(tester, 0.2);
+        for (final value in await levels()) {
+          expect(value, closeTo(level, 5), reason: '$even $odd');
+        }
+        await finger.up();
+        await tester.settleMotion();
+      }
+    });
+
+    testWidgets('is opaque under Reduce Transparency', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          viewer(),
+          traits: const GlassTraitsOverrideData(reduceTransparency: true),
+        ),
+      );
+      final finger = await hold(tester);
+      expect(find.byType(LiquidGlassBackdropFilter), findsNothing);
+      expect(
+        tester.widget<GlassBackdropFill>(_fill).fallback,
+        const Color(0xFFDEDEDE),
+      );
+      await finger.up();
+      await tester.settleMotion();
     });
 
     testWidgets('fades under Reduce Motion as well', (tester) async {
@@ -1280,7 +1479,7 @@ void main() {
       final finger = await hold(tester);
       expect(_opacity(tester), 1);
       await finger.up();
-      await _frames(tester, 0.1);
+      await _frames(tester, 0.05);
       expect(_opacity(tester), inExclusiveRange(0, 1));
       await tester.settleMotion();
       expect(_card, findsNothing);
