@@ -9,13 +9,14 @@ part of 'date_picker.dart';
 /// The hour wheel runs from 0 to 23 and stops at its ends; the minute
 /// wheel loops through the multiples of [minuteInterval]. Each number
 /// stands right-aligned before its unit, "hour" or "hours" and "min" in 17
-/// point semibold, which stay where they are while the wheels turn. Where a
-/// language has a longer word for the hours, the minutes stand further on. A
-/// wheel coming to rest on a new row calls [onChanged] once with the
-/// duration; a count-down never rests at zero: wheels that stop on 0:00
-/// report one [minuteInterval] and the minute wheel turns on to it. A
-/// [value] between two multiples of the interval shows floored to the
-/// earlier one, and one under an interval shows as one.
+/// point semibold, which stay where they are while the wheels turn. The
+/// minutes stand in one place in every language, and the hours as far before
+/// them as the language's longest word for the hours is wide. A wheel coming
+/// to rest on a new row calls [onChanged] once with the duration; a
+/// count-down never rests at zero: wheels that stop on 0:00 report one
+/// [minuteInterval] and the minute wheel turns on to it. A [value] between two
+/// multiples of the interval shows floored to the earlier one, and one under
+/// an interval shows as one.
 ///
 /// ```dart
 /// GlassCountDownPicker(
@@ -27,12 +28,12 @@ part of 'date_picker.dart';
 /// They have one size, in the middle of a wider place and drawn smaller in a
 /// narrower one (not measured).
 ///
-/// Fidelity. Measured on the iOS 27.2 simulator: the size, the columns, the
-/// units, the band 9 points in from either side and the rules for zero and
-/// for values set from code (date picker passport, "Recheck: count-down
-/// layout"; date picker API passport, "Time, dateAndTime and countDownTimer
-/// wheels"). The wheels' rows and fade are the calendar's month and year
-/// wheels'.
+/// Fidelity. Measured on the iOS 27.2 simulator, and the places of the hours in
+/// seven languages on 27.3: the size, the columns, the units, the band 9 points
+/// in from either side and the rules for zero and for values set from code
+/// (date picker passport, "Recheck: count-down layout"; date picker API
+/// passport, "Time, dateAndTime and countDownTimer wheels"). The wheels' rows
+/// and fade are the calendar's month and year wheels'.
 ///
 /// See also:
 ///
@@ -214,10 +215,7 @@ class _CountDownState()
                   .width,
             )
             .reduce(math.max);
-    const room = _CountDownMetrics.hoursUnitRoom;
-    final shift = widest <= room
-        ? 0.0
-        : widest + _CountDownMetrics.longUnitGap - room;
+    final hoursUnit = _CountDownMetrics.minutesStart - widest;
     Widget column({
       required double start,
       required double end,
@@ -297,8 +295,8 @@ class _CountDownState()
                       children: [
                         column(
                           start: 0,
-                          end: _CountDownMetrics.minutesStart + shift,
-                          digitsEnd: _CountDownMetrics.hoursEnd,
+                          end: _CountDownMetrics.minutesStart,
+                          digitsEnd: hoursUnit - _CountDownMetrics.unitGap,
                           count: _hourRows,
                           looping: false,
                           value: _hours,
@@ -310,9 +308,9 @@ class _CountDownState()
                           part: parts[0],
                         ),
                         column(
-                          start: _CountDownMetrics.minutesStart + shift,
-                          end: _CountDownMetrics.minutesColumnEnd + shift,
-                          digitsEnd: _CountDownMetrics.minutesEnd + shift,
+                          start: _CountDownMetrics.minutesStart,
+                          end: _CountDownMetrics.minutesColumnEnd,
+                          digitsEnd: _CountDownMetrics.minutesEnd,
                           count: 60 ~/ _step,
                           looping: true,
                           value: _minutes ~/ _step,
@@ -327,12 +325,9 @@ class _CountDownState()
                     ),
                   ),
                 ),
+                units(hoursUnit, loc.countDownHoursUnit(_hours)),
                 units(
-                  _CountDownMetrics.hoursUnit,
-                  loc.countDownHoursUnit(_hours),
-                ),
-                units(
-                  _CountDownMetrics.minutesUnit + shift,
+                  _CountDownMetrics.minutesEnd + _CountDownMetrics.unitGap,
                   loc.countDownMinutesUnit,
                 ),
               ],
@@ -345,25 +340,23 @@ class _CountDownState()
 }
 
 /// Where a count-down's numbers and units stand in its 320 points (measured on
-/// the iOS 27.2 simulator's picker): the numbers right-aligned to 103.33 and
-/// 188.33 points in, the units at 112.67 and 197.67, their 21.33 point line
+/// the iOS 27.2 simulator's picker): the minutes right-aligned to 188.33 points
+/// in, each number 9.34 points before its unit, the units' 21.33 point line
 /// 98.33 down. Each wheel takes the touches of its column, UIKit's 78 to 158
 /// and 163 to 243 (date picker passport): the hour wheel from the start to 158,
 /// its unit included, and the minute wheel from 158 to 243. A wheel magnifies
 /// its band about its box's middle, where UIKit grows the number from its
-/// leading edge: the band's hours stand within a point of UIKit's, its minutes
-/// about 5 points before them (NEAR).
+/// leading edge: the band's hours stand within two points of UIKit's, its
+/// minutes about 5 points before them (NEAR).
 ///
-/// A word for the hours that is wider than the room "hours" has moves the
-/// minutes and their unit on, to stand clear of it (NEAR: iOS was not seen
-/// with one).
+/// The hours' unit ends where their column does, whatever its width: measured
+/// on the iOS 27.3 simulator in English, French, Swedish, Japanese and Korean,
+/// "hours" from 112.67 on. German and Hungarian keep 25 and 9 points free after
+/// their short words, by what is not known; here those too end at the column's
+/// (NEAR).
 abstract final class _CountDownMetrics() {
-  static const double hoursEnd = 103.33;
   static const double minutesEnd = 188.33;
-  static const double hoursUnit = 112.67;
-  static const double hoursUnitRoom = 47;
-  static const double longUnitGap = 5;
-  static const double minutesUnit = 197.67;
+  static const double unitGap = 9.34;
   static const double unitTop = 98.33;
   static const double minutesStart = 158;
   static const double minutesColumnEnd = 243;
