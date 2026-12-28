@@ -4193,7 +4193,6 @@ class _GlassContainerState()
   // than the frame read it, as its slot closes up: it goes on from there if it
   // comes back.
   bool _movedAsItLeaves(_RenderIslandHost host, _GlassIslandState island) =>
-      !island._out &&
       !_samePlace(
         _placeIn(host, island).laidOut,
         _frame.places[island]?.laidOut,
@@ -4827,7 +4826,7 @@ class _GlassContainerState()
           frame: GlassFrame(rect: Offset.zero & rect.size),
           carried: RectVelocity.zero,
         );
-    if (live != null && live.mounted) {
+    if (live != null && !live._out) {
       final by = switch (live._rectIn(host)) {
         final box? => rect.topLeft - box.topLeft,
         null => Offset.zero,
@@ -6082,9 +6081,11 @@ class _GlassIslandState() extends State<GlassIsland> {
   };
 
   // Where the island's box is laid out in [ancestor]'s coordinates, the
-  // screen's when null.
+  // screen's when null: nowhere once it is out of the tree, where its container
+  // still counts one that was leaving until the frame's end.
   Rect? _rectIn(RenderObject? ancestor) {
     if (kDebugMode) debugIslandPlaceReads++;
+    if (_out) return null;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
@@ -6249,7 +6250,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     RectAnimation? animation,
     _Look? look,
   ) {
-    final box = mounted ? _rectIn(host) : null;
+    final box = _rectIn(host);
     if (box == null) return null;
     return _departure(
       SourceGeometry(

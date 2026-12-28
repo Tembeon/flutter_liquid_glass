@@ -413,4 +413,86 @@ void main() {
     expect((after.center - body.center).distance, lessThan(3));
     expect((after.width - body.width).abs(), lessThan(3));
   });
+
+  testWidgets('it comes in beside a neighbour as faint as its glass while an '
+      'island that still leaves is taken out with what held it', (
+    tester,
+  ) async {
+    Widget island(
+      String id, {
+      GlassIslandTransition transition = GlassIslandTransition.matched,
+    }) => GlassIsland(
+      key: ValueKey(id),
+      id: id,
+      transition: transition,
+      child: SizedBox(key: ValueKey('content-$id'), width: 90, height: _height),
+    );
+    late StateSetter update;
+    var held = <String>['x', 'y'];
+    var others = 0;
+    await tester.pumpWidget(
+      scenarioApp(
+        StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            return GlassContainer(
+              spacing: 40,
+              child: SizedBox(
+                width: 500,
+                height: _height,
+                child: Stack(
+                  children: [
+                    if (held.isNotEmpty)
+                      Positioned(
+                        key: const ValueKey('at-held'),
+                        left: 0,
+                        child: MotionLayout(
+                          layoutBuilder: (context, children) =>
+                              Row(spacing: _gap, children: children),
+                          children: [for (final id in held) island(id)],
+                        ),
+                      ),
+                    if (others > 0)
+                      Positioned(
+                        key: const ValueKey('at-a'),
+                        left: 300,
+                        child: island(
+                          'a',
+                          transition: GlassIslandTransition.materialize,
+                        ),
+                      ),
+                    if (others > 1) Positioned(left: 402, child: island('b')),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    withGlassContainerAnimation(
+      () => update(() {
+        held = ['x'];
+        others = 1;
+      }),
+    );
+    await tester.pump();
+    await tester.pumpMotionFrames(4);
+    expect(find.byKey(const ValueKey('y')), findsOneWidget);
+    expect(_bodyOf(tester, 'a').opacity, inExclusiveRange(0, 1));
+    withGlassContainerAnimation(
+      () => update(() {
+        held = [];
+        others = 2;
+      }),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('y')), findsNothing);
+    expect(_drawn(tester, 'b').width, moreOrLessEquals(18));
+    expect(_bodyOf(tester, 'b').opacity, 0);
+    await tester.settleMotion();
+    expect(_drawn(tester, 'b'), const Rect.fromLTWH(402, 0, 90, _height));
+    expect(_bodyOf(tester, 'b').opacity, 1);
+  });
 }
