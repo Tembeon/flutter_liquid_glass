@@ -396,6 +396,9 @@ final class ZoomPageMotion({
   // Whether the push runs under Reduce Motion: read as it commits, where the
   // source's lease reads [hidesSource].
   bool _reduced = false;
+  // Whether what lies below stands still while the page zooms over it, as under
+  // Reduce Motion, and only dims.
+  bool _belowStill = false;
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
   Size _sourceLaidOut = Size.zero;
@@ -631,7 +634,7 @@ final class ZoomPageMotion({
   @override
   void open(double t) {
     advance(t);
-    _reduced = traits.reduceMotion;
+    _reduced = _belowStill = traits.reduceMotion;
     _shown = true;
     _arrived = false;
     _started = _pull != null;
@@ -666,6 +669,7 @@ final class ZoomPageMotion({
   // and what lies below goes on from where that one has it.
   void _replace(double t, ZoomPageMotion last) {
     last.advance(t);
+    _belowStill = last._belowStill;
     _dim
       ..snap(t, last._dim.valueAt(t))
       ..setVelocity(t, last._dim.velocityAt(t))
@@ -891,7 +895,8 @@ final class ZoomPageMotion({
   /// [ZoomPageTuning.closeSpring].
   ///
   /// A page at rest fades out in its place instead while Reduce Motion is on,
-  /// whatever it came by; one on its way goes back as it came.
+  /// whatever it came by, over a page that stands as it does at rest. One on
+  /// its way goes back as it came.
   ///
   /// Measured on a device: the start at rest after a drag (navigation-pages
   /// passport, "Spec - push zoom").
@@ -1082,16 +1087,16 @@ final class ZoomPageMotion({
   }
 
   // Reduce Motion as it is now says how a page at rest goes, whatever it came
-  // by; one on its way goes back as it came, and a finger zooms it in either
-  // case.
+  // by, and how what lies below stands meanwhile: dimmed under one that zooms,
+  // and receded unless the setting is on. A finger zooms it in either case. One
+  // on its way goes back as it came.
   //
-  // NEAR: not captured on iOS are a setting that changes while the page is
-  // open, and whether the page below dims and draws back under a finger while
-  // it is on: here it stands as this one left it.
+  // Measured on iOS. NEAR: a setting that changes while the page is on its way
+  // is not captured.
   void _leaveRest(double t, {required bool inPlace}) {
     if (presence != PresenceStatus.shown) return;
-    // As it stands under a page that zooms, while this one still covers it.
-    if (_inPlace && !traits.reduceMotion) _dim.snap(t, 1);
+    _dim.snap(t, inPlace ? 0 : 1);
+    _belowStill = traits.reduceMotion;
     _inPlace = _leavesSource = inPlace;
   }
 
@@ -1565,9 +1570,9 @@ final class ZoomPageMotion({
   double get dimming => _dim.valueAt(now).clamp(0.0, 1.0);
 
   // The page underneath recedes with the dimming, as iOS moves both on the
-  // transition's progress.
+  // transition's progress, and stands still under Reduce Motion.
   @override
-  double get recede => dimming;
+  double get recede => followed(_belowStill) ? 0 : dimming;
 }
 
 /// The thing on a page that its source shows too: which one it is, and where,
