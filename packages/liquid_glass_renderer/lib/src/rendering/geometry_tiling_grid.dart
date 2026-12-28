@@ -41,6 +41,7 @@ final class _TileGrid {
       blockRows = _blocksOver(rows),
       wholes = arrays.wholes,
       blockLists = arrays.blockLists,
+      blockSets = arrays.blockSets,
       claims = arrays.claims,
       kinds = arrays.kinds,
       density = arrays.density,
@@ -67,8 +68,10 @@ final class _TileGrid {
   /// What each block is as a whole ([_Whole]).
   final Uint8List wholes;
 
-  /// The list of the shapes a [_Whole.ring] block evaluates.
+  /// The list of the shapes a [_Whole.ring] block evaluates, and the set they
+  /// are of.
   final Uint32List blockLists;
+  final Int32List blockSets;
 
   /// The group that claimed each block.
   final Int32List claims;
@@ -138,6 +141,7 @@ final class _TileArrays {
   _TileArrays({required int blocks, required int tiles})
     : wholes = Uint8List(blocks),
       blockLists = Uint32List(blocks),
+      blockSets = Int32List(blocks),
       claims = Int32List(blocks),
       kinds = Uint8List(tiles),
       density = Uint8List(tiles),
@@ -149,6 +153,7 @@ final class _TileArrays {
 
   final Uint8List wholes;
   final Uint32List blockLists;
+  final Int32List blockSets;
   final Int32List claims;
   final Uint8List kinds;
   final Uint8List density;
