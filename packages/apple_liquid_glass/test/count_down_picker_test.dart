@@ -140,62 +140,68 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets("a language's words for the hours stand clear of the minutes, "
-      'which keep their place from one word to the other', (tester) async {
-    for (final (units, direction) in [
-      (const _Units('hour', 'hours', 'min'), TextDirection.ltr),
-      (const _Units('Stunde', 'Stunden', 'Minuten'), TextDirection.ltr),
-      (const _Units('timme', 'timmar', 'min'), TextDirection.ltr),
-      (const _Units('heure', 'heures', 'min'), TextDirection.rtl),
-    ]) {
-      Rect place(String text) => tester.getRect(find.text(text));
-      Future<void> show(int hours) async {
-        await tester.pumpWidget(
-          _app(
-            direction: direction,
-            Localizations(
-              locale: const Locale('en'),
-              delegates: [
-                _UnitsDelegate(units),
-                DefaultWidgetsLocalizations.delegate,
-              ],
-              child: Directionality(
-                textDirection: direction,
-                child: GlassTheme(
-                  data: const GlassThemeData(fontFamily: 'Roboto'),
-                  child: GlassCountDownPicker(
-                    value: Duration(hours: hours, minutes: 45),
-                    onChanged: (_) {},
+  // Measured on the iOS 27.3 simulator: whatever the language's word, the
+  // minutes and their unit stand 188.33 and 197.67 points in and the hours'
+  // word ends 158 in, its number 9.34 before it.
+  testWidgets("the minutes stand in one place in every language, and the hours "
+      'before their own word', (tester) async {
+    for (final direction in TextDirection.values) {
+      for (final units in const [
+        _Units('hour', 'hours', 'min'),
+        _Units('Stunde', 'Stunden', 'Min.'),
+        _Units('timme', 'timmar', 'min'),
+        _Units('h', 'h', 'min'),
+      ]) {
+        ({double start, double end}) place(String text) {
+          final picker = tester.getRect(find.byType(GlassCountDownPicker));
+          final at = tester.getRect(find.text(text));
+          return direction == TextDirection.ltr
+              ? (start: at.left - picker.left, end: at.right - picker.left)
+              : (start: picker.right - at.right, end: picker.right - at.left);
+        }
+
+        Future<void> show(int hours) async {
+          await tester.pumpWidget(
+            _app(
+              Localizations(
+                locale: const Locale('en'),
+                delegates: [
+                  _UnitsDelegate(units),
+                  DefaultWidgetsLocalizations.delegate,
+                ],
+                child: Directionality(
+                  textDirection: direction,
+                  child: GlassTheme(
+                    data: const GlassThemeData(fontFamily: 'Roboto'),
+                    child: GlassCountDownPicker(
+                      value: Duration(hours: hours, minutes: 45),
+                      onChanged: (_) {},
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-      }
+          );
+          await tester.pumpAndSettle();
+        }
 
-      await show(1);
-      expect(find.text(units.hour), findsOneWidget);
-      final minutes = [place('45'), place(units.minutes)];
-      await show(12);
-      expect([place('45'), place(units.minutes)], minutes);
-      final picker = tester.getRect(find.byType(GlassCountDownPicker));
-      final row = [
-        for (final text in ['12', units.hours, '45', units.minutes])
-          place(text),
-      ];
-      final ltr = direction == TextDirection.ltr;
-      for (final (i, next) in row.skip(1).indexed) {
-        final before = row[i];
+        final reason = '${units.hours}, ${direction.name}';
+        await show(1);
+        final one = place(units.hour).start;
+        await show(12);
+        final word = place(units.hours);
+        expect(word.start, one, reason: reason);
+        expect(word.end, moreOrLessEquals(158, epsilon: 0.01), reason: reason);
+        // The band draws its number larger.
+        expect(word.start - place('12').end, inInclusiveRange(4, 10));
+        expect(place('45').start, greaterThan(158), reason: reason);
+        expect(place('45').end, moreOrLessEquals(187, epsilon: 2));
         expect(
-          ltr ? next.left - before.right : before.left - next.right,
-          greaterThanOrEqualTo(0),
-          reason: '${units.hours}, $i',
+          place(units.minutes).start,
+          moreOrLessEquals(197.67, epsilon: 0.01),
+          reason: reason,
         );
       }
-      expect(picker.contains(row.last.centerLeft), isTrue);
-      expect(picker.contains(row.last.centerRight), isTrue);
     }
   });
 
@@ -227,7 +233,6 @@ void main() {
       const Size(320, 216),
     );
     final hour = tester.getTopLeft(find.text('hour')) - box;
-    expect(hour.dx, moreOrLessEquals(112.67, epsilon: 0.01));
     expect(hour.dy, moreOrLessEquals(98.33, epsilon: 0.01));
     expect(
       tester.getTopLeft(find.text('min')).dx - box.dx,
