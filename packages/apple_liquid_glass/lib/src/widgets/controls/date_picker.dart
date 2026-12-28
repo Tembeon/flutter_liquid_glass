@@ -410,7 +410,8 @@ class const GlassTimePicker({
   required final DateTime value,
 
   /// Called with the new time when a wheel comes to rest on a new row;
-  /// null disables the wheels.
+  /// null disables the wheels, but for a turn under way: it ends under the
+  /// finger, and the callback the picker had hears it.
   ///
   /// Set the value first, then save it: a picker goes back to the old value
   /// if the app has not set the new one by the next frame.
