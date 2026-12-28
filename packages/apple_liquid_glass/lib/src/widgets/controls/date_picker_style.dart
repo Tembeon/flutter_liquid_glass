@@ -200,7 +200,8 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
 
   /// The largest text scale the fixed-size calendar follows: body text's
   /// size at the first accessibility size, 28 points. At AX3 UIKit draws the
-  /// calendar's text at that step's sizes (calendar passport, "Geometry").
+  /// calendar's text at that step's sizes (calendar passport, "Geometry"), and
+  /// its title at 28 from AX1 to AX5, measured on the iOS 27.3 simulator.
   static const double maxTextScale = 28 / 17;
 
   /// The colors a resolved look's parts show the keyboard focus and the
