@@ -259,29 +259,32 @@ void main() {
     });
   }
 
-  test('a page opened again while the last one goes back goes on from it', () {
-    final first = _motion(target: () => _photo)..start(0);
-    var t = _run(first, 0, (_) {});
-    first.leave(t);
-    for (var i = 0; i < 20; i++) {
-      t += _step;
-      first
-        ..advance(t)
-        ..followTarget(t);
-    }
-    final before = _drawn(first.contentPlacement, Offset.zero & _page);
-    final second = ZoomPageMotion(page: Offset.zero & _page, clock: first.clock)
-      ..target = _told(() => _photo)
-      ..landing = first
-      ..sourceMoved(t, const SourceGeometry(rect: _card))
-      ..open(t)
-      ..start(t);
-    expect(
-      _drawn(second.contentPlacement, Offset.zero & _page),
-      rectMoreOrLessEquals(before, epsilon: 1e-3),
-    );
-    _run(second, t, (t) => coincide(second, _middle, t));
-  });
+  test(
+    'a page opened again while the last one goes back has its photo over the '
+    'card from the start, and that one shows none',
+    () {
+      final first = _motion(target: () => _photo)..start(0);
+      var t = _run(first, 0, (_) {});
+      first.leave(t);
+      for (var i = 0; i < 20; i++) {
+        t += _step;
+        first
+          ..advance(t)
+          ..followTarget(t);
+      }
+      final second =
+          ZoomPageMotion(page: Offset.zero & _page, clock: first.clock)
+            ..target = _told(() => _photo)
+            ..landing = first
+            ..sourceMoved(t, const SourceGeometry(rect: _card))
+            ..open(t)
+            ..start(t);
+      fillsAt(second, _card);
+      expect((first.fade, first.lookOpacity), (0, 0));
+      _run(second, t, (t) => coincide(second, _middle, t));
+      expect(second.contentPlacement.scale, closeTo(1, 1e-3));
+    },
+  );
 
   test('a photo that fills the page fades out with it, no wider than the page, '
       'where nothing shows its source, and grows to its size without a jump '
