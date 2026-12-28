@@ -842,7 +842,7 @@ void _decideFates(
     final read = GlassRead(site)..limit = limit;
     if (limit.keepsToBackdrop(
       noScene: site.readsNoScene,
-      pointwise: site.ask.pointwise,
+      prefersBackdrop: site.prefersBackdrop,
     )) {
       read.source = BackdropRead(cause: _backdropCause(site, limit, limited));
     }

@@ -264,10 +264,12 @@ void main() {
   // where a copy draws the screen's own pixels.
   // Impeller drops an opacity handed down to the filter a scene read draws
   // through, so a read that fades comes from an image or the backdrop, and
-  // the backdrop gives a color filter the pixels a copy would.
+  // the backdrop gives a color filter the pixels a copy would. Alone in its
+  // fade it is read once; one that fades with more takes an image, for the
+  // page would be read for the fade as well (fill_in_a_fade_test).
   testWidgets(
-    'a color filter that fades over what moves under it reads the backdrop '
-    'rather than an image bought every frame',
+    'a color filter that fades alone over what moves under it reads the '
+    'backdrop rather than an image bought every frame',
     (tester) async {
       useView(tester, _view * 3, pixelRatio: 3);
       final controller = ScrollController();
@@ -277,7 +279,21 @@ void main() {
           sources.addAll(report.reads.map((read) => read.source));
       LiquidGlassFrameReports.addListener(listen);
       addTearDown(() => LiquidGlassFrameReports.removeListener(listen));
-      await tester.pumpWidget(Opacity(opacity: 0.6, child: _card(controller)));
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _list(controller, filters: false),
+              Padding(
+                padding: const EdgeInsets.all(30),
+                child: Opacity(opacity: 0.6, child: _filter(enabled: true)),
+              ),
+            ],
+          ),
+        ),
+      );
       for (var frame = 1; frame <= 10; frame++) {
         controller.jumpTo(frame * 2.0);
         await tester.pump();
