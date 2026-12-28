@@ -412,8 +412,15 @@ void _cases() {
     await tester.settleMotion();
     Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     await tester.pump();
-    expect(sheetMotion(tester).liquid, isNull);
-    expect(sheetMotion(tester).zoom!.sourceRadius, 22);
+    final motion = sheetMotion(tester);
+    expect(motion.liquid, isNull);
+    late SheetZoom last;
+    while (!motion.isDismissed) {
+      last = motion.zoom!;
+      await tester.pump(glassPumpStep);
+    }
+    expect(last.topRadius, closeTo(22, 1));
+    expect(last.bottomRadius, closeTo(22, 1));
     await tester.settleMotion();
   });
 

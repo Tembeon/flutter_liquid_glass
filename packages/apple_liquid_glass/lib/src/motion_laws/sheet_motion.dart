@@ -750,6 +750,12 @@ final class SheetMotion extends Motion
   double get dockedRadius =>
       followed(_stance is InsetSheetStance ? 0 : displayRadius ?? 0);
 
+  // [dockedRadius] of a sheet that a zoom draws clear of the display's corners,
+  // where one that is square would show it: a phone's where the platform
+  // reports none, as a page that zooms has.
+  double get _displayRadiusInZoom =>
+      _stance is InsetSheetStance ? 0 : displayRadius ?? fallbackDisplayRadius;
+
   /// The radius of the bottom corners now, in unscaled pixels; the top
   /// corners keep their own ([topRadius]).
   ///
@@ -762,7 +768,9 @@ final class SheetMotion extends Motion
   /// shrinking gap to the screen edge; UIKit rounds that gap up to a third
   /// of a point and this curve is smooth (NEAR, under 0.2 points). A sheet
   /// presented docked that can undock rests square too, and a large-only
-  /// sheet keeps [dockedRadius].
+  /// sheet keeps [dockedRadius]. A docked one that a [zoom] draws has the
+  /// display's as well, [fallbackDisplayRadius] where the platform reports
+  /// none, and is square where a finger took it at rest.
   ///
   /// Measured on the device's clip layer (sheets passport, "Spec - corners").
   double get bottomRadius {
@@ -787,7 +795,7 @@ final class SheetMotion extends Motion
   /// the sheet becomes one ([capsule]), and is the display's in full screen.
   double get topRadius {
     final t = now;
-    if (_fullScreen) return dockedRadius;
+    if (_fullScreen) return _zoom.draws ? _displayRadiusInZoom : dockedRadius;
     final radius =
         preferredRadius ??
         switch (_stance) {
