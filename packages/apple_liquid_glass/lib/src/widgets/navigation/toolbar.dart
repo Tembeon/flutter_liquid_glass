@@ -72,13 +72,13 @@ final class const GlassToolbarStyle({
 /// the [GlassToolbarStyle.brightness] of its own, and in its page's theme and
 /// renderer.
 ///
-/// Where the window has iPhone Duo's column of bars, which an app asks for with
-/// `GlassScope.barColumnBehavior`, the items with an icon stand down it, each a
-/// circle of its own, up from the tabs at its foot or from 24 points above the
-/// window's bottom. Where they have no room there beside the navigation bar's,
-/// all of them go into the menu of the ellipsis that ends that bar's group.
-/// Items with text, an app's own and the search field stay at the bottom,
-/// beside the column.
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
+/// it, each a circle of its own, up from the tabs at its foot or from 24 points
+/// above the window's bottom. Where they have no room there beside the
+/// navigation bar's, all of them go into the menu of the ellipsis that ends
+/// that bar's group. Items with text, an app's own and the search field stay at
+/// the bottom, beside the column.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
