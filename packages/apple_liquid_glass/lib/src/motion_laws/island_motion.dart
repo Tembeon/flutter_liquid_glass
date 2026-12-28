@@ -508,18 +508,20 @@ abstract final class GlassIslandLaw() {
   /// [others] in its container: the other islands where they stood before
   /// the change and the islands that left in it, as iOS reads a partner
   /// (islands passport: a partner as it was before the transaction; a
-  /// removed and an inserted island with different ids cross-morph), and none
-  /// that an earlier change still moves (iOS 27.3 simulator). The islands
-  /// that come in with it, where they come to rest ([joining]), are never its
-  /// partner, but it reaches one through them ([partnerOf]).
+  /// removed and an inserted island with different ids cross-morph), one that
+  /// an earlier change still moves where it is drawn (a partner on the move,
+  /// iOS 27.3 simulator). The islands that come in with it, where they come to
+  /// rest ([joining]), are never its partner, but it reaches one through them
+  /// ([partnerOf]).
   ///
   /// An island that grows out of a partner starts as [variant]'s
   /// appearance has it. Where the change runs the container's own animation
   /// ([staggers]), it stays in the partner for as long as [variant] has it
   /// for its offset from the partner ([matchOffset]) in a [container] of
-  /// that size, unless the partner left in the same change or layout moved or
-  /// resized it in it (one of [changing]; bars passport, the birth and death
-  /// law), or Reduce Motion is on.
+  /// that size, unless its place touches the partner (iOS 27.3 simulator: at a
+  /// gap of 0 and of -8, not at 4), the partner left in the same change or
+  /// layout moved or resized it in it (one of [changing]; bars passport, the
+  /// birth and death law), or Reduce Motion is on.
   static GlassIslandPlan insertion(
     Rect rest, {
     required GlassIslandTransition transition,
@@ -548,7 +550,8 @@ abstract final class GlassIslandLaw() {
     if (plan is! GlassIslandMatches ||
         !staggers ||
         traits.reduceMotion ||
-        changing.contains(plan.partner)) {
+        changing.contains(plan.partner) ||
+        !liesApart(rest, plan.partner!)) {
       return plan;
     }
     return GlassIslandMatches(
@@ -677,15 +680,7 @@ abstract final class GlassIslandLaw() {
         rect.width * rect.height >= partnerAreaRatio * otherArea) {
       return null;
     }
-    final dx = math.max(
-      0,
-      math.max(other.left - rect.right, rect.left - other.right),
-    );
-    final dy = math.max(
-      0,
-      math.max(other.top - rect.bottom, rect.top - other.bottom),
-    );
-    final gap = math.sqrt(dx * dx + dy * dy);
+    final gap = _gapBetween(rect, other);
     return gap <= spacing + 1e-6 ? gap : null;
   }
 
@@ -776,10 +771,10 @@ abstract final class GlassIslandLaw() {
   }
 
   /// How far a [partner] is pushed toward the islands at [centers] that
-  /// grew out of it in one change: the mean of their offsets from its
-  /// center over [factor], none for two on opposite sides alike (islands
-  /// passport, partner pulse and kick, iOS 27.2 simulator: (110, 0) and
-  /// (0, 80) push it by (55, 40) / 6).
+  /// grew out of it in one change, apart from it: the mean of their offsets
+  /// from its center over [factor], none for two on opposite sides alike
+  /// (islands passport, partner pulse and kick, iOS 27.2 simulator: (110, 0)
+  /// and (0, 80) push it by (55, 40) / 6).
   static Offset kickOf(Rect partner, List<Offset> centers, double factor) {
     if (centers.isEmpty) return Offset.zero;
     var sum = Offset.zero;
@@ -789,6 +784,19 @@ abstract final class GlassIslandLaw() {
     return sum / (centers.length * factor);
   }
 }
+
+// The gap between the edges of [a] and [b], 0 where they touch or overlap.
+double _gapBetween(Rect a, Rect b) {
+  final dx = math.max(0, math.max(b.left - a.right, a.left - b.right));
+  final dy = math.max(0, math.max(b.top - a.bottom, a.top - b.bottom));
+  return math.sqrt(dx * dx + dy * dy);
+}
+
+/// Whether an island at [rect] has a gap to its [partner]: one that touches it
+/// neither waits in it nor pushes it as it comes in (islands passport, a
+/// partner on the move, iOS 27.3 simulator).
+@internal
+bool liesApart(Rect rect, Rect partner) => _gapBetween(rect, partner) > 1e-6;
 
 /// The glass of one island: where its body is drawn while its identity
 /// flies or layout moves it, its presence while it comes in, the body it
@@ -1489,6 +1497,14 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   /// whether its glass is [whole] from there.
   void showGlass(double t, {required bool whole}) {
     if (_matching != null && _presence.valueAt(t) <= 0) _showGlass(whole);
+  }
+
+  /// What carries the glass of another body that waits in this one from [t]
+  /// on, which stands at [stood] in the space of that one, before any swell.
+  GlassIslandRide rideFor(double t, Rect stood) {
+    final ride = GlassIslandRide(stood);
+    if (_growing && _flown == null) _grown.take(t, ride);
+    return ride;
   }
 
   /// Whether the body is still on its way out of a neighbour ([fadeIn]).
@@ -3054,23 +3070,30 @@ final class _PartnerKick(
 
 /// How the neighbour an island grows out of carries the island's glass until
 /// that sets off: with it as it swells and is pushed (islands passport, timing:
-/// a body that waits in its partner stands in the partner as that reacts).
+/// a body that waits in its partner stands in the partner as that reacts), and
+/// as it goes on the way an earlier change gave it (a partner on the move).
 ///
 /// The one body that takes it ([GlassIslandMotionInternal.rideOn],
 /// [GlassUnionMotion.appear]) owns it. It carries that by the reactions it
 /// hears of ([react]), and not by one still under way from before.
 @internal
 final class GlassIslandRide(
-  // Where the neighbour stands, in the space of the rect it carries.
-  var Rect _partner, {
+  // Where the neighbour stood as the ride began, in the space of the rect it
+  // carries.
+  var Rect _stood, {
   super.clock,
 }) extends Motion {
-  /// Creates a ride on the neighbour at `partner`.
+  /// Creates a ride on the neighbour that stands at `stood`.
   this;
 
   late final _reaction = own(GlassPartnerMotion());
 
   void Function(double t)? _end;
+
+  // The body of a neighbour on its way, and where that had its center as the
+  // ride began.
+  _BodyRect? _neighbour;
+  Offset _from = Offset.zero;
 
   /// Whether the body has set off.
   bool get isOver => followed(_end == null);
@@ -3080,8 +3103,16 @@ final class GlassIslandRide(
 
   void _letGo() {
     _end = null;
+    _neighbour?._riders.remove(this);
+    _neighbour = null;
     changed();
   }
+
+  // Where the neighbour stands at [t], before any swell.
+  Rect _standsAt(double t) => switch (_neighbour) {
+    final body? => _stood.shift(body._rect.valueAt(t).center - _from),
+    null => _stood,
+  };
 
   /// The neighbour reacts at [t] as [GlassPartnerMotion.react] has it.
   void react(
@@ -3092,16 +3123,16 @@ final class GlassIslandRide(
     required double delay,
   }) => _reaction.react(
     t,
-    box: _partner.size,
+    box: _stood.size,
     anchor: anchor,
     kick: kick,
     style: style,
     delay: delay,
   );
 
-  // Where a body at [rect] in the neighbour at rest stands in it at [t].
+  // Where a body at [rect] in the neighbour as it stood is in it at [t].
   Rect _carry(double t, Rect rect) {
-    final from = _partner;
+    final from = _standsAt(t);
     final to = GlassBody.of(
       _reaction.reactingAt(t, GlassFrame(rect: from)),
       from.size,
@@ -3109,7 +3140,7 @@ final class GlassIslandRide(
     final scaleX = to.width / from.width;
     final scaleY = to.height / from.height;
     return Rect.fromCenter(
-      center: to.center + (rect.center - from.center).scale(scaleX, scaleY),
+      center: to.center + (rect.center - _stood.center).scale(scaleX, scaleY),
       width: rect.width * scaleX,
       height: rect.height * scaleY,
     );
@@ -3138,6 +3169,7 @@ final class _BodyRect({
 
   late final MotionRect _rect = own(MotionRect(Rect.zero));
   GlassIslandRide? _ride;
+  final _riders = <GlassIslandRide>[];
 
   // The way it sets off on.
   double _from = double.negativeInfinity;
@@ -3176,7 +3208,7 @@ final class _BodyRect({
         animation: _animation,
         delay: math.max(_from - t, 0),
       );
-    if (_ride case final ride?) ride._partner = ride._partner.shift(by);
+    _moveRide(by);
   }
 
   void rideOn(double t, GlassIslandRide ride) {
@@ -3211,11 +3243,14 @@ final class _BodyRect({
 
   void snap(double t, Rect rect) {
     drop();
+    _turns(t);
     _rect.snap(t, rect);
   }
 
-  void setVelocity(double t, RectVelocity velocity) =>
-      _rect.setVelocity(t, velocity);
+  void setVelocity(double t, RectVelocity velocity) {
+    _turns(t);
+    _rect.setVelocity(t, velocity);
+  }
 
   void retarget(
     double t,
@@ -3224,14 +3259,38 @@ final class _BodyRect({
     double delay = 0,
   }) {
     setOff(t);
+    _turns(t);
     _rect.retarget(t, to, animation: animation, delay: delay);
   }
 
   // The space it is in moves under it, and all that is there with it.
   void shift(Rect from, Rect to) {
     _rect.shift(from, to);
-    if (_ride case final ride?) {
-      ride._partner = ride._partner.shift(to.center - from.center);
+    final by = to.center - from.center;
+    _moveRide(by);
+    for (final ride in _riders) {
+      ride._from += by;
+    }
+  }
+
+  void _moveRide(Offset by) {
+    if (_ride case final ride?) ride._stood = ride._stood.shift(by);
+  }
+
+  // [ride] goes along with the body from [t] on where that is on its way, until
+  // a change turns it: what waits in the body sets off then, from where that
+  // way has it ([_turns]).
+  void take(double t, GlassIslandRide ride) {
+    if (settledAt(t)) return;
+    ride
+      .._neighbour = this
+      .._from = _rect.valueAt(t).center;
+    _riders.add(ride);
+  }
+
+  void _turns(double t) {
+    for (final ride in _riders.toList()) {
+      ride.setOff(t);
     }
   }
 }
@@ -3456,6 +3515,14 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     if (_leaving || _apart || _presence.valueAt(t) > 0) return;
     _denseFrom = whole ? 0 : 1;
     changed();
+  }
+
+  /// What carries the glass of another body that waits in this one, as
+  /// [GlassIslandMotionInternal.rideFor] has it for an island.
+  GlassIslandRide rideFor(double t, Rect stood) {
+    final ride = GlassIslandRide(stood);
+    if (_placed) _bounds.take(t, ride);
+    return ride;
   }
 
   /// Whether the body is still on its way out of a neighbour ([appear]).

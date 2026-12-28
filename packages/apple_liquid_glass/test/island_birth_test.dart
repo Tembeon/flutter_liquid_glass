@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -16,19 +18,32 @@ _Item _item(
   Object? union,
 }) => (id: id, width: width, glass: glass, union: union);
 
+const _renderers = <GlassRenderer>[
+  LiquidGlassRenderer(),
+  FakeGlassRenderer(),
+  FlatGlassRenderer(),
+];
+
 const double _height = 60;
 const double _gap = 12;
 
-/// A row of islands [_gap] apart in a container of spacing 40, which is
-/// [width] wide with the row at [align] in it, or as wide as the row and at
-/// [align] on the screen itself.
+/// What the neighbour goes on in the captures, a frame before the time they
+/// name.
+const _wayOfAMove = Spring.response(0.5);
+
+/// A row of islands [gap] apart, [lead] from its start, in a container of
+/// spacing 40, which is [width] wide with the row at [align] in it, or as wide
+/// as the row and at [align] on the screen itself.
 class const _Row({
   required final List<_Item> items,
   final double? width = 500,
+  final double gap = _gap,
+  final double lead = 0,
   final Alignment align = Alignment.topLeft,
   final TextDirection direction = TextDirection.ltr,
   final GlassRenderer? renderer,
   final bool slides = false,
+  final bool reduceMotion = false,
 }) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
@@ -36,7 +51,7 @@ class const _Row({
 
 class _RowState() extends State<_Row> {
   late List<_Item> _items = widget.items;
-  double _lead = 0;
+  late double _lead = widget.lead;
 
   void show(List<_Item> items) => setState(() => _items = items);
 
@@ -47,7 +62,7 @@ class _RowState() extends State<_Row> {
     final children = [
       SizedBox(key: const ValueKey('lead'), width: _lead),
       for (final (i, (:id, :width, :glass, :union)) in _items.indexed) ...[
-        if (i > 0) SizedBox(key: ValueKey('gap-$id'), width: _gap),
+        if (i > 0) SizedBox(key: ValueKey('gap-$id'), width: widget.gap),
         GlassIsland(
           key: ValueKey(id),
           id: id,
@@ -86,6 +101,7 @@ class _RowState() extends State<_Row> {
             : container,
       ),
       renderer: widget.renderer,
+      reduceMotion: widget.reduceMotion,
     );
   }
 }
@@ -163,11 +179,7 @@ void main() {
     expect(best, lessThan(4));
   });
 
-  for (final renderer in <GlassRenderer>[
-    const LiquidGlassRenderer(),
-    const FakeGlassRenderer(),
-    const FlatGlassRenderer(),
-  ]) {
+  for (final renderer in _renderers) {
     testWidgets('the glass of $renderer is whole in every frame of the birth, '
         'starts inside its neighbour and stays there, carried by it, until '
         'the hold is over', (tester) async {
@@ -331,70 +343,376 @@ void main() {
     }
   });
 
-  testWidgets('beside a neighbour that an earlier change still moves it '
-      'materializes in its place, and that goes on as it went (iOS 27.3 '
-      'simulator, 130 points on its way for 0.07 s and for 0.2 s)', (
-    tester,
-  ) async {
-    Future<List<Rect>> run(int frames, {required bool born}) async {
-      await _pump(tester, _Row(items: [a]));
-      withGlassContainerAnimation(() => _row(tester).lead(130));
+  group('beside a neighbour that an earlier change still moves', () {
+    // [_Row.lead] goes from [from] to [to], and b comes in [frames] later.
+    Future<double> addOnTheWay(
+      WidgetTester tester, {
+      required double from,
+      required double to,
+      required int frames,
+      List<_Item>? items,
+      List<_Item>? born,
+      TextDirection direction = TextDirection.ltr,
+      GlassRenderer? renderer,
+      bool reduceMotion = false,
+    }) async {
+      final row = items ?? [a];
+      await _pump(
+        tester,
+        _Row(
+          items: row,
+          lead: from,
+          direction: direction,
+          align: direction == TextDirection.ltr
+              ? Alignment.topLeft
+              : Alignment.topRight,
+          renderer: renderer,
+          reduceMotion: reduceMotion,
+        ),
+      );
+      withSpring(_wayOfAMove, () => _row(tester).lead(to));
       await tester.pump();
       await tester.pumpMotionFrames(frames);
-      if (born) {
-        withGlassContainerAnimation(() => _row(tester).show([a, _item('b')]));
-      }
+      withGlassContainerAnimation(
+        () => _row(tester).show([
+          ...row,
+          ...born ?? [_item('b')],
+        ]),
+      );
       await tester.pump();
-      final neighbour = <Rect>[];
-      for (var i = 0; i < 40; i++) {
-        neighbour.add(_drawn(tester, 'a'));
-        if (born) {
-          final place = tester.getRect(find.byKey(const ValueKey('b')));
-          final body = _drawn(tester, 'b');
-          expect(place.left, 130 + 90 + _gap);
-          expect((body.center - place.center).distance, lessThan(0.01));
-          expect(body.width, inInclusiveRange(88, 106));
-          if (i == 0) expect(body.width, 106);
-          if (i == 0) expect(_bodyOf(tester, 'b').opacity, 0);
-          if (i == 2) expect(_contentOf(tester, 'b'), greaterThan(0));
-        }
-        await tester.pump(glassPumpStep);
-      }
-      return neighbour;
+      if (items != null) return 0;
+      final place = tester.getRect(find.byKey(const ValueKey('b')));
+      final neighbour = _drawn(tester, 'a');
+      return direction == TextDirection.ltr
+          ? place.left - neighbour.right
+          : neighbour.left - place.right;
     }
 
-    for (final frames in [4, 12]) {
-      final alone = await run(frames, born: false);
-      final beside = await run(frames, born: true);
-      for (final (i, rect) in alone.indexed) {
+    for (final (way, frames, gap) in const [
+      (8.0, 3, 19),
+      (20.0, 3, 29),
+      (26.0, 3, 34),
+      (28.0, 3, 36),
+      (30.0, 3, 38),
+      (20.0, 0, 32),
+      (20.0, 12, 18),
+      (130.0, 18, 29),
+      (130.0, 24, 18),
+    ]) {
+      testWidgets('it comes out of it and rides along where that is drawn '
+          'closer than the spacing: $gap points, $frames frames into a way of '
+          '$way (iOS 27.3 simulator)', (tester) async {
+        final drawn = await addOnTheWay(
+          tester,
+          from: 0,
+          to: way,
+          frames: frames,
+        );
+        expect(drawn, moreOrLessEquals(gap.toDouble(), epsilon: 1));
+        final start = _drawn(tester, 'b');
+        expect(start.width, moreOrLessEquals(18, epsilon: 0.1));
+        expect(start.height, moreOrLessEquals(12, epsilon: 0.1));
+        expect(_bodyOf(tester, 'b').opacity, 1);
+        var held = 0;
+        var widest = 0.0;
+        while (_contentOf(tester, 'b') == 0) {
+          final neighbour = _drawn(tester, 'a');
+          expect(
+            (_drawn(tester, 'b').center - neighbour.center).distance,
+            lessThan(0.5),
+            reason: 'frame $held',
+          );
+          widest = math.max(widest, neighbour.width);
+          held++;
+          await tester.pump(glassPumpStep);
+        }
+        expect(held, greaterThan(8));
+        expect(widest, greaterThan(104));
+        await tester.settleMotion();
+        expect(_bodyOf(tester, 'a').frame.rect, isNull);
+        expect(_bodyOf(tester, 'b').frame.rect, isNull);
+        expect(_contentOf(tester, 'b'), 1);
+      });
+    }
+
+    testWidgets('it materializes in its place where that is drawn further off, '
+        'and that goes on as it went (iOS 27.3 simulator)', (tester) async {
+      Future<List<Rect>> run(
+        double way,
+        int frames, {
+        required bool born,
+      }) async {
+        if (born) {
+          await addOnTheWay(tester, from: 0, to: way, frames: frames);
+        } else {
+          await _pump(tester, _Row(items: [a]));
+          withSpring(_wayOfAMove, () => _row(tester).lead(way));
+          await tester.pump();
+          await tester.pumpMotionFrames(frames);
+          await tester.pump();
+        }
+        final neighbour = <Rect>[];
+        for (var i = 0; i < 40; i++) {
+          neighbour.add(_drawn(tester, 'a'));
+          if (born) {
+            final place = tester.getRect(find.byKey(const ValueKey('b')));
+            final body = _drawn(tester, 'b');
+            expect(place.left, way + 90 + _gap);
+            expect((body.center - place.center).distance, lessThan(0.01));
+            expect(body.width, inInclusiveRange(88, 106));
+            if (i == 0) expect(body.width, 106);
+            if (i == 0) expect(_bodyOf(tester, 'b').opacity, 0);
+            if (i == 2) expect(_contentOf(tester, 'b'), greaterThan(0));
+          }
+          await tester.pump(glassPumpStep);
+        }
+        return neighbour;
+      }
+
+      for (final (way, frames) in const [
+        (34.0, 3),
+        (60.0, 3),
+        (130.0, 0),
+        (130.0, 3),
+        (130.0, 12),
+      ]) {
+        final alone = await run(way, frames, born: false);
+        final beside = await run(way, frames, born: true);
+        for (final (i, rect) in alone.indexed) {
+          expect(
+            beside[i],
+            rectMoreOrLessEquals(rect, epsilon: 0.01),
+            reason: '$way, $frames frames in, frame $i',
+          );
+        }
+      }
+    });
+
+    testWidgets('it sets off at once and does not push that where its glass '
+        'still reaches the place (iOS 27.3 simulator)', (tester) async {
+      final gap = await addOnTheWay(tester, from: 20, to: 0, frames: 4);
+      expect(gap, moreOrLessEquals(-5, epsilon: 3));
+      expect(await _heldFrames(tester, 'b'), lessThan(3));
+    });
+
+    testWidgets('it rides along as in a neighbour at rest, a union born whole '
+        'and one out of a union too, on every glass', (tester) async {
+      Rect bodyOf(String id) =>
+          tester.probeGlassContainer().unions.firstOrNull?.scaledRect ??
+          _drawn(tester, id);
+
+      Future<List<Rect>> besideIt(
+        double way, {
+        required GlassRenderer renderer,
+        required bool ofUnion,
+        required bool bornUnion,
+      }) async {
+        await addOnTheWay(
+          tester,
+          from: 0,
+          to: way,
+          frames: 3,
+          renderer: renderer,
+          items: [
+            _item('a', union: ofUnion ? #one : null),
+            if (ofUnion) _item('c', union: #one),
+          ],
+          born: [
+            _item('b', union: bornUnion ? #one : null),
+            if (bornUnion) _item('d', union: #one),
+          ],
+        );
+        return [
+          for (var i = 0; i < 9; i++)
+            await tester.pump(i == 0 ? Duration.zero : glassPumpStep).then((_) {
+              final neighbour = ofUnion ? bodyOf('a') : _drawn(tester, 'a');
+              final born = bornUnion ? bodyOf('b') : _drawn(tester, 'b');
+              return born.shift(-neighbour.topLeft);
+            }),
+        ];
+      }
+
+      for (final renderer in _renderers) {
+        for (final (ofUnion, bornUnion) in const [
+          (false, false),
+          (true, false),
+          (false, true),
+        ]) {
+          Future<List<Rect>> run(double way) => besideIt(
+            way,
+            renderer: renderer,
+            ofUnion: ofUnion,
+            bornUnion: bornUnion,
+          );
+          final atRest = await run(0);
+          final onItsWay = await run(20);
+          for (final (i, rect) in atRest.indexed) {
+            expect(
+              onItsWay[i],
+              rectMoreOrLessEquals(rect, epsilon: 0.5),
+              reason: '$renderer, of a union: $ofUnion, one: $bornUnion, $i',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('under Reduce Motion it fades in its place, and that goes on '
+        'with no swell', (tester) async {
+      await addOnTheWay(tester, from: 0, to: 20, frames: 3, reduceMotion: true);
+      final place = tester.getRect(find.byKey(const ValueKey('b')));
+      for (var i = 0; i < 40; i++) {
+        final neighbour = _drawn(tester, 'a');
+        expect(neighbour.width, moreOrLessEquals(90, epsilon: 0.01));
+        expect(neighbour.left, inInclusiveRange(2, 20));
+        expect(_drawn(tester, 'b'), rectMoreOrLessEquals(place, epsilon: 0.01));
         expect(
-          beside[i],
-          rectMoreOrLessEquals(rect, epsilon: 0.01),
-          reason: '$frames frames in, frame $i',
+          _bodyOf(tester, 'b').opacity,
+          moreOrLessEquals(_contentOf(tester, 'b'), epsilon: 0.01),
+        );
+        await tester.pump(glassPumpStep);
+      }
+      expect(_contentOf(tester, 'b'), greaterThan(0.9));
+    });
+
+    testWidgets('right to left it comes out mirrored', (tester) async {
+      Future<List<Rect>> run(TextDirection direction) async {
+        await addOnTheWay(
+          tester,
+          from: 0,
+          to: 20,
+          frames: 4,
+          direction: direction,
+        );
+        return [
+          for (var i = 0; i < 40; i++) ...[
+            _drawn(tester, 'b'),
+            await tester.pump(glassPumpStep).then((_) => _drawn(tester, 'a')),
+          ],
+        ];
+      }
+
+      final ltr = await run(TextDirection.ltr);
+      final rtl = await run(TextDirection.rtl);
+      for (final (i, Rect(:left, :top, :right, :bottom)) in ltr.indexed) {
+        expect(
+          rtl[i],
+          rectMoreOrLessEquals(
+            Rect.fromLTRB(500 - right, top, 500 - left, bottom),
+            epsilon: 1e-6,
+          ),
+          reason: '$i',
         );
       }
+    });
+
+    testWidgets('it keeps its place and its speed as that turns to another '
+        'while it waits', (tester) async {
+      for (final change in <void Function()>[
+        () => _row(tester).lead(60),
+        () => _row(tester).lead(0),
+        () => _row(tester).show([_item('b')]),
+        () => _row(tester).show([_item('a', width: 70), _item('b')]),
+      ]) {
+        await addOnTheWay(tester, from: 0, to: 26, frames: 3);
+        await tester.pumpMotionFrames(3);
+        expect(_contentOf(tester, 'b'), 0);
+        final before = _drawn(tester, 'b');
+        await tester.pump(glassPumpStep);
+        final last = _drawn(tester, 'b');
+        final step = last.center - before.center;
+        withGlassContainerAnimation(change);
+        await tester.pump(glassPumpStep);
+        final after = _drawn(tester, 'b');
+        expect(
+          (after.center - last.center - step).distance,
+          lessThan(1.5),
+          reason: 'no jump: $before, $last, $after',
+        );
+        expect(_bodyOf(tester, 'b').opacity, 1);
+        expect(await _heldFrames(tester, 'b'), lessThan(3));
+        await tester.settleMotion();
+        expect(_bodyOf(tester, 'b').frame.rect, isNull);
+        expect(_contentOf(tester, 'b'), 1);
+      }
+    });
+  });
+
+  testWidgets('out of a neighbour that itself still comes out of a third it '
+      'starts where that has its glass, and moves none of the two at once', (
+    tester,
+  ) async {
+    for (final frames in [4, 12, 24]) {
+      await _add(tester, _Row(items: [a]));
+      await tester.pumpMotionFrames(frames);
+      final before = [_drawn(tester, 'a'), _drawn(tester, 'b')];
+      withGlassContainerAnimation(
+        () => _row(tester).show([a, _item('b'), _item('c')]),
+      );
+      await tester.pump();
+      final [first, second] = before;
+      expect(_drawn(tester, 'a'), rectMoreOrLessEquals(first, epsilon: 0.01));
+      expect(_drawn(tester, 'b'), rectMoreOrLessEquals(second, epsilon: 0.01));
+      expect(
+        (_drawn(tester, 'c').center - second.center).distance,
+        lessThan(1),
+        reason: '$frames',
+      );
+      await tester.settleMotion();
+      expect(_contentOf(tester, 'c'), 1);
     }
   });
 
+  testWidgets('it waits in a neighbour and pushes it only where the two lie '
+      'apart: 4 points, not 0 (iOS 27.3 simulator)', (tester) async {
+    Future<(int, double)> run(double gap) async {
+      await _add(tester, _Row(items: [a], gap: gap));
+      final held = await _heldFrames(tester, 'b');
+      await _add(tester, _Row(items: [a], gap: gap));
+      var pushed = 0.0;
+      for (var i = 0; i < 40; i++) {
+        pushed = math.max(pushed, _drawn(tester, 'a').left);
+        await tester.pump(glassPumpStep);
+      }
+      return (held, pushed);
+    }
+
+    final (apart, push) = await run(4);
+    expect(apart, greaterThan(6));
+    expect(push, greaterThan(5));
+    final (touching, none) = await run(0);
+    expect(touching, 1);
+    expect(none, lessThan(1));
+  });
+
   testWidgets('in a MotionLayout that moves its neighbour it starts inside '
-      "that neighbour's glass and never comes apart from it", (tester) async {
-    for (final first in [false, true]) {
+      "that neighbour's glass and comes out as in a layout that moves it at "
+      'once', (tester) async {
+    Future<List<(Rect, Rect)>> run({
+      required bool first,
+      required bool slides,
+    }) async {
       await _add(
         tester,
-        _Row(items: [a], slides: true, align: Alignment.topCenter),
+        _Row(items: [a], slides: slides, align: Alignment.topCenter),
         first: first,
       );
-      for (var i = 0; i < 40; i++) {
-        final neighbour = _drawn(tester, 'a');
-        final body = _drawn(tester, 'b');
-        if (i == 0) {
-          expect(neighbour.expandToInclude(body), neighbour, reason: '$first');
-        }
-        final apart = first
-            ? neighbour.left - body.right
-            : body.left - neighbour.right;
-        expect(apart, lessThan(_gap + 6), reason: '$first, frame $i');
-        await tester.pump(glassPumpStep);
+      return [
+        for (var i = 0; i < 40; i++)
+          await tester
+              .pump(i == 0 ? Duration.zero : glassPumpStep)
+              .then((_) => (_drawn(tester, 'a'), _drawn(tester, 'b'))),
+      ];
+    }
+
+    for (final first in [false, true]) {
+      final slid = await run(first: first, slides: true);
+      final moved = await run(first: first, slides: false);
+      final (neighbour, body) = slid.first;
+      expect(neighbour.expandToInclude(body), neighbour, reason: '$first');
+      for (final (i, (neighbour, body)) in slid.indexed) {
+        expect(neighbour, rectMoreOrLessEquals(moved[i].$1, epsilon: 0.01));
+        expect(body, rectMoreOrLessEquals(moved[i].$2, epsilon: 0.01));
       }
     }
   });
