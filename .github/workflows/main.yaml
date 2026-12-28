@@ -41,6 +41,13 @@ on:
       - beta
     types: [opened, synchronize, reopened, ready_for_review]
 
+# git waits for ever on a connection that has gone silent, and only a fetch that
+# fails is tried again by the checkout. So one that gets next to nothing for
+# half a minute fails.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   semantic_pull_request:
     name: Check PR Title
