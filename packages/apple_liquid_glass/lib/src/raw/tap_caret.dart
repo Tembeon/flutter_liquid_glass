@@ -18,10 +18,15 @@ bool tapsWords(PointerDeviceKind kind) =>
 /// it, and at its end, before a space, to the word after that space. Flutter's
 /// [RenderEditable.selectWordEdge] takes the first letter's end for the word's
 /// inside, and leaves the caret at the end of a word before the space.
+///
+/// Above the first line and beside any the finger counts as on that line. Under
+/// the last one of a text of several the caret goes to the end, wherever along
+/// it the finger is, where Flutter's goes to the place above the finger.
 @internal
 extension TapCaret on RenderEditable {
   /// Where a finger that taps at [global] leaves the caret.
   TextPosition wordEdgeAt(Offset global) {
+    if (_isUnderLines(global)) return _end;
     final at = getPositionForPoint(global);
     final offset = at.offset;
     final text = plainText;
@@ -41,24 +46,45 @@ extension TapCaret on RenderEditable {
 
   /// The point at which [selectWordEdge] finds [wordEdgeAt] of [global].
   Offset aimAtWordEdge(Offset global) {
+    final text = plainText;
+    if (_isUnderLines(global)) {
+      final last = text.characters.lastOrNull ?? '';
+      return _pointIn(text.length - last.length, last, 3 / 4) ??
+          localToGlobal(getLocalRectForCaret(_end).center);
+    }
     final edge = wordEdgeAt(global);
     if (edge.affinity == TextAffinity.upstream ||
         edge.offset == getPositionForPoint(global).offset) {
       return global;
     }
-    final letter = plainText.substring(edge.offset).characters.first;
+    final first = text.substring(edge.offset).characters.first;
+    return _pointIn(edge.offset, first, 1 / 4) ?? global;
+  }
+
+  TextPosition get _end =>
+      TextPosition(offset: plainText.length, affinity: TextAffinity.upstream);
+
+  bool _isUnderLines(Offset global) =>
+      maxLines != 1 &&
+      globalToLocal(global).dy >
+          getEndpointsForSelection(
+            TextSelection.fromPosition(_end),
+          ).last.point.dy;
+
+  // The point a [part] of its width into the [letter] at [offset], or null for
+  // one that is not drawn.
+  Offset? _pointIn(int offset, String letter, double part) {
+    if (letter.trim().isEmpty) return null;
     final box = getBoxesForSelection(
-      TextSelection(
-        baseOffset: edge.offset,
-        extentOffset: edge.offset + letter.length,
-      ),
+      TextSelection(baseOffset: offset, extentOffset: offset + letter.length),
     ).firstOrNull;
-    if (box == null) return global;
-    return localToGlobal(
-      Offset(
-        box.start + (box.end - box.start) / 4,
-        (box.top + box.bottom) / 2,
-      ),
-    );
+    return box == null
+        ? null
+        : localToGlobal(
+            Offset(
+              box.start + (box.end - box.start) * part,
+              (box.top + box.bottom) / 2,
+            ),
+          );
   }
 }
