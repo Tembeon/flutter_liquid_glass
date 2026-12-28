@@ -61,9 +61,10 @@ final class const GlassToolbarStyle({
 /// The [items] stand in capsules 48 points tall, adjacent icons sharing one, a
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
-/// sides and the bottom of the screen; in a window compact in height, a phone
-/// in landscape, the capsules are 44 tall and 24 points above the bottom, and
-/// the largest text changes neither. A keyboard covers them: they stay at the
+/// sides and the bottom of the screen; on iPhone Duo 20 and 24 points from
+/// them, and in a window compact in height, a phone in landscape, the capsules
+/// are 44 tall and 24 points above the bottom, and the largest text changes
+/// none of it. A keyboard covers them: they stay at the
 /// bottom under it, as UIKit's navigation controller toolbar does. Put it in a
 /// [GlassPageScaffold]'s toolbar. The glass pages of a navigator share one
 /// toolbar, as UIKit's navigation controller does: when a page's items change,
@@ -76,11 +77,11 @@ final class const GlassToolbarStyle({
 ///
 /// Where the window has iPhone Duo's column of bars, which
 /// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
-/// it, each a circle of its own, up from the tabs at its foot or from 24 points
-/// above the window's bottom. Where they have no room there beside the
-/// navigation bar's, all of them go into the menu of the ellipsis that ends
-/// that bar's group. Items with text, an app's own and the search field stay at
-/// the bottom, beside the column.
+/// it in their capsules, up from the tabs at its foot or from 24 points above
+/// the window's bottom. Where they have no room there beside the navigation
+/// bar's, all of them go into the menu of the ellipsis that ends that bar's
+/// group. Items with text, an app's own and the search field stay at the
+/// bottom, beside the column.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
@@ -172,8 +173,20 @@ class const GlassToolbar({
   // Measured (bars passport, "Metrics"), the bottom search's rest inset.
   static const double _inset = SearchTuning.restInset;
 
-  // Measured (toolbar passport, "Which height when").
-  static const double _compactBottomInset = 24;
+  // Measured (toolbar passport, "Which height when"), and on iPhone Duo's
+  // displays on the iOS 27.3 simulator.
+  static const double _lowInset = 24;
+
+  // iPhone Duo's toolbar, on either display and in every posture: lone icons in
+  // round capsules, whatever their glyphs.
+  //
+  // Measured on the iOS 27.3 simulator. NEAR: in a sheet, and on the cover
+  // turned on its side.
+  static bool _isDuo(BuildContext context) =>
+      BarRoom.navigationSizeOf(context).isTall;
+  static final _duoMetrics = GlassBarMetrics.toolbar.copyWith(
+    loneIconHugsGlyph: true,
+  );
 
   /// The height of the items of a toolbar at [context]: its capsules'
   /// ([metricsOf]), 48 in a window regular in height and 44 in one compact
@@ -183,25 +196,30 @@ class const GlassToolbar({
 
   /// The space between the screen's bottom and the items of a toolbar at
   /// [context], past what the system takes ([BarRoom.bottomOf]): 28, or 24
-  /// in a window compact in height ([GlassEnvironment.verticalSizeClass]).
+  /// on iPhone Duo and in a window compact in height
+  /// ([GlassEnvironment.verticalSizeClass]).
   ///
   /// Measured (bars passport, "Metrics"; toolbar passport, "Which height
   /// when").
   static double bottomInsetOf(BuildContext context) =>
-      GlassEnvironment.of(context).isRegularHeight
+      GlassEnvironment.of(context).isRegularHeight && !_isDuo(context)
       ? _inset
-      : _compactBottomInset;
+      : _lowInset;
 
   /// The space between the screen's sides and the outer items of a toolbar
-  /// at [context]: 28 in every window.
+  /// at [context]: 28, or on iPhone Duo its navigation bar's 20.
   ///
-  /// Measured (bars passport, "Metrics").
-  static double sideInsetOf(BuildContext context) => _inset;
+  /// Measured (bars passport, "Metrics"), and on iPhone Duo on the iOS 27.3
+  /// simulator.
+  static double sideInsetOf(BuildContext context) =>
+      _isDuo(context) ? BarRoom.navigationInsetOf(context) : _inset;
 
   /// The geometry of the capsules and buttons of a toolbar at [context] in
   /// [style]: its [GlassToolbarStyle.metrics], else the theme's, else iOS's,
   /// [GlassBarMetrics.toolbar] in a window regular in height and
-  /// [GlassBarMetrics.compactToolbar] in one compact in height.
+  /// [GlassBarMetrics.compactToolbar] in one compact in height; on iPhone Duo
+  /// the first of them with a lone icon that hugs its glyph
+  /// ([GlassBarMetrics.loneIconHugsGlyph]).
   static GlassBarMetrics metricsOf(
     BuildContext context, {
     GlassToolbarStyle? style,
@@ -211,7 +229,9 @@ class const GlassToolbar({
       _windowMetricsOf(context);
 
   static GlassBarMetrics _windowMetricsOf(BuildContext context) =>
-      GlassEnvironment.of(context).isRegularHeight
+      _isDuo(context)
+      ? _duoMetrics
+      : GlassEnvironment.of(context).isRegularHeight
       ? GlassBarMetrics.toolbar
       : GlassBarMetrics.compactToolbar;
 
@@ -402,7 +422,10 @@ class _GlassToolbarState() extends State<GlassToolbar> {
         context,
         inset: GlassToolbar.bottomInsetOf(context),
       ),
-      sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInsetOf(context)),
+      sides: BarRoom.itemSidesOf(
+        context,
+        inset: GlassToolbar.sideInsetOf(context),
+      ),
     );
   }
 }

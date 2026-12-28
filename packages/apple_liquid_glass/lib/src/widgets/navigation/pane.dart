@@ -417,6 +417,7 @@ Widget _writePane(
             (top && data.padding.top <= 0 ? BarRoom.rowTopOf(context) : null);
   final carriers = NavigationBarWindow(
     size: size,
+    titlesLead: BarRoom.titlesLeadIn(context),
     rowTop: rowTop,
     sheet: window?.sheet ?? false,
     child: GlassEnvironmentOverride(

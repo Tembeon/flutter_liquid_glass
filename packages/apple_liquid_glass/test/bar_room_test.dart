@@ -329,7 +329,7 @@ void main() {
       );
       expect(cover.top, 24);
       expect(466 - cover.row.right, 262);
-      expect(cover.toolbar, (left: 28.0, right: 28.0));
+      expect(cover.toolbar, (left: 20.0, right: 20.0));
       final inner = await _roomOf(
         tester,
         duoInnerClassic.window,

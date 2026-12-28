@@ -7,12 +7,15 @@ import 'support/bar_items.dart';
 import 'support/duo_column.dart';
 
 Widget _page(
-  String title, {
+  Object title, {
   List<GlassBarEntry> trailing = const [],
   List<GlassBarEntry>? toolbar,
   Widget body = const SizedBox.expand(),
 }) => GlassPageScaffold(
-  navigationBar: GlassNavigationBar(title: Text(title), trailing: trailing),
+  navigationBar: GlassNavigationBar(
+    title: title is Widget ? title : Text('$title'),
+    trailing: trailing,
+  ),
   toolbar: toolbar == null ? null : GlassToolbar(items: toolbar),
   child: body,
 );
@@ -26,6 +29,9 @@ class _Split({
   // The secondary column, or null for that page with no navigator.
   final Widget? secondary,
   final int tabs = 3,
+  // The title and the toolbar of the primary column.
+  final Widget title = const Text('List'),
+  final List<GlassBarEntry>? primaryToolbar,
 }) {
   final controller = GlassSplitViewController();
   final primaryStack = GlobalKey<NavigatorState>();
@@ -44,7 +50,9 @@ class _Split({
     controller: controller,
     primary: Navigator(
       key: primaryStack,
-      onGenerateRoute: (_) => _route(_page('List', trailing: [item('add')])),
+      onGenerateRoute: (_) => _route(
+        _page(title, trailing: [item('add')], toolbar: primaryToolbar),
+      ),
     ),
     secondary: secondary ?? this.secondary ?? detail,
   );
@@ -116,11 +124,63 @@ void main() {
         expect(glass, containsAll([inPrimary(192), inPrimary(252)]));
         expect(_middleOf(tester, 'edit'), const Offset(903, 148));
         expect(_middleOf(tester, 'trash'), const Offset(903, 447));
-        expect(leadingOf(tester, 'List'), ltr ? 20 : 847);
+        // Four letters of the test font have no room in the middle of the row
+        // between its left side and the buttons, and have it on the other side.
+        if (ltr) {
+          expect(leadingOf(tester, 'List'), 20);
+        } else {
+          expect(tester.getCenter(find.text('List')).dx, 740);
+        }
         expect(leadingOf(tester, 'Detail'), ltr ? 340 : 527);
         await split.tap(tester, 'edit');
         await split.tap(tester, 'trash');
         await split.tap(tester, 'add');
+      });
+
+      testWidgets("the primary's title stands in the middle of its row while "
+          'the buttons leave it 12 points, and else at the leading end', (
+        tester,
+      ) async {
+        final (:widths, :middle, :past, :end) = ltr
+            ? (widths: [32.0, 36.0, 40.0], middle: 160, past: 42.0, end: 20)
+            : (widths: [32.0, 78.0, 97.0], middle: 740, past: 136.0, end: 847);
+        for (final width in [...widths, past]) {
+          // The test font's letters are as wide as it is high.
+          final split = _Split(
+            title: Text('ab', style: TextStyle(fontSize: width / 2)),
+          );
+          await split.pumpOn(tester, duoInner, direction: direction);
+          final title = tester.getRect(find.text('ab'));
+          expect(title.width, moreOrLessEquals(width));
+          if (width == past) {
+            expect(leadingOf(tester, 'ab'), moreOrLessEquals(end.toDouble()));
+          } else {
+            expect(
+              title.center.dx,
+              moreOrLessEquals(middle.toDouble()),
+              reason: '$width',
+            );
+          }
+        }
+      });
+
+      testWidgets("the primary's toolbar stands in circles at the ends of its "
+          'column, up to the column of bars', (tester) async {
+        final split = _Split(
+          primaryToolbar: [
+            barIcon('sort'),
+            const GlassBarSpacer.flexible(),
+            barIcon('compose'),
+          ],
+        );
+        await split.pumpOn(tester, duoInner, direction: direction);
+        expect(
+          drawnGlassOf(tester),
+          containsAll([
+            for (final left in ltr ? [20.0, 252.0] : [567.0, 819.0])
+              Rect.fromLTWH(left, 597, 48, 48),
+          ]),
+        );
       });
 
       testWidgets("a push in the primary has its back button in the primary's "
@@ -135,7 +195,7 @@ void main() {
           contains(ltr ? inPrimary(20) : const Rect.fromLTWH(819, 24, 48, 48)),
         );
         expect(glass, _groupsAt([124, 423]));
-        expect(leadingOf(tester, 'Folder'), ltr ? 80 : 807);
+        expect(tester.getCenter(find.text('Folder')).dx, ltr ? 160 : 740);
       });
 
       testWidgets('a push in the secondary has its back button in the column', (
@@ -213,7 +273,12 @@ void main() {
           ]),
         );
         expect(leadingOf(tester, 'Detail'), ltr ? 515.5 : 435.5);
-        expect(leadingOf(tester, 'List'), ltr ? 20 : 847);
+        // On what the hinge's band leaves of the column, which ends 20 points
+        // before the crease.
+        expect(
+          tester.getCenter(find.text('List')).dx,
+          ltr ? 455.5 / 2 : 495.5 + (455.5 - 18) / 2,
+        );
       });
 
       testWidgets('folding and unfolding hand the same page the column', (

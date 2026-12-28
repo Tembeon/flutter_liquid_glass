@@ -118,7 +118,7 @@ on iOS. An iPad's keeps it.
   with it.
 
 The title is centered in the bar while it fits there. On an iPhone Duo it stands at the leading side
-instead where the page is narrow, as folded or in the list of a split view. When the items on one
+instead when the phone is folded, and beside [its column](#in-the-column-of-an-iphone-duo). When the items on one
 side reach into the middle, it moves to the room that is left and truncates. With less than 75
 points left a long title goes away, and only then do [items move into a
 menu](widgets/bar-items#when-the-room-runs-out). A page with many items is better off with a large
@@ -632,7 +632,8 @@ with the bar, ask the bar for its measures instead of copying numbers:
 Beside [its column](guide/environment#the-iphone-duos-bar-column) the items with an icon leave the row
 and stand down the side of the screen, under the clock: the back button, then `leading` and `trailing`,
 each in a capsule of its own. The title takes the leading side of the row, and a large one
-stands in it too, 28 points tall. Items with a label and no icon, and controls of your own, stay in the
+stands in it too, 28 points tall. A `title` that is more than text, such as a picture or a control,
+stands in the middle of the row, with its subtitle under it. Items with a label and no icon, and controls of your own, stay in the
 row, before the column.
 
 Buttons that find no room in the column wait behind an ellipsis at the end of the `trailing` capsule. The
