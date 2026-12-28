@@ -144,12 +144,16 @@ mixin GlassEditable<T extends StatefulWidget>
   void _requestKeyboard() => _editableKey.currentState?.requestKeyboard();
 
   /// Puts the caret where a tap of [touch] puts it in a text that has the
-  /// focus, and lets go of what was selected: for a tap that gives the field
-  /// the focus where the text's own gestures wait for it.
+  /// focus, or by the text nearest to it, and lets go of what was selected: for
+  /// a tap that gives the field the focus and that the text's own gestures do
+  /// not take. A field that has the focus keeps its caret.
+  ///
+  /// With the focus the text would show what was selected before, which UIKit's
+  /// fields let go of (measured on the iOS 27.3 simulator).
   @protected
   void placeCaret(PointerDownInput touch) {
     final text = _caret.render;
-    if (text == null || !selects) return;
+    if (text == null || !selects || focusNode.hasFocus) return;
     final at = touch.globalPosition;
     controller.selection = TextSelection.fromPosition(
       tapsWords(touch.kind)
@@ -907,16 +911,19 @@ final class _RenderOneFinger(final FingersDown _fingers)
 }
 
 /// A tap on the field around its text, which the text's gestures do not
-/// see: it asks for the keyboard as one on the text does, and tells the
-/// field's `onTap`. It never holds the touch, so a button in the field, such
-/// as its clear button, takes the press instead.
+/// see: it asks for the keyboard and places the caret as one on the text does,
+/// and tells the field's `onTap`. It never holds the touch, so a button in the
+/// field, such as its clear button, takes the press instead.
 final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
     extends Interaction {
   this : super(role: InteractionRole.content);
 
+  late PointerDownInput _touch;
   late final _tap = TapInteraction(
     onTap: (_, _) {
-      _owner._requestKeyboard();
+      _owner
+        ..placeCaret(_touch)
+        .._requestKeyboard();
       tellApp(() => _owner.onTap?.call());
     },
   );
@@ -930,6 +937,9 @@ final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
     switch (input) {
       case PointerDownInput() when !accepts(input):
         break;
+      case PointerDownInput():
+        _touch = input;
+        _tap.handle(input);
       default:
         _tap.handle(input);
     }
