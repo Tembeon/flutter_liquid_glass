@@ -526,9 +526,9 @@ void main() {
         reportOf(cover, const Rect.fromLTWH(266, 0, 200, 82)),
       );
       await tester.pump(glassPumpStep);
-      expect(end(), 262);
+      expect(end(), 266);
       await tester.settleMotion();
-      expect(end(), 262);
+      expect(end(), 266);
     });
 
     testWidgets('reads again when the reader says the hinge moved, and '

@@ -708,7 +708,7 @@ void main() {
     duoCoverWithoutRoom.window.apply(tester);
     await tester.pumpWidget(duoApp(page, duoCoverWithoutRoom));
     expect(_at(tester, 'back'), const Offset(44, 48));
-    expect(_at(tester, 'add'), const Offset(262 - 24, 48));
+    expect(_at(tester, 'add'), const Offset(266 - 24, 48));
   });
 
   testWidgets('a page goes back while the menu of its button closes into the '
