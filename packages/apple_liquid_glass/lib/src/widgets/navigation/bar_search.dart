@@ -54,6 +54,7 @@ final class _PageSearch() {
 class const _SearchSlot({
   required final _Bar bar,
   required final Object id,
+  required final GlassPageBarLink page,
   required final GlassBarSearchItem item,
 }) extends StatefulWidget {
   @override
@@ -85,8 +86,6 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
   ValueListenable<double>? _keyboard;
   VoidCallback? _end;
 
-  GlassPageBarLink? get _page => _pageOf(widget.id);
-
   double _growth() => widget.bar.growthOf(widget.id);
 
   @override
@@ -95,7 +94,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
     _rise.addListener(_rose);
     _turned.addListener(_turn);
     returned.addListener(_back);
-    if (_page?._search case final search?) {
+    if (widget.page._search case final search?) {
       search.slot = this;
       if (search.focused) {
         final t = _clock.now;
@@ -117,14 +116,14 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
     _turned.removeListener(_turn);
     returned.removeListener(_back);
     _keyboard?.removeListener(_keyboardMoved);
-    final page = _page;
-    if (page?._search case final search? when identical(search.slot, this)) {
+    final page = widget.page;
+    if (page._search case final search? when identical(search.slot, this)) {
       search
         ..slot = null
         ..end = null;
       if (!widget.item.controller.isOpen) {
         search.lift = 0;
-        widget.bar.searchGone(page!);
+        widget.bar.searchGone(page);
       }
     }
     super.dispose();
@@ -135,7 +134,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
   // search outlives its field: built again, the field starts where it
   // stands ([_Bar.standAsControlled]).
   void _attach() {
-    _page?._search
+    widget.page._search
       ?..slot = this
       ..end = _end;
     _rose();
@@ -144,7 +143,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
   // The page's search holds its lift only while the page lives
   // ([GlassBarClient.dispose]): the field may leave after it.
   void _rose() {
-    void lift() => _page?._search?.lift = _rise.value;
+    void lift() => widget.page._search?.lift = _rise.value;
     if (SchedulerBinding.instance.schedulerPhase !=
         SchedulerPhase.persistentCallbacks) {
       return lift();
@@ -155,24 +154,21 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
   }
 
   void _turn() {
-    final page = _page;
-    if (page == null || _motion.turnedAt == null) return;
+    if (_motion.turnedAt == null) return;
     widget.bar.searchTurned(
-      page,
+      widget.page,
       focused: _turned.value,
       keyboard: _keyboard?.value ?? 0,
     );
   }
 
   void _back() {
-    final page = _page;
-    if (page != null && returned.value) widget.bar.searchReturned(page);
+    if (returned.value) widget.bar.searchReturned(widget.page);
   }
 
   void _keyboardMoved() {
-    final page = _page;
-    if (page != null && _turned.value) {
-      widget.bar.searchKeyboard(page, _keyboard!.value);
+    if (_turned.value) {
+      widget.bar.searchKeyboard(widget.page, _keyboard!.value);
     }
   }
 

@@ -27,17 +27,31 @@ double _shown(GlassContinuityProbe probe, String text) => probe.drawn
     )
     .fold(0, (most, opacity) => opacity > most ? opacity : most);
 
-Future<NavigatorState> _twoIn(WidgetTester tester) async {
+Future<NavigatorState> _twoIn(
+  WidgetTester tester, {
+  required bool outOfBar,
+  bool slidesFirst = false,
+}) async {
   GlassTestWindows.iPhone.apply(tester);
   final navigator = GlobalKey<NavigatorState>();
   final sources = [MotionSource(), MotionSource()];
   Widget page(int depth) => GlassPageScaffold(
-    navigationBar: GlassNavigationBar(title: Text('Depth $depth')),
+    navigationBar: GlassNavigationBar(
+      title: Text('Depth $depth'),
+      trailing: [
+        if (outOfBar && depth == 1)
+          GlassBarButton(
+            label: Text('into $depth'),
+            onPressed: () {},
+            zoomSource: sources[depth],
+          ),
+      ],
+    ),
     child: Column(
       children: [
         Text('page $depth'),
         const Spacer(),
-        if (depth < 2)
+        if (depth < (outOfBar ? 1 : 2))
           GlassZoomSource(source: sources[depth], child: _card('into $depth')),
         const Spacer(),
       ],
@@ -57,7 +71,7 @@ Future<NavigatorState> _twoIn(WidgetTester tester) async {
     navigator.currentState!.push<void>(
       GlassPageRoute<void>(
         builder: (_) => page(depth),
-        source: sources[depth - 1],
+        source: slidesFirst && depth == 1 ? null : sources[depth - 1],
       ),
     );
     await tester.settleMotion();
@@ -66,10 +80,13 @@ Future<NavigatorState> _twoIn(WidgetTester tester) async {
 }
 
 void main() {
-  for (final gap in [1, 5, 13, 20]) {
-    testWidgets('two pages that zoom back $gap frames apart: the card of the '
+  for (final (what, outOfBar, gap) in [
+    for (final gap in [1, 5, 13, 20]) ('card', false, gap),
+    for (final gap in [1, 5, 13]) ('bar button', true, gap),
+  ]) {
+    testWidgets('two pages that zoom back $gap frames apart: the $what of the '
         'inner one goes with the page it stands on', (tester) async {
-      final navigator = await _twoIn(tester);
+      final navigator = await _twoIn(tester, outOfBar: outOfBar);
       final probe = GlassContinuityProbe(tester);
       navigator.pop();
       await probe.pump(gap);
@@ -81,7 +98,9 @@ void main() {
         final card = _shown(probe, 'into 1');
         if (_shown(probe, 'page 1') < 0.02) {
           expect(card, lessThanOrEqualTo(last), reason: 'frame $frame');
-          if (frame > 14) expect(card, lessThan(0.05), reason: 'frame $frame');
+          if (frame > (outOfBar ? 20 : 14)) {
+            expect(card, lessThan(0.05), reason: 'frame $frame');
+          }
           last = card;
           goneWith = true;
         }
@@ -92,6 +111,26 @@ void main() {
       expect(find.text('page 0'), findsOneWidget);
     });
   }
+
+  testWidgets('a page out of a bar button, popped with the page the button '
+      'stands on, is gone as that one has slid out', (tester) async {
+    final navigator = await _twoIn(tester, outOfBar: true, slidesFirst: true);
+    final probe = GlassContinuityProbe(tester);
+    navigator.pop();
+    await probe.pump(5);
+    navigator.pop();
+    var last = 1.0;
+    for (var frame = 0; frame < 90; frame++) {
+      await probe.pump(1);
+      final button = _shown(probe, 'into 1');
+      // It takes the place of the page that zooms back for a moment more.
+      if (frame > 1) {
+        expect(button, lessThanOrEqualTo(last), reason: 'frame $frame');
+      }
+      if (frame > 20) expect(button, lessThan(0.05), reason: 'frame $frame');
+      last = button;
+    }
+  });
 
   for (final (what, glass) in [('a card', false), ('a glass button', true)]) {
     for (final gap in [1, 5, 13]) {
