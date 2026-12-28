@@ -320,7 +320,7 @@ final class Tiling {
               top,
               column,
               min(blockTiles, columns - column),
-              0,
+              oneSet ? 0 : tiles.blockSets[first + at],
               reach.coarseTexel,
               TileMembers(tiles.blockLists[first + at]),
               tall,
@@ -940,6 +940,10 @@ final class Tiling {
     final reached = tiles.sets;
     final paths = <(int, int)>[(0, -1)];
     final onward = <(int, int), int>{};
+    int onto(int path, int group) => onward.putIfAbsent((path, group), () {
+      paths.add((path, group));
+      return paths.length - 1;
+    });
     for (var i = 0; i < count; i++) {
       final shape = bounds[i];
       final group = groups.groupOf[i];
@@ -971,13 +975,18 @@ final class Tiling {
           }
           if (path != from) {
             from = path;
-            to = onward.putIfAbsent((path, group), () {
-              paths.add((path, group));
-              return paths.length - 1;
-            });
+            to = onto(path, group);
           }
           reached[tile] = to;
         }
+      }
+    }
+    // Only the group that claimed it reaches a block of the ring.
+    final _TileGrid(:blockSets, :claims) = tiles;
+    final blocks = blockColumns * blockRows;
+    for (var block = 0; block < blocks; block++) {
+      if (wholes[block] == _Whole.ring) {
+        blockSets[block] = onto(0, claims[block]);
       }
     }
     final sets = <List<int>>[];
@@ -1049,10 +1058,33 @@ final class Tiling {
       return sharedSet(members);
     }
 
+    int setOn(int path) {
+      if (setOf[path] == unknown) {
+        final along = <int>[];
+        for (var at = path; at != 0; at = paths[at].$1) {
+          along.add(paths[at].$2);
+        }
+        final members = [
+          for (final group in along.reversed) ...groups.members[group],
+        ];
+        setOf[path] = members.length > geometryMaxShapesPerDraw
+            ? crowded
+            : index.putIfAbsent(members, () {
+                sets.add(members);
+                return sets.length - 1;
+              });
+      }
+      return setOf[path];
+    }
+
     for (var row = 0; row < rows; row++) {
       final blocks = row ~/ blockTiles * blockColumns;
       for (var column = 0; column < columns; column++) {
-        if (wholes[blocks + column ~/ blockTiles] != _Whole.byTile) {
+        final block = blocks + column ~/ blockTiles;
+        if (wholes[block] != _Whole.byTile) {
+          if (wholes[block] == _Whole.ring && row % blockTiles == 0) {
+            blockSets[block] = setOn(blockSets[block]);
+          }
           column += blockTiles - 1;
           continue;
         }
@@ -1063,23 +1095,7 @@ final class Tiling {
           reached[tile] = 0;
           continue;
         }
-        final path = reached[tile];
-        if (setOf[path] == unknown) {
-          final along = <int>[];
-          for (var at = path; at != 0; at = paths[at].$1) {
-            along.add(paths[at].$2);
-          }
-          final members = [
-            for (final group in along.reversed) ...groups.members[group],
-          ];
-          setOf[path] = members.length > geometryMaxShapesPerDraw
-              ? crowded
-              : index.putIfAbsent(members, () {
-                  sets.add(members);
-                  return sets.length - 1;
-                });
-        }
-        final set = setOf[path];
+        final set = setOn(reached[tile]);
         reached[tile] = set == crowded ? crowdedSet(column, row) : set;
       }
     }

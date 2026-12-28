@@ -670,6 +670,50 @@ void main() {
     }
   });
 
+  // A list of glass rows fills one atlas with more shapes than a draw takes,
+  // tiled anew as each row comes on the screen.
+  test('shapes that stand apart are tiled in a crowd as in a few', () {
+    const height = 2600;
+    const reach = GlassReach(inward: 48, outward: 3, coarseTexel: 4);
+    final shapes = [
+      for (var i = 0; i < 20; i++)
+        _Shape(
+          type: _rectangle,
+          width: 300,
+          height: 80,
+          radius: 30,
+          centerX: 200,
+          centerY: 53 + 123.3 * i + (i < 10 ? 0 : 100),
+        ),
+    ];
+    Iterable<(int, int, int, int, int, int)> runsOf(int from, int to) {
+      final tiling = Tiling.shapes(
+        _encode(shapes.sublist(from, to)),
+        width: 400,
+        height: height,
+        reach: reach,
+      );
+      return tiling.runs.map((run) {
+        final set = tiling.shapeSets[run.shapes];
+        final shape = run.members.isWhole
+            ? set.single
+            : set[run.members.listed.single.$1];
+        return (
+          run.row,
+          run.column,
+          run.length,
+          run.tall,
+          run.texel,
+          from + shape,
+        );
+      });
+    }
+
+    final crowd = runsOf(0, 20).toList();
+    expect(crowd, unorderedEquals([...runsOf(0, 10), ...runsOf(10, 20)]));
+    expect(crowd.where((run) => run.$4 > 1), isNotEmpty);
+  });
+
   test('a deep tile reads one look only where no other look weighs in', () {
     final random = Random(13);
     const reach = GlassReach(inward: 24, outward: 2);
