@@ -1,6 +1,7 @@
 // A sheet on iPhone Duo stands in the window as a card that hangs from its
 // bottom edge short of its sides, where UIKit's page sheet does. The frames
-// are ours, measured on the iOS 27.2 simulator (fold and sheets passports).
+// are ours, measured on the iOS 27.2 simulator (fold and sheets passports), the
+// finger's paths on iOS 27.3's.
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -61,6 +62,13 @@ Future<void> _present(
   await tester.tap(find.text('present'));
   await tester.settleMotion();
 }
+
+Widget _list(BuildContext context) => ListView(
+  key: sheetContentKey,
+  children: [
+    for (var i = 0; i < 40; i++) SizedBox(height: 50, child: Text('row $i')),
+  ],
+);
 
 Matcher _at(double left, double top, double width, double height) =>
     rectMoreOrLessEquals(
@@ -146,6 +154,79 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  for (final list in [false, true]) {
+    final inside = list ? 'with a list inside' : 'with nothing to scroll';
+    testWidgets("a finger that holds it $inside has it where iOS's stands", (
+      tester,
+    ) async {
+      for (final (from, down, goes) in [
+        (_medium, -108.0, -100.2),
+        (_medium, -188.0, -181.3),
+        (_large, 104.0, 91.5),
+        (_large, 224.0, 208.0),
+        (_medium, 272.0, 254.9),
+      ]) {
+        await _present(
+          tester,
+          duoCover,
+          initial: from,
+          builder: list ? _list : sheetContent,
+        );
+        final rest = sheetRect(tester);
+        final start = Offset(rest.center.dx, rest.top + 200);
+        final finger = await tester.startGesture(start);
+        var at = Duration.zero;
+        for (var i = 1; i <= 20; i++) {
+          await finger.moveTo(
+            start.translate(0, down * i / 20),
+            timeStamp: at += glassPumpStep,
+          );
+          await tester.pump(glassPumpStep);
+        }
+        await tester.pumpFrames(
+          tester.widget(find.byType(GlassTestApp)),
+          const Duration(milliseconds: 600),
+        );
+        expect(
+          sheetRect(tester).top - rest.top,
+          moreOrLessEquals(goes, epsilon: 1),
+          reason: '$down from $from',
+        );
+        await finger.up(timeStamp: at);
+        await tester.settleMotion();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a flick takes it up from its low detent to the medium one '
+        '$inside', (tester) async {
+      await _present(
+        tester,
+        duoCover,
+        initial: _low,
+        builder: list ? _list : sheetContent,
+      );
+      final start = sheetRect(tester).center;
+      final finger = await tester.startGesture(start);
+      for (final (at, up) in const [
+        (83, 23.0),
+        (100, 51.0),
+        (117, 80.0),
+        (133, 104.0),
+        (150, 112.0),
+      ]) {
+        await finger.moveTo(
+          start.translate(0, -up),
+          timeStamp: Duration(milliseconds: at),
+        );
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up(timeStamp: const Duration(milliseconds: 150));
+      await tester.settleMotion();
+      expect(sheetOf(tester).detent, _medium);
+    });
+  }
 
   testWidgets('it rises straight up, with no way in from the side', (
     tester,
