@@ -140,7 +140,7 @@ void main() {
       expect(m.rowHeight, closeTo(96.67, 1e-9));
       expect(m.plainTitleStart, 28);
       expect(m.titleEnd - m.plainTitleStart, 314);
-      expect(m.width - m.chevronCenter, 31);
+      expect(m.width - m.chevronCenter, closeTo(45, 0.1));
 
       final layout = MenuLayout.build(
         menuSpecs(_rich1, loadingLabel: 'Loading...'),
@@ -149,6 +149,71 @@ void main() {
       expect(layout.width, 370);
       for (final target in layout.targets) {
         expect(target.rect.right, lessThanOrEqualTo(370));
+      }
+    });
+
+    test('the chevron and the checkmark grow with the title, the chevron goes '
+        'in from the edge, and a title ends 4 points before it', () {
+      for (final (titleSize, fromEdge, width) in [
+        (17.0, 31.0, 9.33),
+        (23.0, 35.0, 12.7),
+        (28.0, 37.5, 15.0),
+        (40.0, 45.0, 22.0),
+        (53.0, 53.0, 30.0),
+      ]) {
+        final m = GlassMenuMetrics.ios.scaled(
+          titleSize: titleSize,
+          availableWidth: 402,
+        );
+        final reason = '$titleSize';
+        expect(m.width - m.chevronCenter, closeTo(fromEdge, 0.35));
+        expect(m.chevronSize.width, closeTo(width, 0.75), reason: reason);
+        final layout = MenuLayout.build(
+          menuSpecs(const [
+            GlassSubmenu(title: 'More', children: []),
+          ], loadingLabel: 'Loading...'),
+          metrics: m,
+          header: menuRowSpec(const GlassSubmenu(title: 'Up', children: [])),
+        );
+        for (final element in layout.elements) {
+          expect(
+            m.chevronCenter - m.chevronSize.width / 2 - element.titleEnd,
+            closeTo(4, 1e-9),
+            reason: reason,
+          );
+        }
+      }
+      final m = GlassMenuMetrics.ios.scaled(
+        titleSize: 33,
+        availableWidth: 402,
+      );
+      expect(m.chevronSize.height, closeTo(25.33, 0.05));
+      expect(m.checkSize.width, closeTo(27, 0.4));
+      expect(m.checkSize.height, closeTo(24.33, 0.4));
+    });
+
+    test('a title beside a checkmark keeps its distance from it as both '
+        'grow', () {
+      double gap(GlassMenuMetrics m, double titleStart) =>
+          titleStart - m.selectionCheckCenter - m.checkSize.width / 2;
+      const m = GlassMenuMetrics.ios;
+      for (final titleSize in [19.0, 23.0, 33.0, 53.0]) {
+        final grown = m.scaled(titleSize: titleSize, availableWidth: 402);
+        expect(
+          gap(grown, grown.selectionOnlyTitleStart),
+          closeTo(gap(m, m.selectionOnlyTitleStart), 1e-9),
+        );
+        expect(
+          grown.selectionCheckCenter - grown.checkSize.width / 2,
+          greaterThan(m.selectionCheckCenter - m.checkSize.width / 2),
+        );
+        if (titleSize <= 23) {
+          expect(
+            grown.selectionImageCenter - 10,
+            greaterThan(grown.selectionCheckCenter + grown.checkSize.width / 2),
+            reason: 'clear of the glyph',
+          );
+        }
       }
     });
 
@@ -181,7 +246,7 @@ void main() {
     });
 
     test('a narrow menu keeps every element inside it', () {
-      for (final titleSize in [17.0, 23.0, 40.0]) {
+      for (final titleSize in [17.0, 23.0, 40.0, 53.0, 80.0]) {
         for (final room in [160.0, 200.0, 260.0]) {
           final metrics = GlassMenuMetrics.ios.scaled(
             titleSize: titleSize,
@@ -556,7 +621,7 @@ void main() {
         expect(row.rect.height, 42 + (lines - 1) * 20);
         expect(row.maxLines, most ?? 3);
         expect(target.maxLines, most ?? 3);
-        expect(row.titleEnd, lessThan(219 - 9.33 / 2));
+        expect(row.titleEnd, 219 - 9.33 / 2 - 4);
 
         final card = MenuLayout.build(
           menuSpecs(const [
