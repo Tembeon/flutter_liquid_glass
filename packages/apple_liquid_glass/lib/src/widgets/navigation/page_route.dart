@@ -104,25 +104,26 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// last one is gone. Under Reduce Motion a push or pop without a finger fades
 /// the page in and out in place instead, and the source stays shown; each goes
 /// by the setting as it is then, and a pop on the way in goes back as the page
-/// came. A drag within 22.5 degrees of down, or toward the trailing side from
-/// level to 22.5 degrees down (as on iOS 27), shrinks the page under the finger
-/// after 10 points, and a release pops it into the source when its travel along
-/// the drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the
-/// pan velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as
-/// on iOS; short of that it returns. A drag from the leading edge takes the
-/// page as the interactive pop takes a sliding one, with no cones, and pops it
-/// past 200 points measured from where it began. Two fingers that pinch in
-/// shrink the page about the point between them, rubber banded under a quarter
-/// of its size and over its full size, and pop it when released under half its
-/// size or 200 points lower. Over a scroll view, whichever controller it has,
-/// the scroll view takes a swipe that scrolls it; a swipe down that begins with
-/// a vertical one at its top, or one back with a horizontal one at its leading
-/// edge, shrinks the page instead, as UIKit refuses the zoom's swipe only while
-/// a scroll view it tracks can scroll toward that edge. A scroll view in a
-/// [ScrollHandoffRegion] of the page, or with a [ScrollHandoffController],
-/// keeps its swipes. The source hides while the page shows over it; a page
-/// beside it, as a detail beside its list, leaves it alone. Without an attached
-/// source the page slides.
+/// came. A finger zooms the page then too, over a page below that dims and
+/// stands still. A drag within 22.5 degrees of down, or toward the trailing
+/// side from level to 22.5 degrees down (as on iOS 27), shrinks the page under
+/// the finger after 10 points, and a release pops it into the source when its
+/// travel along the drag, less UIKit's 10 point slop, plus 0.099 s of its
+/// release speed (the pan velocity: the last two moves, weighed 0.2 and 0.8)
+/// passes 150 points, as on iOS; short of that it returns. A drag from the
+/// leading edge takes the page as the interactive pop takes a sliding one, with
+/// no cones, and pops it past 200 points measured from where it began. Two
+/// fingers that pinch in shrink the page about the point between them, rubber
+/// banded under a quarter of its size and over its full size, and pop it when
+/// released under half its size or 200 points lower. Over a scroll view,
+/// whichever controller it has, the scroll view takes a swipe that scrolls it;
+/// a swipe down that begins with a vertical one at its top, or one back with a
+/// horizontal one at its leading edge, shrinks the page instead, as UIKit
+/// refuses the zoom's swipe only while a scroll view it tracks can scroll
+/// toward that edge. A scroll view in a [ScrollHandoffRegion] of the page, or
+/// with a [ScrollHandoffController], keeps its swipes. The source hides while
+/// the page shows over it; a page beside it, as a detail beside its list,
+/// leaves it alone. Without an attached source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
