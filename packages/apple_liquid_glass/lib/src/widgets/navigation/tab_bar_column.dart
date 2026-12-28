@@ -3,7 +3,9 @@ part of 'tab_bar.dart';
 /// The tabs of [bar] as iPhone Duo's column of bars has them at its foot: one
 /// under another on a glass of their own, in the bar's look and with its
 /// motion, each a glyph alone until a finger opens them, and under them the
-/// circle of a prominent tab or of a [GlassTabBarAction].
+/// circle of a prominent tab or of a [GlassTabBarAction], or the room for a
+/// search tab's, which [GlassTabColumnSearch] draws there. While that search is
+/// open none of the tabs is selected.
 ///
 /// The bar never minimizes.
 ///
@@ -30,7 +32,7 @@ class const GlassTabColumn({
   static double heightOf(GlassTabBar bar) {
     final (:tabs, selected: _, onSelected: _, :prominent) = bar._split();
     return _layout.heightOf(tabs.length) +
-        (prominent != null || bar.trailing is GlassTabBarAction
+        (prominent != null || bar.trailing != null
             ? _gap + glassColumnWidth
             : 0);
   }
@@ -61,11 +63,16 @@ class const GlassTabColumn({
         bar._defaults(context, metrics),
       );
       final (:tabs, :selected, :onSelected, :prominent) = bar._split();
+      final searches = switch (bar.trailing) {
+        GlassTabBarSearch(:final controller) => controller.isOpen,
+        _ => false,
+      };
       final circle = switch (bar.trailing) {
         final GlassTabBarAction action => _ActionCircle(
           action: action,
           metrics: metrics,
         ),
+        GlassTabBarSearch() => const SizedBox.shrink(),
         _ when prominent != null => _ProminentCircle(
           destination: prominent.tab,
           selected: prominent.selected,
@@ -82,7 +89,7 @@ class const GlassTabColumn({
             context,
             layout: _layout,
             tabs: tabs,
-            selected: selected,
+            selected: searches ? null : selected,
             onSelected: onSelected,
             look: look,
             contentOf: (item) => _TabContent(

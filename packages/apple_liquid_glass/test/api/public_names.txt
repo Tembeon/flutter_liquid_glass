@@ -257,6 +257,7 @@ GlassMonthYearPicker
 GlassNavigationBar
 GlassNavigationBarOverflow
 GlassNavigationBarStyle
+GlassNavigationSearchPlacement
 GlassOutline
 GlassOverlayArrangement
 GlassPage

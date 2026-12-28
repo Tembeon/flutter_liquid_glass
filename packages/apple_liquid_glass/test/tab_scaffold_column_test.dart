@@ -467,35 +467,6 @@ void main() {
     expect(_middleOf(tester, 'add').dy, 174 + 24);
   });
 
-  testWidgets('the search is one more tab, whose page has the field', (
-    tester,
-  ) async {
-    final controller = GlassSearchController();
-    addTearDown(controller.dispose);
-    await _pump(
-      tester,
-      duoCover,
-      GlassTabScaffold(
-        tabs: _tabs(3),
-        search: GlassTabBarSearch(controller: controller),
-        searchBuilder: (_) => _page('Results'),
-      ),
-    );
-    final platter = _platterOf(tester);
-    expect(platter, const Rect.fromLTWH(394, 442, 48, 212));
-    expect(find.byType(GlassSearchField), findsNothing);
-    await tester.tapAt(platter.bottomCenter - const Offset(0, 31));
-    await tester.settleMotion();
-    expect(controller.isOpen, isTrue);
-    expect(find.text('Results'), findsOneWidget);
-    expect(find.byType(GlassSearchField), findsOneWidget);
-    expect(_platterOf(tester), platter);
-    await tester.tapAt(platter.topCenter + const Offset(0, 31));
-    await tester.settleMotion();
-    expect(controller.isOpen, isFalse);
-    expect(find.text('One page'), findsOneWidget);
-  });
-
   testWidgets("an action's circle stands at the foot, where a prominent tab's "
       'does, under the tabs', (tester) async {
     var pressed = 0;

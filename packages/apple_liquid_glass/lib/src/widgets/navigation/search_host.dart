@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -45,6 +47,14 @@ abstract mixin class SearchLaw() {
   /// The keyboard stands above the bottom at [t].
   void keyboardRose(double t) {}
 }
+
+/// The controller of a search [field] that opens and closes its search, or null
+/// where it has none.
+@internal
+GlassSearchController? searchControllerOf(Widget field) => switch (field) {
+  GlassSearchField(:final GlassSearchController controller) => controller,
+  _ => null,
+};
 
 /// What a [SearchHost] hands its bar to lay out.
 @internal
@@ -122,11 +132,20 @@ class const SearchHost({
   /// button does.
   final GlassSearchController? controller,
 
+  /// Whether the search is active as the host comes, as one that its bar takes
+  /// to another place is: [law] stands there by itself and hears of no start.
+  final bool starts = false,
+
   /// A controller whose `closeView` ends the search as the close button
   /// does, and which the search neither opens nor closes, or null: a
   /// container's, whose open state says that the field's page shows (a tab
   /// scaffold's search page beside its sidebar).
   final GlassSearchController? closedBy,
+
+  /// Hears that the close button or Escape ended the search, after the field
+  /// has let go of the focus and its text, or null: a loss of the focus alone
+  /// ends the search of a [SearchLaw.blurEnds] too, and is not heard.
+  final VoidCallback? onClose,
   super.key,
 }) extends StatefulWidget {
   /// Hosts [field]'s search under [law].
@@ -144,7 +163,7 @@ class _SearchHostState() extends State<SearchHost> {
   late final _endAction = _EndSearch(this);
   ValueListenable<bool>? _returned;
   double _inset = 0;
-  bool _active = false;
+  late bool _active = widget.starts;
   final _ownGroup = FocusNode(debugLabel: 'SearchHost field');
   // The scope that gives a field that was closed under another route its focus
   // back as that route goes, until it has the focus again.
@@ -162,7 +181,7 @@ class _SearchHostState() extends State<SearchHost> {
     _follow();
     widget.controller?.addListener(_controlled);
     widget.closedBy?.addListener(_closed);
-    if (widget.controller?.isOpen ?? false) _begin();
+    if (!_active && (widget.controller?.isOpen ?? false)) _begin();
   }
 
   @override
@@ -304,6 +323,7 @@ class _SearchHostState() extends State<SearchHost> {
   void _end() {
     if (_active && !widget.law.blurEnds) _finish();
     _ends.end();
+    tellApp(() => widget.onClose?.call());
   }
 
   @override
