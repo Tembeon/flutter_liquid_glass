@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lost_lift.dart';
@@ -44,10 +45,10 @@ final class _Capsule(
 }
 
 // An item both layouts of a cross-fade have, in two places: it fades out where
-// it [was] drawn, then in where it goes, as its new capsule comes on [from] how
-// present that was. It is one, so it cannot fade out with the old capsule and
-// in with the new one at once.
-typedef _Dip = ({BarItemFrame was, double from});
+// it was drawn, [at] and as present as that, then in where it goes, as its new
+// capsule comes on [from] how present that was. It is one, so it cannot fade
+// out with the old capsule and in with the new one at once.
+typedef _Dip = ({Offset at, double presence, double from});
 
 // What an item was drawn with over what its new course gave it as the last
 // change came: it wears it as [left] runs out, so that no change moves anything
@@ -138,13 +139,13 @@ final class _Planner(
 /// `GlassContainer`; this law moves what stands on it.
 ///
 /// Feed it layouts with [setLayout]. Items that stay travel to their new
-/// place; new items appear at the old center of their capsule, at a fifth of
-/// their size, blurred and transparent, and grow into place; leaving items
-/// shrink, blur and fade into the new center of their capsule. An item that
-/// takes the place of another, in a capsule whose other items stay where
-/// they stand, changes with it in place instead: each blurs, shrinks and
-/// fades where the other stands. Every value retargets from its current
-/// state, so a change in the middle of another change is continuous.
+/// place with the capsule they stand in; new items appear at the old center of
+/// their capsule, at a fifth of their size, blurred and transparent, and grow
+/// into place; leaving items shrink, blur and fade into the new center of their
+/// capsule. An item that takes the place of another, in a capsule whose other
+/// items stay where they stand, changes with it in place instead: each blurs,
+/// shrinks and fades where the other stands. Every value retargets from its
+/// current state, so a change in the middle of another change is continuous.
 ///
 /// Those centers come from the capsules the items stand in, paired across a
 /// change within their [GlassBarCapsuleLayout.segment] by id, or the
@@ -204,6 +205,10 @@ final class BarItemMotion({
   // before ([turn]).
   final Map<Object, MotionValue<double>> _turned = {};
 
+  // Those of them that keep what they showed while they fade out where they
+  // were, and have turned once nothing of them shows.
+  final Set<Object> _unseen = {};
+
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -245,10 +250,11 @@ final class BarItemMotion({
   void didAdvance(double t) {
     // Before a dip that is over is forgotten: what it hid has turned by then.
     _turned.removeWhere((id, shown) {
-      final dip = _stands(id) ? _dipOf(_known[id]!) : null;
-      if (dip == null ? _stands(id) && !shown.settledAt(t) : dip < 0.5) {
+      if (_stands(id) &&
+          (_unseen.contains(id) ? _fadesOut(id) : !shown.settledAt(t))) {
         return false;
       }
+      _unseen.remove(id);
       disown(shown);
       return true;
     });
@@ -395,6 +401,72 @@ final class BarItemMotion({
       height: h,
     );
   }
+
+  // Whether the capsules of [segment] are those of a toolbar that another one
+  // takes the place of ([BarTransition.toolbar]).
+  bool _replaces(Object? segment) =>
+      _spec.toolbar != null && segment == GlassBarSegment.trailing;
+
+  // The spec the capsules of [segment], and what stands in them, change on.
+  BarTransition _specOf(Object? segment) =>
+      _replaces(segment) ? _spec.toolbar! : _spec;
+
+  /// The groups the latest change brought in where the toolbar it replaced had
+  /// none ([BarTransition.toolbar]), by their ids, each with the box it came
+  /// from: its own for the first of them.
+  Map<Object, Rect> get replacing => followed(_replacing);
+  Map<Object, Rect> _replacing = const {};
+
+  // The items that stand or have gone at once in the latest change, whatever
+  // was under way in them.
+  final Set<Object> _cut = {};
+
+  // Where the groups of [layout] that a replaced toolbar has none for come
+  // from: the one next to the tabs from its own place, any other from the
+  // nearest one that stands before it.
+  Map<Object, Rect> _origins(
+    List<GlassBarCapsuleLayout> layout,
+    Map<int, _Capsule> paired,
+  ) {
+    final sources = <Rect>[];
+    final born = <GlassBarCapsuleLayout>[];
+    for (final (k, capsule) in layout.indexed) {
+      if (!_replaces(capsule.segment)) continue;
+      paired.containsKey(k) ? sources.add(capsule.rect) : born.add(capsule);
+    }
+    if (born.isEmpty) return const {};
+    if (sources.isEmpty) {
+      sources.add(
+        born
+            .map((capsule) => capsule.rect)
+            .reduce(
+              (a, b) => a.bottom >= b.bottom ? a : b,
+            ),
+      );
+    }
+    return {
+      for (final GlassBarCapsuleLayout(:id, :rect) in born)
+        id: sources.reduce(
+          (a, b) =>
+              (a.center - rect.center).distance <=
+                  (b.center - rect.center).distance
+              ? a
+              : b,
+        ),
+    };
+  }
+
+  // [rect] inside [from] as [from] stands [at] another place and size.
+  static Rect _within(Rect rect, Rect from, Rect at) => Rect.fromCenter(
+    center:
+        at.center +
+        (rect.center - from.center).scale(
+          at.width / from.width,
+          at.height / from.height,
+        ),
+    width: rect.width,
+    height: rect.height,
+  );
 
   /// Whether a capsule of [size] grows out of (or shrinks into) a survivor
   /// whose box is [into] rather than appearing (or leaving) in place.
@@ -636,21 +708,48 @@ final class BarItemMotion({
     changed();
   }
 
-  /// Moves every capsule and the items in it, those leaving too, by what
-  /// [offsetOf] gives its segment at [t], each on its course: a bar of another
-  /// width, whose capsules go with the end they stand at.
-  void shiftSegments(double t, Offset Function(Object? segment) offsetOf) {
+  /// The bar stands in [layout] from [t] on, of the capsules and items it had:
+  /// a bar of another width, which moves nothing by itself. What is on its way
+  /// goes on, its place and its size with it, as far from the new ones as it
+  /// was from the old. A capsule that leaves goes with its end of the bar, by
+  /// what [offsetOf] gives its segment.
+  void refit(
+    double t,
+    List<GlassBarCapsuleLayout> layout,
+    Offset Function(Object? segment) offsetOf,
+  ) {
     advance(t);
-    for (final c in _all) {
-      _capsules.shiftItem(t, c, offsetOf(c.segment));
+    final placeOf = {for (final capsule in layout) capsule.id: capsule};
+    final itemsAt = <Object, Rect>{};
+    for (final c in _all.toList()) {
+      if (_capsules.isLeaving(c)) {
+        _capsules.shiftItem(t, c, offsetOf(c.segment));
+      } else if (placeOf[c.id] case GlassBarCapsuleLayout(
+        :final rect,
+        :final items,
+      )) {
+        _capsules.refitItem(t, c, rect);
+        for (final item in items) {
+          if (!_items.isLeaving(item.id)) itemsAt[item.id] = item.rect;
+        }
+      }
     }
-    for (final id in _items.ids) {
-      if (_known[id]?.capsule case final c?) {
+    for (final id in _items.ids.toList()) {
+      if (itemsAt[id] case final rect?) {
+        _items.refitItem(t, id, rect);
+      } else if (_known[id]?.capsule case final c?) {
         _items.shiftItem(t, id, offsetOf(c.segment));
       }
     }
+    for (final c in {for (final item in _known.values) item.capsule}) {
+      c.left = c.left?.shift(offsetOf(c.segment));
+    }
     for (final item in _known.values) {
-      item.left = item.left?.shift(offsetOf(item.capsule.segment));
+      final by = offsetOf(item.capsule.segment);
+      item.left = item.left?.shift(by);
+      if (item.dip case (:final at, :final presence, :final from)?) {
+        item.dip = (at: at + by, presence: presence, from: from);
+      }
     }
     changed();
   }
@@ -701,9 +800,23 @@ final class BarItemMotion({
     ];
     // A bar that crossfades in place continues only a capsule that nothing
     // changes in: every other goes and comes anew.
+    final replaced = {
+      for (final (k, capsule) in layout.indexed)
+        if (_replaces(capsule.segment)) k,
+    };
     final paired = _spec.inPlace
         ? _standing(layout, live)
-        : _pair(layout, live, (c) => _capsules.laidOut(c)!);
+        : _pair(layout, live, (c) => _capsules.laidOut(c)!, skip: replaced);
+    for (final k in replaced) {
+      final there = live.where(
+        (c) =>
+            c.segment == layout[k].segment &&
+            _same(_capsules.laidOut(c)!, layout[k].rect),
+      );
+      if (there.firstOrNull case final c?) paired[k] = c;
+    }
+    final origins = _replacing = _origins(layout, paired);
+    _cut.clear();
     _stood = {
       if (_spec.inPlace)
         for (final k in paired.keys)
@@ -722,7 +835,7 @@ final class BarItemMotion({
           layout,
           leaving,
           (c) => _capsules.item(c).rect,
-          skip: paired.keys.toSet(),
+          skip: {...paired.keys, ...replaced},
         ),
       );
     }
@@ -774,7 +887,9 @@ final class BarItemMotion({
       _toward = toward;
     }
     for (final c in {..._all, ...resolved}) {
-      if (!_capsules.contains(c) || _there(_capsules, c)) c.look = _spec;
+      if (!_capsules.contains(c) || _there(_capsules, c)) {
+        c.look = _specOf(c.segment);
+      }
     }
     _pass = _Pass(
       layoutOf: {
@@ -787,6 +902,12 @@ final class BarItemMotion({
           capsule.id: capsule.rect,
           for (final item in capsule.items) item.id: item.rect,
         },
+        for (final capsule in layout)
+          if (origins[capsule.id] case final from?) ...{
+            capsule.id: from,
+            for (final item in capsule.items)
+              item.id: _within(item.rect, capsule.rect, from),
+          },
       },
       // Where no capsule moves none is planned, and the items change in those
       // that stand.
@@ -810,7 +931,7 @@ final class BarItemMotion({
       final item = _known[id];
       if (item == null || item.look != null) continue;
       item
-        ..look = _spec
+        ..look = _specOf(item.capsule.segment)
         ..comes = !_items.isLeaving(id);
     }
     _goOn(t, drawn);
@@ -824,8 +945,15 @@ final class BarItemMotion({
 
   // Has every item go on from how it was [drawn].
   void _goOn(double t, Map<Object, BarItemFrame> drawn) {
+    _itemsGoOn(t, drawn);
+    for (final id in _turned.keys) {
+      if (_unseen.contains(id) != _fadesOut(id)) _turnOn(t, id);
+    }
+  }
+
+  void _itemsGoOn(double t, Map<Object, BarItemFrame> drawn) {
     for (final MapEntry(key: id, value: was) in drawn.entries) {
-      if (_stood.contains(id)) continue;
+      if (_stood.contains(id) || _cut.contains(id)) continue;
       final item = _known[id];
       if (item == null) continue;
       final still = item.rest?.still ?? false;
@@ -853,7 +981,8 @@ final class BarItemMotion({
       final dips = _spec.inPlace && by != Offset.zero && !leaving && along;
       if (dips) {
         item.dip = (
-          was: was,
+          at: was.center,
+          presence: was.presence,
           from: _capsules.presence(capsule).clamp(0.0, 1.0),
         );
         by = Offset.zero;
@@ -922,21 +1051,35 @@ final class BarItemMotion({
     return true;
   });
 
-  /// Has [item] go over, with the change at [t], to what another page shows in
-  /// it: that comes in as the items of the change do, and what the item showed
-  /// goes by the rest. An item that fades out where it was and in where it goes
-  /// takes the one along and brings the other.
+  /// Has [item] dissolve, with the change at [t], into what another page shows
+  /// in it: that comes in as the items of the change do, and what the item
+  /// showed goes by the rest. An item that fades out where it was and in where
+  /// it goes takes the one along and brings the other.
   void turn(double t, Object item) {
     if (_turned.remove(item) case final shown?) disown(shown);
-    _turned[item] =
-        own(
-          MotionValue<double>(0, converter: MotionConverter.opacity),
-        )..animate(
-          t,
-          1,
-          animation: _spec.contentAnimation,
-          delay: _spec.contentDelay,
-        );
+    _turned[item] = own(
+      MotionValue<double>(0, converter: MotionConverter.opacity),
+    );
+    _turnOn(t, item);
+  }
+
+  // Has [item] go over from as far as it is ([turn]) with the change at [t].
+  // One that fades out where it was keeps that until nothing of it shows, and
+  // goes on from there with a change that has it stay.
+  void _turnOn(double t, Object item) {
+    final shown = _turned[item]!;
+    if (_fadesOut(item)) {
+      _unseen.add(item);
+      shown.snap(t, shown.valueAt(t));
+      return;
+    }
+    _unseen.remove(item);
+    shown.animate(
+      t,
+      1,
+      animation: _spec.contentAnimation,
+      delay: _spec.contentDelay,
+    );
   }
 
   /// How much of what [item] shows now has come in ([turn]), or null once all
@@ -945,9 +1088,9 @@ final class BarItemMotion({
     final t = now;
     final shown = _turned[item];
     if (shown == null) return null;
-    final dip = _dipOf(_known[item]!);
-    if (dip != null) return dip < 0.5 ? 0 : 1;
-    return shown.valueAt(t).clamp(0.0, 1.0);
+    return _unseen.contains(item) && !_fadesOut(item)
+        ? 1
+        : shown.valueAt(t).clamp(0.0, 1.0);
   }
 
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
@@ -1049,6 +1192,23 @@ final class BarItemMotion({
       if (entry is! LayoutEntering || entry.shown != null) continue;
       final c = key as _Capsule;
       final to = entry.to;
+      if (_replaces(c.segment)) {
+        final BarTransition(:frameAnimation, :segmentDelay, :appearsAtOnce) =
+            _spec.toolbar!;
+        if (appearsAtOnce) {
+          ways[c] = _Stays(to.center);
+          plans[c] = const LayoutPlan();
+        } else {
+          c.part = _Part.carries;
+          ways[c] = const _Comes();
+          plans[c] = LayoutPlan(
+            animation: frameAnimation,
+            delay: segmentDelay,
+            origin: pass.froms[pass.layoutOf[c]!.id],
+          );
+        }
+        continue;
+      }
       final (host, source) =
           nearestSurvivor(c.segment, to.center, after: false) ??
           (null, Rect.zero);
@@ -1078,6 +1238,12 @@ final class BarItemMotion({
     for (final MapEntry(:key, value: entry) in entries.entries) {
       if (entry is! LayoutLeaving) continue;
       final c = key as _Capsule;
+      if (_replaces(c.segment)) {
+        c.left = null;
+        ways[c] = const _Goes();
+        plans[c] = const LayoutPlan();
+        continue;
+      }
       final here = entry.shown.center;
       final size = entry.from.size;
       final (host, sink) =
@@ -1112,6 +1278,13 @@ final class BarItemMotion({
       final c = key as _Capsule;
       final target = pass.layoutOf[c]!;
       final moves = _capsules.laidOut(c) != target.rect;
+      if (_replaces(c.segment)) {
+        plans[c] = LayoutPlan(
+          animation: _spec.toolbar!.frameAnimation,
+          delay: _spec.toolbar!.frameDelay,
+        );
+        continue;
+      }
       final changed = hosts.contains(c) || _itemsChanged(c, target.items);
       plans[c] = LayoutPlan(
         animation: animation,
@@ -1153,11 +1326,21 @@ final class BarItemMotion({
   Map<Object, LayoutPlan> _planItems(LayoutChange change) {
     final pass = _pass;
     if (change.animation == null || pass == null) return const {};
-    final animation = _spec.contentAnimation;
-    final delay = _spec.contentDelay;
     final plans = <Object, LayoutPlan>{};
     for (final MapEntry(key: id, value: entry) in change.entries.entries) {
+      final segment = (pass.capsuleOf[id] ?? _known[id]?.capsule)?.segment;
+      final BarTransition(
+        contentAnimation: animation,
+        contentDelay: delay,
+        :frameDelay,
+      ) = _specOf(
+        segment,
+      );
       switch (entry) {
+        case LayoutLeaving() when _replaces(segment):
+          _known[id]?.left = null;
+          _cut.add(id);
+          plans[id] = const LayoutPlan();
         case LayoutLeaving(:final from, :final shown):
           final c = _known[id]?.capsule;
           if (pass.ways[c] is _Goes) {
@@ -1198,7 +1381,7 @@ final class BarItemMotion({
             };
             continue;
           }
-          final start = inOwnLook
+          final start = inOwnLook || _replaces(segment)
               ? to.center
               : pass.swaps[id] ??
                     switch (way) {
@@ -1215,10 +1398,20 @@ final class BarItemMotion({
               height: to.height,
             ),
           );
+        case LayoutEntering() || LayoutStaying()
+            when _replacing.containsKey(pass.capsuleOf[id]?.id):
+          _cut.add(id);
+          plans[id] = pass.ways[pass.capsuleOf[id]] is _Comes
+              ? LayoutPlan(
+                  animation: animation,
+                  delay: delay,
+                  origin: pass.froms[id],
+                )
+              : const LayoutPlan();
         case LayoutEntering() || LayoutStaying():
           plans[id] = _spec.inPlace
               ? const LayoutPlan()
-              : LayoutPlan(animation: animation, delay: delay);
+              : LayoutPlan(animation: animation, delay: frameDelay);
       }
     }
     return plans;
@@ -1251,6 +1444,11 @@ final class BarItemMotion({
         _known[item.id] = _Item(capsules[k]);
       }
     }
+    _turned.removeWhere((id, shown) {
+      if (_known.containsKey(id)) return false;
+      disown(shown);
+      return true;
+    });
   }
 
   /// The capsules at the current time, leaving ones included.
@@ -1268,14 +1466,18 @@ final class BarItemMotion({
         : null;
   }
 
-  BarCapsuleFrame _capsuleFrame(_Capsule c) => BarCapsuleFrame(
-    c.id,
-    _drawn(c),
-    leaving: _capsules.isLeaving(c),
-    segment: c.segment,
-    opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
-    apart: c.apart,
-  );
+  BarCapsuleFrame _capsuleFrame(_Capsule c) {
+    final drawn = _drawn(c);
+    return BarCapsuleFrame(
+      c.id,
+      drawn,
+      laidOutSize: (_capsules.laidOut(c) ?? c.left ?? drawn).size,
+      leaving: _capsules.isLeaving(c),
+      segment: c.segment,
+      opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
+      apart: c.apart,
+    );
+  }
 
   /// The swell of a capsule that appears or leaves in place, per axis.
   Offset _apartScale(_Capsule c) {
@@ -1360,10 +1562,10 @@ final class BarItemMotion({
         if (!leaving || !riding) presence *= q.clamp(0.0, 1.0);
         blur = math.max(blur, capsule.look.appearBlur * (1 - q));
       }
-      if (item.dip case (:final was, from: _)?) {
+      if (item.dip case (:final at, presence: final before, from: _)?) {
         final way = _dipOf(item)!;
-        if (way < 0.5) center = was.center;
-        presence = way < 0.5 ? was.presence * (1 - 2 * way) : 2 * way - 1;
+        if (way < 0.5) center = at;
+        presence = way < 0.5 ? before * (1 - 2 * way) : 2 * way - 1;
       }
     }
     final frame = BarItemFrame(
@@ -1390,6 +1592,12 @@ final class BarItemMotion({
     return ((presence - dip.from) / (1 - dip.from)).clamp(0.0, 1.0);
   }
 
+  // Whether [id] still fades out where it was.
+  bool _fadesOut(Object id) => switch (_known[id]) {
+    final item? => (_dipOf(item) ?? 1) < 0.5,
+    null => false,
+  };
+
   BarItemFrame _wearing(BarItemFrame frame, _Rest rest) {
     final left = rest.left.valueAt(now);
     return BarItemFrame(
@@ -1398,7 +1606,10 @@ final class BarItemMotion({
       size: frame.size,
       drawn: frame.drawn,
       scale: math.max(0, frame.scale + rest.scale * left),
-      presence: (frame.presence + rest.presence * left).clamp(0.0, 1.0),
+      presence: (frame.presence + rest.presence * math.max(0, left)).clamp(
+        0.0,
+        1.0,
+      ),
       blur: math.max(0, frame.blur + rest.blur * left),
       leaving: frame.leaving,
       way: frame.way,

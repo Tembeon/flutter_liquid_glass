@@ -1,7 +1,7 @@
 ---
 title: Renderers
 words: turn off glass, disable glass, flat, fallback, no glass
-names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, precacheGlass
+names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, debugPaintFlatGlassApart, precacheGlass
 ---
 
 # Renderers
@@ -40,6 +40,7 @@ state stay as they are.
 | `FlatGlassRenderer` | A translucent fill, a hairline and a soft shadow | No read of what lies under it |
 | `AdaptiveGlassRenderer` | One of the others, picked for the device | What that one costs |
 
+All of them fuse the islands of a [container](glass/containers) that come close, by the same law.
 [GlassScope](guide/scope) uses the adaptive one unless you name another. Most apps never do.
 
 ## How the adaptive renderer decides
@@ -202,8 +203,8 @@ Widget build(BuildContext context) => GlassRendererScope(
 The whole demo: [`renderers/choice.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderers/choice.dart).
 
 `GlassRendererScope` changes the renderer for one part of the tree. Use it where one place draws too
-much glass for its worth, such as a grid of cards that scrolls, and leave the bars above it liquid.
-A sheet or a menu shown from that part uses its renderer too.
+much glass for its worth, such as a grid of cards that scrolls. Around what a page holds it leaves the
+page's bars liquid, around the whole page it changes them too. A sheet or a menu shown from that part uses its renderer too.
 
 `GlassRendererScope.of` gives you the renderer that was set for a place, an adaptive one as itself;
 [`pickOf`](#what-this-device-can-do) gives you the one it picked. With no scope at all both are the flat
@@ -251,4 +252,5 @@ Parameters of `AdaptiveGlassRenderer`:
 - FlatGlassSurface: The flat body of a surface, as `FlatGlassRenderer` draws it: a fill, a hairline and a shadow in the colors of its role and glass, which follow the traits, under `GlassSurfaceDetails.child` where `GlassSurfaceDetails.frame` draws the body.
 - GlassRendererScope: Sets the `GlassRenderer` that draws every glass surface, group and scroll edge below it.
 - LiquidGlassRenderer: The liquid renderer: every surface is liquid glass, and the members of a group share one glass layer.
+- debugPaintFlatGlassApart: Whether every body of flat glass is painted as its own, also where it runs together with others, for a test that follows the bodies one by one.
 - precacheGlass: Readies the glass before its first frame, so that an `AdaptiveGlassRenderer` draws its pick from that frame on, and gives what this device supports; it may be awaited before `runApp`. It is `precacheLiquidGlass`, whose docs say what `warmUp` costs and how failures are reported, with the renderer's composer installed first, so a warm-up draws the pipelines of glass over copies too.

@@ -115,7 +115,8 @@ class const TripCard({
 - `edge` is `AxisDirection.up` for a bar under the navigation bar, `AxisDirection.down` for one above
   the toolbar, the tab bar or the home indicator.
 - `bar` is any widget. It gets the full width of the content and is as tall as it lays out. A `Column` in it takes
-  all of the page unless its `mainAxisSize` is `MainAxisSize.min`.
+  all of the page unless its `mainAxisSize` is `MainAxisSize.min`, and so does an `Align` or a `Center` without
+  a `heightFactor` of 1.
 - `child` is the content, usually a list.
 
 Leave the bar without a background. The [scroll edge effect](widgets/scroll-edge) lies under it and
@@ -131,9 +132,7 @@ anywhere else your bar gets a soft one.
   `SliverSafeArea`.
 - **A large title takes the bar along.** The bar stands at the far edge of the navigation bar and
   rides up with it as the title folds away.
-- **Section headers pin under the bar**, not behind it. The hard film covers a pinned header as it
-  covers the rows, so with a navigation bar above, ask for a soft edge, as in
-  [Pin section headers](widgets/page-scaffold#pin-section-headers).
+- **[Section headers](widgets/page-scaffold#pin-section-headers) pin under the bar**, not behind it.
 - **Touches land on the bar's controls**, not on the content under them. An empty stretch of the bar
   lets a touch through to the content.
 - **The bar runs from edge to edge.** Beside a [sidebar](widgets/tab-scaffold#keep-rows-clear-of-the-sidebar)

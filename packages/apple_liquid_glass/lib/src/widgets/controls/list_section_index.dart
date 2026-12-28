@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/section_index.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -318,11 +318,13 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     );
     final backgroundBuilder = look.backgroundBuilder;
     final scale = GlassTextScale.fixed(context).inRow;
-    final style = scale.resolve(
-      look.textStyle!.copyWith(
-        color: GlassDynamicColor.resolve(look.foregroundColor!, context),
-      ),
-    );
+    final style = scale
+        .resolve(
+          look.textStyle!.copyWith(
+            color: GlassDynamicColor.resolve(look.foregroundColor!, context),
+          ),
+        )
+        .alone;
     if (_titleLook != (style, scale)) {
       _titleLook = (style, scale);
       _title = (context, details) => Text(
@@ -349,7 +351,7 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
       _background = (context, details) => GlassHighlightPaint.held(
         heldStates: details.states,
         focusColor: focusColor,
-        hoverColor: hoverColor ?? const Color(0x00000000),
+        hoverColor: hoverColor ?? GlassHighlightsInternal.noHover,
         tint: tint,
         inside: true,
         child: switch (fill?.resolve(details.states)) {

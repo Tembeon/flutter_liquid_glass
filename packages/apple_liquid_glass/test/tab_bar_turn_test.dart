@@ -17,7 +17,7 @@ const _line = Key('line');
 GlassTabBar _bar({
   GlassTabBarTrailing? trailing,
   GlassTabBarStyle? style,
-  GlassTabBarMinimizeBehavior minimizes = GlassTabBarMinimizeBehavior.automatic,
+  GlassTabBarMinimizeBehavior minimizes = GlassTabBarMinimizeBehavior.never,
   Widget? accessory,
 }) => GlassTabBar(
   destinations: const [

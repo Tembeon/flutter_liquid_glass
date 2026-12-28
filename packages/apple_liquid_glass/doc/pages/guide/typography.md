@@ -355,7 +355,7 @@ Parameters of `GlassDefaultTextStyle`:
 - `maxLines`: `int?`. The most lines the text below takes.
 - `overflow`: `TextOverflow?`. How the text below ends where it overflows.
 
-- GlassDefaultTextStyle: Merges a `GlassTextRole` into the default text style of `child`, scaled on that role's own Dynamic Type curve.
+- GlassDefaultTextStyle: Makes a `GlassTextRole` the default text style of `child`, scaled on that role's own Dynamic Type curve.
 - GlassTextMeasure: The size of a text laid out at a `GlassTextScale` and the number of lines it takes (`GlassTextScale.measure`, `GlassTextScale.measureSpan`).
 - GlassTextRole: Apple's Dynamic Type text styles, each on its own size curve.
 - GlassTextScale: The text scale glass text draws at, and the one way glass widgets resolve, measure and scale text at it.

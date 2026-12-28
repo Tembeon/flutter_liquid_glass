@@ -70,17 +70,6 @@ transforms:
           uris: ['surfaces.dart']
           class: 'GlassContainerDrawing'
 
-  - title: "Import 'foundation.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassCornerRadii'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['foundation.dart']
-          class: 'GlassCornerRadii'
-
   - title: "Import 'raw.dart'"
     date: 2026-12-24
     element:
@@ -849,7 +838,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['liquid.dart']
-          class: 'LiquidLensContent'
+          class: 'LiquidGlassLensContent'
 
   - title: "Import 'motion.dart'"
     date: 2026-12-24
@@ -1146,7 +1135,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['surfaces.dart']
-          class: 'RenderScrollEdge'
+          class: 'RenderGlassScrollEdge'
 
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
@@ -1157,7 +1146,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['surfaces.dart']
-          class: 'RenderScrollEdgeMasked'
+          class: 'RenderGlassScrollEdgeMasked'
 
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
@@ -1168,7 +1157,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['surfaces.dart']
-          class: 'ScrollEdgeBand'
+          class: 'GlassScrollEdgeBand'
 
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
@@ -1179,7 +1168,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['surfaces.dart']
-          class: 'ScrollEdgeMasked'
+          class: 'GlassScrollEdgeMasked'
 
   - title: "Import 'raw.dart'"
     date: 2026-12-24

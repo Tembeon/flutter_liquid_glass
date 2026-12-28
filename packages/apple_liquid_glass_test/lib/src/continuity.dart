@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/surfaces.dart' show debugPaintFlatGlassApart;
 import 'package:apple_liquid_glass/widgets.dart' show GlassSegmentedControl;
 import 'package:apple_liquid_glass_test/src/tester.dart';
 import 'package:flutter/foundation.dart';
@@ -218,6 +219,9 @@ final class GlassContinuityProbe(
     if (frame.cut) return;
 
     final keyboard = (frame.keyboard - last.keyboard).abs();
+    final (gone, replaced) = (frame.gone(last), frame.replaced(last));
+    final barItems = frame.barItems.intersection(last.barItems);
+    final menuBars = {...frame.menuBars, ...last.menuBars};
 
     void jump(_Item item, String what, String how, double from, double to) {
       final found = GlassJump._(frame.index, item.name, what, from, to, how);
@@ -230,6 +234,13 @@ final class GlassContinuityProbe(
         time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
+        inGlass: frame.items.any(
+          (other) => other.was != null && other.isGlassAround(item),
+        ),
+        replaced: item.zooms.any(replaced.contains),
+        landed: item.zooms.any(gone.contains) && item.moved < 1,
+        inBarItem: barItems.contains(item.barItem),
+        besideMenu: menuBars.contains(item.bar),
       )) {
         return;
       }
@@ -429,6 +440,11 @@ final class GlassContinuityProbe(
               if (other.next != null && other.goesAlong(item, i, to - from)) {
                 near(other, other.next);
               }
+              // The look of a source that its page has covered by then goes on
+              // as that page does.
+              if (other.next != null && other.comesOver(item)) {
+                goesOn(other, other.next);
+              }
             }
           }
         }
@@ -520,6 +536,38 @@ class _Frame(
     (item) => item.kind == 'fill' && item.name.contains('MenuLiveGlass'),
   );
 
+  late final Set<RenderObject> _zooms = {
+    for (final item in items) ...item.zooms,
+  };
+
+  /// The items of bars that show something in it.
+  late final Set<RenderObject> barItems = {
+    for (final item in items) ?item.barItem,
+  };
+
+  /// The bars that a menu it draws comes out of.
+  late final Set<RenderObject> menuBars = {
+    for (final item in items) ?_Item._menuBarOf[item.owner],
+  };
+
+  /// The pages and sheets that [last] drew and it does not.
+  Set<RenderObject> gone(_Frame last) => last._zooms.difference(_zooms);
+
+  /// The pages and sheets that come out of their source in it while others go,
+  /// and those.
+  Set<RenderObject> replaced(_Frame last) {
+    final went = gone(last);
+    final came = _zooms.difference(last._zooms);
+    return went.isNotEmpty &&
+            items.any(
+              (item) =>
+                  item.zooms.any(came.contains) &&
+                  item.name.contains('_LookPicture'),
+            )
+        ? {...came, ...went}
+        : const {};
+  }
+
   /// Finds each draw of this frame in [last].
   void follow(_Frame last) {
     for (final item in items) {
@@ -558,6 +606,12 @@ class _Frame(
       if (had.length == made.length) {
         for (var i = 0; i < made.length; i++) {
           if (made[i].startsUnder(had[i])) continue;
+          // An image that waits unseen for its content goes on from that.
+          if (made[i].kind == 'image' &&
+              had[i].alpha == 0 &&
+              made[i].alpha > 0) {
+            continue;
+          }
           // Other words are no motion of the ones that stood there.
           if (made[i].text != had[i].text) {
             made[i].reworded = had[i].reworded = true;
@@ -666,6 +720,22 @@ class _Frame(
       ],
       8,
     );
+    // However far it went at that, where what lies on it went along.
+    for (final item in items) {
+      if (item.was != null || item.taken || item.text != null) continue;
+      final from = last.items.where(
+        (old) =>
+            old.next == null &&
+            !old.given &&
+            old.kind == item.kind &&
+            old.text == null &&
+            item.sameSize(old) &&
+            item.likeIn(old) &&
+            !item.startsUnder(old) &&
+            _carries(item, item.bounds.center - old.bounds.center),
+      );
+      if (from.firstOrNull case final old?) item.follow(old);
+    }
     // Content that leaves goes on as an image of itself, and comes back so.
     for (final (images, content) in [
       (items, last.items),
@@ -715,8 +785,21 @@ class _Frame(
     }
   }
 
+  // Whether something else that lies on [item] went [by] in this frame.
+  bool _carries(_Item item, Offset by) => items.any((on) {
+    final start = on.was;
+    return start != null &&
+        on.owner != item.owner &&
+        on.shows &&
+        on.sameSize(start) &&
+        item.bounds.contains(on.bounds.topLeft) &&
+        item.bounds.contains(on.bounds.bottomRight) &&
+        (on.bounds.center - start.bounds.center - by).distance < 0.5;
+  });
+
   // Whether another object goes on from where [old] was, and not from where it
-  // was itself.
+  // was itself: of two that stood at one place, a hair apart, each goes on from
+  // its own.
   bool _takenOver(
     _Item old,
     _Item made,
@@ -730,7 +813,7 @@ class _Frame(
         item.apart(old) < 8 &&
         !_alongWith(made, old, item, before) &&
         !(before[(item.owner, item.kind, item.picture)] ?? const []).any(
-          (own) => item.apart(own) <= item.apart(old),
+          (own) => item.apart(own) <= item.apart(old) + 1,
         ),
   );
 
@@ -815,6 +898,13 @@ class _Item({
   required final bool shaded,
   required final double scrolls,
   required final Object? scroller,
+
+  /// The pages and sheets it is drawn in, each the whole of one that zooms.
+  required final List<RenderObject> zooms,
+
+  /// The bar it is drawn in, and the item of that.
+  required final RenderObject? bar,
+  required final RenderObject? barItem,
 
   /// The image it draws: another one is no motion of it.
   required final Object? picture,
@@ -917,6 +1007,14 @@ class _Item({
     }
     return false;
   }
+
+  /// Whether it comes in with the page or sheet that zooms out over [item], the
+  /// look of its source.
+  bool comesOver(_Item item) =>
+      was == null &&
+      item.zooms.isNotEmpty &&
+      zooms.contains(item.zooms.last) &&
+      item.name.contains('_LookPicture');
 
   /// How much it lit up or faded from the frame before.
   double get faded => was == null ? 0 : (alpha - was!.alpha).abs();
@@ -1190,6 +1288,13 @@ class _Item({
         both.width * both.height > 0.8 * part.width * part.height;
   }
 
+  /// Whether it is glass and [other] lies inside it.
+  bool isGlassAround(_Item other) {
+    if (kind != 'fill' || !name.contains('RenderFlatGlass')) return false;
+    final reach = shown.inflate(GlassContinuityProbe._still);
+    return reach.expandToInclude(other.shown) == reach;
+  }
+
   // How much of it its clips let through, 1 for what is large all the same:
   // what comes past the edge of a clip shows a little at first.
   double get _in => shown.shortestSide > 24
@@ -1257,8 +1362,23 @@ class _Item({
 
   String get name => '${text == null ? kind : '"$text"'} (${_ownerOf[owner]})';
 
+  // What sets themes and traits says how all in it looks, and not what that is:
+  // the copy of a view that a zoom draws stands in those around the view too.
+  // Nor does the part of a zoom, of which the zoom's own box tells.
+  static const _carriers = {
+    '_CarriedTraits',
+    '_Placed',
+    '_ZoomPartScope',
+    'GlassTintAdjustment',
+    'GlassTraitsOverride',
+    'GlassTraitsPlace',
+  };
+
   // By render object, read while it is in the tree: a jump is judged after.
   static final _ownerOf = Expando<String>();
+
+  // The bar an item of which has the menu whose glass a render object draws.
+  static final _menuBarOf = Expando<RenderObject>();
 
   static void see(RenderObject owner) {
     if (_ownerOf[owner] != null) return;
@@ -1267,7 +1387,10 @@ class _Item({
       void add(Element element) {
         final widget = element.widget;
         final name = '${widget.runtimeType}'.replaceFirst(RegExp('<.*'), '');
+        if (widget is InheritedTheme || _carriers.contains(name)) return;
         final key = widget.key is ValueKey ? '${widget.key}' : '';
+        // They join bodies and are not what these are of.
+        if (name.startsWith('_FlatGroup')) return;
         if (key.isNotEmpty ||
             name.contains('Glass') ||
             name.startsWith('_') ||
@@ -1282,8 +1405,19 @@ class _Item({
         final segments = ancestor.widget is GlassSegmentedControl;
         if (names.length < 10 || segments) add(ancestor);
         return names.length < 10 ||
-            names.contains('GlassSelectorLens') && !segments;
+            !segments &&
+                (names.contains('GlassSelectorLens') ||
+                    names.contains('RawGlassSelector'));
       });
+      if (names.contains('MenuLiveGlass')) {
+        element.visitAncestorElements((ancestor) {
+          if (ancestor.renderObject case final bar? when _Draws._isBar(bar)) {
+            _menuBarOf[owner] = bar;
+            return false;
+          }
+          return true;
+        });
+      }
     }
     _ownerOf[owner] = names.join(' < ');
   }

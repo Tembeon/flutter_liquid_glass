@@ -255,11 +255,10 @@ export 'surfaces.dart'
         GlassMagnifier,
         GlassMaterialContext,
         GlassMaterialScope,
-        GlassMerge,
         GlassRenderer,
         GlassRendererScope,
         GlassSurface,
         GlassVibrancy,
         GlassVibrantFill,
         withGlassContainerAnimation;
-export 'widgets.dart';
+export 'widgets.dart' hide debugGlassBarItemOf;

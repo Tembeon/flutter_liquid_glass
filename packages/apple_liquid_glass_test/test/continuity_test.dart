@@ -41,10 +41,50 @@ class const _Bodies({required final Widget child}) extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+class const _ItemPainter(
+  final Image image, {
+  required final double shown,
+  required final double left,
+}) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImage(
+    image,
+    size.center(Offset(left - 10, -10)),
+    Paint()..color = Color.fromRGBO(0, 0, 0, shown),
+  );
+
+  @override
+  bool shouldRepaint(_ItemPainter oldDelegate) => shown != oldDelegate.shown;
+}
+
 // Named as what draws a page on its way out of a photo or back.
 class const _ZoomBox({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
+}
+
+class const _Zoomed() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: Color(0xFFF0E0D0),
+    child: Center(child: Text('zoomed')),
+  );
+}
+
+// Named as what draws the look of a source in a page on its way out of it.
+class const _LookPicture({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+// Named as what draws all of such a page.
+class _RenderZoom() extends RenderProxyBox;
+
+class const _Zoom({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderZoom();
 }
 
 // Named as what lights a row of a list up.
@@ -795,6 +835,165 @@ void main() {
     expect(jumps.first.widget, contains('GlassIsland'));
   });
 
+  testWidgets(
+    'leaves alone the glass of an island that starts out whole in its '
+    "neighbour's, and names one that is there at once beside it",
+    (
+      tester,
+    ) async {
+      final two = ValueNotifier(false);
+      addTearDown(two.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassContainer(
+            spacing: 40,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: ValueListenableBuilder(
+                valueListenable: two,
+                builder: (context, two, _) => Row(
+                  spacing: 12,
+                  children: [
+                    for (final id in ['one', if (two) 'two'])
+                      GlassIsland(
+                        key: ValueKey(id),
+                        id: id,
+                        child: const SizedBox(width: 90, height: 60),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      withGlassContainerAnimation(() => two.value = true);
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty);
+      withGlassContainerAnimation(() => two.value = false);
+      await probe.pump(80);
+      expect(probe.takeJumps(), isEmpty);
+      withoutAnimation(() => two.value = true);
+      await probe.pump(10);
+      final jumps = probe.takeJumps();
+      expect(jumps.map((jump) => jump.value).toSet(), {'appears'});
+      expect(jumps.first.widget, contains('GlassIsland'));
+    },
+  );
+
+  testWidgets(
+    'leaves alone what the next page shows in an item of its bar, and '
+    'names what goes from one at once',
+    (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      Widget page(String name, Widget look) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(name),
+          trailing: [
+            GlassBarItem.custom(key: const ValueKey('item'), child: look),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(home: page('One', const Text('Edit'))),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              GlassPageRoute<void>(
+                builder: (_) => page(
+                  'Two',
+                  ValueListenableBuilder(
+                    valueListenable: shown,
+                    builder: (context, shown, _) => SizedBox(
+                      width: 90,
+                      child: shown ? const Text('Done') : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      );
+      await probe.pump(90);
+      expect(find.text('Done'), findsOneWidget);
+      expect(probe.takeJumps(), isEmpty);
+      shown.value = false;
+      await probe.pump(3);
+      final jump = probe.takeJumps().single;
+      expect(jump.value, 'vanishes');
+      expect(jump.widget, startsWith('"Done"'));
+    },
+  );
+
+  for (final (name, why, open, jumps) in [
+    ('leaves alone', 'as the menu of one had their glass', true, isEmpty),
+    ('names', 'with no menu open', false, ['appears', 'appears']),
+  ]) {
+    testWidgets(
+      '$name what the next page shows in two items of a bar that showed '
+      'nothing $why',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        Widget look(Color? color) => SizedBox.square(
+          dimension: 20,
+          child: color == null ? null : ColoredBox(color: color),
+        );
+        Widget page(Color? one, Color? other) => GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            trailing: [
+              for (final (i, color) in [one, other].indexed)
+                GlassBarItem(
+                  key: ValueKey(i),
+                  icon: look(color),
+                  semanticLabel: 'Item $i',
+                  menuChildren: const [GlassMenuItem(title: 'Entry')],
+                ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        );
+        const red = Color(0xFFCC0000);
+        const blue = Color(0xFF0000CC);
+        await tester.pumpWidget(
+          GlassTestApp(home: open ? page(red, blue) : page(null, null)),
+        );
+        await tester.settleMotion();
+        final probe = GlassContinuityProbe(tester)
+          // The menu goes with its page.
+          ..cuts = (jump) =>
+              jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow');
+        await probe.pump(3);
+        if (open) {
+          await tester.tap(find.bySemanticsLabel('Item 0'));
+          await probe.pump(60);
+          expect(find.text('Entry'), findsOneWidget);
+        }
+        unawaited(
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(
+                GlassPageRoute<void>(
+                  builder: (_) =>
+                      page(const Color(0xFF00CC00), const Color(0xFFCCCC00)),
+                ),
+              ),
+        );
+        await probe.pump(90);
+        expect(find.text('Entry'), findsNothing);
+        expect([for (final jump in probe.takeJumps()) jump.value], jumps);
+      },
+    );
+  }
+
   testWidgets('follows what sets off from under another like it that stays to '
       'fade, and names a jump of it', (tester) async {
     Widget two(double left, double shown) => Directionality(
@@ -1119,6 +1318,83 @@ void main() {
     ];
     expect(await way(9), isNot(contains('appears')));
     expect(await way(80), contains('appears'));
+  });
+
+  testWidgets('follows content into the image of it that was drawn unseen, and '
+      'names one that shows elsewhere', (tester) async {
+    final recorder = PictureRecorder();
+    Canvas(recorder).drawRect(
+      const Rect.fromLTWH(0, 0, 20, 20),
+      Paint()..color = const Color(0xFF305070),
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(20, 20);
+    addTearDown(() {
+      image.dispose();
+      picture.dispose();
+    });
+    Widget frame({required double shown, double left = 0}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: CustomPaint(
+        key: const ValueKey('item'),
+        painter: _ItemPainter(image, shown: shown, left: left),
+        child: Center(
+          child: shown == 0
+              ? const ColoredBox(
+                  color: Color(0xFF305070),
+                  child: SizedBox.square(dimension: 20),
+                )
+              : null,
+        ),
+      ),
+    );
+    Future<Iterable<String>> way(double left) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) frame(shown: 0, left: left),
+        for (var i = 0; i < 3; i++) frame(shown: 1, left: left),
+      ]))
+        jump.value,
+    ];
+    expect(await way(0), isEmpty);
+    expect(await way(200), isNotEmpty);
+  });
+
+  testWidgets('follows a body that another object draws on as what lies on it '
+      'sets off with it', (tester) async {
+    Widget frame(Object owner, double body, double mark) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(owner),
+            left: body,
+            child: const ColoredBox(
+              color: Color(0x80204060),
+              child: SizedBox(width: 96, height: 44),
+            ),
+          ),
+          Positioned(
+            key: const ValueKey('mark'),
+            left: 12 + mark,
+            top: 12,
+            child: const ColoredBox(
+              color: Color(0xffffffff),
+              child: SizedBox(width: 20, height: 20),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way({required bool along}) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) frame('a', 200, 200),
+        for (final by in [11.0, 25.0, 38.0, 50.0])
+          frame('b', 200 - by, along ? 200 - by : 200),
+      ]))
+        jump.value,
+    ];
+    expect(await way(along: true), isNot(contains('appears')));
+    expect(await way(along: false), contains('appears'));
   });
 
   testWidgets('follows a body that another object draws on as its tint mixes, '
@@ -1714,6 +1990,180 @@ void main() {
       expect(await way([0, 6, 12, 12, 22, 24]), isEmpty);
       expect(await way([0, 6, 12, 18, 24, 30]), isNotEmpty);
       expect(await way([0, 0, 0, 0, 0, 0]), isNotEmpty);
+    },
+  );
+
+  for (final (what, route)
+      in <
+        (
+          String,
+          Route<void> Function(BuildContext context, MotionSource source),
+        )
+      >[
+        (
+          'page',
+          (context, source) => GlassPageRoute<void>(
+            source: source,
+            builder: (_) => const _Zoomed(),
+          ),
+        ),
+        (
+          'sheet',
+          (context, source) => glassSheetRoute<void>(
+            context: context,
+            source: source,
+            builder: (_) => const _Zoomed(),
+          ),
+        ),
+      ]) {
+    testWidgets('leaves alone a $what that is gone as it is opened again on '
+        'its way back, and as it lands where nothing shows its source, and '
+        'names one that goes on its way', (tester) async {
+      final (source, shown) = (MotionSource(), ValueNotifier(true));
+      addTearDown(shown.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (context, shown, _) => shown
+                  ? GlassZoomSource(
+                      source: source,
+                      child: const SizedBox(
+                        width: 120,
+                        height: 80,
+                        child: Text('source'),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      Route<void> open() {
+        final pushed = route(navigator.currentContext!, source);
+        unawaited(navigator.currentState!.push(pushed));
+        return pushed;
+      }
+
+      final probe = GlassContinuityProbe(tester);
+      open();
+      await probe.pump(90);
+      navigator.currentState!.pop();
+      await probe.pump(8);
+      open();
+      await probe.pump(90);
+      expect(probe.takeJumps(), isEmpty, reason: 'opened again');
+
+      navigator.currentState!.pop();
+      await probe.pump(8);
+      shown.value = false;
+      await probe.pump(90);
+      expect(probe.takeJumps(), isEmpty, reason: 'nothing shows its source');
+
+      shown.value = true;
+      await probe.pump(3, cut: true);
+      final last = open();
+      await probe.pump(8);
+      navigator.currentState!.removeRoute(last);
+      await probe.pump(3);
+      expect(
+        probe.takeJumps().map((jump) => jump.value),
+        contains('vanishes'),
+        reason: 'gone on its way',
+      );
+    });
+  }
+
+  testWidgets(
+    'leaves alone the look of a source that its page covers in a frame of '
+    '100 ms after it sets off, and names one that jumps under a page that '
+    'stands',
+    (tester) async {
+      final source = MotionSource();
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Align(
+            alignment: const Alignment(-0.7, -0.5),
+            child: GestureDetector(
+              onTap: () => unawaited(
+                navigator.currentState!.push(
+                  GlassPageRoute<void>(
+                    source: source,
+                    builder: (_) => const _Zoomed(),
+                  ),
+                ),
+              ),
+              child: GlassZoomSource(
+                source: source,
+                child: const SizedBox(
+                  width: 150,
+                  height: 100,
+                  child: ColoredBox(
+                    color: Color(0xFF406030),
+                    child: Center(child: Text('source')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      const long = Duration(milliseconds: 100);
+      for (var before = 1; before < 8; before++) {
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(3);
+        await tester.tap(find.text('source'));
+        await probe.pump(before);
+        await probe.pump(1, step: long);
+        await probe.pump(60);
+        navigator.currentState!.pop();
+        await probe.pump(90);
+        expect(probe.takeJumps(), isEmpty, reason: 'after $before frames');
+      }
+
+      await tester.pumpWidget(const SizedBox());
+      Widget zoom({double? page, double? look}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: _Zoom(
+          child: Stack(
+            children: [
+              if (look != null)
+                Positioned(
+                  left: look,
+                  child: const _LookPicture(child: Text('look')),
+                ),
+              if (page != null)
+                Positioned(
+                  left: page,
+                  width: 200,
+                  height: 200,
+                  child: const _Zoomed(),
+                ),
+            ],
+          ),
+        ),
+      );
+      Future<Iterable<String>> way(double end) async {
+        final probe = GlassContinuityProbe(tester);
+        for (final frame in [
+          for (var i = 0; i < 4; i++) zoom(look: 60),
+          zoom(look: 30, page: 30),
+          zoom(page: end),
+          zoom(page: end),
+        ]) {
+          await tester.pumpWidget(frame, duration: glassPumpStep);
+          probe.sample();
+        }
+        return {for (final jump in probe.takeJumps()) jump.widget};
+      }
+
+      expect(await way(0), isNot(contains(startsWith('"look"'))));
+      expect(await way(30), contains(startsWith('"look"')));
     },
   );
 
@@ -2634,6 +3084,39 @@ void main() {
     ]);
     expect(await fly(), isEmpty);
     expect(await fly(astray: 200), isNotEmpty);
+  });
+
+  testWidgets('leaves alone one of two draws at a place that sets off faster '
+      'than the other, and names it where it leaps', (tester) async {
+    // As the glyph of a tab bar that goes into its circle, drawn over the look
+    // it leaves with the other tabs.
+    const ahead = [0.0, 0.0, 0.0, 9.3, 28.7, 50.2, 69.5, 85.0, 96.8, 105.2];
+    const behind = [-0.1, -0.1, -0.1, 1.7, 5.8, 10.2, 14.2, 17.4, 19.8, 21.6];
+    Future<List<GlassJump>> part({double leap = 0}) => run(tester, [
+      for (var i = 0; i < ahead.length; i++)
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (at, left) in [
+                behind[i],
+                ahead[i] + (i > 5 ? leap : 0),
+              ].indexed)
+                Positioned(
+                  key: ValueKey(at),
+                  left: 300 + left,
+                  top: 46,
+                  child: const ColoredBox(
+                    color: Color(0xFF70B060),
+                    child: SizedBox.square(dimension: 20),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ]);
+    expect(await part(), isEmpty);
+    expect(await part(leap: 80), isNotEmpty);
   });
 
   testWidgets('leaves alone a line pressed flat that goes, and names a whole '

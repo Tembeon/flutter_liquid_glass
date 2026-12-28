@@ -8,7 +8,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_distances.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'scene_oracle.dart';
@@ -37,13 +37,22 @@ ShapeSet _unboxed(List<OracleShape> shapes) {
     superellipses: set.superellipses,
     superellipsesLower: set.superellipsesLower,
     fields: set.fields,
+    corners: set.corners,
   );
 }
 
 void main() {
-  for (final paths in [false, true]) {
-    test('shapes${paths ? ' and paths' : ''} measure as the geometry shader '
-        'measures them, alone and fused', () {
+  for (final (:paths, :corners) in const [
+    (paths: false, corners: false),
+    (paths: true, corners: false),
+    (paths: false, corners: true),
+  ]) {
+    test('shapes${paths
+            ? ' and paths'
+            : corners
+            ? ' and squircles with four corners of their own'
+            : ''} measure as the geometry shader measures them, alone and '
+        'fused', () {
       final random = Random(7);
       final types = <RawShapeType>{};
       var fused = 0;
@@ -55,10 +64,11 @@ void main() {
           width: _width,
           height: _height,
           paths: paths,
+          corners: corners,
         );
         types.addAll(shapes.map((shape) => shape.type));
-        final boxed = ShapeDistances(encodeOracle(shapes));
-        final distances = ShapeDistances(_unboxed(shapes));
+        final boxed = ShapeDistances(encodeOracle(shapes).rows);
+        final distances = ShapeDistances(_unboxed(shapes).rows);
         for (final group in _groupsOf(shapes)) {
           final blend = shapes[group.first].blend;
           // A shape that is turned or scaled may measure nearer than its box:
@@ -110,7 +120,9 @@ void main() {
           }
         }
       }
-      expect(types, contains(paths ? RawShapeType.path : RawShapeType.ellipse));
+      expect(types.contains(RawShapeType.path), paths);
+      expect(types.contains(RawShapeType.squircleCorners), corners);
+      expect(types, contains(RawShapeType.ellipse));
       expect(fused, greaterThan(1000));
       expect(held, greaterThan(500));
     });
@@ -127,7 +139,7 @@ void main() {
       startsGroup: x == 60,
     );
     final distances = ShapeDistances(
-      encodeOracle([circle(60), circle(128), circle(196)]),
+      encodeOracle([circle(60), circle(128), circle(196)]).rows,
     );
     List<double> sharesAt(double x) {
       final shares = Float64List(4);

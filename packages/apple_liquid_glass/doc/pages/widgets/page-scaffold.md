@@ -127,9 +127,11 @@ The content fills the whole page and scrolls under both bars. The scaffold adds 
 `MediaQuery` padding, so the first row starts below the navigation bar and the last one stops above
 the toolbar.
 
-A `ListView` takes that padding by itself, unless you give it a `padding` of its own. Put your
-margins on the children instead. A `CustomScrollView` takes no padding, so wrap its slivers in a
-`SliverSafeArea`:
+A `ListView` takes the top and the bottom of that padding by itself, unless you give it a `padding` of
+its own. Put your margins on the children instead. It leaves the sides to its rows. A
+`GlassListSection` keeps clear of a notch or a tab sidebar there, and a text, a field or a segmented
+control of yours starts under it. A `CustomScrollView` takes no padding at all. A `SliverSafeArea`
+keeps its slivers clear on every side:
 
 ```dart
 GlassPageScaffold(
@@ -253,36 +255,31 @@ whole list by itself.
 Widget build(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(largeTitle: Text('Diary')),
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(
-      top: GlassScrollEdgeEffect.soft,
-    ),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: month, value: entries)
-                  in _months.entries)
-                GlassPinnedSection(
-                  header: MonthHeader(month),
-                  slivers: [
-                    SliverList.list(
-                      children: [
-                        for (final (title, note) in entries)
-                          GlassListRow(
-                            title: Text(title),
-                            subtitle: Text(note),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: month, value: entries)
+                in _months.entries)
+              GlassPinnedSection(
+                header: MonthHeader(month),
+                slivers: [
+                  SliverList.list(
+                    children: [
+                      for (final (title, note) in entries)
+                        GlassListRow(
+                          title: Text(title),
+                          subtitle: Text(note),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 );
 ```
@@ -293,13 +290,13 @@ The whole demo: [`page_scaffold/pinned.dart`](https://github.com/Tembeon/flutter
 navigation bar, and that edge rises as the large title folds. The next section pushes the header out,
 and it fades as it goes.
 
-Two things keep a pinned header readable, and the demo does both:
+A header needs no background to stay readable. While it is pinned, the bar's
+[edge effect](widgets/scroll-edge) grows by its height and takes the rows under it, and the header
+is drawn over the effect.
 
-- Paint the page's background behind the header, because the rows pass under it.
-- Set a soft top edge in `edgeEffects`. The effect grows by the header's height while a header is
-  pinned and lies over the header too, and the hard one washes its text out.
-
-Outside a page the header pins at the top of the scroll view, with no edge effect.
+In a [floating panel](widgets/scroll-edge#in-a-floating-panel) the header pins at the rim of the glass,
+in a `GlassContentScroll` with a band behind it. Outside both it pins at the top of the scroll view, with
+no edge effect.
 
 ## Hide the tab bar
 
@@ -481,8 +478,9 @@ context, another edge effect, or a height that changes with the scroll.
 ## Test it
 
 `apple_liquid_glass_test` drags the content as a finger does and waits until the bars rest. A positive
-distance scrolls down, and one longer than the content stops at its end. `hitTestable` keeps only what
-a finger could reach, so a row under a toolbar button fails the test:
+distance scrolls down, and one longer than the content stops at its end. In a list with `reverse: true` the end
+is at the top, so a positive distance scrolls up there. `hitTestable` keeps only what a finger could reach, so a
+row under a toolbar button fails the test:
 
 ```dart
 testWidgets('the last trip stops above the toolbar', (tester) async {
@@ -515,7 +513,7 @@ Parameters of `GlassContentScroll`:
 
 Parameters of `GlassPinnedSection`:
 
-- `header`: `Widget`, required. The header that pins at the bar, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) on the page's background.
+- `header`: `Widget`, required. The header that pins at the bar, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
 - `slivers`: `List<Widget>`, required. The slivers of the section, laid out after `header`.
 
 - GlassContentScroll: Marks the scroll view the bars of its page follow, and draws its edge effects where its content passes under them.

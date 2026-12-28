@@ -13,9 +13,10 @@ bool isUnderdamped(double z) => z < 1 - _criticalDampingTolerance;
 @internal
 bool isNearCritical(double z) => (z - 1).abs() <= _criticalDampingTolerance;
 
-/// A critically damped spring's settling duration times its natural frequency,
-/// as UIKit rounds it: a thousandth of the way is left then.
-const double _criticalPhase = 9.2335;
+/// A critically damped spring's settling duration times its natural frequency:
+/// the `x` at which `(1 + x) * exp(-x)`, what is left of the way, is a
+/// thousandth.
+const double _criticalPhase = 9.233413476451586;
 
 /// A spring's settling duration times its natural frequency, at damping ratio
 /// [z] > 0.
@@ -29,9 +30,10 @@ double _settlingPhase(double z) {
 /// The duration UIKit is given a spring by its damping ratio [z] > 0 for,
 /// times the natural frequency it solves.
 ///
-/// NEAR below a ratio of 0.2, which was not measured. Under e / 1000 the law
-/// that fits the rest gives softer springs again, so there the phase goes on
-/// as 1 / z.
+/// NEAR below a ratio of e / 1000. The law gives softer springs again there,
+/// down to none at 0.001, where UIKit's has a stiffness of 0.01 for half a
+/// second and hardly moves. Here the phase goes on as 1 / z, so that a spring
+/// with less damping is a stiffer one.
 double _solvedPhase(double z) => isUnderdamped(z)
     ? math.log(math.max(math.e, 1000 * _swing(z))) / z
     : _criticalPhase;
@@ -190,8 +192,8 @@ final class Spring extends MotionAnimation {
   /// and a [Spring.response] of the same numbers settles later. UIKit ends
   /// such an animation at its duration, and so does a `MotionAnimator`.
   ///
-  /// Measured on the iOS 27.2 simulator: the stiffness for half a second at
-  /// 0.2, 0.5, 0.7 and 1 (animation API passport, "Springs").
+  /// Measured on the iOS 27.3 simulator: the stiffness for half a second at
+  /// ratios of 0.003 to 5, which this gives to seven digits.
   factory Spring.settling({
     required double duration,
     required double dampingRatio,
@@ -381,7 +383,7 @@ final class Spring extends MotionAnimation {
   /// UIKit: `UISpringTimingParameters.settlingDuration`,
   /// `CASpringAnimation.settlingDuration`.
   ///
-  /// With `z` the [dampingRatio] it is `9.2335 / omega` at 1, and below it
+  /// With `z` the [dampingRatio] it is `9.2334 / omega` at 1, and below it
   /// `ln(1000 * (1 + z / sqrt(1 - z^2))) / (z * omega)`. Above 1, where UIKit
   /// has no spring, the slower of the two parts of the motion says it. A
   /// spring made by [Spring.settling] lasts what it was made for. Without

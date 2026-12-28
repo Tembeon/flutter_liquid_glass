@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -41,6 +43,8 @@ Widget _page({
   child: body,
 );
 
+Widget _text(String data) => Builder(builder: (_) => Text(data));
+
 class const _Glyph(final String name) extends StatefulWidget {
   @override
   State<_Glyph> createState() => _GlyphState();
@@ -53,7 +57,7 @@ class _GlyphState() extends State<_Glyph> {
 
 void main() {
   for (final pose in _poses) {
-    final (:window, column: _, cluster: _, :left, tops: [first, second]) = pose;
+    final DuoPose(:window, :left, tops: [first, second]) = pose;
     final foot = window.size.height - 24;
 
     testWidgets("$window: a page's icons stand down the column, the navigation "
@@ -88,10 +92,36 @@ void main() {
     });
   }
 
+  testWidgets("a toolbar's icons with no space between them share one capsule "
+      'at the foot of the column', (tester) async {
+    for (final (pose, foot) in [(duoCover, 654.0), (duoInner, 645.0)]) {
+      for (final space in const [GlassBarSpacer.flexible(), GlassBarSpacer()]) {
+        await _pump(
+          tester,
+          pose,
+          _page(
+            toolbar: [
+              barIcon('trash'),
+              space,
+              barIcon('reply'),
+              barIcon('compose'),
+            ],
+          ),
+        );
+        expect(drawnGlassOf(tester), [
+          Rect.fromLTWH(pose.left, foot - 100 - 60, 48, 48),
+          Rect.fromLTWH(pose.left, foot - 100, 48, 100),
+        ]);
+        expect(_at(tester, 'reply').dy, foot - 24 - 52);
+        expect(_at(tester, 'compose').dy, foot - 24);
+      }
+    }
+  });
+
   // The text item's width in the bars passport differs with the test's font:
   // only where its capsule ends is measured.
   for (final pose in [duoCover, duoInner]) {
-    final (:window, column: _, cluster: _, :left, tops: [first, second]) = pose;
+    final DuoPose(:window, :left, tops: [first, second]) = pose;
     final GlassTestWindow(:size) = window;
     // Where the column starts.
     final end = size.width - 84;
@@ -137,6 +167,52 @@ void main() {
       );
       expect(tester.getRect(find.text('Page')).right, end);
       expect(_at(tester, 'add').dx, left + 24);
+    });
+
+    testWidgets("$window: a view of the app's own as the title stands in the "
+        'middle of the row, whatever is beside it, and its subtitle under it', (
+      tester,
+    ) async {
+      Widget page(
+        Widget title, {
+        List<GlassBarEntry> trailing = const [],
+      }) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: title,
+          subtitle: const Text('Sub'),
+          trailing: trailing,
+        ),
+        child: const SizedBox.expand(),
+      );
+      const key = Key('own');
+      for (final own in const [
+        SizedBox(key: key, width: 90, height: 30),
+        Icon(key: key, IconData(0xe000)),
+        Icon(key: key, IconData(0xf0000)),
+        Row(
+          key: key,
+          mainAxisSize: MainAxisSize.min,
+          children: [Icon(IconData(0xe000)), Text('Own')],
+        ),
+      ]) {
+        for (final trailing in [
+          const <GlassBarEntry>[],
+          [const GlassBarItem(label: Text('Edit'), onPressed: _nothing)],
+        ]) {
+          await _pump(tester, pose, page(own, trailing: trailing));
+          final middle = moreOrLessEquals((20 + end) / 2);
+          expect(_at(tester, 'own').dx, middle, reason: '$own');
+          expect(tester.getCenter(find.text('Sub')).dx, middle);
+        }
+      }
+
+      await _pump(
+        tester,
+        pose,
+        page(ColoredBox(color: const Color(0xFFFFFFFF), child: _text('Own'))),
+      );
+      expect(tester.getRect(find.text('Own')).left, 20);
+      expect(tester.getRect(find.text('Sub')).left, 20);
     });
 
     testWidgets('$window: titles and views of an app stay in the rows, the '
@@ -261,6 +337,74 @@ void main() {
     });
   }
 
+  // The row stops where iOS has it, 24 points of it still in the window.
+  for (final (name, bar) in [
+    (
+      'a title of two lines and a button with text',
+      const GlassNavigationBar(
+        title: Text('Title'),
+        subtitle: Text('Subtitle'),
+        trailing: [GlassBarItem(label: Text('Edit'), onPressed: _nothing)],
+      ),
+    ),
+    (
+      'a large title of two lines on a color',
+      const GlassNavigationBar(
+        largeTitle: Text('Large'),
+        largeSubtitle: Text('Subtitle'),
+        style: GlassNavigationBarStyle(backgroundColor: Color(0xFFFF0000)),
+      ),
+    ),
+  ]) {
+    testWidgets('a scroll leaves nothing in the window of $name', (
+      tester,
+    ) async {
+      final app = GlobalKey();
+      duoCover.window.apply(tester);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: app,
+          child: duoApp(
+            GlassPageScaffold(
+              navigationBar: bar,
+              child: ListView(
+                children: [
+                  for (var i = 0; i < 40; i++) const SizedBox(height: 60),
+                ],
+              ),
+            ),
+            duoCover,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Future<Set<int>> colors() async {
+        final pixels = await tester.runAsync(() async {
+          final image =
+              await (app.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final bytes = await image.toByteData();
+          image.dispose();
+          return bytes!.buffer.asUint32List();
+        });
+        final width = duoCover.window.size.width.toInt();
+        return {
+          for (var y = 0; y < 82; y++)
+            ...Uint32List.sublistView(pixels!, y * width, y * width + 382),
+        };
+      }
+
+      expect(await colors(), hasLength(greaterThan(1)));
+      await tester.scrollGlassContent(find.byType(ListView), 300);
+      await tester.settleMotion();
+      expect(await colors(), hasLength(1));
+      await tester.scrollGlassContent(find.byType(ListView), -300);
+      await tester.settleMotion();
+      expect(await colors(), hasLength(greaterThan(1)));
+    });
+  }
+
   testWidgets('a search field under the title ends where the row does, folds '
       'first and then takes the row with it', (tester) async {
     for (final direction in TextDirection.values) {
@@ -302,6 +446,37 @@ void main() {
     }
   });
 
+  testWidgets('a search field that comes to a scrolled page folds in place of '
+      'the row, and gives it back as it goes', (tester) async {
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget page({required bool searched}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        largeTitle: const Text('Page'),
+        searchField: searched ? GlassSearchField(controller: search) : null,
+      ),
+      child: ListView(
+        controller: scroll,
+        children: const [SizedBox(height: 2000)],
+      ),
+    );
+    await _pump(tester, duoCover, page(searched: false));
+    double title() => tester.getTopLeft(find.text('Page')).dy;
+    final rest = title();
+    scroll.jumpTo(30);
+    await tester.pump();
+    expect(title(), rest - 30);
+    for (final searched in [true, false]) {
+      await tester.pumpWidget(duoApp(page(searched: searched), duoCover));
+      for (final frame in ['first', 'settled']) {
+        expect(title(), searched ? rest : rest - 30, reason: '$frame frame');
+        await tester.settleMotion();
+      }
+    }
+  });
+
   testWidgets('a button in the column takes its touches, and its menu grows '
       'out of its group', (tester) async {
     final heard = <String>[];
@@ -331,6 +506,61 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
     expect(heard, ['add', 'trash']);
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets('the menu of a button whose group takes or loses another as it '
+        'opens closes into the group as it is'
+        '${reduced ? ', under Reduce Motion' : ''}', (tester) async {
+      GlassBarItem item(String name, int color, {bool menu = false}) =>
+          GlassBarItem(
+            key: ValueKey(name),
+            icon: SizedBox.square(
+              key: Key(name),
+              dimension: 22,
+              child: ColoredBox(color: Color(color)),
+            ),
+            semanticLabel: name,
+            onPressed: menu ? null : _nothing,
+            menuChildren: menu
+                ? const [GlassMenuItem(title: 'Copy', onPressed: _nothing)]
+                : null,
+          );
+      Widget app({required bool extra}) => duoApp(
+        MotionTraitsOverride(
+          reduceMotion: reduced,
+          child: _page(
+            trailing: [
+              if (extra) item('extra', 0xFFFF0000),
+              item('add', 0xFF00FF00),
+              item('more', 0xFF0000FF, menu: true),
+            ],
+          ),
+        ),
+        duoCover,
+      );
+      duoCover.window.apply(tester);
+      for (final extra in [true, false]) {
+        for (final (before, open) in [(3, 18), (3, 60), (12, 10)]) {
+          await tester.pumpWidget(app(extra: extra));
+          await tester.settleMotion();
+          final probe = GlassContinuityProbe(tester)..sample();
+          await tester.pumpWidget(app(extra: !extra));
+          await probe.pump(before);
+          await tester.tapAt(_at(tester, 'more'));
+          await probe.pump(open);
+          expect(find.text('Copy'), findsOneWidget);
+          await tester.tapAt(const Offset(150, 500));
+          await probe.pump(90);
+          expect(
+            probe.takeJumps(),
+            isEmpty,
+            reason: '${extra ? 'goes' : 'comes'}, $before, $open',
+          );
+          expect(find.text('Copy'), findsNothing);
+        }
+      }
+    });
+  }
 
   testWidgets('a button of the navigation bar that comes or goes leaves the '
       "toolbar's as they are, whatever the app draws them with", (
@@ -375,6 +605,65 @@ void main() {
     }
   });
 
+  testWidgets("a toolbar's box ends where the row it keeps does", (
+    tester,
+  ) async {
+    for (final (items, height) in [
+      ([barIcon('trash')], 0.0),
+      (
+        [
+          barIcon('trash'),
+          GlassBarItem(label: const Text('Select'), onPressed: () {}),
+        ],
+        58.0,
+      ),
+    ]) {
+      await _pump(tester, duoCover, _page(toolbar: items));
+      expect(tester.getSize(find.byType(GlassToolbar)).height, height);
+    }
+  });
+
+  testWidgets("a toolbar's button in the column takes a new theme", (
+    tester,
+  ) async {
+    final colors = ValueNotifier(const Color(0xFF112233));
+    addTearDown(colors.dispose);
+    final page = GlassPageScaffold(
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem.prominent(
+            icon: const SizedBox.square(dimension: 22),
+            semanticLabel: 'done',
+            onPressed: () {},
+          ),
+        ],
+      ),
+      child: const SizedBox.expand(),
+    );
+    duoCover.window.apply(tester);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: colors,
+        builder: (_, color, child) => GlassTheme(
+          data: GlassThemeData(primaryColor: color),
+          child: child!,
+        ),
+        child: duoApp(page, duoCover),
+      ),
+    );
+    await tester.settleMotion();
+    Set<Color> tints() => {
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        ?surface.frame?.value.tint,
+    };
+    expect(tints(), {const Color(0xFF112233)});
+    colors.value = const Color(0xFF445566);
+    await tester.settleMotion();
+    expect(tints(), {const Color(0xFF445566)});
+  });
+
   testWidgets('a toolbar that goes leaves the groups over it where they '
       'stood', (tester) async {
     Widget page({required bool toolbar}) => _page(
@@ -398,14 +687,7 @@ void main() {
       trailing: [barIcon('add')],
       toolbar: [barIcon('trash')],
     );
-    const classic = (
-      window: GlassTestWindows.duoCoverClassic,
-      column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      cluster: Rect.fromLTWH(266, 0, 200, 82),
-      left: 0.0,
-      tops: <double>[],
-    );
-    await _pump(tester, classic, page);
+    await _pump(tester, duoCoverWithoutRoom, page);
     expect(_at(tester, 'back'), const Offset(44, 48));
     for (final pose in [duoCover, duoInner, duoCover]) {
       pose.window.apply(tester);
@@ -423,10 +705,130 @@ void main() {
         await tester.settleMotion();
       }
     }
-    classic.window.apply(tester);
-    await tester.pumpWidget(duoApp(page, classic));
+    duoCoverWithoutRoom.window.apply(tester);
+    await tester.pumpWidget(duoApp(page, duoCoverWithoutRoom));
     expect(_at(tester, 'back'), const Offset(44, 48));
-    expect(_at(tester, 'add'), const Offset(262 - 24, 48));
+    expect(_at(tester, 'add'), const Offset(266 - 24, 48));
+  });
+
+  testWidgets('a page goes back while the menu of its button closes into the '
+      'group the chevron joins', (tester) async {
+    Widget page() => _page(
+      trailing: [
+        const GlassBarItem(
+          key: ValueKey('more'),
+          icon: SizedBox.square(dimension: 22),
+          semanticLabel: 'more',
+          menuChildren: [GlassMenuItem(title: 'Copy')],
+        ),
+      ],
+    );
+    await _pump(tester, duoInner, page());
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final frames in [2, 8, 16]) {
+      navigator.push(GlassPageRoute<void>(builder: (_) => page())).ignore();
+      await tester.settleMotion();
+      await tester.tap(find.bySemanticsLabel('more').last);
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsOneWidget);
+      await tester.tapAt(const Offset(400, 500));
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(microseconds: 16667));
+      }
+      navigator.pop();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: '$frames frames in');
+      expect(find.text('Copy'), findsNothing);
+    }
+  });
+
+  testWidgets('under Reduce Motion the items of a page dissolve on as the page '
+      'below changes its own', (tester) async {
+    final extra = ValueNotifier(true);
+    addTearDown(extra.dispose);
+    Widget page(Color color) => ValueListenableBuilder(
+      valueListenable: extra,
+      builder: (_, on, _) => _page(
+        trailing: [
+          for (final name in [if (on) 'extra', 'add', 'share'])
+            GlassBarItem(
+              key: ValueKey(name),
+              icon: SizedBox.square(
+                dimension: 22,
+                child: ColoredBox(color: color),
+              ),
+              semanticLabel: name,
+              onPressed: _nothing,
+            ),
+        ],
+      ),
+    );
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    const below = Color(0xFF305070);
+    const over = Color(0xFF705030);
+    await _pump(tester, duoCover, page(below));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // The items fade out where they were for the first half of the pop.
+    for (final frames in [4, 8, 13]) {
+      extra.value = true;
+      navigator.push(GlassPageRoute<void>(builder: (_) => page(over))).ignore();
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester)..sample();
+      navigator.pop();
+      await probe.pump(frames);
+      extra.value = false;
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty, reason: '$frames frames in');
+      await tester.settleMotion();
+    }
+  });
+
+  testWidgets('a page that comes to have no column shows its large title '
+      'alone from the first frame on', (tester) async {
+    double titleShown() {
+      final look = tester.widget<MotionTransition>(
+        find
+            .ancestor(
+              of: find.text('Page'),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is MotionTransition && widget.pose != null,
+              ),
+            )
+            .first,
+      );
+      return look.pose!.value.opacity;
+    }
+
+    final page = _page(
+      largeTitle: const Text('Large'),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: const [SizedBox(height: 2000)],
+      ),
+    );
+    for (final pose in [duoInner, duoCover]) {
+      await _pump(tester, pose, page);
+      final classic = (
+        window: pose == duoInner
+            ? GlassTestWindows.duoInnerClassic
+            : GlassTestWindows.duoCoverClassic,
+        column: const GlassBarColumn(
+          side: GlassBarColumnSide.right,
+          reservedWidth: 0,
+        ),
+        cluster: null,
+      );
+      classic.window.apply(tester);
+      await tester.pumpWidget(duoApp(page, classic));
+      final large = tester.getTopLeft(find.text('Large'));
+      expect(titleShown(), 0);
+      await tester.settleMotion();
+      expect(titleShown(), 0);
+      expect(tester.getTopLeft(find.text('Large')), large);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }
 

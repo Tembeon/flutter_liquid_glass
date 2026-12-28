@@ -156,14 +156,19 @@ Two fingers on a trackpad drag as one finger on the screen does, from where the 
 keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
 `trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
 
+A drag follows the finger that lands first and hears no other. With `severalFingers` it follows them all, by
+the middle between them, as the swipe of a list row does. A finger that joins moves nothing. One that lifts takes
+the travel along to the fingers that stay, so draw the thing on a spring there, as a row is. The drag ends with the
+last of them.
+
 A mouse that drags over text it can select, as in a field, selects it, and the region stays where it is. A
 finger drags the region by its text too. An interaction of your own that says its `dragAxes` leaves the text to
 the mouse as well.
 
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
-The button still shows its press and still takes a short tap. A slider or a switch keeps a finger that drags it
-along an axis the card doesn't go.
+The button still shows its press and still takes a short tap. A switch keeps a finger that drags it along an
+axis the card doesn't go, and a slider one that goes from its thumb whichever way.
 
 A drag that goes one way alone says so in `canStart`. It is asked as the finger passes the slop, and a drag that
 may not start is out for that touch, so what lies around it, such as the page's swipe back, takes the finger:
@@ -185,6 +190,7 @@ Parameters of `DragInteraction`:
 - `global`: `bool`, by default `false`. Whether the drag measures the finger in global coordinates (`PointerDownInput.globalPosition`) instead of its region's: for a region drawn scaled, whose scale at the touch would scale the travel.
 - `followsTextDirection`: `bool`, by default `false`. Whether the travel follows the reading direction: the drag hears its touch through the touch's `PointerDownInput.readingMirror`, region positions only.
 - `trackpadPans`: `bool`, by default `true`. Whether a two-finger pan of a trackpad drags too (`InputKind.trackpadPan`), as it moves a sheet or swipes a row. A thumb, a knob or a handle, which the mouse grabs, takes none.
+- `severalFingers`: `bool`, by default `false`. Whether every finger on the region drags (`InputKind.fingers`): the travel is that of the middle between them, and the drag ends as the last lifts.
 - `canStart`: `bool Function(DragInteractionDetails details)?`. Whether the drag starts, asked on the move that takes the finger past the `slop`, with that move's details; always when null.
 - `onStart`: `ValueChanged<DragInteractionDetails>?`. Called when the drag starts.
 - `onUpdate`: `ValueChanged<DragInteractionDetails>?`. Called on every move of a started drag.
@@ -200,7 +206,7 @@ Fields of `DragInteractionDetails`:
 - `velocity`: `Offset`. The finger's velocity at the release, in logical pixels per second; zero before it.
 - `heldStill`: `bool`. Whether the finger stayed still before the release (`PointerUpInput.heldStill`); false before it.
 - `startPosition`: `Offset`. Where the finger touched, before the slop, in the coordinates the drag measures in: the region's, or global ones (`DragInteraction.global`), mirrored where the travel is (`DragInteraction.followsTextDirection`).
-- `position`: `Offset`. Where the finger is, in the coordinates of `startPosition`: off the drag's axis too.
+- `position`: `Offset`. Where the finger is, in the coordinates of `startPosition`: off the drag's axis too. The middle of them where several drag (`DragInteraction.severalFingers`).
 
 `startPosition` says which part of the thing the finger took: a card held by its lower edge leans the other
 way as it is dragged.
@@ -249,7 +255,7 @@ A finger on a dial goes around, and a `DragInteraction` measures along a line. `
 about the middle of its region, in radians and clockwise: through as many turns as the finger makes, with no jump
 where an angle starts over.
 
-- It takes the finger at contact, as a slider's thumb does. In a scroll view the scroll has 0.15 s to begin first.
+- It takes the finger at contact. In a scroll view the scroll has 0.15 s to begin first, as over a switch.
 - `TurnInteractionDetails.velocity` is the speed around the middle. A finger that leaves outward has none. Give it to
   the value and [glide to a stop](motion/follow#glide-to-a-stop), and the dial runs out like a wheel with a
   weight. `pointsPerUnit` is what the rim travels for one unit of your value.

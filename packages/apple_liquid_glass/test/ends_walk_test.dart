@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 /// What an app throws on purpose.
 class const _Mischief(final int number) implements Exception {
@@ -846,10 +847,9 @@ Future<_App> _walk(WidgetTester tester, _Subject subject, int seed) async {
 void main() {
   // CI walks a few seeds; ENDS_WALKS=200 walks more.
   const walks = int.fromEnvironment('ENDS_WALKS', defaultValue: 8);
-  const first = int.fromEnvironment('ENDS_SEED');
 
   for (final subject in _subjects) {
-    for (var seed = first; seed < first + walks; seed++) {
+    for (var seed = walkFrom; seed < walkFrom + walks; seed++) {
       testWidgets('${subject.name} end each change once, in order, whatever '
           'the app does as it hears of it ($seed)', (tester) async {
         pinDeviceTime(tester);

@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/widgets.dart' show debugGlassBarItemOf;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -12,6 +13,29 @@ bool isGlassMenuItem(SemanticsNode node) => const {
   SemanticsRole.menuItemCheckbox,
   SemanticsRole.menuItemRadio,
 }.contains(node.role);
+
+// The text of [label], built under [owner]: what a widget of the app's own
+// says shows only in what it builds. An icon builds its glyph, which is no
+// text.
+String? _textIn(Element owner, Widget? label) {
+  if (label == null) return null;
+  if (glassLabelTextOf(label) case final text?) return text;
+  String? textFrom(Element element) {
+    var found = glassLabelTextOf(element.widget);
+    if (element.widget is Icon) return found;
+    element.visitChildren((child) => found ??= textFrom(child));
+    return found;
+  }
+
+  String? textAt(Element element) {
+    if (identical(element.widget, label)) return textFrom(element);
+    String? found;
+    element.visitChildren((child) => found ??= textAt(child));
+    return found;
+  }
+
+  return textAt(owner);
+}
 
 String? _readingOf(GlassTabDestination destination) =>
     destination.semanticLabel ?? glassLabelTextOf(destination.label);
@@ -27,8 +51,12 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
     return;
   }
   final bar = element.findAncestorWidgetOfExactType<GlassTabBar>();
-  if (bar == null) return;
-  for (final destination in bar.destinations) {
+  final column = bar == null ? _tabColumnAround(element) : null;
+  final destinations =
+      bar?.destinations ??
+      column?.findAncestorWidgetOfExactType<GlassTabScaffold>()?.tabs;
+  if (destinations == null) return;
+  for (final (i, destination) in destinations.indexed) {
     if (identical(destination.label, widget)) {
       yield destination;
       continue;
@@ -47,7 +75,66 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
         element.renderObject.debugSemantics?.label == _readingOf(destination)) {
       yield destination;
     }
+    // iPhone Duo's column draws a tab's glyph alone.
+    if (column != null &&
+        (identical(destination.icon, widget) ||
+            identical(destination.selectedIcon, widget)) &&
+        _tabColumnIndexOf(element, column) == i) {
+      yield destination;
+    }
   }
+}
+
+/// Whether [widget] is the tabs of a `GlassTabScaffold` in iPhone Duo's column
+/// of bars, which are no `GlassTabBar`.
+bool isGlassTabColumn(Widget widget) =>
+    widget is RawGlassSelector && widget.layout is TabColumnSelectorLayout;
+
+/// Whether a search tab may stand in [element]: a tab bar, or a scaffold whose
+/// tabs are iPhone Duo's column, which draws its search tab apart from them.
+bool hasGlassSearchTab(Element element) => switch (element.widget) {
+  GlassTabBar() => true,
+  GlassTabScaffold(search: _?) => _hasTabColumn(element),
+  _ => false,
+};
+
+bool _hasTabColumn(Element element) {
+  var found = false;
+  void look(Element child) {
+    if (found) return;
+    found = isGlassTabColumn(child.widget);
+    child.visitChildren(look);
+  }
+
+  look(element);
+  return found;
+}
+
+Element? _tabColumnAround(Element element) {
+  Element? found;
+  element.visitAncestorElements((ancestor) {
+    if (isGlassTabColumn(ancestor.widget)) found = ancestor;
+    return found == null;
+  });
+  return found;
+}
+
+// Which tab of [column] stands where [element] does: tabs may share one glyph.
+int _tabColumnIndexOf(Element element, Element column) {
+  final selector = column.widget as RawGlassSelector;
+  final box = column.renderObject! as RenderBox;
+  final glyph = element.renderObject! as RenderBox;
+  final at = box.globalToLocal(
+    glyph.localToGlobal(glyph.size.center(Offset.zero)),
+  );
+  return selector.layout
+      .geometry(
+        box.size.width,
+        (_) => box.size,
+        List.filled(selector.itemCount, 0),
+      )
+      .slots
+      .indexWhere((slot) => slot.contains(at));
 }
 
 /// The tabs [GlassFinders.glassTab] finds now, each as it takes it, by its id
@@ -66,50 +153,14 @@ Set<String> glassTabsShown() => {
 
 /// The bar items [GlassFinders.glassBarItem] finds now, each as it takes it,
 /// by its key and by what it reads, for a failure that looked for another.
-Set<String> glassBarItemsShown() {
-  bool shows(Object item) => find.glassBarItem(item).evaluate().isNotEmpty;
-  final entries = [
-    for (final bar
-        in find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget is GlassNavigationBar || widget is GlassToolbar,
-            )
-            .evaluate())
-      ...switch (bar.widget) {
-        GlassNavigationBar(:final leading, :final trailing) => [
-          ...leading,
-          ...trailing,
-        ],
-        GlassToolbar(:final items) => items,
-        _ => const <GlassBarEntry>[],
-      },
-  ];
-  return {
-    for (final item in entries.whereType<GlassBarItem>())
-      ?_named(
-        switch (item.key) {
-          final key? when shows(key) => '$key',
-          _ => null,
-        },
-        switch (item) {
-          GlassBarButton(
-            :final semanticLabel,
-            :final label,
-            :final icon,
-            :final tooltip,
-          ) =>
-            [
-              semanticLabel,
-              glassLabelTextOf(label),
-              glassLabelTextOf(icon),
-              tooltip,
-            ].nonNulls.where(shows).firstOrNull,
-          _ => null,
-        },
-      ),
-  };
-}
+Set<String> glassBarItemsShown() => {
+  for (final element
+      in find
+          .byWidgetPredicate((widget) => debugGlassBarItemOf(widget) != null)
+          .evaluate())
+    if (debugGlassBarItemOf(element.widget) case (:final key, :final title)?)
+      ?_named(key?.toString(), title),
+};
 
 String? _named(String? identity, String? reading) => switch (reading) {
   null => identity,
@@ -122,16 +173,26 @@ extension GlassFinders on CommonFinders {
   /// Finds [item] of a navigation bar or toolbar, as the bar draws it: its
   /// `GlassBarItem.key`, or the title a screen reader reads for it, its
   /// `semanticLabel` or else the text of its label.
+  ///
+  /// An item the bar has no room for is not found: it is a row in the menu of
+  /// the bar's overflow button, titled More in English.
+  /// `tester.pickGlassMenuItem(find.glassBarItem('More'), 'Delete')` picks it
+  /// there.
   Finder glassBarItem(Object item, {bool skipOffstage = true}) =>
       byWidgetPredicate(
-        (widget) => debugIsGlassBarItem(widget, item),
+        (widget) => switch (debugGlassBarItemOf(widget)) {
+          (:final key, title: _)? when item is LocalKey => key == item,
+          (key: _, :final title)? => title == item,
+          null => false,
+        },
         description: 'the bar item $item',
         skipOffstage: skipOffstage,
       );
 
   /// Finds the tab of [tab] where it shows: the title a tab bar draws for
-  /// it, the circle of a prominent tab, or its row in a tab sidebar, a
-  /// `GlassTabSidebarRow`.
+  /// it, the circle of a prominent tab, its row in a tab sidebar, a
+  /// `GlassTabSidebarRow`, or its glyph in an iPhone Duo's column of bars,
+  /// which shows no titles.
   ///
   /// [tab] is a `GlassTabDestination.id` (`GlassTab.id`), or what the tab
   /// reads: its `semanticLabel`, or the text of its label. Unlike
@@ -178,13 +239,14 @@ extension GlassFinders on CommonFinders {
 
   /// Finds the list row of [row]: its id (its section's, else its own
   /// `GlassListRow.id`), or the text of its title (of its child for a row
-  /// without one). An id equal to another row's title finds both rows.
+  /// without one), which is the first text the widget there shows. An id equal
+  /// to another row's title finds both rows.
   Finder glassListRow(Object row, {bool skipOffstage = true}) =>
       byElementPredicate(
         (element) => switch (element.widget) {
           final GlassListRow widget =>
             (RawGlassList.maybeIdOf(element) ?? widget.id) == row ||
-                glassLabelTextOf(widget.title ?? widget.child) == row,
+                _textIn(element, widget.title ?? widget.child) == row,
           _ => false,
         },
         description: 'the list row $row',

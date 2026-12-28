@@ -15,6 +15,7 @@ import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 
 import 'generated_layers.dart';
 
@@ -72,6 +73,19 @@ void _expectSameAsFresh(GlassForm form, ContainerLayer root, String why) {
         reason: '$why base at $i',
       );
     }
+  }
+}
+
+class _Asked extends RSuperellipse {
+  _Asked(Rect rect, double radius)
+    : super.fromRectAndRadius(rect, Radius.circular(radius));
+
+  int asked = 0;
+
+  @override
+  bool contains(Offset point) {
+    asked++;
+    return super.contains(point);
   }
 }
 
@@ -208,29 +222,111 @@ void main() {
       expect(form.dirty.length, 2);
     });
 
-    test('a fade that starts or ends logs from its own place', () {
-      final fade = OpacityLayer(alpha: 200);
-      final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
-      final recorder = ui.PictureRecorder();
-      Canvas(recorder).drawPaint(Paint());
-      picture.picture = recorder.endRecording();
-      fade.append(picture);
-      final root = ContainerLayer()..append(fade);
-      final form = GlassForm()
-        ..lower(root, _dpr, _screen)
-        ..lower(root, _dpr, _screen);
-      final drawn = _leaves(form)[picture]!.order;
+    group('a layer that begins or ends to draw in a pass of its own logs from '
+        'its own place:', () {
+      setUp(
+        () => LiquidGlassUnderlay.registerLayer<_Faded>(
+          (layer) => LiquidGlassUnderlayEffects(
+            transform: Matrix4.identity(),
+            alpha: layer.alpha,
+          ),
+        ),
+      );
+      tearDown(LiquidGlassUnderlay.unregisterLayer<_Faded>);
+
       const rect = Rect.fromLTWH(0, 0, 10, 10);
-      bool fadeAt(int alpha) {
-        fade.alpha = alpha;
-        form.lower(root, _dpr, _screen);
-        return form.dirty.meets(drawn, rect);
+      const none = ColorFilter.mode(Color(0x00FF0000), BlendMode.srcATop);
+      const some = ColorFilter.mode(Color(0x40FF0000), BlendMode.srcATop);
+      const more = ColorFilter.mode(Color(0x80FF0000), BlendMode.srcATop);
+      LiquidGlassMaskFade fade(double height) => LiquidGlassMaskFade(
+        shader: ui.Gradient.linear(Offset.zero, Offset(0, height), const [
+          Color(0xFF000000),
+          Color(0x00000000),
+        ]),
+        rect: Rect.fromLTWH(0, 0, 100, height),
+      );
+
+      void check<L extends ContainerLayer, V>(
+        String name,
+        L layer,
+        void Function(L layer, V value) set, {
+        required V without,
+        required V within,
+        required V other,
+      }) {
+        test(name, () {
+          final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
+          final recorder = ui.PictureRecorder();
+          Canvas(recorder).drawPaint(Paint());
+          picture.picture = recorder.endRecording();
+          set(layer, without);
+          layer.append(picture);
+          final root = ContainerLayer()..append(layer);
+          final form = GlassForm()
+            ..lower(root, _dpr, _screen)
+            ..lower(root, _dpr, _screen);
+          final drawn = _leaves(form)[picture]!.order;
+          bool logs(V value) {
+            set(layer, value);
+            form.lower(root, _dpr, _screen);
+            return form.dirty.meets(drawn, rect);
+          }
+
+          expect(logs(within), isTrue, reason: 'it began');
+          expect(logs(other), isFalse, reason: 'it drew in the same pass');
+          expect(logs(without), isTrue, reason: 'it ended');
+          expect(logs(without), isFalse);
+        });
       }
 
-      expect(fadeAt(100), isFalse, reason: 'a fade drawn in the same pass');
-      expect(fadeAt(255), isTrue, reason: 'the fade ended');
-      expect(fadeAt(255), isFalse);
-      expect(fadeAt(200), isTrue, reason: 'the fade started');
+      check(
+        'a fade',
+        OpacityLayer(),
+        (layer, alpha) => layer.alpha = alpha,
+        without: 255,
+        within: 200,
+        other: 100,
+      );
+      check(
+        'an image filter',
+        ImageFilterLayer(),
+        (layer, filter) => layer.imageFilter = filter,
+        without: none,
+        within: some,
+        other: more,
+      );
+      check(
+        'a color filter',
+        ColorFilterLayer(),
+        (layer, filter) => layer.colorFilter = filter,
+        without: none,
+        within: some,
+        other: more,
+      );
+      check(
+        'a seeded mask',
+        LiquidGlassSeededMaskLayer(),
+        (layer, fades) => layer.fades = fades,
+        without: const <LiquidGlassMaskFade>[],
+        within: [fade(100)],
+        other: [fade(50)],
+      );
+      check(
+        'a rounded clip',
+        ClipRRectLayer(clipRRect: RRect.fromRectXY(rect, 2, 2)),
+        (layer, behavior) => layer.clipBehavior = behavior,
+        without: Clip.antiAlias,
+        within: Clip.antiAliasWithSaveLayer,
+        other: Clip.antiAliasWithSaveLayer,
+      );
+      check(
+        "an app's layer",
+        _Faded(255),
+        (layer, alpha) => layer.alpha = alpha,
+        without: 255,
+        within: 200,
+        other: 100,
+      );
     });
 
     test('a layer a composited update changes shows up in the walk', () {
@@ -514,7 +610,7 @@ void main() {
 
       lower();
       final [painted, onIt, next] = form.sites;
-      expect(painted.ask.inPlace, isTrue);
+      expect(painted.ask.kind, SiteAskKind.paintsOver);
       expect(onIt.floor, painted.order);
       expect(next.floor, lessThan(painted.order));
 
@@ -617,6 +713,162 @@ void main() {
         isNull,
       );
     });
+
+    test('a clip that stands is asked about a cover that stands once', () {
+      const cards = [
+        Rect.fromLTWH(20, 100, 300, 200),
+        Rect.fromLTWH(20, 380, 300, 100),
+      ];
+      const matrix = <double>[
+        0.9, 0, 0, 0, -12, //
+        0, 0.9, 0, 0, -12, //
+        0, 0, 0.9, 0, -12, //
+        0, 0, 0, 1, 0, //
+      ];
+      final layers = [
+        for (final clip in cards)
+          LiquidGlassBackdropFilterLayer(
+            effect: const LiquidGlassFilterEffect.colorMatrix(matrix),
+            clip: clip,
+          ),
+      ];
+      final outline = _Asked(const Rect.fromLTWH(20, 100, 300, 380), 40);
+      final around = ClipRSuperellipseLayer(clipRSuperellipse: outline);
+      layers.forEach(around.append);
+      final root = ContainerLayer()..append(around);
+      List<Rect?> covers(GlassForm form) {
+        outline.asked = 0;
+        form
+          ..lower(root, 1, _screen)
+          ..askSites(const ViewPixels(1));
+        return [for (final site in form.sites) form.coverOf(site)];
+      }
+
+      final form = GlassForm();
+      final standing = covers(form);
+      final asked = outline.asked;
+      expect(asked, greaterThan(0));
+      expect(covers(form), standing);
+      expect(outline.asked, 0);
+
+      layers.last.clip = cards.last.translate(0, -10);
+      final moved = covers(form);
+      expect(outline.asked, inExclusiveRange(0, asked));
+      expect(moved.first, standing.first);
+      expect(moved.last, isNot(standing.last));
+      expect(moved, covers(GlassForm()));
+
+      around.clipRSuperellipse = _Asked(outline.outerRect, 80);
+      final rounder = covers(form);
+      expect(rounder.first, isNot(moved.first));
+      expect(rounder, covers(GlassForm()));
+    });
+
+    test('a site in a seeded mask hides what lies under it where no fade '
+        'reaches, a pixel off the fades', () {
+      const card = Rect.fromLTWH(20, 100, 300, 200);
+      const matrix = <double>[
+        0.9, 0, 0, 0, -12, //
+        0, 0.9, 0, 0, -12, //
+        0, 0, 0.9, 0, -12, //
+        0, 0, 0, 1, 0, //
+      ];
+      Rect? cover(
+        List<Rect> fades, {
+        ContainerLayer Function(Layer mask)? around,
+      }) {
+        final shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(0, 40),
+          const [Color(0xFF000000), Color(0x00000000)],
+        );
+        final mask = LiquidGlassSeededMaskLayer()
+          ..fades = [
+            for (final rect in fades)
+              LiquidGlassMaskFade(rect: rect, shader: shader),
+          ]
+          ..seedClip = _screen
+          ..append(
+            LiquidGlassBackdropFilterLayer(
+              effect: const LiquidGlassFilterEffect.colorMatrix(matrix),
+              clip: card,
+            ),
+          );
+        final root = ContainerLayer()..append(around?.call(mask) ?? mask);
+        final form = GlassForm()
+          ..lower(root, 1, _screen)
+          ..askSites(const ViewPixels(1));
+        return form.coverOf(form.sites.single);
+      }
+
+      expect(cover([]), card.deflate(1));
+      expect(
+        cover([const Rect.fromLTRB(0, 0, 400, 60)]),
+        card.deflate(1),
+        reason: 'a fade beside the card',
+      );
+      expect(
+        cover([const Rect.fromLTRB(0, 0, 400, 150)]),
+        const Rect.fromLTRB(21, 151, 319, 299),
+      );
+      expect(
+        cover([
+          const Rect.fromLTRB(0, 0, 400, 150),
+          const Rect.fromLTRB(0, 280, 400, 400),
+        ]),
+        const Rect.fromLTRB(21, 151, 319, 279),
+      );
+      expect(
+        cover([const Rect.fromLTRB(0, 0, 60, 400)]),
+        const Rect.fromLTRB(61, 101, 319, 299),
+        reason: 'a fade along the side',
+      );
+      expect(cover([const Rect.fromLTRB(0, 0, 400, 400)]), isNull);
+      expect(
+        cover(
+          [const Rect.fromLTRB(0, 0, 400, 150)],
+          around: (mask) => TransformLayer(
+            transform: Matrix4.translationValues(5, 7, 0),
+          )..append(mask),
+        ),
+        const Rect.fromLTRB(26, 158, 324, 306),
+      );
+      expect(
+        cover(
+          [const Rect.fromLTRB(0, 0, 400, 150)],
+          around: (mask) => OpacityLayer(alpha: 128)..append(mask),
+        ),
+        isNull,
+      );
+    });
+
+    test(
+      'a ground in a seeded mask hides nothing, whatever the fades reach',
+      () {
+        final mask = LiquidGlassSeededMaskLayer()
+          ..fades = [
+            LiquidGlassMaskFade(
+              rect: const Rect.fromLTRB(0, 0, 400, 20),
+              shader: ui.Gradient.linear(
+                Offset.zero,
+                const Offset(0, 20),
+                const [Color(0xFF000000), Color(0x00000000)],
+              ),
+            ),
+          ]
+          ..seedClip = _screen
+          ..append(
+            LiquidGlassGroundLayer(_screen, color: const Color(0xFFFFFFFF)),
+          );
+        final form = GlassForm()
+          ..lower(ContainerLayer()..append(mask), 1, _screen);
+        const under = Rect.fromLTWH(20, 100, 300, 200);
+        expect(
+          form.groundUnder(9, under, under, glass: 9, drawn: under),
+          isNull,
+        );
+      },
+    );
 
     test('what may read the screen lies between two orders', () {
       final root = ContainerLayer()

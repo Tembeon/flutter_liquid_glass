@@ -176,12 +176,11 @@ class _RenderMotionSize({
 
   static double _atLeastZero(double extent) => extent < 0 ? 0 : extent;
 
-  // How the child's size takes the box along: in the last frame it changed in,
-  // and in the one before that. A frame may lay the child out more than once,
-  // so also the size the last one began at, and how much of the way since then
-  // the box went along at once.
+  // How the child's size takes the box along. A frame may lay the child out
+  // more than once, and the box goes along with the whole of its way: so also
+  // the size the last frame began at, and how much of the way since then the
+  // box went along at once.
   LayoutCarry _carry = const LayoutCarry();
-  LayoutCarry _last = const LayoutCarry();
   Size _began = Size.zero;
   Offset _gone = Offset.zero;
 
@@ -200,15 +199,15 @@ class _RenderMotionSize({
       return;
     }
     if (t != _carry.at) {
-      _last = _carry;
       _began = from;
       _gone = Offset.zero;
     }
     final way = Offset(to.width - _began.width, to.height - _began.height);
     final layoutAnimation = MotionTransaction.layoutAnimation;
     final far = way.distance;
-    final along = layoutAnimation == null ? _last.along(far, t) : 0.0;
-    _carry = layoutAnimation == null ? _last.went(along, t) : _last.past(t);
+    final carry = _carry.went(-_gone.distance, t);
+    final along = layoutAnimation == null ? carry.along(far, t) : 0.0;
+    _carry = layoutAnimation == null ? carry.went(along, t) : carry.past(t);
     if (along == far && far > 0) {
       _size.shift(from, to);
       _gone = way;

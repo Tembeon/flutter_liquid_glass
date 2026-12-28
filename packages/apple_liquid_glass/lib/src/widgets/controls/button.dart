@@ -7,8 +7,10 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart'
     show GlassThemeInternal;
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -595,8 +597,6 @@ class GlassButton extends StatelessWidget {
     darkColor: Color(0x40000000),
   );
 
-  static const _transparent = Color(0x00000000);
-
   static const _white = Color(0xFFFFFFFF);
 
   /// The button's own look at [context] under the [given] style: every
@@ -692,7 +692,7 @@ class GlassButton extends StatelessWidget {
     // regular glass takes the tint too.
     final fill = _prominent
         ? WidgetStateMapper<Color?>({
-            WidgetState.disabled: GlassColors.systemGray4,
+            WidgetState.disabled: disabledProminentTint,
             WidgetState.any: _clear ? _prominentClearGrey : tint,
           })
         : _clear
@@ -821,7 +821,7 @@ class GlassButton extends StatelessWidget {
         statesListenable: details.statesListenable,
         shape: look.shape ?? LiquidShape.capsule,
         focusColor: look.focusColor,
-        hoverColor: hover ?? _transparent,
+        hoverColor: hover ?? GlassHighlightsInternal.noHover,
         tint: colors(look.foregroundColor),
         child: switch (_flat || selected
             ? colors.maybe(look.backgroundColor)
@@ -1123,7 +1123,7 @@ class const GlassButtonLabel({
               color: iconColor ?? foregroundColor,
               size: iconSize,
             ),
-            child: DefaultTextStyle.merge(
+            child: GlassTextOfRole(
               style: scale.resolve(style.copyWith(color: foregroundColor)),
               textAlign: TextAlign.center,
               child: KeptChild(

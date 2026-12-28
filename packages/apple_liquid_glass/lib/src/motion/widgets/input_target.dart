@@ -217,20 +217,14 @@ abstract class InputTarget(
   /// touch of [pointer] from the controls inside it
   /// ([PointerDownInput.contestedAxes]): a [TouchContest].
   Set<Axis>? contest(int pointer, {required bool landing}) {
-    final own = landing ? _contends : line.contest(this, pointer);
-    final around = mounted
-        ? ContestScope.contestAround(context)?.call(pointer, landing: landing)
-        : null;
-    return own == null || around == null ? own ?? around : {...own, ...around};
-  }
-
-  Set<Axis>? get _contends {
-    Set<Axis>? axes;
-    for (final interaction in _interactions) {
-      if (!interaction.contendsWithControls) continue;
-      (axes ??= {}).addAll(interaction.contestedAxes);
-    }
-    return axes;
+    return contestOfAll([
+      if (landing)
+        for (final interaction in _interactions) interaction.contests()
+      else
+        line.contest(this, pointer),
+      if (mounted)
+        ContestScope.contestAround(context)?.call(pointer, landing: landing),
+    ]);
   }
 
   /// Whether an interaction of the target, or of a host around it, goes before
@@ -238,6 +232,12 @@ abstract class InputTarget(
   bool goesFirst() =>
       _interactions.any((i) => i.goesBeforeDrags) ||
       mounted && (ContestScope.goesFirstAround(context)?.call() ?? false);
+
+  /// Whether an interaction of the target goes before the scroll views inside
+  /// it for a finger that moves along [axis] now
+  /// ([Interaction.goesBeforeScrolls]).
+  bool goesBeforeScrolls(Axis axis) =>
+      _interactions.any((i) => i.goesBeforeScrolls(axis));
 
   /// Carries out what the session made of an input: plays the events'
   /// haptics, publishes pressed and dragged, hands over to rebuilt

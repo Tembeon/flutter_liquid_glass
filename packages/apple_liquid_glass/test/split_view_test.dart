@@ -1807,6 +1807,41 @@ void main() {
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 700, 834));
   });
 
+  testWidgets("a tab scaffold pushed in the primary column has the way back in "
+      "its tabs' bars and not the sidebar button of the column's first page", (
+    tester,
+  ) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    final primary = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: Navigator(
+            key: primary,
+            onGenerateInitialRoutes: (_, _) => [
+              GlassPageRoute<void>(builder: (_) => _page('Primary')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final column = _column(tester, 'Primary');
+    Iterable<Element> shownIn(Finder what) =>
+        what.hitTestable().evaluate().where(
+          (element) =>
+              column.contains(tester.getCenter(find.byWidget(element.widget))),
+        );
+    expect(shownIn(_sidebarGlyph), hasLength(1));
+    primary.currentState!
+        .push(GlassPageRoute<void>(builder: (_) => _tabs(_page('Tab'))))
+        .ignore();
+    await tester.settleMotion();
+    expect(find.byKey(const Key('Tab')), findsOneWidget);
+    expect(shownIn(find.backButton()), hasLength(1));
+    expect(shownIn(_sidebarGlyph), isEmpty);
+  });
+
   testWidgets('a view widened past 728 shows its primary column in that '
       'frame, with no slide, and its button comes to say it hides it', (
     tester,
@@ -2076,6 +2111,43 @@ void main() {
         GlassSplitViewMode.beside,
         reason: 'reported: $reported',
       );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a pair of columns nested in the secondary stands side by side '
+      'in every regular window that keeps it a regular width, and the primary '
+      'column gives way to it', (tester) async {
+    for (final (width, outer, inner) in const [
+      (667.0, GlassSplitViewMode.stacked, GlassSplitViewMode.stacked),
+      (744.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (834.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (947.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (948.0, GlassSplitViewMode.beside, GlassSplitViewMode.beside),
+      (1210.0, GlassSplitViewMode.beside, GlassSplitViewMode.beside),
+    ]) {
+      _window(tester, width: width, height: 834);
+      final outside = GlassSplitViewController();
+      final inside = GlassSplitViewController();
+      addTearDown(outside.dispose);
+      addTearDown(inside.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: _split(
+            controller: outside,
+            minimumSecondaryWidth: GlassEnvironment.regularWidthFrom,
+            secondary: GlassSplitView(
+              controller: inside,
+              showsSidebarButton: false,
+              shortcuts: const {},
+              primary: _page('Letters'),
+              secondary: _page('Letter'),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect((outside.mode, inside.mode), (outer, inner), reason: '$width');
       await tester.pumpWidget(const SizedBox());
     }
   });

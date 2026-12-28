@@ -129,7 +129,7 @@ final class const GlassSearchFieldStyle({
 ///
 /// On a page the text, the magnifier and the field grow with the reader's text
 /// size, to 96 points at AX3; in a bar the field keeps its height, and its text
-/// stops at 1.5 times.
+/// stops at the extra extra large setting, 21 points, as the bar's own does.
 ///
 /// Fidelity. Measured on iOS 27: the capsule of 48 points in a bar and of 44 on
 /// a page, there of 96 at AX3 (search passport, "Spec - field"). Measured on an
@@ -889,10 +889,6 @@ abstract final class SearchFieldTuning() {
   /// text without one.
   static const double endInset = 13.33;
 
-  /// The largest text scale the text of a field in a bar follows, not measured;
-  /// on a page the text follows the reader's setting all the way.
-  static const double maxTextScale = 1.5;
-
   /// The magnifier of a field on a page whose text is [fontSize] points: 38 x
   /// 36.33 at AX3, where the text is 40.
   ///
@@ -965,11 +961,11 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final icon = color(look.iconColor);
     final placeholderColor = color(look.placeholderColor);
     final host = GlassSearchFieldHost.maybeOf(context);
-    final scale = GlassTextScale.of(
-      context,
-      max: host == null ? null : SearchFieldTuning.maxTextScale,
-      role: _textRole,
-    ).inRow;
+    final scale =
+        (host == null
+                ? GlassTextScale.of(context, role: _textRole)
+                : glassBarTextScaleOf(context, _textRole))
+            .inRow;
     final text = scale.resolve(
       look.textStyle!
           .resolve(states)!

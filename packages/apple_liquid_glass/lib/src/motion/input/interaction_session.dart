@@ -49,17 +49,18 @@ final class const SessionOutput({
 /// A control or content hears a touch at once outside a scroll view and
 /// [scrollDelay] after contact inside one, or sooner once the finger drags
 /// along one of its [Interaction.dragAxes] that no scroll view around
-/// scrolls; a gesture hears it at contact. A touch released while held back
-/// is delivered with its release, so a quick tap still activates. A touch
+/// scrolls; a gesture hears it at contact, and so does one that does not wait
+/// for scrolls ([Interaction.waitsForScrolls]). A touch released while held
+/// back is delivered with its release, so a quick tap still activates. A touch
 /// that a scroll takes while held back never reaches content; one already
 /// delivered is cancelled. When an interaction recognizes its gesture, the
 /// others are cancelled for the rest of the touch. Claims of content are
 /// ignored, and those of a control wait while an interaction around the region
 /// contends with it ([PointerDownInput.contestedAxes]). A second pointer during
 /// a touch is rejected, unless an interaction takes several
-/// ([InputKind.pinch]), which alone hears it. Timed deliveries come due at
-/// [nextDue] and run in [advance], so scroll timing replays from recorded
-/// input.
+/// ([InputKind.fingers], [InputKind.pinch]), which alone hears it. Timed
+/// deliveries come due at [nextDue] and run in [advance], so scroll timing
+/// replays from recorded input.
 /// Observers ([InteractionRole.observer]) hear every pointer they accept
 /// at once, beside all of this, and are not cancelled when another gesture
 /// takes the touch.
@@ -115,6 +116,18 @@ final class InteractionSession(List<Interaction> interactions) {
   /// Measured (sheets passport, "Spec - release").
   static const double panHysteresis = 10;
 
+  /// [platform]'s gesture settings with a slop no longer than
+  /// [panHysteresis].
+  ///
+  /// Under them (`MediaQueryData.gestureSettings`) a scroll view starts to drag
+  /// as soon as a pan does. Give them to a container that both a drag and the
+  /// scroll views in it move, as a sheet, so that it follows a finger alike
+  /// wherever the finger is.
+  static DeviceGestureSettings panSettings(DeviceGestureSettings platform) =>
+      DeviceGestureSettings(
+        touchSlop: math.min(platform.touchSlop ?? kTouchSlop, panHysteresis),
+      );
+
   /// The interactions; when two recognize on one input, the first wins.
   final List<Interaction> interactions;
 
@@ -133,6 +146,8 @@ final class InteractionSession(List<Interaction> interactions) {
   // The controls whose claims wait for the interactions around to give up.
   final Set<Interaction> _waiting = {};
   bool _panLocked = false;
+  // Whether the page goes with the touch of [_down] on it.
+  bool _leaves = false;
 
   // The fingers beside the touch of [_down], each with the interactions that
   // hear it. While one is down no new touch begins: a finger joins them.
@@ -149,6 +164,7 @@ final class InteractionSession(List<Interaction> interactions) {
   /// The time the next held delivery or timed reaction comes due, a
   /// reaction to hover between touches included.
   double? get nextDue {
+    if (_leaves) return null;
     double? due;
     for (final at in _held.values) {
       due = earliestDue(due, at);
@@ -165,7 +181,8 @@ final class InteractionSession(List<Interaction> interactions) {
   double _deliveryTime(Interaction interaction, PointerDownInput down) =>
       switch (interaction.role) {
         InteractionRole.gesture => down.contactTime,
-        _ when down.scrollAxes.isEmpty => down.time,
+        _ when down.scrollAxes.isEmpty || !interaction.waitsForScrolls =>
+          down.time,
         _ => down.contactTime + scrollDelay,
       };
 
@@ -189,6 +206,7 @@ final class InteractionSession(List<Interaction> interactions) {
   /// its own time.
   SessionOutput advance(double time) {
     _time = time;
+    if (_leaves) return SessionOutput.none;
     var output = SessionOutput.none;
     final down = _down;
     while (true) {
@@ -310,7 +328,7 @@ final class InteractionSession(List<Interaction> interactions) {
   ) {
     var output = before;
     for (final interaction in _accepting) {
-      if (interaction.takesSeveral || !givesUp(interaction)) continue;
+      if (interaction.takesPinch || !givesUp(interaction)) continue;
       if (!_cancelled.add(interaction)) continue;
       final heard = _held.remove(interaction) == null;
       final update = heard
@@ -504,6 +522,7 @@ final class InteractionSession(List<Interaction> interactions) {
     _held.clear();
     _ended.clear();
     _waiting.clear();
+    _leaves = false;
     if (_others.isEmpty) _cancelled.clear();
   }
 }
@@ -563,7 +582,7 @@ extension InteractionSessionInternal on InteractionSession {
     final pinches = input is PointerMoveInput && input.pinches && !_claimed;
     final events = <InteractionEvent>[
       for (final observer in observers)
-        if (!pinches || observer.takesSeveral) ..._hear(observer, input).events,
+        if (!pinches || observer.takesPinch) ..._hear(observer, input).events,
     ];
     return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
   }
@@ -575,23 +594,21 @@ extension InteractionSessionInternal on InteractionSession {
   /// given it up.
   Set<Axis>? contest(int pointer, PointerMoveInput? move) {
     final hearing = _down?.pointer == pointer ? _accepting : _others[pointer];
-    Set<Axis>? axes;
-    for (final interaction in hearing ?? const <Interaction>[]) {
-      if (!interaction.contendsWithControls ||
-          _failed.contains(interaction) ||
-          _cancelled.contains(interaction) ||
-          move != null && _givesUpAt(interaction, move)) {
-        continue;
-      }
-      (axes ??= {}).addAll(interaction.contestedAxes);
-    }
-    return axes;
+    return contestOfAll([
+      for (final interaction in hearing ?? const <Interaction>[])
+        _contestOf(interaction, move),
+    ]);
   }
 
-  // One due by then is recognized first.
-  bool _givesUpAt(Interaction interaction, PointerMoveInput move) {
+  // What [interaction] may still take the touch along once the finger makes
+  // [move]. One due by then is recognized before it hears the move.
+  Set<Axis>? _contestOf(Interaction interaction, PointerMoveInput? move) {
+    if (_failed.contains(interaction) || _cancelled.contains(interaction)) {
+      return null;
+    }
     final due = interaction.nextDue;
-    return (due == null || due > move.time) && !interaction.contendsAt(move);
+    final first = due != null && move != null && due <= move.time;
+    return interaction.contests(first ? null : move);
   }
 
   /// Hands [move], on which a control inside the region took the touch, to the
@@ -601,11 +618,9 @@ extension InteractionSessionInternal on InteractionSession {
     var output = SessionOutput.none;
     if (_down?.pointer != move.pointer) return output;
     for (final interaction in _accepting) {
-      if (!interaction.contendsWithControls ||
-          _held.containsKey(interaction) ||
-          _failed.contains(interaction) ||
-          _cancelled.contains(interaction) ||
-          !_givesUpAt(interaction, move)) {
+      if (_held.containsKey(interaction) ||
+          _contestOf(interaction, null) == null ||
+          _contestOf(interaction, move) != null) {
         continue;
       }
       output = _apply(output, interaction, _hear(interaction, move));
@@ -650,7 +665,7 @@ extension InteractionSessionInternal on InteractionSession {
           if (interaction.role != InteractionRole.observer &&
               interaction.hears(input) &&
               (!input.isTrackpadPan ||
-                  interaction.takesSeveral ||
+                  interaction.takesPinch ||
                   interaction.dragAxes.any(
                     (axis) => !_scrolledInside.contains(axis),
                   ))) {
@@ -678,7 +693,9 @@ extension InteractionSessionInternal on InteractionSession {
         if (_others[input.pointer] case final hearing?) {
           return _tellOthers(hearing, input);
         }
-        if (_down?.pointer != input.pointer) return SessionOutput.none;
+        if (_down?.pointer != input.pointer || _leaves) {
+          return SessionOutput.none;
+        }
         _latest = input;
         return _claimWaiting(
           _deliver(
@@ -745,12 +762,44 @@ extension InteractionSessionInternal on InteractionSession {
     ),
   );
 
+  /// Whether an interaction shows the touch of [pointer] pressed.
+  bool presses(int pointer) =>
+      _down?.pointer == pointer && _accepting.any((i) => i.pressed) ||
+      (_observing[pointer]?.any((i) => i.pressed) ?? false);
+
+  /// The page of the region goes for good at [time] with the touch of
+  /// [pointer] on it: what shows it pressed does so until the touch ends, and
+  /// hears nothing else of it. The others are cancelled, and nothing comes due.
+  SessionOutput leave(double time, int pointer) {
+    var output = SessionOutput.none;
+    if (_down?.pointer != pointer) return output;
+    _time = time;
+    _leaves = true;
+    for (final interaction in _accepting) {
+      if (interaction.pressed || !_cancelled.add(interaction)) continue;
+      if (_held.remove(interaction) != null) continue;
+      output = _apply(
+        output,
+        interaction,
+        _hear(
+          interaction,
+          PointerCancelInput(
+            time: time,
+            pointer: pointer,
+            reason: PointerCancelReason.platform,
+          ),
+        ),
+      );
+    }
+    return output;
+  }
+
   /// Ends at [time], for [reason], the gestures the wheel made
   /// ([PointerScaleInput]), which no touch ends: they hear a cancel of
   /// [wheelPointer].
   void endWheel(double time, PointerCancelReason reason) {
     for (final interaction in interactions) {
-      if (!interaction.takesSeveral) continue;
+      if (!interaction.takesPinch) continue;
       _hear(
         interaction,
         PointerCancelInput(time: time, pointer: wheelPointer, reason: reason),

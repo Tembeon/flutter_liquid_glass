@@ -13,7 +13,9 @@ enum InteractionRole() {
   /// Hears the touch at once outside a scroll view and
   /// [InteractionSession.scrollDelay] after contact inside one, or as soon as
   /// the finger drags along one of its [Interaction.dragAxes] that the scroll
-  /// view does not scroll; its claims hold the touch against the scroll.
+  /// view does not scroll, or at once there too where it does not wait for
+  /// scrolls ([Interaction.waitsForScrolls]); its claims hold the touch against
+  /// the scroll.
   ///
   /// Under an interaction that contends with controls its claims wait until
   /// nothing there can take the touch any more

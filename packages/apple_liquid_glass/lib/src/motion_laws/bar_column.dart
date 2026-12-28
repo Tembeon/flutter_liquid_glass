@@ -45,24 +45,46 @@ const double glassColumnInset = 24;
 @internal
 const double glassColumnWidth = 48;
 
-/// Lays out the groups of iPhone Duo's column in [room]: [top], a navigation
-/// bar's, one under another from its top, and [bottom], a toolbar's, up to its
-/// bottom, [GlassBarMetrics.groupGap] apart; the buttons of a group stand one
-/// under another, each as round as a lone icon's.
+/// The groups of iPhone Duo's column in their places, and the ids of the
+/// buttons that the menu of its ellipsis has, in the menu's order; none where
+/// all have room.
+@internal
+typedef GlassColumnLayout = ({
+  List<GlassBarCapsuleLayout> groups,
+  List<Object> overflowed,
+});
+
+/// Lays out the groups of iPhone Duo's column in [room]: a navigation bar's one
+/// under another from its top, the [fixed] ones that always stay (the back
+/// button), the page's [leading] and its [trailing] ones, and the [toolbar]'s
+/// up to its bottom, [GlassBarMetrics.groupGap] apart; the buttons of a group
+/// stand one under another, each as round as a lone icon's.
+///
+/// What has no room goes into the menu of [more] ([overflowGlassColumn]): the
+/// toolbar's buttons first, by [toolbarPriorities], then the trailing ones by
+/// [trailingPriorities] and last the leading ones. It ends the trailing side,
+/// on a glass of its own beside a button that is [apart], or the toolbar where
+/// there is no such side.
 ///
 /// A row turned on its side, in the middle of [glassColumnWidth]: its lengths
 /// are [layoutGlassBar]'s, but that a button is no longer than a lone icon's
 /// whatever it shows, and that a fixed space parts two groups and moves neither
-/// (NEAR, not measured: a space of a width).
+/// (iOS 27.3 simulator).
 ///
 /// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
 /// column" and "Vertical bar knobs").
 @internal
-List<GlassBarCapsuleLayout> layoutGlassColumn({
-  required List<GlassBarCapsuleSpec> top,
-  required List<GlassBarCapsuleSpec> bottom,
+GlassColumnLayout layoutGlassColumn({
+  required List<GlassBarCapsuleSpec> fixed,
+  required List<GlassBarCapsuleSpec> leading,
+  required List<GlassBarCapsuleSpec> trailing,
+  required List<GlassBarCapsuleSpec> toolbar,
+  required List<int> trailingPriorities,
+  required List<int> toolbarPriorities,
+  required GlassBarButtonSpec more,
   required GlassColumnRoom room,
   required GlassBarMetrics metrics,
+  Set<Object> apart = const {},
 }) {
   final left = room.left + (glassColumnWidth - metrics.capsuleHeight) / 2;
   Rect turned(Rect rect) => Rect.fromLTWH(
@@ -78,25 +100,40 @@ List<GlassBarCapsuleLayout> layoutGlassColumn({
           GlassBarButtonSpec(button.id, 0, GlassBarButtonKind.icon),
       ]),
   ];
-  return [
-    for (final group in layoutGlassBar(
-      leading: round(top),
-      trailing: round(bottom),
-      width: room.bottom,
-      top: 0,
-      leadingInset: room.top,
-      trailingInset: 0,
-      metrics: metrics,
-    ))
-      GlassBarCapsuleLayout(
-        group.id,
-        turned(group.rect),
-        items: [
-          for (final item in group.items)
-            GlassBarItemLayout(item.id, turned(item.rect)),
-        ],
-        segment: group.segment,
-        anonymous: group.anonymous,
-      ),
-  ];
+  final shown = overflowGlassColumn(
+    fixed: round(fixed),
+    leading: round(leading),
+    trailing: round(trailing),
+    toolbar: round(toolbar),
+    trailingPriorities: trailingPriorities,
+    toolbarPriorities: toolbarPriorities,
+    more: more,
+    length: room.bottom - room.top,
+    metrics: metrics,
+    apart: apart,
+  );
+  return (
+    groups: [
+      for (final group in layoutGlassBar(
+        leading: round(shown.top),
+        trailing: shown.toolbar,
+        width: room.bottom,
+        top: 0,
+        leadingInset: room.top,
+        trailingInset: 0,
+        metrics: metrics,
+      ))
+        GlassBarCapsuleLayout(
+          group.id,
+          turned(group.rect),
+          items: [
+            for (final item in group.items)
+              GlassBarItemLayout(item.id, turned(item.rect)),
+          ],
+          segment: group.segment,
+          anonymous: group.anonymous,
+        ),
+    ],
+    overflowed: shown.overflowed,
+  );
 }

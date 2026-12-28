@@ -5,7 +5,13 @@ part of 'continuity.dart';
 // side its words end at, [fades] whether less of it shows than before,
 // [scaled] whether it is drawn at another scale than before, and [seen] in how
 // many frames it has been drawn; [time] is how long its frame took, in frames,
-// and [menu] whether a menu's glass is drawn in that frame or the one before.
+// and [menu] whether a menu's glass is drawn in that frame or the one before;
+// [inGlass] is whether it lies all over glass that was there in the frame
+// before; [replaced] is whether it is in a page or a sheet that comes out of
+// its source as another goes, or in that one, [landed] whether it is in one
+// that is gone after it stood, [inBarItem] whether it is in an item of a bar
+// that shows something in both frames, and [besideMenu] whether it is in a bar
+// that a menu drawn in that frame or the one before comes out of.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
@@ -15,18 +21,32 @@ bool _packageCuts(
   required double time,
   required int seen,
   required bool menu,
+  required bool inGlass,
+  required bool replaced,
+  required bool landed,
+  required bool inBarItem,
+  required bool besideMenu,
 }) {
   final GlassJump(widget: item, value: what) = jump;
   bool of(String owner) => item.contains(owner);
   // The first of its names are of what draws it, the last of what holds it.
   final drawn = item.split(' < ').take(5).join();
   return
-  // A caret blinks.
-  of('_RenderEditableCustomPaint') ||
+  // "Opened again on its way back, it comes out of its source once more, and
+  // the last one is gone" (`GlassPageRoute`), and so does a sheet.
+  replaced ||
+      // "Where nothing shows the source any more it lands where that stood, and
+      // is gone" (`GlassPageRoute`).
+      landed && what == 'vanishes' ||
+      // "What that page shows in it stands there whole from the first frame"
+      // (`GlassBarItem`).
+      inBarItem && const {'appears', 'vanishes'}.contains(what) ||
+      // A caret blinks.
+      of('_RenderEditableCustomPaint') ||
       // "A jump of the content shows or hides it at once, as UIKit does", as
       // does a bar that comes or goes over content (`GlassContentScroll`), and
       // the indicator ends where the bars leave the content.
-      of('RenderScrollEdge') ||
+      of('RenderGlassScrollEdge') ||
       of('RenderGlassScrollIndicator') ||
       // "A switch each way, as iOS switches the color of a label's text"
       // (`GlassTintDimming`).
@@ -125,8 +145,7 @@ bool _packageCuts(
           const {'appears', 'vanishes'}.contains(what) ||
       // So it does from the capsule of a bar that its item stands in, with all
       // that lies in the capsule.
-      menu &&
-          (of('_BarIslands') || of('_BarItem')) &&
+      (menu && of('_BarIslands') || besideMenu) &&
           const {'appears', 'vanishes'}.contains(what) ||
       // A menu marks the row that is chosen at once, on its way out.
       menu &&
@@ -201,7 +220,13 @@ bool _packageCuts(
       reduced &&
           of('_Bodies') &&
           const {'appears', 'vanishes'}.contains(what) ||
-      // "An island turned to leave while it holds its appearance for the
+      // "An island that grows out of a neighbour comes out of its glass: its
+      // own is whole from the first frame" (`GlassContainer`).
+      what == 'appears' &&
+          inGlass &&
+          drawn.contains('Glass') &&
+          (of('_IslandBox') || of('_Bodies')) ||
+      // "An island turned to leave while it is still in its neighbour for the
       // stagger snaps to its full state", as does one that still materializes
       // (`GlassContainer`).
       of('_Bodies') &&

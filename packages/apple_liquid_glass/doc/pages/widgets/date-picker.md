@@ -60,7 +60,8 @@ picking the date is what the page is for.
 Each one shows the `value` you pass and hands the new one to `onChanged`. Store it there with
 `setState`. Set the value first, then save it: a picker goes back to the old value if the app has not
 set the new one by the next frame. To refuse a value, leave yours as it is. Without `onChanged` a
-picker is disabled.
+picker is disabled, but a wheel that a finger turns at that moment is turned to the end, and the
+`onChanged` the picker had gets its value.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.
@@ -76,11 +77,13 @@ above.
 The overlay grows out of the label the finger tapped. It hangs below, or above where there is no room
 below, and follows the label when the page moves. `onChanged` runs for every day tapped and each time
 a wheel comes to rest, and the overlay stays open. A tap outside or Escape closes it. With two
-labels, a tap on the other one turns the open overlay into that label's picker.
+labels, a tap on the other one turns the open overlay into that label's picker. When the picker goes, with
+its page, its tab or on its own, the overlay fades out with it.
 
 The overlay goes on the app's outermost navigator, and without a `Navigator` above the picker a tap
 throws. Its glass comes from a `GlassScope` [above that navigator](guide/scope#put-it-above-the-navigator);
-with none there it draws flat.
+with none there it draws flat. The language and the reading direction are those of the label, also where
+that navigator has others.
 
 Pass a `semanticLabel` that says what the date is for. The text beside the label is not part of it,
 and a screen reader would read the bare date.
@@ -305,7 +308,8 @@ times and the digits, as in [Localization](guide/localization#dates-times-and-nu
 | `anteMeridiemAbbreviation`, `postMeridiemAbbreviation` | the AM/PM wheel, 12-hour labels |
 | `formatDigits` | the numbers of the days, hours and minutes |
 | `yearName` | the wheel of years |
-| `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration |
+| `yearComesFirst`, `dayPeriodComesFirst` | the order of the wheels: years before months, AM/PM before hours |
+| `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration; the hours' has room for `hourLabel` too, as `Std.` has for `Stunde` |
 | `dayLabel`, `compactDatePickerLabel`, `compactDatePickerHint` | what a screen reader says for a day and a label |
 | `previousMonthLabel`, `nextMonthLabel`, `showYearPickerLabel`, `hideYearPickerLabel` | the arrows and the title |
 | `hourLabel`, `minuteLabel`, `dayPeriodLabel`, `monthLabel`, `yearLabel` | the wheels |
@@ -624,7 +628,8 @@ The wheel pickers have one core below their style, `RawGlassWheel`, on the
   whether it is open. Its overlay is a dialog that takes the focus and gives it back.
 - **Keys.** The title, each arrow and the days are Tab stops, the days one stop together. Arrow keys
   move by a day or a week, past the days that can't be picked and into the next month. Space or Enter
-  picks. Wheels take the keys of a [picker](widgets/picker#accessibility).
+  picks. Wheels take the keys of a [picker](widgets/picker#accessibility). A compact label opens on the
+  picked day or on the hours.
 - **Focus and states.** A picker has one `focusNode` and one `statesController` for all its parts.
   Focusing the node lands on the picked day, the first wheel or the first label. The controller has
   `focused` while any part has the focus, `hovered` while the pointer is over one, `disabled` without
@@ -699,12 +704,12 @@ Parameters of `GlassDatePicker`:
 Parameters of `GlassTimePicker`:
 
 - `value`: `DateTime`, required. The time shown; its day is kept when a wheel turns.
-- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the new time when a wheel comes to rest on a new row; null disables the wheels.
+- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the new time when a wheel comes to rest on a new row; null disables the wheels, but for a turn under way: it ends under the finger, and the callback the picker had hears it.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
 - `use24HourFormat`: `bool?`. Whether times use 24 hours; null follows the platform's [`MediaQueryData.alwaysUse24HourFormat`](https://api.flutter.dev/flutter/widgets/MediaQueryData/alwaysUse24HourFormat.html) (the device's 24-Hour Time setting on iOS), as UIKit follows the locale's.
 - `minimumDate`: `DateTime?`. The earliest moment that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest moment that can be picked; null for no limit.
-- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the hours'. Null makes one.
+- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
 - `statesController`: `WidgetStatesController?`. The picker's states: disabled without `onChanged`, focused while any of its wheels has focus, hovered while a pointer is over one, and dragged while a finger drags one. A state the app writes there, such as selected or error, stays.
 - `style`: `GlassDatePickerStyle?`. The look, over the theme's and the picker's defaults.
@@ -714,7 +719,7 @@ Parameters of `GlassTimePicker`:
 Parameters of `GlassCountDownPicker`:
 
 - `value`: `Duration`, required. The duration shown, as `shownFor` gives it.
-- `onChanged`: `ValueChanged<Duration>?`, required. Called with the duration when a wheel comes to rest on a new row; null disables the wheels.
+- `onChanged`: `ValueChanged<Duration>?`, required. Called with the duration when a wheel comes to rest on a new row; null disables the wheels, but for a turn under way: it ends under the finger, and the callback the picker had hears it.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
 - `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the hours'. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
@@ -726,10 +731,10 @@ Parameters of `GlassCountDownPicker`:
 Parameters of `GlassMonthYearPicker`:
 
 - `value`: `DateTime`, required. The month shown, moved into `minimumDate` and `maximumDate` by month; its day and time are not read.
-- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
+- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the first day of the month a wheel comes to rest on; null disables the wheels, but for a turn under way: it ends under the finger, and the callback the picker had hears it.
 - `minimumDate`: `DateTime?`. The earliest month that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest month that can be picked; null for no limit.
-- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the month's. Null makes one.
+- `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
 - `statesController`: `WidgetStatesController?`. The picker's states: disabled without `onChanged`, focused while any of its wheels has focus, hovered while a pointer is over one, and dragged while a finger drags one. A state the app writes there, such as selected or error, stays.
 - `style`: `GlassDatePickerStyle?`. The look, over the theme's and the picker's defaults.

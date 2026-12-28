@@ -14,11 +14,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
-import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 
+import 'hosted_band.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
@@ -91,6 +92,8 @@ Widget _scene(
   _Around aroundCards = _plain,
   _Around aroundSheet = _plain,
   List<Widget> between = const [],
+  List<Widget> beside = const [],
+  List<Widget> overCards = const [],
   List<Widget> over = const [],
   bool ground = true,
 }) {
@@ -125,12 +128,23 @@ Widget _scene(
         rect: _sheet.shift(Offset(0, -look.raised)),
         child: aroundSheet(
           _glass(
-            child: aroundCards(
-              ClipRect(
-                child: Stack(
-                  children: [...between, card(20.4, 90), card(130.2, 60)],
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                aroundCards(
+                  ClipRect(
+                    child: Stack(
+                      children: [
+                        ...between,
+                        card(20.4, 90),
+                        card(130.2, 60),
+                        ...beside,
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                ...overCards,
+              ],
             ),
           ),
         ),
@@ -145,6 +159,35 @@ Widget _scene(
         : page,
   );
 }
+
+// Erases what the sheet holds along its top, as a scroll edge does, and a strip
+// of it along the bottom.
+Widget _faded(Widget child) => SeededMasked(
+  fades: [
+    for (final (top, height, alpha) in [(0.0, 45.3, 0x99), (240.7, 9.3, 0xFF)])
+      LiquidGlassMaskFade(
+        rect: Rect.fromLTWH(0, top, _sheet.width, height),
+        shader: ui.Gradient.linear(
+          Offset.zero,
+          Offset(0, height),
+          [Color.fromARGB(alpha, 0, 0, 0), const Color(0x33000000)],
+        ),
+      ),
+  ],
+  child: child,
+);
+
+LiquidGlassFrostBand _hard({double presence = 1}) => LiquidGlassFrostBand.hard(
+  sigma: 4.2,
+  edge: AxisDirection.up,
+  fadeColor: const Color(0x00FFFFFF),
+  lineColor: const Color(0x1A000000),
+  saturation: 1.25,
+  lighten: 0.03,
+  frostStart: 0.09,
+  frostFloor: 0.25,
+  presence: presence,
+);
 
 double _area(Rect rect) => rect.width * rect.height;
 
@@ -265,6 +308,50 @@ void main() {
     }, skip: skipProperGlassTests);
   }
 
+  for (final dpr in [2.0, 2.625]) {
+    testWidgets('glass draws nothing under cards in a mask at $dpr but where '
+        'the mask fades them', (tester) async {
+      final (covered: hidden, :known, :unknown) = await expectSame(
+        tester,
+        (look) => _scene(look, aroundCards: _faded),
+        devicePixelRatio: dpr,
+      );
+      expect(hidden, greaterThan(_area(_sheet) * dpr * dpr / 8));
+      expect(unknown - known, hidden);
+    }, skip: skipProperGlassTests);
+  }
+
+  testWidgets('and where the mask starts from what lies under it, for a filter '
+      'in it that reads the screen', (tester) async {
+    final (covered: hidden, :known, :unknown) = await expectSame(
+      tester,
+      (look) => _scene(
+        look,
+        aroundCards: _faded,
+        beside: [
+          Positioned(
+            left: 40,
+            top: 70,
+            width: 60,
+            height: 90,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    expect(
+      tester.layers.whereType<LiquidGlassSeededMaskLayer>().single.debugSeeded,
+      isTrue,
+    );
+    expect(hidden, greaterThan(0));
+    expect(unknown - known, hidden);
+  }, skip: skipProperGlassTests);
+
   testWidgets('and scaled with its cards', (tester) async {
     final (covered: hidden, :known, :unknown) = await expectSame(
       tester,
@@ -304,6 +391,87 @@ void main() {
     );
     expect(hidden, greaterThan(0));
   }, skip: skipProperGlassTests);
+
+  group('a scroll edge on glass,', () {
+    // Each of [steps] under [band], and the pixels of the glass it hides.
+    Future<(List<Uint8List>, double)> under(
+      WidgetTester tester,
+      LiquidGlassFrostBand band, {
+      double devicePixelRatio = 2,
+    }) async {
+      binding.captureView(tester, _size, devicePixelRatio: devicePixelRatio);
+      await tester.pumpWidget(const SizedBox());
+      final frames = <Uint8List>[];
+      for (final (scrolled, raised, cards) in steps) {
+        final scene = _scene(
+          (
+            effect: _unknown(),
+            scrolled: scrolled,
+            raised: raised,
+            cards: cards,
+          ),
+          aroundCards: _faded,
+          overCards: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 45.3,
+              child: HostedBand(band, paintsOverAt: devicePixelRatio),
+            ),
+          ],
+        );
+        frames.add(
+          await binding.bytesOf(tester, () => tester.pumpWidget(scene)),
+        );
+      }
+      return (frames, covered());
+    }
+
+    for (final dpr in [2.0, 2.625]) {
+      testWidgets(
+        'hard, shows as it did at $dpr and hides the glass under it',
+        (
+          tester,
+        ) async {
+          final (frames, hidden) = await under(
+            tester,
+            _hard(),
+            devicePixelRatio: dpr,
+          );
+          // There but for less than a level.
+          final (whole, none) = await under(
+            tester,
+            _hard(presence: 0.9999),
+            devicePixelRatio: dpr,
+          );
+          expect(none, 0);
+          for (final (i, frame) in frames.indexed) {
+            expect(
+              largestDifference(frame, whole[i]),
+              _alike,
+              reason: 'step $i',
+            );
+          }
+          expect(hidden, greaterThan(_sheet.width * 25 * dpr * dpr));
+        },
+        skip: skipProperGlassTests,
+      );
+    }
+
+    testWidgets('soft, hides nothing', (tester) async {
+      final (_, hidden) = await under(
+        tester,
+        const LiquidGlassFrostBand.soft(
+          sigma: 4.2,
+          edge: AxisDirection.up,
+          fadeColor: Color(0x00FFFFFF),
+          fadeStart: 0.3,
+        ),
+      );
+      expect(hidden, 0);
+    }, skip: skipProperGlassTests);
+  });
 
   group('glass is drawn whole under', () {
     Future<void> expectWhole(

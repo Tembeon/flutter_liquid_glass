@@ -105,12 +105,6 @@ abstract class OpenNode extends FormNode {
     return null;
   }
 
-  /// Whether the last [updateWorld] changed the pass it draws what it holds
-  /// in: glass inside, reading what lies under it, then lies over another
-  /// backdrop, so the change shows from the container's own place.
-  @protected
-  bool get passChanged => false;
-
   /// Whether Flutter pushes a layer of this kind in its parent's painting
   /// context, for a layer that holds no picture to tell.
   bool get paintsInPlace => true;
@@ -153,6 +147,17 @@ abstract class OpenNode extends FormNode {
       return world.placeCanvas(own ?? above, outside.canvasShift - step);
     }
     return world.placeCanvas(own ?? ownCanvas, freshShift(outside));
+  }
+
+  bool? _opensPass;
+
+  // Whether the layer began to draw what it holds in a pass of its own, or no
+  // longer does: glass inside, reading what lies under it, then lies over
+  // another backdrop, so the change shows from the container's own place.
+  bool _passChanged() {
+    final before = _opensPass;
+    final opens = _opensPass = layerDraws(layer).opensPass;
+    return before != null && opens != before;
   }
 
   _Boundary? _boundary;
@@ -201,7 +206,7 @@ abstract class OpenNode extends FormNode {
       _recomputeBounds();
       changedAt = form.frame;
       if (moved) {
-        final from = passChanged
+        final from = _passChanged()
             ? order
             : min(
                 _firstDrawn ?? order,
@@ -250,12 +255,13 @@ abstract class OpenNode extends FormNode {
       } else {
         final found = _ahead(old, child);
         if (found != null) {
-          var gone = old!;
-          while (!identical(gone, found)) {
-            gone.removedFrom(form);
+          for (
+            var gone = old!;
+            !identical(gone, found);
+            gone = _drop(gone, form)!
+          ) {
             changed = true;
             edited = true;
-            gone = gone.next!;
           }
           node = found;
           old = found.next;
@@ -284,10 +290,9 @@ abstract class OpenNode extends FormNode {
       }
       last = node;
     }
-    for (var gone = old; gone != null; gone = gone.next) {
+    for (var gone = old; gone != null; gone = _drop(gone, form)) {
       if (gone is! OutputNode) changed = true;
       edited = true;
-      gone.removedFrom(form);
     }
     if (last == null) {
       first = null;
@@ -298,6 +303,17 @@ abstract class OpenNode extends FormNode {
     _flatDrawsOtherwise = byKind;
     leaves = pictures;
     return changed;
+  }
+
+  // Takes [gone] out and gives its next sibling, which it does not hold on to:
+  // glass under a page holds the nodes it read last, and through them every
+  // page put in place of another since.
+  static FormNode? _drop(FormNode gone, GlassForm form) {
+    final next = gone.next;
+    gone
+      ..removedFrom(form)
+      ..next = null;
+    return next;
   }
 
   // A list item that left: its next siblings are the same layers.
@@ -320,6 +336,8 @@ FormNode _nodeOf(Layer layer) {
       return OutputNode(layer);
     case LiquidGlassGroundLayer():
       return GroundNode(layer);
+    case FadeSeedLayer():
+      return PlainNode(layer);
     case OpacitySeedLayer():
       return OwnNode(layer);
     case LiquidGlassBackdropFilterLayer():
@@ -653,7 +671,7 @@ final class WritableSiteFacts extends SiteFacts {
   /// Notes the [state], [clip] and hiding the dirty log now knows, after
   /// [takeAsk]; true when they are what it knew before.
   bool noteForLog() {
-    final hidden = _ask.hidden;
+    final hidden = _ask.kind == SiteAskKind.nothing;
     final same =
         _state.same(_notedState) &&
         _clip == _notedClip &&

@@ -42,6 +42,50 @@ class _RenderSheetMeasure(final _SheetViewState _view)
   }
 }
 
+/// Lays the sheet's content out from its top as tall as the sheet is by itself,
+/// so that what the sheet gives way under a shorter one is cut off it: content
+/// that fits its detent overflows nowhere on the way, and lays nothing out.
+class const _SheetRoom({
+  required final ValueListenable<_Frame> frame,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderSheetRoom createRenderObject(BuildContext context) =>
+      _RenderSheetRoom(frame);
+}
+
+class _RenderSheetRoom(
+  // The view's own notifier, which lives as long as the view.
+  final ValueListenable<_Frame> _frame,
+) extends RenderProxyBox {
+  double _laidOut = -1;
+
+  void _changed() {
+    if (_frame.value.room != _laidOut) markNeedsLayout();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _frame.addRenderListener(_changed);
+  }
+
+  @override
+  void detach() {
+    _frame.removeRenderListener(_changed);
+    super.detach();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final room = _laidOut = _frame.value.room;
+    child?.layout(
+      BoxConstraints.tight(Size(size.width, math.max(size.height, room))),
+    );
+  }
+}
+
 /// Lays the sheet out as tall as its frame and draws it moved, scaled and
 /// clipped to its body and its glass by the frame, laying out again only when
 /// its height changes.
@@ -341,8 +385,33 @@ class _RenderZoomLook(
   }
 }
 
-// Fades the sheet's content in as the sheet grows out of a glass source and
-// out as it shrinks back into it (SheetMotionLiquid.liquid).
+/// The sheet's content under the source's look ([_ZoomLook]), which shows as
+/// much of it as it leaves uncovered.
+class const _UnderLook({
+  required final ValueListenable<_LookPose?> look,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderUnderLook createRenderObject(BuildContext context) =>
+      _RenderUnderLook(look);
+}
+
+class _RenderUnderLook(
+  // The view's own selection, which lives as long as the view.
+  final ValueListenable<_LookPose?> _look,
+) extends RenderProxyBox implements MotionVeil {
+  @override
+  double fadeOf(RenderObject child) =>
+      1 - (_look.value?.opacity ?? 0).clamp(0.0, 1.0);
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
+}
+
+// Shows as much of [child] as [shown] says: of the sheet's content as the sheet
+// grows out of a glass source and shrinks back into it
+// (SheetMotionLiquid.liquid), and of the whole sheet as it zooms
+// (SheetZoom.opacity).
 class const _Shown({
   required final ValueListenable<double> shown,
   required super.child,
@@ -354,9 +423,15 @@ class const _Shown({
 class _RenderShown(
   // The view's own selection, which lives as long as the view.
   final ValueListenable<double> _shown,
-) extends RenderProxyBox {
+) extends RenderProxyBox implements MotionVeil {
   final _fade = LayerHandle<OpacityLayer>();
   bool _fading = false;
+
+  @override
+  double fadeOf(RenderObject child) => _shown.value.clamp(0.0, 1.0);
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
 
   void _changed() {
     final fading = _shown.value < 1;

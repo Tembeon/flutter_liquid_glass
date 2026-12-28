@@ -13,7 +13,10 @@ extension InteractionInternal on Interaction {
       takes.contains(InputKind.wheel) && acceptsScroll(scroll);
 
   /// Whether the interaction hears every finger on the region.
-  bool get takesSeveral => takes.contains(InputKind.pinch);
+  bool get takesSeveral => takes.contains(InputKind.fingers) || takesPinch;
+
+  /// Whether the interaction hears the pinch of a trackpad and a wheel.
+  bool get takesPinch => takes.contains(InputKind.pinch);
 
   /// Whether the interaction takes the kind of touch [down] starts: a
   /// trackpad's pan if it takes those, and a mouse's press on text it selects
@@ -22,16 +25,33 @@ extension InteractionInternal on Interaction {
       (!down.isTrackpadPan || takes.contains(InputKind.trackpadPan)) &&
       !(_drags && down.selectsText);
 
+  /// The axes along which the interaction may take the touch from the controls
+  /// inside its region, once the finger makes [move] where that is given: none
+  /// for one that only holds it back from them, and null for one that does not
+  /// contend with them, or gives the touch up on that move.
+  Set<Axis>? contests([PointerMoveInput? move]) =>
+      contendsWithControls && (move == null || contendsAt(move))
+      ? contestedAxes
+      : null;
+
   // Whether a drag brings the interaction its touch, from the controls in the
   // region too.
   bool get _drags => switch (this) {
     // Each of the two is asked for itself.
     _Exclusive() || _Sequenced() => false,
-    _ =>
-      role == InteractionRole.gesture &&
-          (dragAxes.isNotEmpty ||
-              contendsWithControls && contestedAxes.isNotEmpty),
+    _ => role == InteractionRole.gesture && dragAxes.isNotEmpty,
   };
+}
+
+/// What several may take one touch along together, of what each of them answers
+/// ([InteractionInternal.contests]): null where none of them contends.
+@internal
+Set<Axis>? contestOfAll(Iterable<Set<Axis>?> contests) {
+  Set<Axis>? axes;
+  for (final contest in contests) {
+    if (contest != null) (axes ??= {}).addAll(contest);
+  }
+  return axes;
 }
 
 /// The earlier of two due times, either of which may be none.
@@ -56,12 +76,19 @@ final class _Exclusive(final Interaction a, final Interaction b)
 
   @override
   Set<Axis> get contestedAxes => {
-    if (!_aFailed && a.contendsWithControls) ...a.contestedAxes,
-    if (b.contendsWithControls) ...b.contestedAxes,
+    if (!_aFailed) ...?a.contests(),
+    ...?b.contests(),
   };
 
   @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
+
+  @override
+  bool get waitsForScrolls => a.waitsForScrolls;
 
   @override
   Set<Axis> get dragAxes => {...a.dragAxes, ...b.dragAxes};
@@ -234,6 +261,13 @@ final class _Sequenced(final Interaction a, final Interaction b)
 
   @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
+
+  @override
+  bool get waitsForScrolls => a.waitsForScrolls;
 
   @override
   Set<Axis> get dragAxes => a.dragAxes;

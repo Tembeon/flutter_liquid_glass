@@ -69,8 +69,21 @@ final class const GlassBarItemStyle({
   final TextStyle? textStyle,
 
   /// Builds each button's content in place of the glyph or label the bar draws,
-  /// the back button's too, for every bar that wears this style; a bar's own
-  /// `itemBuilder` wins over it.
+  /// the back button's too ([GlassBarItemDetails.isBackButton]), which stays
+  /// the same button to the bar from page to page. The bar keeps the capsule,
+  /// the input, the menu and what screen readers hear; a [GlassBarCustomItem]
+  /// does not go through it.
+  ///
+  /// ```dart
+  /// GlassNavigationBar(
+  ///   title: const Text('Trip'),
+  ///   style: GlassNavigationBar.styleFrom(
+  ///     itemBuilder: (context, details) => details.isBackButton
+  ///         ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+  ///         : details.child,
+  ///   ),
+  /// )
+  /// ```
   ///
   /// The other fields still color and size the content the builder is given.
   final GlassBarItemBuilder? builder,
@@ -153,12 +166,16 @@ sealed class const GlassBarEntry();
 /// that is an [Icon], else the text of its label that is a [Text], else its
 /// place; items that repeat an identity are told apart by their order. A key,
 /// an icon or a label's text crosses a push too: an item the next page also has
-/// stays, or travels to its new place, and dissolves into what that page shows
-/// in it. Items known only by their place, and custom items without a key,
-/// belong to their page.
+/// stays, or travels to its new place. What that page shows in it stands there
+/// whole from the first frame, against the leading edge of the capsule, which
+/// stretches to it on its spring and cuts it meanwhile; a finger that swipes
+/// the page back keeps the look of that page until it lets it go. Where the
+/// pages cross-fade, so does the item. Items known only by their place, and
+/// custom items without a key, belong to their page.
 ///
-/// NEAR: iOS moves the one item it matched; what becomes of a different look
-/// of it is not captured, so it takes the time the items of the change do.
+/// Measured on the iOS 27.3 simulator: what becomes of the look of an item two
+/// pages share. NEAR: in its first two or three frames iOS leaves a wider look
+/// uncut, past the end of the capsule; here the capsule cuts it from the first.
 ///
 /// See also:
 ///
@@ -184,8 +201,9 @@ sealed class const GlassBarItem._({
   /// [menuRepresentation], else a row of its title (its semantic label, else
   /// its label's text, else its icon's) and its icon.
   ///
-  /// A custom item without a [menuRepresentation] shows in no row. A navigation
-  /// bar's leading items go together, and this orders their rows.
+  /// A custom item without a [menuRepresentation] shows in no row, and where
+  /// nothing else has one a tap on the overflow button opens nothing. A
+  /// navigation bar's leading items go together, and this orders their rows.
   final GlassBarItemPriority visibilityPriority = GlassBarItemPriority.normal,
 
   /// The entry the item is in the bar's overflow menu, in place of the row
@@ -294,9 +312,7 @@ typedef GlassBarItemBuilder = Widget Function(
 ///
 /// See also:
 ///
-///  * `GlassToolbar.itemBuilder` and `GlassNavigationBar.itemBuilder`, which
-///    take the builder.
-///  * [GlassBarItemStyle], the look of the content the bar draws itself.
+///  * [GlassBarItemStyle.builder], which gets it.
 @immutable
 final class const GlassBarItemDetails({
   /// The button; for the back button ([isBackButton]) one the bar makes of it:
@@ -661,9 +677,7 @@ enum GlassBackButtonDisplayMode() {
   title,
 
   /// The chevron alone, read as "Back", as UIKit 27.2 draws it on an
-  /// iPhone; a given previous page title does not show.
-  generic,
-
-  /// The chevron alone, read as "Back"; the same as [generic] here.
+  /// iPhone in this mode and in its `generic`; a given previous page title does
+  /// not show.
   minimal,
 }

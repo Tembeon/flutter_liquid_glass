@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -89,13 +90,18 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
   ValueNotifier<MotionScroll?>? _active;
   MotionScroll? _scroll;
   MotionSelection<double>? _scrolledBy;
-  double _collapse = 0;
+  TopBarCollapse _collapse = const TopBarCollapse();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final chrome = GlassChrome.maybeOverContentOf(context);
-    _collapse = chrome?.edges.scrolledUnderAfter ?? 0;
+    final collapse = chrome?.edges.collapse ?? const TopBarCollapse();
+    if (!identical(collapse.rowAway, _collapse.rowAway)) {
+      _collapse.rowAway?.removeListener(_moved);
+      collapse.rowAway?.addListener(_moved);
+    }
+    _collapse = collapse;
     final active = chrome?.active;
     if (!identical(active, _active)) {
       _active?.removeListener(_follow);
@@ -114,6 +120,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
   void dispose() {
     _active?.removeListener(_follow);
     _scrolledBy?.removeRenderListener(_moved);
+    _collapse.rowAway?.removeListener(_moved);
     super.dispose();
   }
 
@@ -135,7 +142,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
 
   void _moved() {
     final scrolled = _scrolledBy?.value ?? 0;
-    _rise.write(_clock.now, -scrolled.clamp(0.0, _collapse));
+    _rise.write(_clock.now, -_collapse.riseAt(scrolled));
   }
 
   @override
@@ -196,7 +203,8 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
 /// grows by it, from [media] (the media query at [context] when null), and
 /// so do the page's chrome edges, which pinned headers and the scroll
 /// view's edge effect read. In glass that floats over a page they are edges of
-/// its own ([GlassChrome.floatsAt]).
+/// its own ([GlassChrome.floatsAt]), and in a presentation shown from one the
+/// page's with a scroll view of its own to follow.
 @internal
 Widget clearOfBar(
   BuildContext context, {
@@ -221,7 +229,6 @@ Widget clearOfBar(
       top: null,
       topExtent: data.padding.top,
       topSystemExtent: data.padding.top,
-      scrolledUnderAfter: 0,
       bottom: null,
       bottomExtent: data.padding.bottom,
       background:
@@ -231,7 +238,10 @@ Widget clearOfBar(
     return ChromeHost(edges: edges.adding(edge, height), child: content);
   }
   if (chrome == null) return content;
-  return chrome.withEdges(chrome.edges.adding(edge, height), child: content);
+  final edges = chrome.edges.adding(edge, height);
+  return GlassChrome.isPresentedAt(context)
+      ? ChromeHost(edges: edges, child: content)
+      : chrome.withEdges(edges, child: content);
 }
 
 enum _SafeAreaBarSlot() {

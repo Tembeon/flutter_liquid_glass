@@ -7,7 +7,8 @@ name: Full CI
 # hand; and on a PR while it carries the `full-ci` label.
 #
 # A schedule runs on the default branch alone, so the branch beta has its
-# night at its first push after 01:00 UTC.
+# night at its first push after 01:00 UTC, or at the last of several that come
+# in a row.
 
 # A label other than `full-ci` runs in a group of its own, so adding it
 # does not cancel a run in progress. A push to beta waits for the night it
@@ -80,6 +81,9 @@ jobs:
             if [[ "$last" > "$night" ]]; then
               nightly=false
               echo "$GITHUB_REF_NAME had its night at $last." >>"$GITHUB_STEP_SUMMARY"
+            elif tool/ci/later_push.sh full.yaml; then
+              nightly=false
+              echo "A later push of $GITHUB_REF_NAME holds the night." >>"$GITHUB_STEP_SUMMARY"
             fi
           fi
           if [ "$nightly" = false ] && [ "$SCHEDULE" != "0 4 * * 1" ]; then versions='[]'; fi
@@ -99,6 +103,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.versions != '[]'
     uses: ./.github/workflows/changes.yaml
+    with:
+      together: false
     permissions:
       actions: read
       contents: read
@@ -399,17 +405,7 @@ jobs:
 
       - name: Run the device tests
         working-directory: packages/liquid_glass_renderer/example
-        run: |
-          status=0
-          for target in integration_test/*_test.dart; do
-            [ "$target" = integration_test/benchmark_test.dart ] && continue
-            echo "::group::$target"
-            flutter drive --driver=test_driver/backdrop_seed_driver.dart \
-              --target="$target" -d macos \
-              --enable-impeller --enable-flutter-gpu || status=1
-            echo "::endgroup::"
-          done
-          exit $status
+        run: bash "$GITHUB_WORKSPACE/tool/ci/device_tests.sh"
 
       - name: Run a short benchmark
         if: ${{ !cancelled() }}

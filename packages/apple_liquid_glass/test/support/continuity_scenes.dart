@@ -5,7 +5,10 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 
+import 'duo_column.dart';
+
 part 'continuity_app_scenes.dart';
+part 'continuity_hand_scenes.dart';
 part 'continuity_touch_scenes.dart';
 
 /// What a scene of the continuity walk shows and what its actions change.
@@ -21,7 +24,21 @@ class Stage() extends ChangeNotifier {
   final split = GlassSplitViewController();
   final field = TextEditingController();
   final notes = TextEditingController();
+  final subject = TextEditingController(text: 'To the mill');
+  final letter = TextEditingController(text: words);
   final focus = FocusNode();
+
+  /// More than a field shows at once.
+  static const words =
+      'We leave at noon and go along the river, past the old mill, to where '
+      'the road ends. Take a map, a lamp and enough to eat for two days, as '
+      'there is no shop on the way and none of us knows the valley.';
+
+  /// The texts of its fields.
+  late final texts = [field, notes, subject, letter];
+
+  /// How an iPhone Duo is held, or null on another phone.
+  DuoPose? pose;
 
   /// The navigator of a scene that keeps a page list, and the list.
   final nested = GlobalKey<NavigatorState>();
@@ -103,8 +120,9 @@ class Stage() extends ChangeNotifier {
     search.dispose();
     barSearch.dispose();
     split.dispose();
-    field.dispose();
-    notes.dispose();
+    for (final text in texts) {
+      text.dispose();
+    }
     focus.dispose();
     scroll.dispose();
     mail.chosen.dispose();
@@ -128,11 +146,18 @@ class const Scene(
   /// What else the walk does here, beside what it does to every scene.
   final List<Deed> deeds = const [],
 
-  /// The windows [Deed.resize] turns to.
+  /// The windows [Deed.resize] and [Deed.edge] turn to.
   final List<Size> sizes = const [],
 
   /// The window it starts in, or null for a phone's.
   final Size? window,
+
+  /// How an iPhone Duo is held, the first as it starts; empty on another phone.
+  final List<DuoPose> poses = const [],
+
+  /// Whether the keyboard comes for a field that has the focus, and goes with
+  /// it.
+  final bool types = false,
 
   /// What it runs on.
   final TargetPlatform platform = TargetPlatform.iOS,
@@ -172,8 +197,26 @@ enum Deed() {
   /// A finger pulls a page or a sheet out of its source.
   pull,
 
-  /// The window gets another of [Scene.sizes], as an iPad app's does.
+  /// The window gets another of [Scene.sizes], as an iPad app's does, or a Duo
+  /// another of [Scene.poses].
   resize,
+
+  /// A finger takes a row by its reorder control, up and down, and lets it go,
+  /// at times after the app changed something under it.
+  reorder,
+
+  /// A finger taps a text up to three times, at times to hold on and drag.
+  choose,
+
+  /// A finger drags an end of what is selected.
+  knob,
+
+  /// A finger drags the divider between two columns.
+  divide,
+
+  /// The window goes to another of [Scene.sizes], at once or as a hand drags
+  /// it by its edge.
+  edge,
 }
 
 /// The app a scene stands in.
@@ -191,7 +234,16 @@ Widget continuityApp(
       data: MediaQuery.of(
         context,
       ).copyWith(disableAnimations: stage.reduced),
-      child: TickerMode(enabled: !stage.muted, child: child!),
+      child: TickerMode(
+        enabled: !stage.muted,
+        child: switch (stage.pose) {
+          final pose? => GlassEnvironmentOverride(
+            barColumn: pose.column,
+            child: child!,
+          ),
+          null => child!,
+        },
+      ),
     ),
     home: ListenableBuilder(
       key: stage.home,
@@ -226,18 +278,22 @@ List<GlassMenuEntry> _menu(Stage s) => [
     GlassMenuItem(title: 'Entry $i', onPressed: () {}),
 ];
 
-Widget _rows(Stage s, {ScrollController? scroll, int count = 30}) =>
-    GlassContentScroll(
-      child: ListView.builder(
-        controller: scroll,
-        itemCount: count,
-        itemBuilder: (_, i) => GlassListRow(
-          key: ValueKey('row $i'),
-          title: Text('row $i'),
-          onPressed: () {},
-        ),
-      ),
-    );
+Widget _rows(
+  Stage s, {
+  ScrollController? scroll,
+  int count = 30,
+  ValueChanged<int>? onPressed,
+}) => GlassContentScroll(
+  child: ListView.builder(
+    controller: scroll,
+    itemCount: count,
+    itemBuilder: (_, i) => GlassListRow(
+      key: ValueKey('row $i'),
+      title: Text('row $i'),
+      onPressed: () => onPressed?.call(i),
+    ),
+  ),
+);
 
 GlassNavigationBar _bar(Stage s, String title, {Widget? search}) =>
     GlassNavigationBar(
@@ -320,7 +376,7 @@ List<Widget> _unitedIslands(Stage s) => [
 /// which iOS does not turn back, as measured, so that something is cut in that
 /// frame:
 ///
-///  * one that leaves while it still holds the appearance it came in with
+///  * one that leaves while it still holds in the neighbour it came out of
 ///    leaves from its full size and presence, all of it there in one frame
 ///    (`GlassIslandMotion.holdsAt`);
 ///  * one with no neighbour to grow out of or to shrink into, and each under
@@ -378,7 +434,7 @@ class TurnedIslands(final Stage stage, final Scene scene) {
   /// Whether [jump] is such an island cut.
   bool explains(GlassJump jump) =>
       _startedOver.contains(jump.frame) ||
-      jump.value == 'appears' && _of(_held, jump) ||
+      _of(_held, jump) ||
       const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
           _of(_refaded, jump);
 
@@ -411,6 +467,7 @@ final Map<String, void Function(Stage)> _unitedChanges = {
 final List<Scene> continuityScenes = [
   ..._appScenes,
   ..._touchScenes,
+  ..._handScenes,
   Scene(
     'tabs',
     (s) => GlassToaster(

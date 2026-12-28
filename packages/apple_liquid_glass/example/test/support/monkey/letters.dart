@@ -180,7 +180,7 @@ class _LettersState() extends ChangeNotifier {
     copy
       ..tabs = (GlassTabController(initialTab: tabs.selectedTab)
         ..layoutState = tabs.layoutState
-        ..sidebarShown = tabs.sidebarShown)
+        ..showsSidebar = tabs.showsSidebar)
       ..selection.value = {...selection.value};
     copy.search.value = search.value;
     copy.subject.value = subject.value;
@@ -237,8 +237,9 @@ void _ask(BuildContext context, _LettersState state) => showGlassAlert(
   textFields: const [GlassAlertTextField(placeholder: 'Reason')],
   actions: [
     const GlassAlertCancel(child: Text('Cancel')),
-    GlassAlertCommand.destructive(
+    GlassAlertCommand(
       onPressed: () => state.change(() => state.stacks[_drafts] = []),
+      destructive: true,
       child: const Text('Delete'),
     ),
   ],
@@ -502,8 +503,9 @@ class _LetterState() extends State<_Letter> {
             context: context,
             title: const Text('Bin this letter?'),
             actions: [
-              GlassAlertCommand.destructive(
+              GlassAlertCommand(
                 onPressed: () => widget.state.close(widget.tab),
+                destructive: true,
                 child: const Text('Bin'),
               ),
               const GlassAlertCancel(child: Text('Keep')),

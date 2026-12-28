@@ -15,6 +15,9 @@ enum _Edit() {
   // does a new width.
   glass,
 
+  // The room its column leaves it: the toolbar's groups stand there at once.
+  room,
+
   // Which items it has: the bar changes to them.
   items,
 }
@@ -51,6 +54,8 @@ _Edit _editOf(
     // A window of another width class lays the bar out anew at once, as one of
     // another width does.
     _ when previous.regularWidth != declaration.regularWidth => _Edit.glass,
+    // The items make room for a search field as they do for one another.
+    _ when previous.searchRoom != declaration.searchRoom => _Edit.items,
     _Edit.none || _Edit.callbacks
         when previous.backButtonTooltip != declaration.backButtonTooltip ||
             titleFolds &&
@@ -78,8 +83,8 @@ _Edit _columnEditOf(
 }
 
 // What it changes in the column's groups that it stands [now] where it [was]:
-// another window has them at once, and what comes and goes at the column's foot
-// moves them.
+// another window has them all at once, and what comes and goes at the column's
+// foot the toolbar's.
 _Edit _placeEditOf(GlassBarColumnPart? was, GlassBarColumnPart? now) =>
     switch ((was?.place, now?.place)) {
       (final a, final b) when a == b => _Edit.none,
@@ -88,7 +93,7 @@ _Edit _placeEditOf(GlassBarColumnPart? was, GlassBarColumnPart? now) =>
         final now?,
       )
           when side == now.side && width == now.width && height == now.height =>
-        _Edit.items,
+        _Edit.room,
       _ => _Edit.glass,
     };
 
@@ -194,7 +199,8 @@ _Edit _editOfItems(
     final before when _movesGlass(before, after) => _Edit.glass,
     final before
         when before.itemStyle != after.itemStyle ||
-            !identical(before.itemBuilder, after.itemBuilder) =>
+            before.theme != after.theme ||
+            before.renderer != after.renderer =>
       _Edit.drawing,
     _ => _Edit.none,
   };

@@ -39,6 +39,31 @@ void main() {
       expect(motion.isOpen, isTrue);
     });
 
+    test('is lifted by the size its capsule is laid out at, however little of '
+        'it shows yet', () {
+      const at = Offset(364, 84);
+      double liftOf(Rect capsule) {
+        final motion = MenuMotion(
+          source: MenuCapsuleSource(
+            capsule: capsule,
+            item: Rect.fromCenter(center: at, width: 36, height: 44),
+            height: 36,
+            alone: true,
+            laidOutSize: _alone.size,
+          ),
+          bounds: const Size(402, 874),
+          itemCount: 4,
+        )..pointerDown(0, at);
+        return (motion..advance(0.2)).pressScale;
+      }
+
+      expect(liftOf(_alone), greaterThan(1.3));
+      expect(
+        liftOf(Rect.fromCenter(center: at, width: 9, height: 9)),
+        liftOf(_alone),
+      );
+    });
+
     test('lands in the same place whichever item opens it', () {
       for (final x in [255.0, 309.0, 364.0]) {
         final at = Offset(x, 84);
@@ -152,12 +177,13 @@ void main() {
       final motion = MenuMotion(
         source: MenuCapsuleSource(
           capsule: group,
-          item: Rect.fromCenter(center: at, width: 48, height: 52),
+          item: Rect.fromCenter(center: at, width: 48, height: 38),
           height: 38,
           alone: false,
+          axis: Axis.vertical,
         ),
         bounds: const Size(466, 678),
-        padding: const EdgeInsets.only(right: 84, bottom: 34),
+        padding: const EdgeInsets.only(right: 24, bottom: 34),
         itemCount: 3,
       );
       _tap(motion, at);
@@ -174,13 +200,13 @@ void main() {
     });
 
     test('stands beside the tapped item, not at the end of the group', () {
-      for (final (item, top) in [(200.0, 174.0), (252.0, 226.0)]) {
+      for (final (item, top) in [(198.0, 174.0), (250.0, 226.0)]) {
         final motion = open(item);
         expect(motion.menuRect.top, closeTo(top, 0.01));
-        expect(motion.menuRect.right, 382);
+        expect(motion.menuRect.right, 442);
       }
-      final last = open(404);
-      expect(last.menuRect.bottom, closeTo(430, 0.01));
+      final last = open(406);
+      expect(last.menuRect.bottom, closeTo(431.3, 0.01));
     });
 
     test('takes its whole height again as the menu closes', () {

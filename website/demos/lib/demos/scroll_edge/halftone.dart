@@ -13,7 +13,7 @@ final class const HalftoneEdges(final GlassRenderer glass)
   Widget buildScrollEdge(
     BuildContext context,
     GlassScrollEdgeDetails details,
-  ) => ScrollEdgeBand(
+  ) => GlassScrollEdgeBand(
     details: details,
     paint: CustomPaint(painter: _Halftone(details)),
   );

@@ -1,7 +1,7 @@
 ---
 title: Containers and islands
 words: merge, fuse, metaball, dynamic island
-names: GlassContainer, GlassContainerChange, GlassContainerController, GlassContainerDrawing, GlassContainerSlot, GlassGroup, GlassIsland, GlassIslandController, GlassMerge, withGlassContainerAnimation
+names: GlassContainer, GlassContainerChange, GlassContainerController, GlassContainerDrawing, GlassContainerSlot, GlassGroup, GlassIsland, GlassIslandController, withGlassContainerAnimation
 ---
 
 # Containers and islands
@@ -83,7 +83,9 @@ reshape, grow out of a neighbor or run back into one. There is no animation code
 
 An id belongs to its container, so two containers may use the same ones. All the islands read what
 lies behind them once, which makes one container cheaper than as many surfaces. An island outside
-every container fuses with nothing, and comes and goes without a transition.
+every container fuses with nothing, and comes and goes without a transition. So does one on a page
+of a `Navigator` inside the container, or in a menu or another `OverlayPortal` opened from it: it
+shows over the container, not in it.
 
 ## Let them fuse
 
@@ -114,10 +116,7 @@ With `spacing: 32` the two begin to reach for each other about 32 points apart. 
 islands never fuse, and a new one fades in instead of growing out of its neighbor.
 
 Lay islands out farther apart than the spacing if they should rest as separate pieces. Regular
-islands fuse with regular ones and clear with clear.
-
-**Flat glass fuses nothing** The flat renderer draws each island by itself. The islands still slide, grow and reshape, so lay
-  them out to look right without a neck between them.
+islands fuse with regular ones and clear with clear. Fake and flat glass draw the same necks.
 
 ## Bring one in, take one out
 
@@ -168,8 +167,10 @@ Values of `GlassIslandTransition`:
 - `materialize`: Fades in with its glass and content while it settles from up to 16 points larger on each axis and sharpens from a blur, apart from its neighbours until it is fully there, and fades out growing and blurring as it leaves.
 - `identity`: Appears and leaves at once.
 
-The neighbor a matched island grows out of swells once as it gives way. One that covers a third of
-the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+A matched island comes out of its neighbor's glass: its own is whole from the first frame and one body
+with that, and its content alone fades in. The neighbor swells once as it gives way. One that covers a
+third of the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+So is one that an earlier change still moves: beside it the new island materializes where it stands.
 
 The islands of the first frame stand in place, without a transition. A leaving island takes its
 content along as a picture of its last frame. If a video or a counter should go on running until it
@@ -396,14 +397,14 @@ frame alone:
 ## Surfaces without ids
 
 `GlassGroup` is what a container builds on: surfaces on one layer that read the screen once.
-`GlassMerge.spacing` fuses them and `GlassMerge.none` keeps them apart. Reach for it when you move
-the bodies yourself with `GlassSurface.live`, as the drops of [GlassSurface](glass/surface) do, or
-when you write a [renderer](glass/custom-renderer).
+Its `spacing` fuses them, and without one they stay apart. Reach for it when you move the bodies
+yourself with `GlassSurface.live`, as the drops of [GlassSurface](glass/surface) do, or when you
+write a [renderer](glass/custom-renderer).
 
 ## Accessibility
 
-- **Reduce Motion.** Nothing swells or overshoots. Islands slide at their full size, and one that
-  materializes only fades.
+- **Reduce Motion.** Nothing swells. Islands slide at their full size, and one that materializes only
+  fades. `toolbar` still runs a little past its place, as iOS bars do; the others don't.
 - **Taps and names.** An island is glass and nothing more, `interactive` or not. The tap, the role
   and the label come from its child, or from a control around a `GlassIsland.live`.
 
@@ -459,5 +460,4 @@ Parameters of `GlassIsland`:
 - GlassGroup: Surfaces that belong together, for renderers and the parts of controls, such as a tab bar and its action button: apps group their glass with `GlassContainer`, which builds on it and also morphs its islands into each other by id.
 - GlassIsland: A glass body with an identity: in a `GlassContainer` it fuses with its neighbours, and when it comes, goes or takes the identity from another island its glass morphs instead of cutting.
 - GlassIslandController: Drives one island's glass from outside: a press any region of the app's own feeds, where the body the island draws stands and moves, and how a press carries what lies on it.
-- GlassMerge: How the surfaces of a `GlassGroup` fuse.
-- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour holds its appearance for the stagger, and the neighbour swells and is pushed.
+- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour stays in it for the stagger first, and the neighbour swells and is pushed.

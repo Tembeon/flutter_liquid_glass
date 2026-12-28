@@ -195,6 +195,61 @@ void main() {
     expect((red, green), (0, 255));
   });
 
+  testWidgets('and still brings the one and takes the other along where the '
+      'bar changes on the way', (tester) async {
+    Widget page(List<GlassBarEntry> trailing) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(trailing: trailing),
+      child: const ColoredBox(color: Color(0xFFFFFFFF)),
+    );
+
+    GlassBarItem other(String name) => GlassBarItem(
+      key: ValueKey(name),
+      icon: _box(const Color(0xFF0000FF)),
+      semanticLabel: name,
+      onPressed: () {},
+    );
+
+    for (final frames in [8, 11]) {
+      final screen = _Screen(tester);
+      final more = ValueNotifier(false);
+      addTearDown(more.dispose);
+      await screen.pump(
+        page([_custom(_red)]),
+        traits: const GlassTraitsOverrideData(reduceMotion: true),
+      );
+      screen.push(
+        ValueListenableBuilder(
+          valueListenable: more,
+          builder: (context, more, _) => page([
+            _button(_green),
+            other('One'),
+            if (more) other('Two'),
+          ]),
+        ),
+      );
+      await tester.pump();
+      // How much of the bar's row each fills, of its whole width.
+      var (red, green) = (1.0, 0.0);
+      for (var i = 0; i < 60; i++) {
+        if (i == frames) more.value = true;
+        await tester.pump(glassPumpStep);
+        final line = await screen.line();
+        double shareOf(double sign) =>
+            line.fold<double>(0, (sum, at) => sum + math.max(0, sign * at)) /
+            60;
+        final now = (shareOf(1), shareOf(-1));
+        final reason = 'frame $i, changed at $frames';
+        expect(now.$1, closeTo(red, 0.18), reason: reason);
+        expect(now.$2, closeTo(green, 0.18), reason: reason);
+        expect(math.min(now.$1, now.$2), lessThan(0.01), reason: reason);
+        (red, green) = now;
+      }
+      expect(red, 0);
+      expect(green, closeTo(1, 0.01));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('it dissolves under Reduce Motion where it stands', (
     tester,
   ) async {
@@ -465,5 +520,34 @@ void main() {
     screen.push(_page(_button(_green)));
     await tester.settleMotion();
     await tester.expectFramesRest();
+  });
+
+  testWidgets('an item that dissolves may go with the window it stood in', (
+    tester,
+  ) async {
+    final screen = _Screen(tester);
+    Widget page(Color color) => Builder(
+      builder: (context) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Thread'),
+          trailing: [if (MediaQuery.widthOf(context) < 500) _button(color)],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    final item = find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color == _green,
+    );
+    await screen.pump(page(_red));
+    screen.push(page(_green));
+    await tester.pumpMotionFrames(8);
+    expect(item, findsOneWidget);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpMotionFrames(1);
+    expect(item, findsNothing);
+    await tester.settleMotion();
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.settleMotion();
+    expect(item, findsOneWidget);
   });
 }

@@ -102,6 +102,10 @@ const _card = Rect.fromLTWH(121.33, 250, 160, 100);
 const _simDrag = 'test/fixtures/ios27/push_zoom/slow-drag.jsonl';
 const _simPage = Rect.fromLTWH(0, 0, 440, 956);
 
+// How much of the page the film shows where the look is.
+double _seenOfPage(ZoomPageMotion motion) =>
+    motion.fade * (motion.isLookOnTop ? 1 - motion.lookOpacity : 1);
+
 void main() {
   group('device replay', () {
     for (final segment in _list(_fixture()['segments'])) {
@@ -133,7 +137,7 @@ void main() {
           if (fade != null) {
             fadeError = math.max(
               fadeError,
-              (motion.seenAt(t).fade - fade.toDouble()).abs(),
+              (_seenOfPage(motion.seenAt(t)) - fade.toDouble()).abs(),
             );
           }
         }
@@ -556,37 +560,78 @@ void main() {
       expect(motion.presence, PresenceStatus.shown);
     });
 
-    test('a page zooming back into a source that moves is drawn moved along '
-        'with it as far as it has shrunk into it, and lands on it', () {
-      List<(Offset, double)> close(Offset Function(double t) moved) {
+    test('a page zooming back into a source that moves goes along with it in '
+        'the very frame, and lands on it', () {
+      List<(Offset, Size, double)> close(Offset Function(double t) moved) {
         final motion = _opened(0, _card, _page);
         motion.advance(2);
         _close(motion, 2, _card);
-        final frames = <(Offset, double)>[];
+        final frames = <(Offset, Size, double)>[];
         for (var t = 2 + 1 / 120; t < 3.5; t += 1 / 120) {
           final source = _card.shift(moved(t));
-          motion.sourceMoved(t, SourceGeometry(rect: source));
-          motion.advance(t);
+          motion
+            ..advance(t)
+            ..sourceMoved(t, SourceGeometry(rect: source));
           final at = motion.seenAt(t);
-          frames.add((at.rect.center - source.center, at.reach));
+          frames.add((
+            at.rect.center - source.center,
+            at.rect.size,
+            at.reach,
+          ));
         }
         expect(motion.presence, PresenceStatus.hidden);
         return frames;
       }
 
       final still = close((_) => Offset.zero);
-      Offset sway(double t) =>
-          Offset(0, 40 * math.sin(2 * math.pi * 3 * math.min(t - 2, 0.6)));
-      final frames = close(sway);
-      for (var i = 0; i < frames.length; i++) {
-        final (place, reach) = frames[i];
-        final t = 2 + (i + 1) / 120;
+      for (final moved in <Offset Function(double t)>[
+        (t) => Offset(
+          0,
+          40 * math.sin(2 * math.pi * 3 * (t - 2 - 1 / 120).clamp(0, 0.6)),
+        ),
+        (t) => t < 2.15 ? Offset.zero : const Offset(120, -260),
+      ]) {
+        final frames = close(moved);
+        for (final (i, (place, size, reach)) in frames.indexed) {
+          expect(place, offsetMoreOrLessEquals(still[i].$1, epsilon: 1e-6));
+          expect(size.width, closeTo(still[i].$2.width, 1e-6));
+          expect(size.height, closeTo(still[i].$2.height, 1e-6));
+          expect(reach, closeTo(still[i].$3, 1e-6));
+        }
+        expect(frames.last.$1.distance, lessThan(0.1));
+      }
+    });
+
+    test('a page zooming back keeps its distance from a source laid out larger '
+        'meanwhile, and goes on to the new size without a jump', () {
+      final still = _opened(0, _card, _page)..advance(2);
+      final grows = _opened(0, _card, _page)..advance(2);
+      for (final motion in [still, grows]) {
+        _close(motion, 2, _card);
+      }
+      final grown = Rect.fromCenter(
+        center: _card.center + const Offset(0, 40),
+        width: _card.width * 1.5,
+        height: _card.height * 1.5,
+      );
+      for (var t = 2 + 1 / 120; t < 3.5; t += 1 / 120) {
+        final source = t < 2.1 ? _card : grown;
+        still.advance(t);
+        grows.advance(t);
+        final before = grows.seenAt(t).rect.size;
+        grows.sourceMoved(t, SourceGeometry(rect: source));
+        final at = grows.seenAt(t).rect;
+        expect(at.width, closeTo(before.width, 1e-6), reason: '$t');
+        expect(at.height, closeTo(before.height, 1e-6), reason: '$t');
         expect(
-          place - still[i].$1,
-          offsetMoreOrLessEquals(-sway(t) * reach, epsilon: 1e-6),
+          at.center - source.center,
+          offsetMoreOrLessEquals(
+            still.seenAt(t).rect.center - _card.center,
+            epsilon: 1e-6,
+          ),
         );
       }
-      expect(frames.last.$1.distance, lessThan(0.1));
+      expect(grows.seenAt(3.5).rect, rectMoreOrLessEquals(grown, epsilon: 0.1));
     });
 
     test('a close rests on the source', () {

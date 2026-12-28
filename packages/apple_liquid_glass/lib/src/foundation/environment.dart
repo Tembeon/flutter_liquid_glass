@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Display;
+import 'dart:ui' show Display, FlutterView;
 
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:flutter/foundation.dart';
@@ -57,7 +57,7 @@ enum GlassBarColumnSide() {
 /// See also:
 ///
 ///  * [GlassEnvironment.barColumn], where a layout reads it.
-///  * [GlassBarColumnBehavior], whether the app asks for the column.
+///  * [GlassBarColumnBehavior], with which an app turns the column off.
 @immutable
 final class GlassBarColumn {
   /// A column on [side] with [reservedWidth] of the window's padding.
@@ -72,11 +72,11 @@ final class GlassBarColumn {
 
   const GlassBarColumn._none() : side = null, reservedWidth = 0;
 
-  /// No column: every device but iPhone Duo, and the Duo when the app asked
-  /// for the classic layout.
+  /// No column: every device but iPhone Duo, and the Duo when the app turned
+  /// the column off ([GlassBarColumnBehavior.disabled]).
   static const GlassBarColumn none = GlassBarColumn._none();
 
-  /// The side the system wants the column on, or null for [none].
+  /// The side the system wants the column on; null in [none] alone.
   final GlassBarColumnSide? side;
 
   /// The room the system reserved for the column in the window's padding,
@@ -98,6 +98,14 @@ final class GlassBarColumn {
   String toString() => side == null
       ? 'GlassBarColumn.none'
       : 'GlassBarColumn(${side!.name}, $reservedWidth)';
+}
+
+/// Whether a [GlassBarColumn] stands in the window it is of.
+@internal
+extension GlassBarColumnRoom on GlassBarColumn {
+  /// Whether the system reserved the column room, where bars and tabs stand in
+  /// it: a column with a side alone is one it only wants.
+  bool get hasRoom => reservedWidth > 0;
 }
 
 /// The window buttons in the first row of the window: a close, minimize and
@@ -257,7 +265,8 @@ final class const GlassEnvironment({
   /// The window buttons the first row makes room for.
   final GlassWindowControls windowControls = GlassWindowControls.none,
 
-  /// iPhone Duo's bar column, or [GlassBarColumn.none].
+  /// iPhone Duo's bar column, or [GlassBarColumn.none]. In a sheet that stands
+  /// over the column it is as much of it as the sheet covers.
   final GlassBarColumn barColumn = GlassBarColumn.none,
 
   /// What the hardware covers inside the window, such as the Duo's status
@@ -309,7 +318,11 @@ final class const GlassEnvironment({
           given?.barColumn ??
           reported?.barColumn ??
           _barColumnOf(MediaQuery.viewPaddingOf(context)),
-      occlusions: given?.occlusions ?? reported?.occlusions ?? const [],
+      occlusions:
+          given?.occlusions ??
+          reported?.occlusions ??
+          _debugOcclusionsOf(context) ??
+          const [],
       windowCornerRadius:
           given?.windowCornerRadius ??
           MediaQuery.maybeDisplayCornerRadiiOf(context)?.topLeft.x,
@@ -582,4 +595,23 @@ class const _GlassEnvironmentScope({
       barColumn != oldWidget.barColumn ||
       !listEquals(occlusions, oldWidget.occlusions) ||
       windowCornerRadius != oldWidget.windowCornerRadius;
+}
+
+final _debugOcclusions = Expando<List<Rect>>();
+
+List<Rect>? _debugOcclusionsOf(BuildContext context) {
+  if (kReleaseMode) return null;
+  final view = View.maybeOf(context);
+  return view == null ? null : _debugOcclusions[view];
+}
+
+/// Covers [view] with [occlusions], in points, as a device's hardware does,
+/// where no platform reports any ([GlassEnvironment.occlusions]), or uncovers
+/// it with null: how a test lays a window out, as `GlassTestWindow.apply` of
+/// `apple_liquid_glass_test` does before the tree is built.
+///
+/// Does nothing in release builds, as Flutter's members for tests do.
+void debugSetGlassOcclusions(FlutterView view, List<Rect>? occlusions) {
+  if (kReleaseMode) return;
+  _debugOcclusions[view] = occlusions;
 }

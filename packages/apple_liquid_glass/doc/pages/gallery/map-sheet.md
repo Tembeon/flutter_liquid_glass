@@ -217,7 +217,7 @@ class const _MapButtons({required final VoidCallback onLocate})
       iconSize: 21,
     );
     return GlassGroup(
-      merge: const GlassMerge.spacing(16),
+      spacing: 16,
       child: Column(
         spacing: 10,
         children: [
@@ -267,7 +267,6 @@ class _PlacesSheetState() extends State<PlacesSheet> {
       ),
       Expanded(
         child: ListView(
-          controller: GlassSheet.scrollControllerOf(context),
           padding: const EdgeInsets.only(top: 8, bottom: 20),
           children: [
             GlassListSection(

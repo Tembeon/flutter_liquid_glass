@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart' show MotionResolveHost;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -55,6 +56,50 @@ Offset _contentCenter(WidgetTester tester) =>
 List<GlassFrame> _bodies(WidgetTester tester) => [
   for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
 ];
+
+/// Takes a new [height] in two rounds of one frame: half of the way as it is
+/// laid out, and the rest as the frame resolves.
+class const _InTwoRounds({
+  required final double height,
+  required final bool twice,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderInTwoRounds(height, twice: twice);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderInTwoRounds renderObject,
+  ) => renderObject.height = height;
+}
+
+class _RenderInTwoRounds(var double _height, {required final bool twice})
+    extends RenderBox
+    with MotionResolveHost {
+  late double _shown = _height;
+
+  double get height => _height;
+  set height(double value) {
+    if (value == _height) return;
+    _shown = twice ? (_height + value) / 2 : value;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.constrain(Size(0, _shown));
+    scheduleResolve();
+  }
+
+  @override
+  void resolve() {
+    if (_shown == _height) return;
+    _shown = _height;
+    markNeedsLayout();
+  }
+}
 
 void main() {
   testWidgets('an island that layout moves as one comes in before it slides '
@@ -410,6 +455,50 @@ void main() {
       }
     });
   }
+
+  testWidgets('a step layout takes in two rounds of one frame moves an island '
+      'as one step does', (tester) async {
+    Future<List<double>> walk({required bool twice}) async {
+      final height = ValueNotifier<double>(0);
+      addTearDown(height.dispose);
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: height,
+              builder: (context, height, _) => Column(
+                children: [
+                  _InTwoRounds(height: height, twice: twice),
+                  const GlassIsland(
+                    key: ValueKey('moved'),
+                    id: 'moved',
+                    child: SizedBox.square(dimension: 44),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tops = <double>[];
+      for (var i = 0; i < 8; i++) {
+        height.value += 30;
+        await tester.pump(glassPumpStep);
+        expect(_boxOf(tester, 'moved').top, height.value);
+        tops.add(_drawnOf(tester, 'moved').top);
+      }
+      return tops;
+    }
+
+    final once = await walk(twice: false);
+    final twice = await walk(twice: true);
+    for (final (i, top) in once.indexed) {
+      expect(twice[i], moreOrLessEquals(top, epsilon: 0.01), reason: '$i');
+    }
+  });
 
   for (final (glass, union) in [('an island', null), ('a union', 'u')]) {
     testWidgets('the glass of $glass picks up the speed of a layout that '
@@ -992,4 +1081,115 @@ void main() {
     expect(_drawnOf(tester, 'cdef'), box);
     expect(_frameOf(tester, 'cdef').opacity, 1);
   });
+
+  // An island and a box beside it as one child of a MotionLayout, with an
+  // island that stays next to them.
+  Widget kept(GlassRenderer renderer, ValueNotifier<bool> shown, Widget box) =>
+      GlassTestApp(
+        renderer: renderer,
+        home: Center(
+          child: GlassContainer(
+            key: const ValueKey('container'),
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (_, shown, _) => MotionLayout(
+                layoutBuilder: (_, children) =>
+                    Row(mainAxisSize: MainAxisSize.min, children: children),
+                children: [
+                  if (shown)
+                    Row(
+                      key: const ValueKey('item'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const GlassIsland(
+                          key: ValueKey('a'),
+                          id: 'a',
+                          child: SizedBox(
+                            key: ValueKey('content-a'),
+                            width: 60,
+                            height: 48,
+                          ),
+                        ),
+                        box,
+                      ],
+                    ),
+                  const GlassIsland(
+                    key: ValueKey('stays'),
+                    id: 'stays',
+                    child: SizedBox(width: 60, height: 48),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  double shownOf(WidgetTester tester) => contentOpacityOf(
+    tester,
+    find.byKey(const ValueKey('content-a')),
+  );
+
+  // How much of the island's content shows in the frame that has it back
+  // [frames] after it went, and once it rests.
+  Future<List<double>> back(
+    WidgetTester tester,
+    ValueNotifier<bool> shown, {
+    required int frames,
+  }) async {
+    withGlassContainerAnimation(() => shown.value = false);
+    await tester.pumpMotionFrames(frames);
+    withGlassContainerAnimation(() => shown.value = true);
+    await tester.pump(glassPumpStep);
+    final first = shownOf(tester);
+    await tester.settleMotion();
+    return [first, shownOf(tester)];
+  }
+
+  for (final renderer in <GlassRenderer>[
+    const LiquidGlassRenderer(),
+    const FakeGlassRenderer(),
+    const FlatGlassRenderer(),
+  ]) {
+    testWidgets('an island of $renderer that comes back as its leave ends '
+        'comes in, in whichever frame that is', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(kept(renderer, shown, const SizedBox()));
+      await tester.settleMotion();
+      for (var frames = 40; frames < 56; frames++) {
+        final [first, rested] = await back(tester, shown, frames: frames);
+        expect(first, lessThan(0.1), reason: 'back after $frames frames');
+        expect(rested, 1, reason: 'back after $frames frames');
+      }
+    });
+
+    testWidgets('an island of $renderer whose leave is over comes in when its '
+        'MotionLayout, which kept it for another in the same child, takes it '
+        'back', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        kept(
+          renderer,
+          shown,
+          Builder(
+            builder: (context) {
+              MotionLayout.holdLeaveOf(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final frames in [20, 60, 90]) {
+        final island = tester.element(find.byKey(const ValueKey('a')));
+        final [first, rested] = await back(tester, shown, frames: frames);
+        expect(tester.element(find.byKey(const ValueKey('a'))), same(island));
+        expect(first, lessThan(0.1), reason: 'back after $frames frames');
+        expect(rested, 1, reason: 'back after $frames frames');
+      }
+    });
+  }
 }

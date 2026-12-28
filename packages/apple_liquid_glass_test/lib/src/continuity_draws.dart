@@ -101,6 +101,30 @@ class _Draws() extends ClipContext implements PaintingContext {
   final List<RenderObject> _owners = [];
   final List<double> _scrolls = [0];
   final List<Object?> _scrollers = [null];
+  final List<RenderObject> _zooms = [];
+  final List<RenderObject> _bars = [];
+  final List<RenderObject> _barItems = [];
+
+  static final _zoomTypes = <Type, bool>{};
+  static final _barTypes = <Type, bool>{};
+  static final _barItemTypes = <Type, bool>{};
+
+  // Whether [object] draws a page or a sheet that zooms out of its source, all
+  // of it.
+  static bool _isZoom(RenderObject object) =>
+      _zoomTypes[object.runtimeType] ??= const {
+        '_RenderZoom',
+        '_RenderShown',
+      }.contains('${object.runtimeType}');
+
+  // Whether [object] draws the items of a bar.
+  static bool _isBar(RenderObject object) => _barTypes[object.runtimeType] ??=
+      '${object.runtimeType}' == '_RenderBarItems';
+
+  // Whether [object] draws what an item of a bar shows, of whichever page.
+  static bool _isBarItem(RenderObject object) =>
+      _barItemTypes[object.runtimeType] ??=
+          '${object.runtimeType}' == '_RenderContentBox';
 
   /// How far each viewport scrolled in the last frame, in points.
   Map<Object, double> scrolled = {};
@@ -122,6 +146,9 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   /// What [root] draws in a [window], the bottom of which lies under a
   /// [keyboard] of that height.
+  ///
+  /// Flat bodies that run together are read one by one: what they form comes
+  /// and goes with them, and jumps as little as they do.
   List<_Item> frame(
     RenderObject? root, {
     required Size window,
@@ -137,7 +164,14 @@ class _Draws() extends ClipContext implements PaintingContext {
       1,
       0,
     );
-    if (root != null) paintChild(root, Offset.zero);
+    if (root != null) {
+      debugPaintFlatGlassApart = true;
+      try {
+        paintChild(root, Offset.zero);
+      } finally {
+        debugPaintFlatGlassApart = false;
+      }
+    }
     _items.removeWhere((item) => item.lifted);
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
@@ -285,6 +319,9 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   void _enter(RenderObject child) {
     _owners.add(child);
+    if (_isZoom(child)) _zooms.add(child);
+    if (_isBar(child)) _bars.add(child);
+    if (_isBarItem(child)) _barItems.add(child);
     if (child is! RenderViewportBase) return;
     final (pixels, room) = (child.offset.pixels, child.size);
     final (lastPixels, lastRoom) = _seen[child] ?? (pixels, room);
@@ -303,6 +340,9 @@ class _Draws() extends ClipContext implements PaintingContext {
       _scrolls.removeLast();
       _scrollers.removeLast();
     }
+    if (_isZoom(child)) _zooms.removeLast();
+    if (_isBar(child)) _bars.removeLast();
+    if (_isBarItem(child)) _barItems.removeLast();
     _owners.removeLast();
   }
 
@@ -397,6 +437,9 @@ class _Draws() extends ClipContext implements PaintingContext {
         alpha: alpha,
         scrolls: _scrolls.last,
         scroller: _scrollers.last,
+        zooms: _zooms.isEmpty ? const [] : [..._zooms],
+        bar: _bars.lastOrNull,
+        barItem: _barItems.lastOrNull,
         picture: picture,
         solid: solid && alpha > 0.99 && _now.blur == 0,
         veils: solid && _now.blur == 0,

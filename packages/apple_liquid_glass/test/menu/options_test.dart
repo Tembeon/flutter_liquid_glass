@@ -55,9 +55,13 @@ List<String> _describe(MenuLayout layout) => [
     ].join(' ').trimRight(),
 ];
 
-MenuLayout _card(GlassSubmenu submenu) => MenuContent(
-  onChanged: ({required animate}) {},
-).submenu(MenuTarget(rect: Rect.zero, entry: submenu))!;
+MenuLayout _card(GlassSubmenu submenu) =>
+    MenuContent(
+      onChanged: ({required animate}) {},
+    ).submenu(
+      MenuTarget(rect: Rect.zero, entry: submenu),
+      tallest: GlassMenuMetrics.ios.maxHeight,
+    )!;
 
 void main() {
   test('a submenu holds its options in sections: one section per run lays '
@@ -79,7 +83,7 @@ void main() {
       ),
       [
         'card 250.00 271.00',
-        'cardHeader 0.00,0.00,250.00,62.00 - - 28.00-206.00 3 0 Sort by',
+        'cardHeader 0.00,0.00,250.00,62.00 - - 28.00-210.34 3 0 Sort by',
         'row 0.00,72.00,250.00,42.00 27.70 - 43.00-222.00 3 1 Name',
         'row 0.00,114.00,250.00,42.00 27.70 - 43.00-222.00 3 2 Date',
         'separator 24.00,166.00,202.00,1.00 - - 0.00-0.00 1 -1',
@@ -112,7 +116,7 @@ void main() {
       ),
       [
         'card 250.00 217.00',
-        'cardHeader 0.00,0.00,250.00,62.00 - - 28.00-206.00 3 0 Edit',
+        'cardHeader 0.00,0.00,250.00,62.00 - - 28.00-210.34 3 0 Edit',
         'medium 8.00,62.00,78.00,77.00 - - 0.00-0.00 1 1 Copy',
         'medium 86.00,62.00,78.00,77.00 - - 0.00-0.00 1 2 Move',
         'medium 164.00,62.00,78.00,77.00 - - 0.00-0.00 1 3 Pin',

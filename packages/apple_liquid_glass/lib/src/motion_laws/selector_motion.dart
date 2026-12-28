@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/segmented_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
@@ -306,24 +307,27 @@ final class const TabBarSelectorLayout({
 /// one under another in buttons 44 by 58 points, 50 apart.
 ///
 /// A raw selector given one moves and reads to accessibility as one with a
-/// [TabBarSelectorLayout], but that a finger carries its lens up and down. The
-/// tabs keep their order from the top in a right-to-left context too.
+/// [TabBarSelectorLayout], but that a finger carries its lens up and down, and
+/// that the tabs open under one that rests on them or goes along them: to 72
+/// points wide, in buttons 64 points square, 57 apart. The tabs keep their
+/// order from the top in a right-to-left context too.
 ///
 /// Measured on the iOS 27.2 simulator: the bar and its buttons (fold passport,
-/// "The vertical bar column"). NEAR: the lens rests as large as the button
-/// under it, as a tab bar's does; its own size is not measured.
+/// "The vertical bar column") and the open bar on the cover display ("Touch on
+/// the column"); on the iOS 27.3 simulator: the lens, which rests as large as
+/// the button under it, and the open bar on the inner display.
 final class const TabColumnSelectorLayout() extends SelectorLayout {
   /// The layout of the column's tabs.
   this;
 
   /// The width of the bar.
-  static const double width = 48;
+  static const double width = glassColumnWidth;
 
   /// The size of a tab's button, and of the lens at rest on it.
   static const Size button = Size(44, 58);
 
   static const double _pitch = 50;
-  static const double _inset = 2;
+  static final double _inset = (width - button.width) / 2;
 
   @override
   Axis get axis => Axis.vertical;
@@ -359,6 +363,48 @@ final class const TabColumnSelectorLayout() extends SelectorLayout {
       axis: axis,
       size: size,
       lensHeight: button.width,
+      drawn: bar,
+      slots: slots,
+      lenses: [
+        for (final slot in slots)
+          LensSlot(center: slot.center.dy, width: slot.height),
+      ],
+    );
+  }
+
+  // The tabs open under a finger ([SelectorMotion.isOpen]): the bar grows on
+  // both sides alike and up, its foot a little lower.
+  static const double _openWidth = 72;
+  static const double _openPitch = 56.9;
+  static const double _openInset = 8;
+  static const double _openDrop = 4;
+  static const Size _openButton = Size(64, 64.3);
+
+  static SelectorGeometry _opened(SelectorGeometry rest) {
+    final count = rest.slots.length;
+    final foot = rest.bar.bottomCenter + const Offset(0, _openDrop);
+    final height = 2 * _openInset + _openPitch * count;
+    final bar = Rect.fromLTWH(
+      foot.dx - _openWidth / 2,
+      foot.dy - height,
+      _openWidth,
+      height,
+    );
+    final slots = [
+      for (var i = 0; i < count; i++)
+        Rect.fromCenter(
+          center: Offset(
+            bar.center.dx,
+            bar.top + _openInset + _openPitch * (i + 0.5),
+          ),
+          width: _openButton.width,
+          height: _openButton.height,
+        ),
+    ];
+    return SelectorGeometry._(
+      axis: rest.axis,
+      size: rest.size,
+      lensHeight: _openButton.width,
       drawn: bar,
       slots: slots,
       lenses: [
@@ -506,6 +552,31 @@ final class SelectorMotion._({
   Offset _anchor = Offset.zero;
   LensMotion? _lens;
 
+  // The tabs of iPhone Duo's column open under a finger that rests on them
+  // or goes along them.
+  static const _openDelay = 0.22;
+  static const double _openSlop = 4;
+  static const _openSpring = Spring.response(
+    0.4,
+    dampingRatio: 0.5,
+    reduced: _openReduced,
+  );
+  static const _closeSpring = Spring.response(
+    0.4,
+    dampingRatio: 0.75,
+    reduced: _openReduced,
+  );
+  static const _openReduced = Spring.response(0.3, dampingRatio: 0.9);
+
+  late final _opening = own(MotionValue<double>(0));
+  bool _open = false;
+
+  // The spring of the opening or closing the next layout is for.
+  Spring? _spreads;
+
+  // Where a finger went down along the track, until the tabs open under it.
+  double? _downAt;
+
   // The selection the next layout gives the lens: the one it is made at,
   // or the selected item's index among items that changed. Null once the
   // lens holds it.
@@ -579,8 +650,27 @@ final class SelectorMotion._({
   /// Whether a finger is carrying the lens.
   bool get isDragging => followed(_lens?.isDragging ?? false);
 
-  /// The slot under [x] along the track, or -1 before the first layout.
-  int slotAt(double x) => followed(_lens?.slotAt(x) ?? -1);
+  /// Whether a finger has opened the tabs of iPhone Duo's column: their glass
+  /// grows, each tab with it, and a tab that shows its glyph alone shows its
+  /// title too, until the finger lifts.
+  ///
+  /// A finger opens them that rests on them for 0.22 s or goes 4 points along
+  /// them; under a tap they stay as they are.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Touch on the column").
+  /// Fitted to the largest sizes read there: the springs of [opening].
+  bool get isOpen => followed(_open);
+
+  /// How far the tabs have opened ([isOpen]), 0 at rest and 1 open; its spring
+  /// overshoots both.
+  double get opening => _opening.valueAt(now);
+
+  /// The slot under a finger at [x] along the track, or -1 before the first
+  /// layout.
+  int slotAt(double x) => followed(switch (_lens) {
+    final lens? => lens.slotAt(x + lens.fingerMoved),
+    null => -1,
+  });
 
   bool get _onEnd => axis == Axis.vertical;
 
@@ -606,6 +696,33 @@ final class SelectorMotion._({
   void _release(double t) {
     highlight.release(t);
     glow.pointerUp(t);
+    _downAt = null;
+    unschedule(#open);
+    if (!_open) return;
+    _open = false;
+    _spreads = _closeSpring;
+    _opening.animate(t, 0, animation: _closeSpring);
+  }
+
+  // A finger went down at [x] along tabs that open.
+  void _touched(double t, double x) {
+    _downAt = x;
+    at(t + _openDelay, _openTabs, slot: #open);
+  }
+
+  void _openTabs(double t) {
+    _downAt = null;
+    unschedule(#open);
+    _open = true;
+    _spreads = _openSpring;
+    _opening.animate(t, 1, animation: _openSpring);
+    _lens?.grip(t);
+  }
+
+  // The finger went to [x], which may be far enough to open the tabs.
+  void _wentTo(double t, double x) {
+    final downAt = _downAt;
+    if (downAt != null && (x - downAt).abs() >= _openSlop) _openTabs(t);
   }
 
   void _layout(
@@ -629,9 +746,20 @@ final class SelectorMotion._({
         : geometry.bar;
     // The lens goes along the track alone: what goes across it stays with it.
     _anchor += _onEnd ? Offset(0, shift.dy) : Offset(shift.dx, 0);
-    items.planner = tabBar
-        ? _TabChangePlanner(_bounds, axis: axis, mirrored: mirrored)
-        : _SegmentChangePlanner(_bounds, mirrored: mirrored);
+    final spreads = geometry.lenses.length == _lenses.length ? _spreads : null;
+    _spreads = null;
+    items.planner = switch (kind) {
+      _ when spreads != null => const LayoutPlanner.flip(),
+      GlassSelectorMotion.tabBar => _TabChangePlanner(
+        _bounds,
+        axis: axis,
+        mirrored: mirrored,
+      ),
+      GlassSelectorMotion.segmented => _SegmentChangePlanner(
+        _bounds,
+        mirrored: mirrored,
+      ),
+    };
     final change = items.layout(
       t,
       {
@@ -639,7 +767,7 @@ final class SelectorMotion._({
           key: value.shift(_anchor),
         _bounds: drawn.shift(_anchor),
       },
-      animation: animation,
+      animation: spreads ?? animation,
     );
     final changed =
         !listEquals(geometry.lenses, _lenses) ||
@@ -658,6 +786,7 @@ final class SelectorMotion._({
       final created = LensMotionInternal.create(
         tuning: switch (kind) {
           GlassSelectorMotion.segmented => LensTuning.segmented,
+          GlassSelectorMotion.tabBar when _onEnd => LensTuning.tabColumn,
           GlassSelectorMotion.tabBar => LensTuning.tabBar,
         },
         slots: geometry.lenses,
@@ -668,6 +797,14 @@ final class SelectorMotion._({
       );
       created.isSelectable = isSelectable;
       _lens = own(created);
+    } else if (spreads != null && pending == null) {
+      lens.spread(
+        t,
+        geometry.lenses,
+        height: geometry.lensHeight,
+        chromeSize: _alongTrack(geometry.bar.size),
+        animation: spreads,
+      );
     } else if (changed || pending != null) {
       lens.height = geometry.lensHeight;
       lens.reslot(
@@ -691,6 +828,14 @@ final class SelectorMotion._({
       lens.chromeSize = _alongTrack(geometry.bar.size);
     }
   }
+}
+
+/// Package-internal members of [SelectorGeometry].
+@internal
+extension SelectorGeometryInternal on SelectorGeometry {
+  /// This layout as the tabs of iPhone Duo's column have it open under a finger
+  /// ([SelectorMotion.isOpen]), in the box they have at rest and past it.
+  SelectorGeometry get opened => TabColumnSelectorLayout._opened(this);
 }
 
 /// Package-internal members of [SelectorMotion].
@@ -800,6 +945,7 @@ extension SelectorMotionInternal on SelectorMotion {
     if (lens == null) return;
     lens.pointerDown(t, x, y: _across(position));
     if (glows && tabBar) glow.pointerDown(t, position);
+    if (tabBar && _onEnd) _touched(t, x);
   }
 
   /// A finger that slid off a minimized bar's circle takes the lens.
@@ -810,6 +956,7 @@ extension SelectorMotionInternal on SelectorMotion {
 
   /// The finger moved to [x] along the track, at [position] in the box.
   void move(double t, double x, Offset position) {
+    _wentTo(t, x);
     _lens?.pointerMove(t, x, y: _across(position));
     if (tabBar) glow.pointerMove(t, position);
   }

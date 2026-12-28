@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+part 'package:apple_liquid_glass/src/foundation/segmented_metrics.style.g.dart';
+
 /// The geometry of a segmented control: its height, the gap between its
 /// track and the resting lens, and the padding a segment sized by its
 /// content gives its item; iOS's by default.
@@ -27,7 +29,7 @@ final class const GlassSegmentedControlMetrics({
   /// The padding on each side of a segment's item when segments size by
   /// content.
   required final double padding,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassSegmentedControlMetrics {
   /// Describes a segmented control's geometry.
   this;
 
@@ -51,49 +53,11 @@ final class const GlassSegmentedControlMetrics({
   /// a side, at least the height.
   double claim(double item) => math.max(height, item + 2 * padding);
 
-  /// These metrics with the given fields replaced.
-  GlassSegmentedControlMetrics copyWith({
-    double? height,
-    double? inset,
-    double? padding,
-  }) => GlassSegmentedControlMetrics(
-    height: height ?? this.height,
-    inset: inset ?? this.inset,
-    padding: padding ?? this.padding,
-  );
-
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
   static GlassSegmentedControlMetrics? lerp(
     GlassSegmentedControlMetrics? a,
     GlassSegmentedControlMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassSegmentedControlMetrics(
-      height: lerpDouble(a.height, b.height, t)!,
-      inset: lerpDouble(a.inset, b.inset, t)!,
-      padding: lerpDouble(a.padding, b.padding, t)!,
-    );
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('height', height))
-      ..add(DoubleProperty('inset', inset))
-      ..add(DoubleProperty('padding', padding));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassSegmentedControlMetrics &&
-      other.height == height &&
-      other.inset == inset &&
-      other.padding == padding;
-
-  @override
-  int get hashCode => Object.hash(height, inset, padding);
+  ) => _$lerpGlassSegmentedControlMetrics(a, b, t);
 }

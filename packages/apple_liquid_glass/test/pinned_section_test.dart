@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
@@ -76,7 +78,7 @@ void main() {
     const end = _header + _rows * _row;
     double header() => tester.getTopLeft(find.text('Header')).dy;
     double reach() => tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((band) => band.details)
         .firstWhere((edge) => edge.edge == AxisDirection.up)
         .reach!
@@ -116,6 +118,75 @@ void main() {
     expect(reach(), _header);
   });
 
+  for (final (kind, section) in <(String, Widget Function(List<Widget> rows))>[
+    (
+      'an app',
+      (rows) => GlassPinnedSection(
+        header: const SizedBox(height: _header, child: Text('Header')),
+        slivers: [SliverList.list(children: rows)],
+      ),
+    ),
+    (
+      'a plain list',
+      (rows) => GlassSliverListSection(
+        layout: GlassListLayout.plain,
+        header: const Text('Header'),
+        itemCount: rows.length,
+        itemBuilder: (context, i) => rows[i],
+      ),
+    ),
+  ]) {
+    for (final reverse in [false, true]) {
+      testWidgets("the rows of $kind's section go with the scroll while its "
+          'end pushes the header out${reverse ? ', reversed' : ''}', (
+        tester,
+      ) async {
+        await phone(tester);
+        // What rounding leaves of a sum of heights differs from sum to sum.
+        for (var seed = 0; seed < 24; seed++) {
+          final random = math.Random(seed);
+          final heights = [
+            for (var i = 0; i < 8; i++)
+              44 + random.nextInt(50) + random.nextInt(3) / 10,
+          ];
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            _app(
+              CustomScrollView(
+                key: ValueKey(seed),
+                controller: controller,
+                reverse: reverse,
+                slivers: [
+                  section([
+                    for (final (i, height) in heights.indexed)
+                      SizedBox(height: height, child: Text('$i')),
+                  ]),
+                  const SliverToBoxAdapter(child: SizedBox(height: 2000)),
+                ],
+              ),
+            ),
+          );
+          final last = find.text('7');
+          double stands() =>
+              tester.getTopLeft(last).dy +
+              (reverse ? -1 : 1) * controller.offset;
+          final at = stands();
+          final length = heights.reduce((a, b) => a + b) + _header;
+          for (var left = 60; left > 6; left--) {
+            controller.jumpTo(((length - left) * 3).round() / 3);
+            await tester.pump();
+            expect(
+              stands(),
+              moreOrLessEquals(at, epsilon: 0.01),
+              reason: 'heights $seed, $left left',
+            );
+          }
+        }
+      });
+    }
+  }
+
   testWidgets('outside a content scroll the header pins at the scroll '
       "view's top and grows no edge effect", (tester) async {
     await phone(tester);
@@ -145,7 +216,7 @@ void main() {
     controller.jumpTo(300);
     await tester.pump();
     expect(tester.getTopLeft(find.text('Header')).dy, 0);
-    expect(find.byType(ScrollEdgeBand), findsNothing);
+    expect(find.byType(GlassScrollEdgeBand), findsNothing);
 
     controller.jumpTo(100 + _rows * _row + 10);
     await tester.pump();

@@ -320,17 +320,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   // Whether the final shader would light other glass with the glow of [lit]: it
   // fences a path's to the path's box, which other shapes, and what they fuse
-  // with it, may lie in.
+  // with it, may lie in, and one of a shape that is cut to the whole shape.
   bool _glowsOverOthers(FrameShape lit) {
-    if (lit.body == null) return false;
-    Rect boxOf(FrameShape drawn) => MatrixUtils.transformRect(
-      drawn.toLayer,
-      drawn.shape.renderObject.drawnBounds,
-    );
+    if (lit.body == null && !lit.isCut) return false;
     final CommittedGeometry(:source, :cache) = lit.committed;
-    final box = boxOf(lit).inflate(source.isContainer ? cache.blend : 0);
+    final box = lit.boundsInLayer.inflate(source.isContainer ? cache.blend : 0);
     return frameShapes.drawn.any(
-      (other) => !identical(other, lit) && meets(box, boxOf(other)),
+      (other) => !identical(other, lit) && meets(box, other.boundsInLayer),
     );
   }
 
@@ -365,7 +361,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   // Whether its geometry holds a field: its own, or a path shape's.
-  bool get _drawsFields => field != null || frameShapes.drawsPaths;
+  bool get _drawsFields => field != null || frameShapes.drawsTexels;
 
   // Whether nothing of the glass's own keeps it out of a read other glass
   // shares, as the noJoin of its plan site has it.
@@ -679,7 +675,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       paintRetainedEffect(context, offset, _keepsRetainedEffect);
       return;
     }
-    if (_geometryStale || _geometry == null) {
+    if (_geometryStale || _geometry == null || !encodedCutsMatch) {
       final marked = needsGeometryUpdate;
       _markGeometryCurrent();
       if (!_reusesGeometry(geometryBounds, marked: marked)) {
@@ -1063,7 +1059,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   void onReadingAlone() {
     if (!_rig.hasSlot) return;
-    planned = SiteReads.backdrop;
+    readBackdropAlone();
     _placeShadows(under: false);
     if (_bindsBackdropFilter) _bindFilter();
     _rig.fillSlot(_rig.clip);
@@ -1077,7 +1073,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   bool get mayRest =>
       frameState == GlassFrameState.idle ||
-      (!_geometryStale && !_filterLacksAtlas && !lostFilterPass);
+      (!_geometryStale && !_filterLacksAtlas && !lostPassCorner);
 
   // How far the encoded shapes moved since their encode, uniformly.
   Offset _encodedShift = Offset.zero;
@@ -1238,6 +1234,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       field: _drawsFields,
       looks: looks != null,
       leans: shapes.leans,
+      cut: shapes.hasCuts,
     );
     renderer.releaseAtlas();
     if (geometryKindOf([census]) is ComputedShape) {

@@ -246,9 +246,9 @@ Parameters of `GlassFloatingTabBar`:
 Parameters of `GlassFloatingTabBar.custom`:
 
 - `bar`: `Widget`, required. The bar: a `GlassTabBar`, or an app's own.
-- `height`: `double`, required. How tall an app's own bar is, or null for a `GlassTabBar`, whose metrics and bottom accessory give its height.
+- `height`: `double`, required. How tall the bar of a `GlassFloatingTabBar.custom` is; null for a `GlassTabBar`, whose metrics and bottom accessory give its height.
 - `child`: `Widget`, required. What the bar floats over: the selected tab's page.
-- `metrics`: `GlassTabBarMetrics?`. Where an app's own bar stands, or null for the metrics a `GlassTabBar` would take here (`GlassTabBar.metricsOf`).
+- `metrics`: `GlassTabBarMetrics?`. Where the bar of a `GlassFloatingTabBar.custom` stands, or null for the metrics a `GlassTabBar` would take here (`GlassTabBar.metricsOf`).
 - `backgroundColor`: `Color?`. The color of the pages under the bar, which their scroll edges fade into; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 
 - GlassFloatingTabBar: A `GlassTabBar` floating over the bottom of `child`, which gets the room the bar takes as its bottom padding.

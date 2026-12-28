@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners_field.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 
@@ -59,6 +61,35 @@ final class FakeGlassFieldImage {
     _image = null;
     _samples = null;
     _shares = null;
+  }
+}
+
+/// What fake glass draws one shape from that its surface shader does not know:
+/// a field of the shape and the node image of it.
+final class FakeGlassShapeNodes {
+  final FakeGlassFieldImage _image = FakeGlassFieldImage();
+  SquircleCorners? _corners;
+  LiquidGlassField? _measured;
+
+  /// Of a shape that [field] was measured of.
+  ({LiquidGlassField field, ui.Image nodes}) ofField(LiquidGlassField field) =>
+      (field: field, nodes: _image.of(field));
+
+  /// Of a squircle with [corners], measured where they are not those it was
+  /// asked for last.
+  ({LiquidGlassField field, ui.Image nodes}) ofCorners(
+    SquircleCorners corners,
+  ) {
+    if (_corners != corners) _measured = null;
+    _corners = corners;
+    return ofField(_measured ??= corners.measuredField());
+  }
+
+  /// Releases what it holds.
+  void dispose() {
+    _image.dispose();
+    _corners = null;
+    _measured = null;
   }
 }
 
@@ -224,6 +255,8 @@ Int32List _nodeColors(
   int rows,
 ) {
   int channel(double value) => (value.clamp(0.0, 1.0) * 255).round();
+  int shareLevel(double share) =>
+      (fakeFieldShareFloor + share * (255 - fakeFieldShareFloor)).round();
   const span = fakeFieldInside + fakeFieldOutside;
   final colors = Int32List(cols * rows);
   for (var node = 0; node < cols * rows; node++) {
@@ -233,7 +266,7 @@ Int32List _nodeColors(
     final length = math.sqrt(gx * gx + gy * gy);
     final (nx, ny) = length > 1e-9 ? (gx / length, gy / length) : (0.0, 0.0);
     colors[node] =
-        (shares == null ? 255 : 128 + (shares[node] * 127).round()) << 24 |
+        (shares == null ? 255 : shareLevel(shares[node])) << 24 |
         channel((samples[at] + fakeFieldInside) / span) << 16 |
         channel(nx * 0.5 + 0.5) << 8 |
         channel(ny * 0.5 + 0.5);

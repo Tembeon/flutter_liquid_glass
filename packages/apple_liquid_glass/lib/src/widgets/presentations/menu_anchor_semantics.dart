@@ -33,9 +33,10 @@ class const MenuControlRead({
       controller != oldWidget.controller;
 }
 
-/// Merges the control into one node that is expanded while the menu shows,
-/// as large as the anchor's minimum target; the long press that opens the
-/// menu merges in from the hold of the anchor's region below.
+/// Merges the control into one collapsed node, as large as the anchor's
+/// minimum target; the long press that opens the menu merges in from the hold
+/// of the anchor's region below. An open menu is read alone, and the control
+/// again as soon as it closes.
 ///
 /// The node reads the message of a tooltip around the control as its own,
 /// so a tooltip names the control, not a node above it.
@@ -43,7 +44,6 @@ class const MenuControlRead({
 /// It says nothing where [read] says that something else reads the control.
 @internal
 class const MenuControlSemantics({
-  required final bool expanded,
   required final Widget child,
   final bool read = false,
   super.key,
@@ -57,7 +57,6 @@ class _MenuControlSemanticsState()
     with RawGlassTooltipClaim<MenuControlSemantics> {
   @override
   Widget build(BuildContext context) => _ControlSemantics(
-    expanded: widget.expanded,
     read: widget.read,
     tooltip: tooltip,
     child: widget.child,
@@ -65,7 +64,6 @@ class _MenuControlSemanticsState()
 }
 
 class const _ControlSemantics({
-  required final bool expanded,
   required final bool read,
   required final String? tooltip,
   required super.child,
@@ -73,7 +71,6 @@ class const _ControlSemantics({
   @override
   _RenderControlSemantics createRenderObject(BuildContext context) =>
       _RenderControlSemantics(
-        expanded: expanded,
         read: read,
         tooltip: tooltip,
         direction: Directionality.of(context),
@@ -85,7 +82,6 @@ class const _ControlSemantics({
     _RenderControlSemantics renderObject,
   ) {
     renderObject
-      ..expanded = expanded
       ..read = read
       ..tooltip = tooltip
       ..direction = Directionality.of(context);
@@ -93,7 +89,6 @@ class const _ControlSemantics({
 }
 
 class _RenderControlSemantics({
-  required var bool _expanded,
   required var bool _read,
   required var String? _tooltip,
   required var TextDirection _direction,
@@ -102,13 +97,6 @@ class _RenderControlSemantics({
   set direction(TextDirection value) {
     if (value == _direction) return;
     _direction = value;
-    markNeedsSemanticsUpdate();
-  }
-
-  bool get expanded => _expanded;
-  set expanded(bool value) {
-    if (value == _expanded) return;
-    _expanded = value;
     markNeedsSemanticsUpdate();
   }
 
@@ -140,7 +128,7 @@ class _RenderControlSemantics({
     if (_read) return;
     config.isSemanticBoundary = true;
     config.isMergingSemanticsOfDescendants = true;
-    config.isExpanded = _expanded;
+    config.isExpanded = false;
     final tooltip = _tooltip;
     if (tooltip != null) {
       config
@@ -229,11 +217,11 @@ SemanticsProperties _entrySemantics(MenuPlaced element) {
 Map<CustomSemanticsAction, VoidCallback> menuActions(
   List<GlassMenuEntry> entries, {
   required GlassLocalizations localizations,
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
 }) => _actions(
   entries,
   localizations,
-  selection?.onChanged,
+  selection?.report,
   (title) => title,
 );
 

@@ -90,7 +90,9 @@ void main() {
             top: (_) => GlassNavigationBar(
               title: const Text('Trip'),
               backButtonTooltip: _hint,
-              itemBuilder: built ? (_, details) => details.child : null,
+              style: GlassNavigationBar.styleFrom(
+                itemBuilder: built ? (_, details) => details.child : null,
+              ),
             ),
           );
           final capsule = _capsuleOf(tester);

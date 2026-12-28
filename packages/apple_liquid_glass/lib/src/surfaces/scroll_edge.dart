@@ -160,8 +160,8 @@ abstract final class ScrollEdgeTuning() {
 /// See also:
 ///
 ///  * [GlassScrollEdgeDetails], the effect it lays out.
-///  * [RenderScrollEdge], the render object that draws its fade.
-class const ScrollEdgeBand({
+///  * [RenderGlassScrollEdge], the render object that draws its fade.
+class const GlassScrollEdgeBand({
   /// What to draw.
   required final GlassScrollEdgeDetails details,
 
@@ -226,7 +226,7 @@ class const FlatScrollEdge({
   @override
   Widget build(BuildContext context) {
     final traits = GlassTraits.of(context);
-    return ScrollEdgeBand(
+    return GlassScrollEdgeBand(
       details: details,
       paint: _FlatEdgePaint(
         details: details,
@@ -245,15 +245,19 @@ class const _FlatEdgePaint({
   required final bool reduceTransparency,
 }) extends LeafRenderObjectWidget {
   @override
-  RenderScrollEdge createRenderObject(BuildContext context) => RenderScrollEdge(
-    details: details,
-    brightness: brightness,
-    devicePixelRatio: devicePixelRatio,
-    reduceTransparency: reduceTransparency,
-  )..following = followsMotion(context);
+  RenderGlassScrollEdge createRenderObject(BuildContext context) =>
+      RenderGlassScrollEdge(
+        details: details,
+        brightness: brightness,
+        devicePixelRatio: devicePixelRatio,
+        reduceTransparency: reduceTransparency,
+      )..following = followsMotion(context);
 
   @override
-  void updateRenderObject(BuildContext context, RenderScrollEdge renderObject) {
+  void updateRenderObject(
+    BuildContext context,
+    RenderGlassScrollEdge renderObject,
+  ) {
     renderObject.details = details;
     renderObject.brightness = brightness;
     renderObject.devicePixelRatio = devicePixelRatio;
@@ -270,9 +274,9 @@ class const _FlatEdgePaint({
 ///
 /// See also:
 ///
-///  * [ScrollEdgeBand], the widget that lays its band out.
+///  * [GlassScrollEdgeBand], the widget that lays its band out.
 ///  * [GlassScrollEdgeDetails], what it draws.
-class RenderScrollEdge({
+class RenderGlassScrollEdge({
   required var GlassScrollEdgeDetails _details,
   required var Brightness _brightness,
   required var double _devicePixelRatio,
@@ -569,52 +573,32 @@ class RenderScrollEdge({
 ///
 /// A scroll view on glass makes one, hands it to its bands through
 /// [GlassScrollEdgeDetails.mask] and wraps its content in a
-/// [ScrollEdgeMasked] of it. Each band a [RenderScrollEdge] draws then fades
-/// the content under it by its own fade ([LiquidGlassFrostBand.fadeShader]),
-/// asked for in the frame the content paints.
+/// [GlassScrollEdgeMasked] of it. Each band a [RenderGlassScrollEdge] draws
+/// then fades the content under it by its own fade
+/// ([LiquidGlassFrostBand.fadeShader]), asked for in the frame the content
+/// paints.
 final class GlassScrollEdgeMask() extends ChangeNotifier {
   /// Creates a mask no band has joined.
   this;
 
-  final _edges = <RenderScrollEdge>{};
+  final _edges = <RenderGlassScrollEdge>{};
 
-  void _join(RenderScrollEdge edge) {
+  void _join(RenderGlassScrollEdge edge) {
     if (_edges.add(edge)) notifyListeners();
   }
 
-  void _leave(RenderScrollEdge edge) {
+  void _leave(RenderGlassScrollEdge edge) {
     if (_edges.remove(edge)) notifyListeners();
   }
 
   void _changed() => notifyListeners();
 }
 
-/// Paints [child] faded by the bands of [mask] that show over it, and dissolved
-/// toward its [above] and [below] ends; plainly without any of them, so
-/// content keeps its place whether it lies on glass.
-///
-/// A bar covers what a band leaves of the content at its edge. With no bar
-/// there, as at the rim of a panel of glass around a list, rows would be cut at
-/// what the band leaves: [above] and [below] dissolve them whole.
-class const ScrollEdgeMasked({
+/// Paints [child] faded by the bands of [mask] that show over it; plainly
+/// without any of them, so content keeps its place whether it lies on glass.
+class const GlassScrollEdgeMasked({
   /// The bands' mask, or null for no band.
   required final GlassScrollEdgeMask? mask,
-
-  /// How much of the content has scrolled past the top of [child], in points;
-  /// null for a top the content does not dissolve toward.
-  ///
-  /// The content dissolves over as many points as have gone past, at most
-  /// [ScrollEdgeBand.softReach], to nothing at the top. So nothing is cut there
-  /// from the first point it scrolls, and content at its start shows whole.
-  ///
-  /// NEAR: the reach and the ease are those of iOS 27's soft band where no bar
-  /// adds to it; iOS leaves half of the content at the end of the band, and
-  /// what it draws at a rim with no bar is not measured.
-  final ValueListenable<double>? above,
-
-  /// How much of the content is left past the bottom of [child], in points, as
-  /// [above] says for its top.
-  final ValueListenable<double>? below,
   super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -622,22 +606,19 @@ class const ScrollEdgeMasked({
   this;
 
   @override
-  RenderScrollEdgeMasked createRenderObject(BuildContext context) =>
-      RenderScrollEdgeMasked(mask: mask, above: above, below: below);
+  RenderGlassScrollEdgeMasked createRenderObject(BuildContext context) =>
+      RenderGlassScrollEdgeMasked(mask: mask);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    RenderScrollEdgeMasked renderObject,
+    RenderGlassScrollEdgeMasked renderObject,
   ) {
-    renderObject
-      ..mask = mask
-      ..above = above
-      ..below = below;
+    renderObject.mask = mask;
   }
 }
 
-/// Makes the layer a [RenderScrollEdgeMasked] fades its content in: [old],
+/// Makes the layer a [RenderGlassScrollEdgeMasked] fades its content in: [old],
 /// the layer it made the last frame, or a new one, holding the [fades] of
 /// every band that shows over content clipped to [bounds].
 @internal
@@ -647,24 +628,21 @@ typedef ScrollEdgeMaskLayer = ContainerLayer Function(
   Rect bounds,
 );
 
-/// Makes the one layer every band's fade lies in ([RenderScrollEdgeMasked]),
-/// where the liquid renderers' composer is installed: a shader mask starts
-/// its pass empty, so a fill inside it that reads its backdrop draws
-/// nothing, and the composer's layer reads the backdrop into the pass while
-/// one does.
+/// Makes the one layer every band's fade lies in
+/// ([RenderGlassScrollEdgeMasked]), where the liquid renderers' composer is
+/// installed: a shader mask starts its pass empty, so a fill inside it that
+/// reads its backdrop draws nothing, and the composer's layer reads the
+/// backdrop into the pass while one does.
 @internal
 ScrollEdgeMaskLayer? layerOfScrollEdgeFades;
 
-/// The render object of [ScrollEdgeMasked]: its child in one shader mask
-/// layer for each band of [mask] that shows and each end the content dissolves
-/// toward, each erasing the child as far as it fades it, or in one layer of
-/// every fade where a renderer whose fills read the backdrop under the bands
-/// made one ([layerOfScrollEdgeFades]).
-class RenderScrollEdgeMasked({
-  required var GlassScrollEdgeMask? _mask,
-  var ValueListenable<double>? _above,
-  var ValueListenable<double>? _below,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+/// The render object of [GlassScrollEdgeMasked]: its child in one shader mask
+/// layer for each band of [mask] that shows, each erasing the child as far as
+/// it fades it, or in one layer of every fade where a renderer whose fills read
+/// the backdrop under the bands made one ([layerOfScrollEdgeFades]).
+class RenderGlassScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
+    extends RenderProxyBox
+    with RenderMotionFollowMixin {
   /// Creates the masked content.
   this {
     _hear();
@@ -672,25 +650,7 @@ class RenderScrollEdgeMasked({
 
   void _hear() => motionFollow.hear([
     if (_mask case final mask?) (mask, markNeedsPaint),
-    if (_above case final above?) (above, _scrolled),
-    if (_below case final below?) (below, _scrolled),
   ]);
-
-  // How far the content dissolves from its top and its bottom, as painted.
-  (double, double)? _dissolved;
-
-  // Past its reach a dissolve stands still under a scroll.
-  void _scrolled() {
-    if (_dissolves != _dissolved) markNeedsPaint();
-  }
-
-  (double, double) get _dissolves => (_reachOf(_above), _reachOf(_below));
-
-  // Content within half a point of its end is at it, as for the bands.
-  static double _reachOf(ValueListenable<double>? past) {
-    final points = past?.value ?? 0;
-    return points > 0.5 ? math.min(points, ScrollEdgeBand.softReach) : 0;
-  }
 
   final _layers = <LayerHandle<ShaderMaskLayer>>[];
   final _faded = LayerHandle<ContainerLayer>();
@@ -699,67 +659,23 @@ class RenderScrollEdgeMasked({
   GlassScrollEdgeMask? get mask => _mask;
   set mask(GlassScrollEdgeMask? value) {
     if (identical(value, _mask)) return;
-    _changed(() => _mask = value);
-  }
-
-  /// How much of the content has scrolled past the top, or null for a top it
-  /// does not dissolve toward ([ScrollEdgeMasked.above]).
-  ValueListenable<double>? get above => _above;
-  set above(ValueListenable<double>? value) {
-    if (value == _above) return;
-    _changed(() => _above = value);
-  }
-
-  /// How much of the content is left past the bottom, or null for a bottom it
-  /// does not dissolve toward ([ScrollEdgeMasked.below]).
-  ValueListenable<double>? get below => _below;
-  set below(ValueListenable<double>? value) {
-    if (value == _below) return;
-    _changed(() => _below = value);
-  }
-
-  void _changed(VoidCallback change) {
-    final composited = _fades;
-    change();
-    if (_fades != composited) markNeedsCompositingBitsUpdate();
+    final composited = _mask != null;
+    _mask = value;
+    if ((value != null) != composited) markNeedsCompositingBitsUpdate();
     _hear();
     markNeedsPaint();
   }
 
-  bool get _fades => _mask != null || _above != null || _below != null;
-
   @override
-  bool get alwaysNeedsCompositing => child != null && _fades;
-
-  // Where the content dissolves [reach] points toward its end at [edge], and
-  // the shader that erases it there; null while nothing has gone past it.
-  ({Rect rect, Shader shader})? _dissolve(AxisDirection edge, double reach) {
-    if (reach <= 0 || size.isEmpty) return null;
-    final long = Size(size.width, math.min(reach, size.height));
-    const erased = Color(0xFF000000);
-    return (
-      rect: edge == AxisDirection.up
-          ? Offset.zero & long
-          : Offset(0, size.height - long.height) & long,
-      shader: LiquidGlassFrostBand.soft(
-        sigma: 0,
-        edge: edge,
-        fadeColor: erased,
-        fadeStart: 0,
-      ).fadeShader(Offset.zero & long, erased),
-    );
-  }
+  bool get alwaysNeedsCompositing => child != null && _mask != null;
 
   @override
   void paint(PaintingContext context, Offset offset) {
     final mask = _mask;
-    final (above, below) = _dissolved = _dissolves;
     final fades = [
       if (mask != null)
         for (final edge in mask._edges)
           if (edge.attached) ?edge._contentFade(this),
-      ?_dissolve(AxisDirection.up, above),
-      ?_dissolve(AxisDirection.down, below),
     ];
     if (layerOfScrollEdgeFades case final make? when fades.isNotEmpty) {
       for (final handle in _layers) {

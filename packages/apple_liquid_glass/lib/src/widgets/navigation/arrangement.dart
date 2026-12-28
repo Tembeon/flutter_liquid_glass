@@ -4,8 +4,11 @@ import 'package:apple_liquid_glass/motion/widgets.dart' show MotionClockScope;
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/motion_laws/arrangement_layout.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -65,7 +68,8 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// the arrangement it stands at, so a child that stands away from a side
 /// takes nothing of that side's safe area, window buttons or bar column. A
 /// child reads which it is, whether it shows and whether it is on top with
-/// [maybeStateOf].
+/// [maybeStateOf]. A screen reader and Tab go through all of the primary, its
+/// bars included, and then through the secondary.
 ///
 /// Children beside each other, or stacked, have bars of their own, each over
 /// its child alone: a title and its buttons stay together. The bar that leads
@@ -74,6 +78,10 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// page's in a push; give one child of an overlay a bar, as the two share the
 /// row. The bars go over in the frame the window changes, as they stand.
 ///
+/// Where the window keeps a column for its bars ([GlassEnvironment.barColumn]),
+/// a child that reaches it has its items in the part of it beside the child:
+/// side by side the one at that side, stacked each of them.
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
 /// "Overlay"), and the halves of a default split on the Duo half open, 455.67
@@ -81,7 +89,11 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// widths of its own there, and a band across the arrangement, which moves
 /// nothing here. UIKit animates no switch between split and overlay there, so
 /// there is none to port (arrangement passport, "Split and overlay animation").
-/// Not measured: the Duo's cover, where a default split stacked its children.
+/// The bars and their column on the Duo's two displays, side by side, half open
+/// and stacked (fold passport, "Arrangement as the window root"). NEAR: a
+/// toolbar of the upper of two, and right to left, where the child at the
+/// column has it. Not measured: why a default split stacks its children on the
+/// Duo's cover, where this one shows the primary.
 ///
 /// See also:
 ///
@@ -138,6 +150,15 @@ class _GlassArrangementState() extends State<GlassArrangement> {
   );
   late final MotionClock _clock;
 
+  // Each child's own length along an axis at the last layout, by which the
+  // column of bars knows its part of the next.
+  Map<(GlassArrangementPlacement, Axis), double> _lengths = {};
+
+  final _keys = {
+    for (final placement in GlassArrangementPlacement.values)
+      placement: GlobalKey(),
+  };
+
   @override
   void initState() {
     super.initState();
@@ -147,15 +168,17 @@ class _GlassArrangementState() extends State<GlassArrangement> {
   // Gives [child] its bars: the page's where it has the page to itself, else
   // its own, of which the first in the row has the page's leading end. The
   // trailing end is the last child's side by side, and that first bar's where
-  // the children stand one over the other.
+  // the children stand one over the other. A child that reaches the window's
+  // column of bars has them in its part of it, [column].
   Widget _barsOf(
     GlassArrangementState state,
     Widget child, {
     required Axis? axis,
+    required BarColumnBox? column,
   }) {
-    final around = GlassBarSupplement.maybeOf(context);
-    final page = GlassPageBarLink.maybeOf(context);
-    final pops = page != null && page.hasPageBelow;
+    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
+      context,
+    );
     final own = !state.shown || axis != null;
     final stacked = axis == Axis.vertical;
     final ends =
@@ -168,18 +191,31 @@ class _GlassArrangementState() extends State<GlassArrangement> {
       turn: _row.turn,
       stacked: stacked,
     );
-    final back = pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back;
+    final content = GlassMovableSubtree(
+      key: _keys[state.placement]!,
+      child: child,
+    );
     return GlassOwnBars(
       own: own,
       child: GlassBarSupplement(
-        trailing: pops || own && !ends ? null : around?.trailing?.at(place),
-        beforeBack: around?.beforeBack?.at(place),
+        trailing: own && !ends ? null : trailing?.at(place),
+        beforeBack: beforeBack?.at(place),
         back: back?.at(place),
-        backStays: !pops && (around?.backStays ?? false),
-        places: [...?around?.places, place],
-        child: child,
+        places: [...places, place],
+        child: column == null
+            ? content
+            : GlassSharedBars(box: column, child: content),
       ),
     );
+  }
+
+  // The children measured another length than the column's parts were made of.
+  void _measured(Map<(GlassArrangementPlacement, Axis), double> lengths) {
+    if (mapEquals(lengths, _lengths)) return;
+    _lengths = lengths;
+    _clock.schedulePublish(() {
+      if (mounted) setState(() {});
+    });
   }
 
   // The band the children stand beside, on whole device pixels.
@@ -197,8 +233,6 @@ class _GlassArrangementState() extends State<GlassArrangement> {
 
   @override
   Widget build(BuildContext context) {
-    // A page put under this one gives it a back button.
-    ModalRoute.canPopOf(context);
     final layout = widget.layout;
     final regularWidth = GlassEnvironment.of(context).isRegularWidth;
     final rtl = Directionality.of(context) == TextDirection.rtl;
@@ -206,7 +240,18 @@ class _GlassArrangementState() extends State<GlassArrangement> {
       layout,
       regularWidth: regularWidth,
     );
-    Widget pane(GlassArrangementState state, Widget child) {
+    final axis = states.splitAxis;
+    final column = axis == null ? null : GlassBarColumnScope.boxOf(context);
+    final frames = column == null
+        ? null
+        : resolveGlassArrangement(
+            layout,
+            size: column.size,
+            regularWidth: regularWidth,
+            textDirection: Directionality.of(context),
+            intrinsic: (placement, axis) => _lengths[(placement, axis)] ?? 0,
+          );
+    Widget pane(GlassArrangementState state, Widget child, Rect? frame) {
       final leads = state.placement == GlassArrangementPlacement.primary;
       final (left, top, right, bottom) = switch (states.splitAxis) {
         Axis.horizontal => (leads != rtl, true, leads == rtl, true),
@@ -230,7 +275,10 @@ class _GlassArrangementState() extends State<GlassArrangement> {
               child: _barsOf(
                 state,
                 child,
-                axis: states.splitAxis,
+                axis: axis,
+                column: frame == null
+                    ? null
+                    : BarRoom.columnPartOf(column, frame),
               ),
             ),
           ),
@@ -243,9 +291,10 @@ class _GlassArrangementState() extends State<GlassArrangement> {
       band: states.splitAxis == Axis.horizontal ? _bandOf(context) : null,
       regularWidth: regularWidth,
       rtl: rtl,
+      onMeasured: column == null ? null : _measured,
       children: [
-        pane(states.primary, widget.primary),
-        pane(states.secondary, widget.secondary),
+        pane(states.primary, widget.primary, frames?.primary),
+        pane(states.secondary, widget.secondary, frames?.secondary),
       ],
     );
   }
@@ -260,11 +309,16 @@ class const _ArrangementScope({
       oldWidget.state != state;
 }
 
+typedef _ArrangementMeasured = void Function(
+  Map<(GlassArrangementPlacement, Axis), double> lengths,
+);
+
 class const _Arrangement({
   required final GlassArrangementLayout layout,
   required final Rect? band,
   required final bool regularWidth,
   required final bool rtl,
+  required final _ArrangementMeasured? onMeasured,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
@@ -274,6 +328,7 @@ class const _Arrangement({
         band: band,
         regularWidth: regularWidth,
         rtl: rtl,
+        measured: onMeasured,
       );
 
   @override
@@ -285,7 +340,8 @@ class const _Arrangement({
       ..arrangement = layout
       ..band = band
       ..regularWidth = regularWidth
-      ..rtl = rtl;
+      ..rtl = rtl
+      ..measured = onMeasured;
   }
 }
 
@@ -299,6 +355,9 @@ class _RenderArrangement({
   required var Rect? _band,
   required var bool _regularWidth,
   required var bool _rtl,
+
+  // Hears the children's own lengths a layout asked for.
+  required var _ArrangementMeasured? measured,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ArrangementParentData>,
@@ -361,6 +420,7 @@ class _RenderArrangement({
   @override
   void performLayout() {
     final direction = _rtl ? TextDirection.rtl : TextDirection.ltr;
+    final lengths = <(GlassArrangementPlacement, Axis), double>{};
     final frames = switch (_band) {
       final band? when band.right < size.width => glassArrangementBeside(
         band,
@@ -372,9 +432,11 @@ class _RenderArrangement({
         size: size,
         regularWidth: _regularWidth,
         textDirection: direction,
-        intrinsic: _intrinsic,
+        intrinsic: (placement, axis) =>
+            lengths[(placement, axis)] = _intrinsic(placement, axis),
       ),
     };
+    measured?.call(lengths);
     _primaryOnTop = frames.primaryOnTop;
     for (final (child, frame) in [
       (_primary, frames.primary),

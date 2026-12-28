@@ -85,10 +85,7 @@ class _MenuPageState() extends State<MenuPage> {
     ])
       GlassMenuItem(
         title: title,
-        icon: Icon(icon),
-        iconVisibility: _icons
-            ? GlassMenuIconVisibility.automatic
-            : GlassMenuIconVisibility.hidden,
+        icon: _icons ? Icon(icon) : null,
         onPressed: () {},
       ),
   ];
@@ -100,20 +97,14 @@ class _MenuPageState() extends State<MenuPage> {
       ..._actions(),
     GlassMenuItem(
       title: _favorite ? 'Unfavorite' : 'Favorite',
-      icon: const Icon(CupertinoIcons.heart),
-      selectedIcon: const Icon(CupertinoIcons.heart_fill),
-      iconVisibility: _icons
-          ? GlassMenuIconVisibility.automatic
-          : GlassMenuIconVisibility.hidden,
+      icon: _icons ? const Icon(CupertinoIcons.heart) : null,
+      selectedIcon: _icons ? const Icon(CupertinoIcons.heart_fill) : null,
       state: _on(_favorite),
       onPressed: () => setState(() => _favorite = !_favorite),
     ),
     GlassMenuItem(
       title: 'Compost',
-      icon: const Icon(CupertinoIcons.trash),
-      iconVisibility: _icons
-          ? GlassMenuIconVisibility.automatic
-          : GlassMenuIconVisibility.hidden,
+      icon: _icons ? const Icon(CupertinoIcons.trash) : null,
       destructive: true,
       onPressed: () {},
     ),

@@ -71,10 +71,10 @@ void main() {
     targetFormat: ui.TargetPixelFormat.rgbaFloat32,
   );
   final image = await given.future;
-  final shader = program.fragmentShader()
-    ..setFloat(0, inputs.length.toDouble())
-    ..setFloat(1, rows.toDouble())
-    ..setImageSampler(0, image);
+  final shader = program.fragmentShader()..setImageSampler(0, image);
+  shader
+      .getUniformVec2('uProbeSize')
+      .set(inputs.length.toDouble(), rows.toDouble());
   for (var i = 1; i <= samplers; i++) {
     shader.setImageSampler(i, image);
   }
@@ -146,7 +146,7 @@ vec3 realShape(vec2 p) {
 /// point p of the [shapes] shapes its uniforms hold: the distance, then the
 /// optical normal. `uShapeData`, `uRseData` and `uShapeBounds` take
 /// `ShapeSet.shapes`, its superellipses then its lower ones, and its boxes;
-/// `uShapeLens` zeros where no normal leans.
+/// `uShapeLens` zeros where no normal leans and no shape is cut.
 String realSceneSource(int shapes) =>
     '''
 #define MAX_SHAPES $shapes
@@ -156,6 +156,8 @@ uniform vec4 uShapeData[MAX_SHAPES * SHAPE_ROW_VEC4S];
 uniform vec4 uRseData[MAX_SHAPES * 2 * SQUIRCLE_ROW_VEC4S];
 uniform vec4 uShapeBounds[MAX_SHAPES];
 uniform vec4 uShapeLens[MAX_SHAPES];
+vec4 uShapeCuts[MAX_SHAPES];
+vec4 uShapeCutCorners[MAX_SHAPES];
 #include "gpu/sdf.glsl"
 vec3 realScene(vec2 p) {
     SceneSample scene = sceneSample(p, 0, MAX_SHAPES);

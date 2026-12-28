@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/source_follower.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart'
+    show scrollablesUnder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -15,8 +17,14 @@ import 'package:flutter/widgets.dart';
 /// blocks the semantics painted before it in its semantics container, which is
 /// the shell's to choose.
 ///
-/// With a [label] and a policy that lets an outside tap through, screen readers
-/// find it after the content as a dismiss target where the platform offers one.
+/// A finger that drags on it scrolls what it lies over where a scroll dismisses
+/// the presentation ([Presentation.dismissesOnScroll]), and dismisses it as the
+/// scroll begins.
+///
+/// With a [label], or one of the presentation's own
+/// ([Presentation.barrierLabelOf]), and a policy that lets an outside tap
+/// through, screen readers find it after the content as a dismiss target where
+/// the platform offers one.
 @internal
 class const PresentationBarrier({
   /// The presentation's session.
@@ -27,6 +35,14 @@ class const PresentationBarrier({
 
   /// Called for every tap on the barrier.
   required final VoidCallback onTap,
+
+  /// Called as a scroll view under the barrier starts to scroll with a finger
+  /// that came down on the barrier.
+  required final VoidCallback onScroll,
+
+  /// Called for each touch the scroll views under the barrier hear, which goes
+  /// on after the presentation is dismissed; null hears none.
+  final void Function(PointerDownEvent event)? pageTouched,
   super.key,
 }) extends StatelessWidget {
   /// The barrier of [session].
@@ -35,23 +51,152 @@ class const PresentationBarrier({
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: session.modal,
-    builder: (context, modal, _) {
-      if (!modal) return const SizedBox.shrink();
-      final dismissible = session.presentation.dismiss.allows(
-        DismissTrigger.outsideTap,
-      );
-      final Widget barrier = ModalBarrier(
-        barrierSemanticsDismissible: dismissible,
-        semanticsLabel: label,
-        // Every tap goes through the gate, so a refused one is reported as
-        // a veto, as UIKit reports a tap on the dimming of a sheet that may
-        // not leave.
-        onDismiss: onTap,
-      );
-      if (!dismissible || label == null) return barrier;
-      return Semantics(sortKey: const OrdinalSortKey(1), child: barrier);
-    },
+    builder: (context, modal, _) => _SemanticsBlock(
+      blocks: modal,
+      child: modal ? _barrier(context) : const SizedBox.shrink(),
+    ),
   );
+
+  Widget _barrier(BuildContext context) {
+    final presentation = session.presentation;
+    final label = this.label ?? presentation.barrierLabelOf?.call(context);
+    final dismissible = presentation.dismiss.allows(DismissTrigger.outsideTap);
+    final Widget barrier = ModalBarrier(
+      barrierSemanticsDismissible: dismissible,
+      semanticsLabel: label,
+      // Every tap goes through the gate, so a refused one is reported as
+      // a veto, as UIKit reports a tap on the dimming of a sheet that may
+      // not leave.
+      onDismiss: onTap,
+    );
+    final scrolls =
+        presentation.dismissesOnScroll &&
+            presentation.dismiss.allows(DismissTrigger.scroll)
+        ? _ScrollsBelow(
+            scrolled: onScroll,
+            pageTouched: pageTouched,
+            child: barrier,
+          )
+        : barrier;
+    if (!dismissible || label == null) return scrolls;
+    return Semantics(sortKey: const OrdinalSortKey(1), child: scrolls);
+  }
+}
+
+/// Gives each touch on [child] to the scroll views it lies over too. In the
+/// gesture arena a tap is then [child]'s and a drag along one of them its.
+class const _ScrollsBelow({
+  required final VoidCallback scrolled,
+  required final void Function(PointerDownEvent event)? pageTouched,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderScrollsBelow(scrolled, pageTouched);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderScrollsBelow renderObject,
+  ) {
+    renderObject
+      ..scrolled = scrolled
+      ..pageTouched = pageTouched;
+  }
+}
+
+class _RenderScrollsBelow(
+  var VoidCallback scrolled,
+  var void Function(PointerDownEvent event)? pageTouched,
+) extends RenderProxyBox {
+  bool _looksBelow = false;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      !_looksBelow && super.hitTest(result, position: position);
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is! PointerDownEvent) return;
+    final down = (event.original ?? event) as PointerDownEvent;
+    final under = HitTestResult();
+    _looksBelow = true;
+    WidgetsBinding.instance.hitTestInView(under, down.position, down.viewId);
+    _looksBelow = false;
+    final scrolls = {
+      for (final scrollable in scrollablesUnder(
+        WidgetsBinding.instance.rootElement!,
+        under.path.map((hit) => hit.target),
+      ))
+        scrollable.notificationContext!.findRenderObject():
+            scrollable.position.isScrollingNotifier,
+    };
+    if (scrolls.isEmpty) return;
+    for (final hit in under.path) {
+      // The box of a gesture detector is its semantics, around what listens.
+      if (hit.target case final RenderPointerListener listener
+          when scrolls.containsKey(listener) ||
+              scrolls.containsKey(listener.parent)) {
+        listener.handleEvent(down.transformed(hit.transform), hit);
+      }
+    }
+    pageTouched?.call(down);
+    _hear(down.pointer, scrolls.values);
+  }
+
+  // Tells of the first of [scrolls] that begins while [pointer] is down.
+  void _hear(int pointer, Iterable<ValueListenable<bool>> scrolls) {
+    void changed() {
+      if (scrolls.any((scroll) => scroll.value)) scrolled();
+    }
+
+    for (final scroll in scrolls) {
+      scroll.addListener(changed);
+    }
+    final router = GestureBinding.instance.pointerRouter;
+    late final PointerRoute ends;
+    ends = (event) {
+      if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
+      router.removeRoute(pointer, ends);
+      for (final scroll in scrolls) {
+        scroll.removeListener(changed);
+      }
+    };
+    router.addRoute(pointer, ends);
+  }
+}
+
+// Holds the barrier, which goes in its place while the presentation stays.
+//
+// Works around a cache of Flutter's (3.50.4 and master): each render object
+// remembers that something in it blocks what was painted before. Where a
+// barrier over this one hides it from the semantics tree since the frame they
+// both came in, Flutter clears that memory up to the first object above only,
+// and the page stays lost to screen readers once both barriers are gone.
+class const _SemanticsBlock({
+  required final bool blocks,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSemanticsBlock(blocks);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSemanticsBlock renderObject,
+  ) => renderObject.blocks = blocks;
+}
+
+class _RenderSemanticsBlock(var bool _blocks) extends RenderProxyBox {
+  bool get blocks => _blocks;
+  set blocks(bool value) {
+    if (value == _blocks) return;
+    _blocks = value;
+    for (RenderObject? o = this; o != null; o = o.parent) {
+      o.markNeedsSemanticsUpdate();
+    }
+  }
 }
 
 /// The root every shell puts around a presentation's content: it names it
@@ -79,8 +224,16 @@ class const PresentationRoot({
   /// The content.
   required final Widget child,
 
+  /// The navigator whose top route lies over the presentation and leaves
+  /// nothing below to the user, or null.
+  final NavigatorState? Function()? covering,
+
   /// The tap region group of the content and what counts as inside it.
   final Object? tapRegion,
+
+  /// Called for each touch that lands on the page while the presentation is
+  /// not modal, before a dismissal by it; null hears none.
+  final void Function(PointerDownEvent event)? pageTouched,
   super.key,
 }) extends StatelessWidget {
   /// The root around [child].
@@ -89,7 +242,9 @@ class const PresentationRoot({
   @override
   Widget build(BuildContext context) {
     final presentation = session.presentation;
-    final label = presentation.semanticLabel;
+    final label =
+        presentation.semanticLabel ??
+        presentation.semanticLabelOf?.call(context);
     final root = Semantics(
       scopesRoute: true,
       namesRoute: label != null,
@@ -108,8 +263,10 @@ class const PresentationRoot({
           modal: session.modal,
           edges: edges,
           child: _FocusIn(
+            session: session,
             focusNode: presentation.focusNode,
             initialFocus: presentation.initialFocus,
+            covering: covering,
             child: child,
           ),
         ),
@@ -120,23 +277,24 @@ class const PresentationRoot({
         : TextFieldTapRegion(child: _told(root));
   }
 
-  // Hears a tap outside where the presentation asks for one, and the clicks
-  // that move the keys where the page beside it is live.
+  // Hears a tap outside where the presentation asks for one, and where the
+  // page beside it is live the touches there and the clicks that move the keys.
   Widget _told(Widget root) {
     final presentation = session.presentation;
     final dismisses = presentation.dismissesOnOutsideTap;
-    final shares =
-        presentation.takesFocus &&
-        (presentation.changesModality || !session.modal.value);
-    if (!dismisses && !shares) return root;
+    final live = presentation.changesModality || !session.modal.value;
+    final shares = presentation.takesFocus && live;
+    final pageTouched = live ? this.pageTouched : null;
+    if (!dismisses && !shares && pageTouched == null) return root;
     return Builder(
       builder: (context) => TapRegion(
         groupId: tapRegion,
         onTapInside: shares ? (event) => _clickedInside(context, event) : null,
         onTapOutside: (event) {
           if (session.modal.value) return;
+          pageTouched?.call(event);
           if (dismisses) return dismiss(DismissTrigger.outsideTap);
-          _clickedOutside(context, event);
+          if (shares) _clickedOutside(context, event);
         },
         child: root,
       ),
@@ -248,15 +406,25 @@ class _EdgesState() extends State<_Edges> {
 }
 
 /// Moves the focus into the content whenever the shell's scope holds it
-/// itself, or the focus comes in onto the presentation's node (a
-/// presentation brought back while it left, whose nodes inside dropped out
-/// of the scope's history): to the presentation's node first, so the focus
-/// falls back to it when a focused node inside goes, then to the named
-/// node, or to the first focusable one while the keyboard is in use. What
-/// the content focuses itself wins.
+/// itself: to the presentation's node, so the focus falls back to it when a
+/// focused node inside goes. On the way in it goes on to the named node, or to
+/// the first focusable one while the keyboard is in use. What the content
+/// focuses itself wins.
+///
+/// The way in is where the presentation gets the focus first, where one
+/// brought back while it left gets it again, and where the focus comes from
+/// the page around it, as Tab brings it: on the presentation's node, which
+/// shows nothing, that press would be lost. What closes over it only gives the
+/// focus back: it stays on the presentation's node if it was there.
+///
+/// A presentation that comes in under one that covers it leaves the focus
+/// there, and gets it once that one has gone: to a route it pushes and to an
+/// `autofocus` in it Flutter gives the focus wherever they are.
 class const _FocusIn({
+  required final PresentationSession session,
   required final FocusNode? focusNode,
   required final FocusNode? initialFocus,
+  required final NavigatorState? Function()? covering,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -266,7 +434,18 @@ class const _FocusIn({
 class _FocusInState() extends State<_FocusIn> {
   FocusNode? _made;
   FocusScopeNode? _scope;
-  bool _held = false;
+  bool _entered = false;
+
+  // What had the focus before the change this hears of: the manager tells of
+  // it after the nodes.
+  FocusNode? _before;
+
+  // The frame that built the content: until the next one, what focuses itself
+  // there does so as it comes, and nobody asked for it since.
+  final _built = WidgetsBinding.instance.currentSystemFrameTimeStamp;
+
+  bool get _comes =>
+      WidgetsBinding.instance.currentSystemFrameTimeStamp == _built;
 
   FocusNode get _node =>
       widget.focusNode ??
@@ -280,6 +459,7 @@ class _FocusInState() extends State<_FocusIn> {
   void initState() {
     super.initState();
     KeyboardUse.changes.addListener(_follow);
+    FocusManager.instance.addListener(_remember);
   }
 
   @override
@@ -293,8 +473,22 @@ class _FocusInState() extends State<_FocusIn> {
     if (identical(scope, _scope)) return;
     _scope?.removeListener(_caught);
     _scope = scope;
-    _held = scope?.hasFocus ?? false;
+    _entered = scope?.hasFocus ?? false;
     scope?.addListener(_caught);
+  }
+
+  void _remember() => _before = FocusManager.instance.primaryFocus;
+
+  // Whether the focus comes from a page around this one, as Tab brings it from
+  // a bar beside a tab. What closes over this one gives it back from a scope
+  // of its own, and a window that is used again from the root of all.
+  bool _comesFromAround(FocusScopeNode scope) {
+    final from = _before?.nearestScope;
+    final navigator = Navigator.maybeOf(context, rootNavigator: true);
+    return from != null &&
+        navigator != null &&
+        scope.ancestors.contains(from) &&
+        from.ancestors.contains(navigator.focusNode);
   }
 
   // The scope gets the focus after the frame that built the content, so
@@ -304,16 +498,25 @@ class _FocusInState() extends State<_FocusIn> {
   void _caught() {
     final scope = _scope;
     if (scope == null) return;
-    final entered = scope.hasFocus && !_held;
-    _held = scope.hasFocus;
+    if (!scope.hasFocus) {
+      if (widget.session.isDismissing) _entered = false;
+      return;
+    }
+    final enters = !_entered || _comesFromAround(scope);
+    if (enters && _comes) {
+      if (widget.covering?.call() case final covering?) {
+        return focusTop(covering);
+      }
+    }
+    _entered = true;
     final node = _node;
-    if (!scope.hasPrimaryFocus && !(entered && node.hasPrimaryFocus)) return;
+    if (!scope.hasPrimaryFocus && !(enters && node.hasPrimaryFocus)) return;
     assert(
       node.context != null,
       "A presentation's focusNode is attached inside its content.",
     );
     node.requestFocus();
-    if (!entered) return;
+    if (!enters) return;
     final named = widget.initialFocus;
     if (named != null && named.context != null && named.canRequestFocus) {
       named.requestFocus();
@@ -350,6 +553,7 @@ class _FocusInState() extends State<_FocusIn> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_remember);
     KeyboardUse.changes.removeListener(_follow);
     _scope?.removeListener(_caught);
     _made?.dispose();
@@ -375,6 +579,10 @@ class const PresentationInert({
   /// The content.
   required final Widget child,
 
+  /// Whether a touch then stops here while the presentation is modal, instead
+  /// of going on to what lies below.
+  final bool absorbs = false,
+
   /// A box in [child] that takes each touch itself while this answers it,
   /// whatever between it and here would keep the touch from it.
   final ValueGetter<RenderBox?>? catches,
@@ -386,6 +594,7 @@ class const PresentationInert({
   @override
   Widget build(BuildContext context) => _DismissingGate(
     session: session,
+    absorbs: absorbs,
     catches: catches,
     child: ValueListenableBuilder<bool>(
       valueListenable: session.dismissing,
@@ -400,12 +609,13 @@ class const PresentationInert({
 
 class const _DismissingGate({
   required final PresentationSession session,
+  required final bool absorbs,
   required final ValueGetter<RenderBox?>? catches,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDismissingGate(session, catches);
+      _RenderDismissingGate(session, catches, absorbs: absorbs);
 
   @override
   void updateRenderObject(
@@ -414,17 +624,21 @@ class const _DismissingGate({
   ) {
     renderObject
       ..session = session
+      ..absorbs = absorbs
       ..catches = catches;
   }
 }
 
 class _RenderDismissingGate(
   var PresentationSession session,
-  var ValueGetter<RenderBox?>? catches,
-) extends RenderProxyBox {
+  var ValueGetter<RenderBox?>? catches, {
+  required var bool absorbs,
+}) extends RenderProxyBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (session.isDismissing) return false;
+    if (session.isDismissing) {
+      return absorbs && session.modal.value && size.contains(position);
+    }
     final caught = catches?.call();
     if (caught == null || !caught.hasSize) {
       return super.hitTest(result, position: position);
@@ -629,12 +843,25 @@ Route<Object?>? topRouteOf(NavigatorState navigator) {
 /// the scope turns focusable again only when the route rebuilds. This does
 /// now what the route would have done without the gesture.
 void focusTop(NavigatorState navigator) {
-  if (topRouteOf(navigator) case ModalRoute(
-    :final subtreeContext?,
-    requestFocus: true,
-  )) {
-    final scope = FocusScope.of(subtreeContext, createDependency: false);
+  if (focusableTop(navigator) case (route: _, :final scope)?) {
     scope.canRequestFocus = true;
     navigator.focusNode.enclosingScope?.setFirstFocus(scope);
   }
 }
+
+/// The route on top of [navigator] and its scope, or null where that one has
+/// yet to build or takes no focus.
+({ModalRoute<Object?> route, FocusScopeNode scope})? focusableTop(
+  NavigatorState navigator,
+) => switch (topRouteOf(navigator)) {
+  final ModalRoute<Object?> route &&
+      ModalRoute(
+        :final subtreeContext?,
+        requestFocus: true,
+      ) =>
+    (
+      route: route,
+      scope: FocusScope.of(subtreeContext, createDependency: false),
+    ),
+  _ => null,
+};

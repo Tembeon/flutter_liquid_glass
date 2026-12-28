@@ -310,7 +310,7 @@ final class FakeGlassRenderer extends LiquidGlassRenderer
   overrides: toString
 final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
-  overrides: ==, buildSurface, hashCode, toString
+  overrides: ==, buildGroup, buildSurface, hashCode, toString
 final class FloatingSheetStance extends SheetStance
   const FloatingSheetStance(Rect frame)
   final Rect frame
@@ -417,20 +417,11 @@ class GlassAlert<T extends Object> extends StatefulWidget
   final Widget? title
   overrides: createState, debugFillProperties
 final class GlassAlertAction<T extends Object>
-  const GlassAlertAction.destructive({
-    required T value,
-    required Widget child,
-    void Function()? onPressed,
-    bool isDefaultAction = ...,
-    bool enabled = ...,
-    ValueListenable<bool>? enabledListenable,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
-  })
   const GlassAlertAction({
     required T value,
     required Widget child,
     void Function()? onPressed,
+    bool destructive = ...,
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
@@ -438,12 +429,12 @@ final class GlassAlertAction<T extends Object>
     FocusNode? focusNode,
   })
   final Widget child
+  final bool destructive
   final bool enabled
   final ValueListenable<bool>? enabledListenable
   final FocusNode? focusNode
   bool get isCancel
   final bool isDefaultAction
-  final bool isDestructive
   bool get isEnabled
   final void Function()? onPressed
   final WidgetStatesController? statesController
@@ -473,18 +464,10 @@ final class GlassAlertCancel extends GlassAlertAction<Never>
     FocusNode? focusNode,
   })
 final class GlassAlertCommand extends GlassAlertAction<Never>
-  const GlassAlertCommand.destructive({
-    required void Function() onPressed,
-    required Widget child,
-    bool isDefaultAction = ...,
-    bool enabled = ...,
-    ValueListenable<bool>? enabledListenable,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
-  })
   const GlassAlertCommand({
     required void Function() onPressed,
     required Widget child,
+    bool destructive = ...,
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
@@ -697,7 +680,6 @@ final class GlassArrangementState with Diagnosticable
   overrides: ==, debugFillProperties, hashCode
 enum GlassBackButtonDisplayMode
   title,
-  generic,
   minimal,
 class GlassBackChevron extends StatelessWidget
   const GlassBackChevron({Key? key})
@@ -706,9 +688,11 @@ class GlassBackdropFill extends StatelessWidget
   const GlassBackdropFill({
     required List<double> matrix,
     required Color fallback,
+    double blur = ...,
     ValueListenable<double>? strength,
     Key? key,
   })
+  final double blur
   final Color fallback
   final List<double> matrix
   final ValueListenable<double>? strength
@@ -820,10 +804,6 @@ final class GlassBarCustomItem extends GlassBarItem
     GlassMenuEntry? menuRepresentation,
   })
   final Widget child
-enum GlassBarEdge
-  navigation,
-  floating,
-  plain,
 sealed class GlassBarEntry
   const GlassBarEntry()
 sealed class GlassBarItem extends GlassBarEntry
@@ -1003,6 +983,11 @@ final class GlassBarMetrics with Diagnosticable
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
   overrides: ==, debugFillProperties, hashCode
+enum GlassBarScrollEdge
+  navigation,
+  floating,
+  floatingBare,
+  plain,
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({
     required GlassSearchController controller,
@@ -2112,9 +2097,9 @@ abstract base class GlassFullScreenTransition
   )
   static const GlassFullScreenTransition coverVertical
 class GlassGroup extends StatefulWidget
-  const GlassGroup({required Widget child, GlassMerge merge = ..., Key? key})
+  const GlassGroup({required Widget child, double? spacing, Key? key})
   final Widget child
-  final GlassMerge merge
+  final double? spacing
   overrides: createState, debugFillProperties
 final class GlassHighlightLook
   factory GlassHighlightLook.of(
@@ -2272,6 +2257,19 @@ enum GlassKeyboardPhase
   shown,
   hiding,
   interactive,
+class GlassLargeContentViewer extends StatefulWidget
+  const GlassLargeContentViewer({
+    required Widget child,
+    String? title,
+    Widget? icon,
+    bool enabled = ...,
+    Key? key,
+  })
+  final Widget child
+  final bool enabled
+  final Widget? icon
+  final String? title
+  overrides: createState, debugFillProperties
 final class GlassLens with Diagnosticable
   const GlassLens.loupe()
   const GlassLens.selection({BoxShadow? restingShadow})
@@ -2690,6 +2688,7 @@ abstract base class GlassLocalizations
   abstract String get countDownMinutesUnit
   abstract String get datePickerDismissLabel
   abstract String dayLabel(DateTime date, {required bool today})
+  bool get dayPeriodComesFirst
   abstract String get dayPeriodLabel
   abstract String get decrementLabel
   abstract String get deleteLabel
@@ -2740,6 +2739,7 @@ abstract base class GlassLocalizations
   abstract String get showYearPickerLabel
   abstract String weekdayAbbreviation(int weekday)
   abstract String weekdayNarrow(int weekday)
+  bool get yearComesFirst
   abstract String get yearLabel
   String yearName(int year)
 class GlassLoupe extends StatefulWidget
@@ -2814,7 +2814,7 @@ class GlassMenuAnchor extends StatefulWidget
     Widget? sourceLook,
     MotionSource? heldSource,
     bool scalesOnTouch = ...,
-    GlassMenuSelection? selection,
+    GlassMenuSelection<Object?>? selection,
     Key? key,
   })
   final Widget Function(BuildContext, GlassMenuController, Widget?)? builder
@@ -2827,7 +2827,7 @@ class GlassMenuAnchor extends StatefulWidget
   final void Function()? onClose
   final void Function()? onOpen
   final bool scalesOnTouch
-  final GlassMenuSelection? selection
+  final GlassMenuSelection<Object?>? selection
   final String? semanticLabel
   final Widget? sourceLook
   final MenuSource? Function(RenderBox)? sourceOf
@@ -2838,9 +2838,11 @@ class GlassMenuCheckmark extends StatelessWidget
   const GlassMenuCheckmark({
     required GlassMenuItemState state,
     required Color color,
+    Size? size,
     Key? key,
   })
   final Color color
+  final Size? size
   final GlassMenuItemState state
   overrides: build, debugFillProperties
 base class GlassMenuController
@@ -2866,7 +2868,6 @@ enum GlassMenuElementSize
   small,
   medium,
   large,
-  automatic,
 sealed class GlassMenuEntry
   const GlassMenuEntry()
 typedef GlassMenuHeaderBuilder = Widget Function(BuildContext, GlassMenuHeaderDetails)
@@ -2900,10 +2901,6 @@ final class GlassMenuHighlightDetails
   })
   final ValueListenable<RRect?> rrect
   final GlassMenuStyle style
-enum GlassMenuIconVisibility
-  automatic,
-  visible,
-  hidden,
 base class GlassMenuItem extends GlassMenuEntry
   const GlassMenuItem({
     required String title,
@@ -2911,7 +2908,6 @@ base class GlassMenuItem extends GlassMenuEntry
     Widget? icon,
     Widget? selectedIcon,
     Color? iconColor,
-    GlassMenuIconVisibility iconVisibility = ...,
     bool enabled = ...,
     bool destructive = ...,
     bool hidden = ...,
@@ -2929,7 +2925,6 @@ base class GlassMenuItem extends GlassMenuEntry
   final bool hidden
   final Widget? icon
   final Color? iconColor
-  final GlassMenuIconVisibility iconVisibility
   final bool keepsMenuOpen
   final void Function(bool)? onHighlightChanged
   final void Function()? onPressed
@@ -2952,9 +2947,11 @@ final class GlassMenuMetrics with Diagnosticable
     double subtitleRowHeight = ...,
     double extraLineHeight = ...,
     double extraSubtitleLineHeight = ...,
+    double subtitleGap = ...,
     double imageCenter = ...,
     double titleStart = ...,
     double selectionCheckCenter = ...,
+    Size checkSize = ...,
     double selectionImageCenter = ...,
     double selectionTitleStart = ...,
     double selectionOnlyTitleStart = ...,
@@ -2962,6 +2959,7 @@ final class GlassMenuMetrics with Diagnosticable
     int titleLines = ...,
     double titleEnd = ...,
     double chevronCenter = ...,
+    Size chevronSize = ...,
     double headerHeight = ...,
     double headerLabelTop = ...,
     double headerStart = ...,
@@ -2992,7 +2990,56 @@ final class GlassMenuMetrics with Diagnosticable
   final double cardHeaderHeight
   final double cellInset
   final double cellsAfterHeader
+  final Size checkSize
   final double chevronCenter
+  final Size chevronSize
+  GlassMenuMetrics copyWith({
+    double? width,
+    double? topInset,
+    double? bottomInset,
+    double? rowHeight,
+    double? subtitleRowHeight,
+    double? extraLineHeight,
+    double? extraSubtitleLineHeight,
+    double? subtitleGap,
+    double? imageCenter,
+    double? titleStart,
+    double? selectionCheckCenter,
+    Size? checkSize,
+    double? selectionImageCenter,
+    double? selectionTitleStart,
+    double? selectionOnlyTitleStart,
+    double? plainTitleStart,
+    int? titleLines,
+    double? titleEnd,
+    double? chevronCenter,
+    Size? chevronSize,
+    double? headerHeight,
+    double? headerLabelTop,
+    double? headerStart,
+    double? selectionHeaderStart,
+    double? rowsAfterHeader,
+    double? cellsAfterHeader,
+    double? sectionInset,
+    double? separatorHeight,
+    double? separatorInset,
+    double? paletteCellWidth,
+    double? paletteMaxCellWidth,
+    double? paletteCellHeight,
+    double? paletteImageSize,
+    double? palettePlatter,
+    double? palettePlatterRadius,
+    double? cellInset,
+    double? smallCellHeight,
+    int? smallPerRow,
+    double? mediumCellHeight,
+    int? mediumPerRow,
+    double? mediumLabelTop,
+    double? cardHeaderHeight,
+    double? widgetInset,
+    double? maxHeight,
+    double? cornerRadius,
+  })
   final double cornerRadius
   final double extraLineHeight
   final double extraSubtitleLineHeight
@@ -3001,6 +3048,11 @@ final class GlassMenuMetrics with Diagnosticable
   final double headerStart
   final double imageCenter
   static const GlassMenuMetrics ios
+  static GlassMenuMetrics? lerp(
+    GlassMenuMetrics? a,
+    GlassMenuMetrics? b,
+    double t,
+  )
   final double maxHeight
   final double mediumCellHeight
   final double mediumLabelTop
@@ -3030,6 +3082,7 @@ final class GlassMenuMetrics with Diagnosticable
   final double separatorInset
   final double smallCellHeight
   final int smallPerRow
+  final double subtitleGap
   final double subtitleRowHeight
   final double titleEnd
   final int titleLines
@@ -3120,10 +3173,10 @@ class GlassMenuSectionHeader extends StatelessWidget
   final GlassMenuHeaderDetails details
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
-final class GlassMenuSelection
-  const GlassMenuSelection({Object? value, void Function(Object?)? onChanged})
-  final void Function(Object?)? onChanged
-  final Object? value
+final class GlassMenuSelection<T>
+  const GlassMenuSelection({T? value, void Function(T)? onChanged})
+  final void Function(T)? onChanged
+  final T? value
   overrides: ==, hashCode, toString
 final class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
@@ -3182,11 +3235,6 @@ final class GlassMenuWidget extends GlassMenuEntry
   final Widget Function(BuildContext) builder
   final double? height
   final Object? id
-final class GlassMerge
-  const GlassMerge.none()
-  const GlassMerge.spacing(double spacing)
-  final double? spacing
-  overrides: ==, hashCode, toString
 class GlassMonthYearPicker extends StatelessWidget
   const GlassMonthYearPicker({
     required DateTime value,
@@ -3226,15 +3274,14 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     GlassBackButtonDisplayMode backButtonDisplayMode = ...,
     String? backButtonTooltip,
     Widget? searchField,
+    GlassNavigationSearchPlacement searchPlacement = ...,
     GlassNavigationBarStyle? style,
-    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     Key? key,
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
   final String? backButtonTooltip
   static double heightOf(BuildContext context)
-  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
   final Widget? largeSubtitle
   final Widget? largeTitle
@@ -3248,6 +3295,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   })
   final String? previousPageTitle
   final Widget? searchField
+  final GlassNavigationSearchPlacement searchPlacement
   static double sideInsetOf(BuildContext context)
   final GlassNavigationBarStyle? style
   static GlassNavigationBarStyle styleFrom({
@@ -3271,7 +3319,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final GlassTitleItemWidth titleItemWidth
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
-  overrides: createState, debugFillProperties, edge, extentOf, preferredSize, scrolledUnderAfterOf
+  overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Brightness? brightness,
@@ -3302,6 +3350,9 @@ final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   final GlassBarMetrics? metrics
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+enum GlassNavigationSearchPlacement
+  automatic,
+  stacked,
 final class GlassOverlayArrangement extends GlassArrangementLayout
   const GlassOverlayArrangement()
   overrides: ==, hashCode, toString
@@ -3962,8 +4013,8 @@ class GlassSafeAreaBar extends StatefulWidget
   overrides: createState, debugFillProperties
 abstract interface class GlassScaffoldBar implements PreferredSizeWidget
   GlassScaffoldBar()
-  abstract GlassBarEdge get edge
   abstract double extentOf(BuildContext context)
+  abstract GlassBarScrollEdge get scrollEdge
   abstract double scrolledUnderAfterOf(BuildContext context)
 class GlassScope extends StatelessWidget
   const GlassScope({
@@ -4479,20 +4530,11 @@ abstract interface class GlassSheetCapsule implements Listenable
   GlassSheetCapsule()
   abstract double get height
   abstract double get share
-base class GlassSheetController extends ChangeNotifier
+base class GlassSheetController extends ChangeNotifier implements GlassSheet
   GlassSheetController()
-  void animateTo(GlassSheetDetent detent)
-  GlassSheetDetent get detent
-  List<GlassSheetDetent> get detents
-  void invalidateDetents()
   bool get isAttached
-  GlassSheetDetent? get largestUndimmedDetent
   ValueListenable<Rect?> get rect
-  void setDetents(
-    List<GlassSheetDetent> detents, {
-    GlassSheetDetent? selected,
-    GlassSheetDetent? largestUndimmedDetent,
-  })
+  overrides: animateTo, detent, detents, invalidateDetents, largestUndimmedDetent, setDetents
 final class GlassSheetDetent
   const GlassSheetDetent.custom(
     double? Function(GlassSheetDetentContext) resolver, {
@@ -5663,8 +5705,6 @@ final class GlassTabBarMetrics with Diagnosticable
     double? height,
     double? bottomInset,
     double? sideInset,
-    double? sheetBottomInset,
-    double? sheetSideInset,
     bool? titlesBeside,
     double? glyphSize,
     double? glyphCenter,
@@ -5681,6 +5721,8 @@ final class GlassTabBarMetrics with Diagnosticable
     double? inlineAccessoryHeight,
     double? searchFieldHeight,
     double? searchFieldShare,
+    double? sheetBottomInset,
+    double? sheetSideInset,
     double? titleBottom,
     double? badgeInset,
     double? badgeDrop,
@@ -5720,7 +5762,6 @@ final class GlassTabBarMetrics with Diagnosticable
   static const double wideFrom
   overrides: ==, debugFillProperties, hashCode
 enum GlassTabBarMinimizeBehavior
-  automatic,
   never,
   onScrollDown,
   onScrollUp,
@@ -5790,10 +5831,10 @@ base class GlassTabController extends ChangeNotifier
   String? get selectedTab
   set selectedTab(String? value)
   void setPages(String tab, List<GlassPage<Object?>> pages)
-  bool get sidebarRail
-  set sidebarRail(bool value)
-  bool? get sidebarShown
-  set sidebarShown(bool? value)
+  bool? get showsSidebar
+  set showsSidebar(bool? value)
+  bool get showsSidebarAsRail
+  set showsSidebarAsRail(bool value)
   double? get sidebarWidth
   set sidebarWidth(double? value)
   GlassSplitViewController splitOf(String tab)
@@ -5900,14 +5941,14 @@ abstract base class GlassTabLayoutPolicy
 final class GlassTabLayoutState
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json)
   const GlassTabLayoutState({
-    bool? sidebarShown,
+    bool? showsSidebar,
     double? sidebarWidth,
-    bool sidebarRail = ...,
+    bool showsSidebarAsRail = ...,
     Map<String, GlassSplitViewState> lists = ...,
   })
   final Map<String, GlassSplitViewState> lists
-  final bool sidebarRail
-  final bool? sidebarShown
+  final bool? showsSidebar
+  final bool showsSidebarAsRail
   final double? sidebarWidth
   Map<String, Object?> toJson()
   overrides: ==, hashCode, toString
@@ -5931,10 +5972,10 @@ class GlassTabScaffold extends StatefulWidget
     Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder,
     GlassTabSidebarStyle? sidebarStyle,
     GlassTabBarMinimizeBehavior minimizeBehavior = ...,
-    GlassTabBarStyle? style,
-    String? semanticLabel,
-    WidgetStatesController? statesController,
-    FocusNode? focusNode,
+    GlassTabBarStyle? tabBarStyle,
+    String? tabBarSemanticLabel,
+    WidgetStatesController? tabBarStatesController,
+    FocusNode? tabBarFocusNode,
     Color? backgroundColor,
     bool resizable = ...,
     GlassTabLayoutPolicy layout = ...,
@@ -5946,7 +5987,6 @@ class GlassTabScaffold extends StatefulWidget
   final Color? backgroundColor
   final Widget? bottomAccessory
   final GlassTabController? controller
-  final FocusNode? focusNode
   final GlassTabLayoutPolicy layout
   static GlassTabLayout? maybeLayoutOf(BuildContext context)
   final GlassTabBarMinimizeBehavior minimizeBehavior
@@ -5954,15 +5994,16 @@ class GlassTabScaffold extends StatefulWidget
   final String? restorationId
   final GlassTabBarSearch? search
   final Widget Function(BuildContext)? searchBuilder
-  final String? semanticLabel
   final Map<ShortcutActivator, Intent>? shortcuts
   final Widget? sidebarFooter
   final Widget? sidebarHeader
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
   final GlassTabSidebarStyle? sidebarStyle
   final Widget? sidebarTopBackground
-  final WidgetStatesController? statesController
-  final GlassTabBarStyle? style
+  final FocusNode? tabBarFocusNode
+  final String? tabBarSemanticLabel
+  final WidgetStatesController? tabBarStatesController
+  final GlassTabBarStyle? tabBarStyle
   final List<GlassTab> tabs
   overrides: createState, debugFillProperties
 class GlassTabSidebar extends StatefulWidget
@@ -5979,6 +6020,7 @@ class GlassTabSidebar extends StatefulWidget
     GlassTabBarAction? action,
     void Function()? onToggle,
     String? toggleSemanticLabel,
+    FocusNode? toggleFocusNode,
     double railWidth = ...,
     double? minWidth,
     GlassTabSidebarPanel? panel = ...,
@@ -6015,6 +6057,7 @@ class GlassTabSidebar extends StatefulWidget
     double? rowHeight,
     EdgeInsetsGeometry? padding,
   })
+  final FocusNode? toggleFocusNode
   final String? toggleSemanticLabel
   final Widget? topBackground
   overrides: createState, debugFillProperties
@@ -6390,6 +6433,7 @@ final class GlassTextScale
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
+    TextWidthBasis textWidthBasis = ...,
   })
   GlassTextMeasure measureSpan(
     InlineSpan span,
@@ -6397,6 +6441,7 @@ final class GlassTextScale
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
+    TextWidthBasis textWidthBasis = ...,
   })
   double? readerLineHeight(TextStyle style)
   TextStyle resolve(TextStyle style)
@@ -6783,16 +6828,17 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   const GlassToolbar({
     required List<GlassBarEntry> items,
     GlassToolbarStyle? style,
-    Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     String? closeSemanticLabel,
     Key? key,
   })
   static double bottomInsetOf(BuildContext context)
   final String? closeSemanticLabel
   static double heightOf(BuildContext context)
-  final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   final List<GlassBarEntry> items
-  static GlassBarMetrics metricsOf(BuildContext context)
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassToolbarStyle? style,
+  })
   static double sideInsetOf(BuildContext context)
   final GlassToolbarStyle? style
   static GlassToolbarStyle styleFrom({
@@ -6801,13 +6847,13 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     Color? disabledForegroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
-    TextStyle? textStyle,
+    TextStyle? itemTextStyle,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   })
-  overrides: createState, debugFillProperties, edge, extentOf, preferredSize, scrolledUnderAfterOf
+  overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     Brightness? brightness,
@@ -7060,8 +7106,12 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class GlassZoomTarget extends SingleChildRenderObjectWidget
+  const GlassZoomTarget({required Widget child, Key? key})
+  overrides: createRenderObject, updateRenderObject
 final class InsetSheetStance extends SheetStance
-  const InsetSheetStance(Rect frame)
+  const InsetSheetStance(Rect frame, {BorderRadius displayCorners = ...})
+  final BorderRadius displayCorners
   final Rect frame
   overrides: ==, hashCode, toString
 final class KeyShortcut implements ShortcutActivator
@@ -7162,9 +7212,10 @@ final class MenuPlaced
   final double titleStart
   overrides: ==, hashCode, toString
 final class MenuSource
-  MenuSource(Rect rect, {double? height, double? radius})
+  MenuSource(Rect rect, {double? height, double? radius, Size? laidOutSize})
   final Rect body
   final double height
+  final Size laidOutSize
   final Offset origin
   final double? radius
   final Rect shape
@@ -7269,6 +7320,11 @@ class MotionDragSource<T extends Object> extends StatefulWidget
   final Widget child
   final bool enabled
   final T item
+  static void leaveHold(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+  })
   static bool lift(
     BuildContext context, {
     required int pointer,
@@ -7374,9 +7430,10 @@ class MotionIdle extends StatelessWidget
   final MotionKeyframes<MotionPose> keyframes
   overrides: build, debugFillProperties
 class MotionItemSize extends StatelessWidget
-  const MotionItemSize({required Widget child, Key? key})
+  const MotionItemSize({required Widget child, Axis? axis, Key? key})
+  final Axis? axis
   final Widget child
-  overrides: build
+  overrides: build, debugFillProperties
 final class MotionKeyframes<T>
   const MotionKeyframes({
     required double duration,
@@ -7611,6 +7668,7 @@ final class MotionSource
   SourceGeometry? get geometry
   bool get isHidden
   PulledOpen? pullOpen(AxisDirection direction, void Function() present)
+  double get shown
   overrides: toString
 class MotionSourceBox extends SingleChildRenderObjectWidget
   const MotionSourceBox({
@@ -7836,12 +7894,13 @@ abstract class PresentationPageRoute<T> extends PageRoute<T> with PresentationRo
 class PresentationRoute<T> extends PopupRoute<T> with PresentationRouteMixin<T>
   PresentationRoute({
     required Presentation<T, Presented> presentation,
+    bool leavesWithPlace = ...,
     RouteSettings? settings,
     bool? requestFocus,
     TraversalEdgeBehavior? traversalEdgeBehavior,
     TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
   })
-  overrides: presentation
+  overrides: leavesWithPlace, presentation
 final class Projection
   const Projection({
     required double lookahead,
@@ -7926,10 +7985,9 @@ sealed class SheetStance
     required bool regularHeight,
     required bool phone,
     bool duo = ...,
-    bool form = ...,
-    double screen = ...,
+    BorderRadius displayCorners = ...,
+    Size? card,
     double keyboard = ...,
-    Size? cardSize,
   })
   static Rect formFrame(
     Size window,
@@ -8081,7 +8139,6 @@ final class WiggleSymbolEffect extends DiscreteSymbolEffect
   const WiggleSymbolEffect({WiggleDirection direction = ...})
   final WiggleDirection direction
   overrides: ==, cycleDuration, hashCode, toString
-bool debugIsGlassBarItem(Widget widget, Object item)
 bool debugWarnWastedFrames
 PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   required BuildContext context,
@@ -8317,11 +8374,6 @@ final class GlassBody extends LiquidGlassBody
   overrides: ==, childOffset, childToBox, hashCode, toString
 class GlassColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColors (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassCornerRadii
-  const GlassCornerRadii({required double top, required double bottom})
-  final double bottom
-  final double top
-  overrides: ==, hashCode, toString
 class GlassDefaultTextStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDynamicColor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8454,8 +8506,9 @@ final class PressReach
   final Size? minimumHit
   static const double minimumOpacity
   overrides: ==, hashCode, toString
+void debugSetGlassOcclusions(FlutterView view, List<Rect>? occlusions)
 const PressReach glassButtonReach
-GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size)
+BorderRadius glassCornerRadii(LiquidShape shape, Size size)
 const Duration glassKeyboardDuration
 String? glassLabelTextOf(Widget? label)
 const double glassMinimumTargetExtent
@@ -8543,9 +8596,8 @@ final class GlassSurfaceDetails
   final ValueListenable<Set<WidgetState>>? statesListenable
 class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
-class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class LiquidLensContent extends StatefulWidget
-  const LiquidLensContent({
+class LiquidGlassLensContent extends StatefulWidget
+  const LiquidGlassLensContent({
     required GlassSurfaceDetails details,
     required Widget child,
     Key? key,
@@ -8553,6 +8605,7 @@ class LiquidLensContent extends StatefulWidget
   final Widget child
   final GlassSurfaceDetails details
   overrides: createState
+class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
 function precacheGlass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
@@ -8635,6 +8688,13 @@ final class ContextMenuInput extends InteractionInput
 final class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
+  static bool isAskedBy(KeyEvent event)
+mixin ControlFocus<T extends StatefulWidget> on State<T>
+  @protected FocusNode createFocusNode()
+  FocusNode get focusNode
+  @protected void focusNodeChanged(FocusNode last)
+  abstract FocusNode? get givenFocusNode
+  overrides: didChangeDependencies, didUpdateWidget, dispose
 mixin ControlStates<T extends StatefulWidget> on State<T>
   static void release(
     WidgetStatesController controller, {
@@ -8685,6 +8745,7 @@ base class DragInteraction extends Interaction
     bool global = ...,
     bool followsTextDirection = ...,
     bool trackpadPans = ...,
+    bool severalFingers = ...,
     bool Function(DragInteractionDetails)? canStart,
     void Function(DragInteractionDetails)? onStart,
     void Function(DragInteractionDetails)? onUpdate,
@@ -8699,6 +8760,7 @@ base class DragInteraction extends Interaction
   final void Function(DragInteractionDetails)? onEnd
   final void Function(DragInteractionDetails)? onStart
   final void Function(DragInteractionDetails)? onUpdate
+  final bool severalFingers
   final double slop
   final bool trackpadPans
   overrides: contendsAt, contendsWithControls, dragAxes, dragged, handle, takes
@@ -8783,6 +8845,7 @@ enum InputKind
   pointer,
   trackpadPan,
   wheel,
+  fingers,
   pinch,
   activation,
   adjustment,
@@ -8896,6 +8959,7 @@ class InputZones<T extends Object> extends StatefulWidget
     bool activatesOnMove = ...,
     bool slides = ...,
     bool Function(Offset)? slidesFrom,
+    bool takesStops = ...,
     T? Function(Offset)? zoneAt,
     MotionHaptic? Function(T, InteractionEvent)? feedback,
     bool Function(T, TraversalDirection)? onEdge,
@@ -8928,6 +8992,7 @@ class InputZones<T extends Object> extends StatefulWidget
   final bool Function(Offset)? slidesFrom
   final InputZoneStops stops
   final bool Function(double)? takesSpace
+  final bool takesStops
   final T? Function(Offset)? zoneAt
   final List<InputZone<T>> zones
   overrides: createState, debugFillProperties
@@ -8957,12 +9022,14 @@ abstract base class Interaction
   bool get dragged
   Interaction exclusively(Interaction other)
   bool get goesBeforeDrags
+  bool goesBeforeScrolls(Axis axis)
   abstract InteractionUpdate handle(InteractionInput input)
   double? get nextDue
   bool get pressed
   final InteractionRole role
   Interaction sequenced(Interaction next)
   Set<InputKind> get takes
+  bool get waitsForScrolls
 abstract base class InteractionEvent
   const InteractionEvent({required double time, required InputSource source})
   final InputSource source
@@ -8984,6 +9051,7 @@ final class InteractionSession
   bool get isIdle
   double? get nextDue
   static const double panHysteresis
+  static DeviceGestureSettings panSettings(DeviceGestureSettings platform)
   static const double scrollDelay
 final class InteractionUpdate
   InteractionUpdate.activated(
@@ -9099,6 +9167,7 @@ final class LayoutMotion extends Motion
   LayoutPlanner planner
   double presence(Object id)
   bool presenceRests(Object id)
+  void refitItem(double t, Object id, Rect rect)
   void releaseItem(double t, Object id, {MotionAnimation? animation})
   void shiftItem(double t, Object id, Offset offset)
   overrides: didAdvance, toString
@@ -9158,7 +9227,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsAt, contendsWithControls, contestedAxes, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9197,6 +9266,7 @@ abstract base class MatchParticipant
   MatchRole get role
   abstract void scheduleDecision()
   bool get shows
+  SourceGeometry standingGeometry()
   void taken()
   MotionTraits get traits
 class MatchPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9209,7 +9279,8 @@ base class MatchedParticipant extends MatchParticipant
   bool get drawsFlight
   MatchMembership? get membership
   void presentedChanged(SourceGeometry? local)
-  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leaves, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, traits
+  SourceGeometry? get standsAt
+  overrides: carrier, changesWithRoute, clock, fades, id, isLaidOut, lastPresented, leaves, namespace, ownerChanged, policy, restGeometry, role, scheduleDecision, shows, standingGeometry, traits
 final class MatchedZoom
   MatchedZoom({required ValueListenable<double> progress})
   final ValueListenable<double> progress
@@ -9217,7 +9288,7 @@ enum MatchedZoomPart
   source,
   look,
   page,
-class MatchedZoomScope extends InheritedWidget
+class MatchedZoomScope extends StatelessWidget
   const MatchedZoomScope({
     required MotionSource source,
     required MatchedZoomPart part,
@@ -9225,11 +9296,12 @@ class MatchedZoomScope extends InheritedWidget
     MatchedZoom? zoom,
     Key? key,
   })
+  final Widget child
   static MatchedZoomScope? maybeOf(BuildContext context)
   final MatchedZoomPart part
   final MotionSource source
   final MatchedZoom? zoom
-  overrides: debugFillProperties, updateShouldNotify
+  overrides: build, debugFillProperties
 abstract base class Motion extends MotionPart
   Motion({MotionClock? clock})
   void advance(double t)
@@ -9341,10 +9413,18 @@ abstract base class MotionConverter<T>
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
 class MotionCopy extends StatelessWidget
-  const MotionCopy({required Widget child, bool enabled = ..., Key? key})
+  const MotionCopy({
+    required Widget child,
+    bool enabled = ...,
+    bool standsIn = ...,
+    ValueListenable<double>? leasedShown,
+    Key? key,
+  })
   final Widget child
   final bool enabled
+  final ValueListenable<double>? leasedShown
   static bool of(BuildContext context)
+  final bool standsIn
   overrides: build, debugFillProperties
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
@@ -9436,9 +9516,6 @@ final class MotionEdgeScroll
   final ScrollableState scrollable
   double get scrolled
   void stop()
-abstract interface class MotionFadeHost
-  const MotionFadeHost()
-  abstract double fadeOf(RenderObject child)
 final class MotionFollow
   MotionFollow.render({
     required bool following,
@@ -9647,6 +9724,11 @@ class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+abstract interface class MotionVeil
+  const MotionVeil()
+  abstract bool blursOrClips(RenderObject child)
+  static double fadeBy(RenderObject host, RenderObject child)
+  abstract double fadeOf(RenderObject child)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -9696,7 +9778,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   final bool wheelZooms
-  overrides: advance, contendsWithControls, contestedAxes, dragAxes, dragged, handle, nextDue, takes
+  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
     required double time,
@@ -9778,6 +9860,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
+    Set<AxisDirection> Function()? innerScrollDirections,
     bool Function()? selectsText,
     Set<Axis>? Function()? contestedAxes,
     bool Function()? waitsForGestureAround,
@@ -9787,11 +9870,11 @@ final class PointerDownInput extends TouchInput
   double get arenaSlop
   final int buttons
   final double contactTime
-  bool get contested
   Set<Axis>? get contestedAxes
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   Set<Axis> get innerScrollAxes
+  Set<AxisDirection> get innerScrollDirections
   bool get isTrackpadPan
   final PointerDeviceKind kind
   final Offset position
@@ -9855,6 +9938,7 @@ final class PointerScrollInput extends InteractionInput
   })
   Offset get globalPosition
   final PointerDeviceKind kind
+  static const double oneScroll
   final Offset position
   final Offset scrollDelta
 final class PointerUpInput extends TouchInput
@@ -9925,7 +10009,9 @@ final class Presentation<T, M extends Presented>
     void Function(DismissTrigger)? onDismissAttempt,
     void Function(T?)? onDismissed,
     String? semanticLabel,
+    String Function(BuildContext)? semanticLabelOf,
     String? barrierLabel,
+    String Function(BuildContext)? barrierLabelOf,
     FocusNode? focusNode,
     FocusNode? initialFocus,
     bool takesFocus = ...,
@@ -9933,8 +10019,10 @@ final class Presentation<T, M extends Presented>
     bool dismissesOnScroll = ...,
     bool catchable = ...,
     bool dismissesOnOutsideTap = ...,
+    bool holdsTouchesUntilGone = ...,
   })
   final String? barrierLabel
+  final String Function(BuildContext)? barrierLabelOf
   final Widget Function(BuildContext, M) builder
   final bool catchable
   final double Function(M)? dim
@@ -9945,12 +10033,14 @@ final class Presentation<T, M extends Presented>
   final bool dismissesOnOutsideTap
   final bool dismissesOnScroll
   final FocusNode? focusNode
+  final bool holdsTouchesUntilGone
   final FocusNode? initialFocus
   final bool Function(M)? modal
   final M Function(PresentationEnvironment) motion
   final void Function(DismissTrigger)? onDismissAttempt
   final void Function(T?)? onDismissed
   final String? semanticLabel
+  final String Function(BuildContext)? semanticLabelOf
   final SemanticsRole? semanticsRole
   final MotionSource? source
   final bool takesFocus
@@ -10017,14 +10107,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   bool get isDismissing
   bool get isInSight
   @protected bool leave(DismissTrigger trigger)
+  @protected bool get leavesWithPlace
   abstract Presentation<T, Presented> get presentation
-  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
+  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, canTransitionFrom, canTransitionTo, createAnimation, delegatedTransition, didAdd, didChangeNext, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)
   bool leaveWithPage(double t)
   abstract void open(double t)
   abstract PresenceStatus get presence
+  double get sourceShown
 abstract base class PresentedProgress extends Motion with Presented, PredictiveBack
   PresentedProgress({
     required MotionAnimation openAnimation,
@@ -10183,12 +10275,14 @@ final class ScrollGlide extends MotionSimulation
   final double pointsPerUnit
   overrides: ==, hashCode, simulate, toString
 abstract base class ScrollHandoff
+  factory ScrollHandoff.drag(DragInteraction drag, {bool Function()? isAway})
   ScrollHandoff()
   void cancel()
   abstract bool dragBy(double delta)
-  abstract bool keeps(double delta)
+  abstract double keeps(double delta)
+  static final ScrollHandoff none
   abstract void release(double velocity)
-  abstract bool takes(
+  abstract double takes(
     ScrollPosition position,
     double delta, {
     required bool begins,
@@ -10202,6 +10296,17 @@ base class ScrollHandoffController extends ScrollController
   ScrollHandoffController(ScrollHandoff handoff)
   final ScrollHandoff handoff
   overrides: createScrollPosition
+class ScrollHandoffRegion extends StatefulWidget
+  const ScrollHandoffRegion({
+    required ScrollHandoff handoff,
+    required Widget child,
+    Axis axis = ...,
+    Key? key,
+  })
+  final Axis axis
+  final Widget child
+  final ScrollHandoff handoff
+  overrides: createState, debugFillProperties
 final class ScrollStep
   const ScrollStep({
     required double offset,
@@ -10254,6 +10359,7 @@ class SliverJumpList extends SliverList
     bool addSemanticIndexes = ...,
   })
   const SliverJumpList({required SliverChildDelegate delegate, Key? key})
+  static bool landsEndIn(RenderSliver sliver)
   overrides: createRenderObject, updateRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10415,6 +10521,7 @@ TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
 double revealOffsetOf(
   ScrollPosition position,
   RenderObject box, {
+  Rect? rect,
   EdgeInsets covered = ...,
   double? from,
 })
@@ -10634,6 +10741,7 @@ class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart
 class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
+mixin ControlFocus (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
@@ -10693,7 +10801,6 @@ class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDropPhase (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDropTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionEdgeScroll (see package:apple_liquid_glass/motion.dart)
-class MotionFadeHost (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
 enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/motion.dart)
@@ -10736,6 +10843,7 @@ class MotionTransitionLayer (see package:apple_liquid_glass/motion.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionVeil (see package:apple_liquid_glass/motion.dart)
 class MotionVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class NumericTextTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10754,6 +10862,7 @@ class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
 class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
+class ScrollHandoffRegion (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class ScrollThrough (see package:apple_liquid_glass/motion.dart)
 class SliverJumpList (see package:apple_liquid_glass/motion.dart)
@@ -10878,11 +10987,12 @@ final class DatePickerMotion extends Motion with Presented
   double get progress
   final bool reopening
   double get scale
+  bool get standsStill
   double get swap
   void switchPicker(double t, {required bool back})
   bool get switching
   static const Size timeSize
-  overrides: didAdvance, leave, open, presence
+  overrides: didAdvance, leave, leaveWithPage, open, presence
 final class DatePickerPlacement
   const DatePickerPlacement({required Rect rect, required Offset anchor})
   final Offset anchor
@@ -11103,7 +11213,9 @@ final class GlassIslandMomentum
     required double presence,
     double presenceVelocity = ...,
     RectVelocity velocity = ...,
+    double denseFrom = ...,
   })
+  final double denseFrom
   final double presence
   final double presenceVelocity
   GlassIslandMomentum under(double opacity)
@@ -11129,6 +11241,7 @@ final class GlassIslandMotion extends Motion
     double t,
     MotionAnimation animation, {
     GlassIslandAppearance appearance = ...,
+    bool whole = ...,
     double delay = ...,
   })
   void fadeInFrom(
@@ -11274,6 +11387,7 @@ final class GlassPickerCylinder
   const GlassPickerCylinder({required double height, required double row})
   factory GlassPickerCylinder.of(double height)
   double diameterRatioIn(double extent)
+  static SpringDescription get endSpring
   final double height
   double offsetOf(double distance)
   static const double perspective
@@ -11340,11 +11454,10 @@ final class GlassToolbarOverflow
     required List<List<GlassBarCapsuleSpec>> center,
     required List<GlassBarCapsuleSpec> trailing,
     required List<Object> overflowed,
-    required bool more,
   })
   final List<List<GlassBarCapsuleSpec>> center
   final List<GlassBarCapsuleSpec> leading
-  final bool more
+  bool get more
   final List<Object> overflowed
   final List<GlassBarCapsuleSpec> trailing
   overrides: ==, hashCode, toString
@@ -11391,7 +11504,8 @@ final class LensMotion extends Motion
   static const FlexValues chromeAtRest
   Size get chromeSize
   set chromeSize(Size value)
-  double height
+  double get height
+  set height(double value)
   bool get isDragging
   bool Function(int)? isSelectable
   double get lift
@@ -11535,8 +11649,11 @@ final class MenuCapsuleSource extends MenuSource
     required Rect item,
     required double height,
     required bool alone,
+    Axis axis = ...,
+    Size? laidOutSize,
   })
   final bool alone
+  final Axis axis
 final class MenuCard
   const MenuCard({
     required MenuLayout layout,
@@ -11600,10 +11717,9 @@ final class MenuLayout
     TextDirection textDirection = ...,
     MenuRowSpec? header,
     int? headerLines,
-    ({double height, int lines}) Function(String, double, int)? headerText,
+    double? tallest,
+    ({double height, int lines}) Function(String, MenuTextPart, double, int)? measure,
     double? Function(Object)? widgetHeight,
-    int Function(String, double, int, {required bool subtitle})? titleLines,
-    double Function(MenuRowSpec, double, int)? textHeight,
     double Function(String)? trailingWidth,
   })
   const MenuLayout({
@@ -11661,6 +11777,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   double get buttonLookBlur
   double get buttonLookOpacity
   double get buttonLookStretch
+  double get cardBlur
   MenuFlexShape cardFlex(int index)
   bool get cardGlassTransferred
   GlassTouchGlow? cardGlow(int index)
@@ -11733,7 +11850,7 @@ final class MenuMotion extends Motion with Presented, Sourced
     GlassMenuMetrics? metrics,
     MenuAttachment? attachment,
   })
-  void releaseBeforeOpen(double t, Offset position)
+  void releaseEarlyTouch(double t, Offset position)
   MenuBlob get rootBlob
   MenuBody get rootBody
   GlassTouchGlow? get rootGlow
@@ -11744,12 +11861,13 @@ final class MenuMotion extends Motion with Presented, Sourced
   void select(double t, int index)
   GlassOutline? get silhouette
   MenuSource get source
+  double get sourceOpacity
   MenuLayout? Function(MenuTarget)? submenuLayout
   Rect? targetRect(int index)
   GlassTouchGlow? get touchGlow
   void updateLayout(double t, {bool animate = ...})
   double get visibleRootHeight
-  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, wakeTime
+  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, sourceShown, wakeTime
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuPlacedKind
   row,
@@ -11834,6 +11952,10 @@ enum MenuTargetKind
   action,
   submenu,
   back,
+enum MenuTextPart
+  title,
+  subtitle,
+  header,
 final class MenuWidgetSpec extends MenuSpec
   const MenuWidgetSpec({double? height, Object? key, Object? entry})
   final double? height
@@ -12229,12 +12351,18 @@ final class SheetLayout
     GlassSheetDetent? largestUndimmed,
     SheetStance stance = ...,
     double topOffset = ...,
+    double? mediumMaximum,
     GlassSizeClass horizontalSizeClass = ...,
     GlassSizeClass verticalSizeClass = ...,
   })
   static const double attachedTopRadius
   static const double capsuleHeight
-  SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
+  static double concentricRadius(double display, double gap)
+  SheetLayout copyWith({
+    EdgeInsets? padding,
+    double? keyboard,
+    GlassSheetDetent? selected,
+  })
   static const double deepStackCover
   static Rect? detachedFrame(Size size, EdgeInsets padding)
   static const double detachedRadius
@@ -12250,13 +12378,14 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
-  static const double insetCornerRadius
   static Rect insetFrame(Size size, EdgeInsets padding)
   static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
   double get maximum
+  static double mediumBelowCrease(double height, EdgeInsets padding)
+  final double? mediumMaximum
   final EdgeInsets padding
   static double perspective(double depth)
   static const double phoneTopOffset
@@ -12269,6 +12398,7 @@ final class SheetLayout
     required double topOffset,
     bool banded = ...,
     bool insetBothSides = ...,
+    bool clearOfSides = ...,
   })
   SheetDetentHeights resolve()
   final GlassSheetDetent selected
@@ -12281,6 +12411,7 @@ final class SheetLayout
     required bool homeIndicator,
     required bool compactWidth,
     required bool compactHeight,
+    bool innerDisplay = ...,
   })
   final GlassSizeClass verticalSizeClass
   overrides: ==, hashCode, toString
@@ -12314,7 +12445,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     MotionClock? clock,
   })
   void animateTo(double t, int index)
-  double get bottomRadius
+  BorderRadius get borderRadius
   double get capsule
   double get capsuleHeight
   static const double capsuleInset
@@ -12328,7 +12459,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   set displayRadius(double? value)
   double get dock
   int? get dockedIndex
-  double get dockedRadius
   void dragCancel(double t)
   void dragEnd(double t, double velocity)
   static const double dragHandleHitHeight
@@ -12338,7 +12468,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   static const double fallbackDisplayRadius
   double get fill
   static const double floatingInset
-  double get floatingRadius
   double get height
   List<double> get heights
   double get hiddenOffset
@@ -12367,21 +12496,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   void present(double t)
   void press(double t)
   double get recede
-  void relayout(
-    double t,
-    List<double> heights,
-    double width, {
-    double? fullHeight,
-    int? index,
-    bool keyboardSprings = ...,
-    bool atOnce = ...,
-    double? least,
-  })
   double get scale
   bool scalesOnTouch
   double get stretch
   void tapDragHandle(double t)
-  double get topRadius
   int? get undimmedIndex
   void unpress(double t)
   Rect visibleRect(double containerHeight)
@@ -12399,14 +12517,16 @@ final class SheetZoom
     required Rect rect,
     required double reach,
     required Size source,
-    required double sourceRadius,
+    required BorderRadius borderRadius,
     required double look,
+    double opacity = ...,
   })
+  final BorderRadius borderRadius
   final double look
+  final double opacity
   final double reach
   final Rect rect
   final Size source
-  final double sourceRadius
   overrides: ==, hashCode, toString
 final class SliderChangeEnded extends SliderEvent
   const SliderChangeEnded(double value)
@@ -12512,6 +12632,7 @@ class Spring (see package:apple_liquid_glass/app.dart)
 final class StackedSearchMotion extends Motion
   StackedSearchMotion({
     required MotionValue<double> barFade,
+    bool presented = ...,
     MotionClock? clock,
   })
   void dismiss(double t)
@@ -12736,11 +12857,9 @@ final class TabSidebarMotion extends Motion
   double get across
   double get down
   void fold(double t, {required double to})
-  void jump(double t, {required bool toSidebar})
-  void jumpRoom(double t, {required bool beside})
+  void jump(double t, {required bool toSidebar, required bool beside})
   void jumpSide(double t, {required double to})
-  void makeRoom(double t, {required bool beside})
-  void morph(double t, {required bool toSidebar})
+  void morph(double t, {required bool toSidebar, required bool beside})
   double get room
   double get side
 final class TextLoupeMotion extends Motion
@@ -12775,8 +12894,9 @@ abstract final class ToastMotion
   ToastMotion()
   static bool dismisses(double travel, double velocity)
   static const RubberBand drag
+  static void leave(MotionValue<double> drag, {double velocity = ...})
   static const LayoutPlanner planner
-  static void settle(MotionValue<double> drag)
+  static void settle(MotionValue<double> drag, {double velocity = ...})
 final class TouchGlowMotion extends Motion
   factory TouchGlowMotion.tabBar()
   static const double buttonDiameter
@@ -12803,7 +12923,11 @@ final class TouchGlowMotion extends Motion
   double get washPeak
 final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   ZoomPageMotion({Rect page = ..., bool commits = ..., MotionClock? clock})
-  bool? allowsDrag(Offset delta, {TextDirection textDirection = ...})
+  bool? allowsDrag(
+    Offset delta, {
+    TextDirection textDirection = ...,
+    double slop = ...,
+  })
   final bool commits
   ZoomPlacement get contentPlacement
   bool get coversBackdrop
@@ -12894,6 +13018,7 @@ DatePickerPlacement placeDatePicker({
   required Size screen,
   EdgeInsets padding = ...,
   TextDirection textDirection = ...,
+  Offset? about,
 })
 PopoverPlacement placePopover({
   required Size size,
@@ -13014,18 +13139,28 @@ class GlassSearchScope extends InheritedNotifier<GlassSearchController>
   })
 typedef GlassSectionIndexBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassSectionIndexMetrics
+final class GlassSectionIndexMetrics with Diagnosticable
   const GlassSectionIndexMetrics({
     required double width,
     required double titlePitch,
     required double touchPitch,
   })
+  GlassSectionIndexMetrics copyWith({
+    double? width,
+    double? titlePitch,
+    double? touchPitch,
+  })
   static const GlassSectionIndexMetrics insetGrouped
+  static GlassSectionIndexMetrics? lerp(
+    GlassSectionIndexMetrics? a,
+    GlassSectionIndexMetrics? b,
+    double t,
+  )
   static const GlassSectionIndexMetrics plain
   final double titlePitch
   final double touchPitch
   final double width
-  overrides: ==, hashCode, toString
+  overrides: ==, debugFillProperties, hashCode
 class GlassSectionIndexTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13049,9 +13184,11 @@ final class GlassSelectorItemDetails
     required int index,
     required Set<WidgetState> states,
     ValueListenable<double> lensShare = ...,
+    ValueListenable<double> opening = ...,
   })
   final int index
   final ValueListenable<double> lensShare
+  final ValueListenable<double> opening
   final Set<WidgetState> states
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13463,6 +13600,7 @@ class RawGlassSelector extends StatefulWidget
     String? semanticLabel,
     List<String?>? itemLabels,
     List<String?>? itemValues,
+    Widget? Function(BuildContext, int)? largeContentBuilder,
     GlassSelectorCollapse? collapse,
     bool selectionFollowsFocus = ...,
     Key? key,
@@ -13477,6 +13615,7 @@ class RawGlassSelector extends StatefulWidget
   final List<Object>? itemKeys
   final List<String?>? itemLabels
   final List<String?>? itemValues
+  final Widget? Function(BuildContext, int)? largeContentBuilder
   final SelectorLayout layout
   final void Function(int)? onChanged
   final void Function(int)? onReselected
@@ -13671,6 +13810,7 @@ class RawGlassSwipeActions extends StatefulWidget
     bool leadingFullSwipe = ...,
     Color? swipedColor,
     Color? revealColor,
+    Decoration? focusDecoration,
     Spring? spring,
     Spring? actionSpring,
     Duration stagger = ...,
@@ -13682,6 +13822,7 @@ class RawGlassSwipeActions extends StatefulWidget
   final Spring? actionSpring
   final Widget child
   final GlassSwipeActionsController? controller
+  final Decoration? focusDecoration
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
   final Color? revealColor
@@ -13909,8 +14050,10 @@ final class GlassBackdropFillDetails
   const GlassBackdropFillDetails({
     required List<double> matrix,
     required Color fallback,
+    double blur = ...,
     ValueListenable<double>? strength,
   })
+  final double blur
   final Color fallback
   Color fallbackAt(double share)
   final List<double> matrix
@@ -13941,9 +14084,9 @@ base class GlassDragLook extends MotionDragLook
 class GlassFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassGroupDetails
-  const GlassGroupDetails({required GlassMerge merge, required Widget child})
+  const GlassGroupDetails({required double? spacing, required Widget child})
   final Widget child
-  final GlassMerge merge
+  final double? spacing
 final class GlassHighlight implements Listenable
   GlassHighlight({
     required GlassHighlightLook look,
@@ -14000,7 +14143,6 @@ final class GlassMagnifierDetails
   double get reach
 class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMaterialScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassMerge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/foundation.dart)
 class GlassPresentationBoundary extends StatelessWidget
   const GlassPresentationBoundary({
@@ -14017,6 +14159,16 @@ class GlassPresentationBoundary extends StatelessWidget
 class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassScrollEdgeBand extends StatelessWidget
+  const GlassScrollEdgeBand({
+    required GlassScrollEdgeDetails details,
+    required Widget paint,
+    Key? key,
+  })
+  final GlassScrollEdgeDetails details
+  final Widget paint
+  static const double softReach
+  overrides: build
 final class GlassScrollEdgeDetails
   const GlassScrollEdgeDetails({
     required AxisDirection edge,
@@ -14039,6 +14191,14 @@ final class GlassScrollEdgeDetails
   overrides: ==, hashCode, toString
 final class GlassScrollEdgeMask extends ChangeNotifier
   GlassScrollEdgeMask()
+class GlassScrollEdgeMasked extends SingleChildRenderObjectWidget
+  const GlassScrollEdgeMasked({
+    required GlassScrollEdgeMask? mask,
+    Widget? child,
+    Key? key,
+  })
+  final GlassScrollEdgeMask? mask
+  overrides: createRenderObject, updateRenderObject
 class GlassStackHost (see package:apple_liquid_glass/foundation.dart)
 class GlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/liquid.dart)
@@ -14051,9 +14211,8 @@ class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
-class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
-  RenderScrollEdge({
+class RenderGlassScrollEdge extends RenderBox with RenderMotionFollowMixin
+  RenderGlassScrollEdge({
     required GlassScrollEdgeDetails details,
     required Brightness brightness,
     required double devicePixelRatio,
@@ -14081,41 +14240,13 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   set reduceTransparency(bool value)
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
-class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderScrollEdgeMasked({
-    required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
-  })
-  ValueListenable<double>? get above
-  set above(ValueListenable<double>? value)
-  ValueListenable<double>? get below
-  set below(ValueListenable<double>? value)
+class RenderGlassScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
+  RenderGlassScrollEdgeMasked({required GlassScrollEdgeMask? mask})
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint
-class ScrollEdgeBand extends StatelessWidget
-  const ScrollEdgeBand({
-    required GlassScrollEdgeDetails details,
-    required Widget paint,
-    Key? key,
-  })
-  final GlassScrollEdgeDetails details
-  final Widget paint
-  static const double softReach
-  overrides: build
-class ScrollEdgeMasked extends SingleChildRenderObjectWidget
-  const ScrollEdgeMasked({
-    required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
-    Widget? child,
-    Key? key,
-  })
-  final ValueListenable<double>? above
-  final ValueListenable<double>? below
-  final GlassScrollEdgeMask? mask
-  overrides: createRenderObject, updateRenderObject
+mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
+bool debugPaintFlatGlassApart
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassFrostBand
@@ -14165,7 +14296,6 @@ class GlassBadge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadgeStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCustomItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassBarEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassBarItemBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14173,6 +14303,7 @@ class GlassBarItemDetails (see package:apple_liquid_glass/apple_liquid_glass.dar
 enum GlassBarItemPriority (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarScrollEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSearchItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarSpacer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14219,6 +14350,7 @@ class GlassFullScreenTransition (see package:apple_liquid_glass/apple_liquid_gla
 class GlassHighlightLook (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassKeyboardDismissBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassLargeContentViewer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListAccessoryDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14252,7 +14384,6 @@ class GlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassMenuHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuHighlightBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassMenuIconVisibility (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassMenuItemState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14269,6 +14400,7 @@ class GlassMenuWidget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMonthYearPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassNavigationSearchPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPage (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14461,6 +14593,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassZoomTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14484,7 +14617,7 @@ class Spring (see package:apple_liquid_glass/app.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin WheelScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+({LocalKey? key, String? title})? debugGlassBarItemOf(Widget widget)
 function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassFullScreenRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

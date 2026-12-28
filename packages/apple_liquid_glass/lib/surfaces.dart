@@ -1,6 +1,6 @@
 /// A way to say "here is a body of glass": `GlassSurface`, described by
 /// the glass values of `foundation` (material, shape, outline, frame), its
-/// clip (`GlassClip`) and fusion group (`GlassGroup`, `GlassMerge`); what
+/// clip (`GlassClip`) and fusion group (`GlassGroup`); what
 /// the content at a place sits on, glass or an opaque fill whose color glass
 /// draws over without reading the screen (`GlassMaterialContext`,
 /// `GlassMaterialScope`), and the fill that
@@ -29,8 +29,9 @@ export 'src/surfaces/backdrop_fill.dart'
     show GlassBackdropFill, GlassBackdropFillDetails;
 export 'src/surfaces/clip.dart' show GlassClip;
 export 'src/surfaces/drag_look.dart' show GlassDragLook, MotionDragLook;
-export 'src/surfaces/flat.dart' show FlatGlassRenderer, FlatGlassSurface;
-export 'src/surfaces/group.dart' show GlassGroup, GlassMerge;
+export 'src/surfaces/flat.dart'
+    show FlatGlassRenderer, FlatGlassSurface, debugPaintFlatGlassApart;
+export 'src/surfaces/group.dart' show GlassGroup;
 export 'src/surfaces/highlight.dart'
     show
         GlassHighlight,
@@ -85,14 +86,14 @@ export 'src/surfaces/renderer.dart'
 export 'src/surfaces/renderer_scope.dart' show GlassRendererScope;
 export 'src/surfaces/scroll_edge.dart'
     show
+        GlassScrollEdgeBand,
         GlassScrollEdgeMask,
+        GlassScrollEdgeMasked,
         LiquidGlassFrostBand,
         LiquidGlassHardFrostBand,
         LiquidGlassSoftFrostBand,
-        RenderMotionFollowMixin,
-        RenderScrollEdge,
-        RenderScrollEdgeMasked,
-        ScrollEdgeBand,
-        ScrollEdgeMasked;
+        RenderGlassScrollEdge,
+        RenderGlassScrollEdgeMasked,
+        RenderMotionFollowMixin;
 export 'src/surfaces/surface.dart'
     show GlassLens, GlassLensContent, GlassLensKind, GlassRole, GlassSurface;

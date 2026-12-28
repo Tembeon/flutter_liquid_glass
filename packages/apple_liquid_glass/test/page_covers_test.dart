@@ -5,18 +5,21 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/widgets/navigation/page_covers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Page(final String name) {
+class _Route(final String name) {
   bool active = true;
-  bool shown = true;
-  bool inSight = true;
-
-  void pop() => active = shown = false;
 
   @override
   String toString() => name;
 }
 
-PageCovers<_Page> _covers() => PageCovers(
+final class _Page(super.name) extends _Route {
+  bool shown = true;
+  bool inSight = true;
+
+  void pop() => active = shown = false;
+}
+
+PageCovers<_Page, _Route> _covers() => PageCovers(
   isActive: (page) => page.active,
   isShown: (page) => page.shown,
   isInSight: (page) => page.inSight,
@@ -24,7 +27,7 @@ PageCovers<_Page> _covers() => PageCovers(
 
 void main() {
   final names = ['a', 'b', 'c', 'd'];
-  late PageCovers<_Page> covers;
+  late PageCovers<_Page, _Route> covers;
   late _Page a;
   late _Page b;
   late _Page c;
@@ -57,6 +60,48 @@ void main() {
     },
   );
 
+  test('a page that takes the place of one covers it, and the one below once '
+      'that has gone', () {
+    covers.put(b, a);
+    b.active = false;
+    covers
+      ..put(c, a)
+      ..replace(b, c, leaves: false)
+      ..replace(b, c, leaves: false);
+    expect(covers.over(b).value, [c]);
+    expect(covers.over(a).value, [b]);
+    covers.forget(b);
+    expect(covers.over(a).value, [c]);
+  });
+
+  test('and over a page of another kind', () {
+    final other = _Route('other')..active = false;
+    covers
+      ..put(b, a)
+      ..replace(other, b, leaves: false);
+    expect(covers.over(other).value, [b]);
+    expect(covers.over(a).value, [b]);
+    covers.lift(b);
+    expect(covers.over(other).value, isEmpty);
+  });
+
+  test('one that was popped goes its own way', () {
+    covers.put(b, a);
+    b.pop();
+    covers
+      ..put(c, a)
+      ..replace(b, c, leaves: true);
+    expect(covers.over(b).value, isEmpty);
+    expect(covers.over(a).value, [b, c]);
+  });
+
+  test('a page that stays is not replaced', () {
+    covers
+      ..put(b, a)
+      ..replace(a, c, leaves: false);
+    expect(covers.over(a).value, [b]);
+  });
+
   test('a page the app took from under one that comes in stays under it', () {
     covers
       ..put(b, a)
@@ -66,10 +111,43 @@ void main() {
       ..put(c, a)
       ..put(d, a);
     expect(covers.over(b).value, [c]);
-    expect(covers.over(a).value, [b, c, d]);
+    expect(covers.over(a).value, [b, d]);
     covers.lift(c);
     expect(covers.over(b).value, isEmpty);
     expect(covers.over(a).value, [b, d]);
+  });
+
+  test('and moves the one below by itself until it is gone', () {
+    covers
+      ..put(b, a)
+      ..put(c, b);
+    b.active = false;
+    covers.put(c, a);
+    expect(covers.over(a).value, [b]);
+    covers.forget(b);
+    expect(covers.over(a).value, [c]);
+  });
+
+  test('a page of another kind hears what lies over it, and covers none', () {
+    final other = _Route('other');
+    covers
+      ..put(b, a)
+      ..put(c, other);
+    expect(covers.over(other).value, [c]);
+    expect(covers.over(a).value, [b]);
+    c.pop();
+    covers.put(d, other);
+    expect(covers.over(other).value, [c, d]);
+    covers.lift(c);
+    expect(covers.over(other).value, [d]);
+    d.pop();
+    other.active = false;
+    covers.put(d, b);
+    expect(covers.over(other).value, [d]);
+    expect(covers.over(b).value, [d]);
+    covers.forget(d);
+    expect(covers.over(other).value, isEmpty);
+    expect(covers.over(b).value, isEmpty);
   });
 
   test('of two pages popped in a row the upper one never covers the last', () {

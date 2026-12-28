@@ -12,7 +12,9 @@ import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/selector_motion.dart';
+import 'package:apple_liquid_glass/src/raw/large_content.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -176,6 +178,14 @@ class const RawGlassSelector({
   /// count, or null for none.
   final List<String?>? itemValues,
 
+  /// Builds what shows in the middle of the window while a finger rests on an
+  /// item at an accessibility text size, for items that do not grow with the
+  /// text (iOS's large content viewer); null, or a null item, shows nothing.
+  ///
+  /// It follows the finger from item to item, fades as it comes and goes, takes
+  /// no touch and is not read by screen readers.
+  final NullableIndexedWidgetBuilder? largeContentBuilder,
+
   /// What collapses a tab bar into a circle, or null; a bar under one draws
   /// its glass where the collapse says. Only a [TabBarSelectorLayout] takes
   /// one.
@@ -258,6 +268,12 @@ class const RawGlassSelector({
         IterableProperty<String?>('itemValues', itemValues, defaultValue: null),
       )
       ..add(
+        ObjectFlagProperty<NullableIndexedWidgetBuilder>.has(
+          'largeContentBuilder',
+          largeContentBuilder,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<GlassSelectorCollapse>(
           'collapse',
           collapse,
@@ -290,7 +306,17 @@ class _RawGlassSelectorState()
   late Listenable _zoneFrames = _zoneFramesOf(_frames);
   bool _fingerOnCircle = false;
   late final _SelectorInput _input = _SelectorInput(this);
-  late final List<Interaction> _interactions = [_input];
+  late final _largeContent = LargeContentStage<int>(
+    this,
+    itemAt: _largeItemAt,
+    contentOf: (context, index) => index < widget.itemCount
+        ? widget.largeContentBuilder?.call(context, index)
+        : null,
+  );
+  late final List<Interaction> _interactions = [
+    LargeContentPress(stage: _largeContent),
+    _input,
+  ];
   final _zones = InputZonesController<Object>();
   final Map<Object, List<Interaction>> _presses = {};
   bool _rtl = false;
@@ -458,6 +484,7 @@ class _RawGlassSelectorState()
     _leaveFrames();
     _lensContent.dispose();
     _input.active.dispose();
+    _largeContent.dispose();
     super.dispose();
   }
 
@@ -550,6 +577,15 @@ class _RawGlassSelectorState()
   bool _releaseSelects(PointerUpInput input) =>
       !_segmented || _reach.contains(input.regionBox, input.position);
 
+  // The item a lift would select, as a tab bar's selects wherever it is.
+  int? _largeItemAt(LargeContentTouch touch) {
+    if (_segmented && !touch.isInside) return null;
+    final index = _collapsed
+        ? widget._selected ?? _motion.selected
+        : _motion.slotAt(_x(touch.position));
+    return _selectable(index) ? index : null;
+  }
+
   void _down(PointerDownInput input) {
     _reach = input.reach;
     final collapse = widget.collapse;
@@ -561,6 +597,7 @@ class _RawGlassSelectorState()
     final x = _x(input.position);
     final slot = _motion.slotAt(x);
     if (_momentary) {
+      leaveFingerToRow(context, input.pointer, () => true);
       _flash(input.time, slot);
       return;
     }
@@ -756,6 +793,7 @@ class _RawGlassSelectorState()
                   index: index,
                   states: {if (copy) WidgetState.selected, ...states},
                   lensShare: lensShare,
+                  opening: _frames.opening,
                 ),
         ),
       ),
@@ -809,7 +847,6 @@ class _RawGlassSelectorState()
         keys: _keys,
         ghosts: List.of(_ghosts),
         collapse: widget.collapse,
-        hasSelection: selected != null,
         hasLensChild: lens != null,
         lensContent: _lensContent,
         children: [
@@ -867,6 +904,10 @@ class _RawGlassSelectorState()
         ),
       ),
     );
+    _largeContent.follow(
+      context,
+      enabled: widget.largeContentBuilder != null,
+    );
     // The lens drag lies above the look, so its 44 point target reaches
     // past the look's box and hands an item the nearest point of it; it
     // takes no key, so the focused item keeps Space and Enter.
@@ -876,7 +917,7 @@ class _RawGlassSelectorState()
       isFocused: _itemFocused,
       statesController: widgetStates,
       reach: glassButtonReach,
-      child: look,
+      child: _largeContent.over(look),
     );
     return MotionScope(
       motion: _motion,

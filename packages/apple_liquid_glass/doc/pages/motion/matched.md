@@ -102,7 +102,7 @@ same. [A player to pull up](gallery/pull-up-player) shows it.
 
 Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
 `MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
-`MatchedZoomPart`.
+`MatchedZoomPart`. The look is a [`MotionCopy`](#draw-something-a-second-time) by that.
 
 ## One thing that moves between many
 
@@ -330,9 +330,9 @@ out. For corners that only layout knows, such as those of a capsule, `measureBor
 render box of the source and answers them.
 
 A control that paints its own parts can show a source without a box, with a `MotionSourceView` that
-answers where the part is painted. The motion of a presentation you write mixes in `Sourced` and
-hears in `sourceMoved` where its source has gone. [Presenting over a page](motion/presentations)
-uses all of it.
+answers where the part is painted, and paint as much of the part as `MotionSource.shown` says. The motion
+of a presentation you write mixes in `Sourced` and hears in `sourceMoved` where its source has gone.
+[Presenting over a page](motion/presentations) uses all of it.
 
 ## Draw something a second time
 
@@ -345,12 +345,17 @@ MotionCopy(child: SizedBox.fromSize(size: geometry.laidOutSize, child: card))
 ```
 
 It draws as before, and the first one still says where the thing is: a page grows out of there, and an id
-flies from there. The controls of the package that build a widget of yours twice do it themselves: a tab bar and a
-segmented control for what their lens shows, a navigation bar for a large title in its row, a `GlassContextMenu` with a
-`previewBuilder`, and a zooming page.
+flies from there. A focus node that you gave a control in the child stays with the first one too, where the keyboard
+finds it. The controls of the package that build a widget of yours twice do it themselves: a tab bar and a
+segmented control for what their lens shows, a navigation bar for a large title in its row, a `GlassContextMenu` for
+the view it lifts, and a zooming page.
 
-Leave it out where the copy is what the thing has become. A card that you lift off the page is where the
-finger holds it, not in the gap it left.
+Set `MotionCopy.standsIn` where the copy is what the thing has become. A card that you lift off the page is where the
+finger holds it, not in the gap it left. Only the focus nodes stay behind.
+
+A copy is mostly a picture, and no key should reach a control in it. Put an `ExcludeFocus` around it, beside an
+`IgnorePointer` and an `ExcludeSemantics`. Flutter's own `Focus` and `TextField` take a node they are given along to
+the copy, and the first one is left without it. Give those none in a child that is drawn twice.
 
 ## Reference
 
@@ -383,6 +388,8 @@ Parameters of `MotionCopy`:
 
 - `child`: `Widget`, required. What is built a second time.
 - `enabled`: `bool`, by default `true`. Whether `child` is a copy. False keeps the widget in the tree, and with it the state in `child`, where a build turns into the only one; in a copy around this one `child` stays a copy.
+- `standsIn`: `bool`, by default `false`. Whether the copy has taken the place of what it copies, as a card that is lifted off its page: what is in `child` says where it is, as anywhere, and leaves to the first build only what one of the two can have.
+- `leasedShown`: `ValueListenable<double>?`. How much of a `MotionSource` in `child` shows in the copy while a presentation leases it, from 0 to 1; null for none, as in its other places.
 
 - MatchMembership: A `MatchParticipant`'s place in the identity it takes part in, from `MatchMembership.join` to `leave`.
 - MatchParticipant: A participant of a matched identity that is no box of its own, such as one shape among those a render object draws: it says where it is and draws the identity where its `MatchMembership` presents it.
@@ -392,7 +399,7 @@ Parameters of `MotionCopy`:
 - MatchedParticipant: What a `Matched` takes part in its identity as: its box says where it is laid out, presented and shown, and a subclass answers what `MatchParticipant` leaves open, how the identity comes in and goes.
 - MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
 - MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
-- MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
+- MatchedZoomScope: Puts `child` in a zoom out of `source`, as the `part` it is.
 - MotionCopy: Marks `child` as a copy: a second build of what stands elsewhere, as a presentation draws its source once more while that fades into something else.
 - MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
 - MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.

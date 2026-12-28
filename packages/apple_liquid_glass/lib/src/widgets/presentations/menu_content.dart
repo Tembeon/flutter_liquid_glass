@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
@@ -41,7 +39,7 @@ class MenuContent({
 
   /// The value the rows stand for and what a choice reports; null for a
   /// menu of actions.
-  GlassMenuSelection? selection;
+  GlassMenuSelection<Object?>? selection;
 
   /// Whether the menu is laid out right to left.
   bool rtl = false;
@@ -65,9 +63,6 @@ class MenuContent({
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
   GlassMenuMetrics metrics = GlassMenuMetrics.ios;
-
-  /// The height of the room the menu is shown in.
-  double roomHeight = double.infinity;
 
   final Map<Object, List<GlassMenuEntry>> _cached = {};
   final Map<Object, List<GlassMenuEntry>> _session = {};
@@ -103,14 +98,14 @@ class MenuContent({
     metrics: metrics,
     reversed: reversed && order != GlassMenuOrder.fixed,
     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+    measure: _sizeOf,
     widgetHeight: _heightOf,
-    titleLines: _lines,
-    textHeight: _textHeight,
     trailingWidth: _trailingWidth,
   );
 
-  /// The card of the submenu behind [target], or null.
-  MenuLayout? submenu(MenuTarget target) {
+  /// The card of the submenu behind [target], as tall as [tallest] at the most,
+  /// or null.
+  MenuLayout? submenu(MenuTarget target, {required double tallest}) {
     final entry = target.entry;
     if (entry is! GlassSubmenu) return null;
     return MenuLayout.build(
@@ -124,31 +119,12 @@ class MenuContent({
       metrics: metrics,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       header: menuRowSpec(entry, showsIcons: _showsIcons),
-      headerLines: _headerLines(target.maxLines ?? metrics.titleLines),
-      headerText: _headerText,
+      headerLines: target.maxLines,
+      tallest: tallest,
+      measure: _sizeOf,
       widgetHeight: _heightOf,
-      titleLines: _lines,
-      textHeight: _textHeight,
       trailingWidth: _trailingWidth,
     );
-  }
-
-  // The most of [wanted] lines a card's header takes: it stays over the rows
-  // that scroll under it, so it leaves the tallest card room for one.
-  //
-  // NEAR, ours: how tall iOS lets a header grow is not measured.
-  int _headerLines(int wanted) {
-    final m = metrics;
-    final more =
-        (math.min(m.maxHeight, roomHeight) -
-            m.cardHeaderHeight -
-            m.topInset -
-            m.rowHeight -
-            m.bottomInset) /
-        m.extraLineHeight;
-    return more.isFinite
-        ? math.min(wanted, 1 + math.max(0, more.floor()))
-        : wanted;
   }
 
   /// Runs the action behind [target], or reports the value of the option
@@ -156,7 +132,7 @@ class MenuContent({
   void activate(MenuTarget target) {
     switch (target.entry) {
       case MenuOptionRow(:final option):
-        tellApp(() => selection?.onChanged?.call(option.value));
+        tellApp(() => selection?.report?.call(option.value));
       case GlassMenuItem(:final onPressed):
         if (onPressed != null) tellApp(onPressed);
     }
@@ -212,51 +188,23 @@ class MenuContent({
 
   double? _heightOf(Object key) => _heights[key];
 
-  int _lines(
+  ({int lines, double height}) _sizeOf(
     String text,
-    double width,
-    int maxLines, {
-    required bool subtitle,
-  }) => math.max(
-    1,
-    _measured(text, width, maxLines, _textOf(subtitle: subtitle))?.lines ?? 1,
-  );
-
-  ({int lines, double height}) _headerText(
-    String title,
+    MenuTextPart part,
     double width,
     int maxLines,
   ) {
-    final text = _measured(title, width, maxLines, texts?.header);
-    return (
-      lines: math.max(1, text?.lines ?? 1),
-      height: text?.size.height ?? 0,
-    );
+    final measured = _measured(text, width, maxLines, switch (part) {
+      .title => texts?.title,
+      .subtitle => texts?.subtitle,
+      .header => texts?.header,
+    });
+    return (lines: measured?.lines ?? 1, height: measured?.size.height ?? 0);
   }
-
-  MenuText? _textOf({required bool subtitle}) =>
-      subtitle ? texts?.subtitle : texts?.title;
 
   double _trailingWidth(String text) =>
       MenuLook.shortcutGap +
       (_measured(text, double.infinity, 1, texts?.title)?.size.width ?? 0);
-
-  double _textHeight(MenuRowSpec row, double width, int maxLines) {
-    double of(String text, {required bool subtitle}) =>
-        _measured(
-          text,
-          width,
-          maxLines,
-          _textOf(subtitle: subtitle),
-        )?.size.height ??
-        0;
-    final title = of(row.title, subtitle: false);
-    return switch (row.subtitle) {
-      final subtitle? =>
-        title + MenuLook.subtitleGap + of(subtitle, subtitle: true),
-      null => title,
-    };
-  }
 
   GlassTextMeasure? _measured(
     String text,
@@ -318,7 +266,7 @@ List<MenuSpec> menuSpecs(
   List<GlassMenuEntry> entries, {
   required String loadingLabel,
   List<GlassMenuEntry>? Function(GlassMenuDeferred deferred)? resolve,
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
   bool showsIcons = true,
 }) => [
   for (final entry in entries)
@@ -404,7 +352,7 @@ class const MenuItemIntent(final GlassMenuItem item) extends Intent;
 @internal
 MenuRowSpec menuRowSpec(
   GlassMenuEntry entry, {
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
   bool showsIcons = true,
 }) => switch (entry) {
   GlassSubmenu() => MenuRowSpec(
@@ -418,10 +366,7 @@ MenuRowSpec menuRowSpec(
   GlassMenuItem() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
-    hasIcon:
-        showsIcons &&
-        entry.icon != null &&
-        entry.iconVisibility != GlassMenuIconVisibility.hidden,
+    hasIcon: showsIcons && entry.icon != null,
     enabled: entry.enabled,
     keepsOpen: entry.keepsMenuOpen,
     marked: entry.state != GlassMenuItemState.off,
@@ -442,7 +387,7 @@ MenuRowSpec menuRowSpec(
 @internal
 MenuOptionRow menuOptionRow(
   GlassPopUpItem<Object?> option,
-  GlassMenuSelection? selection,
+  GlassMenuSelection<Object?>? selection,
 ) {
   assert(
     selection != null,
@@ -483,6 +428,5 @@ final class const MenuOptionRow(
 MenuSpecSize menuSpecSize(GlassMenuElementSize size) => switch (size) {
   GlassMenuElementSize.small => MenuSpecSize.small,
   GlassMenuElementSize.medium => MenuSpecSize.medium,
-  GlassMenuElementSize.large ||
-  GlassMenuElementSize.automatic => MenuSpecSize.rows,
+  GlassMenuElementSize.large => MenuSpecSize.rows,
 };

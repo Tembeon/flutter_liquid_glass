@@ -89,6 +89,10 @@ extension GlassHighlightsInternal on GlassHighlights {
   /// The ring color that draws no ring: a control whose focus shows by
   /// other means passes it as its focus color.
   static const Color noRing = Color(0x00000000);
+
+  /// The hover color that shows no hover, for a part that shows its focus
+  /// alone: null is the default color.
+  static const Color noHover = Color(0x00000000);
 }
 
 /// The colors a part shows the keyboard focus and the pointer over it in,
@@ -365,15 +369,18 @@ final class GlassHighlight({
     final box = body.inflate(by);
     if (box.isEmpty) return null;
     final drawn = glassCornerRadii(shape, body.size);
-    double grown(double radius) => radius <= 0 ? 0 : math.max(0, radius + by);
+    double grown(Radius radius) =>
+        radius.x <= 0 ? 0 : math.max(0, radius.x + by);
 
     return switch (shape) {
-      LiquidRoundedSuperellipse() => LiquidRoundedSuperellipse.vertical(
-        top: grown(drawn.top),
-        bottom: grown(drawn.bottom),
+      LiquidRoundedSuperellipse() => LiquidRoundedSuperellipse.only(
+        topLeft: grown(drawn.topLeft),
+        topRight: grown(drawn.topRight),
+        bottomLeft: grown(drawn.bottomLeft),
+        bottomRight: grown(drawn.bottomRight),
       ),
       LiquidRoundedRectangle() => LiquidRoundedRectangle(
-        radius: grown(drawn.top),
+        radius: grown(drawn.topLeft),
       ),
       LiquidOval() || LiquidPathShape() => shape,
     }.getOuterPath(box);
@@ -444,7 +451,11 @@ mixin _HoverLayer on RenderBox, RenderMotionFollowMixin {
   /// Whether the part shows focus and hover, and in what.
   GlassHighlight get highlight;
 
+  /// Whether the part draws anything of [highlight] now.
+  bool get _shows;
+
   bool _hovered = false;
+  bool _shown = false;
 
   void _highlighted() {
     final hovered = highlight.hovered > 0;
@@ -452,7 +463,9 @@ mixin _HoverLayer on RenderBox, RenderMotionFollowMixin {
       _hovered = hovered;
       markNeedsCompositingBitsUpdate();
     }
-    markNeedsPaint();
+    final shows = _shows;
+    if (shows || _shown) markNeedsPaint();
+    _shown = shows;
   }
 
   @override
@@ -491,6 +504,7 @@ class RenderGlassHighlight({
     (highlight, _highlighted),
   ]);
 
+  @override
   bool get _shows => highlight.focused || highlight.hovered > 0;
 
   void _framed() {
@@ -789,6 +803,9 @@ class RenderGlassHighlightPaint({
     (highlight, _highlighted),
     if (_pressed case final pressed?) (pressed, markNeedsPaint),
   ]);
+
+  @override
+  bool get _shows => highlight.focused || highlight.hovered > 0 || _press > 0;
 
   double get _press {
     if (_pressColor == null) return 0;

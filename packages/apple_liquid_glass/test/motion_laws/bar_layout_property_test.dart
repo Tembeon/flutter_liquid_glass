@@ -106,6 +106,44 @@ double _natural(GlassBarCapsuleSpec spec) => layoutGlassBar(
 ).single.rect.width;
 
 void main() {
+  test('a bar has its More button exactly while something has no room in '
+      'it', () {
+    final random = math.Random(19);
+    for (var n = 0; n < _cases; n++) {
+      final bar = _bar(random);
+      final kind = random.nextBool()
+          ? GlassBarTitleKind.text
+          : GlassBarTitleKind.menu;
+      final shown = overflowGlassNavigationBar(
+        fixed: const [],
+        leading: bar.leading,
+        trailing: bar.trailing,
+        leadingPriorities: bar.leadingPriorities,
+        trailingPriorities: bar.trailingPriorities,
+        more: const GlassBarButtonSpec('more', 22, GlassBarButtonKind.icon),
+        width: 200 + n % 300,
+        leadingInset: _inset,
+        trailingInset: _inset,
+        metrics: GlassBarMetrics.navigation,
+        title: glassBarTitleMinWidth,
+        titleKind: kind,
+      );
+      final titleFolds = kind == GlassBarTitleKind.menu && shown.title <= 0;
+      expect(
+        shown.more,
+        shown.overflowed.isNotEmpty || titleFolds,
+        reason: 'case $n',
+      );
+      expect(
+        [
+          for (final c in [...shown.leading, ...shown.trailing])
+            for (final b in c.buttons) b.id,
+        ],
+        shown.more ? contains('more') : isNot(contains('more')),
+      );
+    }
+  });
+
   test('the capsules a bar shows after its overflow never overlap, and are '
       'mirrored exactly in right to left', () {
     final random = math.Random(7);

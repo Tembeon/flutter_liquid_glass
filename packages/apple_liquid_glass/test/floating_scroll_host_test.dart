@@ -125,15 +125,16 @@ class _Rig(
   }
 }
 
-final _whole = closeTo(1, 0.03);
-final _gone = lessThan(0.03);
+final _whole = greaterThan(0.97);
 
 void main() {
+  // Measured on the iOS 27.3 simulator: a table in a panel of glass, cut at
+  // the rim with no fade or blur at any offset, in every style of its edges.
   for (final renderer in _Renderer.values) {
     for (final brightness in Brightness.values) {
       testWidgets(
-        'rows dissolve at the rim of a floating panel: ${renderer.name} glass, '
-        '${brightness.name}',
+        'the rim of a floating panel cuts the rows as they are: '
+        '${renderer.name} glass, ${brightness.name}',
         (tester) async {
           final rig = _Rig(
             tester,
@@ -141,92 +142,151 @@ void main() {
             traits: GlassTraitsOverrideData(brightness: brightness),
           );
           await rig.open();
-          final [top, half, inner, innerEnd, halfEnd, bottom] = await rig.left(
-            [1.5, 20.5, 41.5, -41.5, -20.5, -1.5],
-            at: 300,
-          );
-          expect(top, _gone);
-          expect(half, closeTo(0.5, 0.08));
-          expect(inner, _whole);
-          expect(innerEnd, _whole);
-          expect(halfEnd, closeTo(0.5, 0.08));
-          expect(bottom, _gone);
+          for (final at in [0.0, 10.0, 40.0, 300.0, rig.end]) {
+            expect(
+              await rig.left([1.5, 20.5, 41.5, -41.5, -20.5, -1.5], at: at),
+              everyElement(_whole),
+              reason: 'scrolled by $at',
+            );
+          }
         },
       );
     }
   }
 
-  testWidgets('a list at its start and its end shows whole there, and one '
-      'scrolled a little dissolves over as much', (tester) async {
-    final rig = _Rig(tester);
-    await rig.open();
-    expect(await rig.left([1.5, -1.5], at: 0), [_whole, _gone]);
-    expect(await rig.left([1.5, 10.5], at: 10), [_gone, _whole]);
-    expect(await rig.left([1.5, -1.5], at: rig.end), [_gone, _whole]);
-    expect(await rig.left([-1.5, -10.5], at: rig.end - 10), [_gone, _whole]);
-  });
-
-  for (final effect in [
-    GlassScrollEdgeEffect.hard,
-    GlassScrollEdgeEffect.hidden,
-  ]) {
-    testWidgets(
-      'a ${effect.name} edge effect leaves the rows whole at the rim',
-      (
-        tester,
-      ) async {
-        final rig = _Rig(
-          tester,
-          effects: GlassScrollEdgeEffects(top: effect, bottom: effect),
-        );
-        await rig.open();
-        expect(await rig.left([1.5, -1.5], at: 300), [_whole, _whole]);
-      },
-    );
+  for (final effect in GlassScrollEdgeEffect.values) {
+    for (final reduceTransparency in [false, true]) {
+      testWidgets(
+        'so it does with a ${effect.name} edge effect'
+        '${reduceTransparency ? ', Reduce Transparency' : ''}',
+        (tester) async {
+          final rig = _Rig(
+            tester,
+            traits: GlassTraitsOverrideData(
+              reduceTransparency: reduceTransparency,
+            ),
+            effects: GlassScrollEdgeEffects(top: effect, bottom: effect),
+          );
+          await rig.open();
+          expect(
+            await rig.left([1.5, 20.5, -20.5, -1.5], at: 300),
+            everyElement(_whole),
+          );
+        },
+      );
+    }
   }
 
-  testWidgets('Reduce Transparency leaves the rows whole at the rim', (
-    tester,
-  ) async {
+  testWidgets(
+    'a section header and the rows around it stay whole on its way to '
+    'the rim and pinned at it',
+    (tester) async {
+      const above = 100.0;
+      const header = 30.0;
+      Widget box(double height, Color color) => SizedBox(
+        height: height,
+        child: ColoredBox(color: color),
+      );
+      final rig = _Rig(
+        tester,
+        slivers: (color) => [
+          SliverToBoxAdapter(child: box(above, color)),
+          GlassPinnedSection(
+            header: box(header, color),
+            slivers: [SliverToBoxAdapter(child: box(500, color))],
+          ),
+          SliverToBoxAdapter(child: box(_length, color)),
+        ],
+      );
+      await rig.open();
+      for (final at in [above - 10, 200.0, above + header + 500 + 60]) {
+        expect(
+          await rig.left([1.5, 10.5, 25.5, 41.5], at: at),
+          everyElement(_whole),
+          reason: 'scrolled by $at',
+        );
+      }
+    },
+  );
+
+  // Measured on the iOS 27.3 simulator, a plain table in a panel of glass: once
+  // a header stands at the rim there is a band behind it, as tall as the header
+  // with a sharp lower edge, or 40 points taller and with none where the edge
+  // is soft, and before that there is none.
+  const header = 28.0;
+  List<Widget> headed(Color color) => [
+    const SliverToBoxAdapter(child: SizedBox(height: 15)),
+    GlassPinnedSection(
+      header: const SizedBox(height: header),
+      slivers: _rows(color),
+    ),
+  ];
+  for (final renderer in _Renderer.values) {
+    for (final brightness in Brightness.values) {
+      for (final effect in GlassScrollEdgeEffect.values) {
+        testWidgets('behind a header at the rim the rows fade as the '
+            '${effect.name} edge does, ${renderer.name} glass, '
+            '${brightness.name}', (tester) async {
+          final rig = _Rig(
+            tester,
+            renderer: renderer,
+            traits: GlassTraitsOverrideData(brightness: brightness),
+            effects: GlassScrollEdgeEffects(top: effect),
+            slivers: headed,
+          );
+          await rig.open();
+          // The rows start 43 points down; the header is at the rim from 15 on.
+          expect(
+            await rig.left([33.5, 40.5, 60.5], at: 10),
+            everyElement(_whole),
+            reason: 'before the header is at the rim',
+          );
+          final [top, end, under, far, past] = await rig.left([
+            6.5,
+            header - 2.5,
+            header + 2.5,
+            header + 30.5,
+            header + 41.5,
+          ], at: 300);
+          final fades = lessThan(0.75);
+          switch (effect) {
+            case GlassScrollEdgeEffect.automatic || GlassScrollEdgeEffect.hard:
+              expect([top, end], everyElement(fades));
+              expect([under, far, past], everyElement(_whole));
+            case GlassScrollEdgeEffect.soft:
+              expect(top, fades);
+              expect(end, inExclusiveRange(top, 0.9));
+              expect(under, inExclusiveRange(end, 0.95));
+              expect(far, greaterThan(under));
+              expect(past, _whole);
+            case GlassScrollEdgeEffect.hidden:
+              expect([top, end, under, far, past], everyElement(_whole));
+          }
+          expect(
+            await rig.left([33.5, 40.5, 60.5], at: 10),
+            everyElement(_whole),
+            reason: 'the header is back in its place',
+          );
+        });
+      }
+    }
+  }
+
+  testWidgets('under Reduce Transparency nothing of the rows is left behind a '
+      'header at the rim', (tester) async {
     final rig = _Rig(
       tester,
       traits: const GlassTraitsOverrideData(reduceTransparency: true),
+      slivers: headed,
     );
     await rig.open();
-    expect(await rig.left([1.5, -1.5], at: 300), [_whole, _whole]);
-  });
-
-  testWidgets('a section header stays whole on its way to the rim and pinned '
-      'at it', (tester) async {
-    const above = 100.0;
-    const header = 30.0;
-    Widget box(double height, Color color) => SizedBox(
-      height: height,
-      child: ColoredBox(color: color),
-    );
-    final rig = _Rig(
-      tester,
-      slivers: (color) => [
-        SliverToBoxAdapter(child: box(above, color)),
-        GlassPinnedSection(
-          header: box(header, color),
-          slivers: [SliverToBoxAdapter(child: box(500, color))],
-        ),
-        SliverToBoxAdapter(child: box(_length, color)),
-      ],
-    );
-    await rig.open();
-    expect(
-      await rig.left([1.5, 10.5, 25.5], at: above - 10),
-      [_gone, _whole, _whole],
-      reason: 'the rows above it dissolve up to the header',
-    );
-    expect(await rig.left([1.5, 10.5, 40.5], at: 200), everyElement(_whole));
-    expect(
-      await rig.left([1.5, 41.5], at: above + header + 500 + 60),
-      [_gone, _whole],
-      reason: 'the rows past the section dissolve again',
-    );
+    final [top, end, under] = await rig.left([
+      6.5,
+      header - 2.5,
+      header + 2.5,
+    ], at: 300);
+    expect([top, end], everyElement(lessThan(0.03)));
+    expect(under, _whole);
   });
 
   for (final brightness in Brightness.values) {
@@ -254,7 +314,7 @@ void main() {
         reason: "the soft band's fade",
       );
       expect(past, _whole);
-      expect(bottom, _gone);
+      expect(bottom, _whole);
     });
   }
 }

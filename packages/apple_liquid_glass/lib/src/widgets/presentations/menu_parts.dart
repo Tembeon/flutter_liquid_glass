@@ -173,7 +173,7 @@ Widget menuText(
     textAlign: align,
     textScaler: scale.scaler,
     textHeightBehavior: scale.lineBehavior,
-    style: scale.resolve(base).copyWith(color: color),
+    style: scale.resolve(base).copyWith(color: color).alone,
   );
 }
 
@@ -247,9 +247,7 @@ class const GlassMenuRow({
         title = entry.title;
         subtitle = entry.subtitle;
         state = entry.state;
-        icon = entry.iconVisibility == GlassMenuIconVisibility.hidden
-            ? null
-            : state != GlassMenuItemState.off && entry.selectedIcon != null
+        icon = state != GlassMenuItemState.off && entry.selectedIcon != null
             ? entry.selectedIcon
             : entry.icon;
         destructive = entry.destructive;
@@ -271,8 +269,12 @@ class const GlassMenuRow({
         if (check != null && state != GlassMenuItemState.off)
           _at(
             check,
-            MenuLook.markSlot,
-            GlassMenuCheckmark(state: state, color: color),
+            details.metrics.checkSize.width,
+            GlassMenuCheckmark(
+              state: state,
+              color: color,
+              size: details.metrics.checkSize,
+            ),
           ),
         if (image != null && icon != null)
           _at(
@@ -304,7 +306,7 @@ class const GlassMenuRow({
                 maxLines: element.maxLines,
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: MenuLook.subtitleGap),
+                SizedBox(height: details.metrics.subtitleGap),
                 menuText(
                   context,
                   subtitle,
@@ -339,11 +341,11 @@ class const GlassMenuRow({
         if (submenu)
           _at(
             details.metrics.chevronCenter,
-            MenuLook.markSlot,
+            details.metrics.chevronSize.width,
             Transform.flip(
               flipX: details.textDirection == TextDirection.rtl,
               child: CustomPaint(
-                size: MenuLook.chevronSize,
+                size: details.metrics.chevronSize,
                 painter: SubmenuChevronPainter(color: color),
               ),
             ),
@@ -364,16 +366,12 @@ class const GlassMenuRow({
     final Widget? icon;
     final bool destructive;
     var selected = false;
-    var glyphless = false;
     Color? iconColor;
     switch (entry) {
       case GlassMenuItem():
         title = entry.title;
         selected = entry.state != GlassMenuItemState.off;
-        glyphless = entry.iconVisibility == GlassMenuIconVisibility.hidden;
-        icon = glyphless
-            ? null
-            : selected && entry.selectedIcon != null
+        icon = selected && entry.selectedIcon != null
             ? entry.selectedIcon
             : entry.icon;
         destructive = entry.destructive;
@@ -387,7 +385,7 @@ class const GlassMenuRow({
     }
     final color = _colorOf(look, destructive: destructive);
     final kind = details.element.kind;
-    if (glyphless && kind == MenuPlacedKind.medium) {
+    if (icon == null && kind == MenuPlacedKind.medium) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -402,7 +400,7 @@ class const GlassMenuRow({
         ),
       );
     }
-    if (glyphless && kind == MenuPlacedKind.small) {
+    if (icon == null && kind == MenuPlacedKind.small) {
       return Center(
         child: SizedBox(
           width: MenuLook.smallTitleWidth,
@@ -426,15 +424,13 @@ class const GlassMenuRow({
             top: 0,
             height: metrics.mediumLabelTop,
             child: Center(
-              child: icon == null
-                  ? null
-                  : IconTheme.merge(
-                      data: IconThemeData(
-                        size: MenuLook.rowIconSize,
-                        color: iconColor ?? color,
-                      ),
-                      child: _unscaled(context, icon),
-                    ),
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  size: MenuLook.rowIconSize,
+                  color: iconColor ?? color,
+                ),
+                child: _unscaled(context, icon!),
+              ),
             ),
           ),
           Positioned(
@@ -517,6 +513,11 @@ class const GlassMenuCheckmark({
 
   /// The mark's color, resolved.
   required final Color color,
+
+  /// The size of the checkmark, which the dash is smaller than: in a row of a
+  /// menu [GlassMenuMetrics.checkSize], which grows with the row's title. By
+  /// default the one beside a title of 17 points.
+  final Size? size,
   super.key,
 }) extends StatelessWidget {
   /// Creates the mark of [state].
@@ -526,8 +527,10 @@ class const GlassMenuCheckmark({
   Widget build(BuildContext context) {
     if (state == GlassMenuItemState.off) return const SizedBox.shrink();
     final mixed = state == GlassMenuItemState.mixed;
+    final standard = GlassMenuMetrics.ios.checkSize;
+    final check = size ?? standard;
     return CustomPaint(
-      size: mixed ? MenuLook.mixedSize : MenuLook.checkSize,
+      size: mixed ? MenuLook.mixedSize * (check.width / standard.width) : check,
       painter: MenuMarkPainter(color: color, mixed: mixed),
     );
   }
@@ -537,7 +540,8 @@ class const GlassMenuCheckmark({
     super.debugFillProperties(properties);
     properties
       ..add(EnumProperty<GlassMenuItemState>('state', state))
-      ..add(ColorProperty('color', color));
+      ..add(ColorProperty('color', color))
+      ..add(DiagnosticsProperty<Size>('size', size, defaultValue: null));
   }
 }
 

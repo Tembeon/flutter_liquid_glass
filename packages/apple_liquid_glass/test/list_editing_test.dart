@@ -317,15 +317,15 @@ void main() {
         '(${direction.name})', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final ltr = direction == TextDirection.ltr;
-      for (final (title, subtitle, detail, leading) in const [
-        ('Title', null, 'Detail', false),
-        ('xxxxxxxxxxxx', null, 'Detail', false),
-        ('xxxxxxxxxx', null, 'value of', false),
-        ('xxxxxxxxxx xxxxxxxx', null, null, false),
-        ('xxxxxxxxxxxxxxxxxx', null, null, false),
-        ('Title', 'yyyyyyyyyyyyyyyyyyyyyyyyyyyy', null, false),
-        ('xxxxxxxxxx xxxxxx', null, null, true),
-        ('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', null, 'Detail', false),
+      for (final (title, subtitle, detail, leading, crosses) in const [
+        ('Title', null, 'Detail', false, false),
+        ('xxxxxxxxxxxx', null, 'Detail', false, true),
+        ('xxxxxxxxxx', null, 'value of', false, true),
+        ('xxxxxxxxxx xxxxxxxx', null, null, false, false),
+        ('xxxxxxxxxxxxxxxxxx', null, null, false, false),
+        ('Title', 'yyyyyyyyyyyyyyyyyyyyyyyyyyyy', null, false, false),
+        ('xxxxxxxxxx xxxxxx', null, null, true, false),
+        ('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', null, 'Detail', false, false),
       ]) {
         Widget app({required bool editing}) => listHost(
           Directionality(
@@ -372,7 +372,10 @@ void main() {
               reason: '"${texts[i]}" $at',
             );
           }
-          if (detail != null) {
+          // One that goes under the text and comes up again crosses its end by
+          // a straight line.
+          final rests = ahead == start || ahead == start + 40;
+          if (detail != null && (!crosses || rests)) {
             final both = rects.first.intersect(rects.last);
             expect(
               math.min(both.width, both.height),
@@ -498,8 +501,8 @@ void main() {
     });
 
     testWidgets('a row whose text wraps or whose detail goes under it in '
-        'editing takes its height at once on the way in, and moves its text '
-        'and detail without a jump (${direction.name})', (tester) async {
+        'editing moves its text, its detail and the rows below without a jump '
+        '(${direction.name})', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final ltr = direction == TextDirection.ltr;
       // From the row's start to the text's, and from its end to the detail's.
@@ -548,32 +551,20 @@ void main() {
         for (final editing in [true, false]) {
           await tester.pumpWidget(app(editing: editing));
           var laid = below();
-          // Whether the detail stands under the text.
-          bool under() =>
-              detail != null &&
-              tester.getRect(find.text(detail)).top >=
-                  tester.getRect(find.text(title)).bottom;
-          var stood = under();
           var (lastText, lastEnd) = (text(), end());
           expect(lastText, moreOrLessEquals(rests[!editing]!.$1));
           for (var frame = 0; frame < 60; frame++) {
             await tester.pump(glassPumpStep);
             final (textNow, endNow) = (text(), end());
             expect((textNow - lastText).abs(), lessThan(8));
-            // Into editing the row takes its height at once, out of it from
-            // when its text gets the room; a row that has it anyway keeps one.
             if (below() != laid) {
-              expect(editing, isFalse, reason: '"$title", frame $frame');
               expect(title, isNot('Title'));
               expect((below() - laid).abs(), lessThan(8));
               laid = below();
             }
-            // A detail that comes up beside the text hops there.
-            final stands = under();
-            if (endNow != null && stands == stood) {
+            if (endNow != null && title == 'Title') {
               expect((endNow - lastEnd!).abs(), lessThan(8));
             }
-            stood = stands;
             (lastText, lastEnd) = (textNow, endNow);
           }
           rests[editing] = (lastText, lastEnd);
@@ -584,6 +575,100 @@ void main() {
         }
       }
     });
+  }
+
+  for (final direction in TextDirection.values) {
+    for (final (name, title, subtitle, detail) in const [
+      ('goes under its title', 'xxxxxxxxxx', null, 'value of'),
+      ('goes under a subtitle', 'Stop 0', 'xxxxxx yyyyyy', 'value of'),
+    ]) {
+      testWidgets('a detail that $name as its row goes into editing slides '
+          'there and back by a straight line, with the row '
+          '(${direction.name})', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final ltr = direction == TextDirection.ltr;
+        Widget app({required bool editing}) => listHost(
+          Directionality(
+            textDirection: direction,
+            child: GlassListEditing(
+              editing: editing,
+              child: GlassListSection(
+                onReorderItem: (_, _) {},
+                ids: const [0],
+                children: [
+                  GlassListRow(
+                    title: Text(title),
+                    subtitle: subtitle == null ? null : Text(subtitle),
+                    detail: Text(detail),
+                    accessories: [
+                      GlassListAccessory.delete(onPressed: () {}),
+                      const GlassListAccessory.reorder(),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        // Where a text starts in the row, in the reading direction.
+        Offset at(String text) {
+          final row = tester.getRect(find.byType(GlassListRow));
+          final rect = tester.getRect(find.text(text));
+          return Offset(
+            ltr ? rect.left - row.left : row.right - rect.right,
+            rect.top - row.top,
+          );
+        }
+
+        Future<List<(Offset, Offset)>> edit({
+          required bool editing,
+          int frames = 60,
+        }) async {
+          final way = [(at(title), at(detail))];
+          await tester.pumpWidget(app(editing: editing));
+          way.add((at(title), at(detail)));
+          for (var frame = 0; frame < frames; frame++) {
+            await tester.pump(glassPumpStep);
+            way.add((at(title), at(detail)));
+          }
+          return way;
+        }
+
+        await tester.pumpWidget(app(editing: false));
+        final out = at(detail);
+        final into = await edit(editing: true);
+        final back = await edit(editing: false);
+        expect(at(detail), offsetMoreOrLessEquals(out, epsilon: 0.01));
+        for (final way in [into, back]) {
+          final (from, to) = (way.first.$2, way.last.$2);
+          expect(to.dy, isNot(moreOrLessEquals(from.dy, epsilon: 3)));
+          expect((to.dx - from.dx).abs(), greaterThan(60));
+          for (final (i, (words, value)) in way.indexed) {
+            // As far on its way as the title is on its own, both ways at once.
+            final share =
+                (words.dx - way.first.$1.dx) /
+                (way.last.$1.dx - way.first.$1.dx);
+            final due = Offset.lerp(from, to, share)!;
+            expect(value.dx, closeTo(due.dx, 0.5), reason: 'frame $i');
+            expect(value.dy, closeTo(due.dy, 0.5), reason: 'frame $i');
+          }
+        }
+
+        // Turned back on its way.
+        await edit(editing: true, frames: 8);
+        final turned = await edit(editing: false);
+        for (final way in [into, back, turned]) {
+          for (var i = 1; i < way.length; i++) {
+            expect(
+              (way[i].$2 - way[i - 1].$2).distance,
+              lessThan(0.25 * (into.last.$2 - into.first.$2).distance + 1),
+              reason: 'frame $i',
+            );
+          }
+        }
+        expect(at(detail), offsetMoreOrLessEquals(out, epsilon: 0.01));
+      });
+    }
   }
 
   testWidgets('a row kept alive out of view goes into editing and out of it '
@@ -769,6 +854,146 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   }
+
+  for (final direction in TextDirection.values) {
+    for (final image in [false, true]) {
+      testWidgets('the words of a row stay where they stand while its text '
+          'wraps anew and its detail goes under it in editing'
+          '${image ? ', beside an image' : ''} (${direction.name})', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final editing = ValueNotifier(false);
+        addTearDown(editing.dispose);
+        var pressed = 0;
+        await tester.pumpWidget(
+          listHost(
+            textScaler: const TextScaler.linear(1.35),
+            Directionality(
+              textDirection: direction,
+              child: ValueListenableBuilder(
+                valueListenable: editing,
+                builder: (_, on, _) => GlassListEditing<int>(
+                  editing: on,
+                  child: GlassListSection(
+                    ids: const [0, 1],
+                    onReorderItem: (_, _) {},
+                    children: [
+                      GlassListRow(
+                        leading: image
+                            ? GestureDetector(
+                                key: const ValueKey('image'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => pressed++,
+                                child: const SizedBox.square(dimension: 20),
+                              )
+                            : null,
+                        title: GestureDetector(
+                          onTap: () => pressed++,
+                          child: const Text('Stop 0'),
+                        ),
+                        subtitle: const Text('far from 0'),
+                        detail: const Text('0 km'),
+                        accessories: [
+                          GlassListAccessory.delete(onPressed: () {}),
+                          const GlassListAccessory.reorder(),
+                        ],
+                      ),
+                      const GlassListRow(title: Text('Below')),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        double top(String text) => tester.getTopLeft(find.text(text)).dy;
+        final (title, subtitle) = (top('Stop 0'), top('far from 0'));
+        for (final on in [true, false]) {
+          final from = top('Below');
+          withSpring(Spring.smooth, () => editing.value = on);
+          await tester.pump();
+          var last = from;
+          var most = 0.0;
+          for (var frame = 0; frame < 60; frame++) {
+            final reason = 'editing $on, frame $frame';
+            expect(top('Stop 0'), moreOrLessEquals(title), reason: reason);
+            expect(
+              top('far from 0'),
+              moreOrLessEquals(subtitle),
+              reason: reason,
+            );
+            most = math.max(most, (top('Below') - last).abs());
+            last = top('Below');
+            pressed = 0;
+            await tester.tap(find.text('Stop 0'));
+            expect(pressed, 1, reason: reason);
+            if (image) {
+              final shown = find.byKey(const ValueKey('image'));
+              expect(
+                tester.getCenter(shown).dy,
+                moreOrLessEquals(
+                  tester.getCenter(find.byType(GlassListRow).first).dy,
+                  epsilon: 1e-6,
+                ),
+                reason: reason,
+              );
+              await tester.tap(shown);
+              expect(pressed, 2, reason: reason);
+            }
+            await tester.pump(glassPumpStep);
+          }
+          final way = (last - from).abs();
+          expect(way, greaterThan(18), reason: 'the row wraps anew');
+          expect(most, lessThan(way / 4));
+        }
+        expect(top('Stop 0'), title);
+      });
+    }
+  }
+
+  testWidgets('a row whose content grows with its room out of editing moves '
+      'the rows below at the pace of the change', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final editing = ValueNotifier(true);
+    addTearDown(editing.dispose);
+    await tester.pumpWidget(
+      listHost(
+        ValueListenableBuilder(
+          valueListenable: editing,
+          builder: (_, on, _) => GlassListEditing<int>(
+            editing: on,
+            child: GlassListSection(
+              ids: const [0, 1],
+              children: [
+                GlassListRow(
+                  title: const AspectRatio(aspectRatio: 2, child: SizedBox()),
+                  accessories: [GlassListAccessory.delete(onPressed: () {})],
+                ),
+                const GlassListRow(title: Text('Below')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double top() => tester.getTopLeft(find.text('Below')).dy;
+    final from = top();
+    withSpring(Spring.smooth, () => editing.value = false);
+    var last = from;
+    var most = 0.0;
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      most = math.max(most, (top() - last).abs());
+      last = top();
+    }
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    final way = last - from;
+    expect(way, greaterThan(18));
+    expect(most, lessThan(way / 4));
+  });
 
   testWidgets('a row on its way out of editing is as tall as its text at once '
       'when that gets larger', (tester) async {

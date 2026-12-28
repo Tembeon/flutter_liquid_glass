@@ -263,9 +263,9 @@ A matched item glides to its new place with its glass. An unmatched one fades in
 that both have a pencil share it with no work on your side, and an item whose icon changes needs a
 `key` to stay itself. Keys, icons and labels count across pages. A place counts only within one.
 
-If the next page shows something else in a matched item, the old look dissolves into the new one while
-the glass moves. A change your page makes to its own item shows at once, so animate it inside the
-item if you want it to.
+If the next page shows something else in a matched item, the new look stands there from the first
+frame, against the leading edge, and the glass stretches to it. A change your page makes to its own
+item shows at once too, so animate it inside the item if you want it to.
 
 ## When the room runs out
 
@@ -313,7 +313,8 @@ In a navigation bar the title gives way first: a long one truncates down to 75 p
 Next the trailing items move into a menu behind an ellipsis, one by one, and the leading ones follow
 only when that isn't enough, all of them at once. A title with a menu and a `titleItem` hold their
 place longer: items leave before they do. A [toolbar](widgets/toolbar#space-the-items-out) has an
-order of its own.
+order of its own, and so has [the column of an iPhone
+Duo](widgets/navigation-bar#in-the-column-of-an-iphone-duo).
 
 `visibilityPriority` says which of the items goes first, in a navigation bar and in a toolbar. Those
 with `GlassBarItemPriority.low` leave first and those with `GlassBarItemPriority.high` last. Between
@@ -324,6 +325,7 @@ Each item becomes a row with its icon and its `semanticLabel`, its label or its 
 `semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
 custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
+The ellipsis comes all the same, and where no other item left it opens nothing.
 
 ## Put any widget in a bar
 
@@ -441,6 +443,10 @@ Give the item a `MotionSource` as its `zoomSource` and pass the same one to `Gla
 grows out of the capsule and shrinks back into it. [Page route](widgets/page-route) has the rest,
 and a sheet can do the same.
 
+A [popover](widgets/popover#point-at-something-else) or an
+[action sheet](widgets/alert#offer-choices-from-a-button) points at the item by the same source, as
+its `anchor`: `GlassAnchor.source(source)`.
+
 ## Make it yours
 
 As iOS draws it:
@@ -534,7 +540,7 @@ static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _dotted,
+    style: GlassToolbar.styleFrom(itemBuilder: _dotted),
     items: [
       const GlassBarSpacer.flexible(),
       for (final (index, (icon, label)) in const [
@@ -565,7 +571,7 @@ Fields of `GlassBarItemStyle`:
 - `prominentColor`: `Color?`. The capsule of a prominent item; the theme's primary color, then 0x0088FF, by default.
 - `prominentForegroundColor`: `Color?`. The glyph and label of a prominent item; by default the color that reads on `prominentColor`, as a prominent glass button's label (`GlassThemeData.primaryContrastingColor`, not measured on a bar), and white on the gray capsule of an item without an action.
 - `textStyle`: `TextStyle?`. The labels, over 17 points, medium (semibold when prominent).
-- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too, for every bar that wears this style; a bar's own `itemBuilder` wins over it.
+- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too (`GlassBarItemDetails.isBackButton`), which stays the same button to the bar from page to page. The bar keeps the capsule, the input, the menu and what screen readers hear; a `GlassBarCustomItem` does not go through it.
 - `transition`: `ContentTransition?`. How an item comes and goes as the bar's items change, in place of iOS's growth out of the middle of its capsule through a blur.
 
 To color disabled items apart, pass `styleFrom` a `disabledForegroundColor`. The capsule of a disabled
@@ -619,8 +625,8 @@ To follow a button from outside, pass it a `statesController`. The bar writes `p
 ## Accessibility
 
 - **Screen reader.** An item is one button with a target at least 44 points on each side. An icon says
-  nothing by itself, so always give it a `semanticLabel`. An item with a menu reads as collapsed or
-  expanded. A custom item speaks for itself.
+  nothing by itself, so always give it a `semanticLabel`. An item with a menu reads as collapsed,
+  and its open menu is read alone. A custom item speaks for itself.
 - **Keys.** Tab stops at each item, the arrow keys move between neighbors, Space and Enter press.
   Pass a `focusNode` to move the focus there from code.
 
@@ -639,7 +645,9 @@ testWidgets('the filter lights up', (tester) async {
 ```
 
 `pickGlassMenuItem` taps the button a finder gives it, picks a row of its menu by the title and waits
-for the menu to close. `find.glassBarItem` finds an item by either.
+for the menu to close. `find.glassBarItem` finds an item by either, where the bar draws it. An item
+that [had no room](#when-the-room-runs-out) is a row behind the ellipsis, which reads More in English:
+`tester.pickGlassMenuItem(find.glassBarItem('More'), 'Archive')`.
 
 ## Reference
 

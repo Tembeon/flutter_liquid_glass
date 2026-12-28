@@ -5,7 +5,7 @@
 // what a fresh menu shows, over controls that are whole again.
 //
 // A failure names its seed and lists the steps. To run more of them:
-// --dart-define=MENU_SEEDS=200, from another seed with MENU_FROM.
+// --dart-define=MENU_SEEDS=200, from another seed with FROM.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -21,8 +21,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
+
 const _seeds = int.fromEnvironment('MENU_SEEDS', defaultValue: 6);
-const _from = int.fromEnvironment('MENU_FROM');
 const _steps = int.fromEnvironment('MENU_STEPS', defaultValue: 40);
 
 /// What the page builds from, changed step by step.
@@ -100,7 +101,7 @@ class _Page(final math.Random random) extends ChangeNotifier {
       case 11:
         return GlassMenuSection(
           title: random.nextBool() ? title : null,
-          elementSize: GlassMenuElementSize.values[random.nextInt(4)],
+          elementSize: GlassMenuElementSize.values[random.nextInt(3)],
           palette: random.nextInt(4) == 0,
           children: _list(depth + 2),
         );
@@ -822,7 +823,7 @@ class _Probe(final WidgetTester tester, final int seed) {
 }
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('menus under random hands, seed $seed', (tester) async {
       final probe = _Probe(tester, seed);
       addTearDown(probe.dispose);

@@ -40,12 +40,18 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 /// as a colored background, paint over the glass: the layer draws all of its
 /// glass before its child.
 ///
-/// Glass that reads its backdrop works out where the read's pass lies from
-/// the clips above it, as Impeller bounds that pass by them. It knows the
-/// clips of Flutter's clip widgets and scroll views; a render object of the
-/// app's own that clips what it paints tells it through
-/// [RenderObject.describeApproximatePaintClip], as `RenderClipRect` does, or
-/// the glass may sample the backdrop off by the clip's inset.
+/// The layer cuts its glass as the widgets between it and a `LiquidGlass` cut
+/// what they paint: Flutter's clip widgets and scroll views, and boxes such as
+/// a [Stack] that something overflows. A render object of the app's own that
+/// clips says so through [RenderObject.describeApproximatePaintClip], as
+/// `RenderClipRect` does, or glass in it is drawn past the clip. So does one
+/// above the layer: Impeller bounds the pass that reads the backdrop by the
+/// clips around it, and glass may sample the backdrop off by the inset of a
+/// clip it does not know.
+///
+/// A clip around some of the layer's glass and not around the rest cuts it
+/// along whole pixels, as a box with round corners: a path cuts it to the box
+/// around the path. In a layer of its own such glass is cut to the path.
 ///
 /// ## Example
 ///

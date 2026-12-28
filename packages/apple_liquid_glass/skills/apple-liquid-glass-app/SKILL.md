@@ -103,7 +103,6 @@ The iOS Simulator and the web draw fake glass with every step done.
 
 Dart's dot shorthands work wherever the parameter names the type:
 `detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,
-`actions: const [.destructive(value: true, child: Text('Delete'))]`,
 `state: on ? .on : .off`,
 `shape: const .roundedSuperellipse(radius: 24)`.
 Follow the style of the app's code. The docs write the names out. A color needs
@@ -148,6 +147,10 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   anything else stands in a `GlassZoomSource`, a card with its color as
   `backgroundColor`. Its `openRoute` opens the page or the sheet as a button
   does, and `pullToOpen` lets a finger pull it open.
+  Where the page shows the same photo as the source, wrap the page's in a
+  `GlassZoomTarget`, inside what crops it, or the zoom shows two photos.
+  A popover or an action sheet points at a bar item by that source too:
+  `anchor: GlassAnchor.source(source)`.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button
   that shows only an icon needs a `semanticLabel`.
 - **The same style at many call sites** belongs in the theme: for all buttons or
@@ -167,7 +170,6 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   `LiquidGlassLayer`, which ignores the renderer the app picked and the system's
   settings. To show that it is disabled, dim what stands on it. An `Opacity`
   that stays over glass costs a new image in every frame that moves below.
-  Put a list on it in a `GlassContentScroll`, so its rows dissolve at the rim.
 - **Glass in list rows** is drawn again in every frame of a scroll. In content,
   use the flat kinds, such as `GlassButton.gray` and `.plain`
   (`guide/performance`).

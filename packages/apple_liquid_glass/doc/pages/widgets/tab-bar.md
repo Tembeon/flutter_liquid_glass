@@ -111,7 +111,9 @@ scaffold's too, under the same name unless a section says otherwise. The scaffol
 [Tabs and sidebar](widgets/tab-scaffold).
 
 On its own, `GlassTabBar` holds no state. You pass the selected index and set it again when the bar
-calls you:
+calls you. It knows a tab by its place in `destinations`, as `CupertinoTabBar` does. A scaffold goes
+by the `id` of each `GlassTab` instead (`GlassTabController.selectedTab`): the tab's pages and what
+restoration brings back belong to the id, and stay with the tab when your list of tabs changes.
 
 ```dart
 GlassTabBar(
@@ -172,9 +174,11 @@ A title stays on one line. One that is too wide first draws its letters closer, 
 and after that ends in an ellipsis. The text size setting and Bold Text change neither the titles nor
 the bar.
 
-At the accessibility text sizes a long press on a tab in iOS shows a card with its glyph and title, the
-large content viewer. This bar has none. With more than five tabs iOS shows four and More, and this bar
-shows them all, so keep it to five.
+At the accessibility text sizes a finger that rests on a tab brings up a card with its glyph and title,
+large and in the middle of the window ([What stays small](guide/accessibility#what-stays-small)). It follows the
+finger along the bar, and the lift selects the tab it shows.
+
+With more than five tabs iOS shows four and More, and this bar shows them all, so keep it to five.
 
 Where the window is wide, the bar is too. Titles stand beside their glyphs, the bar is 44 points
 tall, and it hugs its tabs in the middle of the window:
@@ -216,7 +220,8 @@ class const Atlas({super.key}) extends StatelessWidget {
 
 [`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
-A window gets this bar from 668 points of width, and so does an iPhone held sideways.
+A window gets this bar from 668 points of width, and so does an iPhone held sideways. An iPhone Duo
+keeps the compact bar on both of its displays.
 `GlassTabBar.metricsOf` gives the sizes of a bar at your context: `GlassTabBarMetrics.compact`,
 `GlassTabBarMetrics.wide`, or [your own](#another-size).
 
@@ -274,14 +279,13 @@ The whole demo: [`tab_bar/minimize.dart`](https://github.com/Tembeon/flutter_liq
 
 Values of `GlassTabBarMinimizeBehavior`:
 
-- `automatic`: The platform's default for the context.
-- `never`: The bar never minimizes.
+- `never`: The bar never minimizes, as with UIKit's `automatic`.
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 
 The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
 `GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
-content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
+content that scrolls at least 96 points, and a scroll from code never minimizes it. `never` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.
 
@@ -662,7 +666,7 @@ say so to the scaffold, and `brightness` then turns the glass, the tabs, the acc
 ```dart
 GlassTabScaffold(
   tabs: tabs,
-  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+  tabBarStyle: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
 )
 ```
 
@@ -872,7 +876,7 @@ Parameters of `GlassTabBar`:
 - `focusNode`: `FocusNode?`. The bar's focus node, or null for its own.
 - `autofocus`: `bool`, by default `false`. Whether the bar takes focus when it first appears.
 - `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
-- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls; `GlassTabBarMinimizeBehavior.automatic` does not minimize, as an iPhone tab bar that does not opt in.
+- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.never`. When the bar minimizes as the content under it scrolls; `GlassTabBarMinimizeBehavior.never` does not minimize, as an iPhone tab bar that does not opt in.
 - `bottomAccessory`: `Widget?`. The content of the glass accessory above the bar (UIKit `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
 - `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory`, or null for the default glass capsule.
 - `trailing`: `GlassTabBarTrailing?`. What stands at the trailing end, beside the bar on one glass group: a search tab (`GlassTabBarSearch`), an action (`GlassTabBarAction`) or a circle of the app's (`GlassTabBarCustomTrailing`); null for none.

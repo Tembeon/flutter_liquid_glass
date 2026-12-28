@@ -91,6 +91,7 @@ void main() {
     bool menuOutside = false,
     bool scrolls = false,
     bool inSheet = false,
+    bool swipes = true,
     TextDirection direction = TextDirection.ltr,
   }) async {
     const GlassTestWindow(
@@ -124,11 +125,13 @@ void main() {
           ),
         );
         if (menu && !menuOutside) card = withMenu(card);
-        card = GlassSwipeActions(
-          leading: [GlassSwipeAction(title: 'Pin', onPressed: () {})],
-          trailing: [GlassSwipeAction(title: 'Delete', onPressed: () {})],
-          child: card,
-        );
+        if (swipes) {
+          card = GlassSwipeActions(
+            leading: [GlassSwipeAction(title: 'Pin', onPressed: () {})],
+            trailing: [GlassSwipeAction(title: 'Delete', onPressed: () {})],
+            child: card,
+          );
+        }
         if (menu && menuOutside) card = withMenu(card);
         return scrolls
             ? ListView(children: [card, const SizedBox(height: 2000)])
@@ -256,20 +259,31 @@ void main() {
     });
   }
 
-  for (final held in const [
-    _Held.selector,
-    _Held.segmented,
-    _Held.toggle,
-    _Held.slider,
-    _Held.stepper,
+  // A switch and a stepper leave a finger along a row to its swipe, and a
+  // slider leaves its finger to nothing.
+  for (final (held, swipes) in const [
+    (_Held.selector, true),
+    (_Held.segmented, true),
+    (_Held.toggle, false),
+    (_Held.slider, true),
+    (_Held.stepper, false),
   ]) {
+    final down = held == _Held.slider
+        ? 'so does one down'
+        : 'one down pulls the sheet';
     testWidgets('${held.name}: on a sheet, which goes up and down, a drag '
-        'along the control stays with it and one down pulls the sheet', (
+        'along the control stays with it and $down', (
       tester,
     ) async {
       for (final menu in [false, true]) {
         for (final step in [3.0, 10.0, 30.0]) {
-          await pump(tester, held, menu: menu, inSheet: true);
+          await pump(
+            tester,
+            held,
+            menu: menu,
+            inSheet: true,
+            swipes: swipes,
+          );
           final top = tester.getTopLeft(find.byKey(_card)).dy;
           final along = await drag(tester, held, step: step);
           final reason = 'menu: $menu, step: $step';
@@ -281,7 +295,13 @@ void main() {
             reason: reason,
           );
 
-          await pump(tester, held, menu: menu, inSheet: true);
+          await pump(
+            tester,
+            held,
+            menu: menu,
+            inSheet: true,
+            swipes: swipes,
+          );
           final finger = await tester.startGesture(
             landing(tester, held, TextDirection.ltr),
           );
@@ -292,11 +312,34 @@ void main() {
           await tester.settleMotion();
           expect(
             tester.getTopLeft(find.byKey(_card)).dy,
-            greaterThan(top + 40),
+            held == _Held.slider
+                ? moreOrLessEquals(top)
+                : greaterThan(top + 40),
             reason: reason,
           );
           await finger.up();
           await tester.settleMotion();
+        }
+      }
+    });
+  }
+
+  for (final held in const [_Held.toggle, _Held.stepper]) {
+    testWidgets('${held.name}: on a sheet a swipe of the row begins on the '
+        'control, and the sheet stands', (tester) async {
+      for (final menu in [false, true]) {
+        for (final step in [3.0, 10.0, 30.0]) {
+          final reason = 'menu: $menu, step: $step';
+          await pump(tester, held, menu: menu, inSheet: true);
+          final top = tester.getTopLeft(find.byKey(_card)).dy;
+          final along = await drag(tester, held, step: step);
+          expect(along.cardMoved, greaterThan(0), reason: reason);
+          expect(along.value, isNull, reason: reason);
+          expect(
+            tester.getTopLeft(find.byKey(_card)).dy,
+            moreOrLessEquals(top),
+            reason: reason,
+          );
         }
       }
     });

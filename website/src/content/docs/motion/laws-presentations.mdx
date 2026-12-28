@@ -43,7 +43,8 @@ popover only fade.
 `ToastMotion` has no counterpart on iOS, so its numbers are the library's own. It is a set of static values and no
 motion: `ToastMotion.planner` moves the stack in a [`MotionLayout`](/motion/layout/), `ToastMotion.drag` is the
 resistance to a finger that pulls the wrong way, and `ToastMotion.dismisses` says whether a swipe up was enough: 16
-points, or 300 points a second.
+points, or 300 points a second. Then `ToastMotion.leave` lets the toast run out from the speed of the finger, and
+`ToastMotion.settle` takes it back to its place.
 
 ## Follow a finger and pick a height
 
@@ -73,7 +74,7 @@ over it. Then draw what the motion says:
 | `dimming` | The shade on the page behind, 0 to 1, to multiply with the opacity of your color |
 | `recede` | How far a docked sheet beneath steps back |
 | `scale` | How much smaller than the page it is drawn while it floats, with the swell under a finger |
-| `bottomRadius`, `topRadius` | Its corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
+| `borderRadius` | Its four corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
 the top back to the smallest. `onEvent` tells you what happened:
@@ -84,18 +85,18 @@ the top back to the smallest. `onEvent` tells you what happened:
 | `SheetDismissed` | A drag closed it. A form sheet only asks to: you close it |
 | `SheetDismissRefused` | A sheet that must not close came down more than 50 points under a finger, and springs back. Ask about unsaved changes here |
 
-A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, how far it has come from
-the button and how much of the button still shows.
+A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, its corners as they are drawn, how far
+it has come from the button and how much of the button still shows.
 
 ### Where a sheet stands
 
 A window decides the form of a sheet, and `SheetStance.of` says which. It gives a card only when you ask for one with
-`form: true`:
+`card`, the size it has:
 
 | Stance | How the sheet stands |
 | --- | --- |
 | `EdgeAttachedSheetStance` | On the bottom edge and as wide as the window: a phone held upright, a narrow tablet window |
-| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo |
+| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
 | `FloatingSheetStance` | Clear of the edges at every height, all corners 32 points: a wide tablet window |
 | `FormSheetStance` | A card in the middle that stays put under a finger. It leaves when the drag ends 450 points down or faster than 1000 a second |
 | `FullScreenSheetStance` | Over everything: a window too low for more, such as a phone on its side |
@@ -133,7 +134,7 @@ that knows the size it was scaled from.
 | Rows that appear while it is open | Grow it on 0.565 s, damping 0.84 |
 
 Reduce Motion fades a button's menu in and out at its place, with no neck. `fadesInPlace` tells you so. A context menu
-still opens by its morph and only fades on the way out.
+still opens by its morph and only fades on the way out, sliding over the space to the view it was opened for.
 
 ### Its rows
 
@@ -165,8 +166,9 @@ final menu = MenuMotion(
 ```
 
 It is `reversed` for a menu that opens upward, so that the first row stays next to the button. `MenuLayout.build`
-measures no text: each title gets one line unless you give it `titleLines`, and the title in a card's `header` unless
-you give it `headerText`. A row with a `submenu` opens nothing until you set `submenuLayout` on the motion.
+measures no text: each title, each subtitle and the title in a card's `header` gets one line unless you give it
+`measure`, which answers how many lines a `MenuTextPart` takes and how tall they are. A row with a `submenu` opens
+nothing until you set `submenuLayout` on the motion.
 
 <Subtypes of="MenuSpec" />
 
@@ -193,7 +195,8 @@ What you act on goes to `onEvent` as a `MenuEvent`. `MenuHighlightChanged` is th
 `dismissOnSelect` says otherwise.
 
 An open submenu is a `MenuCard` in `cards`, on top of the list it came from. `cardGlow` and `cardFlex`, a `MenuFlexShape`,
-are the touch on it.
+are the touch on it. `cardBlur` is how blurred it is: as the row it lies on when it comes and goes, and sharp once it
+stands open.
 
 ### Its source
 

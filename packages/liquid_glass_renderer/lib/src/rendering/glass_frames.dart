@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
@@ -43,11 +44,6 @@ abstract interface class GlassPlanner {
     bool inImage = false,
   });
 
-  /// The view's scene holds none of its glass, as where a page without any
-  /// covers it: lets go of what the last plan drew. The plan of the frame
-  /// glass is back in shows it anew.
-  void leftScene();
-
   /// Lets go of what it holds.
   void dispose();
 }
@@ -83,9 +79,6 @@ final class DirectReads implements GlassPlanner {
       site.endFrame();
     }
   }
-
-  @override
-  void leftScene() {}
 
   @override
   void dispose() {}
@@ -126,6 +119,16 @@ bool debugPlansImagesAsFrames = false;
 /// ([debugPlansImagesAsFrames]): never in a release build.
 @internal
 bool get plansImagesAsFrames => !kReleaseMode && debugPlansImagesAsFrames;
+
+/// Has the glass a test draws from here on be the same to the bit whatever the
+/// tests before it drew.
+///
+/// Glass keeps the shapes it draws in textures that grow with what is on screen
+/// and stay so for a while, and where a shape lies in them moves a color by a
+/// level here and there. A test that compares pixels calls this before it pumps
+/// its glass, in a `setUp`: else its picture may differ between the test alone
+/// and the test after others.
+void debugResetLiquidGlass() => FlutterGpuGeometryRenderer.resetPages();
 
 /// The glass of one view, seen once a frame between paint and compositing.
 ///
@@ -253,6 +256,9 @@ final class GlassFrames extends PipelineOwner {
 
   GlassPlanner? _held;
   GlassPlanning? _heldFrom;
+
+  // Whether [_held] planned a scene, of which it holds what it drew.
+  bool _hasPlanned = false;
 
   GlassPlanner get _planner {
     if (_held case final held?) return held;
@@ -551,13 +557,19 @@ final class GlassFrames extends PipelineOwner {
       _putStandIns();
       _planFrame(root);
     } else {
-      _held?.leftScene();
       // The glass painted, and what stands around it then left it out: its
       // atlases are drawn all the same.
       FlutterGpuGeometryRenderer.flush();
+      // All the glass is under a page that has none, for as long as that is
+      // read: the planner would hold its images and layers all the while, and
+      // its plan stand for a scene that is back as it was, with empty slots.
+      if (_hasPlanned) _dropPlanner();
     }
     for (final tracked in _tracked) {
       tracked.noteScene();
+    }
+    for (final host in _hosts) {
+      host.backdropFilterLayer?.noteScene();
     }
   }
 
@@ -580,11 +592,13 @@ final class GlassFrames extends PipelineOwner {
 
   void _planFrame(ContainerLayer root) {
     _inPlan = true;
+    _hasPlanned = true;
     final clock = kReleaseMode ? null : (Stopwatch()..start());
     try {
       // A tracked object's poll may paint it again while the plan's facts are
       // filled.
       _plan(_planner, root, painted: () => _painted, sites: _sites());
+      _seedFades();
       _painted = false;
       _failures = 0;
     } on Object catch (error, stackTrace) {
@@ -593,6 +607,20 @@ final class GlassFrames extends PipelineOwner {
       if (_inFrame) _planned = SchedulerBinding.instance.currentFrameTimeStamp;
       _inPlan = false;
       if (clock != null) census.planMicroseconds += clock.elapsedMicroseconds;
+    }
+  }
+
+  final _fades = FadeSeeds();
+
+  // Has the fades that glass or a filter which reads its own backdrop shares
+  // with other content start on that backdrop, where the engine would have them
+  // start empty.
+  void _seedFades() {
+    if (debugSeedsOpacities) return;
+    if (_view.rootNode case RenderView(:final configuration)) {
+      _fades.place(_sites(), ViewPixels(configuration.devicePixelRatio));
+      // The atlases a site placed anew.
+      FlutterGpuGeometryRenderer.flush();
     }
   }
 
@@ -673,10 +701,16 @@ final class GlassFrames extends PipelineOwner {
     }
   }
 
-  @override
-  void dispose() {
+  // The next plan makes another, which holds nothing yet.
+  void _dropPlanner() {
     _held?.dispose();
     _held = null;
+    _hasPlanned = false;
+  }
+
+  @override
+  void dispose() {
+    _dropPlanner();
     super.dispose();
   }
 
@@ -806,6 +840,7 @@ final class GlassFrames extends PipelineOwner {
         sites: frames?._sites() ?? const [],
         inImage: true,
       );
+      frames?._seedFades();
     } finally {
       planner.dispose();
     }

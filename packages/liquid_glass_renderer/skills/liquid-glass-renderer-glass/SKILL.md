@@ -86,9 +86,9 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   `LiquidGlassTheme.merge(sliderPosition: ..., reduceTransparency: ...)`.
 - A theme between a layer and its shape does nothing. Dark glass beside light
   glass goes on a layer of its own, under its own theme.
-- The shapes are `LiquidRoundedSuperellipse` (also `.capsule`, and `.vertical`
-  with a top and a bottom radius), `LiquidOval`, `LiquidRoundedRectangle` and
-  `LiquidPathShape`. No shape takes a radius per corner.
+- The shapes are `LiquidRoundedSuperellipse` (also `.capsule`, `.vertical` with
+  a top and a bottom radius, and `.only` with a radius for each corner),
+  `LiquidOval`, `LiquidRoundedRectangle` and `LiquidPathShape`.
 - Any other closed outline is a `LiquidPathShape(pathOf)`, `pathOf` a top-level
   or static function from a `Size` to a `Path`: glass, shadow, clip and hit test
   follow it. It fuses in a blend group as the others do. A closure made in

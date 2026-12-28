@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/raw/centered.dart';
@@ -86,11 +87,11 @@ DateTime _floorToMinuteInterval(DateTime value, int interval) {
 /// The texts come from [GlassLocalizations]. The label is a button and a
 /// Tab stop; Space and Enter open it, and screen readers hear it expand. The
 /// overlay is a dialog to screen readers, with a barrier that dismisses it;
-/// it takes the focus at the picked day, and the focus returns to the label
-/// when it closes. Focused from the keyboard, the label draws Flutter's
-/// Cupertino focus ring, and a mouse over it washes it as a glass body's
-/// hover does (an approximation, not measured). A disabled picker draws
-/// its labels as text without their capsules and does not open.
+/// it takes the focus at the picked day or the hour's wheel, and the focus
+/// returns to the label when it closes. Focused from the keyboard, the label
+/// draws Flutter's Cupertino focus ring, and a mouse over it washes it as a
+/// glass body's hover does (an approximation, not measured). A disabled picker
+/// draws its labels as text without their capsules and does not open.
 ///
 /// Fidelity. Fitted to iPhone 16 Pro frames: the springs and delays of the
 /// overlay (date picker passport, "Overlay"). NEAR: the content fades inside
@@ -279,12 +280,83 @@ enum _Part() {
 }
 
 // What the open overlay shows of its picker; null once the picker is gone.
-typedef _PickerConfig = ({GlassCompactDatePicker picker, bool twentyFour});
+typedef _PickerConfig = ({
+  GlassCompactDatePicker picker,
+  bool twentyFour,
+  _PickerLanguage language,
+});
+
+// The language and the direction where the picker stands. Its overlay is in
+// them too, whatever the navigator it goes on is in: the app's builders of a
+// style find there every string they find at the picker, loaded already.
+@immutable
+final class const _PickerLanguage({
+  // Null where no Localizations is around the picker.
+  required final Locale? _locale,
+  required final Map<Type, Object> _strings,
+  required final TextDirection direction,
+}) {
+  factory _PickerLanguage.at(BuildContext context) {
+    final around = context.findAncestorWidgetOfExactType<Localizations>();
+    return _PickerLanguage(
+      locale: Localizations.maybeLocaleOf(context),
+      strings: {
+        for (final LocalizationsDelegate(:type)
+            in around?.delegates ?? const <LocalizationsDelegate<Object?>>[])
+          type: ?Localizations.of<Object>(context, type),
+      },
+      direction: Directionality.of(context),
+    );
+  }
+
+  Widget around(Widget child) {
+    final directed = Directionality(textDirection: direction, child: child);
+    return switch (_locale) {
+      final locale? => Localizations(
+        locale: locale,
+        delegates: [
+          for (final MapEntry(key: type, value: strings) in _strings.entries)
+            if (strings is WidgetsLocalizations)
+              _Loaded<WidgetsLocalizations>(type, strings)
+            else
+              _Loaded<Object>(type, strings),
+        ],
+        child: directed,
+      ),
+      null => directed,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PickerLanguage &&
+      other._locale == _locale &&
+      other.direction == direction &&
+      mapEquals(other._strings, _strings);
+
+  @override
+  int get hashCode => Object.hash(_locale, direction, _strings.length);
+}
+
+// Strings another Localizations has loaded.
+class const _Loaded<T>(@override final Type type, final T _strings)
+    extends LocalizationsDelegate<T> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<T> load(Locale locale) => SynchronousFuture(_strings);
+
+  @override
+  bool shouldReload(_Loaded<T> old) =>
+      old.type != type || old._strings != _strings;
+}
 
 class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   _Part? _open;
   DatePickerMotion? _overlay;
   final _config = ValueNotifier<_PickerConfig?>(null);
+  late _PickerLanguage _language;
   final Map<_Part, GlobalKey> _labels = {
     _Part.date: GlobalKey(debugLabel: 'date'),
     _Part.time: GlobalKey(debugLabel: 'time'),
@@ -311,8 +383,11 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   bool get _twentyFour => use24HourFormatAt(context, widget.use24HourFormat);
 
-  void _configure() =>
-      _config.value = (picker: widget, twentyFour: _twentyFour);
+  void _configure() => _config.value = (
+    picker: widget,
+    twentyFour: _twentyFour,
+    language: _language,
+  );
 
   Future<void> _show(_Part part, BuildContext anchor) async {
     if (!_enabled || _open != null) return;
@@ -321,19 +396,23 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     setState(() => _open = part);
     final reopening = _overlay?.presence == PresenceStatus.leaving;
     final days = FocusNode(debugLabel: 'GlassCompactDatePicker days');
-    final loc = GlassLocalizations.of(context);
+    final wheels = FocusNode(debugLabel: 'GlassCompactDatePicker wheels');
     await showPresentation<void>(
       context,
       PresentationRoute(
+        leavesWithPlace: true,
         presentation: Presentation<void, DatePickerMotion>(
           motion: (environment) => _overlay = DatePickerMotion(
             reopening: reopening,
             clock: environment.clock,
           ),
-          onDismissed: (_) => days.dispose(),
+          onDismissed: (_) {
+            days.dispose();
+            wheels.dispose();
+          },
           semanticLabel: widget.semanticLabel,
           semanticsRole: SemanticsRole.dialog,
-          barrierLabel: loc.datePickerDismissLabel,
+          barrierLabelOf: _dismissLabelAt,
           initialFocus: part == _Part.date ? days : null,
           builder: (context, motion) => GlassPresentationBoundary(
             level: GlassInterfaceLevel.elevated,
@@ -346,6 +425,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
               part: part,
               anchor: label,
               days: days,
+              wheels: wheels,
             ),
           ),
         ),
@@ -354,11 +434,19 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     if (mounted) setState(() => _open = null);
   }
 
+  String _dismissLabelAt(BuildContext route) {
+    // The route builds again as the app changes its language.
+    final around = GlassLocalizations.of(route);
+    return (mounted ? GlassLocalizations.of(context) : around)
+        .datePickerDismissLabel;
+  }
+
   void _changed(DateTime value) => tellApp(() => widget.onChanged?.call(value));
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _language = _PickerLanguage.at(context);
     _configure();
   }
 

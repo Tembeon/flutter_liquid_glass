@@ -4,8 +4,10 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -67,8 +69,9 @@ final class const GlassWheelSelectionDetails({
 /// row, and whose accessibility increase and decrease step a row; a key
 /// turns the wheel in a 0.3 s step. Screen readers read [semanticLabel]
 /// and [rowLabel] of the value, with the rows on either side as the
-/// increased and decreased values. A wheel that does not loop stops at its
-/// ends.
+/// increased and decreased values. A wheel that does not loop ends at its first
+/// and last rows: a finger pulls it past them on a rubber band, a fling carries
+/// it past them, and a spring brings it back.
 ///
 /// The rows turn on [cylinder], UIKit's law for a wheel of its height and
 /// rows, whatever height the wheel is laid out at. A looping wheel has no
@@ -79,9 +82,12 @@ final class const GlassWheelSelectionDetails({
 /// selection a swipe (picker passport, "Row height, custom views, disabled"),
 /// and on its date wheels the normal deceleration of a fling, the turn to a
 /// tapped row in 0.30 s and one selection for it once the wheel rests (date
-/// picker API passport, "UIDatePicker wheels with real touches"). NEAR, ours:
-/// the curve of a key's step and of a tap's turn, not measured. Not measured:
-/// how long a finger may rest and still tap, `kLongPressTimeout` here.
+/// picker API passport, "UIDatePicker wheels with real touches"). Measured on
+/// the iOS 27.3 simulator: the spring past the first and last rows, and that a
+/// wheel disabled under a finger turns on with it and tells of its row. NEAR,
+/// ours: the curve of a key's step and of a tap's turn, not measured. Not
+/// measured: how long a finger may rest and still tap, `kLongPressTimeout`
+/// here.
 ///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
@@ -118,8 +124,9 @@ class const RawGlassWheel({
   /// is compared with from then on, and a wheel the user catches on its way
   /// to one ([animated]) reports the row it then rests on. A wheel
   /// removed in a turn reports the row it had come to where [onRowChanged]
-  /// told of it, and nothing otherwise; one disabled in a turn goes back to its
-  /// [value] and calls nothing.
+  /// told of it, and nothing otherwise. One disabled in a turn takes no new
+  /// touch, but follows the finger that turns it, and reports the row it rests
+  /// on to the callback it had, as `UIPickerView` does.
   required final ValueChanged<int>? onChanged,
 
   /// Builds each row, from 0 to [itemCount] less one; it runs when the wheel's
@@ -347,9 +354,13 @@ class _RawGlassWheelState()
       onDown: _down,
       onTap: _tap,
       onUp: _up,
+      onDisabled: _outlasting.add,
       drags: _drags,
     ),
   ];
+  late final List<Interaction> _lifts = [_WheelLifts(_lifted)];
+  // The app's last callback: a turn the app disabled the wheel in ends too.
+  ValueChanged<int>? _onChanged;
   // The item the wheel last came to; a looping wheel's items run past its
   // rows both ways.
   late int _item = _controller.initialItem;
@@ -360,6 +371,9 @@ class _RawGlassWheelState()
   bool _turned = false;
   final ValueNotifier<bool> _turning = ValueNotifier(false);
   int _pointers = 0;
+  // The fingers on the wheel as it was disabled, which its input region hears
+  // no more of: they turn it until they lift.
+  final Set<int> _outlasting = {};
   // The item in the band as a finger touched the resting wheel, which a tap
   // counts its row from; null for a touch that stopped the wheel or joined
   // another one.
@@ -401,8 +415,15 @@ class _RawGlassWheelState()
   ValueListenable<bool> get userDriving => _turning;
 
   @override
+  void initState() {
+    super.initState();
+    _onChanged = widget.onChanged;
+  }
+
+  @override
   void didUpdateWidget(RawGlassWheel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _onChanged = widget.onChanged ?? _onChanged;
     _range.value = _rangeNow();
     final value = widget.value;
     if (widget.itemCount != oldWidget.itemCount ||
@@ -415,13 +436,6 @@ class _RawGlassWheelState()
         value != oldWidget.value &&
         value != _item % _count) {
       _turnFrom = _nearest(_item, value);
-    }
-    if (_turnFrom != null && widget.onChanged == null) {
-      _turnFrom = null;
-      _turning.value = false;
-      if (_controller.hasClients) {
-        _goTo(_nearest(_controller.selectedItem, value));
-      }
     }
   }
 
@@ -541,7 +555,7 @@ class _RawGlassWheelState()
     // An app's value that is the row under the finger looks like the app's
     // answer to [RawGlassWheel.onRowChanged], and leaves [from] as it was.
     if (item != from || row != widget.value) {
-      tell(() => widget.onChanged?.call(row));
+      tell(() => _onChanged?.call(row));
     }
     return true;
   }
@@ -620,6 +634,10 @@ class _RawGlassWheelState()
     _askEnd();
   }
 
+  void _lifted(int pointer) {
+    if (_outlasting.remove(pointer)) _up();
+  }
+
   bool _scrolled(ScrollNotification notification) {
     if (notification.depth != 0) return false;
     switch (notification) {
@@ -687,11 +705,9 @@ class _RawGlassWheelState()
     final rowsKey = widget.rowsKey;
     final cylinder = widget.cylinder;
     final controller = _controller;
-    final enabled = widget.onChanged != null;
     final key = (
       rowsKey,
       controller,
-      enabled,
       _count,
       widget.looping,
       cylinder,
@@ -715,14 +731,11 @@ class _RawGlassWheelState()
         useMagnifier: widget.magnification != 1,
         magnification: widget.magnification,
         overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
-        physics: enabled
-            ? _WheelPhysics(
-                cylinder.row,
-                parent: BouncingScrollPhysics(
-                  decelerationRate: widget.decelerationRate,
-                ),
-              )
-            : const NeverScrollableScrollPhysics(),
+        physics: _WheelPhysics(
+          cylinder.row,
+          widget.decelerationRate,
+          parent: _WheelEnds(decelerationRate: widget.decelerationRate),
+        ),
         childDelegate: ListWheelChildBuilderDelegate(
           childCount: widget.looping ? null : _count,
           builder: (context, i) => _row(rowBuilder, context, i % _count),
@@ -743,13 +756,14 @@ class _RawGlassWheelState()
   @override
   Widget buildControl(BuildContext context) {
     final value = widget.value;
+    final enabled = widget.onChanged != null;
     final rowLabel = widget.rowLabel;
     final range = _range.value;
     final selection = widget.selectionBuilder;
     return InputRegion(
       interactions: _interactions,
       statesController: widgetStates,
-      enabled: widget.onChanged != null,
+      enabled: enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       adjustRange: _range,
@@ -768,14 +782,22 @@ class _RawGlassWheelState()
       child: Stack(
         fit: StackFit.expand,
         children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: _scrolled,
-            child: ExcludeSemantics(
-              child: LayoutBuilder(
-                builder: (context, constraints) => _cylinderOf(
-                  constraints.hasBoundedHeight && constraints.maxHeight > 0
-                      ? constraints.maxHeight
-                      : widget.cylinder.height,
+          // Keeps a new touch from the scroll view, and leaves it the one that
+          // turns it.
+          AbsorbPointer(
+            absorbing: !enabled,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _scrolled,
+              child: ExcludeSemantics(
+                child: InputRegion(
+                  interactions: _lifts,
+                  child: ScopedRepaintBoundary(
+                    builder: (context, constraints) => _cylinderOf(
+                      constraints.hasBoundedHeight && constraints.maxHeight > 0
+                          ? constraints.maxHeight
+                          : widget.cylinder.height,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -812,6 +834,9 @@ final class _WheelInput({
   /// Called with how far below the middle of the wheel a finger tapped.
   required final ValueChanged<double> onTap,
   required final VoidCallback onUp,
+
+  /// Called in place of [onUp] with a touch the wheel was disabled under.
+  required final ValueChanged<int> onDisabled,
   required final bool Function(PointerDeviceKind kind) drags,
 }) extends Interaction {
   this : super(role: InteractionRole.observer);
@@ -822,7 +847,7 @@ final class _WheelInput({
 
   // A finger that rests longer than a tap, as one that reads the wheel or holds
   // it, picks no row as it lifts. Flutter's bound of a tap; not measured.
-  static final double _tapTime = kLongPressTimeout.inMicroseconds / 1e6;
+  static final double _tapTime = kLongPressTimeout.inClockSeconds;
 
   int? _pointer;
   Offset _from = Offset.zero;
@@ -879,9 +904,36 @@ final class _WheelInput({
           _dragged = false;
           _tapY = null;
         }
-        onUp();
+        if (input case PointerCancelInput(
+          reason: PointerCancelReason.disabled,
+        )) {
+          onDisabled(pointer);
+        } else {
+          onUp();
+        }
       default:
         break;
+    }
+    return InteractionUpdate.none;
+  }
+}
+
+/// The fingers of a wheel that lift, heard where it is disabled too.
+final class _WheelLifts(final ValueChanged<int> onLift) extends Interaction {
+  this : super(role: InteractionRole.observer);
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer};
+
+  @override
+  bool accepts(PointerDownInput down) => true;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input
+        case PointerUpInput(:final pointer) ||
+            PointerCancelInput(:final pointer)) {
+      onLift(pointer);
     }
     return InteractionUpdate.none;
   }
@@ -916,11 +968,20 @@ class _RenderBeforeLayout(var VoidCallback onLayout) extends RenderProxyBox {
 
 // Rests on a row to the point: Flutter's physics take a wheel within a pixel of
 // one for one that rests there, and leave it where it is.
-class const _WheelPhysics(final double row, {super.parent})
-    extends FixedExtentScrollPhysics {
+class const _WheelPhysics(
+  final double row,
+  final ScrollDecelerationRate rate, {
+  super.parent,
+}) extends FixedExtentScrollPhysics {
   @override
   _WheelPhysics applyTo(ScrollPhysics? ancestor) =>
-      _WheelPhysics(row, parent: buildParent(ancestor));
+      _WheelPhysics(row, rate, parent: buildParent(ancestor));
+
+  // Between two rows it is no more than a scroll view: its own spring is that
+  // of its ends.
+  @override
+  SpringDescription get spring =>
+      BouncingScrollPhysics(decelerationRate: rate).spring;
 
   @override
   Simulation? createBallisticSimulation(
@@ -938,6 +999,44 @@ class const _WheelPhysics(final double row, {super.parent})
 
 double _nearest(double pixels, double row) =>
     (pixels / row).roundToDouble() * row;
+
+class const _WheelEnds({super.decelerationRate, super.parent})
+    extends BouncingScrollPhysics {
+  @override
+  _WheelEnds applyTo(ScrollPhysics? ancestor) => _WheelEnds(
+    decelerationRate: decelerationRate,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  SpringDescription get spring => GlassPickerCylinder.endSpring;
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) => switch (super.createBallisticSimulation(position, velocity)) {
+    final glide? => _ToTheEnd(glide),
+    null => null,
+  };
+}
+
+// [FixedExtentScrollPhysics] asks where a wheel is after an infinite time. A
+// spring that is critically damped answers with no number.
+class _ToTheEnd(final Simulation glide) extends Simulation {
+  this : super(tolerance: glide.tolerance);
+
+  static const double _hour = 3600;
+
+  @override
+  double x(double time) => glide.x(math.min(time, _hour));
+
+  @override
+  double dx(double time) => glide.dx(math.min(time, _hour));
+
+  @override
+  bool isDone(double time) => glide.isDone(time);
+}
 
 class _EndsOnRow(final Simulation glide, final double row) extends Simulation {
   this : super(tolerance: glide.tolerance);

@@ -272,8 +272,7 @@ as it lifts, or once it has moved 4 points. What starts it all is a `GlassTabBar
 
 Values of `GlassTabBarMinimizeBehavior`:
 
-- `automatic`: The platform's default for the context.
-- `never`: The bar never minimizes.
+- `never`: The bar never minimizes, as with UIKit's `automatic`.
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 
@@ -339,7 +338,11 @@ class _ToolPanelState() extends State<ToolPanel> {
 
   void _toggle() {
     _open = !_open;
-    widget.motion.morph(widget.motion.clock.now, toSidebar: _open);
+    widget.motion.morph(
+      widget.motion.clock.now,
+      toSidebar: _open,
+      beside: _open,
+    );
   }
 
   @override
@@ -419,9 +422,9 @@ height goes first, and the width 0.13 seconds after it. `morph` starts either wa
 to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
-`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `makeRoom` sends it either way on a
-spring of 0.338 seconds with no overshoot, and it sets off with the width of the glass: at once as the sidebar
-comes, 0.13 seconds late as it goes. So call it after `morph`.
+`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `morph` sends it along where the
+sidebar is to stand `beside` the content, on a spring of 0.338 seconds with no overshoot, and it sets off with the
+width of the glass: at once as the sidebar comes, 0.13 seconds late as it goes.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
@@ -562,21 +565,23 @@ An island is one piece of glass in a [`GlassContainer`](glass/containers). When 
 | `GlassIslandCut` | Is there at once |
 
 The neighbor is the nearest island within the container's `spacing`. One with a third of the area or less does not
-count, so a large panel never grows out of a small dot. An island without an id has no neighbor: it always
-materializes. You choose between the last three with a `GlassIslandTransition`.
+count, so a large panel never grows out of a small dot, and a `GlassContainer` leaves out one that an earlier change
+still moves. An island without an id has no neighbor: it always materializes. You choose between the last three with
+a `GlassIslandTransition`.
 
 The timing is a `GlassContainerVariant`:
 
-| Variant | Spring | A new island waits to show |
+| Variant | Spring | A new island waits in its neighbor |
 | --- | --- | --- |
 | `GlassContainerVariant.standard` | 0.5 s, damping 0.7 | 0.1 to 0.3 s, longer the farther it goes |
 | `GlassContainerVariant.toolbar` | 0.416 s, damping 0.75 | 0.083 to 0.249 s |
 | `GlassContainerVariant.search` | 0.25 s, damping 0.9 | 0.1 to 0.3 s |
 
-Only an island that grows out of a neighbor waits. Its shape already moves meanwhile, so the two bodies are seen as
-one that stretches. The neighbor reacts: it swells by about a fifth, 16 points at most, and is pushed toward the
-newcomer by a sixth of the distance between their centers. `GlassPartnerMotionStyle` holds
-that reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
+Only an island that grows out of a neighbor waits, and only out of one that stands still: where the same change moves
+or resizes the neighbor too, the island sets off at once. The neighbor reacts: it swells by about a fifth, 16 points at
+most, and is pushed toward the newcomer by a sixth of the distance between their centers. The newcomer rides that
+while it waits, then grows out, its glass whole all the way and its content fading in. `GlassPartnerMotionStyle` holds
+the reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
 size. Pass your own to a container:
 
 ```dart

@@ -183,6 +183,24 @@ final class LayoutMotion({
     changed();
   }
 
+  /// Puts [id] at [rect] in the layout at [t], its whole course with it, sizes
+  /// included, keeping its velocity and the time its motion has left: for an
+  /// item whose box follows one that changes its size frame after frame, as a
+  /// field in a column that gets narrower, or that its host moved by itself.
+  /// One that rests stands at [rect] at once.
+  ///
+  /// The next [layout] moves the item from there, also as it leaves or comes
+  /// back. Does nothing for an [id] the layout does not have.
+  void refitItem(double t, Object id, Rect rect) {
+    final slot = _slots[id];
+    final from = slot?.model;
+    if (slot == null || from == null || rect == from) return;
+    advance(t);
+    slot.frame.shift(from, rect);
+    slot.model = rect;
+    changed();
+  }
+
   /// Draws [id] at [rect] from [t] until [releaseItem], whatever the layouts in
   /// between do: they move where it belongs, not where it is drawn, as a row
   /// held under a finger while the rows around it make room.
@@ -499,12 +517,14 @@ final class LayoutMotion({
         slot.mask = moves
             ? mask?.expandToInclude(mask.shift(to.topLeft - from.topLeft))
             : null;
-        if (from == to && !slot.placed) return;
+        final origin = plan.origin ?? from;
+        if (from == to && origin == from && !slot.placed) return;
         slot
           ..placed = false
           ..model = to;
         if (slot.held) return;
         if (moves) {
+          slot.frame.shift(from, origin);
           frameTo(slot, to);
         } else if (!carry || slot.frame.settledAt(t)) {
           slot.frame.snap(t, to);
@@ -662,19 +682,6 @@ extension LayoutMotionHosting on LayoutMotion {
       slot.model = slot.model?.shift(by);
       slot.mask = slot.mask?.shift(by);
     }
-  }
-
-  /// [id] stands at [rect] in the last layout from [t] on: for a host that took
-  /// another size, which moves nothing by itself. Its whole course goes along,
-  /// and the next [LayoutMotion.layout] moves it from there, also as it leaves
-  /// or comes back.
-  void refit(double t, Object id, Rect rect) {
-    final slot = _slots[id];
-    final from = slot?.model;
-    if (slot == null || from == null || rect == from) return;
-    advance(t);
-    slot.frame.shift(from, rect);
-    slot.model = rect;
   }
 
   /// [id], which the last layout had no place for, stood at [rect] in it: for a
@@ -984,6 +991,11 @@ final class const LayoutPlan({
   final double delay = 0,
 
   /// Where an entering item starts, instead of where layout puts it.
+  ///
+  /// For an item that stays, where its place before the change is now,
+  /// instead of [LayoutStaying.from]: the item goes along there at once, with
+  /// the course it is on, and moves to its new place from there. Give it
+  /// where what holds the items took them along in the frame of the change.
   final Rect? origin,
 
   /// Where a leaving item goes while it leaves, instead of staying where

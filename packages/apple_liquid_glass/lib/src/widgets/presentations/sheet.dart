@@ -10,10 +10,15 @@ import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart'
+    show glassColumnWidth;
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart'
+    show GlassSharedBars;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
@@ -22,6 +27,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         GlassZoomSource,
         ZoomSourceLook,
         zoomGlassOf,
+        zoomLookOf,
         zoomSourceOf,
         zoomsFromGlass;
 import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
@@ -276,14 +282,14 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// it closes the sheet with a result. `detents` lists the heights it rests
 /// at, such as [GlassSheetDetent.medium] and [GlassSheetDetent.large];
 /// `showDragHandle` adds the handle, and `isDismissible` false keeps the
-/// sheet up until the app closes it. A vertical scroll view in the content
-/// with no controller of its own hands its drags to the sheet on Android
-/// and iOS, where Flutter gives such a view the primary scroll controller;
-/// elsewhere, below a nested navigator, or with a controller of its own, it
-/// passes [GlassSheet.scrollControllerOf] as its controller to do so, as
-/// the sample does to hand off on every platform. The [context] needs a
-/// [Navigator] above it, as any `WidgetsApp` gives; with `level` at its
-/// default the sheet covers the whole app, bars and tabs included.
+/// sheet up until the app closes it. A drag of any vertical scroll view in
+/// the content moves the sheet too: up it expands the sheet before the
+/// content scrolls, and down from the content's top it takes the sheet along.
+/// A scroll view with a `GlassSliverRefreshControl` keeps its drags, as on
+/// iOS, and so does one in a `ScrollHandoffRegion` with `ScrollHandoff.none`,
+/// as another refresh indicator needs. The [context] needs a [Navigator] above
+/// it, as any `WidgetsApp` gives; with `level` at its default the sheet covers
+/// the whole app, bars and tabs included.
 ///
 /// ```dart
 /// Future<void> showFilters(BuildContext context) async {
@@ -291,10 +297,7 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 ///     context: context,
 ///     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
 ///     showDragHandle: true,
-///     builder: (context) => ListView(
-///       controller: GlassSheet.scrollControllerOf(context),
-///       children: const [Text('Filters')],
-///     ),
+///     builder: (context) => ListView(children: const [Text('Filters')]),
 ///   );
 /// }
 /// ```
@@ -377,7 +380,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// recedes as the upper one comes in, by 16 points a side on a phone up to
 /// 402 wide (20 wider), its top kept where it was so a band of it shows
 /// above (not under Reduce Motion). A lower sheet below its large detent
-/// hides once the upper one has come in, and shows again as it leaves.
+/// draws in to the height of a shorter one as that comes in, hides once the
+/// upper one is in, and shows again as it leaves, growing back to its own.
 /// The sheet is a [GlassStackHost]: a presentation of the app's own stacks
 /// a [GlassStackedPresence] on it the same way, and a sheet shown from
 /// inside an app's presentation that places a host stacks on that host
@@ -397,17 +401,27 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// On iPhone Duo the sheet stands in from the window's sides at every detent,
 /// docked too, as UIKit's does there: 8 points on the cover display, in the
 /// middle and 653 points wide on the inner one, 8 points under the window's
-/// top or at the safe area's. [sizing] changes nothing but the width class its
-/// content reads, compact in a form sheet, and the dimming covers the whole
-/// window. A phone is a Duo by what its system reports of the window, which a
-/// [GlassPlatformScope] reads.
+/// top or at the safe area's. A corner of it that stands in one of the
+/// display's is concentric with that one. In portrait on the inner display one
+/// at the medium detent stands whole below the crease, folded or flat. [sizing]
+/// changes nothing but the width class its content reads, compact in a form
+/// sheet, and the dimming covers the whole window. A phone is a Duo by what its
+/// system reports of the window, which a [GlassPlatformScope] reads.
+///
+/// On the cover display it stands over the column of the page's bars and has
+/// one of its own in the same place, as UIKit's has: the bars and the tabs of a
+/// `GlassPageScaffold` and a `GlassTabScaffold` in it stand there, and its
+/// content ends before it. Under a sheet so low that it is a capsule the column
+/// is one button. On the inner display the sheet stands beside the page's
+/// column and has its bars in rows.
 ///
 /// On a hinge, or a fold half open, that splits the screen from top to
 /// bottom, the sheet stands in the part left of it, up to the band's
-/// center, in either reading direction, its content keeping out of the
-/// band, as UIKit's page sheet does on the iPhone Duo at 99 degrees. The
-/// dimming covers the whole screen. A band across the screen, as in the
-/// laptop posture, leaves the sheet across it, as UIKit's.
+/// center, in either reading direction, its content keeping out of the band.
+/// On the iPhone Duo it ends 8 points before the center, as UIKit's page sheet
+/// does at 99 degrees, and its content has all of its width. The dimming covers
+/// the whole screen. A band across the screen, as in the laptop posture, leaves
+/// a sheet at its large detent across it, as UIKit's.
 ///
 /// Where the window is compact in height, a phone in landscape, the sheet
 /// covers the whole window at every detent, docked, with the display's
@@ -447,7 +461,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// to fit the container from its top leading corner, its corners turning
 /// from the source's to the sheet's, and the source's look, stretched over
 /// the container, crossfades into it; dismissed, it zooms back into the
-/// source wherever the source has moved, the source hidden meanwhile.
+/// source and goes along with it, as a zoomed page does, the source hidden
+/// meanwhile, and one opened again on its way back takes its place at once.
 /// Dragged below its smallest detent it shrinks under the finger instead of
 /// sliding, as the zoomed page of a [GlassPageRoute] does, and let go far or
 /// fast enough it zooms into the source from there. Under Reduce Motion it
@@ -475,25 +490,26 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// points taller as those measure. Measured on the iOS 27.2 simulator: a
 /// sheet's frame on iPhone Duo's displays, half open as well (fold passport,
 /// "Presentations and the crease"), and its way between detents there (sheets
-/// passport, "Wide windows and the Duo"). NEAR: its corners there, 40 and at
-/// the bottom of the cover display 47, are one reading each, and a drag of it,
-/// a sheet stacked on it and its capsule on the inner display follow the
-/// phone's law. NEAR: a form sheet's release speed and travel lie inside
-/// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
-/// 660 point card), and whether the travel follows a card of another height is
-/// not measured. NEAR: its glass is the floating page sheet's; UIKit's material
-/// is not measured. NEAR, not measured: a sheet's width at text sizes past the
-/// default (896 points of content kept); where 936 turns to 928 between
-/// landscape windows 834 and 1024 points tall; why its top stands lower in
-/// landscape; the frame of a sheet with one detent, which takes the frame
-/// measured with two; the 16 point margins of a window with a safe area at both
-/// sides; and a window with no safe area, as a desktop's, where the sheet meets
-/// the window's bottom edge, stays on glass, slides up from below the window
-/// and keeps the phone's law for its swell and stretch under a finger, a
-/// keyboard and a sheet stacked on it. Measured on the simulator, not on a
-/// device: the zoom's springs and the law of its drag, the zoomed page's; NEAR,
-/// fitted to device films: its crossfade (sheets passport, "Spec - zoom from a
-/// source").
+/// passport, "Wide windows and the Duo"). Measured there on the iOS 27.3
+/// simulator: its corners, its capsule, a sheet stacked on another, the medium
+/// detent in portrait and a drag on the cover display. NEAR: the medium
+/// detent's 12 points from the crease are one reading, and its corners on the
+/// way between two detents, a drag on the inner display and the medium detent
+/// in the laptop posture are not measured. NEAR: a form sheet's release speed
+/// and travel lie inside measured bands (984 to 1032 points per second,
+/// 429.5 to 477.5 points on a 660 point card), and whether the travel follows a
+/// card of another height is not measured. NEAR: its glass is the floating page
+/// sheet's; UIKit's material is not measured. NEAR, not measured: a sheet's
+/// width at text sizes past the default (896 points of content kept); where 936
+/// turns to 928 between landscape windows 834 and 1024 points tall; why its top
+/// stands lower in landscape; the frame of a sheet with one detent, which takes
+/// the frame measured with two; the 16 point margins of a window with a safe
+/// area at both sides; and a window with no safe area, as a desktop's, where
+/// the sheet meets the window's bottom edge, stays on glass, slides up from
+/// below the window and keeps the phone's law for its swell and stretch under a
+/// finger, a keyboard and a sheet stacked on it. Measured on the simulator, not
+/// on a device: the zoom's springs, its crossfade and the law of its drag, the
+/// zoomed page's.
 /// Sampled on a device, the liquid zoom's springs and delays (sheets passport,
 /// "Spec - liquid zoom from a glass source"); NEAR: its fusion is the menu's
 /// envelope, the control's glass rests at least 24 points inside the sheet
@@ -701,17 +717,10 @@ PresentationRoute<T> _sheetRoute<T>(
         ),
         null => false,
       };
-  final alwaysStacks =
-      below != null &&
-      glassSheetAlwaysStacks(below, spec.sizing) &&
-      !standsInside(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
-  final barrierLabel = isDismissible
-      ? GlassLocalizations.of(context).sheetDismissLabel
-      : null;
   final given = GlassTheme.givenStyle(context, spec.styleOf(context))?.motion;
   return PresentationRoute(
     settings: routeSettings,
@@ -719,7 +728,7 @@ PresentationRoute<T> _sheetRoute<T>(
       source: spec.source,
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
-        return SheetMotion.presented(
+        final motion = SheetMotion.presented(
           dismissible: isDismissible,
           scalesOnTouch: scalesOnTouch,
           spring: own?.spring,
@@ -728,6 +737,17 @@ PresentationRoute<T> _sheetRoute<T>(
           flingVelocity: own?.flingVelocity,
           clock: environment.clock,
         );
+        if (spec.source case final source?) {
+          final lookOf = zoomLookOf(source);
+          motion
+            ..lookOf = lookOf
+            ..preview = (zoomSourceOf(source)?.isPreview ?? false)
+                ? lookOf()
+                : null
+            ..landing = _sheetOf[source];
+          _sheetOf[source] = motion;
+        }
+        return motion;
       },
       // The band first, so what the route reads around the sheet is read in
       // the part of the window the sheet stands in.
@@ -747,11 +767,9 @@ PresentationRoute<T> _sheetRoute<T>(
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: alwaysStacks
-          ? null
-          : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
-                ? motion.dimOpacity * motion.dimming
-                : 0,
+      dim: (motion) => motion.isLaidOut && !glassSheetStacks(stack)
+          ? motion.dimOpacity * motion.dimming
+          : 0,
       dimBuilder: (context) => dimmingFill(
         context,
         GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
@@ -763,10 +781,15 @@ PresentationRoute<T> _sheetRoute<T>(
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
-      barrierLabel: barrierLabel,
+      barrierLabelOf: isDismissible
+          ? (context) => GlassLocalizations.of(context).sheetDismissLabel
+          : null,
     ),
   );
 }
+
+// The sheet that last left each source.
+final _sheetOf = Expando<SheetMotion>('SheetMotion');
 
 /// What [showGlassSheet] was asked for.
 @immutable
@@ -805,9 +828,10 @@ class const _SheetAssembly({
 
 class _SheetAssemblyState() extends State<_SheetAssembly> {
   // The app's content, one widget for the sheet's life: a new wrapper
-  // around it leaves the app's builder alone.
+  // around it leaves the app's builder alone, and its key keeps its state where
+  // the window comes to have a column.
   late final Widget _app = switch ((
-    Builder(builder: widget.spec.builder),
+    Builder(key: GlobalKey(), builder: widget.spec.builder),
     widget.spec.source,
   )) {
     (final app, final source?) => _part(MatchedZoomPart.page, source, app),
@@ -822,11 +846,13 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
   Color? _pageColor;
+  BarColumnBox? _column;
   WidgetBuilder? _content;
   // The parts the content shares with the look of its source.
   late final _shared = MatchedZoom(
     progress: widget.motion.select((m) => m.zoom?.reach ?? 1),
   );
+  late final _lookShows = widget.motion.select((m) => (m.zoom?.look ?? 0) > 0);
 
   Widget _part(MatchedZoomPart part, MotionSource source, Widget child) =>
       MatchedZoomScope(
@@ -835,6 +861,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         zoom: _shared,
         child: child,
       );
+
   // The glass of the source the sheet zooms out of, read as each zoom
   // starts; null for a source of no glass of its own.
   ({ZoomGlass glass, ValueGetter<RenderBox?> content})? _sourceGlass;
@@ -859,6 +886,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     final source? => zoomsFromGlass(source),
     null => false,
   };
+
+  @override
+  void dispose() {
+    widget.motion.sheetGone();
+    super.dispose();
+  }
 
   void _resolved(GlassSheetStyle look) {
     if (look == _look) return;
@@ -892,21 +925,24 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     };
   }
 
-  // A sheet is no part of the window's first row or of the Duo's column:
-  // its bars lie flat, as UIKit's do, in the bar size of the place it
-  // stands in. Its pages fill with [pageColor], or with their own.
+  // A sheet is no part of the window's first row: its bars lie flat, as UIKit's
+  // do, in the bar size of the place it stands in, but for what [column] takes
+  // of them, the window's. Its pages fill with [pageColor], or with their own.
   WidgetBuilder _contentOf(
     NavigationBarSize bars,
+    BarColumnBox? column,
     TextStyle? textStyle,
     Color? pageColor,
   ) {
     if (_content case final content?
         when bars == _bars &&
+            column.isSameAs(_column) &&
             textStyle == _textStyle &&
             pageColor == _pageColor) {
       return content;
     }
     _bars = bars;
+    _column = column;
     _textStyle = textStyle;
     _pageColor = pageColor;
     return _content = (context) => NavigationBarWindow(
@@ -921,7 +957,16 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
           glass: glassSheetGlassOf(context),
           child: GlassLookText(
             style: textStyle,
-            child: GlassPageBackground(color: pageColor, child: _app),
+            child: GlassPageBackground(
+              color: pageColor,
+              child: column == null
+                  ? _app
+                  : _SheetColumn(
+                      motion: widget.motion,
+                      window: column,
+                      child: _app,
+                    ),
+            ),
           ),
         ),
       ),
@@ -951,6 +996,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       motion: widget.motion,
       builder: _contentOf(
         BarRoom.presentedSizeOf(context),
+        BarRoom.columnBoxOf(context),
         look.textStyle,
         look.backgroundColor == background ? null : look.backgroundColor,
       ),
@@ -979,7 +1025,13 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         final source? when zoomSourceOf(source) != null => _part(
           MatchedZoomPart.look,
           source,
-          ZoomSourceLook(source),
+          // Stretched to all of the container, however large that is.
+          ZoomSourceLook(
+            source,
+            shows: _lookShows,
+            placed: (size) =>
+                Matrix4.diagonal3Values(1 / size.width, 1 / size.height, 1),
+          ),
         ),
         _ => null,
       },
@@ -1026,12 +1078,19 @@ class _RenderSourceContent(
   // in this layer tree, where the source's own paint does not find it.
   RenderBox? _lent;
 
+  // The layer it last drew in here, and how it lay in this box: what still
+  // shows of a source that is gone while the sheet goes back.
+  final _drawn = LayerHandle<OffsetLayer>();
+  Matrix4 _drawnAt = Matrix4.identity();
+  bool get _isGone => _lent?.attached == false;
+
   // Hands the source's content back: its parent paints again and takes the
   // content's layer back into the source's layer tree. Outside paint, as a
   // paint marks no other box to paint.
   void _giveBack() {
     final lent = _lent;
     _lent = null;
+    _drawn.layer = null;
     if (lent != null && lent.attached) lent.parent?.markNeedsPaint();
   }
 
@@ -1041,7 +1100,9 @@ class _RenderSourceContent(
       _drawing = drawing;
       markNeedsCompositingBitsUpdate();
     }
-    if (_lent != null && (!drawing || content() == null)) _giveBack();
+    if (_lent != null && (!drawing || !_isGone && content() == null)) {
+      _giveBack();
+    }
     markNeedsPaint();
   }
 
@@ -1081,6 +1142,7 @@ class _RenderSourceContent(
   void dispose() {
     _fade.layer = null;
     _place.layer = null;
+    _drawn.layer = null;
     super.dispose();
   }
 
@@ -1097,10 +1159,14 @@ class _RenderSourceContent(
   void paint(PaintingContext context, Offset offset) {
     final liquid = _motion.liquid;
     final box = content();
-    if (liquid == null || box == null || liquid.look <= 0) {
+    if (liquid == null || box == null && !_isGone || liquid.look <= 0) {
       _fade.layer = null;
       _place.layer = null;
       return;
+    }
+    if (box != null) {
+      _lent = box;
+      _drawnAt = transformBetween(box, this);
     }
     final from = liquid.source;
     final to = liquid.drop.outerRect;
@@ -1110,8 +1176,7 @@ class _RenderSourceContent(
     final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
-      ..multiply(transformBetween(box, this));
-    _lent = box;
+      ..multiply(_drawnAt);
     _fade.layer = context.pushOpacity(
       offset,
       (liquid.look * 255).round(),
@@ -1120,12 +1185,18 @@ class _RenderSourceContent(
           true,
           offset,
           place,
-          (context, offset) => context.paintChild(box, offset),
+          (context, offset) {
+            if (box != null) return context.paintChild(box, offset);
+            if (_drawn.layer case final last?) context.addLayer(last);
+          },
           oldLayer: _place.layer,
         );
       },
       oldLayer: _fade.layer,
     );
+    if (box != null) {
+      _drawn.layer = _place.layer?.firstChild as OffsetLayer?;
+    }
   }
 }
 
@@ -1148,4 +1219,93 @@ abstract final class _Colors() {
     color: Color(0x4D3C3C43),
     darkColor: Color(0x4DEBEBF5),
   );
+}
+
+// Gives the pages of a sheet the part of iPhone Duo's column of bars, the one
+// of [window], that the sheet stands over, as on the cover display, whose
+// column stays where it is as a sheet comes: under the status cluster and as
+// far from the window's edges as a page's, but from the sheet's top as far as
+// from its side.
+//
+// A sheet beside the column, as on the inner display, has its bars in rows.
+//
+// Measured on the iOS 27.3 simulator at 70 points and at the medium and the
+// large detent. NEAR: a sheet over the whole of a window compact in height, and
+// a sheet between two detents.
+class const _SheetColumn({
+  required final SheetMotion motion,
+  required final BarColumnBox window,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_SheetColumn> createState() => _SheetColumnState();
+}
+
+class _SheetColumnState() extends State<_SheetColumn> {
+  late final _place = widget.motion.select((m) => m.place);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _place,
+    builder: (context, _) => LayoutBuilder(
+      builder: (context, constraints) => _inColumn(
+        context,
+        Size(
+          constraints.maxWidth,
+          constraints.hasTightHeight
+              ? constraints.maxHeight
+              : widget.motion.laidHeight,
+        ),
+      ),
+    ),
+  );
+
+  // The bars in the box of [size] the content has, all it is laid out in.
+  Widget _inColumn(BuildContext context, Size size) {
+    final box = _boxOf(size);
+    final column = box?.column ?? GlassBarColumn.none;
+    final media = MediaQuery.of(context);
+    EdgeInsets clear(EdgeInsets insets) => switch (column.side) {
+      GlassBarColumnSide.left => insets.copyWith(
+        left: math.max(insets.left, column.reservedWidth),
+      ),
+      GlassBarColumnSide.right => insets.copyWith(
+        right: math.max(insets.right, column.reservedWidth),
+      ),
+      null => insets,
+    };
+    return MediaQuery(
+      data: media.copyWith(
+        padding: clear(media.padding),
+        viewPadding: clear(media.viewPadding),
+      ),
+      child: GlassEnvironmentOverride(
+        barColumn: column,
+        child: GlassSharedBars(box: box, child: widget.child),
+      ),
+    );
+  }
+
+  BarColumnBox? _boxOf(Size size) {
+    final (:column, size: window, :occlusions, below: _, outside: _) =
+        widget.window;
+    final place = _place.value;
+    final side = (window.width - size.width) / 2;
+    final reserved = column.reservedWidth - side;
+    if (place == null || reserved < glassColumnWidth) return null;
+    final outside = EdgeInsets.fromLTRB(
+      side,
+      side,
+      side,
+      (window.height - place.bottom).clamp(0, side),
+    );
+    final to = Offset(-side, -place.top);
+    return (
+      column: GlassBarColumn(side: column.side!, reservedWidth: reserved),
+      size: size,
+      occlusions: [for (final occlusion in occlusions) occlusion.shift(to)],
+      below: 0.0,
+      outside: outside,
+    );
+  }
 }

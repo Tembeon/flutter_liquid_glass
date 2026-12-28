@@ -73,7 +73,8 @@ Call it from a tap or later: the button has to be laid out already.
 
 The popover grows out of the tip of its arrow and goes back into it. `Navigator.pop` closes it with a
 result, which the returned future completes with. A tap beside it, Escape, Android's back, or a scroll
-of the list the button is in close it with null.
+of the page close it with null. A finger that drags the page beside it does both at once: the popover goes
+as the page begins to scroll, and the page scrolls on.
 
 The popover goes on the app's outermost navigator. Its glass comes from a `GlassScope`
 [above that navigator](guide/scope#put-it-above-the-navigator); with none there it draws flat.
@@ -163,9 +164,12 @@ Values of `GlassPopoverArrowDirection`:
 - `left`: The popover sits to the right of its source; the arrow points left.
 - `right`: The popover sits to the left of its source; the arrow points right.
 
-An open popover keeps its side while its anchor moves. Only when another side would show more of it does it change, and
-then it travels there, its arrow drawing in and growing out again. Content of a new size takes the popover with it on
-the same spring. With Reduce Motion it stands there at once.
+An open popover goes along with an anchor that moves, such as a button in a page that scrolls. Above a button that nears
+the top it is squeezed until 87 points of it are left, then stands below the button, and leaves the screen with it.
+Scroll back, and it goes above again once it fits there whole.
+
+Content of a new size takes the popover with it on a spring, to another side if that shows more of it, its arrow drawing
+in and growing out again. With Reduce Motion it stands there at once.
 
 If a side hasn't the room, the popover is squeezed into it, so let tall content
 scroll. With `canOverlapAnchor` it keeps its size and slides over the anchor.
@@ -180,13 +184,17 @@ range of a text field, or its caret. `GlassAnchor.context` also takes a `rect` i
 GlassAnchor.rect(wordOnPage)
 ```
 
+A button of a navigation bar or a toolbar is such a place: the bar draws it, and its `onPressed` gets no
+context. Give the item a `MotionSource` as its `zoomSource`, and the popover the same one through
+`GlassAnchor.source`.
+
 An anchor that leaves the page while the popover is up keeps its last place.
 
 ## Keep the page in use
 
 By default the page waits: a tap beside the popover closes it and does nothing else. With `modal: false`
-the page stays live: touches beside the popover go to it and leave the popover up. Android's back and a
-scroll of the list around the button still close it, and so does Escape until the focus moves to the page,
+the page stays live: touches beside the popover go to it, and the popover stays up while the page scrolls.
+Android's back still closes it, and so does Escape until the focus moves to the page,
 as a tap into a field there moves it. On a phone this needs
 `GlassPopoverAdaptation.none` too, since the sheet covers the page.
 
@@ -240,8 +248,8 @@ PresentationRoute<void> showNames(BuildContext context, TextRange mention) {
   the popover stands still while the word grows; without one it follows the caret.
 - `takesFocus: false` keeps the keyboard up and the keys in the text, Escape too. A tap in the popover leaves
   the text its focus.
-- `isDismissible: false` keeps it up when the page scrolls to the caret. You close it when the word ends or no
-  name fits: `names.dismiss(DismissTrigger.programmatic)`.
+- It stays up when the page scrolls to the caret. You close it when the word ends or no name fits:
+  `names.dismiss(DismissTrigger.programmatic)`. `isDismissible: false` leaves that to you alone.
 - Between the word and the keyboard there is little room: let the content scroll.
 - The arrow keys and Return belong to the text as well. Take them in a `Focus` around the field while the popover
   shows, as the [note editor](gallery/note-editor) does.
@@ -353,6 +361,24 @@ final style = GlassPopoverStyle(
 );
 ```
 
+The cards of a [list](widgets/list) are solid in a popover, as on a page. Put a
+[`GlassMaterialScope`](glass/content#fill-a-cell-without-covering-the-glass) around the content and they let the glass
+through. The sheet of a phone does that by itself, so add it only for the popover:
+
+```dart
+final opens = const GlassPopoverAdaptation().adaptsTo(GlassEnvironment.of(button));
+showGlassPopover<void>(
+  context: button,
+  anchor: GlassAnchor.context(button),
+  builder: (context) => opens == GlassPopoverAdaptsTo.popover
+      ? const GlassMaterialScope(
+          glass: AlwaysStoppedAnimation(1),
+          child: Bookmarks(),
+        )
+      : const Bookmarks(),
+);
+```
+
 `motion` changes how it comes and goes, with a spring for each way and a
 [transition](widgets/page-route#come-in-your-own-way). The tip of the arrow stays the point it grows from
 and turns about.
@@ -442,7 +468,7 @@ Parameters of `showGlassPopover`:
 - `canOverlapAnchor`: `bool`, by default `false`. It goes to the side that keeps most of it, and where that is too small is squeezed into the room beside or below the source, or with `canOverlapAnchor` keeps its size and covers the source (UIKit `canOverlapSourceViewRect`, false by default.
 - `style`: `GlassPopoverStyle?`. `style` sets the text of the content, the tint of the glass and the margin over the theme's, and takes a builder for another background (`GlassPopoverStyle`).
 - `semanticLabel`: `String?`. Screen readers hear a dialog, named by `semanticLabel` when given, and find the dimming as `GlassLocalizations.popoverDismissLabel`.
-- `modal`: `bool`, by default `true`. With `modal` false the page below stays live, as UIKit's `passthroughViews` let it be: touches outside reach the page and leave the popover up, which Escape, Back, a scroll or `Navigator.pop` then close.
+- `modal`: `bool`, by default `true`. With `modal` false the page below stays live, as UIKit's `passthroughViews` let it be: touches outside reach the page and leave the popover up, as a scroll of the page does.
 - `takesFocus`: `bool`, by default `true`. With `takesFocus` false beside it the focus stays where it is, so the user types on while the popover shows: names to complete, at a `GlassAnchor.text`.
 - `isDismissible`: `bool`, by default `true`. With `isDismissible` false only Back and `Navigator.pop` close it, as UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up and calls `onDismissAttempt`, as `presentationControllerDidAttemptToDismiss` is called, and neither Escape, a screen reader's dismiss nor a scroll is offered.
 - `onDismissAttempt`: `VoidCallback?`. With `isDismissible` false only Back and `Navigator.pop` close it, as UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up and calls `onDismissAttempt`, as `presentationControllerDidAttemptToDismiss` is called, and neither Escape, a screen reader's dismiss nor a scroll is offered. A `PopScope` in it that vetoes calls `onDismissAttempt` too.

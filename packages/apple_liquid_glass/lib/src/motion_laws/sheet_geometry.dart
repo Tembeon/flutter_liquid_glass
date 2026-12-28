@@ -32,12 +32,24 @@ extension _SheetGeometry on SheetMotion {
   double _dockAt(double t) =>
       (_dockFor(_height.valueAt(t)) + _dockHeld.valueAt(t)).clamp(0.0, 1.0);
 
-  double _bottomRadiusAt(double t) {
-    final floating = floatingRadius;
-    final docked = dockedRadius;
+  _Sides _bottomRadiiAt(double t) {
+    final floating = _floatingRadii;
+    final start = _radiiStart;
     final d = _dockAt(t);
+    return (
+      left: _bottomRadiusAt(t, d, floating.left, start.left),
+      right: _bottomRadiusAt(t, d, floating.right, start.right),
+    );
+  }
+
+  // The radius of a bottom corner of [floating] in a sheet docked to [d], which
+  // set out with [start].
+  double _bottomRadiusAt(double t, double d, double floating, double start) {
+    final docked = _dockedRadius;
     final double radius;
-    if (_drag != null) {
+    if (d >= 1 && _zoom.draws) {
+      radius = _zoom.squareBelow ? 0 : _displayRadiusInZoom;
+    } else if (_drag != null) {
       radius = docked - (docked - floating) * (1 - d) * (1 - d);
     } else if (_toDocked) {
       if (_height.restsAt(t)) {
@@ -47,17 +59,49 @@ extension _SheetGeometry on SheetMotion {
         final p = span <= 1e-9
             ? 1.0
             : ((d - _dockStart) / span).clamp(0.0, 1.0);
-        radius = _radiusStart + (docked - _radiusStart) * p;
+        radius = start + (docked - start) * p;
       }
     } else if (_dockStart <= 1e-9) {
       radius = floating;
     } else {
-      radius =
-          floating +
-          (_radiusStart - floating) * (d / _dockStart).clamp(0.0, 1.0);
+      radius = floating + (start - floating) * (d / _dockStart).clamp(0.0, 1.0);
     }
     return math.max(0, radius);
   }
+
+  _Sides _topRadiiAt(double t) {
+    if (_fullScreen) {
+      return SheetMotion._bothSides(
+        _zoom.draws ? _displayRadiusInZoom : _dockedRadius,
+      );
+    }
+    if (preferredRadius case final preferred?) {
+      return SheetMotion._bothSides(preferred);
+    }
+    switch (_stance) {
+      case EdgeAttachedSheetStance() || FullScreenSheetStance():
+        return SheetMotion._bothSides(SheetLayout.attachedTopRadius);
+      case FloatingSheetStance() || FormSheetStance():
+        return SheetMotion._bothSides(SheetLayout.detachedRadius);
+      case InsetSheetStance(:final frame, :final displayCorners):
+        final docked = SheetMotion._concentric(
+          displayCorners.topLeft,
+          displayCorners.topRight,
+          math.max(frame.left, _topGapAt(t)),
+        );
+        final d = _dockAt(t);
+        return (
+          left: lerpDouble(SheetLayout.insetRadius, docked.left, d)!,
+          right: lerpDouble(SheetLayout.insetRadius, docked.right, d)!,
+        );
+    }
+  }
+
+  // How far a docked sheet stands from the window's top, which a sheet below
+  // that docks, or leaves its dock, moves with the sheet.
+  double _topGapAt(double t) => _lawTopGap + _topGapHeld.valueAt(t);
+
+  double get _lawTopGap => _layout?.padding.top ?? 0;
 
   double get _rubberRoom =>
       (_fullHeight - _heights.last).clamp(0.0, SheetTuning.stretchLimit);
@@ -90,25 +134,18 @@ extension _SheetGeometry on SheetMotion {
     return (_dockStart * (h - _heights[_index]) / span).clamp(0.0, 1.0);
   }
 
-  // How far a sheet that floats [inset] over the bottom stands in from its
-  // container's sides.
-  double _sideOf(double inset) => _layout?.sideInsetOf(inset) ?? inset;
-
-  // A window that shrinks to nothing, as a minimized one does, has no room
-  // for the insets: the sheet fills it unscaled.
-  bool _roomFor(double inset) => width > 2 * _sideOf(inset);
-
   double _scaleFor(double dock, double inset) =>
-      _roomFor(inset) ? 1 - 2 * _sideOf(inset) / width * (1 - dock) : 1;
+      1 - (1 - _stance.scaleIn(width, inset)) * (1 - dock);
 
   // The translation that keeps the floating sheet's bottom gap [inset]:
   // under a finger from the height the sheet has, as UIKit's does at
   // every frame; in a settle that docks or undocks it from the floating
   // height, whose rest frame the change runs from or to.
   double _shiftFor(double h, double dock, double inset) {
-    if (!_roomFor(inset)) return 0;
+    if (!_stance.fitsIn(width, inset)) return 0;
     final reference = dock > 0 && _drag == null ? _floating : h;
-    return (_sideOf(inset) * reference / width - inset) * (1 - dock);
+    return (_stance.sideInsetOf(inset) * reference / width - inset) *
+        (1 - dock);
   }
 
   double _capsuleAt(double t) =>
@@ -195,7 +232,9 @@ extension _SheetGeometry on SheetMotion {
   void _restAt(double t, int index) {
     _toDocked = _docksAt(index);
     _dockStart = _toDocked ? 1 : 0;
-    _radiusStart = _toDocked ? dockedRadius : floatingRadius;
+    _radiiStart = _toDocked
+        ? SheetMotion._bothSides(_dockedRadius)
+        : _floatingRadii;
     _heightStart = _heights[index];
     _floating = _toDocked ? _floatingBelowDocked : _heights[index];
     _offset.snap(t, hiddenOffset);

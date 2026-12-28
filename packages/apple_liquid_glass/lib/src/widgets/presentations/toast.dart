@@ -5,11 +5,13 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/reader_focus/reader_focus.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
@@ -34,6 +36,10 @@ final class GlassToastEntry._(
   final Duration? _duration,
 ) {
   int _actions = 0;
+  final _reader = ReaderFocus();
+
+  // Whether a finger or the mouse is on the toast.
+  bool _held = false;
 
   /// Whether the toast is still there: false from its dismissal on, while
   /// it leaves.
@@ -140,7 +146,8 @@ GlassToastEntry showGlassToast({
 /// toasts draw with, as in `WidgetsApp.builder`. It stacks the toasts down
 /// from the top, newest first, at most [maxShown]: a newer one dismisses
 /// the oldest that leaves on its own, and one that stays until it is
-/// dismissed goes, the oldest first, only when all the others stay too. Each
+/// dismissed goes, the oldest first, only when all the others stay too; one
+/// under a finger or the mouse goes only when all the others are too. Each
 /// toast leaves on its own after its duration, unless a mouse rests on it or a
 /// finger holds it; a toast with an action ([GlassToastAction]) stays while a
 /// screen reader navigates (`MediaQuery.accessibleNavigationOf`), as a
@@ -217,13 +224,20 @@ class const GlassToaster({
 class _GlassToasterState() extends State<GlassToaster> {
   final _entries = <GlassToastEntry>[];
   final _bars = ToastBars();
-  final _window = WindowStep();
+  final _stand = _Stand();
   FocusScopeNode? _routesScope;
   bool _rebuildQueued = false;
+  late MotionClock _clock;
 
   // How far the stack stands in from its place for the bars under it.
   EdgeInsets _clear = EdgeInsets.zero;
   bool _watchesBars = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _clock = MotionClockScope.of(context);
+  }
 
   GlassToastEntry _show(
     BuildContext context,
@@ -232,6 +246,7 @@ class _GlassToasterState() extends State<GlassToaster> {
   ) {
     final entry = GlassToastEntry._(this, toast, duration);
     final routes = Navigator.maybeOf(context, rootNavigator: true);
+    entry._reader.start();
     _change(() {
       _entries.insert(0, entry);
       _routesScope = routes?.focusNode.enclosingScope ?? _routesScope;
@@ -241,12 +256,12 @@ class _GlassToasterState() extends State<GlassToaster> {
         if (entry.isShown) entry,
     ];
     while (shown.length > widget.maxShown) {
-      final oldest = shown
-          .skip(1)
-          .lastWhere(
-            (entry) => entry._duration != null,
-            orElse: () => shown.last,
-          );
+      final older = shown.skip(1);
+      final loose = older.where((entry) => !entry._held);
+      final oldest = loose.lastWhere(
+        (entry) => entry._duration != null,
+        orElse: () => loose.lastOrNull ?? shown.last,
+      );
       shown.remove(oldest);
       oldest.dismiss();
     }
@@ -254,7 +269,11 @@ class _GlassToasterState() extends State<GlassToaster> {
   }
 
   void _remove(GlassToastEntry entry) {
-    if (mounted) _change(() => _entries.remove(entry));
+    if (!mounted) return entry._reader.end();
+    _change(() => _entries.remove(entry));
+    entry._reader.giveBack(_clock);
+    // After the frame: a toast dismissed in one leaves in the next.
+    SchedulerBinding.instance.addPostFrameCallback((_) => entry._reader.end());
   }
 
   void _change(VoidCallback change) {
@@ -319,12 +338,14 @@ class _GlassToasterState() extends State<GlassToaster> {
   void dispose() {
     for (final entry in _entries) {
       entry._host = null;
+      entry._reader.end();
     }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    assert(debugCheckToasterInApp(context), 'a place for the toasts');
     final routes = _routesScope;
     return _ToasterScope(
       state: this,
@@ -344,7 +365,7 @@ class _GlassToasterState() extends State<GlassToaster> {
                 metrics: _metrics,
                 clear: _clear,
                 clearNow: _clearNow,
-                window: _window,
+                stand: _stand,
                 motion: GlassTheme.styleOf<GlassToastStyle>(context)?.motion,
               ),
             ),
@@ -406,11 +427,36 @@ final class const _ToastPlanner(
   int get hashCode => Object.hash(style, direction);
 }
 
-/// [planner] for toasts that stand in [window]: a step of it takes those that
-/// stay along at once, each on the course it is on.
+/// Where the stack hangs in the room it is laid out in, and what moves it there
+/// besides the toasts and the bars.
+final class _Stand() {
+  final window = WindowStep();
+
+  Offset? _point;
+  Offset? _before;
+
+  /// How far the frame that runs has moved the point the stack is aligned by.
+  Offset get moved => switch ((_before, _point)) {
+    (final before?, final point?) => point - before,
+    _ => Offset.zero,
+  };
+
+  void hang(Offset point) {
+    if (_before == null) {
+      _before = _point ?? point;
+      // After the frame: it only forgets where the stack hung before it.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _before = null);
+    }
+    _point = point;
+  }
+}
+
+/// [planner] for toasts on [stand]: a step of its window takes those that stay
+/// along at once, each on the course it is on, and one that comes or goes in
+/// that frame moves them on from there.
 @immutable
 final class const _InWindow(
-  final WindowStep window,
+  final _Stand stand,
   final LayoutPlanner planner,
 ) extends LayoutPlanner {
   @override
@@ -422,35 +468,46 @@ final class const _InWindow(
   @override
   Map<Object, LayoutPlan> plan(LayoutChange change) {
     final plans = planner.plan(change);
-    if (!window.taken) return plans;
+    if (!stand.window.taken) return plans;
+    final alone = change.entries.values.every(
+      (entry) => entry is LayoutStaying,
+    );
     return {
       ...plans,
       for (final MapEntry(:key, :value) in change.entries.entries)
-        if (value is LayoutStaying) key: const LayoutPlan(),
+        if (value case LayoutStaying(:final from))
+          key: alone
+              ? const LayoutPlan()
+              : LayoutPlan(
+                  animation: plans[key]!.animation,
+                  origin: from.shift(stand.moved),
+                ),
     };
   }
 
   @override
   bool operator ==(Object other) =>
       other is _InWindow &&
-      identical(other.window, window) &&
+      identical(other.stand, stand) &&
       other.planner == planner;
 
   @override
-  int get hashCode => Object.hash(window, planner);
+  int get hashCode => Object.hash(stand, planner);
 }
 
 /// Keeps [child] by [clear] away from the bars, and in the frame of a step of
-/// [window] by [clearNow], where that step has the bars.
+/// the window of [stand] by [clearNow], where that step has the bars. Tells
+/// [stand] where [alignment] has the stack.
 class const _ClearOfBars({
   required final EdgeInsets clear,
   required final ValueGetter<EdgeInsets> clearNow,
-  required final WindowStep window,
+  required final _Stand stand,
+  required final Alignment alignment,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderClearOfBars createRenderObject(BuildContext context) =>
-      _RenderClearOfBars(clearNow, window, padding: clear);
+      _RenderClearOfBars(clearNow, stand, alignment, padding: clear);
 
   @override
   void updateRenderObject(
@@ -458,19 +515,35 @@ class const _ClearOfBars({
     _RenderClearOfBars renderObject,
   ) => renderObject
     ..clearNow = clearNow
+    ..alignment = alignment
     ..padding = clear;
 }
 
 class _RenderClearOfBars(
   var ValueGetter<EdgeInsets> clearNow,
-  final WindowStep _window, {
+  final _Stand _stand,
+  var Alignment _alignment, {
   required super.padding,
 }) extends RenderPadding with MotionResolveHost {
+  Alignment get alignment => _alignment;
+  set alignment(Alignment value) {
+    if (value == _alignment) return;
+    _alignment = value;
+    markNeedsLayout();
+  }
+
   @override
-  bool get resolvesEveryFrame => _window.taken;
+  bool get resolvesEveryFrame => _stand.window.taken;
 
   @override
   void resolve() => padding = clearNow();
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final room = padding.resolve(null).deflateRect(Offset.zero & size);
+    _stand.hang(_alignment.withinRect(room));
+  }
 }
 
 // The insets of the box the toasts of the toaster at [context] stand in.
@@ -484,13 +557,13 @@ class const _ToastStack({
   required final GlassToastMetrics metrics,
   required final EdgeInsets clear,
   required final ValueGetter<EdgeInsets> clearNow,
-  required final WindowStep window,
+  required final _Stand stand,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GlassToastMetrics(:margin, :gap, :maxWidth) = metrics;
     final room = _roomOf(context, margin);
-    window.read(context, insets: room);
+    stand.window.read(context, insets: room);
     return Padding(
       padding: room,
       child: Align(
@@ -501,7 +574,7 @@ class const _ToastStack({
           // that leaves and the toasts that stay move in it, not with it.
           child: SizedBox.expand(
             child: MotionLayout(
-              planner: _InWindow(window, switch (motion) {
+              planner: _InWindow(stand, switch (motion) {
                 final motion? => _ToastPlanner(
                   motion,
                   Directionality.of(context),
@@ -515,7 +588,8 @@ class const _ToastStack({
               layoutBuilder: (context, children) => _ClearOfBars(
                 clear: clear,
                 clearNow: clearNow,
-                window: window,
+                stand: stand,
+                alignment: alignment.resolve(Directionality.of(context)),
                 child: Align(
                   alignment: alignment,
                   child: OverflowBox(
@@ -557,7 +631,7 @@ class _ToastViewState() extends State<_ToastView> {
   // How far from its place the finger took the toast, before the band.
   double _grab = 0;
   late final List<Interaction> _interactions = [
-    FollowInteraction(_Hold(this), role: InteractionRole.observer),
+    _Hold(this),
     DragInteraction(
       axis: Axis.vertical,
       contendsWithControls: true,
@@ -565,7 +639,7 @@ class _ToastViewState() extends State<_ToastView> {
       onStart: _grabbed,
       onUpdate: _dragged,
       onEnd: _released,
-      onCancel: (_) => _settle(),
+      onCancel: (_) => ToastMotion.settle(_drag),
     ),
     CommandInteraction(onDismiss: (_) => widget.entry.dismiss()),
   ];
@@ -574,8 +648,6 @@ class _ToastViewState() extends State<_ToastView> {
   // Whether the toast's time is over and it stays for a screen reader, which
   // may be on its action.
   bool _overstays = false;
-  bool _hovered = false;
-  bool _pressed = false;
 
   @override
   void didChangeDependencies() {
@@ -602,9 +674,9 @@ class _ToastViewState() extends State<_ToastView> {
     _overstays = false;
     final duration = over ? Duration.zero : widget.entry._duration;
     final clock = _clock;
-    if (duration == null || clock == null || _hovered || _pressed) return;
-    final seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
-    _cancelTimer = clock.schedule(clock.now + seconds, (_) {
+    if (duration == null || clock == null) return;
+    if (widget.entry._held || !widget.entry.isShown) return;
+    _cancelTimer = clock.schedule(clock.now + duration.inClockSeconds, (_) {
       _cancelTimer = null;
       if (!mounted) return;
       final entry = widget.entry;
@@ -616,13 +688,13 @@ class _ToastViewState() extends State<_ToastView> {
     });
   }
 
-  void _hold({bool? hovered, bool? pressed}) {
-    _hovered = hovered ?? _hovered;
-    _pressed = pressed ?? _pressed;
-    if (_hovered || _pressed) {
+  void _hold({required bool held}) {
+    if (held == widget.entry._held) return;
+    widget.entry._held = held;
+    if (held) {
       _cancelTimer?.call();
       _cancelTimer = null;
-    } else if (_cancelTimer == null) {
+    } else {
       _arm();
     }
   }
@@ -640,14 +712,16 @@ class _ToastViewState() extends State<_ToastView> {
       _drag.target = ToastMotion.drag.apply(_travelOf(details));
 
   void _released(DragInteractionDetails details) {
-    if (ToastMotion.dismisses(_travelOf(details), details.velocity.dy)) {
+    final travel = _travelOf(details);
+    final speed = details.velocity.dy;
+    final velocity = speed * ToastMotion.drag.slopeAt(travel);
+    if (ToastMotion.dismisses(travel, speed)) {
+      ToastMotion.leave(_drag, velocity: velocity);
       widget.entry.dismiss();
       return;
     }
-    _settle();
+    ToastMotion.settle(_drag, velocity: velocity);
   }
-
-  void _settle() => ToastMotion.settle(_drag);
 
   @override
   Widget build(BuildContext context) {
@@ -672,21 +746,27 @@ class _ToastViewState() extends State<_ToastView> {
   }
 }
 
-final class _Hold(final _ToastViewState _view) extends PointerFollower {
-  @override
-  void down(PointerDownInput input) => _view._hold(pressed: true);
+/// Holds a toast while any finger is on it or the mouse rests there.
+final class _Hold(final _ToastViewState _view) extends Interaction {
+  this : super(role: InteractionRole.observer);
+
+  final _fingers = <int>{};
+  bool _hovered = false;
 
   @override
-  void move(PointerMoveInput input) {}
-
-  @override
-  void up(PointerUpInput input) => _view._hold(pressed: false);
-
-  @override
-  void cancel(PointerCancelInput input) => _view._hold(pressed: false);
-
-  @override
-  void hover(PointerHoverInput input) => _view._hold(hovered: input.inside);
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput(:final pointer):
+        _fingers.add(pointer);
+      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
+        _fingers.remove(pointer);
+      case PointerHoverInput(:final inside):
+        _hovered = inside;
+      default:
+    }
+    _view._hold(held: _hovered || _fingers.isNotEmpty);
+    return InteractionUpdate.none;
+  }
 }
 
 class const _ToastScope({
@@ -752,38 +832,9 @@ final class const GlassToastMetrics({
 
   /// The widest a toast of the stack grows, 400 by default.
   final double maxWidth = 400,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassToastMetrics {
   /// Describes a toast's geometry; a field left out takes its default.
   this;
-
-  /// These metrics with the given fields replaced.
-  GlassToastMetrics copyWith({
-    double? cornerRadius,
-    double? iconSize,
-    double? iconGap,
-    double? actionGap,
-    double? leadingInset,
-    double? leadingInsetWithIcon,
-    double? verticalInset,
-    double? actionInset,
-    double? trailingInset,
-    double? margin,
-    double? gap,
-    double? maxWidth,
-  }) => GlassToastMetrics(
-    cornerRadius: cornerRadius ?? this.cornerRadius,
-    iconSize: iconSize ?? this.iconSize,
-    iconGap: iconGap ?? this.iconGap,
-    actionGap: actionGap ?? this.actionGap,
-    leadingInset: leadingInset ?? this.leadingInset,
-    leadingInsetWithIcon: leadingInsetWithIcon ?? this.leadingInsetWithIcon,
-    verticalInset: verticalInset ?? this.verticalInset,
-    actionInset: actionInset ?? this.actionInset,
-    trailingInset: trailingInset ?? this.trailingInset,
-    margin: margin ?? this.margin,
-    gap: gap ?? this.gap,
-    maxWidth: maxWidth ?? this.maxWidth,
-  );
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
@@ -791,78 +842,7 @@ final class const GlassToastMetrics({
     GlassToastMetrics? a,
     GlassToastMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassToastMetrics(
-      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
-      iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
-      iconGap: lerpDouble(a.iconGap, b.iconGap, t)!,
-      actionGap: lerpDouble(a.actionGap, b.actionGap, t)!,
-      leadingInset: lerpDouble(a.leadingInset, b.leadingInset, t)!,
-      leadingInsetWithIcon: lerpDouble(
-        a.leadingInsetWithIcon,
-        b.leadingInsetWithIcon,
-        t,
-      )!,
-      verticalInset: lerpDouble(a.verticalInset, b.verticalInset, t)!,
-      actionInset: lerpDouble(a.actionInset, b.actionInset, t)!,
-      trailingInset: lerpDouble(a.trailingInset, b.trailingInset, t)!,
-      margin: lerpDouble(a.margin, b.margin, t)!,
-      gap: lerpDouble(a.gap, b.gap, t)!,
-      maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassToastMetrics &&
-      other.cornerRadius == cornerRadius &&
-      other.iconSize == iconSize &&
-      other.iconGap == iconGap &&
-      other.actionGap == actionGap &&
-      other.leadingInset == leadingInset &&
-      other.leadingInsetWithIcon == leadingInsetWithIcon &&
-      other.verticalInset == verticalInset &&
-      other.actionInset == actionInset &&
-      other.trailingInset == trailingInset &&
-      other.margin == margin &&
-      other.gap == gap &&
-      other.maxWidth == maxWidth;
-
-  @override
-  int get hashCode => Object.hash(
-    cornerRadius,
-    iconSize,
-    iconGap,
-    actionGap,
-    leadingInset,
-    leadingInsetWithIcon,
-    verticalInset,
-    actionInset,
-    trailingInset,
-    margin,
-    gap,
-    maxWidth,
-  );
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('cornerRadius', cornerRadius))
-      ..add(DoubleProperty('iconSize', iconSize))
-      ..add(DoubleProperty('iconGap', iconGap))
-      ..add(DoubleProperty('actionGap', actionGap))
-      ..add(DoubleProperty('leadingInset', leadingInset))
-      ..add(DoubleProperty('leadingInsetWithIcon', leadingInsetWithIcon))
-      ..add(DoubleProperty('verticalInset', verticalInset))
-      ..add(DoubleProperty('actionInset', actionInset))
-      ..add(DoubleProperty('trailingInset', trailingInset))
-      ..add(DoubleProperty('margin', margin))
-      ..add(DoubleProperty('gap', gap))
-      ..add(DoubleProperty('maxWidth', maxWidth));
-  }
+  ) => _$lerpGlassToastMetrics(a, b, t);
 }
 
 /// The look of a [GlassToast]; a null field leaves it to the theme's style,

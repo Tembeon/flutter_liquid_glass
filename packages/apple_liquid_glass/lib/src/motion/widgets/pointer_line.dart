@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -11,7 +12,10 @@ import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/keep_touch.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/leaving_page.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll_handoff.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll_through.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
@@ -30,8 +34,11 @@ sealed class _Tracked(final PanVelocityTracker tracker) extends _Origin {}
 // around it.
 final class _Landed(
   final Iterable<HitTestTarget> inside,
-  super.tracker,
-) extends _Tracked;
+  super.tracker, {
+
+  // Whether a scroll view inside moved as the touch landed on it.
+  required final bool stopsScroll,
+}) extends _Tracked;
 
 // Outside any box, on a screen of [screen], with no scroll view, host or
 // arena around it.
@@ -71,6 +78,9 @@ final class _Touch<P extends InputTarget>(
   bool slides = false;
   P? over;
 
+  // Whether the page goes with the finger on what it pressed.
+  bool leaves = false;
+
   int get pointer => down.pointer;
 
   InputTarget? get base => baseSeat?.target;
@@ -78,6 +88,8 @@ final class _Touch<P extends InputTarget>(
 
   bool get competing =>
       (baseSeat?.competes ?? false) || (partSeat?.competes ?? false);
+
+  Iterable<InputTarget> get targets => [?base, ?part];
 
   bool competes(InputTarget target) => _seatOf(target)?.competes ?? false;
 
@@ -205,8 +217,13 @@ abstract class PointerLine<P extends InputTarget>() {
   /// with no part under it, moves on to the part it comes over as a fresh
   /// contact there, and leaves the part it was on when it comes over none.
   ///
-  /// One touch at a time slides; another one reaches no part.
+  /// One touch at a time slides; another one that lands meanwhile reaches no
+  /// part and scrolls nothing inside the box, so the first keeps its part.
   bool get slides => false;
+
+  /// Whether a touch that stops a scroll view inside the box reaches the part
+  /// it lands on, as it does while that rests.
+  bool get takesStops => false;
 
   /// Whether a touch that lands at [position] on no part slides.
   bool slidesFrom(Offset position) => false;
@@ -235,21 +252,75 @@ abstract class PointerLine<P extends InputTarget>() {
     });
   }
 
-  // Whether the box shows, heard from the first touch on: a box no finger came
-  // to has nothing to end.
+  // Whether the box shows and whether its page goes, heard from the first touch
+  // on: a box no finger came to has nothing to end.
   ValueListenable<TickerModeData>? _shown;
+  ValueListenable<bool>? _leaves;
 
-  void _hearShown() {
+  void _hearPage() {
     if (!mounted) return;
     final shown = TickerMode.getValuesNotifier(context);
-    if (identical(shown, _shown)) return;
+    final leaves = LeavingPage.around(context);
+    if (identical(shown, _shown) && identical(leaves, _leaves)) return;
     _shown = shown;
-    (_shownFollow ??= MotionFollow.widget(following: true)..attach()).hear([
+    _leaves = leaves;
+    (_pageFollow ??= MotionFollow.widget(following: true)..attach()).hear([
       (shown, _shownChanged),
+      if (leaves != null) (leaves, _pageLeaves),
     ]);
   }
 
-  MotionFollow? _shownFollow;
+  MotionFollow? _pageFollow;
+
+  // A navigator cancels the touches of a page as it is popped, and UIKit once
+  // the page is gone: what a finger holds there stays pressed on the way out.
+  // It does nothing, whenever the finger lifts.
+  //
+  // Measured on the iOS 27.3 simulator: a button held while another finger
+  // swipes its page back. NEAR: a finger that lifts with the button still under
+  // it is not measured.
+  void _pageLeaves() {
+    for (final touch in _touches.values.toList()) {
+      final pointer = touch.pointer;
+      if (touch.origin is! _Landed ||
+          !touch.targets.any((target) => target.session.presses(pointer))) {
+        continue;
+      }
+      touch.leaves = true;
+      keepTouch(context, pointer);
+      // Not at once: another touch may be what pops the page, in the middle of
+      // its own event.
+      scheduleMicrotask(() => _holdLeaving(touch));
+    }
+  }
+
+  // The touch is the box's alone, as nothing else of the page hears it further.
+  void _holdLeaving(_Touch<P> touch) {
+    if (!identical(_touches[touch.pointer], touch)) return;
+    final time = clock.now;
+    clock.input(time, () {
+      for (final target in touch.targets.toList()) {
+        target.answer(target.session.leave(time, touch.pointer));
+      }
+    });
+    if (!touch.claimed) {
+      touch.member?.entry?.resolve(GestureDisposition.accepted);
+    }
+  }
+
+  // What a touch whose page goes makes of [input]: its end is a cancel, as its
+  // finger lifts or comes off the box, which goes from under it.
+  InteractionInput _onTheWayOut(InteractionInput input, int pointer) =>
+      switch (input) {
+        PointerMoveInput(:final position, :final regionBox)
+            when reach.contains(regionBox, position) =>
+          input,
+        _ => PointerCancelInput(
+          time: input.time,
+          pointer: pointer,
+          reason: PointerCancelReason.platform,
+        ),
+      };
 
   // A tab left or a page covered under the finger takes its touches along, as
   // UIKit cancels the touches of a view that leaves its window: nothing
@@ -274,9 +345,10 @@ abstract class PointerLine<P extends InputTarget>() {
 
   /// Lets go of the port.
   void dispose() {
-    _shownFollow?.detach();
-    _shownFollow = null;
+    _pageFollow?.detach();
+    _pageFollow = null;
     _shown = null;
+    _leaves = null;
     _port?.detach(_receive);
     _port = null;
   }
@@ -336,8 +408,15 @@ abstract class PointerLine<P extends InputTarget>() {
         final time = clock.stamp(event.timeStamp);
         clock.input(
           time,
-          () =>
-              _heard(event, time, _Landed(hit.inside, _trackerAt(time, event))),
+          () => _heard(
+            event,
+            time,
+            _Landed(
+              hit.inside,
+              _trackerAt(time, event),
+              stopsScroll: hit.stopsScroll,
+            ),
+          ),
         );
       case _ when _touches.containsKey(event.pointer):
         final time = clock.stamp(event.timeStamp);
@@ -477,7 +556,7 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     final touch = _touches[event.pointer];
     if (touch == null) return;
-    final InteractionInput input;
+    InteractionInput input;
     PointerMoveInput moved(
       Offset position,
       Offset globalPosition,
@@ -556,9 +635,14 @@ abstract class PointerLine<P extends InputTarget>() {
       default:
         return;
     }
+    if (touch.leaves) input = _onTheWayOut(input, event.pointer);
     _observe(touch, input);
     if (touch.member != null) {
-      touch.routed = input;
+      if (input is PointerMoveInput && _goesBeforeScrolls(touch, input)) {
+        _track(touch, input);
+      } else {
+        touch.routed = input;
+      }
     } else if (touch.origin is _Captured) {
       _track(touch, input);
     } else if (input is! PointerMoveInput) {
@@ -576,34 +660,45 @@ abstract class PointerLine<P extends InputTarget>() {
     required PointerDeviceKind kind,
     required int buttons,
     required Size regionSize,
-  }) => PointerDownInput(
-    time: time,
-    pointer: pointer,
-    position: position,
-    regionSize: regionSize,
-    reach: reach,
-    globalPosition: globalPosition,
-    kind: kind,
-    buttons: buttons,
-    scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-    innerScrollAxes: () =>
-        _scrollAxesUnder(context, _touchedBy(origin, position), kind),
-    selectsText: kind == PointerDeviceKind.mouse
-        ? () => _selectsUnder(context, _touchedBy(origin, position))
-        : null,
-    contestedAxes: origin is _Captured
-        ? null
-        : () => mounted
-              ? ContestScope.contestAround(
-                  context,
-                )?.call(pointer, landing: !follows(pointer))
-              : null,
-    waitsForGestureAround: origin is _Captured
-        ? null
-        : ContestScope.goesFirstAround(context),
-    gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
-    textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-  );
+  }) {
+    late final scrolls = _scrollsUnder(
+      context,
+      _touchedBy(origin, position),
+      kind,
+    );
+    return PointerDownInput(
+      time: time,
+      pointer: pointer,
+      position: position,
+      regionSize: regionSize,
+      reach: reach,
+      globalPosition: globalPosition,
+      kind: kind,
+      buttons: buttons,
+      scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+      innerScrollAxes: () => {
+        for (final scroll in scrolls) scroll.position.axis,
+      },
+      innerScrollDirections: () => {
+        for (final (:position, :moves) in scrolls)
+          ..._scrolledBy(position, moves: moves),
+      },
+      selectsText: () =>
+          textsUnder(context, _touchedBy(origin, position)).isNotEmpty,
+      contestedAxes: origin is _Captured
+          ? null
+          : () => mounted
+                ? ContestScope.contestAround(
+                    context,
+                  )?.call(pointer, landing: !follows(pointer))
+                : null,
+      waitsForGestureAround: origin is _Captured
+          ? null
+          : ContestScope.goesFirstAround(context),
+      gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
+      textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+    );
+  }
 
   // What a touch from [origin] lies on in the box: one handed on landed
   // elsewhere.
@@ -641,13 +736,27 @@ abstract class PointerLine<P extends InputTarget>() {
     final base = this.base.enabled ? this.base : null;
     final landed = partAt(down.position);
     final touch = _Touch<P>(down, origin);
+    // The parts lie in the scroll view the touch stops, whose own children
+    // hear no touch while it moves.
+    final onParts = switch (origin) {
+      _Landed(:final stopsScroll) => !stopsScroll || takesStops,
+      _HandedOn() || _Captured() => true,
+    };
+    final sliding = _touches.values.where((other) => other.slides);
+    // A scroll view inside that took this touch would take the one that slides
+    // along with it: its drag has all the fingers on it or none.
+    final heldOff =
+        origin is _Landed &&
+        !down.isTrackpadPan &&
+        sliding.any((other) => other.member != null);
     touch.slides =
         slides &&
+        onParts &&
         !down.isTrackpadPan &&
         (landed != null || origin is _HandedOn || slidesFrom(down.position)) &&
-        !_touches.values.any((other) => other.slides);
+        sliding.isEmpty;
     touch.over = landed;
-    final part = slides && !touch.slides ? null : landed;
+    final part = !onParts || slides && !touch.slides ? null : landed;
     // Both hear the down before either is answered: a target that takes
     // nothing must not give up a touch the other takes.
     final baseAsked = base == null ? null : _ask(base, down);
@@ -668,20 +777,19 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     if (touch.base != null || touch.part != null || touch.slides) {
       _touches[pointer] = touch;
-      _hearShown();
+      _hearPage();
       final target = touch.part ?? touch.base;
       if (target != null && target.mounted && !down.isTrackpadPan) {
         touchBeganHaptics(target.context);
       }
       if (origin is _Landed && (touch.competing || touch.slides)) {
-        final member = _ArenaMember(_lost, _accepted);
-        touch.member = member;
-        member.entry = GestureBinding.instance.gestureArena.add(
-          pointer,
-          member,
-        );
+        touch.member = _enter(pointer);
         GestureBinding.instance.pointerRouter.addRoute(pointer, _route);
       }
+    }
+    if (heldOff) {
+      final member = touch.member ?? _enter(pointer);
+      member.entry?.resolve(GestureDisposition.accepted);
     }
     if (base != null && baseAsked != null) {
       base.answer(baseAsked.observed);
@@ -693,6 +801,12 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     // No arena says whose a captured touch is: nothing else has it.
     if (origin is _Captured) _tellAccepted(touch, down.time);
+  }
+
+  _ArenaMember _enter(int pointer) {
+    final member = _ArenaMember(_lost, _accepted);
+    member.entry = GestureBinding.instance.gestureArena.add(pointer, member);
+    return member;
   }
 
   static ({SessionOutput observed, SessionOutput tracked}) _ask(
@@ -714,6 +828,19 @@ abstract class PointerLine<P extends InputTarget>() {
     if (touch.part case final part? when part.session.observes(pointer)) {
       part.answer(part.session.observe(part.local(input)));
     }
+  }
+
+  // Whether a target that competes for the touch hears [move] before the
+  // recognizers of the scroll views inside the box do.
+  bool _goesBeforeScrolls(_Touch<P> touch, PointerMoveInput move) {
+    final travel = move.position - touch.down.position;
+    final axis = travel.dy.abs() >= travel.dx.abs()
+        ? Axis.vertical
+        : Axis.horizontal;
+    bool goes(_Seat<InputTarget>? seat) =>
+        seat != null && seat.competes && seat.target.goesBeforeScrolls(axis);
+    return (goes(touch.baseSeat) || goes(touch.partSeat)) &&
+        touch.down.innerScrollAxes.contains(axis);
   }
 
   void _route(PointerEvent event) {
@@ -946,16 +1073,46 @@ final class LineHitTestEntry(
 
   /// Where in the result what lies inside the box begins.
   required final int _from,
+
+  /// What heard the event before the content of a box with parts, or null.
+  final ScrollSight? _sight,
 }) extends BoxHitTestEntry {
   /// Hits [target] at [localPosition] after all that lies inside it, which is
   /// in `result` from its entry `from` on.
-  this;
+  this {
+    _sight?._hit = this;
+  }
 
   final int _to = _result.path.length;
+
+  /// Whether a scroll view inside the box moved as the touch landed on it.
+  bool get stopsScroll => _sight?._moved ?? false;
 
   /// What was hit inside the box, the innermost first.
   Iterable<HitTestTarget> get inside =>
       _result.path.take(_to).skip(_from).map((entry) => entry.target);
+}
+
+/// Sees whether a touch lands on a scroll view that moves: put in a hit before
+/// what lies inside the box, as the scroll view stops where it hears the touch.
+@internal
+final class ScrollSight(final BuildContext _context) implements HitTestTarget {
+  LineHitTestEntry? _hit;
+  bool _moved = false;
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    final hit = _hit;
+    if (hit == null ||
+        !_context.mounted ||
+        event is! PointerDownEvent && event is! PointerPanZoomStartEvent) {
+      return;
+    }
+    _moved = scrollablesUnder(
+      _context,
+      hit.inside,
+    ).any((scrollable) => scrollable.position.isScrollingNotifier.value);
+  }
 }
 
 /// An input host's place in the gesture arena for one pointer: it waits for
@@ -994,14 +1151,15 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
   return axes;
 }
 
-/// The axes of the scroll views under [context] that a drag of a [kind] of
-/// pointer on [touched] scrolls: they take it along their axes first.
-Set<Axis> _scrollAxesUnder(
+/// The scroll views under [context] that a drag of a [kind] of pointer on
+/// [touched] scrolls: they take it along their axes first. One `moves` a
+/// container under [context], or keeps its drags from it.
+List<({ScrollPosition position, bool moves})> _scrollsUnder(
   BuildContext context,
   Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
-) => {
-  for (final scrollable in _scrollablesUnder(context, [
+) => [
+  for (final scrollable in scrollablesUnder(context, [
     for (final target in touched)
       switch (target) {
         ScrollThroughTarget(:final scrolled)
@@ -1010,8 +1168,26 @@ Set<Axis> _scrollAxesUnder(
         _ => target,
       },
   ]))
-    if (_scrollsWith(scrollable, kind)) scrollable.position.axis,
-};
+    if (_scrollsWith(scrollable, kind))
+      (
+        position: scrollable.position,
+        moves:
+            scrollable.position is HandoffScrollPosition ||
+            ScrollHandoffScope.around(scrollable, within: context) != null,
+      ),
+];
+
+/// The ways a finger scrolls [position] from where it stands: the way its
+/// offset grows while something lies before it, the other one while something
+/// lies after it. One that [moves] a container goes both ways.
+Iterable<AxisDirection> _scrolledBy(
+  ScrollPosition position, {
+  required bool moves,
+}) => [
+  if (moves || position.extentBefore > 0) position.axisDirection,
+  if (moves || position.extentAfter > 0)
+    flipAxisDirection(position.axisDirection),
+];
 
 // As the scroll view itself decides whether its gesture detector drags.
 bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
@@ -1031,7 +1207,8 @@ bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
 ///
 /// They are looked for among the elements: no viewport names its scroll view,
 /// and the one of a [SingleChildScrollView] is private to Flutter.
-List<ScrollableState> _scrollablesUnder(
+@internal
+List<ScrollableState> scrollablesUnder(
   BuildContext context,
   Iterable<HitTestTarget> touched,
 ) => [
@@ -1047,27 +1224,34 @@ List<ScrollableState> _scrollablesUnder(
     (element as StatefulElement).state as ScrollableState,
 ];
 
-/// Whether [touched] holds text under [context] that a mouse selects as it
-/// drags.
+/// The text under [context] that a mouse on [touched] selects as it drags, and
+/// a finger as it rests: the elements of its gesture detectors.
 ///
 /// The text itself does not say: what Flutter selects with, in a field and in a
 /// `SelectionArea`, is a gesture detector that hears a tap go on into a drag. A
 /// field has one too where its text cannot be selected, and says so.
-bool _selectsUnder(BuildContext context, Iterable<HitTestTarget> touched) =>
-    !touched.any(
+@internal
+List<Element> textsUnder(
+  BuildContext context,
+  Iterable<HitTestTarget> touched,
+) =>
+    touched.any(
       (target) => target is RenderEditable && !target.selectionEnabled,
-    ) &&
-    _elementsUnder(
-      context,
-      touched,
-      (element) => switch (element.widget) {
-        RawGestureDetector(:final gestures)
-            when gestures.containsKey(TapAndPanGestureRecognizer) ||
-                gestures.containsKey(TapAndHorizontalDragGestureRecognizer) =>
-          element.findRenderObject(),
-        _ => null,
-      },
-    ).isNotEmpty;
+    )
+    ? const []
+    : _elementsUnder(
+        context,
+        touched,
+        (element) => switch (element.widget) {
+          RawGestureDetector(:final gestures)
+              when gestures.containsKey(TapAndPanGestureRecognizer) ||
+                  gestures.containsKey(
+                    TapAndHorizontalDragGestureRecognizer,
+                  ) =>
+            element.findRenderObject(),
+          _ => null,
+        },
+      );
 
 /// The elements under [context] whose [boxOf] is among [touched].
 List<Element> _elementsUnder(

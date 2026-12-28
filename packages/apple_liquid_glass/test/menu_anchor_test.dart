@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'menu/menu_stage.dart';
 import 'motion/fixtures/resolve_rounds.dart';
 import 'paint_probe.dart';
+import 'support/reduced_menu.dart';
 
 const _titles = ['Copy', 'Share', 'Rename', 'Move', 'Delete'];
 
@@ -319,6 +320,31 @@ void main() {
       expect(await painted(), isTrue, reason: 'button $button');
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('a button is lifted as far whatever size its page draws it at', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final lifts = <double>[];
+    for (final scale in [1.0, 0.4]) {
+      await tester.pumpWidget(
+        _app(Transform.scale(scale: scale, child: _button(<String>[]))),
+      );
+      await tester.settleMotion();
+      final label = find.descendant(of: _source, matching: find.text('More'));
+      final rest = tester.getRect(label).width;
+      final touch = await tester.startGesture(tester.getCenter(_source));
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(find.text(_titles.first), findsNothing);
+      lifts.add(tester.getRect(label).width / rest);
+      await touch.cancel();
+      await tester.settleMotion();
+    }
+    expect(lifts.first, greaterThan(1.1));
+    expect(lifts.last, moreOrLessEquals(lifts.first, epsilon: 0.001));
   });
 
   testWidgets('a title that takes the chosen item rides the closing menu '
@@ -1182,7 +1208,7 @@ void main() {
       expect(menus[i].opacity, greaterThanOrEqualTo(menus[i - 1].opacity));
       expect(
         sources[i].opacity,
-        closeTo(1 - menus[i].opacity.clamp(0.0, 1.0), 1e-9),
+        closeTo(sourceUnderReducedMenu(menus[i].opacity), 2e-3),
       );
     }
     expect(menus.first.opacity, lessThan(0.5));

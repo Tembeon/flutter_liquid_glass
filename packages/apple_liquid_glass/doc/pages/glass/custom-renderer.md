@@ -275,7 +275,12 @@ Override what your style needs:
 | `GlassRenderer.buildGroup` | surfaces that belong together | each by itself |
 | `GlassRenderer.buildScrollEdge` | content passing under a bar | a fade to the background |
 | `GlassRenderer.buildMagnifier` | a loupe's enlarged page | a backdrop filter |
-| `GlassRenderer.buildBackdropFill` | a fill that recolors what lies under it | its fallback color |
+| `GlassRenderer.buildBackdropFill` | a fill that recolors and blurs what lies under it | its fallback color |
+
+The islands of a container fuse only where `buildGroup` has them fuse. A renderer that builds
+`FlatGlassSurface` for its bodies gets the necks from `const FlatGlassRenderer().buildGroup(context, details)`.
+One that paints its own finds the shape of a joined body with
+[`LiquidGlassFusion`](renderer/blending#paint-the-joined-body-yourself).
 
 It also answers two questions. `GlassRenderer.darkensClearGlass` says whether its clear glass is dark
 whatever lies under it, as iOS's is under Increase Contrast and Reduce Transparency, and a clear button
@@ -314,8 +319,8 @@ it returns, as ink does. Without that call keyboard users can't see where they a
 one another draws them all from here. Ink doesn't, so its islands slide and reshape without a neck.
 
 **Scroll edges.** `GlassScrollEdgeDetails` describes the band under a bar. Lay your painter out with
-`ScrollEdgeBand`, which knows how far the band reaches, or extend `RenderScrollEdge` and add to its
-fade. [Scroll edge effect](widgets/scroll-edge) builds one.
+`GlassScrollEdgeBand`, which knows how far the band reaches, or extend `RenderGlassScrollEdge` and add to
+its fade. [Scroll edge effect](widgets/scroll-edge) builds one.
 
 Fields of `GlassScrollEdgeDetails`:
 
@@ -326,7 +331,7 @@ Fields of `GlassScrollEdgeDetails`:
 - `background`: `Color`. What lies behind the content, resolved: the color the content fades toward under the bar.
 - `systemExtent`: `double`. How much of `extent` the system's own bar takes at the edge: the status bar's height at the top of a full-screen scroll view, 0 elsewhere.
 - `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by; null for nothing past it.
-- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderScrollEdge` draws fades it by its own fade.
+- `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderGlassScrollEdge` draws fades it by its own fade.
 
 ## Put it to work
 

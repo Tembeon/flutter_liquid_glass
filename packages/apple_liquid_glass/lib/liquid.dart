@@ -23,7 +23,7 @@
 /// For the author of a renderer of their own whose lenses match the
 /// package's: the laws a lifted lens follows (`GlassLensContentLaw`, whose
 /// bends are `LiquidGlassContentBend`s, and `GlassLensShadowLaw`), the
-/// widget that bends what a lens selects over it (`LiquidLensContent`) and
+/// widget that bends what a lens selects over it (`LiquidGlassLensContent`) and
 /// its shadows (`GlassLensShadows`).
 ///
 /// It declares no control, and no renderer here knows a control by name:
@@ -52,7 +52,7 @@ export 'src/liquid/frame_report.dart'
         LiquidGlassReportOverlay,
         debugPrintLiquidGlassFrameReports;
 export 'src/liquid/lens_content.dart'
-    show GlassLensContentLaw, LiquidGlassContentBend, LiquidLensContent;
+    show GlassLensContentLaw, LiquidGlassContentBend, LiquidGlassLensContent;
 export 'src/liquid/lens_shadows.dart'
     show
         GlassLensKind,

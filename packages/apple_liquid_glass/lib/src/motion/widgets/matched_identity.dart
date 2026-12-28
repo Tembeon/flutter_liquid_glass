@@ -182,6 +182,12 @@ abstract base class MatchParticipant() {
   /// Where it is laid out, in global coordinates.
   SourceGeometry restGeometry();
 
+  /// Where it shows the identity while no flight has it, in global
+  /// coordinates: where it is laid out, unless it moves the identity by a
+  /// motion of its own, which a flight to another participant and a follower
+  /// then go on from.
+  SourceGeometry standingGeometry() => restGeometry();
+
   /// Where it was presented in the last frame drawn, in global
   /// coordinates, or null where that is not known.
   SourceGeometry? lastPresented();
@@ -462,7 +468,7 @@ final class MatchEntry(
     if (participant.role == MatchRole.follower) {
       final owner = this.owner;
       if (owner == null || !owner.isLaidOut) return null;
-      return _flownAt(t) ?? owner.restGeometry();
+      return _flownAt(t) ?? owner.standingGeometry();
     }
     if (!identical(participant, owner)) return null;
     return _flownAt(t);
@@ -685,7 +691,7 @@ final class MatchEntry(
     final flown = _flownAt(t);
     if (flown != null) return flown;
     if (_away.contains(participant) || !participant.isLaidOut) return null;
-    return participant.restGeometry();
+    return participant.standingGeometry();
   }
 
   MatchFlight _start(SourceGeometry from, MatchParticipant to) =>

@@ -368,8 +368,8 @@ or of the `show` function. A dash means the level isn't there.
 | --- | --- | --- |
 | `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` with a `TabBarSelectorLayout` |
 | `GlassTabSidebar`, `GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
-| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemBuilder`\* or `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
-| `GlassToolbar`, `GlassToolbarStyle` | `itemBuilder`\* or `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
+| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
+| `GlassToolbar`, `GlassToolbarStyle` | `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
 | `GlassSplitView`, `GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
 | `GlassColumnDivider`, `GlassColumnDividerStyle` | `builder` | - |
 

@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// A section of slivers whose [header] pins at the bar while the section
@@ -16,16 +19,19 @@ import 'package:flutter/widgets.dart';
 /// header's place passes the bar's far edge, which rises as a large title
 /// collapses, the header stands there over [slivers] scrolling under it, and
 /// the page's top scroll edge effect reaches past the bar
-/// by the header's height in the same frame, to cover them. The section's end
-/// pushes the header up, and it fades over its height as it goes; the edge
-/// effect lets it go once the section's end has passed the bar. Outside a page
-/// and a `GlassContentScroll` the header pins at the scroll view's top and
-/// grows no edge effect.
+/// by the header's height in the same frame, to cover them under the header,
+/// which reads whole over it. The section's end pushes the header up, and it
+/// fades over its height as it goes; the edge effect lets it go once the
+/// section's end has passed the bar. In a `GlassContentScroll` in glass that
+/// floats over a page the header pins at the rim, and the edge effect lies
+/// behind it alone. Outside a page and a `GlassContentScroll` the header pins
+/// at the scroll view's top and grows no edge effect.
 ///
 /// The header of a plain `GlassSliverListSection` pins the same way.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the plain table's header
-/// (lists passport, "Recheck: grouped and plain tables").
+/// (lists passport, "Recheck: grouped and plain tables"); on the iOS 27.3
+/// simulator: that it stands over the edge effect, hard or soft.
 ///
 /// See also:
 ///
@@ -33,8 +39,7 @@ import 'package:flutter/widgets.dart';
 ///  * [SliverMainAxisGroup], Flutter's group of slivers, which it lays
 ///    [slivers] out as.
 class const GlassPinnedSection({
-  /// The header that pins at the bar, usually a [Text] on the page's
-  /// background.
+  /// The header that pins at the bar, usually a [Text].
   required final Widget header,
 
   /// The slivers of the section, laid out after [header].
@@ -84,14 +89,14 @@ class const PinnedHeaderScope({
 
   /// How far the bar's far edge rises as the content scrolls: its large
   /// title and stacked search field going away.
-  required final double collapse,
+  required final TopBarCollapse collapse,
 
   /// Where pinned headers tell the band how far past the bar they reach.
   required final PinnedHeaders headers,
   required super.child,
   super.key,
 }) extends InheritedWidget {
-  /// Pins headers [top] points down the scroll view, rising by up to
+  /// Pins headers [top] points down the scroll view, rising by
   /// [collapse] as the content scrolls, and tells [headers] of them.
   this;
 
@@ -106,51 +111,165 @@ class const PinnedHeaderScope({
       !identical(headers, oldWidget.headers);
 }
 
-/// How far past the bar the pinned headers reach: the tallest pinned
-/// header's height, 0 with none pinned.
+/// How far past the bar the pinned headers of a scroll view reach: the tallest
+/// pinned header's height, 0 with none pinned.
+///
+/// A [PinnedHeadersOver] over the bar's band draws those the band reaches.
 @internal
 final class PinnedHeaders() extends ValueNotifier<double> {
   /// Creates the registry with no header pinned.
   this : super(0);
 
-  /// The rows between the line the headers pin at and the nearest section with
-  /// a header, in points: 0 while one is pinned, infinite with no such
-  /// section as near as rows dissolve ([ScrollEdgeBand.softReach]).
-  ///
-  /// Rows may dissolve toward the line over that length, and no header does.
-  ValueListenable<double> get rows => _rows;
-  final _rows = ValueNotifier<double>(double.infinity);
+  /// Whether the scroll view has a header that pins, wherever it stands.
+  bool get isNotEmpty => _count > 0;
+  int _count = 0;
 
-  final Map<Object, ({double height, double rows})> _headers = {};
+  // The headers near the line, each with its height while it is pinned there
+  // and 0 while not.
+  final Map<_RenderPinnedHeader, double> _heights = {};
 
-  /// [header] is [height] points tall while pinned, 0 while not, with [rows]
-  /// points between the line and its section.
-  void report(Object header, {required double height, required double rows}) {
-    if (rows >= ScrollEdgeBand.softReach) return forget(header);
-    _headers[header] = (height: height, rows: rows);
+  /// The height of the header pinned, or of the last one that was, which a
+  /// band that lies behind it alone keeps as it fades out.
+  ValueListenable<double> get last => _last;
+  final _last = ValueNotifier<double>(0);
+
+  _RenderHeadersOver? _over;
+
+  void _report(_RenderPinnedHeader header, double height) {
+    _heights[header] = height;
+    header.nearBand = this;
     _tell();
   }
 
-  /// [header] is gone.
-  void forget(Object header) {
-    if (_headers.remove(header) != null) _tell();
+  void _forget(_RenderPinnedHeader header) {
+    if (_heights.remove(header) == null) return;
+    header.nearBand = null;
+    _tell();
   }
 
   void _tell() {
-    var height = 0.0;
-    var rows = double.infinity;
-    for (final header in _headers.values) {
-      height = math.max(height, header.height);
-      rows = math.min(rows, header.rows);
+    value = _heights.values.fold(0, math.max);
+    if (value > 0) _last.value = value;
+  }
+
+  void _drawOver(_RenderHeadersOver? over) {
+    _over = over;
+    for (final header in _heights.keys) {
+      header.markNeedsPaint();
     }
-    value = height;
-    _rows.value = rows;
   }
 
   @override
   void dispose() {
-    _rows.dispose();
+    _last.dispose();
     super.dispose();
+  }
+}
+
+/// Draws the headers of [headers] that the bar's band reaches, over the band
+/// it lies on, and the scroll view under that leaves them out: iOS blurs the
+/// rows under a pinned header and not the header.
+///
+/// It stands beside the scroll view, so that what hides, fades, clips or covers
+/// that does it to the headers, and shows each as the slivers around it do. All
+/// else of a header stays where the scroll view has it.
+///
+/// Measured on the iOS 27.3 simulator. NEAR: a header on its way to the line
+/// under a soft band, which reaches past it, is not measured.
+@internal
+class const PinnedHeadersOver({
+  required final PinnedHeaders headers,
+  super.key,
+}) extends LeafRenderObjectWidget {
+  /// Draws what [headers] has near the band.
+  this;
+
+  @override
+  RenderBox createRenderObject(BuildContext context) =>
+      _RenderHeadersOver(headers);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderBox renderObject) =>
+      (renderObject as _RenderHeadersOver).headers = headers;
+}
+
+class _RenderHeadersOver(var PinnedHeaders _headers)
+    extends RenderBox
+    with MotionResolveHost {
+  // How opaque it drew each header.
+  final _drawn = <_RenderPinnedHeader, double>{};
+
+  PinnedHeaders get headers => _headers;
+  set headers(PinnedHeaders value) {
+    if (identical(value, _headers)) return;
+    if (attached) {
+      _headers._drawOver(null);
+      value._drawOver(this);
+    }
+    _headers = value;
+    markNeedsPaint();
+  }
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _headers._drawOver(this);
+  }
+
+  @override
+  void detach() {
+    _headers._drawOver(null);
+    super.detach();
+  }
+
+  // A sliver that fades a section tells its viewport alone.
+  @override
+  bool get resolvesEveryFrame =>
+      _drawn.entries.any((drawn) => _shownOf(drawn.key) != drawn.value);
+
+  @override
+  void resolve() => markNeedsPaint();
+
+  // How much of [header] the slivers around it show.
+  static double _shownOf(_RenderPinnedHeader header) {
+    var shown = header.opacity;
+    RenderObject child = header;
+    while (shown > 0) {
+      final parent = child.parent;
+      if (parent is! RenderSliver) break;
+      shown = switch (parent) {
+        RenderSliverOpacity(:final opacity) => shown * opacity,
+        RenderSliverAnimatedOpacity(:final opacity) => shown * opacity.value,
+        _ => parent.paintsChild(child) ? shown : 0,
+      };
+      child = parent;
+    }
+    return shown;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _drawn.clear();
+    for (final header in _headers._heights.keys) {
+      final shown = _drawn[header] = _shownOf(header);
+      void draw(PaintingContext context, Offset offset) =>
+          header.paintHeader(context, offset, opacity: shown);
+      final at = transformBetween(header, this);
+      if (MatrixUtils.getAsTranslation(at) case final by?) {
+        draw(context, offset + by);
+      } else {
+        context.pushTransform(true, offset, at, draw);
+      }
+    }
   }
 }
 
@@ -161,24 +280,112 @@ final class PinnedHeaders() extends ValueNotifier<double> {
 /// It pins once it would pass the line, and its [PinnedSectionLayout] pushes it
 /// out with its last row and fades it.
 ///
+/// The keyboard finds what it holds before the section's rows, wherever it
+/// stands over them.
+///
 /// Measured on the iOS 27.2 simulator (lists passport, "Recheck: grouped and
-/// plain tables").
+/// plain tables"). NEAR, not measured: where the keys find it.
 @internal
 class const PinnedSectionHeader({
   /// The line the header pins at, or null for the scroll view's top.
   required final PinnedHeaderScope? scope,
-  required super.child,
+  required final Widget child,
   super.key,
-}) extends SingleChildRenderObjectWidget {
+}) extends StatefulWidget {
   /// Pins [child] where [scope] says.
   this;
 
   @override
+  State<PinnedSectionHeader> createState() => _PinnedSectionHeaderState();
+}
+
+class _PinnedSectionHeaderState() extends State<PinnedSectionHeader> {
+  final _focus = _HeaderFocus();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _PinnedHeader(
+    scope: widget.scope,
+    child: Focus(
+      focusNode: _focus,
+      canRequestFocus: false,
+      skipTraversal: true,
+      descendantsAreTraversable: true,
+      includeSemantics: false,
+      child: widget.child,
+    ),
+  );
+}
+
+/// The keys go from one control to the next by where they stand on the screen,
+/// and a header that pins stands over the rows that went under it. They pass by
+/// what it holds while one of those rows is to come first.
+class _HeaderFocus() extends FocusNode {
+  this : super(debugLabel: 'PinnedSectionHeader');
+
+  @override
+  bool get descendantsAreTraversable => !_coversNext;
+
+  // Focus writes back at each build what it read here.
+  @override
+  set descendantsAreTraversable(bool value) =>
+      super.descendantsAreTraversable = true;
+
+  bool get _coversNext {
+    // A frame has no places to tell while it is laid out, and asks for none.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      return false;
+    }
+    final focus = FocusManager.instance.primaryFocus;
+    final header = context
+        ?.findAncestorRenderObjectOfType<_RenderPinnedHeader>();
+    final section = header?.parent;
+    if (focus == null ||
+        focus is FocusScopeNode ||
+        hasFocus ||
+        section is! _RenderPinnedSection ||
+        !header!.pinned ||
+        section.geometry!.cacheExtent <= 0 ||
+        !_isIn(RenderAbstractViewport.maybeOf(section), focus)) {
+      return false;
+    }
+    final at = focus.rect;
+    return focus.nearestScope!.descendants.any(
+      (node) =>
+          _isIn(section, node) &&
+          !node.ancestors.contains(this) &&
+          node.canRequestFocus &&
+          !node.skipTraversal &&
+          section.isBefore(node.rect, at),
+    );
+  }
+
+  static bool _isIn(RenderObject? place, FocusNode node) {
+    var at = node.context?.findRenderObject();
+    while (at != null && !identical(at, place)) {
+      at = at.parent;
+    }
+    return at != null;
+  }
+}
+
+class const _PinnedHeader({
+  required final PinnedHeaderScope? scope,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
   RenderSliverSingleBoxAdapter createRenderObject(BuildContext context) =>
       _RenderPinnedHeader(
         top: scope?.top ?? 0,
-        collapse: scope?.collapse ?? 0,
-      );
+        collapse: scope?.collapse ?? const TopBarCollapse(),
+        headers: scope?.headers,
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -186,14 +393,32 @@ class const PinnedSectionHeader({
     RenderSliverSingleBoxAdapter renderObject,
   ) => (renderObject as _RenderPinnedHeader)
     ..top = scope?.top ?? 0
-    ..collapse = scope?.collapse ?? 0;
+    ..collapse = scope?.collapse ?? const TopBarCollapse()
+    ..headers = scope?.headers
+    ..following = followsMotion(context);
 }
 
 class _RenderPinnedHeader({
   required var double _top,
-  required var double _collapse,
-}) extends RenderSliverSingleBoxAdapter {
+  required var TopBarCollapse _collapse,
+  required var PinnedHeaders? _headers,
+}) extends RenderSliverSingleBoxAdapter with RenderMotionFollowMixin {
+  this {
+    _hearRow();
+  }
+
   final _fade = LayerHandle<OpacityLayer>();
+
+  /// Those of its scroll view it is one of, or null.
+  PinnedHeaders? get headers => _headers;
+  set headers(PinnedHeaders? value) {
+    if (identical(value, _headers)) return;
+    if (attached) {
+      _headers?._count--;
+      value?._count++;
+    }
+    _headers = value;
+  }
 
   /// The line's distance from the viewport's top with the content at rest.
   double get top => _top;
@@ -204,12 +429,17 @@ class _RenderPinnedHeader({
   }
 
   /// How far the line rises as the content scrolls.
-  double get collapse => _collapse;
-  set collapse(double value) {
+  TopBarCollapse get collapse => _collapse;
+  set collapse(TopBarCollapse value) {
     if (value == _collapse) return;
     _collapse = value;
+    _hearRow();
     markNeedsLayout();
   }
+
+  void _hearRow() => motionFollow.hear([
+    if (_collapse.rowAway case final away?) (away, markNeedsLayout),
+  ]);
 
   /// Where the header pins at the last layout, from the viewport's top.
   double line = 0;
@@ -220,7 +450,7 @@ class _RenderPinnedHeader({
     final scrolled = viewport is RenderViewportBase
         ? viewport.offset.pixels
         : 0.0;
-    return _top - scrolled.clamp(0.0, _collapse);
+    return _top - _collapse.riseAt(scrolled);
   }
 
   /// Where the header's place in the list stands at the last layout, from
@@ -230,6 +460,16 @@ class _RenderPinnedHeader({
   /// Whether the header stood pinned at the last layout: its place had
   /// passed the line.
   bool get pinned => natural < line;
+
+  /// What has the header drawn over the band it is near, or null.
+  PinnedHeaders? get nearBand => _nearBand;
+  PinnedHeaders? _nearBand;
+  set nearBand(PinnedHeaders? value) {
+    if (identical(value, _nearBand)) return;
+    _nearBand?._over?.markNeedsPaint();
+    _nearBand = value;
+    if (attached) markNeedsPaint();
+  }
 
   /// How opaque the header draws, as its section pushes it past the line.
   double get opacity => _opacity;
@@ -285,20 +525,49 @@ class _RenderPinnedHeader({
   double childMainAxisPosition(RenderBox child) => 0;
 
   @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _headers?._count++;
+  }
+
+  @override
+  void detach() {
+    _headers?._count--;
+    nearBand?._forget(this);
+    super.detach();
+  }
+
+  @override
+  void markNeedsPaint() {
+    super.markNeedsPaint();
+    nearBand?._over?.markNeedsPaint();
+  }
+
+  @override
   void paint(PaintingContext context, Offset offset) {
+    if (nearBand?._over != null) return;
+    paintHeader(context, offset, opacity: _opacity);
+  }
+
+  /// Draws the header at [opacity], whoever draws it.
+  void paintHeader(
+    PaintingContext context,
+    Offset offset, {
+    required double opacity,
+  }) {
     final child = this.child;
-    if (child == null || !geometry!.visible || _opacity <= 0) {
+    if (child == null || !geometry!.visible || opacity <= 0) {
       _fade.layer = null;
       return;
     }
-    if (_opacity >= 1) {
+    if (opacity >= 1) {
       _fade.layer = null;
       context.paintChild(child, offset);
       return;
     }
     _fade.layer = context.pushOpacity(
       offset,
-      Color.getAlphaFromOpacity(_opacity),
+      Color.getAlphaFromOpacity(opacity),
       (context, offset) => context.paintChild(child, offset),
       oldLayer: _fade.layer,
     );
@@ -383,7 +652,7 @@ class _RenderPinnedSection({
   PinnedHeaders? get headers => _headers;
   set headers(PinnedHeaders? value) {
     if (identical(value, _headers)) return;
-    _headers?.forget(this);
+    if (_pinned case final pinned?) _headers?._forget(pinned);
     _headers = value;
     markNeedsLayout();
   }
@@ -394,6 +663,19 @@ class _RenderPinnedSection({
     super.markNeedsLayout();
   }
 
+  /// Whether what lies at [one] on the screen comes before what lies at [other]
+  /// along the list, by the measure of the arrow keys.
+  bool isBefore(Rect one, Rect other) =>
+      switch (applyGrowthDirectionToAxisDirection(
+        constraints.axisDirection,
+        constraints.growthDirection,
+      )) {
+        AxisDirection.down => one.center.dy <= other.top,
+        AxisDirection.up => one.center.dy >= other.bottom,
+        AxisDirection.right => one.center.dx <= other.left,
+        AxisDirection.left => one.center.dx >= other.right,
+      };
+
   // The header that pins, or null.
   _RenderPinnedHeader? get _pinned {
     for (var child = firstChild; child != null; child = childAfter(child)) {
@@ -402,8 +684,8 @@ class _RenderPinnedSection({
     return null;
   }
 
-  // Null where the scroll view keeps some of it, or its header is as near the
-  // line as [headers] hears of it.
+  // Null where the scroll view keeps some of it, or [headers] still hears of
+  // its header as pinned.
   _Away? get _away {
     final length = geometry?.scrollExtent;
     if (length == null) return null;
@@ -411,35 +693,50 @@ class _RenderPinnedSection({
     if (scrolled > 0) {
       if (scrolled + constraints.cacheOrigin < length) return null;
       final past = scrolled - length - gap;
-      return line == null || line + past >= ScrollEdgeBand.softReach
-          ? _Away.before
-          : null;
+      return line == null || line + past >= 0 ? _Away.before : null;
     }
     if (constraints.remainingCacheExtent > precisionErrorTolerance) return null;
-    final ahead = constraints.viewportMainAxisExtent;
-    return line == null || ahead - line >= ScrollEdgeBand.softReach
+    return line == null || constraints.viewportMainAxisExtent >= line
         ? _Away.after
         : null;
   }
 
-  // How much further back [child] stands than the last layout put it, which is
+  double _lengthBefore(RenderSliver child) {
+    final before = switch (constraints.growthDirection) {
+      GrowthDirection.forward => childBefore,
+      GrowthDirection.reverse => childAfter,
+    };
+    var length = 0.0;
+    for (var sliver = before(child); sliver != null; sliver = before(sliver)) {
+      length += sliver.geometry!.scrollExtent;
+    }
+    return length;
+  }
+
+  // How much further on [child] stands than the last layout put it, which is
   // still asked for where it shows nothing, as by the focus on its way through
   // the page. A section left as it is before the view scrolls on. The header
   // that pins goes with the section's end, and the layout leaves it at the
-  // view's start however far on that is.
-  double _scrolledOn(RenderSliver child) => child is _RenderPinnedHeader
-      ? math.min(0, (geometry?.scrollExtent ?? 0) - constraints.scrollOffset)
-      : _left == null
-      ? 0
-      : _leftAt!.scrollOffset - constraints.scrollOffset;
+  // view's start however far on that is. All that lies past the view's end the
+  // layout puts in one place, there.
+  double _standsOn(RenderSliver child) {
+    final ahead = _lengthBefore(child) - constraints.scrollOffset;
+    if (ahead > 0 && !child.geometry!.visible) {
+      return ahead - super.childMainAxisPosition(child);
+    }
+    if (child is _RenderPinnedHeader) {
+      return math.min(0, geometry!.scrollExtent - constraints.scrollOffset);
+    }
+    return _left == null ? 0 : _leftAt!.scrollOffset - constraints.scrollOffset;
+  }
 
   @override
   double childMainAxisPosition(RenderSliver child) =>
-      super.childMainAxisPosition(child) + _scrolledOn(child);
+      super.childMainAxisPosition(child) + _standsOn(child);
 
   @override
   void applyPaintTransform(RenderSliver child, Matrix4 transform) {
-    final by = _scrolledOn(child);
+    final by = _standsOn(child);
     final Offset(:dx, :dy) = switch (applyGrowthDirectionToAxisDirection(
       constraints.axisDirection,
       constraints.growthDirection,
@@ -466,43 +763,6 @@ class _RenderPinnedSection({
     return has;
   }
 
-  // Whether no such section with a list comes after it in the scroll view. The
-  // last list there lands a jump to the end once all before it are laid out,
-  // and so is laid out itself.
-  bool get _isLast {
-    bool isBefore(RenderObject sliver) {
-      if (sliver is _RenderPinnedSection && sliver.staysOutOfView) {
-        return _hasList(sliver, (_) => true);
-      }
-      var found = false;
-      if (sliver is RenderSliver) {
-        sliver.visitChildren((child) => found = found || isBefore(child));
-      }
-      return found;
-    }
-
-    RenderObject? sliver = this;
-    while (sliver is RenderSliver) {
-      final above = sliver.parent;
-      if (above
-          case final ContainerRenderObjectMixin<
-                RenderSliver,
-                ContainerParentDataMixin<RenderSliver>
-              >
-              row) {
-        for (
-          var next = row.childAfter(sliver);
-          next != null;
-          next = row.childAfter(next)
-        ) {
-          if (isBefore(next)) return false;
-        }
-      }
-      sliver = above;
-    }
-    return true;
-  }
-
   static bool _isSameView(SliverConstraints one, SliverConstraints two) =>
       one.crossAxisExtent == two.crossAxisExtent &&
       one.viewportMainAxisExtent == two.viewportMainAxisExtent &&
@@ -516,10 +776,11 @@ class _RenderPinnedSection({
         when _left != null &&
             _left == _away &&
             _isSameView(last, constraints) &&
-            !(_left == _Away.after && _isLast)) {
+            !(_left == _Away.after && SliverJumpList.landsEndIn(this))) {
       return;
     }
     super.performLayout();
+    if (geometry!.scrollOffsetCorrection == null) _keepRows();
     _tellHeader();
     _left =
         staysOutOfView &&
@@ -528,6 +789,41 @@ class _RenderPinnedSection({
         ? _away
         : null;
     _leftAt = constraints;
+  }
+
+  // The group moves up all that ends past its own end, with the header that is
+  // pushed there. A list that ends the section ends where it does, but for what
+  // rounding leaves, and would be moved as well: its rows go with the scroll.
+  void _keepRows() {
+    final isForward = constraints.growthDirection == GrowthDirection.forward;
+    final group = geometry!;
+    final end =
+        math.max<double>(0, group.scrollExtent - constraints.scrollOffset) +
+        Tolerance.defaultTolerance.distance;
+    var at = 0.0;
+    for (
+      var sliver = isForward ? firstChild : lastChild;
+      sliver != null;
+      sliver = isForward ? childAfter(sliver) : childBefore(sliver)
+    ) {
+      final laid = sliver.geometry!;
+      final start = at + laid.paintOrigin;
+      at += laid.layoutExtent;
+      if (sliver is _RenderPinnedHeader || start + laid.paintExtent > end) {
+        continue;
+      }
+      final fromEnd = group.paintExtent - start - laid.paintExtent;
+      (sliver.parentData! as SliverPhysicalParentData).paintOffset =
+          switch (applyGrowthDirectionToAxisDirection(
+            constraints.axisDirection,
+            constraints.growthDirection,
+          )) {
+            AxisDirection.down => Offset(0, start),
+            AxisDirection.up => Offset(0, fromEnd),
+            AxisDirection.right => Offset(start, 0),
+            AxisDirection.left => Offset(fromEnd, 0),
+          };
+    }
   }
 
   void _tellHeader() {
@@ -541,17 +837,16 @@ class _RenderPinnedSection({
     final pushed = pinned.pinned ? math.max(0, pinned.line - top) : 0.0;
     pinned.opacity = height <= 0 ? 1 : clampDouble(1 - pushed / height, 0, 1);
     final end = start + geometry!.scrollExtent - constraints.scrollOffset + gap;
-    final past = pinned.line - end;
-    _headers?.report(
-      this,
-      height: pinned.pinned && past < 0 ? height : 0,
-      rows: pinned.pinned ? math.max(0, past) : pinned.natural - pinned.line,
-    );
-  }
-
-  @override
-  void detach() {
-    _headers?.forget(this);
-    super.detach();
+    final holds = pinned.pinned && end > pinned.line;
+    // A soft band reaches past the line.
+    final isNear =
+        holds ||
+        !pinned.pinned &&
+            pinned.natural - pinned.line < GlassScrollEdgeBand.softReach;
+    if (isNear) {
+      _headers?._report(pinned, holds ? height : 0);
+    } else {
+      _headers?._forget(pinned);
+    }
   }
 }

@@ -1,7 +1,7 @@
 ---
 title: Windows and size classes
 words: MediaQuery, responsive, ipad, tablet, foldable, breakpoints, screen size, keyboard, soft keyboard, keyboard height, viewInsets, hide keyboard, dismiss keyboard
-names: GlassBarColumn, GlassBarColumnSide, GlassEnvironment, GlassEnvironmentOverride, GlassFormFactor, GlassInsets, GlassKeyboard, GlassKeyboardDismissBehavior, GlassKeyboardDismissRegion, GlassKeyboardGuide, GlassKeyboardInsets, GlassKeyboardPhase, GlassKeyboardReading, GlassSizeClass, GlassWindowControls, glassKeyboardDuration
+names: GlassBarColumn, GlassBarColumnSide, GlassEnvironment, GlassEnvironmentOverride, GlassFormFactor, GlassInsets, GlassKeyboard, GlassKeyboardDismissBehavior, GlassKeyboardDismissRegion, GlassKeyboardGuide, GlassKeyboardInsets, GlassKeyboardPhase, GlassKeyboardReading, GlassSizeClass, GlassWindowControls, debugSetGlassOcclusions, glassKeyboardDuration
 ---
 
 # Windows and size classes
@@ -77,7 +77,7 @@ Fields of `GlassEnvironment`:
 - `horizontalSizeClass`: `GlassSizeClass`. The window's size class across.
 - `verticalSizeClass`: `GlassSizeClass`. The window's size class up and down.
 - `windowControls`: `GlassWindowControls`. The window buttons the first row makes room for.
-- `barColumn`: `GlassBarColumn`. iPhone Duo's bar column, or `GlassBarColumn.none`.
+- `barColumn`: `GlassBarColumn`. iPhone Duo's bar column, or `GlassBarColumn.none`. In a sheet that stands over the column it is as much of it as the sheet covers.
 - `occlusions`: `List<Rect>`. What the hardware covers inside the window, such as the Duo's status cluster and camera, in the window's coordinates.
 - `windowCornerRadius`: `double?`. The radius of the window's corners in points, or null where it is not known.
 - `isRegularWidth`: `bool`. Whether the window is regular across.
@@ -212,30 +212,33 @@ pass the center of its source to `GlassInsets.overlayPaddingOf` as `anchorPoint`
 
 ### The iPhone Duo's bar column
 
-The iPhone Duo can keep a column free at the side of the screen, beside its clock and camera, for an
-app's bars. By default the widgets lay it out as any iPhone, with the status bar on top. To have the
-column, ask for it:
+The iPhone Duo keeps a column free at the side of the screen, beside its clock and camera, for an app's
+bars. `GlassEnvironment.barColumn` says where it is: `GlassBarColumn.side` is one of `GlassBarColumnSide`,
+and `GlassBarColumn.reservedWidth` the room kept for it, 84 points (measured on the simulator). On every
+other device it is `GlassBarColumn.none`.
 
-```dart
-GlassScope(
-  barColumnBehavior: GlassBarColumnBehavior.automatic,
-  child: app,
-)
-```
-
-`GlassEnvironment.barColumn` then says where it is: `GlassBarColumn.side` is one of
-`GlassBarColumnSide`, and `GlassBarColumn.reservedWidth` the room kept for it, 84 points (measured on
-the simulator). On every other device it is `GlassBarColumn.none`.
-
-The bars of the package move into the column by themselves. In a `GlassPageScaffold` the buttons with an
+The bars of the package stand in the column by themselves. In a `GlassPageScaffold` the buttons with an
 icon stand down it: those of the [navigation bar](widgets/navigation-bar#in-the-column-of-an-iphone-duo)
 from the top, under the clock, and those of the toolbar from the bottom. A `GlassTabScaffold` puts its
 [tabs](widgets/tab-scaffold#in-the-column-of-an-iphone-duo) at the foot. The row at the top is left with
 the title. The width of the column is in the side padding of `MediaQuery`, where a list looks for it.
 
-Two things are not there yet. The buttons don't go into a menu where the column has no room for them, so
-keep them few, and the column of a [split view](widgets/split-view) at the leading side keeps the bars
-of any iPhone.
+Buttons the column has no room for go [into a menu](widgets/bar-items#when-the-room-runs-out) there. Of
+a [split view](widgets/split-view#on-the-iphone-duo) side by side, the content has the column and the
+list keeps a row of its own. Two parts of an [arrangement](widgets/arrangement#give-a-child-a-bar) one
+over the other share it. A [full-screen page](widgets/full-screen) has a column of its own, and so has a
+[sheet](widgets/sheet#on-the-iphone-duo) on the small display. On the large one a sheet has none, and
+neither does a popover or a page in another package's route, such as a `MaterialPageRoute`: their buttons
+stay in rows.
+
+To have no column and the status bar on top, as on any iPhone, turn it off:
+
+```dart
+GlassScope(
+  barColumnBehavior: GlassBarColumnBehavior.disabled,
+  child: app,
+)
+```
 
 `GlassEnvironment.occlusions` lists what the hardware covers inside the window, such as the Duo's
 camera and status cluster. Bars step around each. Read it before you draw into a corner of the
@@ -356,7 +359,7 @@ smaller box in it is still in that window.
 ## Test it
 
 `GlassTestWindows` of `apple_liquid_glass_test` has the windows an iPhone, an iPhone Duo and an iPad
-give an app, with their safe areas:
+give an app, with their safe areas and what covers a Duo's:
 
 ```dart
 testWidgets(
@@ -370,7 +373,8 @@ testWidgets(
 );
 ```
 
-Keep the `variant`: the Duo's column is there only in a test that runs as iOS.
+Keep the `variant`: the Duo's column is there only in a test that runs as iOS. A page in
+`GlassTestWindows.duoCover` then has its bars where iPhone Duo has them, under the time and the camera.
 
 A `GlassTestKeyboard` moves the keyboard. The scope reads it in place of iOS through
 `GlassScope.keyboardReader`, one `GlassKeyboardReading` a frame:
@@ -400,4 +404,5 @@ await tester.raiseGlassKeyboard(keyboard, height: 336);
 - GlassKeyboardReading: The keyboard's frame as the platform reads it in one display frame, off a probe that rides on the keyboard's top.
 - GlassSizeClass: How much room the window has along one axis.
 - GlassWindowControls: The window buttons in the first row of the window: a close, minimize and zoom group on an iPad in a window or on a desktop whose app draws its own title bar.
+- debugSetGlassOcclusions: Covers `view` with `occlusions`, in points, as a device's hardware does, where no platform reports any (`GlassEnvironment.occlusions`), or uncovers it with null: how a test lays a window out, as `GlassTestWindow.apply` of `apple_liquid_glass_test` does before the tree is built.
 - glassKeyboardDuration: How long UIKit's notifications say the keyboard takes to show or hide, as measured on the iOS 27.2 simulator.

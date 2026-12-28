@@ -34,6 +34,9 @@ final class LayoutItemEntry(
   /// do.
   final MotionSelection<LayoutItem> item;
 
+  /// Where the layout last put the item, or null before it has.
+  Rect? get laidOut => _motion.hostLaidOut(id);
+
   /// The probe's key, which keeps the item's element through moves.
   final GlobalKey key = GlobalKey();
 
@@ -101,6 +104,10 @@ class const LayoutItemScope({
       )
       ?.entry
       .item;
+
+  /// The entry of the item around [context], or null outside one.
+  static LayoutItemEntry? entryOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LayoutItemScope>()?.entry;
 
   /// Whether the item around [context] is leaving, false outside one.
   static bool leavingOf(BuildContext context) =>
@@ -220,24 +227,24 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   MotionAnimation? get _animation =>
       _muted ? Spring.immediate : MotionTransaction.layoutAnimation;
 
-  /// Called by each build with the ids of the last build and those it builds,
-  /// which may leave out ids that are in both: an id that left stays a ghost,
-  /// drawn leaving, while the frame animates and its probe draws it where the
-  /// host laid it out, and is forgotten otherwise; an id that came back is no
-  /// longer a ghost.
+  /// Called by each build with the ids of the last build, which may leave out
+  /// those it builds again, and whether it [builds] an id: one that left stays
+  /// a ghost, drawn leaving, while the frame animates and its probe draws it
+  /// where the host laid it out, and is forgotten otherwise; one that came back
+  /// is no longer a ghost.
   ///
   /// Under a muted `TickerMode` ([followsMotion]) the frame does not animate.
-  void updateGhosts(Iterable<Object> last, Set<Object> present) {
+  void updateGhosts(Iterable<Object> last, bool Function(Object id) builds) {
     _muted = !followsMotion(context);
     for (final id in last) {
-      if (present.contains(id) || ghosts.contains(id)) continue;
+      if (builds(id) || ghosts.contains(id)) continue;
       if (entries[id]?.probe != null && motion.keepsLeaving(id, _animation)) {
         ghosts.add(id);
       } else {
         entries.remove(id);
       }
     }
-    ghosts.removeWhere(present.contains);
+    ghosts.removeWhere(builds);
     _hearGhosts();
     _follow.following = !_muted;
   }

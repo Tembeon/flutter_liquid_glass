@@ -4,6 +4,8 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart'
+    show ScrollHandoff, ScrollHandoffRegion;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -546,10 +548,10 @@ void main() {
       width: 402,
       initial: 0,
     )..preferredRadius = 20;
-    expect(motion.floatingRadius, 20);
-    expect(motion.bottomRadius, 20);
+    expect(motion.borderRadius.bottomLeft.x, 20);
+    expect(motion.borderRadius.bottomLeft.x, 20);
     motion.preferredRadius = null;
-    expect(motion.floatingRadius, 62 - 8);
+    expect(motion.borderRadius.bottomLeft.x, 62 - 8);
   });
 
   testWidgets('a sheet draws the top corners its motion tells of: 38 on the '
@@ -579,8 +581,8 @@ void main() {
       );
       final reason = '$window, given $given';
       final shape = background.frame.value.shape as LiquidRoundedSuperellipse;
-      expect(shape.topRadius, drawn, reason: reason);
-      expect(sheetMotion(tester).topRadius, drawn, reason: reason);
+      expect(shape.borderRadius.topLeft.x, drawn, reason: reason);
+      expect(sheetMotion(tester).borderRadius.topLeft.x, drawn, reason: reason);
     }
   });
 
@@ -1178,8 +1180,8 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('a pan along a slider holds the touch against the sheet; one '
-      'across it moves the sheet', (tester) async {
+  testWidgets('a pan from the thumb of a slider holds the touch against the '
+      'sheet, along the track and across it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final values = <double>[];
     await _present(
@@ -1229,10 +1231,11 @@ void main() {
       await across.moveBy(const Offset(0, 1));
       await tester.pump(glassPumpStep);
     }
-    expect(sheetRect(tester).top, greaterThan(rested + 10));
+    expect(sheetRect(tester).top, moreOrLessEquals(pressed, epsilon: 0.5));
     expect(values, hasLength(dragged));
     await across.up();
     await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rested, epsilon: 0.01));
   });
 
   testWidgets('a tap on the dimming dismisses; Navigator.pop returns', (
@@ -1820,8 +1823,8 @@ void main() {
         .position
         .jumpTo(200);
     await tester.settleMotion();
-    final band = tester.widget<ScrollEdgeBand>(
-      find.byType(ScrollEdgeBand).first,
+    final band = tester.widget<GlassScrollEdgeBand>(
+      find.byType(GlassScrollEdgeBand).first,
     );
     expect(band.details.hard, isTrue);
     expect(
@@ -1835,7 +1838,7 @@ void main() {
     expect(pageFill(), 1);
     expect(
       tester
-          .widget<ScrollEdgeBand>(find.byType(ScrollEdgeBand).first)
+          .widget<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand).first)
           .details
           .background,
       page,
@@ -2336,17 +2339,20 @@ void main() {
     expect(find.text('row 0'), findsNothing);
   });
 
-  testWidgets('a finger that moves a little at a time on a plain list scrolls '
-      'it, not the sheet', (tester) async {
+  testWidgets('a finger that moves a little at a time on a list that keeps its '
+      'drags scrolls it, not the sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await _present(
       tester,
-      (context) => ListView.builder(
-        key: sheetContentKey,
-        primary: false,
-        itemCount: 50,
-        itemBuilder: (context, i) =>
-            SizedBox(height: 50, child: Text('row $i')),
+      (context) => ScrollHandoffRegion(
+        handoff: ScrollHandoff.none,
+        child: ListView.builder(
+          key: sheetContentKey,
+          primary: false,
+          itemCount: 50,
+          itemBuilder: (context, i) =>
+              SizedBox(height: 50, child: Text('row $i')),
+        ),
       ),
     );
     final top = sheetRect(tester).top;

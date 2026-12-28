@@ -123,6 +123,16 @@ List<SheetPlacement> sheetStances(Rect frame) => [
   ),
 ];
 
+SheetStance cardStance(Size window) => SheetStance.of(
+  window: window,
+  padding: EdgeInsets.zero,
+  viewPadding: EdgeInsets.zero,
+  regularWidth: true,
+  regularHeight: true,
+  phone: false,
+  cardSize: const Size(540, 620),
+);
+
 Rect formCard(Size window) => SheetPlacement.formFrame(
   window,
   EdgeInsets.zero,
@@ -196,3 +206,10 @@ GlassSurfaceDetails unfocused(GlassSurfaceDetails details) =>
 Object swipeStates(GlassSwipeActionDetails details) => details.states;
 
 Object rowStates(GlassTabSidebarRowDetails details) => details.states;
+
+Widget fused() => const GlassGroup(
+  merge: GlassMerge.spacing(16),
+  child: SizedBox(),
+);
+
+Widget apart() => const GlassGroup(merge: GlassMerge.none(), child: SizedBox());

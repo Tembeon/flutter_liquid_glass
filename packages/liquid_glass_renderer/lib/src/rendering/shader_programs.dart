@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:liquid_glass_renderer/src/rendering/in_place.dart';
+import 'package:liquid_glass_renderer/src/rendering/completed_now.dart';
 import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
 
 /// The fragment programs glass draws with, loaded once per asset key and
@@ -32,7 +32,9 @@ abstract final class GlassShaderPrograms {
 
   static Future<void> _load(String assetKey) async {
     try {
-      final loading = inPlace(() => ui.FragmentProgram.fromAsset(assetKey));
+      final loading = completedNow(
+        () => ui.FragmentProgram.fromAsset(assetKey),
+      );
       final program = loading is Future<ui.FragmentProgram>
           ? await loading
           : loading;

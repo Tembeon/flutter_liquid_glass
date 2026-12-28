@@ -171,7 +171,13 @@ void main() {
           final header = _drawn(tester, title).last;
           expect(header.opacity, 1);
           expect(header.cut, isFalse);
-          expect(header.rect.overlaps(_chevrons(tester).last), isFalse);
+          // Turned down the chevron is as wide as it was tall, and at the
+          // largest text it reaches 1.4 points into the room of the title, as
+          // on iOS, where the title ends at 298 of 370 points.
+          expect(
+            header.rect.overlaps(_chevrons(tester).last.deflate(1.5)),
+            isFalse,
+          );
           expect(header.rect.top, greaterThan(_card(tester).top));
           expect(
             tester.getRect(find.text('One')).top,
@@ -236,6 +242,38 @@ void main() {
     expect(header.lines.length, greaterThan(2));
     final first = tester.getRect(find.text('One'));
     expect(first.top, greaterThan(header.rect.bottom));
+    expect(first.bottom, lessThan(_card(tester).bottom));
+  });
+
+  testWidgets('and in a menu that opened over a keyboard, once that has gone '
+      'and the menu is opened again on its way out', (tester) async {
+    final title = List.filled(4, _short).join(' ');
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 500 * tester.view.devicePixelRatio,
+    );
+    final controller = await _open(
+      tester,
+      context: false,
+      scale: _largest,
+      title: title,
+    );
+    tester.view.resetViewInsets();
+    await tester.pump(glassPumpStep);
+    controller.close();
+    await tester.pump(glassPumpStep * 6);
+    controller.open();
+    await tester.settleMotion();
+    await tester.dragFrom(
+      menuLayerMotion(tester)!.menuRect.center,
+      const Offset(0, -60),
+    );
+    await tester.settleMotion();
+    await tester.tapAt(menuLayerMotion(tester)!.menuRect.center);
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.cards, hasLength(2));
+    final first = tester.getRect(find.text('One'));
+    expect(first.top, greaterThan(_drawn(tester, title).last.rect.bottom));
     expect(first.bottom, lessThan(_card(tester).bottom));
   });
 }

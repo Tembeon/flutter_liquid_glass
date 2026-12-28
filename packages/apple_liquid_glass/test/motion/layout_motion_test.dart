@@ -244,6 +244,39 @@ void main() {
     expect(_at(motion, 5, 'b'), _b);
   });
 
+  test('an item that stays goes along to its origin at once and moves to its '
+      'new place from there', () {
+    const along = Offset(0, 30);
+    LayoutMotion moved({required bool taken}) {
+      final motion = _laidOut(
+        {'a': _a},
+        planner: _Planner(
+          (_, entry) => LayoutPlan(
+            animation: _spring,
+            origin: switch (entry) {
+              LayoutStaying(:final from, :final to) when taken && to != _far =>
+                from.shift(along),
+              _ => null,
+            },
+          ),
+        ),
+      );
+      motion.layout(0, {'a': _far}, animation: _spring);
+      final to = taken ? _farther.shift(along) : _farther;
+      motion.layout(0.05, {'a': to}, animation: _spring);
+      return motion;
+    }
+
+    final (still, taken) = (moved(taken: false), moved(taken: true));
+    expect(taken.item('a').rect.left, inExclusiveRange(0, 100));
+    for (final t in [0.05, 0.1, 0.2, 5.0]) {
+      expect(
+        _at(taken, t, 'a'),
+        rectMoreOrLessEquals(_at(still, t, 'a').shift(along), epsilon: 1e-6),
+      );
+    }
+  });
+
   test('a leaving item goes to its destination, then is dropped', () {
     const destination = Rect.fromLTWH(0, 0, 2, 2);
     final motion = _laidOut(
@@ -486,6 +519,34 @@ void main() {
     expect(motion.item('a').rect, drawn.shift(offset));
     expect(_at(motion, 0.2, 'a'), _at(twin, 0.2, 'a').shift(offset));
     expect(motion.isLeaving('a'), isTrue);
+  });
+
+  test('an item given another box goes on to it, as far from it as it was', () {
+    LayoutMotion moving(Rect to) =>
+        _laidOut({'a': _a})..layout(0, {'a': to}, animation: _spring);
+
+    final motion = moving(_far);
+    final twin = moving(_far);
+    final wider = Rect.fromLTRB(
+      _far.left - 10,
+      _far.top,
+      _far.right + 30,
+      _far.bottom,
+    );
+    Rect along(Rect rect) =>
+        Rect.fromLTRB(rect.left - 10, rect.top, rect.right + 30, rect.bottom);
+    final drawn = _at(motion, 0.1, 'a');
+    motion.refitItem(0.1, 'a', wider);
+    expect(motion.laidOut('a'), wider);
+    expect(motion.item('a').rect, rectMoreOrLessEquals(along(drawn)));
+    for (final t in [0.2, 0.3, 5.0]) {
+      expect(
+        _at(motion, t, 'a'),
+        rectMoreOrLessEquals(along(_at(twin, t, 'a'))),
+      );
+    }
+    motion.refitItem(5, 'a', _a);
+    expect(motion.item('a').rect, rectMoreOrLessEquals(_a));
   });
 
   test('without a spring an item carried along rests within its plan', () {

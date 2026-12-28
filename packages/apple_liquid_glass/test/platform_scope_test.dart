@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
+import 'package:apple_liquid_glass/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -469,6 +470,67 @@ void main() {
       ));
     });
 
+    testWidgets('a bar stands clear of the status cluster from the frame UIKit '
+        'tells where it is, after the metrics', (tester) async {
+      GlassPlatformReport reportOf(GlassTestWindow window, Rect cluster) =>
+          GlassPlatformReport.fromUIKit(
+            formFactor: GlassFormFactor.phone,
+            horizontalSizeClass: GlassSizeClass.compact,
+            verticalSizeClass: GlassSizeClass.regular,
+            barColumnSide: null,
+            size: window.size,
+            safeArea: window.padding,
+            occlusions: [cluster],
+            activeDivisions: const [],
+            hingeFlat: true,
+          );
+      const inner = GlassTestWindows.duoInnerClassic;
+      const cover = GlassTestWindows.duoCoverClassic;
+      inner.apply(tester);
+      final reader = _FakeReader(reportOf(inner, inner.occlusions.single));
+      await tester.pumpWidget(
+        GlassPlatformScopeInternal.configured(
+          barColumnBehavior: GlassBarColumnBehavior.disabled,
+          platformReader: reader.platform,
+          child: GlassTestApp(
+            home: GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                trailing: [
+                  GlassBarItem(
+                    icon: const SizedBox.square(key: Key('add'), dimension: 20),
+                    semanticLabel: 'Add',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double end() =>
+          tester.getCenter(find.byKey(const Key('add'))).dx +
+          GlassBarMetrics.tallNavigation.capsuleHeight / 2;
+
+      // As the Duo closes, UIKit still has the inner display's cluster, turned.
+      reader.window.report = reportOf(
+        cover,
+        const Rect.fromLTWH(0, 0, 82, 144),
+      );
+      cover.apply(tester);
+      await tester.pump(glassPumpStep);
+      expect(end(), greaterThan(266));
+
+      reader.window.change(
+        reportOf(cover, const Rect.fromLTWH(266, 0, 200, 82)),
+      );
+      await tester.pump(glassPumpStep);
+      expect(end(), 266);
+      await tester.settleMotion();
+      expect(end(), 266);
+    });
+
     testWidgets('reads again when the reader says the hinge moved, and '
         'rebuilds nothing when the report is the same', (tester) async {
       final reader = _FakeReader(_innerReport(activeDivisions: [_band]));
@@ -557,15 +619,15 @@ void main() {
       await _pump(
         tester,
         GlassPlatformScopeInternal.configured(
-          barColumnBehavior: GlassBarColumnBehavior.automatic,
+          barColumnBehavior: GlassBarColumnBehavior.disabled,
           child: probe.widget(),
         ),
-        behavior: GlassBarColumnBehavior.disabled,
+        behavior: GlassBarColumnBehavior.automatic,
         reader: reader,
       );
 
       expect(probe.environment!.horizontalSizeClass, GlassSizeClass.regular);
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
     });
 
     testWidgets("a GlassScope's column reaches the scope that reads", (
@@ -575,55 +637,55 @@ void main() {
       await _pump(
         tester,
         const GlassTestScope(
-          barColumnBehavior: GlassBarColumnBehavior.automatic,
+          barColumnBehavior: GlassBarColumnBehavior.disabled,
           child: SizedBox(),
         ),
         reader: reader,
       );
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
     });
 
-    testWidgets('with no scope asking, the column is off', (tester) async {
+    testWidgets('with no scope naming one, the column shows', (tester) async {
       final reader = _FakeReader(_innerReport());
       await _pump(
         tester,
         const GlassPlatformScope(child: SizedBox()),
         reader: reader,
       );
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
     });
 
-    testWidgets('asks for the column after the frame, and again when it '
-        'changes', (tester) async {
+    testWidgets('says whether it wants the column after the frame, and again '
+        'when that changes', (tester) async {
       final reader = _FakeReader(_innerReport());
       await _pump(tester, const SizedBox(), reader: reader);
-      expect(reader.window.behaviors, [GlassBarColumnBehavior.disabled]);
+      expect(reader.window.behaviors, [GlassBarColumnBehavior.automatic]);
 
       await _pump(
         tester,
         const SizedBox(),
-        behavior: GlassBarColumnBehavior.automatic,
+        behavior: GlassBarColumnBehavior.disabled,
         reader: reader,
       );
       expect(reader.window.behaviors, [
-        GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.automatic,
+        GlassBarColumnBehavior.disabled,
       ]);
     });
 
-    testWidgets('asks again when a column shows', (tester) async {
+    testWidgets('says it again when a column shows', (tester) async {
       final reader = _FakeReader(_innerReport(barColumnSide: null));
       await _pump(tester, const SizedBox(), reader: reader);
       reader.window.change(_innerReport());
       await tester.pump();
 
       expect(reader.window.behaviors, [
-        GlassBarColumnBehavior.disabled,
-        GlassBarColumnBehavior.disabled,
+        GlassBarColumnBehavior.automatic,
+        GlassBarColumnBehavior.automatic,
       ]);
     });
 
-    testWidgets('asks again when a scope below changes its column or goes', (
+    testWidgets('says it again when a scope below changes its column or goes', (
       tester,
     ) async {
       final reader = _FakeReader(_innerReport());
@@ -634,22 +696,22 @@ void main() {
           );
       await _pump(
         tester,
-        below(GlassBarColumnBehavior.automatic),
+        below(GlassBarColumnBehavior.disabled),
         reader: reader,
       );
       await _pump(tester, below(null), reader: reader);
       await _pump(
         tester,
-        below(GlassBarColumnBehavior.automatic),
+        below(GlassBarColumnBehavior.disabled),
         reader: reader,
       );
       await _pump(tester, const SizedBox(), reader: reader);
 
       expect(reader.window.behaviors, [
-        GlassBarColumnBehavior.automatic,
         GlassBarColumnBehavior.disabled,
         GlassBarColumnBehavior.automatic,
         GlassBarColumnBehavior.disabled,
+        GlassBarColumnBehavior.automatic,
       ]);
     });
 

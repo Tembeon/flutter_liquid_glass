@@ -258,7 +258,7 @@ class const ResetAlertPage({super.key}) extends Page<bool> {
     title: const Text('Reset the herbarium?'),
     actions: const [
       GlassAlertCancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(value: true, child: Text('Reset')),
+      GlassAlertAction(value: true, destructive: true, child: Text('Reset')),
     ],
   );
 }

@@ -123,9 +123,10 @@ void main() {
       final closed = await home(() => controller.close());
       final taken = await home(() => key.currentState!.acts.value = false);
       for (final (i, (off, bare)) in taken.indexed) {
-        // A swept row on its way hears a frame later that its actions went.
+        // A swept row on its way hears a frame later that its actions went, and
+        // stands a little further off by then.
         if (!settles) {
-          if (i > 1) expect(bare, lessThan(closed[i - 1].$2 + 1));
+          if (i > 1) expect(bare, lessThan(closed[i - 1].$2 + 2));
           continue;
         }
         expect(off, moreOrLessEquals(closed[i].$1, epsilon: 0.01));

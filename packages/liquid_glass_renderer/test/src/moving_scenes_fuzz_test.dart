@@ -41,10 +41,12 @@ import 'shared.dart';
 
 // Each showed something a copy held otherwise than an image did, or not at
 // all: a frost lying elsewhere, short of the screen's last pixels or of the
-// page past its clip, glass without its fill, an anchor that moved.
+// page past its clip, glass without its fill, an anchor that moved, glass off
+// its place in a color filter. Two views asked for too many frames to rest in.
 const _seeds = [
   ...[34, 77, 79, 86, 122, 134, 480],
-  ...[10030, 10250, 10651, 11498, 20041],
+  ...[10030, 10069, 10250, 10430, 10537, 10623, 10651, 11498],
+  ...[20041, 20064, 20103, 40028],
 ];
 const _only = String.fromEnvironment('SEEDS');
 
@@ -58,18 +60,19 @@ const _compared = 4;
 //
 // NEAR: a frost drawn into a copy reads sparse taps where an image holds it
 // blurred whole, 16 levels off at the steps of a hard edge. A frost's or a
-// clip's edge between pixels takes its row from one or the other (seeds 52, 67
-// and 83), and a hard clip in a copy in the frame ends a pixel further right
-// and down than on the page, as the copy lies a hair off its pixels
-// ([ImpellerLayers.nestedOriginBias], seed 526).
+// clip's edge between pixels takes its row from one or the other (seeds 52, 67,
+// 83, 20015 and 40016), and a hard clip in a copy in the frame ends a pixel
+// further right and down than on the page, as the copy lies a hair off its
+// pixels ([ImpellerLayers.nestedOriginBias], seed 526).
 //
-// Seeds past the listed ones also find what is declared elsewhere: glass that
-// reads its backdrop inside a color filter, whose pass starts empty (10069,
-// 10430, 10537, 10623), a frost held in a copy that a clip cuts, mirrored at
-// the cut ([ReadLayout.nestedIn], 10686 and 11104), and a fill that averages
-// more of the page where glass on its way holds a wider image (10124). A whole
-// view that is see-through for a frame (700258) is the engine's: a texture, a
-// backdrop filter and a fading group with another in it do so without glass.
+// Seeds past the listed ones also find what is declared elsewhere: a frost held
+// in a copy that a clip cuts, mirrored at the cut ([ReadLayout.nestedIn], 10686
+// and 11104), and a fill that averages more of the page where glass on its way
+// holds a wider image (10124). A whole view that is see-through for a frame
+// (700258) is the engine's: a texture, a backdrop filter and a fading group
+// with another in it do so without glass. So is a crash of flutter_tester
+// (40015 and 40024): Impeller on Vulkan lets go of a target that a pass still
+// in its queue draws into, where small images follow nested passes of one size.
 const _tolerance = 16;
 const _strays = 60;
 
@@ -467,15 +470,15 @@ final class _View extends TestFlutterView {
   @override
   final int viewId;
 
-  ui.Image? _last;
+  ui.Scene? _last;
 
   @override
   void render(ui.Scene scene, {Size? size}) {
     drop();
-    _last = scene.toImageSync(
-      physicalSize.width.toInt(),
-      physicalSize.height.toInt(),
-    );
+    final root = RendererBinding.instance.renderViews
+        .firstWhere((renderView) => identical(renderView.flutterView, this))
+        .debugLayer!;
+    _last = sceneAgain(root.engineLayer!);
   }
 
   void drop() {
@@ -483,8 +486,19 @@ final class _View extends TestFlutterView {
     _last = null;
   }
 
-  Future<Uint8List> bytes(WidgetTester tester) async =>
-      (await tester.runAsync(_last!.toByteData))!.buffer.asUint8List();
+  Future<Uint8List> bytes(WidgetTester tester) async {
+    final image = (await tester.runAsync(
+      () => afterTasks(
+        () => _last!.toImage(
+          physicalSize.width.toInt(),
+          physicalSize.height.toInt(),
+        ),
+      ),
+    ))!;
+    final pixels = await rgbaImageOf(tester, image);
+    image.dispose();
+    return pixels.bytes;
+  }
 }
 
 // The seeds SEEDS names, by themselves or as ranges.
@@ -537,7 +551,7 @@ void main() {
         () => FlutterMemoryAllocations.instance.removeListener(count),
       );
 
-      Future<void> show(int frame, {required bool compares}) {
+      Future<void> show(int frame, {required bool compares}) async {
         kept.drawAt(scene.devicePixelRatioAt(frame));
         anew.drawAt(scene.devicePixelRatioAt(frame));
         if (frame == scene.resumesAt) {
@@ -553,7 +567,7 @@ void main() {
           }
           tester.binding.handleMemoryPressure();
         }
-        return tester.pumpWidget(
+        await tester.pumpWidget(
           ViewCollection(
             views: [
               View(view: kept, child: scene.at(frame)),
@@ -573,6 +587,8 @@ void main() {
           duration: const Duration(milliseconds: 16),
           wrapWithView: false,
         );
+        await tester.runAsync(() => afterTasks(() {}));
+        if (compares && frameLacksGlass) await tester.pump();
       }
 
       for (var frame = 0; frame < _frames; frame++) {

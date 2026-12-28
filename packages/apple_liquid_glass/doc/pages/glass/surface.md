@@ -1,7 +1,7 @@
 ---
 title: GlassSurface
 words: Container, Card, glass card, glass container, glassmorphism, frosted glass
-names: Glass, GlassBody, GlassClip, GlassCornerRadii, GlassFrame, GlassLens, GlassLensContent, GlassLensKind, GlassRole, GlassSurface, glassCornerRadii
+names: Glass, GlassBody, GlassClip, GlassFrame, GlassLens, GlassLensContent, GlassLensKind, GlassRole, GlassSurface, glassCornerRadii
 ---
 
 # GlassSurface
@@ -19,7 +19,7 @@ Widget build(BuildContext context) => GestureDetector(
   onPanEnd: (_) => _release(),
   onPanCancel: _release,
   child: GlassGroup(
-    merge: const GlassMerge.spacing(40),
+    spacing: 40,
     child: Stack(
       fit: StackFit.expand,
       children: [
@@ -53,8 +53,8 @@ How it is drawn is up to the renderer that the [`GlassScope`](guide/scope) at th
 app sets: liquid glass, fake glass or a flat fill ([Renderers](guide/renderers)). With no scope
 above it, a surface is flat. When the renderer changes, the child keeps its state.
 
-A list on a surface is cut by the glass's edge. Put it in a `GlassContentScroll`, and its rows
-[dissolve toward the rim](widgets/scroll-edge#in-a-floating-panel).
+The glass's edge cuts a list on a surface, as it does on iOS: what a bar in the panel adds to that is
+in [Scroll edge](widgets/scroll-edge#in-a-floating-panel).
 
 ## Pick the glass
 
@@ -251,7 +251,7 @@ is the transform the child rides on, and null while it is drawn where it was lai
 is the form a shadow is cast from.
 
 A shape can ask for more radius than its box has room for. `glassCornerRadii` gives the radii that
-are really drawn, as a `GlassCornerRadii` with `top` and `bottom`.
+are really drawn, as a `BorderRadius`.
 
 ## Lay something over it
 
@@ -307,11 +307,10 @@ Parameters of `GlassSurface`:
 - Glass: The glass a surface is made of: regular or clear, and an optional tint.
 - GlassBody: Where a frame draws its body in the box its surface was laid out in, as live glass draws it (`LiquidGlassBody`), and the shape it draws there.
 - GlassClip: Clips its child to a glass body, so content laid over the glass ends where the renderer draws the glass's edge.
-- GlassCornerRadii: The radii a shape's top and bottom corners draw at in a box.
 - GlassFrame: One frame of one glass surface: where its body is drawn, how far it is lifted, the tint it turns to and how a touch lights it.
 - GlassLens: What a lens body (`GlassRole.lens`) asks of the glass it lifts into, beyond its frames: how its glass shows what lies under it, as the control that owns the lens measured it.
 - GlassLensContent: How the renderer of a lens body (`GlassRole.lens`) shows what its control draws over the lens: the selected look of the items under it.
 - GlassLensKind: What a lens body (`GlassRole.lens`) is, which decides how its glass shows what lies under it.
 - GlassRole: The UIKit glass family a surface belongs to.
 - GlassSurface: A glass body behind `child`, drawn by the ambient `GlassRenderer`.
-- glassCornerRadii: The radii `shape`'s top and bottom corners draw at in a box of `size`: radii that overflow a side scaled down together, as Flutter scales them (`scaleRadii`), and an oval's half its short side; none in an empty box, and none of a `LiquidPathShape`, whose corners are its path's.
+- glassCornerRadii: The circular radii `shape`'s corners draw at in a box of `size`: radii that overflow a side scaled down together, as Flutter scales them (`scaleRadii`), and an oval's half its short side; none in an empty box, and none of a `LiquidPathShape`, whose corners are its path's.

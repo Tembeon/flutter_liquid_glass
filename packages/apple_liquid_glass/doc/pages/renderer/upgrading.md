@@ -148,7 +148,7 @@ final upgraded = LiquidGlassTheme.merge(
 | `LiquidGlassColorModel.ios27(brightness: ...)` | `LiquidGlassColorModel.ios27Regular()` |
 | `brightness:` of `LiquidGlassSettings.ios27Regular` | gone. If yours was not the platform's, [set it in the theme](#settings-and-color) |
 | `borderRadius:` on the rounded shapes | `radius:` |
-| `LiquidRoundedSuperellipse.copyWith(borderRadius: r)` | `copyWith(topRadius: r, bottomRadius: r)` |
+| `LiquidRoundedSuperellipse.copyWith(borderRadius: r)` | `copyWith(topLeft: r, topRight: r, bottomLeft: r, bottomRight: r)` |
 | `LiquidGlass.precache(...)` | `precacheLiquidGlass()` |
 | `useBackdropGroup:` and `backdropKey:` on glass | gone. The renderer shares reads by itself. Delete a `BackdropKey` you made for it |
 | `debugPaintLiquidGlassGeometry` | the same name, imported from `rendering.dart` |
@@ -227,7 +227,8 @@ Three changes are easy to miss because the code may still compile:
 - Every `LiquidGlass` inside a `LiquidGlassBlendGroup` blends. Move one that should not out of the group.
 - `LiquidGlass.shape` is nullable, and null on live glass.
 - `borderRadius` still exists on the rounded shapes, and is a `BorderRadius` you read. The number
-  goes to the constructor as `radius`, and you read it from `radius` or `topRadius`. `cornerRadius` is gone.
+  goes to the constructor as `radius`. You read it from `radius`, or from `topLeft` and the other three corners of a
+  `LiquidRoundedSuperellipse`. `cornerRadius` is gone.
 
 The values no longer have `props`, `toJson` or `fromJson`. They still compare by value. `LgrLogs` is gone,
 and the `logging` dependency with it.

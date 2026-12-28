@@ -53,6 +53,10 @@ class _RenderBarItems(
         RenderBoxContainerDefaultsMixin<RenderBox, _ItemData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
+  // The frame in which the bar was laid out first since it came into sight, or
+  // null out of sight.
+  double? _seenFrom;
+
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -156,6 +160,16 @@ class _RenderBarItems(
 
   Object _idOf(RenderBox child) => (child as _RenderItemBox).id;
 
+  /// What draws the content of the item [id], or null where the bar has none.
+  _RenderContentBox? contentOf(Object id) {
+    var child = firstChild;
+    while (child != null) {
+      if (child case final _RenderContentBox box when box.id == id) return box;
+      child = childAfter(child);
+    }
+    return null;
+  }
+
   // Whether the items are being laid out, when none of them may be marked
   // for layout: a field box that moved then lays out in the resolve phase.
   bool _laying = false;
@@ -174,7 +188,7 @@ class _RenderBarItems(
   }
 
   void _layOut() {
-    bar.host._drainWithdrawals();
+    bar.host._drainWithdrawals(by: bar);
     size = constraints.biggest;
     // A toolbar's box reaches above and below its row while its search
     // stands away; its items stand in the row.
@@ -207,6 +221,12 @@ class _RenderBarItems(
     }
     // Once a frame: two pages may show one item, in rooms of their own.
     final fitted = <Object, double>{};
+    final now = bar.host._now;
+    if (!following) {
+      _seenFrom = null;
+    } else {
+      _seenFrom ??= now;
+    }
     bar.measured(
       widths,
       size.width,
@@ -214,6 +234,7 @@ class _RenderBarItems(
       rtl: _rtl,
       sideInset: _sideInset,
       bottomInset: _bottomInset,
+      shows: (_seenFrom ?? now) < now,
     );
     child = firstChild;
     while (child != null) {
@@ -388,6 +409,10 @@ class _RenderBarItems(
           transform: transform,
           clip: switch (bar.buttons[id]) {
             _Button(fills: true, field: false) => _clipOf(frame, body),
+            _Button(fills: false) when _outgrows(frame) => _capsuleClipOf(
+              frame,
+              box.size.center(Offset.zero),
+            ),
             _ => null,
           },
           opacity: frame.presence * share,
@@ -489,6 +514,31 @@ class _RenderBarItems(
     ),
     Radius.circular(body.height / 2),
   );
+
+  // Whether the item is wider than its box is by now, or longer in a column.
+  static bool _outgrows(BarItemFrame frame) =>
+      frame.drawn.width < frame.size.width - MotionRest.length ||
+      frame.drawn.height < frame.size.height - MotionRest.length;
+
+  // The glass the item of [frame] stands on, where its middle is [middle] in
+  // its own coordinates, which the swell of the glass scales; null for an item
+  // on none.
+  RRect? _capsuleClipOf(BarItemFrame frame, Offset middle) {
+    if (!bar.hasGlass(frame.id) || frame.scale <= 0) return null;
+    final capsule = bar._capsuleOf(frame.id)?.rect;
+    if (capsule == null) return null;
+    final rect = Rect.fromCenter(
+      center:
+          middle +
+          (capsule.center + Offset(0, bar.rowTop) - frame.center) / frame.scale,
+      width: capsule.width / frame.scale,
+      height: capsule.height / frame.scale,
+    );
+    return RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(rect.shortestSide / 2),
+    );
+  }
 
   // Pushes the layer [handles] keeps for [leader] and paints into it, faded
   // by [opacity] and blurred by [blur] in the bar's coordinates.
@@ -624,15 +674,15 @@ class _RenderOpenMenuSemantics(
 /// An item's content, drawn in a layer of its own, so that the item can keep an
 /// image of it as the page that gave it goes.
 ///
-/// Where the bar goes on to another page that has the item too, what the item
-/// showed dissolves into what that page gives it ([BarItemMotion.turn]). The
-/// two add up, so what both draw alike stays as it is.
-///
-/// NEAR: iOS moves the one item it matched; what becomes of a different look
-/// of it is not captured, so it takes the time the items of the change do.
+/// Where the bar goes on to another page that has the item too, what that page
+/// gives it stands whole from the first frame. Only a title item, and any item
+/// of a bar that cross-fades with its page, dissolves out of what it showed
+/// ([_Bar.dissolves], [BarItemMotion.turn]): the two add up, so what both draw
+/// alike stays as it is.
 class const _ItemBox({
   required final _Bar bar,
   required final Object id,
+  required final GlassPageBarLink page,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
@@ -640,7 +690,7 @@ class const _ItemBox({
       _RenderContentBox(
         id,
         bar,
-        bar.pageOf[id],
+        page,
         pixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
       );
 
@@ -652,16 +702,16 @@ class const _ItemBox({
     renderObject
       ..id = id
       ..pixelRatio = GlassTraitsInternal.viewPixelRatioAt(context)
-      ..page = bar.pageOf[id];
+      ..page = page;
   }
 }
 
-class _RenderItemBox(var Object id) extends RenderProxyBox {}
+abstract class _RenderItemBox(var Object id) extends RenderProxyBox {}
 
 class _RenderContentBox(
   super.id,
   final _Bar _bar,
-  var GlassPageBarLink? _page, {
+  var GlassPageBarLink _page, {
   required var double pixelRatio,
 }) extends _RenderItemBox {
   // What the item last drew for the page before, while it dissolves, and the
@@ -679,8 +729,7 @@ class _RenderContentBox(
   Size? _painted;
   bool _changed = false;
 
-  final _both = LayerHandle<ClipRectLayer>();
-  final _now = LayerHandle<OpacityLayer>();
+  final _layers = _DissolveLayers();
 
   /// How far around its box an item draws: a badge, the ground of a selected
   /// button.
@@ -688,8 +737,8 @@ class _RenderContentBox(
 
   /// The page that gives the content, set before the content is: the layer
   /// still holds what the page before gave.
-  GlassPageBarLink? get page => _page;
-  set page(GlassPageBarLink? value) {
+  GlassPageBarLink get page => _page;
+  set page(GlassPageBarLink value) {
     if (identical(value, _page)) return;
     _page = value;
     _turns = true;
@@ -717,6 +766,11 @@ class _RenderContentBox(
 
   void _keep() {
     _turns = false;
+    if (!_bar.dissolves(id)) {
+      if (_was == null) return;
+      _drop();
+      return super.markNeedsPaint();
+    }
     final drawn = layer;
     final size = _painted;
     if (drawn is! OffsetLayer || size == null || size.isEmpty) return;
@@ -747,7 +801,7 @@ class _RenderContentBox(
     _turns = false;
     if (!_waits) return;
     _waits = false;
-    if (time == null) {
+    if (time == null || !_bar.dissolves(id)) {
       _drop();
     } else {
       _bar.motion.turn(time, id);
@@ -775,8 +829,7 @@ class _RenderContentBox(
   @override
   void dispose() {
     _was?.dispose();
-    _both.layer = null;
-    _now.layer = null;
+    _layers.drop();
     super.dispose();
   }
 
@@ -784,11 +837,22 @@ class _RenderContentBox(
   void paint(PaintingContext context, Offset offset) {
     _painted = size;
     _changed = false;
+    dissolve(context, offset, size, _layers, super.paint);
+  }
+
+  /// Draws [content], a box of [size] with what the item shows, over what the
+  /// item goes from while it dissolves into that.
+  void dissolve(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    _DissolveLayers layers,
+    PaintingContextCallback content,
+  ) {
     final was = _was;
     if (was == null) {
-      _both.layer = null;
-      _now.layer = null;
-      super.paint(context, offset);
+      layers.drop();
+      content(context, offset);
       return;
     }
     final alpha = Color.getAlphaFromOpacity(_bar.motion.turnOf(id) ?? 1);
@@ -798,16 +862,16 @@ class _RenderContentBox(
       height: _wasSize.height,
     ).inflate(_overhang);
     // The two add up on a layer that holds nothing else.
-    _both.layer = context.pushClipRect(
+    layers.both.layer = context.pushClipRect(
       true,
       offset,
       (Offset.zero & size).inflate(_overhang).expandToInclude(from),
       (context, offset) {
-        _now.layer = context.pushOpacity(
+        layers.now.layer = context.pushOpacity(
           offset,
           alpha,
-          super.paint,
-          oldLayer: _now.layer,
+          content,
+          oldLayer: layers.now.layer,
         );
         context.canvas.drawImageRect(
           was,
@@ -820,8 +884,60 @@ class _RenderContentBox(
         );
       },
       clipBehavior: Clip.antiAliasWithSaveLayer,
-      oldLayer: _both.layer,
+      oldLayer: layers.both.layer,
     );
+  }
+}
+
+/// The layers an item dissolves in ([_RenderContentBox.dissolve]).
+final class _DissolveLayers() {
+  final both = LayerHandle<ClipRectLayer>();
+  final now = LayerHandle<OpacityLayer>();
+
+  void drop() {
+    both.layer = null;
+    now.layer = null;
+  }
+}
+
+/// A menu's copy of what the bar's item [id] shows, which dissolves as the item
+/// does: the menu may end, and the item take its place, on the way.
+class const _ItemCopy({
+  required final _Bar bar,
+  required final Object id,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderItemCopy createRenderObject(BuildContext context) =>
+      _RenderItemCopy(id, bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderItemCopy renderObject) {
+    renderObject.id = id;
+  }
+}
+
+class _RenderItemCopy(super.id, final _Bar _bar) extends _RenderItemBox {
+  final _layers = _DissolveLayers();
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void dispose() {
+    _layers.drop();
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final item = _bar.items?.contentOf(id);
+    if (item == null) {
+      _layers.drop();
+      super.paint(context, offset);
+    } else {
+      item.dissolve(context, offset, size, _layers, super.paint);
+    }
   }
 }
 

@@ -58,13 +58,19 @@ final class const GlassPopoverDetails({
 ///
 /// It follows the anchor: in every frame after layout it reads where the
 /// anchor is ([GlassAnchor.locate]) and, where that moved, places the
-/// popover again before the frame paints. It keeps its side as long as that
-/// holds it, and where another side shows more of it travels there on the
-/// spring it presents on, its arrow drawing in and growing out again. Content
-/// of a new size takes it on the same spring, laid out at each size on the
-/// way; content that animates its size itself carries the popover along. Under
-/// Reduce Motion it stands there at once, as it does in a window of another
-/// size. An anchor that leaves keeps the popover where it was.
+/// popover again before the frame paints. On its side it is squeezed as the
+/// room there ends, to 87 points; then it stands on another side, from one
+/// frame to the next, and goes back as soon as the first holds it whole. Below
+/// an anchor that goes past the top of the room it goes there too, and off the
+/// screen.
+///
+/// Content of a new size takes it on the spring it presents on, laid out at
+/// each size on the way; content that animates its size itself carries the
+/// popover along. Where another side shows more of it then, or in a room of
+/// another size, it travels there on the same spring, its arrow drawing in and
+/// growing out again. Under Reduce Motion it stands there at once. An anchor
+/// that leaves keeps the popover where it was. A popover that leaves goes along
+/// with its anchor, whole and on the side it stands on.
 ///
 /// The content is clipped to the popover's body, the shape the glass
 /// draws. Neither paints nor takes touches while [motion]'s opacity is 0.
@@ -194,6 +200,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
     turned: _turned,
     turn: _turn,
     turns: () => !widget.motion.traits.reduceMotion,
+    leaves: () => widget.motion.presence == PresenceStatus.leaving,
     maxWidth: widget.maxWidth,
     defaultContentSize: widget.defaultContentSize,
     padding: GlassInsets.paddingAboveKeyboardOf(context),
@@ -222,6 +229,7 @@ class const _PopoverLayout._({
   required final ValueListenable<double> turned,
   required final PopoverTurn turn,
   required final ValueGetter<bool> turns,
+  required final ValueGetter<bool> leaves,
   required final double? maxWidth,
   required final Size? defaultContentSize,
   required final EdgeInsets padding,
@@ -239,6 +247,7 @@ class const _PopoverLayout._({
     required ValueListenable<double> turned,
     required PopoverTurn turn,
     required ValueGetter<bool> turns,
+    required ValueGetter<bool> leaves,
     required double? maxWidth,
     required Size? defaultContentSize,
     required EdgeInsets padding,
@@ -256,6 +265,7 @@ class const _PopoverLayout._({
     turned: turned,
     turn: turn,
     turns: turns,
+    leaves: leaves,
     maxWidth: maxWidth,
     defaultContentSize: defaultContentSize,
     padding: padding,
@@ -275,6 +285,7 @@ class const _PopoverLayout._({
     turned: turned,
     turn: turn,
     turns: turns,
+    leaves: leaves,
     maxWidth: maxWidth,
     defaultContentSize: defaultContentSize,
     padding: padding,
@@ -290,6 +301,7 @@ class const _PopoverLayout._({
     (renderObject as _RenderPopover)
       ..runOn(pose: pose, opacity: opacity, turned: turned, turn: turn)
       ..turns = turns
+      ..leaves = leaves
       ..update(
         anchor: anchor,
         maxWidth: maxWidth,
@@ -363,6 +375,10 @@ class _RenderPopover({
   /// Motion: asked as one comes, as nothing builds the popover when the
   /// setting changes.
   required var ValueGetter<bool> turns,
+
+  /// Whether the popover is on its way out, where it holds its place at the
+  /// anchor: asked in the frames that move the anchor.
+  required var ValueGetter<bool> leaves,
   required var double? _maxWidth,
   required var Size? _defaultContentSize,
   required var EdgeInsets _padding,
@@ -452,8 +468,11 @@ class _RenderPopover({
   Rect? _located;
   Offset? _center;
 
-  // Where the popover stands, and how it shows there or on its way there.
+  // Where the popover stands, the anchor it was placed at, whether it only goes
+  // along with that on its way out, and how it shows there or on its way there.
   PopoverPlacement? _placement;
+  late Rect _source;
+  bool _goesAlong = false;
   late _Standing _standing;
   _Departure? _departure;
 
@@ -470,6 +489,10 @@ class _RenderPopover({
   // animates its own size, another one in every frame, carries the popover
   // along.
   ({Size size, Size room, double? changed})? _stood;
+
+  // The time of the last frame that placed it for more than an anchor that
+  // moved: a frame lays it out more than once.
+  double? _remade;
 
   // The content's box as it was last measured, and the room it was offered;
   // none once anything but the popover's place changed.
@@ -563,12 +586,16 @@ class _RenderPopover({
           right: math.max(PopoverMotion.margin, safe.right),
         ) +
         _margin;
-    final room = Size(
-      math.max(0, _maxWidth ?? size.width - padding.horizontal),
-      math.max(0, size.height - padding.vertical),
-    );
-    _measure(room);
     final stood = _stood;
+    final last = _placement;
+    final leaves = last != null && this.leaves();
+    final room = leaves
+        ? stood!.room
+        : Size(
+            math.max(0, _maxWidth ?? size.width - padding.horizontal),
+            math.max(0, size.height - padding.vertical),
+          );
+    _measure(room);
     final changed =
         stood != null && stood.room == room && stood.size != _measured;
     final now = _turn.clock.frameTime;
@@ -583,19 +610,36 @@ class _RenderPopover({
       _glass.layout(_PopoverConstraints(_shape ?? _unplaced));
       return;
     }
-    final last = _placement;
-    final placement = _placement = _placementAt(
-      anchor,
-      padding: padding,
-      shownOn: _opacity.value > 0 ? last?.arrowDirection : null,
-    );
+    final wentAlong = _goesAlong;
+    _goesAlong = leaves && !changed;
+    if (stood == null ||
+        stood.room != room ||
+        changed ||
+        wentAlong && !_goesAlong) {
+      _remade = now;
+    }
+    final sourceMoves = _remade != now;
+    final placement = _placement = _goesAlong
+        ? _shifted(last!, anchor.center - _source.center)
+        : _placementAt(
+            anchor,
+            padding: padding,
+            shownOn: _opacity.value > 0 ? last?.arrowDirection : null,
+            sourceMoves: sourceMoves,
+          );
+    _source = anchor;
     final before = stood?.changed;
     final resizes =
         changed &&
         (before == null || now - before > PopoverTuning.ownResizePause);
-    if (turns() &&
+    final turned =
+        last != null && last.arrowDirection != placement.arrowDirection;
+    if (turned && sourceMoves) {
+      _departure = null;
+      _departs = false;
+    } else if (turns() &&
         last != null &&
-        (resizes || last.arrowDirection != placement.arrowDirection) &&
+        (resizes || turned || wentAlong && !_goesAlong) &&
         _opacity.value > 0) {
       _resizing = resizes || _resizing && _departure != null;
       final (:content, :side, arrowAt: _, :arrowOut, anchor: from) = _standing;
@@ -664,6 +708,16 @@ class _RenderPopover({
     _card.layout(_offered, parentUsesSize: true);
     _measured = _card.size;
   }
+
+  // [placement] at an anchor that has moved by [offset].
+  static PopoverPlacement _shifted(PopoverPlacement placement, Offset offset) =>
+      PopoverPlacement(
+        content: placement.content.shift(offset),
+        arrowDirection: placement.arrowDirection,
+        arrowCenter:
+            placement.arrowCenter +
+            (placement.arrowDirection.isVertical ? offset.dx : offset.dy),
+      );
 
   static _Standing _standingAt(PopoverPlacement placement) => (
     content: placement.content,
@@ -754,9 +808,11 @@ class _RenderPopover({
   PopoverPlacement _placementAt(
     Rect anchor, {
     EdgeInsets padding = EdgeInsets.zero,
+    bool sourceMoves = false,
     GlassPopoverArrowDirection? shownOn,
   }) => placeShownPopover(
     shownOn: shownOn,
+    sourceMoves: sourceMoves,
     size: _measured!,
     source: anchor,
     screen: size,

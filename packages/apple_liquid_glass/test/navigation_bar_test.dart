@@ -920,7 +920,7 @@ void main() {
         await tester.pump(glassPumpStep);
         shown.add(_titleOpacity(tester));
       }
-      expect(controller.offset, moreOrLessEquals(56.67, epsilon: 0.01));
+      expect(controller.offset, moreOrLessEquals(54, epsilon: 0.01));
       expect(shown.first, 0);
       expect(shown.last, 1);
       for (var i = 1; i < shown.length; i++) {
@@ -928,10 +928,27 @@ void main() {
       }
     });
 
-    testWidgets('the page starts below the line of a large title at the '
-        'largest text sizes', (tester) async {
+    testWidgets('the page starts under a large title as high as iOS makes its '
+        'area at each text size', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
-      for (final body in [47.0, 53.0]) {
+      // The size of body text at each setting, from extra small to the largest
+      // accessibility one, and the area's height there on the iOS 27.3
+      // simulator.
+      const measured = {
+        14: 52,
+        15: 52,
+        16: 52,
+        17: 52,
+        19: 52,
+        21: 52.33,
+        23: 54,
+        28: 58,
+        33: 61.67,
+        40: 65.67,
+        47: 69.33,
+        53: 73,
+      };
+      for (final MapEntry(key: body, value: height) in measured.entries) {
         await tester.pumpWidget(
           sized(
             TextScaler.linear(body / 17),
@@ -940,11 +957,27 @@ void main() {
         );
         await tester.pump();
         expect(
-          tester.getTopLeft(find.text('Row 0')).dy,
-          greaterThan(tester.getRect(find.text('Trips').last).bottom - 0.5),
+          tester.getTopLeft(find.text('Row 0')).dy - 62 - 54,
+          moreOrLessEquals(height.toDouble(), epsilon: 0.01),
           reason: 'body text of $body points',
         );
       }
+    });
+
+    testWidgets('the page starts 52 points under the row at the default text '
+        'size where a point is no whole number of pixels', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      tester.view
+        ..devicePixelRatio = 2.625
+        ..physicalSize = GlassTestWindows.iPhone.size * 2.625;
+      await tester.pumpWidget(
+        sized(TextScaler.noScaling, _page(largeTitle: const Text('Trips'))),
+      );
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('Row 0')).dy - 62 - 54,
+        moreOrLessEquals(52, epsilon: 0.01),
+      );
     });
 
     testWidgets('a text size set under a shown page moves the content and '
@@ -1038,7 +1071,7 @@ void main() {
     );
     await tester.pump();
     final top = tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((edge) => edge.details)
         .firstWhere((details) => details.edge == AxisDirection.up);
     expect(top.hard, isTrue);

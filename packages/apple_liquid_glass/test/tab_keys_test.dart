@@ -35,6 +35,7 @@ Future<void> _pump(
   Size size, {
   bool list = false,
   bool disabledThird = false,
+  bool withThird = true,
   Map<ShortcutActivator, Intent>? shortcuts,
   VoidCallback? onReselected,
   GlassSearchController? search,
@@ -81,13 +82,14 @@ Future<void> _pump(
                 label: const Text('Two'),
                 builder: (context) => const _Page('Two'),
               ),
-              GlassTab(
-                id: 'three',
-                icon: const SizedBox.square(dimension: 24),
-                label: const Text('Three'),
-                builder: (context) => const _Page('Three'),
-                enabled: !disabledThird,
-              ),
+              if (withThird)
+                GlassTab(
+                  id: 'three',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Three'),
+                  builder: (context) => const _Page('Three'),
+                  enabled: !disabledThird,
+                ),
             ],
           ),
         ),
@@ -204,10 +206,10 @@ void main() {
     await _pump(tester, controller, _iPadPro11Landscape);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
     await _toggle(tester);
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(find.byType(GlassTabSidebar), findsNothing);
     await _toggle(tester);
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   }, variant: _macOS);
 
@@ -225,9 +227,9 @@ void main() {
     );
     expect(find.byType(GlassTabSidebar), findsNothing);
     await _toggle(tester);
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
     await _toggle(tester);
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
   }, variant: _macOS);
 
   testWidgets('on a list tab the key hides and shows its list column, and '
@@ -239,10 +241,10 @@ void main() {
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     await _toggle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     await _toggle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
   }, variant: _macOS);
 
   testWidgets('an alert over the scaffold keeps the key from it', (
@@ -261,7 +263,7 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Alert'), findsOneWidget);
     await _toggle(tester);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   }, variant: _macOS);
 
@@ -289,7 +291,7 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape, shortcuts: const {});
     await _toggle(tester);
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   });
 
@@ -306,7 +308,7 @@ void main() {
         TargetPlatform.macOS || TargetPlatform.iOS => true,
         _ => false,
       };
-      expect(controller.sidebarShown, binds ? isFalse : isNull);
+      expect(controller.showsSidebar, binds ? isFalse : isNull);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.macOS,
@@ -468,6 +470,95 @@ void main() {
     hidden.enclosingScope!.requestScopeFocus();
     await tester.settleMotion();
     expect(_focusEncloses(find.text('Two page')), isTrue);
+  });
+
+  for (final (what, pops, letsGo) in const [
+    ('as the search closes', false, false),
+    ('as a search closes over a page that went meanwhile', true, false),
+    ('also where the field let go of it before', true, true),
+  ]) {
+    testWidgets('the focus is back on the page of the tab $what', (
+      tester,
+    ) async {
+      final controller = GlassTabController();
+      final search = GlassSearchController();
+      addTearDown(controller.dispose);
+      addTearDown(search.dispose);
+      await _pump(tester, controller, _phone, search: search);
+      if (pops) await tester.tap(find.text('One page'));
+      await tester.settleMotion();
+      search.openView();
+      await tester.settleMotion();
+      if (pops) controller.pop('one');
+      if (letsGo) FocusManager.instance.primaryFocus!.unfocus();
+      await tester.settleMotion();
+      search.closeView();
+      await tester.settleMotion();
+
+      final page = FocusScope.of(tester.element(find.text('One page')));
+      expect(page.hasFocus, isTrue);
+    });
+  }
+
+  for (final opens in const [false, true]) {
+    for (final pops in const [false, true]) {
+      testWidgets('the focus is back on the page of the tab as the app takes '
+          'away a search that ${opens ? 'opens' : 'is open'}'
+          '${pops ? ', and then the page over it' : ''}', (tester) async {
+        final controller = GlassTabController();
+        final search = GlassSearchController();
+        addTearDown(controller.dispose);
+        addTearDown(search.dispose);
+        await _pump(tester, controller, _phone, search: search);
+        if (pops) await tester.tap(find.text('One page'));
+        await tester.settleMotion();
+        search.openView();
+        await tester.pump(glassPumpStep);
+        if (!opens) await tester.settleMotion();
+        await _pump(tester, controller, _phone);
+        if (pops) controller.pop('one');
+        await tester.settleMotion();
+
+        final page = FocusScope.of(tester.element(find.text('One page')));
+        expect(page.hasFocus, isTrue);
+      });
+    }
+  }
+
+  testWidgets('the focus goes to the tab shown as the app takes the selected '
+      'one away', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    controller.selectedTab = 'three';
+    await tester.settleMotion();
+    final gone = FocusScope.of(tester.element(find.text('Three page')));
+    expect(gone.hasFocus, isTrue);
+    await _pump(tester, controller, _phone, withThird: false);
+
+    final page = FocusScope.of(tester.element(find.text('One page')));
+    expect(page.hasFocus, isTrue);
+  });
+
+  testWidgets('the focus stays in a tab whose list hides with it, however '
+      'often it is let go of', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro13Portrait, list: true);
+    final split = controller.splitOf('one')..show(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    final list = FocusScope.of(tester.element(find.text('One page')));
+    expect(list.hasFocus, isTrue);
+    split.hide(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    expect(list.hasFocus, isFalse);
+
+    final beside = FocusScope.of(tester.element(find.text('Nothing open')));
+    for (var i = 0; i < 3; i++) {
+      expect(beside.hasFocus, isTrue, reason: '$i');
+      FocusManager.instance.primaryFocus!.unfocus();
+      await tester.settleMotion();
+    }
   });
 
   testWidgets('Tab from the search field goes to the search page, not to the '
@@ -641,6 +732,139 @@ void main() {
     await tester.settleMotion();
     expect(controller.selectedTab, 'two');
     expect(onBar(), isTrue);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('Tab goes from the sidebar to its edge and to the content as a '
+        'screen reader does, whichever of them came last, ${direction.name}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPadFull.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: GlassTabScaffold(
+            controller: controller,
+            tabs: [
+              for (final id in ['one', 'two'])
+                GlassTab(
+                  id: id,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(id),
+                  builder: (context) => Center(
+                    child: GlassButton(
+                      onPressed: () {},
+                      child: Text('button of $id'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+
+      String focused() {
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        bool within<T extends Widget>() =>
+            focused.findAncestorWidgetOfExactType<T>() != null;
+        return within<GlassColumnDivider>()
+            ? 'edge'
+            : !within<GlassTabSidebar>()
+            ? 'content'
+            : within<GlassButton>()
+            ? 'toggle'
+            : 'tabs';
+      }
+
+      Future<void> walks(String when) async {
+        for (var i = 0; i < 9; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          if (focused() == 'toggle') break;
+        }
+        final order = ['toggle', 'tabs', 'edge', 'content'];
+        for (final part in [...order, ...order]) {
+          expect(focused(), part, reason: when);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        }
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        for (final part in order.reversed) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          expect(focused(), part, reason: '$when, backward');
+        }
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      }
+
+      await walks('as built');
+      controller.selectedTab = 'two';
+      await tester.settleMotion();
+      await walks('in a tab built after the sidebar');
+      controller.showsSidebar = false;
+      await tester.settleMotion();
+      controller.showsSidebar = true;
+      await tester.settleMotion();
+      await walks('with the sidebar built after the tab');
+      expect(
+        [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            node.getSemanticsData().label,
+        ],
+        ['Hide Sidebar', 'one', 'two', 'Column divider', 'button of two'],
+      );
+      semantics.dispose();
+    });
+  }
+
+  testWidgets("Tab goes through a tab's page by the policy around the "
+      'scaffold', (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: GlassTabScaffold(
+            tabs: [
+              for (final id in ['one', 'two'])
+                GlassTab(
+                  id: id,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(id),
+                  builder: (context) => Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GlassButton(
+                        onPressed: () {},
+                        child: const Text('button without a place'),
+                      ),
+                      for (final order in [2, 1, 5])
+                        FocusTraversalOrder(
+                          order: NumericFocusOrder(order.toDouble()),
+                          child: GlassButton(
+                            onPressed: () {},
+                            child: Text('button $order'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final walked = <String>[];
+    for (var i = 0; i < 7; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      walked.addAll([
+        for (final place in ['1', '2', '5', 'without a place'])
+          if (_focusEncloses(find.text('button $place'))) place,
+      ]);
+    }
+    expect(walked, ['1', '2', '5', 'without a place']);
   });
 
   for (final (where, window) in [

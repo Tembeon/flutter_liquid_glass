@@ -40,7 +40,8 @@ final class const DragInteractionDetails({
   final Offset startPosition = Offset.zero,
 
   /// Where the finger is, in the coordinates of [startPosition]: off the
-  /// drag's axis too.
+  /// drag's axis too. The middle of them where several drag
+  /// ([DragInteraction.severalFingers]).
   final Offset position = Offset.zero,
 }) {
   /// Describes a drag at [time].
@@ -55,11 +56,11 @@ final class const DragInteractionDetails({
 /// Travel counts from past the slop. The drag holds the touch once it
 /// starts, unless a scroll view around the region scrolls along its
 /// [axis]. A scroll view inside the region that scrolls along the [axis]
-/// takes the touches that land on it first, and `ScrollHandoffController.drag`
-/// hands them back at the content's start. With [followsTextDirection], a
-/// right-to-left touch is heard mirrored, so the travel follows the reading
-/// direction. Feed the travel to a `RubberBand` and a release to a
-/// `Projection`.
+/// takes the touches that land on it first, and a `ScrollHandoffRegion` with
+/// a `ScrollHandoff.drag` hands them back at the content's start. With
+/// [followsTextDirection], a right-to-left touch is heard mirrored, so the
+/// travel follows the reading direction. Feed the travel to a `RubberBand`
+/// and a release to a `Projection`.
 ///
 /// A drag that scales the box its region lies in, as a sheet does under the
 /// finger, measures in [global] coordinates.
@@ -68,6 +69,9 @@ final class const DragInteractionDetails({
 /// the mouse pointer is, unless [trackpadPans] is false. A mouse that drags
 /// over text it selects in the region selects it and drags nothing
 /// ([PointerDownInput.selectsText]).
+///
+/// It follows the finger that lands first, and with [severalFingers] every
+/// finger on the region, by the middle between them.
 ///
 /// See also:
 ///
@@ -113,6 +117,19 @@ base class DragInteraction({
   /// `GestureRecognizer.supportedDevices`.
   final bool trackpadPans = true,
 
+  /// Whether every finger on the region drags ([InputKind.fingers]): the travel
+  /// is that of the middle between them, and the drag ends as the last lifts.
+  ///
+  /// A finger that lands beside others moves nothing. One that lifts from a
+  /// drag under way takes the travel along as far as the middle goes, to those
+  /// that stay. A drag that several share holds each of them.
+  ///
+  /// Measured on the iOS 27.3 simulator, on the swipe of a table's row. NEAR:
+  /// of two fingers the first was lifted there, not the second.
+  ///
+  /// UIKit: `UIPanGestureRecognizer.maximumNumberOfTouches`.
+  final bool severalFingers = false,
+
   /// Whether the drag starts, asked on the move that takes the finger past the
   /// [slop], with that move's details; always when null.
   ///
@@ -147,7 +164,10 @@ base class DragInteraction({
   /// [InteractionSession.panHysteresis].
   this;
 
-  int? _pointer;
+  // The fingers that drag and where each is, in the order they landed.
+  final Map<int, Offset> _fingers = {};
+  // How far the travel's end lies from the middle of the fingers.
+  Offset _apart = Offset.zero;
   Offset _origin = Offset.zero;
   ReadingMirror _mirror = ReadingMirror.none;
   bool _started = false;
@@ -159,9 +179,11 @@ base class DragInteraction({
   PointerDownInput? _waits;
 
   @override
-  Set<InputKind> get takes => trackpadPans
-      ? const {InputKind.pointer, InputKind.trackpadPan}
-      : const {InputKind.pointer};
+  Set<InputKind> get takes => {
+    InputKind.pointer,
+    if (trackpadPans) InputKind.trackpadPan,
+    if (severalFingers) InputKind.fingers,
+  };
 
   @override
   bool get dragged => _started;
@@ -187,6 +209,17 @@ base class DragInteraction({
   Offset _at(Offset local, Offset globalPosition) =>
       global ? globalPosition : local;
 
+  static Offset _middleOf(Map<int, Offset> fingers) =>
+      fingers.values.fold(Offset.zero, (sum, at) => sum + at) /
+      fingers.length.toDouble();
+
+  // Lands or lifts a finger with the travel as it is.
+  void _keepTravel(VoidCallback change) {
+    final end = _middleOf(_fingers) + _apart;
+    change();
+    _apart = end - _middleOf(_fingers);
+  }
+
   Offset _along(Offset delta) => switch (axis) {
     Axis.horizontal => Offset(delta.dx, 0),
     Axis.vertical => Offset(0, delta.dy),
@@ -200,16 +233,30 @@ base class DragInteraction({
     return delta * ((distance - _slop) / distance);
   }
 
-  DragInteractionDetails _detailsOf(PointerMoveInput move) {
-    final local = _mirror.map(move);
-    final at = _at(local.position, local.globalPosition);
+  DragInteractionDetails _detailsAt(
+    double time, {
+    required Map<int, Offset> fingers,
+    Offset velocity = Offset.zero,
+    bool heldStill = false,
+  }) {
+    final middle = _middleOf(fingers);
     return DragInteractionDetails(
-      time: move.time,
-      translation: _travel(at),
-      velocity: Offset.zero,
+      time: time,
+      translation: _travel(middle + _apart),
+      velocity: velocity,
+      heldStill: heldStill,
       startPosition: _origin,
-      position: at,
+      position: middle,
     );
+  }
+
+  // Where each finger is once [input] was heard.
+  Map<int, Offset> _movedBy(PointerMoveInput input) {
+    final local = _mirror.map(input);
+    return {
+      ..._fingers,
+      input.pointer: _at(local.position, local.globalPosition),
+    };
   }
 
   bool _mayStart(DragInteractionDetails details) =>
@@ -218,83 +265,123 @@ base class DragInteraction({
   @override
   bool contendsAt(PointerMoveInput move) {
     if (!super.contendsAt(move)) return false;
-    if (_started || canStart == null || move.pointer != _pointer) return true;
-    final details = _detailsOf(move);
+    if (_started || canStart == null || !_fingers.containsKey(move.pointer)) {
+      return true;
+    }
+    final details = _detailsAt(move.time, fingers: _movedBy(move));
     return details.translation == Offset.zero || _mayStart(details);
   }
+
+  // Whether no scroll view around may still take the touch along the axis.
+  bool get _holds => axis == null || !_scrollAxes.contains(axis);
 
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput():
-        if (_pointer != null || !accepts(input)) return InteractionUpdate.none;
-        _pointer = input.pointer;
-        _started = false;
-        _accepted = false;
-        _startSlop = null;
-        _arenaSlop = input.arenaSlop;
-        _scrollAxes = input.scrollAxes;
-        _waits = role == .gesture && axis != Axis.vertical ? input : null;
-        // A touch that a gesture before this one held is the region's already.
-        _yields =
-            input.time == input.contactTime &&
-            axis != null &&
-            input.innerScrollAxes.contains(axis);
-        _mirror = followsTextDirection
-            ? input.readingMirror
-            : ReadingMirror.none;
-        final local = _mirror.map(input);
-        _origin = _at(local.position, local.globalPosition);
-        return InteractionUpdate.none;
-      case PointerAcceptedInput() when input.pointer == _pointer:
+        if (!accepts(input)) return InteractionUpdate.none;
+        return _fingers.isEmpty ? _land(input) : _join(input);
+      case PointerAcceptedInput() when _fingers.containsKey(input.pointer):
         _accepted = true;
         return InteractionUpdate.none;
-      case PointerMoveInput() when input.pointer == _pointer:
-        final details = _detailsOf(input);
-        if (!_started) {
-          if (details.translation == Offset.zero) return InteractionUpdate.none;
-          if (_waits?.waitsForGestureAround ?? false) {
-            // Let go later, it starts from where the finger is then.
-            _startSlop = _along(details.position - _origin).distance;
-            return InteractionUpdate.none;
-          }
-          if (!_mayStart(details)) {
-            _pointer = null;
-            return const InteractionUpdate(fails: true);
-          }
-          _started = true;
-          _startSlop = _slop;
-          tellApp(() => onStart?.call(details));
-          final holds = axis == null || !_scrollAxes.contains(axis);
-          return InteractionUpdate(verdict: holds ? .recognized : .none);
+      case PointerMoveInput() when _fingers.containsKey(input.pointer):
+        _fingers.addAll(_movedBy(input));
+        return _go(input.time);
+      case PointerUpInput() when _fingers.containsKey(input.pointer):
+        return _lift(input);
+      case PointerCancelInput() when _fingers.containsKey(input.pointer):
+        if (_fingers.length > 1) {
+          _keepTravel(() => _fingers.remove(input.pointer));
+          return InteractionUpdate.none;
         }
-        tellApp(() => onUpdate?.call(details));
-        return InteractionUpdate.none;
-      case PointerUpInput() when input.pointer == _pointer:
         final started = _started;
-        _pointer = null;
-        _started = false;
-        if (!started) return const InteractionUpdate(fails: true);
-        final local = _mirror.map(input);
-        final at = _at(local.position, local.globalPosition);
-        final details = DragInteractionDetails(
-          time: input.time,
-          translation: _travel(at),
-          velocity: _along(global ? local.globalVelocity : local.velocity),
-          heldStill: input.heldStill,
-          startPosition: _origin,
-          position: at,
-        );
-        tellApp(() => onEnd?.call(details));
-        return InteractionUpdate.none;
-      case PointerCancelInput() when input.pointer == _pointer:
-        final started = _started;
-        _pointer = null;
-        _started = false;
+        _letGo();
         if (started) tellApp(() => onCancel?.call(input.time));
         return const InteractionUpdate(fails: true);
       default:
         return InteractionUpdate.none;
     }
+  }
+
+  InteractionUpdate _land(PointerDownInput down) {
+    _started = false;
+    _accepted = false;
+    _startSlop = null;
+    _arenaSlop = down.arenaSlop;
+    _scrollAxes = down.scrollAxes;
+    _waits = role == .gesture && axis != Axis.vertical ? down : null;
+    // A touch that a gesture before this one held is the region's already.
+    _yields =
+        down.time == down.contactTime &&
+        axis != null &&
+        down.innerScrollAxes.contains(axis);
+    _mirror = followsTextDirection ? down.readingMirror : ReadingMirror.none;
+    final local = _mirror.map(down);
+    _origin = _at(local.position, local.globalPosition);
+    _apart = Offset.zero;
+    _fingers[down.pointer] = _origin;
+    return InteractionUpdate.none;
+  }
+
+  InteractionUpdate _join(PointerDownInput down) {
+    if (!severalFingers) return InteractionUpdate.none;
+    final local = _mirror.map(down);
+    _keepTravel(
+      () => _fingers[down.pointer] = _at(local.position, local.globalPosition),
+    );
+    return InteractionUpdate(
+      verdict: _started && _holds ? .recognized : .none,
+    );
+  }
+
+  // The drag goes on to where the fingers are at [time], or starts there.
+  InteractionUpdate _go(double time) {
+    final details = _detailsAt(time, fingers: _fingers);
+    if (_started) {
+      tellApp(() => onUpdate?.call(details));
+      return InteractionUpdate.none;
+    }
+    if (details.translation == Offset.zero) return InteractionUpdate.none;
+    if (_waits?.waitsForGestureAround ?? false) {
+      // Let go later, it starts from where the finger is then.
+      _startSlop = _along(details.position + _apart - _origin).distance;
+      return InteractionUpdate.none;
+    }
+    if (!_mayStart(details)) {
+      _letGo();
+      return const InteractionUpdate(fails: true);
+    }
+    _started = true;
+    _startSlop = _slop;
+    tellApp(() => onStart?.call(details));
+    return InteractionUpdate(verdict: _holds ? .recognized : .none);
+  }
+
+  InteractionUpdate _lift(PointerUpInput up) {
+    if (_fingers.length > 1) {
+      if (_started) {
+        _fingers.remove(up.pointer);
+        return _go(up.time);
+      }
+      _keepTravel(() => _fingers.remove(up.pointer));
+      return InteractionUpdate.none;
+    }
+    final started = _started;
+    final local = _mirror.map(up);
+    final details = _detailsAt(
+      up.time,
+      fingers: {up.pointer: _at(local.position, local.globalPosition)},
+      velocity: _along(global ? local.globalVelocity : local.velocity),
+      heldStill: up.heldStill,
+    );
+    _letGo();
+    if (!started) return const InteractionUpdate(fails: true);
+    tellApp(() => onEnd?.call(details));
+    return InteractionUpdate.none;
+  }
+
+  void _letGo() {
+    _fingers.clear();
+    _started = false;
   }
 }

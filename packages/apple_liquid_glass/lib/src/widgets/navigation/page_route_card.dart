@@ -1,35 +1,25 @@
 part of 'page_route.dart';
 
-/// A page in a slide, as a card with the display's corners: the page on
-/// top when [top], moved by its progress, with a light shadow while it
-/// moves; otherwise the page below, moved aside and dimmed with the page
-/// above's progress. Under a cross-fade either fades instead.
+/// A page in a slide, as a card with the display's corners, moved by its
+/// progress, with a light shadow while it moves. Under a cross-fade it fades
+/// instead.
 class const _Card({
   required final ValueListenable<double> presence,
   required final ValueListenable<PageFadeOpacity?> fade,
-  required final bool top,
-
-  /// The route whose page this card comes around and goes from, as the
-  /// framework asks for it, where that page has a place of its own without it.
-  final Route<Object?>? around,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
-  _RenderCard createRenderObject(BuildContext context) =>
-      _RenderCard(
-          presence: presence,
-          fade: fade,
-          radius: displayCornersOf(context),
-          pixels: GlassTraits.of(context).viewPixelRatio,
-          rtl: context.isRightToLeft,
-          top: top,
-        )
-        ..around = around
-        ..following = followsMotion(context);
+  _RenderCard createRenderObject(BuildContext context) => _RenderCard(
+    presence: presence,
+    fade: fade,
+    radius: displayCornersOf(context),
+    pixels: GlassTraits.of(context).viewPixelRatio,
+    rtl: context.isRightToLeft,
+    top: true,
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCard renderObject) {
-    renderObject.around = around;
     renderObject.presence = presence;
     renderObject.fade = fade;
     renderObject.radius = displayCornersOf(context);
@@ -39,7 +29,9 @@ class const _Card({
   }
 }
 
-/// Paints the card from the progress without building or laying out.
+/// Paints a page of a slide from the progress without building or laying out:
+/// the one on [top], or the one below, moved aside and dimmed with the progress
+/// of the page above it.
 class _RenderCard({
   required var ValueListenable<double>? _presence,
   required var ValueListenable<PageFadeOpacity?>? _fade,
@@ -47,25 +39,9 @@ class _RenderCard({
   required var double _pixels,
   required var bool _rtl,
   required final bool top,
-}) extends RenderProxyBox
-    with RenderMotionFollowMixin
-    implements MotionFadeHost {
+}) extends RenderProxyBox with RenderMotionFollowMixin implements MotionVeil {
   this {
     _hear();
-  }
-
-  /// The route whose page moves out of this card as the card goes.
-  Route<Object?>? around;
-
-  // The page keeps its semantics as it moves, and they their parent in this
-  // card until its new place is read, which it is not under another page: the
-  // next layout in it then sent the framework's geometry pass into the card
-  // that had gone, which asserts. A page that shows is read in its new place at
-  // once, and keeps its nodes, one of which a screen reader may stand on.
-  @override
-  void detach() {
-    super.detach();
-    if (around case final route? when !route.isCurrent) child?.clearSemantics();
   }
 
   final _clip = LayerHandle<ClipRSuperellipseLayer>();
@@ -137,6 +113,15 @@ class _RenderCard({
     _ => 1,
   };
 
+  @override
+  bool blursOrClips(RenderObject child) => !_fading && !_rests;
+
+  // Whether the page lies where its route puts it once nothing moves.
+  bool get _rests => switch (_progress) {
+    null => true,
+    final p => top ? p == 1 : p <= 0,
+  };
+
   double _shownBy(PageFadeOpacity fade) =>
       (top ? fade.page : fade.below).clamp(0.0, 1.0);
 
@@ -198,17 +183,8 @@ class _RenderCard({
   bool get alwaysNeedsCompositing =>
       child != null && (_presence != null || _recede != null);
 
-  // The page's scale under a zooming page: it recedes about its center by
-  // [_recedeInset] of its width, to [_recedeFloor] at most.
-  double get _scale {
-    final r = _receding;
-    if (r <= 0) return 1;
-    final width = _laidOut.width;
-    final full = width <= 0
-        ? 1.0
-        : math.max(_recedeFloor, (width - _recedeInset) / width);
-    return 1 - (1 - full) * r.clamp(0.0, 1.0);
-  }
+  // The page's scale under a zooming page, about its center.
+  double get _scale => ZoomPageTuning.recedeScale(_laidOut.width, _receding);
 
   Matrix4 get _receded {
     final s = _scale;
@@ -278,8 +254,7 @@ class _RenderCard({
       return;
     }
     _opacity.layer = null;
-    final resting = top ? p == 1 : p <= 0;
-    if (resting) {
+    if (_rests) {
       _clip.layer = null;
       _offset.layer = null;
       super.paint(context, offset);
@@ -341,19 +316,27 @@ class _RenderCard({
 /// page keeps its place in the tree as pages above it come and go.
 class const _Covered({
   required final ValueListenable<List<GlassPageRoute<Object?>>> covers,
+
+  /// The route whose page this one comes around and goes from, as the framework
+  /// asks for it, where that page has a place of its own without it.
+  final Route<Object?>? around,
   super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
   @override
-  _RenderCovered createRenderObject(BuildContext context) => _RenderCovered(
-    covers: covers,
-    radius: displayCornersOf(context),
-    pixels: GlassTraits.of(context).viewPixelRatio,
-    rtl: context.isRightToLeft,
-  )..following = followsMotion(context);
+  _RenderCovered createRenderObject(BuildContext context) =>
+      _RenderCovered(
+          covers: covers,
+          radius: displayCornersOf(context),
+          pixels: GlassTraits.of(context).viewPixelRatio,
+          rtl: context.isRightToLeft,
+        )
+        ..around = around
+        ..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCovered renderObject) {
+    renderObject.around = around;
     renderObject.covers = covers;
     renderObject.radius = displayCornersOf(context);
     renderObject.pixels = GlassTraits.of(context).viewPixelRatio;
@@ -361,15 +344,6 @@ class const _Covered({
     renderObject.following = followsMotion(context);
   }
 }
-
-/// How much narrower the page under a zooming page grows as it recedes, and
-/// the smallest share of its size it recedes to.
-///
-/// The inset is measured on the iOS 27.2 simulator: the page shrinks to
-/// 0.9138 of a 402 point page (navigation pages passport, "Recheck"). The
-/// floor is not measured.
-const double _recedeInset = 104 / 3;
-const double _recedeFloor = 0.8;
 
 class _RenderCovered({
   required var ValueListenable<List<GlassPageRoute<Object?>>> _covers,
@@ -480,21 +454,45 @@ class _RenderCovered({
     super.attach(owner);
     _covers.addListener(_covered);
     _covered();
+    _movedIn = true;
+  }
+
+  /// The route whose page moves into this one as this one comes, and out of it
+  /// as it goes.
+  Route<Object?>? around;
+
+  bool _movedIn = false;
+
+  // The page keeps its semantics as it moves, and they their parent where it
+  // was until its new place is read, which it is not under another page: the
+  // next layout in it then sent the framework's geometry pass to what had
+  // gone, which asserts. A page that shows is read in its new place at once,
+  // and keeps its nodes, one of which a screen reader may stand on.
+  void _moveSemantics() {
+    if (around case final route? when !route.isCurrent) child?.clearSemantics();
+  }
+
+  @override
+  void performLayout() {
+    if (_movedIn) {
+      _movedIn = false;
+      _moveSemantics();
+    }
+    super.performLayout();
   }
 
   @override
   void detach() {
     _covers.removeListener(_covered);
     super.detach();
+    _moveSemantics();
   }
 }
 
-/// A page in the transition of the app's own that [route] comes in by: the page
-/// of [route] when [incoming], else the one it covers.
+/// The page of [route] in the transition of the app's own it comes in by.
 class const _Posed({
   required final GlassPageRoute<Object?> route,
   required final ContentTransition transition,
-  required final bool incoming,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -517,12 +515,9 @@ class _PosedState() extends State<_Posed> {
   }
 
   void _follow() {
-    final _Posed(:route, :incoming) = widget;
+    final route = widget.route;
     final direction = Directionality.of(context);
-    _pose = route._motion.select(
-      (_) =>
-          incoming ? _poseOf(route, direction) : _poseUnder(route, direction),
-    );
+    _pose = route._motion.select((_) => _poseOf(route, direction));
   }
 
   @override
@@ -542,6 +537,8 @@ MotionPose _poseOf(GlassPageRoute<Object?> route, TextDirection direction) =>
       PageSlideMotion(crossFades: true, awaitsStart: true) => const MotionPose(
         opacity: 0,
       ),
+      // It stays for its bars alone, whatever a transition leaves of it.
+      PageSlideMotion(isOut: true) => const MotionPose(opacity: 0),
       // The ends stand still, whatever a transition answers there.
       PageMotion(progress: 1) => MotionPose.identity,
       PageMotion(:final progress) => route._transition!.wornAt(
@@ -554,9 +551,9 @@ MotionPose _poseOf(GlassPageRoute<Object?> route, TextDirection direction) =>
 // [share] of the way there.
 MotionPose _poseUnder(
   GlassPageRoute<Object?> route,
-  TextDirection direction, [
-  double share = 1,
-]) {
+  TextDirection direction,
+  double share,
+) {
   if (route._fade.value case final fade?) {
     return MotionPose(opacity: 1 - (1 - fade.below) * share);
   }

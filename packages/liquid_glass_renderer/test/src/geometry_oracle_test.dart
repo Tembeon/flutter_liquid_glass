@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
 import 'scene_oracle.dart';
@@ -16,7 +18,12 @@ import 'shared.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  void holdsTiles({required bool paths, required int scenes}) {
+  void holdsTiles({
+    required bool paths,
+    required int scenes,
+    bool cuts = false,
+    bool corners = false,
+  }) {
     var constants = 0;
     var cut = 0;
     var crowds = 0;
@@ -24,7 +31,7 @@ void main() {
       final random = Random(9000 + scene);
       final width = 40 + random.nextInt(400);
       final height = 40 + random.nextInt(300);
-      final shapes = randomOracleScene(
+      final whole = randomOracleScene(
         random,
         count: switch (scene % 4) {
           0 => 1,
@@ -36,7 +43,16 @@ void main() {
         height: height.toDouble(),
         largest: [60.0, 240.0, 600.0][random.nextInt(3)],
         paths: paths,
+        corners: corners,
       );
+      final shapes = cuts
+          ? cutAtRandom(
+              random,
+              whole,
+              width: width.toDouble(),
+              height: height.toDouble(),
+            )
+          : whole;
       final reach = GlassReach(
         inward: [2.0, 12.0, 40.0, 80.0][random.nextInt(4)],
         outward: [1.0, 2.0, 5.0, 12.0][random.nextInt(4)],
@@ -52,17 +68,16 @@ void main() {
         slack: slack,
       );
       // With slack, the tiling as it serves the shapes once they moved.
+      Offset drift() => Offset.fromDirection(
+        random.nextDouble() * 2 * pi,
+        random.nextDouble() * slack * 0.999,
+      );
       final drawn = [
         for (final shape in shapes)
           if (slack == 0)
             shape
           else
-            shape.movedBy(
-              Offset.fromDirection(
-                random.nextDouble() * 2 * pi,
-                random.nextDouble() * slack * 0.999,
-              ),
-            ),
+            shape.movedBy(drift(), cutBy: cuts ? drift() : Offset.zero),
       ];
       final tiling = slack == 0
           ? tiled
@@ -145,7 +160,7 @@ void main() {
     }
     expect(constants, greaterThan(10000 * scenes / 160));
     expect(cut, greaterThan(1000 * scenes / 160));
-    expect(crowds, greaterThan(30 * scenes / 160));
+    expect(crowds, greaterThan((corners ? 25 : 30) * scenes / 160));
   }
 
   test(
@@ -157,6 +172,108 @@ void main() {
   test(
     'constant tiles and shape lists hold with paths among the shapes',
     () => holdsTiles(paths: true, scenes: 80),
+  );
+
+  test(
+    'constant tiles and shape lists hold with squircles of four corners of '
+    'their own among the shapes',
+    () => holdsTiles(paths: false, corners: true, scenes: 160),
+  );
+
+  test(
+    'constant tiles and shape lists hold for shapes that clips cut',
+    () => holdsTiles(paths: true, scenes: 160, cuts: true),
+  );
+
+  test('a tiling holds a cut as far as its slack, and no other cut', () {
+    const reach = GlassReach(inward: 12, outward: 2);
+    ShapeSet cutTo(Rect? box) => encodeOracle([
+      OracleShape(
+        type: RawShapeType.squircle,
+        width: 120,
+        height: 80,
+        radius: 20,
+        centerX: 80,
+        centerY: 60,
+        cut: box == null ? null : RRect.fromRectXY(box, 6, 6),
+      ),
+    ]);
+    const box = Rect.fromLTWH(0, 0, 90, 200);
+    final tiled = Tiling.shapes(
+      cutTo(box),
+      width: 160,
+      height: 120,
+      reach: reach,
+      slack: 2,
+    );
+    Tiling? held(Rect? box) => tiled.held(cutTo(box), reach: reach);
+    expect(held(box.translate(1.9, 0)), isNotNull);
+    expect(held(box.translate(2.1, 0)), isNull);
+    expect(held(const Rect.fromLTWH(0, 0, 91, 200)), isNull);
+    expect(held(null), isNull);
+  });
+
+  test(
+    'shapes that clips cut are drawn as the scene has them, and nothing past '
+    'the cut',
+    () async {
+      final renderer = await createGeometryRenderer();
+      var drawn = 0;
+      var cutOff = 0;
+      for (var scene = 0; scene < 40; scene++) {
+        const width = 260;
+        const height = 200;
+        final random = Random(700 + scene);
+        final whole = randomOracleScene(
+          random,
+          count: 1 + scene % 9,
+          width: width.toDouble(),
+          height: height.toDouble(),
+          largest: 160,
+          paths: scene.isOdd,
+          corners: scene % 4 > 1,
+        );
+        final shapes = cutAtRandom(
+          random,
+          whole,
+          width: width.toDouble(),
+          height: height.toDouble(),
+        );
+        const reach = GlassReach(inward: 12, outward: 5);
+        final atlas = await AtlasTexels.read(
+          renderer
+              .renderAtlas(
+                Tiling.shapes(
+                  encodeOracle(shapes),
+                  width: width,
+                  height: height,
+                  reach: reach,
+                ),
+              )
+              .image,
+        );
+        for (var y = 0; y < height; y++) {
+          for (var x = y % 2; x < width; x += 2) {
+            final exact = sceneAt(shapes, x + 0.5, y + 0.5).distance;
+            final inward = atlas.inwardAt(x, y);
+            final bool holds;
+            if (exact > reach.outward) {
+              holds = inward < 0.05 - reach.outward;
+              if (sceneAt(whole, x + 0.5, y + 0.5).distance < 0) cutOff++;
+            } else if (exact < -reach.inward) {
+              holds = inward > reach.inward - 0.05;
+            } else {
+              holds = (inward + exact).abs() <= 0.05;
+              drawn++;
+            }
+            if (!holds) fail('$inward at $x, $y of scene $scene: $shapes');
+          }
+        }
+      }
+      expect(drawn, greaterThan(50000));
+      expect(cutOff, greaterThan(50000));
+    },
+    skip: expectFlutterGpuFallback,
   );
 
   group('a coarse tile reads', () {
@@ -220,12 +337,13 @@ void main() {
       const width = 256;
       const height = 192;
       var coarseTiles = 0;
-      for (var scene = 0; scene < 600; scene++) {
+      for (var scene = 0; scene < 900; scene++) {
         final shapes = randomOracleScene(
           Random(scene),
           count: 1,
           width: width.toDouble(),
           height: height.toDouble(),
+          corners: scene >= 600,
         );
         coarseTiles += readCoarse(
           shapes,
@@ -245,7 +363,11 @@ void main() {
       'within a quarter pixel of a sheet, whose straight sides are coarse as '
       'those of a panel',
       () {
-        for (final type in [RawShapeType.squircle, RawShapeType.squirclePair]) {
+        for (final type in [
+          RawShapeType.squircle,
+          RawShapeType.squirclePair,
+          RawShapeType.squircleCorners,
+        ]) {
           var fineTiles = 0;
           var coarseTiles = 0;
           for (var scene = 0; scene < 12; scene++) {
@@ -254,6 +376,9 @@ void main() {
                 a + (b - a) * random.nextDouble();
             final width = between(300, 1080);
             final height = between(300, 1400);
+            final corners = [
+              for (var i = 0; i < 4; i++) Radius.circular(between(0, 170)),
+            ];
             final tiles = readCoarse(
               [
                 OracleShape(
@@ -262,6 +387,14 @@ void main() {
                   height: height,
                   radius: between(20, 150),
                   bottomRadius: between(0, 170),
+                  corners: type == RawShapeType.squircleCorners
+                      ? BorderRadius.only(
+                          topLeft: corners[0],
+                          topRight: corners[1],
+                          bottomLeft: corners[2],
+                          bottomRight: corners[3],
+                        )
+                      : null,
                   centerX: width / 2 + between(1, 4),
                   centerY: height / 2 + between(1, 4),
                 ),

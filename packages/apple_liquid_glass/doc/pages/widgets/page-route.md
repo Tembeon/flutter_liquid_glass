@@ -1,7 +1,7 @@
 ---
 title: Page transitions
 words: MaterialPageRoute, CupertinoPageRoute, MaterialPage, Hero, swipe back, back gesture, container transform, PopScope, WillPopScope, prevent back, block back
-names: GlassPage, GlassPageRoute, GlassPageStyle, GlassPresentationMotionStyle, GlassZoomSource
+names: GlassPage, GlassPageRoute, GlassPageStyle, GlassPresentationMotionStyle, GlassZoomSource, GlassZoomTarget
 ---
 
 # Page transitions
@@ -409,6 +409,14 @@ page, the page slides in instead. That choice holds for the life of the page.
 The source hides while its page shows over it. It still takes its space and its taps. A page that stands beside its
 source, as a detail beside a list, leaves it alone.
 
+On its way back the page goes along with its thumbnail when the list scrolls or places its cards anew. If the
+thumbnail goes meanwhile, the page lands where it was. Tap the thumbnail again before the page is back and a new page
+grows out of it: the one on its way back is gone in that frame.
+
+Another thumbnail may show the source by the time the page goes back, as where a photo viewer turned to the next
+photo. The page then goes back into that one. Its picture fades in over the page, and the first one does not show
+again.
+
 Parameters of `GlassZoomSource`:
 
 - `source`: `MotionSource`, required. The source the page is pushed or the sheet shown with.
@@ -418,6 +426,28 @@ Parameters of `GlassZoomSource`:
 - `isPreview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
 - `openRoute`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
 - `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `openRoute`.
+
+### Keep the photo in its place
+
+On the page the stretched child lies at the top, as the cover of the page that opens under it. Where the page
+shows the same photo elsewhere, wrap that one in a `GlassZoomTarget`. The zoom then keeps one over the other, and
+a single photo grows and shrinks. A square thumbnail that shows the middle of a photo lies over that middle.
+
+All of the photo counts, also what goes past the page's edges. So the target goes inside what crops the photo:
+
+```dart {4}
+FittedBox(
+  fit: BoxFit.cover,
+  clipBehavior: Clip.antiAlias,
+  child: GlassZoomTarget(child: Image(image: photo.image)),
+)
+```
+
+Crop with `Clip.antiAlias`. `Clip.hardEdge` cuts at whole pixels, so a page that zooms shows a thin line of its
+ground beside the photo.
+
+In a pager wrap each photo. The zoom goes by the one that shows most, also while the pages still turn. The
+[photo viewer](gallery/photo-viewer) does that.
 
 ### Open it by a finger
 
@@ -469,9 +499,11 @@ A zoomed page has more ways out than a sliding one:
 None of them has to wait for the page to arrive: a finger takes it on its way in, where it is.
 
 A page that scrolls keeps its scrolling. A swipe down that begins with the list at its top shrinks the
-page instead, as long as that list is the page's primary scroll view. A list with a `controller` of
-its own keeps every swipe along its axis, and so does one on a desktop platform until you set its
-`primary` to true.
+page instead, and so does a swipe back from the first of several pages side by side. It makes no
+difference who holds the `controller`: a list, a chat that grows from the bottom and a text view all
+hand on the swipe they have nothing left to scroll for. A list in a
+[`ScrollHandoffRegion`](motion/scroll#let-a-list-pull-what-holds-it) of the page, which pulls what holds it,
+keeps its swipes.
 
 Return false from `zoomDismissShouldBegin` while the page needs those gestures itself:
 
@@ -618,7 +650,10 @@ Navigator.of(context, rootNavigator: true).push(
 - **Keys.** Escape pops. `traversalEdgeBehavior` says what Tab does past the page's last widget,
   `directionalTraversalEdgeBehavior` the same for the arrow keys, and `requestFocus` whether the page
   takes the focus as it opens. Null follows the navigator.
-- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is.
+- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is. A push and
+  a pop each go by the setting as it is then, so a page that zoomed in fades out if the reader has turned
+  it on meanwhile. A finger still zooms the page, since it is moving it, and the page below dims under it
+  but stays where it is.
 - **Prefer Cross-Fade Transitions.** iOS offers this setting under Reduce Motion. Pages then
   cross-fade over half a second in place of sliding. A swipe back still slides the page, since a
   finger is moving it. No other platform reports the setting, so there every sliding page cross-fades
@@ -669,3 +704,4 @@ on springs. Extend that one for a transition of your own:
 - GlassPageStyle: The look of a page's way in and out: of a `GlassPageRoute` and a `GlassPage`, a null field leaving it to the theme's style, then iOS's slide.
 - GlassPresentationMotionStyle: How a page, an alert or a popover comes and goes, in place of iOS's; a null field leaves it to the theme's style, then the measured motion.
 - GlassZoomSource: The widget a `GlassPageRoute` or a sheet with a `source` grows out of when it is shown and lands in when it goes (`showGlassSheet`).
+- GlassZoomTarget: The part of a page that shows what the `GlassZoomSource` it grows out of does, such as the photo in the middle of a viewer: the zoom keeps the two one over the other.

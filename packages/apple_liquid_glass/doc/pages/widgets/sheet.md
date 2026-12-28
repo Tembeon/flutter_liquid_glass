@@ -293,11 +293,13 @@ The whole demo: [`sheet/scroll.dart`](https://github.com/Tembeon/flutter_liquid_
 To scroll at half height without growing, as a map app's list does, pass `scrollingExpandsSheet:
 false`. The band at the top still drags the sheet.
 
-**Three lists that need the sheet's controller** A `ListView` takes the sheet's scroll controller by itself where it would take the
-`PrimaryScrollController`: on iOS and Android, with no `controller` of its own. Pass
-`GlassSheet.scrollControllerOf(context)` as its `controller` when the app also runs on desktop or the web,
-when the list lies under a `Navigator` inside the sheet, or when you want to scroll it from code.
-Without it the list scrolls but never moves the sheet.
+Every scroll view that scrolls up and down does this, on every platform and whatever its `controller`: a list
+with one of its own, one under a `Navigator` inside the sheet, a text of many lines. To scroll the sheet's main
+list from code, take its controller from `GlassSheet.scrollControllerOf(context)`.
+
+**A list that a pull refreshes** A list with a [`GlassSliverRefreshControl`](widgets/refresh) keeps its drags, as on iOS: the band at the top
+drags the sheet. Put a refresh indicator from another package in a `ScrollHandoffRegion` with
+`handoff: ScrollHandoff.none`, from `motion.dart`, or a pull moves the sheet and refreshes nothing.
 
 ## Keep the page in use
 
@@ -447,12 +449,10 @@ void _addStop(BuildContext context) => showGlassSheet<void>(
 
 The whole demo: [`sheet/navigation.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/navigation.dart).
 
-The inner navigator changes three things:
+The inner navigator changes two things:
 
 - `Navigator.of(context).pop()` in one of its pages pops that page. To close the whole sheet, pop with
   the context the sheet's `builder` got, as `sheet` above.
-- Its lists are cut off from the sheet's scroll controller. Hand them
-  `GlassSheet.scrollControllerOf(context)`, as in the whole demo.
 - Android's back closes the whole sheet from any of its pages. Wrap the navigator in Flutter's
   `NavigatorPopHandler` to have back return a page first. A drag down and a tap on the dimmed page then
   do the same, until the first page shows.
@@ -498,6 +498,10 @@ Widget build(BuildContext context) => PopScope(
   child: const Draft(),
 );
 ```
+
+`onDismissAttempt` stands where you open the sheet, away from the state of what is in it. To ask from inside,
+use `onPopInvokedWithResult` of the same `PopScope`: with `didPop` false it hears each try that `onDismissAttempt`
+does.
 
 | What closes it | By default | `isDismissible: false` | `PopScope(canPop: false)` |
 | --- | --- | --- | --- |
@@ -605,8 +609,15 @@ drag down still closes it.
 
 On a Duo a sheet keeps 8 points clear of the sides of the window even at full height, where it reaches
 the edges of any other phone. On the large display it is 653 points wide, in the middle, and the page
-stays visible beside it. Its content gets no safe area at the sides, so a bar column of the page takes
-nothing of it. Half open, the sheet stands to the left of the fold.
+stays visible beside it. A corner of the sheet that stands in a corner of the display follows its
+curve. On that display the sheet's own bars keep their buttons in rows. Half open, the sheet stands to
+the left of the fold. With the large display held upright the fold runs across the middle, and a sheet at
+the medium detent stands whole below it.
+
+On the small display the sheet lies over [the bar column](guide/environment#the-iphone-duos-bar-column)
+of the page and has one of its own in the same place: the buttons of its bars and its tabs stand there,
+and the side padding of its content keeps a list clear of them. In a sheet so low that it is a capsule
+all of them wait behind one button.
 
 ## Grow it out of what was tapped
 
@@ -734,8 +745,9 @@ sheet keeps its content above the keyboard; content without one reads what is co
 ## Show one sheet from another
 
 Call `showGlassSheet` with a context inside a sheet and the new one stacks on it. A full-height sheet
-steps back behind the new one, a shorter one hides once the new one stands. A context of the page
-below would put the new sheet over both without that.
+steps back behind the new one. A shorter one draws in to the new one's height where that is shorter
+still, hides once the new one stands, and grows back as it leaves. A context of the page below would
+put the new sheet over both without that.
 
 In a tablet's window a sheet of another width or at another side, such as a `GlassSheetSizing.form`
 sheet with detents over a page sheet, does not take the first one's place: the first stays as it is
@@ -1074,7 +1086,7 @@ Parameters of `showGlassSheet`:
 - `sizing`: `GlassSheetSizing`, by default `GlassSheetSizing.page`. `sizing` changes nothing but the width class its content reads, compact in a form sheet, and the dimming covers the whole window.
 - `placement`: `GlassSheetPlacement`, by default `GlassSheetPlacement.automatic`. With other detents, or at a `placement` of your choice, it is a column of the card's width instead, which rests at its detents on the window's bottom safe area: in the middle, or 25 points in from the window's leading or trailing side. `placement` does nothing for any other sheet.
 - `level`: `PresentationLevel`, by default `PresentationLevel.window`. With `level` at its default the sheet covers the whole app, bars and tabs included.
-- `source`: `MotionSource?`. With a `source`, shown by a `GlassZoomSource`, the sheet zooms out of it as UIKit's sheet with the zoom transition does (`preferredTransition = .zoom`): its container grows from the source's frame to the sheet's at its detent, its content drawn at its size scaled to fit the container from its top leading corner, its corners turning from the source's to the sheet's, and the source's look, stretched over the container, crossfades into it; dismissed, it zooms back into the source wherever the source has moved, the source hidden meanwhile.
+- `source`: `MotionSource?`. With a `source`, shown by a `GlassZoomSource`, the sheet zooms out of it as UIKit's sheet with the zoom transition does (`preferredTransition = .zoom`): its container grows from the source's frame to the sheet's at its detent, its content drawn at its size scaled to fit the container from its top leading corner, its corners turning from the source's to the sheet's, and the source's look, stretched over the container, crossfades into it; dismissed, it zooms back into the source and goes along with it, as a zoomed page does, the source hidden meanwhile, and one opened again on its way back takes its place at once.
 
 - GlassSheet: What a sheet's content can do with its sheet.
 - GlassSheetBackground: A glass sheet's background, the default one and a part a `GlassSheetStyle.backgroundBuilder` may keep: liquid glass in the outline of `GlassSheetBackgroundDetails.frame` while the sheet floats, and the background color as it docks, faded in by `GlassSheetBackgroundDetails.fill`.

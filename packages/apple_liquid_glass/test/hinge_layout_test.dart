@@ -104,8 +104,10 @@ void main() {
         );
         expect(
           tester.getCenter(find.text('Secondary')).dx,
-          moreOrLessEquals(ltr ? (495.5 + 951) / 2 : 455.5 / 2, epsilon: 0.5),
-          reason: "the secondary's title centers on what the band leaves",
+          ltr ? (495.5 + 951) / 2 : 455.5 / 2,
+          reason:
+              "the secondary's title stands in the middle of what its half of "
+              'the band leaves it',
         );
 
         tester.view.displayFeatures = [_flat];
@@ -327,7 +329,7 @@ void main() {
 
     for (final direction in TextDirection.values) {
       testWidgets('half open, stands in the left part up to the crease, '
-          'its content out of the band, ${direction.name}', (tester) async {
+          'its content as wide as it is, ${direction.name}', (tester) async {
         GlassTestWindows.duoInnerHalfOpen.apply(tester);
         await present(
           tester,
@@ -339,7 +341,7 @@ void main() {
         expect(floating.right, moreOrLessEquals(475.5 - 8, epsilon: 0.5));
         final media = _media(tester, 'content');
         expect(media.size.width, 475.5 - 16);
-        expect(floating.right - media.padding.right, 455.5);
+        expect(media.padding.right, 0);
         expect(media.displayFeatures, isEmpty);
       });
     }

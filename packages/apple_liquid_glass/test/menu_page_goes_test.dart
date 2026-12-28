@@ -153,7 +153,8 @@ final class _Stage(
 
 void main() {
   // The menu goes as a fade of 0.35 seconds that begins with the page's way,
-  // which takes longer.
+  // which takes longer, and its control comes back by as much. The view a
+  // context menu holds is back at once under its picture.
   Future<void> expectGoes(_Stage stage) async {
     final probe = GlassContinuityProbe(stage.tester)..sample();
     var before = _shown(probe, 'Rename');
@@ -169,7 +170,14 @@ void main() {
     await stage.tester.settleMotion();
     expect(find.text('Rename'), findsNothing);
     expect(
-      probe.takeJumps().where((jump) => jump.widget.contains('Rename')),
+      probe.takeJumps().where(
+        (jump) =>
+            // How a page of Material comes and goes is Flutter's.
+            !jump.widget.contains('_PageTransitionsThemeTransitions') &&
+            (stage.holder != _Holder.context ||
+                jump.value != 'appears' ||
+                !jump.widget.startsWith('"Holder"')),
+      ),
       isEmpty,
     );
   }
@@ -201,6 +209,8 @@ void main() {
           expect(stage.log, [
             if (holder case _Holder.button || _Holder.context) 'closed',
           ]);
+          final focused = FocusManager.instance.primaryFocus!.context!;
+          expect(ModalRoute.of(focused)!.isCurrent, isTrue);
         });
 
         testWidgets('$name does not open for a touch from before', (
@@ -352,5 +362,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.settleMotion();
     }
+  });
+
+  testWidgets('a button pressed on a page that comes back rises under the '
+      'finger while its menu still fades', (tester) async {
+    final stage = _Stage(tester, holder: _Holder.button);
+    await stage.pump();
+    final button = tester.getCenter(stage.holderText);
+    double width() {
+      final box = tester.renderObject<RenderBox>(find.text('Holder'));
+      return MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      ).width;
+    }
+
+    final rest = width();
+    await stage.open();
+    stage.leave(_Leave.covered);
+    await tester.pumpMotionFrames(2);
+    stage.navigator.currentState!.pop();
+    await tester.pumpMotionFrames(20);
+    expect(find.text('Rename'), findsOneWidget);
+    final probe = GlassContinuityProbe(tester)..sample();
+    final finger = await tester.startGesture(button);
+    final widths = [rest];
+    for (var i = 0; i < 12; i++) {
+      await probe.pump(1);
+      widths.add(width());
+    }
+    expect(widths[6], greaterThan(rest * 1.05));
+    expect(widths.last, greaterThan(rest * 1.12));
+    for (final (i, now) in widths.indexed.skip(1)) {
+      expect((now - widths[i - 1]).abs(), lessThan(4), reason: 'frame $i');
+    }
+    expect(probe.takeJumps(), isEmpty);
+    await finger.up();
+    await tester.settleMotion();
   });
 }

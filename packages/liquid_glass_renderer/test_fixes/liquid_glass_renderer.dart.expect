@@ -46,7 +46,7 @@ List<LiquidShape> shapes(
   LiquidRoundedSuperellipse(radius: 20),
   LiquidRoundedRectangle(radius: 8),
   box.copyWith(radius: 4),
-  round.copyWith(topRadius: 4, bottomRadius: 4),
+  round.copyWith(topLeft: 4, topRight: 4, bottomLeft: 4, bottomRight: 4),
 ];
 
 Future<void> warm() async {

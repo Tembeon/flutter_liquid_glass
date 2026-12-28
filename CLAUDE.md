@@ -25,10 +25,12 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   the measured laws on them are
   `motion_laws.dart` (`lib/src/motion_laws/`, tests in `test/motion_laws/`). The layer rules
   keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
-  their own bans; below them `motion/app_calls`, a source-only library with the one door to an
-  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over), and the
-  glass libraries reach them only through their public library files, so the widgets build on
-  the API an app's own controls do
+  their own bans; below them two source-only libraries, `motion/app_calls` with the one door to an
+  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over, and
+  `motion/list_order` with where each row of a list stands; one more on `animation` alone,
+  `motion/reader_focus`, which sends a screen reader back to what opened a presentation), and the
+  glass libraries reach the motion ones only through their public library files, so the widgets
+  build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
 - `apple_liquid_glass_lints`: rules about `apple_liquid_glass` for the analyzer, a prototype that is not published
 
@@ -216,7 +218,7 @@ One frame of glass:
 
 ### Key Components
 
-- **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle, and `LiquidPathShape` for any path (`liquid_path_shape.dart`): its field is measured once a size (`PathShapeBody`), wide enough around the outline for its group's blend, and its row among the shapes' (`ShapeSet.fields`, `PathLane`) says how to read it, so it tiles (`_PathBounds`), fuses and wears its look as every other shape. Only the strips a path reaches take the pipeline that samples fields (`tile_paths_fragment.glsl`), from one texture that holds all of a layer's (`_PathTexture`); no final shader knows of it
+- **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle, and `LiquidPathShape` for any path (`liquid_path_shape.dart`): its field is measured once a size (`PathShapeBody`), wide enough around the outline for its group's blend, and its row among the shapes' (`ShapeSet.fields`, `PathLane`) says how to read it, so it tiles (`_PathBounds`), fuses and wears its look as every other shape. Only the strips a path reaches take the pipeline that samples fields (`tile_paths_fragment.glsl`), from one texture that holds all of a layer's (`_PathTexture`); no final shader knows of it. A RoundedSuperellipse whose left corners differ from its right ones takes the same pipeline and texture: too many numbers for a row, its four quadrants lie there as sixteen texels (`SquircleCorners`, `getCornersSample`), and only fake glass draws it from a field
 - **Settings** (`lib/src/painting/liquid_glass_settings.dart`): the glass of a layer, one value; the optics it resolves to are `GlassOptics` (`glass_optics.dart`, with the blur laws)
 - **Theme** (`lib/src/widgets/liquid_glass_theme.dart`, `lib/src/painting/liquid_glass_theme_data.dart`): the system state and the fake-glass policy, the one owner of both
 - **Fake glass** (`lib/src/rendering/consolidated_fake_glass_layer.dart`): backdrop filters instead of the glass shader. Each shape is worked out in the surface shader; where shapes of a blend group run together, and only there, they are one body, drawn from a field sampled in Dart by the geometry shader's law (`GlassJoins`, `ShapeDistances`)
@@ -244,6 +246,8 @@ The project uses `build_runner` for code generation. Always run `melos run gener
 `merge`, `copyWith`, `lerp`, `==`, `hashCode` and diagnostics from `tool/glass_style_generator`: a style mixes in `_$` and
 its own name, and its library holds the generated `<library>.style.g.dart` part. Each field merges
 and lerps by its type (the rules are the table in `tool/glass_style_generator/test/emit_test.dart`).
+The controls' metrics (`GlassSliderMetrics` and the like) ask the same way for all of it but `merge`:
+their fields are never null, so there is nothing to fill.
 Regenerate after changing a style's fields (`dart run build_runner build` in the package); CI
 regenerates and fails on a diff.
 
@@ -280,10 +284,11 @@ a time:
 
 ```bash
 cd packages/liquid_glass_renderer/example
-flutter drive --driver=test_driver/backdrop_seed_driver.dart \
-  --target=integration_test/visibility_frame_device_test.dart -d macos \
-  --enable-impeller --enable-flutter-gpu
+bash ../../../tool/ci/device_tests.sh integration_test/visibility_frame_device_test.dart
 ```
+
+The script runs `flutter drive` and reads its log too: the exit code of `flutter drive` alone
+is 0 where a `setUpAll` or a plain `test` failed.
 
 They run behind the apps in use: a build from `integration_test/` never comes to the front
 and draws with its window unseen (`RUNS_UNSEEN` in `macos/Runner/Configs/AppInfo.xcconfig`),
@@ -306,12 +311,18 @@ screen.
 ### Test Structure
 - Tests are in `packages/*/test/` directories
 - Test config: `dart_test.yaml` at root and package level
+- CI and `test:changed` run many test files in one process, which takes a third less
+  (`TEST_TOGETHER`, `tool/ci/lib/src/bundles.dart`), so a file leaves no static state to the next: what
+  a test needs it sets in `setUp`, not in `main()` while the tests are declared, and puts back. CI
+  tests a file that failed there once more in a process of its own, and warns on the run's page where
+  that passes; the night (tier 3) runs every file so. A file that has to have one always takes the tag
+  `alone`
 - Uses `alchemist` for golden testing
 - Coverage reports generated with `whynotmake-it/dart-coverage-assistant`
 
 ## CI/CD Workflows
 
-- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, generated code, the tests and web builds, for the packages a change touches and their dependents (`tool/ci/bin/plan.dart`, through **changes.yaml**), and an example's app alone where only it changed. The plan deals the test files to jobs that take about as long, by the seconds each took in the last push run (`tool/ci/lib/src/jobs.dart`): one file holds up a job for as long as it runs, so split a file that takes minutes (`TestPart` in the renderer's tests, `testRegistryFaults`). `test_job.sh` runs a job and its summary names the failures and the slowest files. `CI passed` is the one check that tells of all. A draft PR gets the title check and Analyze alone, the rest when it is marked ready for review: open one while you still push to it. Its header holds the table of tiers
+- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, generated code, the tests and web builds, for the packages a change touches and their dependents (`tool/ci/bin/plan.dart`, through **changes.yaml**), and an example's app alone where only it changed. The plan deals the test files to jobs that take about as long, by the seconds each took in the last push run (`tool/ci/lib/src/jobs.dart`): one file holds up a job for as long as it runs, so split a file that takes minutes (`TestPart` of `package:liquid_glass_test/test_part.dart`, `testRegistryFaults`). `test_job.sh` runs a job and its summary names the failures and the slowest files. `CI passed` is the one check that tells of all. A draft PR gets the title check and Analyze alone, the rest when it is marked ready for review: open one while you still push to it. Its header holds the table of tiers
 - **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label; for beta at the first push of its day): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, `apple_liquid_glass`'s random walks on seeds of the day (`tool/ci/walks.sh`), the OpenGL ES gallery tour, the renderer's macOS device tests, tier 4
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests in one job on the `xcode-27` runner
 - **docs.yaml**: `npm run check` of the documentation site and the demos played, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")

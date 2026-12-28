@@ -63,14 +63,14 @@ Widget _page({
 
 // An app's own bar: 40 points tall to Flutter's slots, [extent] to a page.
 class const _ScaffoldBar(
-  final GlassBarEdge _edge, {
+  final GlassBarScrollEdge _edge, {
   required final double extent,
   final double after = 0,
 }) extends StatelessWidget implements GlassScaffoldBar {
   this;
 
   @override
-  GlassBarEdge get edge => _edge;
+  GlassBarScrollEdge get scrollEdge => _edge;
 
   @override
   Size get preferredSize => const Size.fromHeight(40);
@@ -95,8 +95,8 @@ Widget _rows(ScrollController controller) => GlassContentScroll(
 );
 
 List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
-  for (final edge in tester.widgetList<ScrollEdgeBand>(
-    find.byType(ScrollEdgeBand),
+  for (final edge in tester.widgetList<GlassScrollEdgeBand>(
+    find.byType(GlassScrollEdgeBand),
   ))
     edge.details,
 ];
@@ -130,9 +130,9 @@ void main() {
         );
         await tester.settleMotion();
         double shown() => tester
-            .renderObjectList<RenderScrollEdge>(
+            .renderObjectList<RenderGlassScrollEdge>(
               find.byElementPredicate(
-                (element) => element.renderObject is RenderScrollEdge,
+                (element) => element.renderObject is RenderGlassScrollEdge,
               ),
             )
             .fold(0, (shown, edge) => math.max(shown, edge.presence));
@@ -204,11 +204,11 @@ void main() {
       _app(
         GlassPageScaffold(
           navigationBar: const _ScaffoldBar(
-            GlassBarEdge.navigation,
+            GlassBarScrollEdge.navigation,
             extent: 80,
             after: 30,
           ),
-          toolbar: const _ScaffoldBar(GlassBarEdge.plain, extent: 50),
+          toolbar: const _ScaffoldBar(GlassBarScrollEdge.plain, extent: 50),
           child: _rows(controller),
         ),
       ),
@@ -239,7 +239,7 @@ void main() {
       _app(
         GlassPageScaffold(
           toolbar: const _ScaffoldBar(
-            GlassBarEdge.floating,
+            GlassBarScrollEdge.floating,
             extent: 100,
           ),
           child: _rows(controller),
@@ -277,7 +277,7 @@ void main() {
     expect(find.byKey(const ValueKey('field')), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Row 0')).dy,
-      62 + 54 + StackedSearchMetrics.addedHeight,
+      62 + 54 + StackedSearchMetrics.regular.addedHeight,
     );
     final bar = tester.widget<GlassNavigationBar>(
       find.byType(GlassNavigationBar),
@@ -285,7 +285,7 @@ void main() {
     expect(bar.preferredSize.height, 54);
     expect(
       bar.scrolledUnderAfterOf(tester.element(find.byType(GlassNavigationBar))),
-      StackedSearchMetrics.addedHeight,
+      StackedSearchMetrics.regular.addedHeight,
     );
   });
 
@@ -364,14 +364,14 @@ void main() {
     );
     double topBand() {
       final band = tester
-          .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+          .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
           .firstWhere((band) => band.details.edge == AxisDirection.up);
       return tester.getSize(find.byWidget(band.paint)).height;
     }
 
     await tester.pumpWidget(_app(_page(edgeEffects: soft)));
     await tester.pump();
-    expect(topBand(), 62 + 54 + ScrollEdgeBand.softReach);
+    expect(topBand(), 62 + 54 + GlassScrollEdgeBand.softReach);
     await tester.pumpWidget(
       _app(_page(edgeEffects: soft), reduceTransparency: true),
     );

@@ -37,40 +37,71 @@ int putFloats(ui.FragmentShader shader, int at, List<double> floats) {
   return at + floats.length;
 }
 
-/// Where the uniforms of an app's shader (`LiquidGlassShaderFilterEffect`)
-/// that the engine does not set lie: `uRect` right after the engine's
-/// `uSize`, the app's floats after it, and the app's images after the
-/// engine's input sampler. The effect's docs state the same numbers.
-abstract final class AppShaderUniforms {
-  /// The float index of `uRect`.
-  static const int rect = 2;
-
-  /// The float index of the app's first float.
-  static const int floats = rect + 4;
-
-  /// The index of the sampler of the app's first image.
-  static const int images = 1;
-}
-
-/// Writes the uniforms of an app's shader that are not the engine's into
-/// [shader] ([AppShaderUniforms]): `uRect`, the filter's [rect] in
-/// fragments, then [floats] and [images].
-void putAppShaderUniforms(
-  ui.FragmentShader shader,
-  ui.Rect rect,
-  List<double> floats,
-  List<ui.Image> images,
-) {
-  putFloats(shader, AppShaderUniforms.rect, [
-    rect.left,
-    rect.top,
-    rect.right,
-    rect.bottom,
-  ]);
-  putFloats(shader, AppShaderUniforms.floats, floats);
-  for (var i = 0; i < images.length; i++) {
-    shader.setImageSampler(AppShaderUniforms.images + i, images[i]);
+/// The uniforms of an app's shader (`LiquidGlassShaderFilterEffect`) that the
+/// engine does not set, by the names the shader gives them.
+///
+/// Each is asked of the engine once a shader, and follows its uniform through
+/// a hot reload of the program.
+final class AppShaderUniforms {
+  /// The uniforms of [_shader], each 0 until [put] writes it.
+  ///
+  /// Flutter says as much of a float left unset ([ui.FragmentShader.setFloat]),
+  /// but up to Flutter 3.52 it is what the memory of a new shader held.
+  AppShaderUniforms(this._shader) {
+    try {
+      for (var at = 0; ; at++) {
+        _shader.setFloat(at, 0);
+      }
+    } on Object {
+      // The one way to learn how many there are.
+    }
   }
+
+  final ui.FragmentShader _shader;
+
+  late final ui.UniformVec4Slot _rect = _shader.getUniformVec4('uRect');
+
+  final _slots = <String, List<ui.UniformFloatSlot>>{};
+
+  /// Writes `uRect`, the filter's [rect] in fragments, then [uniforms] by
+  /// name, 0 into each that an earlier write named and this one does not, and
+  /// [images] into the samplers after the engine's input.
+  void put(
+    ui.Rect rect,
+    Map<String, List<double>> uniforms,
+    List<ui.Image> images,
+  ) {
+    _rect.set(rect.left, rect.top, rect.right, rect.bottom);
+    for (final MapEntry(key: name, value: floats) in uniforms.entries) {
+      final slots = _slots[name] ??= _slotsOf(name);
+      if (floats.length != slots.length) {
+        throw ArgumentError.value(
+          floats,
+          name,
+          'The uniform takes ${slots.length} floats, not ${floats.length}',
+        );
+      }
+      for (var i = 0; i < floats.length; i++) {
+        slots[i].set(floats[i]);
+      }
+    }
+    for (final MapEntry(key: name, value: slots) in _slots.entries) {
+      if (uniforms.containsKey(name)) continue;
+      for (final slot in slots) {
+        slot.set(0);
+      }
+    }
+    for (var i = 0; i < images.length; i++) {
+      _shader.setImageSampler(1 + i, images[i]);
+    }
+  }
+
+  // Up to Flutter 3.52 the slots of a uniform array all move to its first
+  // float in a hot reload, so the array only says how long it is.
+  List<ui.UniformFloatSlot> _slotsOf(String name) => List.generate(
+    _shader.getUniformFloatArray(name).length,
+    (i) => _shader.getUniformFloat(name, i),
+  );
 }
 
 /// Writes every lane of [lanes] from [values] into [shader], a block of whole
@@ -88,7 +119,7 @@ int putLanes<L extends UniformLane>(
     assert(floats.length == lane.width, '$lane takes ${lane.width} floats');
     to = putFloats(shader, to, floats);
   }
-  // The floats that fill the last vec4 up are 0 in a shader never written.
+  // No shader reads the floats that fill the last vec4 up.
   return at + laneBlockFloats(lanes);
 }
 

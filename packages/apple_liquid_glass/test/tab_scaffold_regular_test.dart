@@ -282,7 +282,7 @@ void main() {
     );
     tester.semantics.tap(find.semantics.byLabel('Show Sidebar').first);
     await tester.settleMotion();
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
     expect(heard, 1);
     expect(scaffoldSidebarButton, findsNothing);
     expect(
@@ -301,7 +301,7 @@ void main() {
     );
     await tester.tapAt(const Offset(700, 700));
     await tester.settleMotion();
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(_sidebar, findsNothing);
     expect(scaffoldSidebarButton, findsOneWidget);
     semantics.dispose();
@@ -340,7 +340,7 @@ void main() {
     for (final shown in [true, false]) {
       final from = top();
       withSpring(Spring.smooth, () {
-        controller.sidebarShown = shown;
+        controller.showsSidebar = shown;
         ids.value = ids.value.reversed.toList();
       });
       await tester.pump();
@@ -371,7 +371,7 @@ void main() {
         traits: traits,
         wrap: wrap,
       );
-      controller.sidebarShown = true;
+      controller.showsSidebar = true;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       final early = _glass(tester);
@@ -424,7 +424,7 @@ void main() {
       _iPadPro13Portrait,
       layout: _overInPortrait,
     );
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.settleMotion();
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
     await tester.settleMotion();
@@ -445,7 +445,7 @@ void main() {
       _iPadPro13Portrait,
       layout: _overInPortrait,
     );
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.settleMotion();
     final row = find.descendant(
       of: find.byType(GlassTabSidebar),
@@ -453,7 +453,7 @@ void main() {
     );
     final at = tester.getCenter(row);
     expect(find.semantics.byLabel('Two'), findsOne);
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.pumpMotionFrames(2);
     expect(row, findsOneWidget);
     expect(find.semantics.byLabel('Two'), findsNothing);
@@ -480,7 +480,7 @@ void main() {
       expect(band.height, greaterThan(_top), reason: name);
       final button = tester.getRect(
         _buttons(
-          (controller.sidebarShown ?? true) ? 'Hide Sidebar' : 'Show Sidebar',
+          (controller.showsSidebar ?? true) ? 'Hide Sidebar' : 'Show Sidebar',
         ).first,
       );
       final listener = tester.renderObject(
@@ -572,7 +572,7 @@ void main() {
 
     tester.semantics.tap(find.semantics.byLabel('Hide Sidebar'));
     await tester.settleMotion();
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.showsSidebar, isFalse);
     expect(_sidebar, findsNothing);
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(_padding['One']!.left, 0);
@@ -605,7 +605,7 @@ void main() {
       _iPadPro11Landscape,
       layout: _overInPortrait,
     );
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.settleMotion();
     expect(_sidebar, findsNothing);
     await _pump(
@@ -614,7 +614,7 @@ void main() {
       _iPadPro13Portrait,
       layout: _overInPortrait,
     );
-    expect(controller.sidebarShown, isNull);
+    expect(controller.showsSidebar, isNull);
     expect(_sidebar, findsNothing);
     await _pump(
       tester,
@@ -920,7 +920,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.height, 64);
@@ -943,7 +943,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.left, 280 + 20);
@@ -966,13 +966,13 @@ void main() {
         child: const SizedBox(width: 147, height: 20, child: Text('Now')),
       ),
     );
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.settleMotion();
     expect(tester.getRect(_sidebar), const Rect.fromLTWH(0, 0, 280, 1210));
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.size, const Size(187, 64));
@@ -982,7 +982,47 @@ void main() {
     await tester.tap(find.text('Now'));
     await tester.settleMotion();
     expect(taps, 1);
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
+  });
+
+  testWidgets('a sidebar on its way out gives up the focus', (tester) async {
+    tester.view.physicalSize = _iPadPro11Landscape;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final header = FocusNode();
+    addTearDown(header.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: controller,
+          sidebarHeader: GlassButton(
+            focusNode: header,
+            onPressed: () {},
+            child: const Text('Account'),
+          ),
+          tabs: [
+            for (final name in ['One', 'Two'])
+              GlassTab(
+                id: name,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(name),
+                builder: (_) => _Page(name),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    header.requestFocus();
+    await tester.pump();
+    expect(header.hasFocus, isTrue);
+    controller.showsSidebar = false;
+    await tester.pump();
+    await tester.pump(glassPumpStep);
+    expect(find.text('Account'), findsOneWidget, reason: 'it still fades');
+    expect(header.hasFocus, isFalse);
   });
 
   testWidgets("the sidebar's button stands 10 from the sidebar's trailing "
@@ -999,7 +1039,7 @@ void main() {
       _iPadPro13Portrait,
       layout: _overInPortrait,
     );
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.settleMotion();
     expect(button(), const Rect.fromLTWH(220, _top, 44, 44));
   });
@@ -1019,7 +1059,7 @@ void main() {
     final accessory = tester.getRect(
       find.ancestor(
         of: find.text('Now'),
-        matching: _private('_RegularAccessory'),
+        matching: _private('GlassTabSidebarAccessory'),
       ),
     );
     expect(accessory.bottom, 834 - 48);
@@ -1119,9 +1159,9 @@ void main() {
     );
     await tester.runMotionClock(clock, const Duration(seconds: 1));
     clock.reads.clear();
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.runMotionClock(clock, const Duration(seconds: 1));
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.runMotionClock(clock, const Duration(seconds: 1));
     expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
     expect(clock.reads, isEmpty);
@@ -1142,7 +1182,7 @@ void main() {
     expect(_glass(tester), bar);
     const sidebar = Rect.fromLTWH(0, 0, 280, 1376);
 
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     var now = _glass(tester);
@@ -1165,7 +1205,7 @@ void main() {
     expect(_glass(tester), sidebar);
     expect(scaffoldSidebarButton, findsNothing);
 
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     now = _glass(tester);
@@ -1191,10 +1231,10 @@ void main() {
       layout: _overInPortrait,
     );
     final bar = tester.getRect(scaffoldSidebarButton);
-    controller.sidebarShown = true;
+    controller.showsSidebar = true;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    controller.sidebarShown = false;
+    controller.showsSidebar = false;
     await tester.pump();
     var tallest = 0.0;
     for (var i = 0; i < 90; i++) {

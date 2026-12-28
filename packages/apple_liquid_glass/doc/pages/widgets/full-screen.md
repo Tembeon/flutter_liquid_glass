@@ -82,6 +82,9 @@ The page goes on the app's outermost navigator, so glass on it needs a `GlassSco
 [above that navigator](guide/scope#put-it-above-the-navigator). `level: PresentationLevel.page` puts it on
 the nearest navigator instead, which leaves the bars and tabs around that one in view.
 
+On an iPhone Duo the page has [a column](guide/environment#the-iphone-duos-bar-column) of its own for the
+buttons of its bars.
+
 ## Grow it out of a photo
 
 Give it the `MotionSource` of a `GlassZoomSource` and the page zooms out of that widget. It also gets a way
@@ -126,11 +129,13 @@ and corners cut inside it would stretch along. The page below dims by 15 percent
 `zoomDimmingColor`. The source is hidden meanwhile, and the page returns to wherever it is by then. A
 source that isn't on screen as the page opens leaves it to the `transition` below.
 
-A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. The list
-has to be the page's primary scroll view for that: one without a `controller`, and on a desktop with
-`primary: true`. Any other list keeps every drag along its axis. To hold the gesture back in other
-cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked as each one
-starts:
+`GlassZoomTarget` marks the photo on the page, so that a single photo grows out of the grid and goes back.
+[Keep the photo in its place](widgets/page-route#keep-the-photo-in-its-place) says where it goes.
+
+A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. A row of
+photos turns page by page, and a swipe back from the first one moves the page too. To hold the gesture
+back in other cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked
+as each one starts:
 
 ```dart
 showGlassFullScreen<void>(
@@ -285,7 +290,7 @@ Parameters of `showGlassFullScreen`:
 - `opaque`: `bool`, by default `true`. UIKit: `present(_:animated:)` with `.fullScreen` (`.overFullScreen` where `opaque` is false) and a `modalTransitionStyle` (`transition`).
 - `transition`: `GlassFullScreenTransition`, by default `GlassFullScreenTransition.coverVertical`. UIKit: `present(_:animated:)` with `.fullScreen` (`.overFullScreen` where `opaque` is false) and a `modalTransitionStyle` (`transition`).
 - `source`: `MotionSource?`. With a `source`, shown by a `GlassZoomSource`, the page zooms out of it instead of `transition`, as UIKit's `preferredTransition = .zoom` takes over a presentation's: it grows from the source and zooms back into it as the page of a `GlassPageRoute` with a source does, over the screen below dimmed under `zoomDimmingColor` (null for the theme's `GlassColorScheme.dimming`, else black at 15 percent).
-- `zoomDismissShouldBegin`: `ValueGetter<bool>?`. A finger then closes it too, unless `isDismissible` is false or `zoomDismissShouldBegin` answers false: a drag down, a pan from the leading edge or a pinch shrinks the page and lets it go into the source past UIKit's thresholds, and over the page's primary scroll view a swipe down that begins at its top.
+- `zoomDismissShouldBegin`: `ValueGetter<bool>?`. A finger then closes it too, unless `isDismissible` is false or `zoomDismissShouldBegin` answers false: a drag down, a pan from the leading edge or a pinch shrinks the page and lets it go into the source past UIKit's thresholds, and so does a swipe down that begins with a scroll view of the page at its top.
 - `zoomDimmingColor`: `Color?`. With a `source`, shown by a `GlassZoomSource`, the page zooms out of it instead of `transition`, as UIKit's `preferredTransition = .zoom` takes over a presentation's: it grows from the source and zooms back into it as the page of a `GlassPageRoute` with a source does, over the screen below dimmed under `zoomDimmingColor` (null for the theme's `GlassColorScheme.dimming`, else black at 15 percent).
 - `onDismissAttempt`: `VoidCallback?`. A `PopScope` in it that vetoes Back or Escape calls `onDismissAttempt`, as `presentationControllerDidAttemptToDismiss` reports a refused dismissal.
 - `onDismissed`: `VoidCallback?`. `onDismissed` runs once the page has gone, as SwiftUI's `fullScreenCover(onDismiss:)` does.

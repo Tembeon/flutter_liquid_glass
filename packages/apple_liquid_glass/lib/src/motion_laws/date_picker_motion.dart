@@ -182,6 +182,10 @@ final class const DatePickerPlacement({
 /// Measured on the iOS 27 simulator and an iPhone 16 Pro (date-picker
 /// passport, "Spec - overlay").
 ///
+/// An open overlay hangs from the point [about] where its label had its center
+/// before the label took another size; it still shrinks into the center the
+/// label has now.
+///
 /// See also:
 ///
 ///  * [DatePickerPlacement], what it returns.
@@ -191,6 +195,7 @@ DatePickerPlacement placeDatePicker({
   required Size screen,
   EdgeInsets padding = EdgeInsets.zero,
   TextDirection textDirection = TextDirection.ltr,
+  Offset? about,
 }) {
   const offset = DatePickerTuning.anchorOffset;
   final margin = DatePickerTuning.marginFor(screen.width);
@@ -199,7 +204,7 @@ DatePickerPlacement placeDatePicker({
     padding,
     horizontalMargin: margin,
   );
-  final c = label.center;
+  final c = about ?? label.center;
   final (:top, :below) = AnchoredPlacement.placeVertically(
     belowTop: c.dy + offset,
     aboveBottom: c.dy - offset,
@@ -219,7 +224,7 @@ DatePickerPlacement placeDatePicker({
   return DatePickerPlacement(
     rect: rect,
     anchor: Offset(
-      c.dx.clamp(rect.left, rect.right),
+      label.center.dx.clamp(rect.left, rect.right),
       below ? rect.top : rect.bottom,
     ),
   );
@@ -318,6 +323,7 @@ final class DatePickerMotion({
     ),
   );
   late final _fade = own(MotionValue<double>(0));
+  late final _left = own(MotionValue<double>(1));
   late final _swap = own(
     MotionValue<double>(
       1,
@@ -338,14 +344,24 @@ final class DatePickerMotion({
   // or close starts, so a setting turned on meanwhile changes only the next.
   bool _reduced = false;
 
+  bool _standsStill = false;
+
+  /// Whether the overlay fades out where it stands ([leaveWithPage]), and no
+  /// longer follows its label.
+  bool get standsStill => followed(_standsStill);
+
   /// Whether the overlay is open or opening.
   bool get isOpen => followed(_open);
 
   /// Whether the overlay has closed and nothing of it moves.
   bool get isClosed => followed(
     !_open &&
-        _pendingAt == null &&
-        (_reduced ? _fade.restsAt(now) : _progress.restsAt(now, _closedRest)),
+        (_standsStill
+            ? _left.restsAt(now)
+            : _pendingAt == null &&
+                  (_reduced
+                      ? _fade.restsAt(now)
+                      : _progress.restsAt(now, _closedRest))),
   );
 
   bool get _overlayRests {
@@ -387,6 +403,32 @@ final class DatePickerMotion({
     advance(t);
     if (!_open && isClosed) return false;
     close(t);
+    return true;
+  }
+
+  /// Closes the overlay at time [t] as its label goes, with its page or by
+  /// itself: there is no label to close into, so it fades out where it stands
+  /// over 0.3 s, whatever course its open is on.
+  ///
+  /// NEAR: what UIKit does with the overlay of a date picker that goes is not
+  /// measured; the fade is the measured one under Reduce Motion.
+  @override
+  bool leaveWithPage(double t) {
+    advance(t);
+    if (!_open) return leave(t);
+    _open = false;
+    _standsStill = true;
+    if (opacity == 0) {
+      _left.snap(t, 0);
+      return false;
+    }
+    _left.animate(
+      t,
+      0,
+      animation: const TimingCurve(
+        duration: DatePickerTuning.reducedMotionDuration,
+      ),
+    );
     return true;
   }
 
@@ -454,7 +496,7 @@ final class DatePickerMotion({
   );
 
   /// The overlay's opacity.
-  double get opacity => progress.clamp(0.0, 1.0);
+  double get opacity => progress.clamp(0.0, 1.0) * _left.valueAt(now);
 
   /// The height of the overlay's box before the scale, for an overlay
   /// [full] points tall.
@@ -570,10 +612,6 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   static const _settling = #settling;
   static const _paging = PagingPhysics();
 
-  // The seconds between two steps of one scroll at most. NEAR: as pages have it
-  // under a wheel ([WheelScrollPhysics]).
-  static const _oneScroll = 0.1;
-
   /// Takes a page turn in the given direction as it starts, or refuses it
   /// with false: the calendar turns the month it shows.
   bool Function(int direction)? onTurn;
@@ -613,7 +651,8 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   }
 
   bool _scrollGoesOn(double t, double distance) =>
-      t - _scrolledAt <= _oneScroll && distance * _scrolled > 0;
+      t - _scrolledAt <= PointerScrollInput.oneScroll &&
+      distance * _scrolled > 0;
 
   /// A wheel has scrolled the day grid by [distance] points toward the next
   /// month (negative toward the previous one) at time [t], on pages [width]

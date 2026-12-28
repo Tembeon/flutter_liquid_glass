@@ -91,7 +91,8 @@ control plays no haptic.
 A finger that goes along the control is the control's, so [swipe actions](widgets/swipe-actions) don't
 come out from under it. Where the segments fill the row, that leaves little to swipe.
 `allowsContinuousInteraction: false` leaves only the taps: the lens stays put under a finger, the release
-selects the segment under it, and a swipe of the row may begin anywhere on the control.
+selects the segment under it, and a swipe of the row may begin anywhere on the control. So it may on a
+`GlassSegmentedControl.momentary`, which has called `onChanged` by then.
 
 ## Show icons
 
@@ -189,7 +190,8 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `value` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows. A segment whose
+own value is null, such as System in a `GlassSegmentedControl<Brightness?>`, is what null selects.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -256,8 +258,10 @@ jumps.
 ## Make it larger
 
 Labels keep their 13 points at every text size and under Bold Text. That is what iOS does, measured
-up to the largest accessibility size. Where the choice has to be easy to read or to hit, set the
-text styles and the metrics together:
+up to the largest accessibility size. At the accessibility sizes a finger that holds the control for
+0.57 seconds opens a bubble with the segments [one under the other](guide/accessibility#what-stays-small)
+in large text, in the control's own colors, and a tap on a row selects it. Where the choice has to be easy to
+read or to hit without that, set the text styles and the metrics together:
 
 *Recording: A tall control with the numbers 1, 2, 4 and 6 in large type. The lens is dragged from 2 to 4.*
 

@@ -7,13 +7,16 @@ import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_commands.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_region.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keep_touch.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart'
     show MotionLayout;
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/text_hold.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -333,12 +336,16 @@ class DragHomeState()
           )
           .firstOrNull;
 
-  // Whether a touch that lands at [at] is that of a control in the thing which
-  // a drag moves, such as a slider or a segmented control.
+  /// The finger whose hold is that of a control in the thing or around it, such
+  /// as a menu, which then lifts the thing itself ([pickUp]); null for none.
+  int? heldByControl;
+
+  // Whether a mouse that lands at [at] is on a control in the thing which a
+  // drag moves, such as a slider or a segmented control, and so drags that. A
+  // finger drags one too, but only until it has rested long enough to lift the
+  // thing, on a control as beside it.
   //
-  // NEAR: UIKit's segmented control owns a finger after 0.15 s and its page
-  // control scrubs by then, before a hold lifts; neither is measured in a thing
-  // that can be dragged.
+  // NEAR: what a mouse drags there on iPadOS is not measured.
   bool _isTaken(Offset at) {
     final box = this.box;
     if (box == null || !box.isLaidOut) return true;
@@ -450,9 +457,17 @@ class _PickUp() extends ContextAction<MotionPickUpIntent> {
   bool isEnabled(MotionPickUpIntent intent, [BuildContext? context]) {
     final home = _homeAt(context);
     if (home == null || !home._lifts || home.places.held != null) return false;
-    if (!intent.fromWithin) return home._focus.hasPrimaryFocus;
+    if (home._focus.hasPrimaryFocus) return true;
     final focus = FocusManager.instance.primaryFocus?.context;
-    return focus?.findAncestorStateOfType<EditableTextState>() == null;
+    if (focus?.findAncestorStateOfType<EditableTextState>() != null) {
+      return false;
+    }
+    if (intent.fromWithin) return true;
+    // A stop that is no control, such as a view with a context menu, stands for
+    // the thing it fills.
+    return focus != null &&
+        Actions.maybeFind<ActivateIntent>(focus) == null &&
+        Actions.maybeFind<AdjustValueIntent>(focus) == null;
   }
 
   @override
@@ -462,12 +477,20 @@ class _PickUp() extends ContextAction<MotionPickUpIntent> {
   }
 }
 
-// A finger or a pen that holds still lifts, so that a quick one still scrolls.
+// A finger or a pen that holds still lifts, so that a quick one still scrolls
+// and drags the control it is on.
+//
+// Measured on the iOS 27.3 simulator: a row of a table lifts 0.33 s after
+// contact wherever the finger rests, on a control too, which then does nothing,
+// and on text that can be selected, which has its word selected only as the
+// finger lifts where it rested. NEAR: a hold on a field that takes text is not
+// measured; it keeps its caret here.
 final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
-  this : super(contendsWithControls: true);
+  this : super(duration: 0.33, contendsWithControls: true);
 
-  int _pointer = 0;
+  PointerDownInput? _down;
   Offset _at = Offset.zero;
+  TextHold? _text;
 
   // The long press of a screen reader is the thing's own.
   @override
@@ -477,24 +500,52 @@ final class _HoldToLift(final DragHomeState home) extends LongPressInteraction {
   bool accepts(PointerDownInput down) =>
       super.accepts(down) &&
       down.kind != PointerDeviceKind.mouse &&
-      !home._isTaken(down.globalPosition);
+      !_touched(down.pointer).any(TextHold.isCarets);
+
+  Iterable<HitTestTarget> _touched(int pointer) =>
+      home.box?.touchedBy(pointer) ?? const [];
+
+  bool get _left => home.heldByControl == pointer;
+
+  @override
+  double? get nextDue => _left ? null : super.nextDue;
+
+  @override
+  InteractionUpdate advance(double time) =>
+      _left ? InteractionUpdate.none : super.advance(time);
 
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
-      case PointerDownInput(:final pointer, :final globalPosition):
-        _pointer = pointer;
-        _at = globalPosition;
-      case PointerMoveInput(:final globalPosition):
-        _at = globalPosition;
+      case PointerDownInput() when _down == null || pointer == null:
+        _down = input;
+        _at = input.globalPosition;
+        _text = null;
+      case PointerMoveInput() when input.pointer == _down?.pointer:
+        _at = input.globalPosition;
+        if (allowableMovement.strays(
+          _down!,
+          origin: _down!.position,
+          position: input.position,
+          regionBox: input.regionBox,
+        )) {
+          _text = null;
+        }
       default:
     }
     return super.handle(input);
   }
 
   @override
-  void Function(double t)? get onStart =>
-      (_) => home.pickUp(_pointer, _at);
+  void Function(double t)? get onStart => (_) {
+    final pointer = _down!.pointer;
+    _text = TextHold.of(home.context, _touched(pointer), at: _at);
+    home.pickUp(pointer, _at);
+  };
+
+  @override
+  void Function(double t)? get onCommit =>
+      (_) => _text?.release(_at, kind: _down!.kind);
 }
 
 // A mouse lifts as soon as it drags.
@@ -508,9 +559,6 @@ final class _MouseLift(final DragHomeState home) extends DragInteraction {
       );
 
   int _pointer = 0;
-
-  @override
-  Set<Axis> get dragAxes => const {};
 
   @override
   bool accepts(PointerDownInput down) =>
@@ -755,9 +803,39 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
       ..multiply(carrier.fitOf(content));
   }
 
+  // The pointers that are down on the child.
+  final Map<int, LineHitTestEntry> _landed = {};
+
+  /// What [pointer], which is down, landed on in the child, the innermost
+  /// first.
+  Iterable<HitTestTarget> touchedBy(int pointer) =>
+      _landed[pointer]?.inside ?? const [];
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final from = result.path.length;
+    if (!size.contains(position) ||
+        !hitTestChildren(result, position: position)) {
+      return false;
+    }
+    result.add(LineHitTestEntry(this, position, result, from: from));
+    return true;
+  }
+
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       _away == null && super.hitTestChildren(result, position: position);
+
+  @override
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
+    switch (event) {
+      case PointerDownEvent(:final pointer):
+        _landed[pointer] = entry;
+      case PointerUpEvent(:final pointer) || PointerCancelEvent(:final pointer):
+        _landed.remove(pointer);
+      default:
+    }
+  }
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {

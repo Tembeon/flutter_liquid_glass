@@ -90,15 +90,16 @@ void main() {
       'draws flat', () {
     const scope = GlassTestScope(
       themeSpring: Spring.snappy,
-      barColumnBehavior: GlassBarColumnBehavior.automatic,
+      barColumnBehavior: GlassBarColumnBehavior.disabled,
       child: SizedBox(),
     );
     const root = GlassScope(child: SizedBox());
     expect(scope.themeSpring, Spring.snappy);
-    expect(scope.barColumnBehavior, GlassBarColumnBehavior.automatic);
+    expect(scope.barColumnBehavior, GlassBarColumnBehavior.disabled);
     expect(scope.renderer, isA<FlatGlassRenderer>());
     const defaults = GlassTestScope(child: SizedBox());
     expect(defaults.themeSpring, root.themeSpring);
+    expect(defaults.barColumnBehavior, root.barColumnBehavior);
     expect(defaults.theme, root.theme);
     expect(defaults.traits, root.traits);
   });

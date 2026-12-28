@@ -18,6 +18,7 @@ ContentTransition
 ContextHoldMotion
 ContextMenuInput
 ContextMenuIntent
+ControlFocus
 ControlStates
 ControlledValue
 DatePickerCalendarMotion
@@ -88,7 +89,6 @@ GlassBarColumn
 GlassBarColumnBehavior
 GlassBarColumnSide
 GlassBarCustomItem
-GlassBarEdge
 GlassBarEntry
 GlassBarItem
 GlassBarItemBuilder
@@ -98,6 +98,7 @@ GlassBarItemLayout
 GlassBarItemPriority
 GlassBarItemStyle
 GlassBarMetrics
+GlassBarScrollEdge
 GlassBarSearchItem
 GlassBarSegment
 GlassBarSpacer
@@ -130,7 +131,6 @@ GlassContainerVariant
 GlassContentScroll
 GlassContextMenu
 GlassControlSize
-GlassCornerRadii
 GlassCountDownPicker
 GlassDateBounds
 GlassDatePicker
@@ -193,6 +193,7 @@ GlassKeyboardInsets
 GlassKeyboardPhase
 GlassKeyboardReader
 GlassKeyboardReading
+GlassLargeContentViewer
 GlassLens
 GlassLensContent
 GlassLensContentLaw
@@ -239,7 +240,6 @@ GlassMenuHeaderDetails
 GlassMenuHighlight
 GlassMenuHighlightBuilder
 GlassMenuHighlightDetails
-GlassMenuIconVisibility
 GlassMenuItem
 GlassMenuItemState
 GlassMenuMetrics
@@ -253,11 +253,11 @@ GlassMenuSectionHeader
 GlassMenuSelection
 GlassMenuStyle
 GlassMenuWidget
-GlassMerge
 GlassMonthYearPicker
 GlassNavigationBar
 GlassNavigationBarOverflow
 GlassNavigationBarStyle
+GlassNavigationSearchPlacement
 GlassOutline
 GlassOverlayArrangement
 GlassPage
@@ -321,10 +321,12 @@ GlassRole
 GlassSafeAreaBar
 GlassScaffoldBar
 GlassScope
+GlassScrollEdgeBand
 GlassScrollEdgeDetails
 GlassScrollEdgeEffect
 GlassScrollEdgeEffects
 GlassScrollEdgeMask
+GlassScrollEdgeMasked
 GlassScrollIndicator
 GlassScrollIndicatorShade
 GlassScrollIndicatorStyle
@@ -510,6 +512,7 @@ GlassWheelSelectionDetails
 GlassWidthRange
 GlassWindowControls
 GlassZoomSource
+GlassZoomTarget
 HoldRepeat
 InheritedThemeChain
 InputCapture
@@ -563,6 +566,7 @@ LiquidGlassFrameReportCallback
 LiquidGlassFrameReports
 LiquidGlassFrostBand
 LiquidGlassHardFrostBand
+LiquidGlassLensContent
 LiquidGlassPathSilhouette
 LiquidGlassPendingSupport
 LiquidGlassReadReport
@@ -574,7 +578,6 @@ LiquidGlassSilhouette
 LiquidGlassSoftFrostBand
 LiquidGlassSupport
 LiquidGlassUnavailableSupport
-LiquidLensContent
 LiquidOval
 LiquidPathShape
 LiquidRoundedRectangle
@@ -623,6 +626,7 @@ MenuSpec
 MenuSpecSize
 MenuTarget
 MenuTargetKind
+MenuTextPart
 MenuWidgetSpec
 Motion
 MotionAnimation
@@ -648,7 +652,6 @@ MotionDrop
 MotionDropPhase
 MotionDropTarget
 MotionEdgeScroll
-MotionFadeHost
 MotionFollow
 MotionHaptic
 MotionHapticCall
@@ -704,6 +707,7 @@ MotionValue
 MotionValueAnimation
 MotionValueBuilder
 MotionValueWidgetBuilder
+MotionVeil
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection
@@ -789,23 +793,22 @@ RectAnimation
 RectVelocity
 RectVelocityTransform
 RefreshMotion
+RenderGlassScrollEdge
+RenderGlassScrollEdgeMasked
 RenderLastPresented
 RenderListenable
 RenderListening
 RenderMotionFollowMixin
-RenderScrollEdge
-RenderScrollEdgeMasked
 RotateSymbolEffect
 RubberBand
 ScaleSymbolEffect
 ScopeCommands
 ScrollAway
 ScrollDeceleration
-ScrollEdgeBand
-ScrollEdgeMasked
 ScrollGlide
 ScrollHandoff
 ScrollHandoffController
+ScrollHandoffRegion
 ScrollIndicatorMotion
 ScrollStep
 ScrollThrough
@@ -891,8 +894,10 @@ WiggleSymbolEffect
 ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
-debugIsGlassBarItem
+debugGlassBarItemOf
+debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
+debugSetGlassOcclusions
 debugWarnWastedFrames
 followsMotion
 glassActionSheetRoute

@@ -96,6 +96,19 @@ class const MotionDragSource<T extends Object>({
   static bool lifts(BuildContext context, {required Offset at}) =>
       DragHomeState.around(context, at)?.canPickUp ?? false;
 
+  /// Leaves the hold of the finger [pointer], which lands at [at] on the thing
+  /// [context] is in, or else on the one inside of it, to a control there that
+  /// does something else for a hold, such as a menu: the thing is not picked up
+  /// as the finger rests, and the control has it picked up when it means that
+  /// ([lift]).
+  ///
+  /// Called as the finger lands. A mouse goes on lifting the thing.
+  static void leaveHold(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+  }) => DragHomeState.around(context, at)?.heldByControl = pointer;
+
   /// Picks up the thing [context] is in, or else the one inside of it at [at],
   /// for the finger [pointer] that is there: for a control that has the finger
   /// already, such as a handle that lifts at once or a menu its hold has

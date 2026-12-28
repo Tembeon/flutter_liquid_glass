@@ -4,7 +4,7 @@
 // through, what stands in it at rest is what a fresh one shows there.
 //
 // A failure names its seed and lists the changes. To run more of them:
-// --dart-define=WINDOW_SEEDS=40, from another seed with WINDOW_FROM.
+// --dart-define=WINDOW_SEEDS=40, from another seed with FROM.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -16,8 +16,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/walk_from.dart';
+
 const _seeds = int.fromEnvironment('WINDOW_SEEDS', defaultValue: 1);
-const _from = int.fromEnvironment('WINDOW_FROM');
 
 const _icon = SizedBox.square(dimension: 20);
 const _content = ValueKey('presented');
@@ -767,7 +768,7 @@ void main() {
       '${scene.name} rests where a fresh window has it, whatever its window '
       'went through',
       (tester) async {
-        for (var seed = _from; seed < _from + _seeds; seed++) {
+        for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
           await _run(tester, scene, seed * _scenes.length + index);
         }
       },
@@ -876,4 +877,74 @@ void main() {
       expect(find.text('Note'), findsOneWidget);
     }
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'a held card with a preview of its own lands at the size it has '
+      'in a window that turned as its menu closed, Reduce Motion $reduced',
+      (
+        tester,
+      ) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: reduced);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        for (final (from, to) in [
+          (GlassTestWindows.iPhone, GlassTestWindows.iPhoneLandscape),
+          (GlassTestWindows.iPhoneLandscape, GlassTestWindows.iPhone),
+        ]) {
+          for (final frames in [0, 3, 6, 9, 12]) {
+            from.apply(tester);
+            final menu = GlassMenuController();
+            await tester.pumpWidget(
+              GlassTestApp(
+                key: UniqueKey(),
+                home: GlassPageScaffold(
+                  child: Align(
+                    alignment: const Alignment(0, -0.4),
+                    child: FractionallySizedBox(
+                      widthFactor: 0.5,
+                      child: GlassContextMenu(
+                        controller: menu,
+                        previewBuilder: (_) => const SizedBox(
+                          width: 300,
+                          height: 200,
+                          child: ColoredBox(color: Color(0xFF305070)),
+                        ),
+                        menuChildren: [
+                          GlassMenuItem(title: 'Copy', onPressed: () {}),
+                        ],
+                        child: const SizedBox(
+                          height: 110,
+                          child: ColoredBox(
+                            color: Color(0xFF507030),
+                            child: Center(child: Text('Card')),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            menu.open();
+            await tester.settleMotion();
+            menu.close();
+            final probe = GlassContinuityProbe(tester);
+            await probe.pump(frames);
+            to.apply(tester);
+            await probe.pump(1, cut: true);
+            await probe.pump(60);
+            expect(
+              probe.takeJumps(),
+              isEmpty,
+              reason: '$frames frames after the close, into ${to.size}',
+            );
+            expect(find.text('Card'), findsOneWidget);
+          }
+        }
+      },
+    );
+  }
 }

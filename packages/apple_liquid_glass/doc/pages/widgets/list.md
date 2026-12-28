@@ -213,11 +213,12 @@ rows to bend.
 - `title` is the main text.
 - `subtitle` stands under it, smaller and in the secondary color.
 - `detail` is a value at the trailing side. When it doesn't fit beside the title it moves under it,
-  and at the accessibility text sizes it always stands there.
+  and at the accessibility text sizes it always stands there. A long subtitle wraps beside it, as long
+  as half of the row is left to it: give the subtitle `maxLines` and an `overflow` to cut it short.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
-  stay beside it.
+  stay beside it, and the row keeps its own space above and below, so add none.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
@@ -301,7 +302,8 @@ half a second.
 - `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
   [an alert](widgets/alert) from its `onPressed`.
 - `enabled: false` dims the texts and the icon and stops the row. Accessories keep their look, so
-  disable a switch in the row yourself.
+  disable a switch in the row yourself. A text color of your own stays too, as in iOS: give its
+  `disabledForegroundColor` or `disabledSecondaryColor` if it should dim.
 
 A row with no callback is plain content. It takes no touch and does not dim.
 
@@ -411,11 +413,6 @@ that asks for it with an `AutomaticKeepAlive`. Look for no other by its `GlobalK
 In the plain layout the header of a sliver section pins: it stays right under the bar while its rows
 scroll past, and the last row pushes it out. The header of a `GlassListSection` scrolls away with its
 rows in every layout.
-
-**A pinned header under a navigation bar** The bar's edge effect grows by the height of the pinned header, and today it lies over the header as
-  well as the rows, so the header's text all but fades away. For headers that stay readable, leave
-  `header` out and put the section into a [`GlassPinnedSection`](widgets/page-scaffold#pin-section-headers),
-  with a header that paints the page's color behind its text and a soft edge at the top.
 
 For letters along the edge to jump between sections, add a [section index](widgets/section-index).
 For a refresh by pulling, see [Pull to refresh](widgets/refresh).
@@ -575,42 +572,26 @@ row `header: true` and it looks like a section header.
 *Recording: A finger holds a row of a list of places. The row lifts, the page dims, a glass menu opens under it, and Star puts a star on the row.*
 
 ```dart
-static final _style = GlassListSection.styleFrom(
-  builder: (context, details) => DecoratedBox(
-    decoration: ShapeDecoration(
-      color: GlassDynamicColor.resolve(
-        GlassColors.secondarySystemGroupedBackground,
-        context,
-      ),
-      shape: const RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.all(Radius.circular(26)),
-      ),
+child: GlassListContextMenu<String>(
+  menuBuilder: (context, places) => [
+    GlassMenuItem(
+      title: 'Directions',
+      icon: const Icon(CupertinoIcons.arrow_turn_up_right),
+      onPressed: () {},
     ),
-    child: GlassListRowBody(details: details),
-  ),
-);
-
-  child: GlassListContextMenu<String>(
-    menuBuilder: (context, places) => [
-      GlassMenuItem(
-        title: 'Directions',
-        icon: const Icon(CupertinoIcons.arrow_turn_up_right),
-        onPressed: () {},
-      ),
-      GlassMenuItem(
-        title: _starred.containsAll(places) ? 'Remove star' : 'Star',
-        icon: const Icon(CupertinoIcons.star),
-        onPressed: () => setState(() => _star(places)),
-      ),
-    ],
-    onPrimaryAction: (places) => debugPrint('open ${places.single}'),
+    GlassMenuItem(
+      title: _starred.containsAll(places) ? 'Remove star' : 'Star',
+      icon: const Icon(CupertinoIcons.star),
+      onPressed: () => setState(() => _star(places)),
+    ),
+  ],
+  onPrimaryAction: (places) => debugPrint('open ${places.single}'),
 ```
 
 The whole demo: [`list/context_menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/context_menu.dart).
 
-The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
-over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
-section: its `builder` puts the color under the stock row.
+The held row lifts off the page with its piece of the card, over the dimmed list. The line under it
+stays behind.
 
 The builder of the menu gets a set, because in editing, and in a
 [selection](widgets/list-editing#select-with-a-mouse-and-keys), the menu acts on every selected row when
@@ -629,14 +610,12 @@ void _showTrail(BuildContext context) => showGlassSheet<void>(
   showDragHandle: true,
   builder: (context) => GlassListBackground(
     child: ListView(
-      controller: GlassSheet.scrollControllerOf(context),
 ```
 
 The whole demo: [`list/in_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/in_sheet.dart).
 
 In a sheet that floats, `GlassListBackground` is clear and the cards let the glass through. Both turn
-solid as the sheet reaches the edges of the screen. Give the scroll view
-`GlassSheet.scrollControllerOf`, so that one drag scrolls the list and then moves the sheet.
+solid as the sheet reaches the edges of the screen. One drag moves the sheet and then scrolls the list.
 
 ## Make it yours
 
@@ -797,7 +776,7 @@ class const Departure({
 ```
 
 `GlassListSection.styleFrom` builds a `GlassListStyle` from plain colors, and has a second one for the
-parts that dim when a row is disabled. A row takes its own `style` first, then its section's, then
+parts that dim when a row is disabled. Without it a text keeps its color there. A row takes its own `style` first, then its section's, then
 the theme's:
 
 ```dart

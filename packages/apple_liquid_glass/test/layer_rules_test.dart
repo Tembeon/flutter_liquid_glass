@@ -74,7 +74,11 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// Below them all is `motion/app_calls`, the one door to an app's callbacks
 /// (`tellApp`), which every library that calls one goes through: it has no
 /// library file, as what an app builds its own controls on (the interactions,
-/// `ControlledValue`, a presentation) goes through it already.
+/// `ControlledValue`, a presentation) goes through it already. Beside it is
+/// `motion/list_order`, where each row of a list stands, which the lists of
+/// every library keep the same way. Above the clock is `motion/reader_focus`,
+/// where a screen reader goes back to from what comes over the page and leaves,
+/// a presentation or a toast.
 ///
 /// `docs` is the commands `dart run apple_liquid_glass:docs` and `:doctor`, no
 /// part of an app: it imports no library here and none imports it.
@@ -86,11 +90,19 @@ final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
     'motion/app_calls': {},
+    'motion/list_order': {},
     'motion/animation': {'motion/app_calls'},
     'motion/input': {'motion/app_calls', 'motion/animation'},
-    'motion/widgets': {'motion/app_calls', 'motion/animation', 'motion/input'},
+    'motion/widgets': {
+      'motion/app_calls',
+      'motion/list_order',
+      'motion/animation',
+      'motion/input',
+    },
+    'motion/reader_focus': {'motion/animation'},
     'motion/presentation': {
       'motion/app_calls',
+      'motion/reader_focus',
       'motion/animation',
       'motion/input',
       'motion/widgets',
@@ -121,6 +133,7 @@ final _rules = LayerRules(
       'foundation',
       'motion_laws',
       'motion/app_calls',
+      'motion/list_order',
       'motion/animation',
       'motion/input',
       'motion/widgets',
@@ -131,6 +144,8 @@ final _rules = LayerRules(
       'surfaces',
       'raw',
       'motion/app_calls',
+      'motion/list_order',
+      'motion/reader_focus',
       ..._motion,
     },
     'app': {'foundation', 'surfaces', 'liquid', 'widgets'},
@@ -147,7 +162,12 @@ final _rules = LayerRules(
   },
   otherUmbrellas: const {'motion': _motion},
   unchecked: const {'motion/testing'},
-  sourceOnly: const {'docs', 'motion/app_calls'},
+  sourceOnly: const {
+    'docs',
+    'motion/app_calls',
+    'motion/list_order',
+    'motion/reader_focus',
+  },
   sourceSharedWithin: const {'motion'},
   otherLibrariesThroughSource: true,
   closedNamespaces: const {'motion'},
@@ -169,6 +189,13 @@ final _rules = LayerRules(
       _gestures,
       ..._beyondFlutter,
     ],
+    'motion/list_order': [
+      _widgets,
+      _rendering,
+      _services,
+      _gestures,
+      ..._beyondFlutter,
+    ],
     'motion/animation': [
       _widgets,
       _rendering,
@@ -178,6 +205,7 @@ final _rules = LayerRules(
     ],
     'motion/input': [_widgets, _rendering, _services, ..._beyondFlutter],
     'motion/widgets': _beyondFlutter,
+    'motion/reader_focus': _beyondFlutter,
     'motion/presentation': _beyondFlutter,
     'foundation': _glassDrawing,
     'motion_laws': [_widgets, _rendering, ..._glassDrawing],
@@ -253,6 +281,20 @@ const _libBans = [
       'lib/src/motion/widgets/scroll_posed.dart',
       'lib/src/motion/widgets/sliver_layout.dart',
       'lib/src/motion/widgets/visible_ticker_mode.dart',
+    },
+  ),
+  Ban(
+    'transform-through-the-screen',
+    r'\btryInvert\(\s*(?:\w+\.)?getTransformTo\(null\)',
+    reason:
+        'The way from one render object to another is transformBetween '
+        '(foundation/transform_between.dart), which goes through what holds '
+        'both: a line anywhere above that hides neither from the other.',
+    allowedIn: {
+      // A place that comes from the screen.
+      'lib/src/motion/widgets/drag_carrier.dart',
+      // Stays below foundation.
+      'lib/src/motion/widgets/drag_home.dart',
     },
   ),
   Ban(
@@ -663,6 +705,19 @@ const _glassBans = [
     },
   ),
   Ban(
+    "an app's focus node held by hand",
+    r'[fF]ocusNode\s*\?\?',
+    reason:
+        'A control built twice, as in the preview of a menu, leaves the node '
+        'an app gave it to the first build: ControlFocus says which of the two '
+        "it has. A row's handle hands the node on to its region, which does "
+        'so for it, and a presentation is never built twice.',
+    allowedIn: {
+      'lib/src/motion/presentation/shell.dart',
+      'lib/src/raw/list.dart',
+    },
+  ),
+  Ban(
     'states read above the region',
     r'\bwidgetStates\.value\b',
     reason:
@@ -815,10 +870,14 @@ const _glassBans = [
     r'\brootOverlay\b',
     reason:
         'The portal decides which overlay a presentation shows on: '
-        'PresentationPortalController.overlay answers it. A text loupe is '
-        'no presentation: it stands on the root overlay, where Flutter '
-        'places its magnifier.',
-    allowedIn: {'lib/src/raw/text_loupe_stage.dart'},
+        'PresentationPortalController.overlay answers it. A text loupe and '
+        'the large content of a held control are no presentations: they '
+        'stand on the root overlay, the loupe where Flutter places its '
+        'magnifier, the content in the middle of the window.',
+    allowedIn: {
+      'lib/src/raw/large_content.dart',
+      'lib/src/raw/text_loupe_stage.dart',
+    },
   ),
   Ban(
     'a part settled by hand',
@@ -1199,7 +1258,8 @@ const _motionBans = [
         'hearing under a muted TickerMode. The input hosts hear input, '
         'not motion; a presentation hears its presence and the session '
         'its modality plainly, because Overlay mutes offstage routes that '
-        'must still finish.',
+        'must still finish. The stand-in of a portal hears of the portal, '
+        'no motion.',
     bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
       'lib/src/motion/widgets/follow.dart',
@@ -1210,6 +1270,7 @@ const _motionBans = [
       'lib/src/motion/widgets/keyboard_use.dart',
       // A gesture is over at the motion's rest, and as its page is covered.
       'lib/src/motion/presentation/route.dart',
+      'lib/src/motion/presentation/portal_stand_in.dart',
       'lib/src/motion/presentation/session.dart',
       'lib/src/motion/presentation/shell.dart',
     },

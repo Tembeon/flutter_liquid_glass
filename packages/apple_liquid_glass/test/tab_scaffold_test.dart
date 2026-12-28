@@ -390,7 +390,7 @@ void main() {
       874 - 21 - 62,
     );
     final edges = tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((edge) => edge.details.edge);
     expect(edges, isNot(contains(AxisDirection.down)));
   });
@@ -902,8 +902,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         GlassTabScaffold(
-          focusNode: focus,
-          statesController: states,
+          tabBarFocusNode: focus,
+          tabBarStatesController: states,
           bottomAccessory: const Text('Playing'),
           accessoryBuilder: (context, details) => KeyedSubtree(
             key: const Key('app accessory'),

@@ -559,7 +559,7 @@ class _DropsState() extends State<_Drops> {
   Widget build(BuildContext context) {
     final area = widget.area;
     return GlassGroup(
-      merge: const GlassMerge.spacing(28),
+      spacing: 28,
       child: Stack(
         fit: StackFit.expand,
         children: [

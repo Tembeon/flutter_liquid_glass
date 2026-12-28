@@ -80,12 +80,12 @@ Metal and Vulkan render correctly:
 The device suites install a `SubmittedSceneCapture` binding, which
 `flutter test -d macos` rejects because it initializes
 `IntegrationTestWidgetsFlutterBinding` before `main`. Run those through
-`flutter drive`, which leaves binding setup to the test:
+`flutter drive`, which leaves binding setup to the test, by the script that
+also sees the failures `flutter drive` ends well with:
 
 ```sh
-flutter drive --enable-impeller -d macos \
-  --driver=test_driver/backdrop_seed_driver.dart \
-  --target=integration_test/independent_opacity_paint_order_test.dart
+bash ../../../tool/ci/device_tests.sh \
+  integration_test/independent_opacity_paint_order_test.dart
 ```
 
 For device benchmarks, follow [README.md](README.md). Separate startup from

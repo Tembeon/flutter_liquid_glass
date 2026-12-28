@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart' show FlatGlassLook;
+import 'package:apple_liquid_glass/src/widgets/controls/segment_bubble.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -145,10 +146,10 @@ final class const GlassSegmentedControlStyle({
 /// `.pickerStyle(.segmented)`. Flutter: `CupertinoSlidingSegmentedControl`.
 ///
 /// Pass one [GlassSegment] per choice, each with its value and label, and
-/// the selected value as [value] (null selects none); set it again in
-/// [onChanged], or the control returns to it. With [onChanged] and
-/// [onReselected] both null the control is disabled; a single
-/// [GlassSegment] turns off through its `enabled`. Segments share the
+/// the selected value as [value] (null selects none, or the segment whose
+/// value is null); set it again in [onChanged], or the control returns to it.
+/// With [onChanged] and [onReselected] both null the control is disabled; a
+/// single [GlassSegment] turns off through its `enabled`. Segments share the
 /// width equally, or take their labels' widths with [proportionalWidth].
 /// [style], usually built with [styleFrom], changes colors and label
 /// styles, and its metrics the control's size.
@@ -176,6 +177,17 @@ final class const GlassSegmentedControlStyle({
 /// Labels follow neither the text size nor Bold Text, as UIKit's do up to the
 /// largest accessibility size (segmented control passport, "Spec"), and a
 /// segment is as wide as the wider of its label's regular and selected styles.
+/// At the five accessibility sizes ([GlassTextScale.isAccessibilitySize]) a
+/// finger that holds the control for 0.57 seconds opens a bubble instead, a
+/// popover with an arrow at the control's middle and the segments one under the
+/// other in body text of that size, an image 1.5 to 3 times as large as in its
+/// segment. They scroll where they do not all fit in the window. From then on
+/// the finger does nothing: a tap on a row selects its segment, one on the row
+/// of a disabled segment does nothing, and one anywhere else closes the bubble.
+/// It takes
+/// [GlassSegmentedControlStyle.foregroundColor] and
+/// [GlassSegmentedControlStyle.thumbColor], and with no `Navigator` above none
+/// opens.
 /// A disabled control draws at half opacity. Segments are told apart by their
 /// values: a change of [segments] inside `withSpring` inserts and removes
 /// segments as UIKit's `insertSegment` and `removeSegment` animate them, and
@@ -188,8 +200,12 @@ final class const GlassSegmentedControlStyle({
 /// (segmented control passport, "Spec"), and on an iPhone 16 Pro the disabled
 /// opacity in light and dark (segmented control passport, "Disabled").
 /// Measured: the insert and remove of a segment (segmented control passport,
-/// "Insert, remove and control sizes"). Not measured: the focus ring and hover
-/// response, which are approximations of the platform.
+/// "Insert, remove and control sizes"). Measured on the iOS 27.3 simulator: the
+/// bubble's times, sizes, place and colors, and what its rows do. NEAR: that a
+/// title too long for the bubble shrinks, and how far rows are scrolled as they
+/// open where the selected one would be out of sight, which was seen for the
+/// last of five alone. Not measured: the focus ring and hover response, which
+/// are approximations of the platform.
 ///
 /// See also:
 ///
@@ -244,6 +260,9 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   /// The value of the selected segment, or null for none
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
+  ///
+  /// Where a segment's value is null, as in a control of a nullable type, null
+  /// selects that segment.
   final T? value;
 
   /// Called with the value of the segment the user selects; with [onReselected]
@@ -367,6 +386,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       );
 
   int? get _selectedIndex {
+    if (_momentary) return null;
     for (var i = 0; i < segments.length; i++) {
       if (segments[i].value == value) return i;
     }
@@ -400,63 +420,94 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;
-    return RawGlassSelector(
-      itemCount: segments.length,
-      itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
-      selectedIndex: value == null ? null : _selectedIndex,
+    return SegmentBubble(
+      rows: [
+        for (final segment in segments)
+          (
+            value: segment.value,
+            label: segment.label,
+            semanticLabel: segment.semanticLabel,
+            enabled: segment.enabled,
+          ),
+      ],
+      selectedIndex: _selectedIndex,
+      momentary: _momentary,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
       onReselected: onReselected == null
           ? null
           : (index) => onReselected(segments[index].value),
-      disabledItems: {
-        for (var i = 0; i < segments.length; i++)
-          if (!segments[i].enabled) i,
-      },
-      layout: SegmentedSelectorLayout(
-        fixed: segments.any((segment) => segment.width != null)
-            ? [for (final segment in segments) segment.width]
-            : null,
-        proportional: proportionalWidth,
-        metrics: look.metrics!,
-        momentary: _momentary,
-        allowsContinuousInteraction: allowsContinuousInteraction,
-      ),
-      statesController: statesController,
-      focusNode: focusNode,
-      autofocus: autofocus,
       semanticLabel: semanticLabel,
-      itemLabels: [
-        for (final segment in segments)
-          segment.semanticLabel ?? glassLabelTextOf(segment.label),
-      ],
-      itemBuilder: (context, item) => _SegmentLabel(
-        segment: segments[item.index],
-        look: look,
-        states: item.states,
+      foregroundColor: look.foregroundColor,
+      thumbColor: look.thumbColor,
+      focusColor: look.focusColor,
+      hoverColor: look.hoverColor,
+      drawLabel: (label, {required isSelected, required color}) => _LabelStyle(
+        style: look.textStyle!.resolve({
+          if (isSelected) WidgetState.selected,
+        })!,
+        color: color,
+        iconColor: color,
+        child: label,
       ),
-      builder:
-          look.builder ??
-          (context, details) => dimmedWhenDisabled(
-            details.states,
-            Stack(
-              children: [
-                Positioned.fill(
-                  child: GlassSelectorBody(
-                    details: details,
-                    color: look.backgroundColor?.resolve(details.states),
+      builder: (onChanged, labelBox) => RawGlassSelector(
+        itemCount: segments.length,
+        itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
+        selectedIndex: _selectedIndex,
+        onChanged: onChanged,
+        onReselected: onReselected == null
+            ? null
+            : (index) => onReselected(segments[index].value),
+        disabledItems: {
+          for (var i = 0; i < segments.length; i++)
+            if (!segments[i].enabled) i,
+        },
+        layout: SegmentedSelectorLayout(
+          fixed: segments.any((segment) => segment.width != null)
+              ? [for (final segment in segments) segment.width]
+              : null,
+          proportional: proportionalWidth,
+          metrics: look.metrics!,
+          momentary: _momentary,
+          allowsContinuousInteraction: allowsContinuousInteraction,
+        ),
+        statesController: statesController,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        semanticLabel: semanticLabel,
+        itemLabels: [
+          for (final segment in segments)
+            segment.semanticLabel ?? glassLabelTextOf(segment.label),
+        ],
+        itemBuilder: (context, item) => _SegmentLabel(
+          segment: segments[item.index],
+          labelBox: labelBox,
+          look: look,
+          states: item.states,
+        ),
+        builder:
+            look.builder ??
+            (context, details) => dimmedWhenDisabled(
+              details.states,
+              Stack(
+                children: [
+                  Positioned.fill(
+                    child: GlassSelectorBody(
+                      details: details,
+                      color: look.backgroundColor?.resolve(details.states),
+                    ),
                   ),
-                ),
-                details.items(
-                  lens: GlassSelectorLens(
-                    details: details,
-                    color: look.thumbColor?.resolve(details.states),
+                  details.items(
+                    lens: GlassSelectorLens(
+                      details: details,
+                      color: look.thumbColor?.resolve(details.states),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+      ),
     );
   }
 
@@ -519,6 +570,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 /// selected.
 class const _SegmentLabel({
   required final GlassSegment<Object?> segment,
+  required final Widget Function(Object? value, Widget label) labelBox,
   required final GlassSegmentedControlStyle look,
   required final Set<WidgetState> states,
 }) extends StatelessWidget {
@@ -527,7 +579,6 @@ class const _SegmentLabel({
     final states = segment.enabled
         ? this.states.difference({WidgetState.disabled})
         : this.states;
-    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final color = StateColors(context, states)(look.foregroundColor);
     var iconColor = color;
     if (!segment.enabled) {
@@ -537,19 +588,11 @@ class const _SegmentLabel({
       )(look.foregroundColor);
       iconColor = enabled.withValues(alpha: enabled.a * 0.5);
     }
-    final label = scale.apply(
-      IconTheme.merge(
-        data: IconThemeData(color: iconColor),
-        child: DefaultTextStyle.merge(
-          style: scale.resolve(
-            look.textStyle!.resolve(states)!.copyWith(color: color),
-          ),
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          child: segment.label,
-        ),
-      ),
+    final label = _LabelStyle(
+      style: look.textStyle!.resolve(states)!,
+      color: color,
+      iconColor: iconColor,
+      child: labelBox(segment.value, segment.label),
     );
     return GlassHighlightPaint.held(
       heldStates: states,
@@ -567,6 +610,31 @@ class const _SegmentLabel({
               child: label,
             )
           : SizedBox.expand(child: Center(child: label)),
+    );
+  }
+}
+
+/// A segment's label in [style], at the one size it has whatever the text size.
+class const _LabelStyle({
+  required final TextStyle style,
+  required final Color color,
+  required final Color iconColor,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
+    return scale.apply(
+      IconTheme.merge(
+        data: IconThemeData(color: iconColor),
+        child: GlassTextOfRole(
+          style: scale.resolve(style.copyWith(color: color)),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          child: child,
+        ),
+      ),
     );
   }
 }

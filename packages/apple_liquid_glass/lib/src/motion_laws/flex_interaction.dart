@@ -360,13 +360,6 @@ final class FlexChannels(
     _driftY.snap(t, FlexInteraction.rest.driftY);
   }
 
-  /// Puts every channel where [other] has it at time [t], at its speed.
-  void startFrom(double t, FlexChannels other) {
-    for (final (own, from) in _beside(other)) {
-      own.setPresentation(t, from.valueAt(t), velocity: from.velocityAt(t));
-    }
-  }
-
   /// Sends every channel the way [other]'s goes from time [t] on, on its
   /// tracking spring when [tracking], as [other] was last chased.
   void goAlong(double t, FlexChannels other, {required bool tracking}) {

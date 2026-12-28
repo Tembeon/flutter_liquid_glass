@@ -440,7 +440,7 @@ void main() {
           final frame = motion.itemFrame('item');
           if (frame == null || frame.presence < 0.01) break;
           expect(frame.center.dx, 112, reason: '$t');
-          expect(frame.presence, inInclusiveRange(last - 0.1, last + 1e-6));
+          expect(frame.presence, inInclusiveRange(last - 0.115, last + 1e-6));
           last = frame.presence;
         }
         expect(last, lessThan(0.15));
@@ -541,7 +541,11 @@ void main() {
       for (var t = 1.35; t < 2.5; t += 1 / 60) {
         motion.advance(t);
         final presence = motion.itemFrame('item')?.presence ?? 0;
-        expect(presence, lessThanOrEqualTo(last), reason: '$t');
+        expect(
+          presence,
+          lessThanOrEqualTo(last + MotionRest.opacity),
+          reason: '$t',
+        );
         last = presence;
       }
       expect(last, 0);

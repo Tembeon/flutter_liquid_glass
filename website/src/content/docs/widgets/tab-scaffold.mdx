@@ -30,8 +30,12 @@ A tab is built when it is first selected. After that it stays: scroll positions,
 there when the user comes back. While it is out of sight its animations are paused.
 
 The [tab bar](/widgets/tab-bar/) of the scaffold is set up by parameters of the same names:
-`minimizeBehavior`, `bottomAccessory`, `accessoryBuilder` and `style`. The circle beside the tabs is
-`search` or `action`, one of the two.
+`minimizeBehavior`, `bottomAccessory` and `accessoryBuilder`. Its look is `tabBarStyle`, and what else
+is the bar's alone starts with `tabBar` too. The circle beside the tabs is `search` or `action`, one of
+the two.
+
+A floating tab bar covers the toolbar of a page.
+[Toolbar](/widgets/toolbar/#use-it) says where the buttons of such a page can go.
 
 ## Open pages inside a tab
 
@@ -178,13 +182,20 @@ constant or compares by value, extend `GlassTabLayoutPolicy` and override
 
 ### In the column of an iPhone Duo
 
-With [the column asked for](/guide/environment/#the-iphone-duos-bar-column), the tabs stand one under
-another at its foot, below the buttons of the page. The outer display shows their icons alone, and the
-inner one the labels too. A screen reader reads the labels on both.
+The tabs stand one under another at the foot of
+[the column](/guide/environment/#the-iphone-duos-bar-column), below the buttons of the page. They show
+their icons alone, and a screen reader reads their labels. Rest a finger on the tabs, or slide it along
+them, and they open: they grow, their labels come in, and the tab under the finger is selected as it
+lifts.
 
-- The search tab is one tab more, and its page's navigation bar holds the field.
-- The circle of the `action` stands above the tabs.
-- The `bottomAccessory` lies at the bottom of the content, beside the column.
+- A `prominent` tab stands in a circle of its own under the others, and so do the search tab and the
+  `action`.
+- A tap on the search tab opens the page of `searchBuilder` with the keyboard and the field above it. On
+  the outer display the close button goes back to the tab you came from. On the inner display it puts
+  the keyboard away, and the field waits at the bottom of the page until you tap another tab.
+- The `bottomAccessory` lies at the bottom of the content, in the middle beside the column. Its glass is
+  as wide as what you put on it: give it an `Expanded`, or another widget that takes all the room, for a
+  strip across the page.
 - `minimizeBehavior` does nothing: the tabs take no height from the content.
 - A page with `hidesTabBar` gives their place to its toolbar.
 
@@ -234,9 +245,9 @@ controller.addListener(() => store(controller.layoutState.toJson()));
 the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
 they left alone still follows the layout.
 
-The same choices are on the controller as `GlassTabController.sidebarShown`,
-`GlassTabController.sidebarWidth` and `GlassTabController.sidebarRail`. Set them to move the sidebar
-from code.
+The same choices are on the controller as `GlassTabController.showsSidebar`,
+`GlassTabController.sidebarWidth` and `GlassTabController.showsSidebarAsRail`. Set them to move the
+sidebar from code.
 
 <Aside type="note" title="State restoration">
 With a `restorationId` the scaffold restores the selected tab and, by each tab's `id`, what the tab's
@@ -350,12 +361,13 @@ GlassTabScaffold(
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
 - **Text size.** The rows of the sidebar grow with the text size setting, and a title too wide for its row
-  shrinks to fit. The bar does not grow.
+  shrinks to fit. The bar does not grow: at the accessibility sizes a held tab
+  [shows large](/guide/accessibility/#what-stays-small) in the middle of the window.
 
 ## Test it
 
-`selectGlassTab` finds a tab in the bar and in the sidebar, and opens a hidden sidebar first. So one
-test can cover both layouts. `GlassTestWindows` has the windows to run it in, and its `apply` gives
+`selectGlassTab` finds a tab in the bar, in the sidebar and in iPhone Duo's column, and opens a
+hidden sidebar first. So one test can cover every layout. `GlassTestWindows` has the windows to run it in, and its `apply` gives
 the test the size and the insets of one. Without it a test lays out in Flutter's 800 by 600:
 
 ```dart

@@ -175,23 +175,18 @@ class _FrameClip(final ValueListenable<GlassFrame> frame)
   bool shouldReclip(_FrameClip oldClipper) => oldClipper.frame != frame;
 }
 
-// The side of the chrome the glass is leaving: it takes no touches and
-// reads to no screen reader while it fades.
-Widget _leaving(bool leaving, Widget child) => IgnorePointer(
-  ignoring: leaving,
-  child: ExcludeSemantics(excluding: leaving, child: child),
-);
-
 Widget _circle({
   required VoidCallback? onPressed,
   required String semanticLabel,
   required Widget child,
+  FocusNode? focusNode,
   Color? color,
 }) => SizedBox.square(
   dimension: _Regular.circle,
   child: GlassButton(
     onPressed: onPressed,
     semanticLabel: semanticLabel,
+    focusNode: focusNode,
     style: GlassButton.styleFrom(
       minimumSize: const Size.square(_Regular.circle),
       padding: EdgeInsets.zero,
@@ -206,13 +201,19 @@ Widget _circle({
 // side morphs from.
 class const _SidebarButton({
   required final VoidCallback onPressed,
+  required final FocusNode focusNode,
   required final GlassTabBarStyle look,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RawGlassButton(
     onPressed: onPressed,
+    focusNode: focusNode,
     semanticLabel: GlassLocalizations.of(context).showSidebarLabel,
-    builder: (context, details) => Center(child: details.label),
+    builder: (context, details) => GlassHighlightPaint(
+      statesListenable: details.statesListenable,
+      hoverColor: GlassHighlightsInternal.noHover,
+      child: Center(child: details.label),
+    ),
     child: IconTheme.merge(
       data: IconThemeData(
         color: StateColors(context, const {})(look.foregroundColor),
@@ -223,55 +224,58 @@ class const _SidebarButton({
   );
 }
 
-// The bottom accessory over the content on a regular width: its own glass
-// capsule, as wide as its content and 20 a side.
-class const _RegularAccessory({required final Widget child})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => GlassSurface(
-    role: GlassRole.bar,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: _Regular.accessoryPadding,
-      ),
-      child: Center(
-        widthFactor: 1,
-        // A node where it stands, as over a tab bar.
-        child: Semantics(container: true, child: child),
-      ),
-    ),
-  );
-}
-
-// The leading inset the chrome gives the tab shown: the side's width while
-// it stands beside the content, moving with a hand on its edge or a fold.
+// The leading inset the chrome gives the tabs: the side's width while it stands
+// beside the content, [live] as it moves with a hand on its edge or a fold and
+// [settled] as the last build of the chrome has it.
 class const _SideInset({
-  required final ValueListenable<double> inset,
+  required final ValueListenable<double> live,
+  required final double settled,
   required super.child,
 }) extends InheritedWidget {
-  static ValueListenable<double>? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_SideInset>()?.inset;
+  static _SideInset? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SideInset>();
 
   @override
-  bool updateShouldNotify(_SideInset oldWidget) => inset != oldWidget.inset;
+  bool updateShouldNotify(_SideInset oldWidget) =>
+      live != oldWidget.live || settled != oldWidget.settled;
 }
 
 // The leading inset of a tab, by a build in every frame that moves it, as the
 // window's own safe area reaches what reads it: the tab stands still, what it
 // fills the window with included, and what keeps clear of the side follows the
-// side's edge. A tab out of sight has the [settled] one.
+// side's edge. A tab out of sight has the settled one, a tab beside no side
+// none, and one that comes or goes at the same inset keeps what it has built.
 class const _TabInset({
-  required final double settled,
   required final Widget Function(double inset, Widget? child) builder,
   final Widget? child,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<_TabInset> createState() => _TabInsetState();
+}
+
+class _TabInsetState() extends State<_TabInset> {
+  (double, Widget)? _built;
+
+  Widget _at(double inset) {
+    if (_built case (final was, final built) when was == inset) return built;
+    final built = widget.builder(inset, widget.child);
+    _built = (inset, built);
+    return built;
+  }
+
+  @override
+  void didUpdateWidget(_TabInset oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _built = null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final live = GlassTabShown.of(context) ? _SideInset.maybeOf(context) : null;
+    final side = _SideInset.maybeOf(context);
+    final live = GlassTabShown.of(context) ? side?.live : null;
     return ListenableBuilder(
       listenable: live ?? const AlwaysStoppedAnimation<double>(0),
-      builder: (context, child) => builder(live?.value ?? settled, child),
-      child: child,
+      builder: (context, _) => _at(live?.value ?? side?.settled ?? 0),
     );
   }
 }
@@ -302,11 +306,9 @@ class _Shifted(
 // A plain tab beside the sidebar: its leading safe area and its bars start
 // past the sidebar, as UIKit's content beside a tab sidebar gets the
 // sidebar's width as its leading safe area.
-class const _Beside({required final double inset, required final Widget child})
-    extends StatelessWidget {
+class const _Beside({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _TabInset(
-    settled: inset,
     builder: (inset, child) => GlassPane(
       covered: EdgeInsetsDirectional.only(start: inset),
       child: child!,

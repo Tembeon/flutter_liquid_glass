@@ -531,14 +531,10 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassGroup, child': {
-    'merge': ({required on}) => on
-        ? GlassGroup(
-            child: _child,
-            merge: const GlassMerge.spacing(20),
-          )
-        : GlassGroup(
-            child: _child,
-          ),
+    'spacing': ({required on}) => GlassGroup(
+      child: _child,
+      spacing: on ? 1 : null,
+    ),
   },
   'GlassHighlightPaint.held, child': {
     'focusColor': ({required on}) => GlassHighlightPaint.held(
@@ -867,6 +863,18 @@ final Map<String, Map<String, _Change>> _written = {
       restHeight: 1,
       child: _child,
       data: on ? const MediaQueryData() : null,
+    ),
+  },
+  'GlassLargeContentViewer, child': {
+    'title': ({required on}) => GlassLargeContentViewer(
+      child: _child,
+      title: on ? 'other' : null,
+      icon: heldOther,
+    ),
+    'enabled': ({required on}) => GlassLargeContentViewer(
+      child: _child,
+      icon: heldOther,
+      enabled: on,
     ),
   },
   'GlassListBackground, child': {
@@ -1646,6 +1654,16 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: _child,
+        largeTitle: heldOther,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
+      ),
+      child: heldOther,
+    ),
     'style': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: _child,
@@ -1782,6 +1800,17 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        subtitle: _child,
+        largeTitle: heldOther,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
+      ),
+      child: heldOther,
+    ),
     'style': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: heldOther,
@@ -1896,6 +1925,16 @@ final Map<String, Map<String, _Change>> _written = {
         title: heldOther,
         largeTitle: _child,
         searchField: on ? heldOther : null,
+      ),
+      child: heldOther,
+    ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: _child,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
       ),
       child: heldOther,
     ),
@@ -2024,6 +2063,17 @@ final Map<String, Map<String, _Change>> _written = {
         largeTitle: heldOther,
         largeSubtitle: _child,
         searchField: on ? heldOther : null,
+      ),
+      child: heldOther,
+    ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        largeSubtitle: _child,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
       ),
       child: heldOther,
     ),
@@ -2161,6 +2211,17 @@ final Map<String, Map<String, _Change>> _written = {
         largeTitle: heldOther,
         backButtonTooltip: on ? 'other' : null,
         searchField: _child,
+      ),
+      child: heldOther,
+    ),
+    'searchPlacement': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        searchField: _child,
+        searchPlacement: on
+            ? GlassNavigationSearchPlacement.values.last
+            : GlassNavigationSearchPlacement.values.first,
       ),
       child: heldOther,
     ),
@@ -3904,25 +3965,25 @@ final Map<String, Map<String, _Change>> _written = {
           ? GlassTabBarMinimizeBehavior.values.last
           : GlassTabBarMinimizeBehavior.values.first,
     ),
-    'style': ({required on}) => GlassTabScaffold(
+    'tabBarStyle': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      style: on ? const GlassTabBarStyle() : null,
+      tabBarStyle: on ? const GlassTabBarStyle() : null,
     ),
-    'semanticLabel': ({required on}) => GlassTabScaffold(
+    'tabBarSemanticLabel': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      semanticLabel: on ? 'other' : null,
+      tabBarSemanticLabel: on ? 'other' : null,
     ),
-    'statesController': ({required on}) => GlassTabScaffold(
+    'tabBarStatesController': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      statesController: on ? heldStates : null,
+      tabBarStatesController: on ? heldStates : null,
     ),
-    'focusNode': ({required on}) => GlassTabScaffold(
+    'tabBarFocusNode': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      focusNode: on ? heldFocus : null,
+      tabBarFocusNode: on ? heldFocus : null,
     ),
     'backgroundColor': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
@@ -3999,6 +4060,13 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       header: _child,
       toggleSemanticLabel: on ? 'other' : null,
+    ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      header: _child,
+      toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
@@ -4086,6 +4154,13 @@ final Map<String, Map<String, _Change>> _written = {
       footer: _child,
       toggleSemanticLabel: on ? 'other' : null,
     ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      footer: _child,
+      toggleFocusNode: on ? heldFocus : null,
+    ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
             destinations: heldDestinations,
@@ -4171,6 +4246,13 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       topBackground: _child,
       toggleSemanticLabel: on ? 'other' : null,
+    ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      topBackground: _child,
+      toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
@@ -5554,6 +5636,12 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       trailing: heldActions,
       revealColor: on ? heldColor : null,
+    ),
+    'focusDecoration': ({required on}) => RawGlassSwipeActions(
+      actionBuilder: (_, _) => heldOther,
+      child: _child,
+      trailing: heldActions,
+      focusDecoration: on ? heldDecoration : null,
     ),
     'spring': ({required on}) => RawGlassSwipeActions(
       actionBuilder: (_, _) => heldOther,

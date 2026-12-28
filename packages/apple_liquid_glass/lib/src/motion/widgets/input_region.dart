@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/control_focus.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
@@ -327,9 +328,9 @@ class const InputRegion({
   }
 }
 
-class _InputRegionState() extends State<InputRegion> {
-  FocusNode? _ownFocus;
-
+class _InputRegionState()
+    extends State<InputRegion>
+    with ControlFocus<InputRegion> {
   // Keeps what stands in the region as its interactions come to bind a key, or
   // no longer bind one.
   final _focusKey = GlobalKey(debugLabel: 'InputRegion.focus');
@@ -340,7 +341,8 @@ class _InputRegionState() extends State<InputRegion> {
   late final _RegionTarget _target = _RegionTarget(this);
   late final _RegionLine _line = _RegionLine(this);
 
-  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
 
   WidgetStatesController get _states =>
       widget.statesController ?? (_ownStates ??= WidgetStatesController());
@@ -351,8 +353,8 @@ class _InputRegionState() extends State<InputRegion> {
     if (widget.statesController case final states?) _hold(states);
     // A node that comes with its focus, from a region this one takes the place
     // of, has no change of it to tell.
-    _target.hasFocus = _focus.hasPrimaryFocus;
-    _focus.addListener(_focusChanged);
+    _target.hasFocus = focusNode.hasPrimaryFocus;
+    focusNode.addListener(_focusChanged);
     _states.addListener(_statesChanged);
     KeyboardUse.changes.addListener(_publish);
     _line.port = widget.port;
@@ -361,10 +363,8 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final navigation = MediaQuery.maybeNavigationModeOf(context);
-    if (navigation == _navigation) return;
-    _navigation = navigation;
-    _publish();
+    _navigation = MediaQuery.maybeNavigationModeOf(context);
+    _target.hasFocus = focusNode.hasPrimaryFocus;
   }
 
   // What controls before this one left on its controller.
@@ -399,13 +399,13 @@ class _InputRegionState() extends State<InputRegion> {
       _states.addListener(_statesChanged);
       _shown = const {};
     }
-    if (oldWidget.focusNode != widget.focusNode) {
-      (oldWidget.focusNode ?? _ownFocus)?.removeListener(_focusChanged);
-      _focus.addListener(_focusChanged);
-      _target.hasFocus = _focus.hasPrimaryFocus;
-    } else {
-      _publish();
-    }
+    _target.hasFocus = focusNode.hasPrimaryFocus;
+  }
+
+  @override
+  void focusNodeChanged(FocusNode last) {
+    last.removeListener(_focusChanged);
+    focusNode.addListener(_focusChanged);
   }
 
   @override
@@ -422,16 +422,15 @@ class _InputRegionState() extends State<InputRegion> {
     _leaves = true;
     _target.dispose();
     KeyboardUse.changes.removeListener(_publish);
-    _focus.removeListener(_focusChanged);
+    focusNode.removeListener(_focusChanged);
     _ownStates?.dispose();
-    _ownFocus?.dispose();
     super.dispose();
   }
 
   // The focus of a control inside the region is that control's to show. The
   // node also tells here whether Tab stops at it, which the semantics say.
   void _focusChanged() {
-    _target.hasFocus = _focus.hasPrimaryFocus;
+    _target.hasFocus = focusNode.hasPrimaryFocus;
     _box?.markNeedsSemanticsUpdate();
   }
 
@@ -471,13 +470,15 @@ class _InputRegionState() extends State<InputRegion> {
     );
     Widget focus = Focus(
       key: _focusKey,
-      focusNode: _focus,
+      focusNode: focusNode,
       autofocus: widget.autofocus,
       canRequestFocus: widget.enabled && !LayoutItemScope.leavingOf(context),
       // The region's box says whether it is focusable, in the frame
       // that disables it: Focus learns it a frame later.
       includeSemantics: false,
-      skipTraversal: widget.focusNode == null ? target.skipsTraversal : null,
+      skipTraversal: identical(focusNode, widget.focusNode)
+          ? null
+          : target.skipsTraversal,
       child: ContestScope(
         contest: target.contest,
         goesFirst: target.goesFirst,
@@ -488,12 +489,17 @@ class _InputRegionState() extends State<InputRegion> {
     if (keys.isNotEmpty) {
       focus = Shortcuts(includeSemantics: false, shortcuts: keys, child: focus);
     }
+    final acts = target.acts;
     return _Region(
+      // A box that gives its semantics node up in the frame something in it
+      // changed asserts before Flutter 3.49 (flutter/flutter#191620), so the
+      // region takes another box as it comes to act or no longer does.
+      key: ValueKey(acts),
       state: this,
+      acts: acts,
       described: (
         reach: widget.reach,
         hit: target.takes.contains(InputKind.pointer),
-        acts: target.acts,
       ),
       child: Actions(
         actions: target.actions,
@@ -531,7 +537,7 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
   void describedChanged() => state._box?.markNeedsSemanticsUpdate();
 
   @override
-  FocusNode get focusNode => state._focus;
+  FocusNode get focusNode => state.focusNode;
 
   @override
   bool get saysDisabled => state.widget.semantics != null;
@@ -555,18 +561,16 @@ final class _RegionLine(final _InputRegionState state)
   InputTarget get base => state._target;
 }
 
-typedef _Described = ({
-  PressReach reach,
-  bool hit,
-  // A region that acts is one node of its own, as a button is, disabled
-  // too: otherwise its label and actions merge into what is around it.
-  bool acts,
-});
+typedef _Described = ({PressReach reach, bool hit});
 
 class const _Region({
   required final _InputRegionState state,
+  // A region that acts is one node of its own, as a button is, disabled
+  // too: otherwise its label and actions merge into what is around it.
+  required final bool acts,
   required final _Described described,
   required super.child,
+  super.key,
 }) extends SingleChildRenderObjectWidget {
   SemanticsProperties get _properties =>
       state.widget.semantics ?? const SemanticsProperties();
@@ -598,6 +602,7 @@ class const _Region({
     final box = _RenderRegion(
       state,
       described,
+      acts: acts,
       properties: _properties,
       textDirection: _textDirection(context),
     );
@@ -619,13 +624,14 @@ class const _Region({
 class _RenderRegion(
   var _InputRegionState state,
   var _Described _described, {
+  required bool acts,
   required SemanticsProperties properties,
   required TextDirection? textDirection,
 }) extends RenderProxyBox with SemanticsAnnotationsMixin, MouseTarget {
   this {
     initSemanticsAnnotations(
       properties: properties,
-      container: _described.acts,
+      container: acts,
       explicitChildNodes: false,
       excludeSemantics: false,
       blockUserActions: false,
@@ -640,7 +646,6 @@ class _RenderRegion(
     // The accessibility rectangle is laid out with the box.
     if (value.reach != _described.reach) markNeedsLayout();
     _described = value;
-    container = value.acts;
     markNeedsSemanticsUpdate();
   }
 

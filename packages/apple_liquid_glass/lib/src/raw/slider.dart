@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart'
     show SliderMotionSteps;
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -87,21 +88,22 @@ final class const GlassSliderDetails({
 /// evenly spaced stops through UIKit's detent curve. A finger takes the thumb
 /// within a 48 point tall area around the slider (34 points tall, [metrics]),
 /// and a track without a thumb within a 44 point one, where the slider's
-/// parent leaves that room. The value commands of the arrow keys (mirrored in
-/// right-to-left), Home and End, and the accessibility increase and decrease
-/// step it, a continuous slider by a tenth of the range (not measured) and a
-/// stepped one to the next stop on that side, or take it to [min] and [max],
-/// all of them within [enabledMin] and [enabledMax];
-/// it has no larger step, so Page Up and Page Down do nothing, and neither do
-/// Space and Enter, as on Flutter's `Slider`. Under
-/// Reduce Motion the thumb never lifts, as UIKit's does, and never stretches
-/// (an approximation, not measured); the track still stretches past an end. In
-/// a right-to-left context the value grows to the left. Without a bounded width
-/// the slider is 200 wide (not measured). A dragging finger reaching an end or
-/// a stop plays UIKit's end or detent haptic, approximated by a light impact
-/// and a selection click; a key or an accessibility step plays none, and a
-/// `MotionHapticScope` turns them off. Under a `GlassTooltip` the slider's
-/// own node carries the tooltip.
+/// parent leaves that room. In a scroll view the handle takes the finger at
+/// contact, and no scroll begins there; whichever way the finger goes from it,
+/// neither does a sheet around it move. The value commands of the arrow keys
+/// (mirrored in right-to-left), Home and End, and the accessibility increase
+/// and decrease step it, a continuous slider by a tenth of the range (not
+/// measured) and a stepped one to the next stop on that side, or take it to
+/// [min] and [max], all of them within [enabledMin] and [enabledMax]; it has no
+/// larger step, so Page Up and Page Down do nothing, and neither do Space and
+/// Enter, as on Flutter's `Slider`. Under Reduce Motion the thumb never lifts,
+/// as UIKit's does, and never stretches (an approximation, not measured); the
+/// track still stretches past an end. In a right-to-left context the value
+/// grows to the left. Without a bounded width the slider is 200 wide (not
+/// measured). A dragging finger reaching an end or a stop plays UIKit's end or
+/// detent haptic, approximated by a light impact and a selection click; a key
+/// or an accessibility step plays none, and a `MotionHapticScope` turns them
+/// off. Under a `GlassTooltip` the slider's own node carries the tooltip.
 ///
 /// A look of its own: the track and its fill as glass, the fill tinted, and
 /// the thumb as the lens the finger lifts.
@@ -645,24 +647,22 @@ class _RawGlassSliderState()
         reach: widget.showsThumb
             ? RawGlassSlider._thumbReach
             : glassTargetReach,
-        // The ticks of the first frame need the width at build; the motion
-        // hears it from MotionMeasure after layout, where it may change.
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.hasBoundedWidth
-                ? constraints.maxWidth
-                : 200.0;
-            return MotionMeasure(
-              onSize: _measured,
-              child: SizedBox(
-                width: width,
-                height: widget.metrics.height,
+        child: LimitedBox(
+          maxWidth: 200,
+          child: SizedBox(
+            width: double.infinity,
+            height: widget.metrics.height,
+            // The ticks of the first frame need the width at build; the motion
+            // hears it from MotionMeasure after layout, where it may change.
+            child: ScopedRepaintBoundary(
+              builder: (context, constraints) => MotionMeasure(
+                onSize: _measured,
                 child: withStates(
-                  (context, states) => _visualFor(width, states),
+                  (context, states) => _visualFor(constraints.maxWidth, states),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
@@ -749,8 +749,8 @@ final class _SliderFrames(
   Rect _shown(Rect rect) => mirrored ? mirroredIn(rect, _motion.width) : rect;
 }
 
-/// A slider's touch: it takes a touch only on the thumb and holds it
-/// against a scroll.
+/// A slider's touch: it takes a touch only on the thumb, and holds it against
+/// a scroll from contact on.
 final class _SliderInput({
   required final SliderMotion motion,
   required final VoidCallback start,
@@ -760,6 +760,7 @@ final class _SliderInput({
   this : super(role: InteractionRole.control);
 
   bool _touching = false;
+  Offset _from = Offset.zero;
   ReadingMirror _mirror = ReadingMirror.none;
 
   @override
@@ -767,6 +768,9 @@ final class _SliderInput({
 
   @override
   Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  @override
+  bool get waitsForScrolls => false;
 
   @override
   bool get pressed => _touching;
@@ -789,17 +793,18 @@ final class _SliderInput({
         return const InteractionUpdate(fails: true);
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _from = input.position;
         _mirror = input.readingMirror;
         start();
         motion.pointerDown(input.time, _mirror.map(input).position.dx);
         return const InteractionUpdate(verdict: .claimed);
       case PointerMoveInput() when _touching:
-        final began = motion.isDragging;
         motion.pointerMove(input.time, _mirror.map(input).position.dx);
-        // UISlider keeps a pan along its track that starts on the thumb
-        // from the views around it (gestureRecognizerShouldBegin:), so a
-        // sheet's pan no longer takes the touch once the slider's began.
-        if (!began && motion.isDragging) {
+        // A hold around the slider has a finger that rests; one that goes
+        // from the thumb, whichever way, is the slider's to its release, and
+        // neither a sheet nor a list in it takes it (measured on the iOS 27.3
+        // simulator).
+        if ((input.position - _from).distance >= SliderMotion.panSlop) {
           return const InteractionUpdate(verdict: .recognized);
         }
       case PointerUpInput() when _touching:

@@ -401,7 +401,10 @@ Widget _toolbar({
   ],
   Widget Function(BuildContext, GlassBarItemDetails)? builder,
 }) => GlassPageScaffold(
-  toolbar: GlassToolbar(items: items, itemBuilder: builder),
+  toolbar: GlassToolbar(
+    items: items,
+    style: GlassToolbar.styleFrom(itemBuilder: builder),
+  ),
   child: _box,
 );
 
@@ -429,7 +432,7 @@ Widget _bar({
     titleItemWidth: titleItemWidth,
     largeTitle: largeTitle,
     largeSubtitle: largeSubtitle,
-    itemBuilder: builder,
+    style: GlassNavigationBar.styleFrom(itemBuilder: builder),
   ),
   child: ListView(children: const [_box]),
 );
@@ -575,6 +578,25 @@ Widget _swipe({
     width: 402,
     height: 52,
     child: Text(title),
+  ),
+);
+
+Widget _held({
+  String title = 'Day',
+  Widget? icon,
+}) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(
+      context,
+    ).copyWith(textScaler: const TextScaler.linear(53 / 17)),
+    child: GlassLargeContentViewer(
+      title: title,
+      icon: icon,
+      child: const ColoredBox(
+        color: _red,
+        child: SizedBox(width: 80, height: 40, child: Text('Held')),
+      ),
+    ),
   ),
 );
 
@@ -965,9 +987,9 @@ final Map<String, ChangedControl> changedControls = {
           GlassBarItem(icon: Text('B'), onPressed: _nothing),
         ],
       ),
-      'itemBuilder': _toolbar(builder: _built),
+      'style.itemBuilder': _toolbar(builder: _built),
     },
-    unseen: {'style', 'closeSemanticLabel'},
+    unseen: {'closeSemanticLabel'},
   ),
   'GlassNavigationBar': ChangedControl(
     _bar(),
@@ -992,15 +1014,15 @@ final Map<String, ChangedControl> changedControls = {
       'titleMenu': _bar(
         titleMenu: const [GlassMenuItem(title: 'Copy', onPressed: _nothing)],
       ),
-      'itemBuilder': _bar(builder: _built),
+      'style.itemBuilder': _bar(builder: _built),
     },
     unseen: {
-      'style',
       'titleItem',
       'titleItemWidth',
       'largeTitleInBar',
       'largeSubtitle',
       'searchField',
+      'searchPlacement',
       'automaticallyImplyLeading',
       'leadingSupplementsBackButton',
       'previousPageTitle',
@@ -1135,6 +1157,18 @@ final Map<String, ChangedControl> changedControls = {
       'child': _swipe(title: 'Another'),
     },
     reach: (tester) => tester.drag(find.byKey(_row), const Offset(-200, 0)),
+  ),
+  'GlassLargeContentViewer, held': ChangedControl(
+    _held(),
+    {'title': _held(title: 'Week'), 'icon': _held(icon: _icon)},
+    reach: (tester) async {
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Held')),
+      );
+      addTearDown(finger.cancel);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    },
   ),
   'GlassTooltip, shown': ChangedControl(
     _tooltip(),
@@ -1400,8 +1434,6 @@ editedBuilders = {
     ),
   ])
     'LiquidPathShape in $name': (widget, null),
-  'GlassNavigationBar.itemBuilder': (_bar(builder: _code), null),
-  'GlassToolbar.itemBuilder': (_toolbar(builder: _code), null),
   'GlassBarItemStyle.builder': (
     _themed(
       const GlassNavigationBarStyle(

@@ -296,9 +296,9 @@ GlassContextMenu(
 )
 ```
 
-The page grows out of the lifted view. With a `previewBuilder` it grows out of the child in its place on the page, as
-the preview closes. For one that grows out of the preview, put a `GlassZoomSource` with the same `source` around what
-`previewBuilder` returns too. What iOS does here was not measured.
+As on iOS, the page grows out of the child in its place on the page, while the lifted view or the preview goes back
+there under it. For one that grows out of the preview, put a `GlassZoomSource` with the same `source` around what
+`previewBuilder` returns too.
 
 ## Give a whole list one menu
 
@@ -320,9 +320,9 @@ GlassListContextMenu<String>(
 
 The rows' menus take the theme's `GlassMenuStyle`, or the `style` you give here.
 
-A held row lifts without the card behind it, so by itself it is plain text over a dimmed list. Draw the
-card's color in the `builder` of the section's style, as the demo on the
-[list](widgets/list#give-every-row-a-menu) page does.
+A held row lifts with its piece of the card. So does a row that has a `GlassContextMenu` of its own, as
+long as the menu is around the whole row. A menu around a part of the row, such as a photo in it, lifts
+that part alone.
 
 ## Order of the items
 

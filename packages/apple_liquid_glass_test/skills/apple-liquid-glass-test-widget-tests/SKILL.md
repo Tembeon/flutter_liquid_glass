@@ -132,8 +132,8 @@ void main() {
 ## Goldens and real glass
 
 - `setUpGlassGoldens(window: GlassTestWindows.iPhone)` at the top of `main`
-  loads the app's fonts and the glass, resets the clock and takes the debug
-  banner off.
+  loads the app's fonts and the glass, resets the clock, has each test draw
+  liquid glass alike whatever ran before it, and takes the debug banner off.
 - Take a golden with `await tester.expectGlassGolden(finder, 'goldens/x.png')`.
   `matchesGoldenFile` captures a widget without the page under it, so it shows
   glass over nothing.

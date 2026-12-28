@@ -28,7 +28,7 @@ class const _Shell(
     ),
     minimizeBehavior: minimizes
         ? GlassTabBarMinimizeBehavior.onScrollDown
-        : GlassTabBarMinimizeBehavior.automatic,
+        : GlassTabBarMinimizeBehavior.never,
     bottomAccessory: accessory
         ? const SizedBox.expand(key: Key('accessory'), child: _Placement())
         : null,

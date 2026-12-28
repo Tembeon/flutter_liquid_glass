@@ -219,6 +219,7 @@ final class GlassAlertAction<T extends Object> {
     required T this.value,
     required this.child,
     this.onPressed,
+    this.destructive = false,
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
@@ -228,35 +229,17 @@ final class GlassAlertAction<T extends Object> {
          enabledListenable == null || enabled,
          'An alert action with an enabledListenable is on and off as it '
          'says: leave enabled out.',
-       ),
-       isDestructive = false;
-
-  /// Creates an action that destroys data: its label is red.
-  const GlassAlertAction.destructive({
-    required T this.value,
-    required this.child,
-    this.onPressed,
-    this.isDefaultAction = false,
-    this.enabled = true,
-    this.enabledListenable,
-    this.statesController,
-    this.focusNode,
-  }) : assert(
-         enabledListenable == null || enabled,
-         'An alert action with an enabledListenable is on and off as it '
-         'says: leave enabled out.',
-       ),
-       isDestructive = true;
+       );
 
   const GlassAlertAction._valueless({
     required this.child,
     this.onPressed,
+    this.destructive = false,
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
     this.statesController,
     this.focusNode,
-    this.isDestructive = false,
   }) : assert(
          enabledListenable == null || enabled,
          'An alert action with an enabledListenable is on and off as it '
@@ -275,7 +258,11 @@ final class GlassAlertAction<T extends Object> {
   /// sets the two buttons side by side when both labels fit half the
   /// platter. A label of another widget, or a [Text.rich] that holds a
   /// [WidgetSpan], has no width to measure, so its buttons stand in a
-  /// column.
+  /// column, as all do at the accessibility text sizes.
+  ///
+  /// A label too wide for its button shrinks on its one line, to 0.58 of its
+  /// size, before it is cut; at the accessibility text sizes it wraps at its
+  /// full size instead.
   final Widget child;
 
   /// Called once the alert has gone after the user chose this action, as
@@ -284,6 +271,9 @@ final class GlassAlertAction<T extends Object> {
   /// The alert has answered with [value] by then: it answers as it starts to
   /// close.
   final VoidCallback? onPressed;
+
+  /// Whether the action destroys data: its label is red.
+  final bool destructive;
 
   /// Whether this is the preferred action: its button is filled with the
   /// accent color, its label semibold, and it takes the focus when the
@@ -323,9 +313,6 @@ final class GlassAlertAction<T extends Object> {
 
   /// Whether this action cancels: it is a [GlassAlertCancel].
   bool get isCancel => this is GlassAlertCancel;
-
-  /// Whether this action destroys data.
-  final bool isDestructive;
 }
 
 /// The way out of an alert or an action sheet, which answers null.
@@ -362,29 +349,18 @@ final class const GlassAlertCancel({
 ///  * [GlassAlertAction], an action with a value, for code that waits for the
 ///    answer.
 ///  * [GlassAlertCancel], the way out.
-final class GlassAlertCommand extends GlassAlertAction<Never> {
+final class const GlassAlertCommand({
+  required VoidCallback super.onPressed,
+  required super.child,
+  super.destructive,
+  super.isDefaultAction,
+  super.enabled,
+  super.enabledListenable,
+  super.statesController,
+  super.focusNode,
+}) extends GlassAlertAction<Never> {
   /// Creates an action that runs [onPressed].
-  const GlassAlertCommand({
-    required VoidCallback super.onPressed,
-    required super.child,
-    super.isDefaultAction,
-    super.enabled,
-    super.enabledListenable,
-    super.statesController,
-    super.focusNode,
-  }) : super._valueless();
-
-  /// Creates an action that runs [onPressed] and destroys data: its label is
-  /// red.
-  const GlassAlertCommand.destructive({
-    required VoidCallback super.onPressed,
-    required super.child,
-    super.isDefaultAction,
-    super.enabled,
-    super.enabledListenable,
-    super.statesController,
-    super.focusNode,
-  }) : super._valueless(isDestructive: true);
+  this : super._valueless();
 }
 
 /// A text field of an alert: one row of the group of fields under the
@@ -459,8 +435,8 @@ final class const GlassAlertTextField({
 /// Flutter: `showCupertinoDialog` with a `CupertinoAlertDialog`.
 ///
 /// Pass a [title], an optional [message] and the [actions]: a
-/// [GlassAlertAction] with its value for each answer,
-/// [GlassAlertAction.destructive] for one that destroys data,
+/// [GlassAlertAction] with its value for each answer, one with
+/// [GlassAlertAction.destructive] where it destroys data,
 /// [GlassAlertCancel] for the one that cancels, and [GlassAlertCommand] for a
 /// button that only acts. An action's `onPressed` runs once the alert has gone.
 /// [textFields] stand under the message as one group, a
@@ -480,8 +456,9 @@ final class const GlassAlertTextField({
 ///     title: const Text('Save the draft?'),
 ///     actions: const [
 ///       GlassAlertAction(value: Draft.save, child: Text('Save')),
-///       GlassAlertAction.destructive(
+///       GlassAlertAction(
 ///         value: Draft.discard,
+///         destructive: true,
 ///         child: Text('Discard'),
 ///       ),
 ///       GlassAlertCancel(child: Text('Cancel')),
@@ -523,7 +500,8 @@ final class const GlassAlertTextField({
 /// the alert's route, as `showDialog`'s does. `onDismissed` runs once the
 /// alert has gone, after the chosen action's `onPressed`, as the completion
 /// of UIKit's dismissal does, also when the app closed it with
-/// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
+/// `Navigator.pop`. Until then the page takes no touch, so a second tap on a
+/// button reaches nothing under it. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
 /// closest to [anchorPoint], in global coordinates, or without it on the
@@ -538,11 +516,12 @@ final class const GlassAlertTextField({
 /// Fidelity. Measured on an iPhone 16 Pro: the presenting spring and the 1.199
 /// scale (alerts passport, "Alert"). Measured: the platter's size, layout and
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
-/// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
-/// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert; and an action's label too wide for its
-/// button in larger text shrinks to fit it, though not below its size at the
-/// default text size, where UIKit's own least size is not measured.
+/// tint under the alert (colors passport, "Tint dimming"). Measured on the iOS
+/// 27.3 simulator: at the accessibility text sizes the size of the text, the
+/// platter's width and the labels that wrap; the page takes no touch until the
+/// alert has gone; and a finger that stops buttons gliding by chooses none of
+/// them. NEAR: the default action's label on a light accent takes the prominent
+/// glass button's white or black, not measured on an alert.
 ///
 /// See also:
 ///
@@ -593,7 +572,11 @@ Future<T?> showGlassAlert<T extends Object>({
 ///       title: const Text('Delete the note?'),
 ///       actions: const [
 ///         GlassAlertCancel(child: Text('Cancel')),
-///         GlassAlertAction.destructive(value: true, child: Text('Delete')),
+///         GlassAlertAction(
+///           value: true,
+///           destructive: true,
+///           child: Text('Delete'),
+///         ),
 ///       ],
 ///     );
 ///
@@ -638,7 +621,6 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
       actions: actions,
       style: style,
       form: GlassAlertForm.alert,
-      strings: GlassLocalizations.of(context),
       anchorPoint: anchorPoint,
       onDismissed: onDismissed,
     ),
@@ -662,7 +644,7 @@ PresentationRoute<T> glassAlertRoute<T extends Object>({
 ///
 /// It is a [showGlassAlert] with a cancel action and one other, and it is
 /// false for every way out but that one: the cancel button, Escape, Back, a
-/// `Navigator.pop` of the app's. With [destructive] the other is a
+/// `Navigator.pop` of the app's. With [destructive] the other is one with
 /// [GlassAlertAction.destructive], for what cannot be undone, and without it
 /// the default action, which Return chooses. With an [anchor], the control
 /// that asks, it is a [showGlassActionSheet] that grows out of it, where a tap
@@ -699,14 +681,12 @@ Future<bool> showGlassConfirmation({
       child:
           cancelLabel ?? Text(GlassLocalizations.of(context).cancelButtonLabel),
     ),
-    if (destructive)
-      GlassAlertAction.destructive(value: true, child: confirmLabel)
-    else
-      GlassAlertAction(
-        value: true,
-        isDefaultAction: true,
-        child: confirmLabel,
-      ),
+    GlassAlertAction(
+      value: true,
+      destructive: destructive,
+      isDefaultAction: !destructive,
+      child: confirmLabel,
+    ),
   ];
   final agreed = anchor == null
       ? await showGlassAlert(
@@ -851,7 +831,6 @@ PresentationRoute<T> glassActionSheetRoute<T extends Object>({
       form: anchor == null
           ? GlassAlertForm.actionSheet
           : GlassAlertForm.popover,
-      strings: GlassLocalizations.of(context),
       anchor: opening,
       anchorPoint: anchorPoint,
       permitted: permittedArrowDirections,
@@ -867,7 +846,6 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
   required List<GlassAlertAction<T>> actions,
   required GlassAlertStyle? style,
   required GlassAlertForm form,
-  required GlassLocalizations strings,
   List<GlassAlertTextField> textFields = const [],
   GlassAnchor? anchor,
   Offset? anchorPoint,
@@ -878,6 +856,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
   final direction = Directionality.of(context);
   final cancel = _cancelOf(actions);
   final actionSheet = form != GlassAlertForm.alert;
+  final name = glassLabelTextOf(title) ?? glassLabelTextOf(message);
   // An alert without a cancel action waits for one of its buttons, and one
   // whose cancel action is disabled waits until it is enabled (its view
   // holds the pop back); an action sheet always closes on Escape, Back and
@@ -938,6 +917,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       context,
       GlassTheme.givenStyle(context, style)?.dimmingColor,
     ),
+    holdsTouchesUntilGone: anchor == null,
     onDismissed: (answer) {
       // Without a choice or an answer of the app's the alert was cancelled.
       final action =
@@ -946,16 +926,18 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       if (action?.onPressed case final onPressed?) tellApp(onPressed);
       tellApp(() => onDismissed?.call());
     },
-    semanticLabel:
-        glassLabelTextOf(title) ??
-        glassLabelTextOf(message) ??
-        strings.alertLabel,
+    semanticLabel: name,
+    semanticLabelOf: name == null
+        ? (context) => GlassLocalizations.of(context).alertLabel
+        : null,
     // As Flutter's CupertinoActionSheet: a sheet of choices is a dialog,
     // only an alert interrupts.
     semanticsRole: actionSheet
         ? SemanticsRole.dialog
         : SemanticsRole.alertDialog,
-    barrierLabel: actionSheet ? strings.actionSheetDismissLabel : null,
+    barrierLabelOf: actionSheet
+        ? (context) => GlassLocalizations.of(context).actionSheetDismissLabel
+        : null,
   );
 }
 
@@ -1041,17 +1023,21 @@ class const _AlertView({
 ///   title: const Text('Delete the note?'),
 ///   actions: const [
 ///     GlassAlertCancel(child: Text('Cancel')),
-///     GlassAlertAction.destructive(value: 'deleted', child: Text('Delete')),
+///     GlassAlertAction(
+///       value: 'deleted',
+///       destructive: true,
+///       child: Text('Delete'),
+///     ),
 ///   ],
 ///   onChosen: (action) => debugPrint(action.value ?? 'kept'),
 /// )
 /// ```
 ///
-/// The platter is a `GlassSurface` the style's [GlassAlertMetrics.width]
-/// wide, or as wide as its box allows, with corners of
-/// [GlassAlertMetrics.cornerRadius]; a finger on it lifts it as a glass
-/// button lifts, and [opacity] fades its glass and its content, opaque when
-/// null. The text fields are [GlassAlertFields], and the actions stand and
+/// The platter is a `GlassSurface` the style's [GlassAlertMetrics.width] wide,
+/// wider at the accessibility text sizes, or as wide as its box allows, with
+/// corners of [GlassAlertMetrics.cornerRadius]; a finger on it lifts it as a
+/// glass button lifts, and [opacity] fades its glass and its content, opaque
+/// when null. The text fields are [GlassAlertFields], and the actions stand and
 /// answer as [GlassAlertActions] says, their zones spanning the platter so a
 /// finger that leaves a button over the title comes back onto another. The
 /// content scrolls when it is taller than its box. In the
@@ -1146,19 +1132,18 @@ class const GlassAlert<T extends Object>({
 /// `CupertinoAlertDialog`.
 ///
 /// In the [GlassAlertForm.alert] form two actions whose labels fit half the
-/// box stand side by side, the cancel action first; otherwise they stand in
-/// a column, the cancel action last, and the [GlassAlertForm.popover] form
-/// leaves the cancel action out. Each is a capsule
-/// [GlassAlertMetrics.buttonHeight] tall, taller at larger text sizes, in the
-/// style's colors. A finger
-/// slides between the buttons and chooses the one it lifts from, with a
-/// selection click as it reaches another; a disabled one takes nothing.
-/// Each button is a focus stop: the enabled default action takes the focus
-/// when it is first built, unless it stands in the builder body of an alert
-/// shown with text fields, whose first takes it as UIKit raises the
-/// keyboard; the arrows move between the buttons and Return and Space
-/// choose the focused one. Screen readers hear each as a button
-/// named by its label.
+/// box stand side by side, the cancel action first; otherwise, and at the
+/// accessibility text sizes, they stand in a column, the cancel action last,
+/// and the [GlassAlertForm.popover] form leaves the cancel action out. Each is
+/// a capsule [GlassAlertMetrics.buttonHeight] tall, taller at larger text sizes
+/// and around a label that wraps, in the style's colors. A finger slides
+/// between the buttons and chooses the one it lifts from, with a selection
+/// click as it reaches another; a disabled one takes nothing. Each button is a
+/// focus stop: the enabled default action takes the focus when it is first
+/// built, unless it stands in the builder body of an alert shown with text
+/// fields, whose first takes it as UIKit raises the keyboard; the arrows move
+/// between the buttons and Return and Space choose the focused one. Screen
+/// readers hear each as a button named by its label.
 ///
 /// It is as wide as its box, which bounds it, or as wide as the platter's
 /// buttons in an unbounded one.

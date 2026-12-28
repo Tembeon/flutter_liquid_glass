@@ -3,8 +3,11 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_atlas.dart';
@@ -242,13 +245,15 @@ final class Tiling {
   double? motionTo(ShapeSet shapes) => _moved(this.shapes, shapes);
 
   // The greatest distance between the centers of [from]'s shapes and
-  // [to]'s, or null unless they are the same shapes but for their centers.
+  // [to]'s, or of their cuts, or null unless they are the same shapes but for
+  // their centers, cut to the same boxes.
   static double? _moved(ShapeSet from, ShapeSet to) {
     if (from.count != to.count) return null;
     bool apart(double a, double b) => (a - b).abs() > 1e-6 * (1 + a.abs());
     var farthest = 0.0;
     for (var i = 0; i < from.count; i++) {
       if (from.fields[i] != to.fields[i]) return null;
+      if (from.corners[i] != to.corners[i]) return null;
       for (final lane in ShapeLane.values) {
         if (lane == ShapeLane.centerX || lane == ShapeLane.centerY) continue;
         if (apart(from.at(i, lane), to.at(i, lane))) return null;
@@ -266,6 +271,13 @@ final class Tiling {
       final dy = from.at(i, ShapeLane.centerY) - to.at(i, ShapeLane.centerY);
       final distance = dx * dx + dy * dy;
       if (distance > farthest) farthest = distance;
+      final cut = from.cuts[i];
+      final cutTo = to.cuts[i];
+      if (cut == null && cutTo == null) continue;
+      if (cut == null || cutTo == null) return null;
+      final by = cutTo.outerRect.topLeft - cut.outerRect.topLeft;
+      if (!isShapeCutMoved(cutTo, cut, by)) return null;
+      if (by.distanceSquared > farthest) farthest = by.distanceSquared;
     }
     return sqrt(farthest);
   }
@@ -583,15 +595,16 @@ final class Tiling {
   /// [geometryMaxShapesPerDraw] changing one tile, which takes the nearest.
   final int droppedShapes;
 
-  /// Whether the texels of [run] evaluate a path.
-  bool reachesPath(TileRun run) {
+  /// Whether the pixels of [run] evaluate a shape that is read from a texture
+  /// ([ShapeSet.texelsAt]).
+  bool readsTexels(TileRun run) {
     final set = shapeSets[run.shapes];
     final members = run.members;
-    if (members.isWhole) return set.any((i) => shapes.fields[i] != null);
+    if (members.isWhole) return set.any((i) => shapes.texelsAt(i) != null);
     for (var slot = 0; slot < maxListed; slot++) {
       final place = members.placeAt(slot);
       if (place < 0) return false;
-      if (shapes.fields[set[place]] != null) return true;
+      if (shapes.texelsAt(set[place]) != null) return true;
     }
     return false;
   }

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
@@ -9,6 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/raw/section_index.style.g.dart';
 
 /// Builds one title of a section index from [details]; it runs when the
 /// titles or the builder change, or when what it reads changes, never while
@@ -84,7 +87,7 @@ final class const GlassSectionIndexMetrics({
 
   /// The distance between two titles' touch bands.
   required final double touchPitch,
-}) {
+}) with Diagnosticable, _$GlassSectionIndexMetrics {
   /// Describes a section index's geometry.
   this;
 
@@ -111,19 +114,13 @@ final class const GlassSectionIndexMetrics({
     touchPitch: 13.56,
   );
 
-  @override
-  bool operator ==(Object other) =>
-      other is GlassSectionIndexMetrics &&
-      other.width == width &&
-      other.titlePitch == titlePitch &&
-      other.touchPitch == touchPitch;
-
-  @override
-  int get hashCode => Object.hash(width, titlePitch, touchPitch);
-
-  @override
-  String toString() =>
-      'GlassSectionIndexMetrics($width, $titlePitch, $touchPitch)';
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassSectionIndexMetrics? lerp(
+    GlassSectionIndexMetrics? a,
+    GlassSectionIndexMetrics? b,
+    double t,
+  ) => _$lerpGlassSectionIndexMetrics(a, b, t);
 }
 
 /// A strip of section titles along the trailing edge of [child] that a
@@ -688,7 +685,7 @@ class _RenderSectionTarget({required var _Sections? _sections})
       to = math.max(to, metrics.minScrollExtent);
       end = metrics.maxScrollExtent;
     }
-    _sections?.land(_Landing(this, position, past: to - at));
+    _sections?.land(_HeldJump(this, position, past: to - at));
     markNeedsLayout();
     // The end is an estimate until the jump's frame lays it out: the jump goes
     // as far as it allows, the rest in that layout.
@@ -730,10 +727,10 @@ final class _Sections() {
   final Set<_RenderSectionTarget> _all = {};
 
   /// The jump that lands in this frame.
-  _Landing? get landing => _landing;
-  _Landing? _landing;
+  _HeldJump? get landing => _landing;
+  _HeldJump? _landing;
 
-  void land(_Landing landing) {
+  void land(_HeldJump landing) {
     if (_landing == null) {
       // After the frame: a flag reset, the jump landed in the frame's layout.
       SchedulerBinding.instance.addPostFrameCallback((_) => _landing = null);
@@ -757,7 +754,7 @@ final class _Sections() {
 /// The lists laid out there turn out longer or shorter than reckoned, and some
 /// scroll along with their rows by a correction of their own, of which nobody
 /// tells. So the section is held to its place in the view, whoever moved it.
-final class _Landing(
+final class _HeldJump(
   final _RenderSectionTarget section,
   final ViewportOffset _scroll, {
 
@@ -846,8 +843,9 @@ class const _SectionsScope({
 /// [ScrubChangeEvent], for its haptic.
 ///
 /// A finger that slides along the strip keeps the touch from a pan around it
-/// that takes one from a control, such as a sheet's. NEAR: UIKit's slider does
-/// so along its track; an index on a sheet is not measured.
+/// that takes one from a control, such as a sheet's: measured on the iOS 27.3
+/// simulator, where a sheet at either detent stands still under a finger that
+/// goes down and up the index of its table, slow or fast.
 final class _IndexInput(final _RawGlassSectionIndexState state)
     extends Interaction {
   this : super(role: InteractionRole.control);

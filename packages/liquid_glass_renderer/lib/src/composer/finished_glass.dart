@@ -3,9 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/frame_clock.dart';
+import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
@@ -74,14 +77,19 @@ final class GlassFinisher {
     _waiting.clear();
   }
 
-  /// Lets go of all it finished: none of it shows.
-  void leftScene() {
+  /// Lets go of all it holds finished.
+  void dispose() {
     for (final glass in _finished.toList()) {
       glass.drop();
     }
     _waiting.clear();
   }
 }
+
+/// Draws the part of a copy that shows in a rect of the screen's logical pixels
+/// into the coordinates the matrix takes those to.
+@internal
+typedef RecordCopy = ui.Picture Function(Rect shown, Matrix4 screenToCanvas);
 
 /// One glass, or a band or frost, a [GlassFinisher] finishes.
 @internal
@@ -128,7 +136,7 @@ final class FinishedGlass {
     required Rect bounds,
     required void Function(Canvas canvas) draw,
     required ui.Picture Function(void Function(Canvas canvas) image) show,
-    Rect? shown,
+    required Rect? shown,
   }) {
     // Shown in every pass, glass that draws the same binds the same atlas. A
     // page is drawn over once no glass holds it, so glass back after a pass
@@ -185,6 +193,50 @@ final class FinishedGlass {
             ..isAntiAlias = false,
         ),
       );
+  }
+
+  /// [of] for what [record] draws of [shown], a rect of the screen's logical
+  /// pixels, from [copy], into the coordinates its matrix takes those to: a
+  /// frost or a band, which lies at [at] on the screen, in its [outline] if it
+  /// has one.
+  PictureLayer? ofCopy(
+    GlassFinisher finisher,
+    Object key, {
+    required ImageCopy copy,
+    required Rect shown,
+    required SitePlacement at,
+    required double devicePixelRatio,
+    required int stillSince,
+    required Rect bounds,
+    required RecordCopy record,
+    Path? outline,
+  }) {
+    final dpr = devicePixelRatio;
+    final device = copy.place.coveredBy(shown);
+    return of(
+      finisher,
+      key,
+      stillSince: stillSince,
+      device: device,
+      bounds: bounds,
+      shown: shown.scaled(dpr),
+      draw: (canvas) {
+        final picture = record(
+          copy.place.logical(device),
+          Matrix4.diagonal3Values(dpr, dpr, 1),
+        );
+        canvas.drawPicture(picture);
+        picture.dispose();
+      },
+      show: (image) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        if (outline != null) canvas.clipPath(outline);
+        canvas.transform(at.deviceToLocal(dpr).storage);
+        image(canvas);
+        return recorder.endRecording();
+      },
+    );
   }
 
   /// Has a filter above take all of [device], as it does where the shader

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
@@ -61,52 +62,6 @@ double shiftReachOf(GlassOptics settings, Rect material) {
       revealed +
       settings.lens.drawnPull +
       settings.lens.drawnAberration;
-}
-
-/// A [LiquidShape] as the shaders take it.
-extension DrawnShape on LiquidShape {
-  /// The corner radius in logical pixels, the top corners' of a
-  /// [LiquidRoundedSuperellipse]; `0` for an oval, and for a path.
-  double get cornerRadius => switch (this) {
-    LiquidRoundedSuperellipse(:final topRadius) => topRadius,
-    LiquidRoundedRectangle(:final radius) => radius,
-    LiquidOval() || LiquidPathShape() => 0,
-  };
-
-  /// The radius of the two bottom corners in logical pixels: [cornerRadius]
-  /// except on a [LiquidRoundedSuperellipse] with bottom corners of its own.
-  double get bottomCornerRadius => switch (this) {
-    LiquidRoundedSuperellipse(:final bottomRadius) => bottomRadius,
-    _ => cornerRadius,
-  };
-
-  /// The corners of a rounded box of [size] that holds this outline at
-  /// [size]: an oval's half size, else circles of the smaller corner radius,
-  /// at most half the shorter side, inside which a superellipse's corners
-  /// lie.
-  Radius fenceCornersIn(Size size) => switch (this) {
-    LiquidOval() => Radius.elliptical(size.width / 2, size.height / 2),
-    _ => Radius.circular(
-      math.min(
-        math.min(cornerRadius, bottomCornerRadius),
-        size.shortestSide / 2,
-      ),
-    ),
-  };
-
-  /// Whether the bottom corners differ from the top ones: the one rule that
-  /// tells a [LiquidRoundedSuperellipse] drawn as two halves from one drawn
-  /// whole.
-  bool get isPair => bottomCornerRadius != cornerRadius;
-
-  /// The kind of shape the shaders tell this one by.
-  RawShapeType get rawType => switch (this) {
-    LiquidRoundedSuperellipse() =>
-      isPair ? RawShapeType.squirclePair : RawShapeType.squircle,
-    LiquidOval() => RawShapeType.ellipse,
-    LiquidRoundedRectangle() => RawShapeType.roundedRectangle,
-    LiquidPathShape() => RawShapeType.path,
-  };
 }
 
 /// A [WornLook] as glass draws it.
@@ -264,10 +219,28 @@ double outsideReachOf(WornColorModel model, GlassSystem system) =>
       WornDirect(:final rim) => rim.contourWidth,
     };
 
-/// How far the edges the recipes of [looks] draw reach, in logical pixels:
-/// into the glass, its rim highlight, its ring shadow's band two sigmas
-/// past the moved outline and a lifted lens's dark specular, and out of it,
-/// its dark specular band.
+/// How far the edges of [recipe] reach, in logical pixels: into the glass,
+/// `light` for its rim highlight and `shade` for its ring shadow's band two
+/// sigmas past the moved outline and a lifted lens's dark specular, and
+/// `outward` for the band of that specular outside.
+({double light, double shade, double outward}) recipeReach(GlassRecipe recipe) {
+  final highlight = recipe.rimHighlight;
+  final ring = recipe.ringShadow;
+  final specular = recipe.darkSpecular;
+  return (
+    light: highlight.draws
+        ? math.max(highlight.width, highlight.diffuseWidth)
+        : 0,
+    shade: math.max(
+      ring.draws ? ring.offset + ring.strokeWidth + 2 * ring.blurRadius : 0,
+      specular.inset,
+    ),
+    outward: specular.reach,
+  );
+}
+
+/// How far the edges the recipes of [looks] draw reach into the glass and out
+/// of it ([recipeReach]), in logical pixels.
 ({double inward, double outward}) recipeEdges(
   List<WornLook> looks,
   GlassSystem system,
@@ -275,24 +248,9 @@ double outsideReachOf(WornColorModel model, GlassSystem system) =>
   var inward = 0.0;
   var outward = 0.0;
   for (final look in looks) {
-    final recipe = recipeOf(look, system);
-    final ring = recipe.ringShadow;
-    if (ring.draws) {
-      inward = math.max(
-        inward,
-        ring.offset + ring.strokeWidth + 2 * ring.blurRadius,
-      );
-    }
-    final highlight = recipe.rimHighlight;
-    if (highlight.draws) {
-      inward = math.max(
-        inward,
-        math.max(highlight.width, highlight.diffuseWidth),
-      );
-    }
-    final specular = recipe.darkSpecular;
-    inward = math.max(inward, specular.inset);
-    outward = math.max(outward, specular.reach);
+    final reach = recipeReach(recipeOf(look, system));
+    inward = math.max(inward, math.max(reach.light, reach.shade));
+    outward = math.max(outward, reach.outward);
   }
   return (inward: inward, outward: outward);
 }

@@ -79,9 +79,9 @@ the track, and stays those 10 points behind. Let go while moving and it glides o
 was taking it, with `onChanged` running all the way. Pull past an end and the whole track stretches
 after the finger, its near end by less than 14 points, then springs back.
 
-In a scroll view the thumb waits 0.15 seconds before it lifts, or until the finger moves 10 points
-sideways, and then keeps the finger. One that moves up or down before that scrolls the page. In a
-[sheet](widgets/sheet), a drag along the track moves the thumb and one across it moves the sheet.
+In a scroll view the thumb takes the finger as it lands, as iOS's does, and a swipe that begins on it
+scrolls nothing, nor does it move the [sheet](widgets/sheet) that the slider is in. The track beside
+the thumb leaves the finger to the page.
 
 Reaching an end plays a light impact. A key, a screen reader or a glide that runs into the end plays
 none, and a `MotionHapticScope` turns the impact off.

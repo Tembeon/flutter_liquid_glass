@@ -14,6 +14,13 @@ typedef NS_ENUM(int64_t, GlassNativeBarColumnBehavior) {
 GLASS_EXPORT void *glass_controller_of_engine(int64_t identifier);
 GLASS_EXPORT void *glass_controller_of_scenes(void);
 GLASS_EXPORT void glass_install_hinge(void *view, void *interaction);
+
+// iOS only. Calls changed on the main thread whenever the regions reserved in
+// view, a Flutter view, or the edge of its side column may have changed, in
+// place of the block given before for the view; never before iOS 27.1, which
+// has neither.
+GLASS_EXPORT void glass_watch_regions(void *view, void (^changed)(void));
+
 GLASS_EXPORT int glass_set_vertical_bar_behavior(void *controller,
                                                  GlassNativeBarColumnBehavior behavior);
 

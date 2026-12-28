@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -49,44 +50,42 @@ class const MenuDim({
 /// back into it.
 @immutable
 class const MenuReducedMotion({
-  /// The spring the menu fades out on in place.
+  /// The spring a menu fades out on in place, and its source under a menu that
+  /// opens.
   required final Spring close,
 
-  /// The spring the menu fades in on in place, or null for a menu whose
-  /// open keeps its morph under Reduce Motion.
+  /// The spring a menu fades in on in place, and its source under a menu that
+  /// closes; null for a menu whose open keeps its morph under Reduce Motion.
   final Spring? open,
 
-  /// How far, in points, the fading menu slides toward its source as it
-  /// closes: its frame moves by this times how far it has faded.
-  final double closeSlide = 0,
+  /// Whether the menu slides toward its preview as it fades out, by the space
+  /// between the two ([MenuAttachment.gap]) in all.
+  final bool closesGap = false,
 }) {
   /// Creates a reduced motion from explicit values.
   this;
 
   /// A menu out of a bar item or a button: the menu and its source
-  /// cross-fade in place, no frame moving, both ways on one critically
-  /// damped spring of response 0.4 s, which the source fades on too.
+  /// cross-fade in place, no frame moving, on two critically damped springs
+  /// that set out together. What comes in does so on a response of 0.5 s, as
+  /// the square of its progress; what goes, on one of 0.4 s, the source as the
+  /// square of what is left of it and the menu evenly.
   ///
-  /// Measured: UIKit gives every menu presentation this spring under Reduce
-  /// Motion (context-menu passport, "Dismiss without Reduce Motion, preview
-  /// tap, accessory"). NEAR: the iOS 27.2 simulator's open fits a critically
-  /// damped 0.49 s spring starting about 0.15 s after the call, and its close
-  /// 0.43 s at damping 0.96.
+  /// Measured on the iOS 27.3 simulator, a bar item's menu and a button's.
   static const tap = MenuReducedMotion(
-    open: Spring.response(0.4),
+    open: Spring.response(0.5),
     close: Spring.response(0.4),
   );
 
   /// A context menu: its open keeps the morph out of the held view, and its
-  /// close fades the menu and slides it 23.4 points toward its preview on one
-  /// critically damped spring of response 0.35 s, with no scale.
+  /// close fades the menu evenly and slides it over the space to its preview
+  /// on one critically damped spring of response 0.4 s, with no scale.
   ///
-  /// Fitted to the iOS 27.2 simulator. NEAR: the slide was read on one
-  /// 188 point menu above its preview, where toward the preview is also
-  /// down; whether it follows the menu's height is unknown.
+  /// Measured on the iOS 27.3 simulator, with menus of several heights above
+  /// and below the lifted view and an app's own preview.
   static const context = MenuReducedMotion(
-    close: Spring.response(0.35),
-    closeSlide: 23.4,
+    close: Spring.response(0.4),
+    closesGap: true,
   );
 }
 
@@ -441,19 +440,23 @@ final class MenuSource {
   ///
   /// [height] is the height the menu's first blob derives from, [rect]'s by
   /// default; [radius] is the corner radius of the shape, a capsule's by
-  /// default.
-  MenuSource(Rect rect, {double? height, this.radius})
+  /// default; [laidOutSize] is the size of a button drawn at another than its
+  /// own, [rect]'s by default.
+  MenuSource(Rect rect, {double? height, this.radius, Size? laidOutSize})
     : shape = rect,
       body = rect,
       origin = rect.center,
-      height = height ?? rect.height;
+      height = height ?? rect.height,
+      laidOutSize = laidOutSize ?? rect.size;
 
   MenuSource._capsule({
     required this.shape,
     required this.body,
     required this.origin,
     required this.height,
-  }) : radius = null;
+    required Size? laidOutSize,
+  }) : radius = null,
+       laidOutSize = laidOutSize ?? shape.size;
 
   /// The shape that morphs.
   final Rect shape;
@@ -471,6 +474,14 @@ final class MenuSource {
 
   /// The corner radius of [shape]; null for a capsule's.
   final double? radius;
+
+  /// The size the source is laid out at, whatever [shape] it is drawn at now,
+  /// as while it grows into its place or its page scales.
+  ///
+  /// A press lifts the source by it, as it does the source's own glass: by the
+  /// size of a shape that has only begun to grow, it would lift it several
+  /// times too far.
+  final Size laidOutSize;
 }
 
 /// A capsule of a bar: all of it morphs and shrinks to a square, while the
@@ -478,9 +489,9 @@ final class MenuSource {
 /// where the item does.
 ///
 /// Measured on an iPhone 16 Pro (menu-button passport, "What morphs, and
-/// where it lands"). In the column of an iPhone Duo the capsule stands, and
-/// the menu lands beside the tapped item: the item may lie far below the
-/// capsule's top, where the menu would not reach it.
+/// where it lands"). In the column of an iPhone Duo the menu lands over the
+/// column, up to the capsule's side, its end at the tapped item's: measured on
+/// the iOS 27.3 simulator.
 final class MenuCapsuleSource({
   required Rect capsule,
   required Rect item,
@@ -488,6 +499,11 @@ final class MenuCapsuleSource({
 
   /// Whether the tapped item is the only one in the capsule.
   required final bool alone,
+
+  /// The way the capsule's bar runs: along a row, or down the column of an
+  /// iPhone Duo.
+  final Axis axis = Axis.horizontal,
+  super.laidOutSize,
 }) extends MenuSource {
   /// The capsule's [capsule] rect with its tapped [item]'s slot in it.
   ///
@@ -511,12 +527,15 @@ extension MenuSourceCarried on MenuSource {
     );
     Rect rect(Rect r) =>
         Rect.fromPoints(point(r.topLeft), point(r.bottomRight));
+    final laidOut = Size(laidOutSize.width * sx, laidOutSize.height * sy);
     return switch (this) {
       final MenuCapsuleSource capsule => MenuCapsuleSource(
         capsule: rect(shape),
         item: rect(body),
         height: height * sy,
         alone: capsule.alone,
+        axis: capsule.axis,
+        laidOutSize: laidOut,
       ),
       _ => MenuSource(
         rect(shape),
@@ -525,6 +544,38 @@ extension MenuSourceCarried on MenuSource {
           final radius? => radius * math.min(sx, sy),
           null => null,
         },
+        laidOutSize: laidOut,
+      ),
+    };
+  }
+
+  /// This source on its way to what it is by now, [to]: 0 is this one, 1 that
+  /// one.
+  MenuSource toward(MenuSource to, double share) {
+    if (share >= 1) return to;
+    final shape = Rect.lerp(this.shape, to.shape, share)!;
+    final height = lerpDouble(this.height, to.height, share)!;
+    final laidOut = Size.lerp(laidOutSize, to.laidOutSize, share);
+    return switch (to) {
+      final MenuCapsuleSource capsule => MenuCapsuleSource(
+        capsule: shape,
+        item: Rect.lerp(body, to.body, share)!,
+        height: height,
+        alone: capsule.alone,
+        axis: capsule.axis,
+        laidOutSize: laidOut,
+      ),
+      _ => MenuSource(
+        shape,
+        height: height,
+        radius: radius == null && to.radius == null
+            ? null
+            : lerpDouble(
+                radius ?? this.shape.shortestSide / 2,
+                to.radius ?? to.shape.shortestSide / 2,
+                share,
+              ),
+        laidOutSize: laidOut,
       ),
     };
   }

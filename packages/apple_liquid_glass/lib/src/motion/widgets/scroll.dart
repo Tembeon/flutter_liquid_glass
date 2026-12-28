@@ -359,11 +359,13 @@ Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
 /// The offset nearest to [from], where [position] is when null, that shows
 /// [box] clear of the bars over its scroll view, which cover [covered] of it.
 ///
-/// A box taller than the room between the bars fills that room. Flutter:
+/// With a [rect], in the coordinates of [box], that part of the box shows. What
+/// is taller than the room between the bars fills that room. Flutter:
 /// `ScrollPosition.ensureVisible`, which knows of no bars.
 double revealOffsetOf(
   ScrollPosition position,
   RenderObject box, {
+  Rect? rect,
   EdgeInsets covered = EdgeInsets.zero,
   double? from,
 }) {
@@ -376,15 +378,45 @@ double revealOffsetOf(
     AxisDirection.right => (covered.left, covered.right),
     AxisDirection.left => (covered.right, covered.left),
   };
-  // Where the box touches the bar after it, and the one before it: between the
+  // Where it touches the bar after it, and the one before it: between the
   // two offsets it is clear of both.
-  final first = viewport.getOffsetToReveal(box, 1).offset + after;
-  final last = viewport.getOffsetToReveal(box, 0).offset - before;
+  final first =
+      viewport.getOffsetToReveal(box, 1, rect: rect).offset +
+      _pinnedOver(box, viewport) +
+      after;
+  final last = viewport.getOffsetToReveal(box, 0, rect: rect).offset - before;
   return clampDouble(
     clampDouble(near, math.min(first, last), math.max(first, last)),
     position.minScrollExtent,
     position.maxScrollExtent,
   );
+}
+
+// The length of what pins over [box] in the groups of slivers between it and
+// [viewport]. A `RenderSliverMainAxisGroup` takes it off how far on a sliver
+// lies, wherever in the view that is to show: right at the start of the view,
+// where what pins would lie over it, and too much at its end.
+double _pinnedOver(RenderObject box, RenderAbstractViewport viewport) {
+  var length = 0.0;
+  for (
+    var sliver = box;
+    !identical(sliver, viewport);
+    sliver = sliver.parent!
+  ) {
+    if ((sliver, sliver.parent) case (
+      final RenderSliver part,
+      final RenderSliverMainAxisGroup group,
+    )) {
+      final before = switch (part.constraints.growthDirection) {
+        GrowthDirection.forward => group.childBefore,
+        GrowthDirection.reverse => group.childAfter,
+      };
+      for (var other = before(part); other != null; other = before(other)) {
+        length += other.geometry!.maxScrollObstructionExtent;
+      }
+    }
+  }
+  return length;
 }
 
 /// A way of [by] toward [direction].

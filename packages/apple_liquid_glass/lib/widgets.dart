@@ -29,8 +29,9 @@
 /// `GlassPopUpButton` and `GlassContextMenu`, with their entries;
 /// `showGlassAlert`, `showGlassActionSheet`, `showGlassSheet`,
 /// `showGlassPopover`, `showGlassFullScreen`, `GlassCompactDatePicker`,
-/// `GlassEditMenu`, `GlassTooltip`, a mouse's hint, and `showGlassToast`,
-/// which shows a `GlassToast` on a `GlassToaster`.
+/// `GlassEditMenu`, `GlassTooltip`, a mouse's hint, `GlassLargeContentViewer`,
+/// which shows a held control large at the accessibility text sizes, and
+/// `showGlassToast`, which shows a `GlassToast` on a `GlassToaster`.
 ///
 /// For the app developer: put one in and it works. A widget with a look of its
 /// own has a `*Style` beside it, shaped like Flutter's `ButtonStyle`, and
@@ -235,7 +236,7 @@ export 'src/widgets/navigation/arrangement.dart'
         GlassSplitArrangement,
         GlassSplitProperties;
 export 'src/widgets/navigation/bar.dart'
-    show GlassBackChevron, debugIsGlassBarItem;
+    show GlassBackChevron, debugGlassBarItemOf;
 export 'src/widgets/navigation/bar_entry.dart'
     show
         GlassBackButtonDisplayMode,
@@ -254,7 +255,7 @@ export 'src/widgets/navigation/bar_entry.dart'
         KeyShortcut;
 export 'src/widgets/navigation/chrome.dart'
     show
-        GlassBarEdge,
+        GlassBarScrollEdge,
         GlassScaffoldBar,
         GlassScrollEdgeEffect,
         GlassScrollEdgeEffects;
@@ -274,7 +275,7 @@ export 'src/widgets/navigation/column_divider.dart'
         ValueCommand;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
 export 'src/widgets/navigation/navigation_bar.dart'
-    show GlassNavigationBar, MotionNamespace;
+    show GlassNavigationBar, GlassNavigationSearchPlacement, MotionNamespace;
 export 'src/widgets/navigation/navigation_bar_style.dart'
     show GlassNavigationBarStyle;
 export 'src/widgets/navigation/page_route.dart'
@@ -282,6 +283,7 @@ export 'src/widgets/navigation/page_route.dart'
         GlassPage,
         GlassPageRoute,
         GlassZoomSource,
+        GlassZoomTarget,
         MotionSource,
         PresentationPageRoute;
 export 'src/widgets/navigation/page_scroll_physics.dart'
@@ -377,6 +379,8 @@ export 'src/widgets/presentations/full_screen.dart'
         MotionAnimation,
         glassFullScreenRoute,
         showGlassFullScreen;
+export 'src/widgets/presentations/large_content.dart'
+    show GlassLargeContentViewer;
 export 'src/widgets/presentations/menu_anchor.dart'
     show
         GlassContextMenu,
@@ -391,7 +395,6 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuDivider,
         GlassMenuElementSize,
         GlassMenuEntry,
-        GlassMenuIconVisibility,
         GlassMenuItem,
         GlassMenuItemState,
         GlassMenuOrder,

@@ -11,7 +11,7 @@
 //
 // The steps run in one process, which ends with over 5 GB of textures and
 // keeps them while its coverage is read: the coverage run leaves it out.
-@Tags(['no_coverage'])
+@Tags(['alone', 'no_coverage'])
 library;
 
 import 'dart:async';
@@ -28,6 +28,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
+import '../support/as_on_device.dart';
+
 const _frame = Duration(milliseconds: 16);
 const _update = bool.fromEnvironment('UPDATE_GLASS_WORK');
 const _table = 'test/bench/glass_work.txt';
@@ -43,8 +45,7 @@ void main() {
     tester.view.devicePixelRatio = 2.625;
     tester.view.padding = const FakeViewPadding(top: 90, bottom: 63);
     addTearDown(tester.view.reset);
-    debugLiquidGlassReadsCopies = true;
-    addTearDown(() => debugLiquidGlassReadsCopies = false);
+    countGlassAsOnDevice();
     await tester.pumpWidget(const GalleryApp(home: StandHome()));
     // Glass over a photo that repaints reads it again, which a photo still on
     // its way hides, and a fill that darkens reads its backdrop until it is

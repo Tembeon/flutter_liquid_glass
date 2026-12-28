@@ -32,11 +32,13 @@ void keepTouch(BuildContext context, int pointer) {
         case Overlay():
           break;
         default:
-          element.visitChildElements(visit);
+          element.visitChildren(visit);
       }
     }
 
-    navigator.context.visitChildElements(visit);
+    // Not visitChildElements: a navigator whose pages change pops them as the
+    // tree builds.
+    (navigator.context as Element).visitChildren(visit);
     navigator = navigator.context.findAncestorStateOfType<NavigatorState>();
   }
 }

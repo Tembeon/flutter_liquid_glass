@@ -267,13 +267,12 @@ reading the page. Take the widget out of the tree, or put an `IgnorePointer` aro
 buttons should be gone for the finger as well.
 
 Don't use `Opacity` or `FadeTransition` between a layer and its shapes: that fades the child and leaves
-the glass. Around one whole layer they work. Around more than that, say two layers or a layer and a
-title, Impeller draws the group into an empty pass of its own, and glass inside finds nothing to read
-and turns into a flat plate. Glass that draws from a copy, with [the composer](renderer/composer),
-doesn't have that limit, and neither does the web.
+the glass. Around whole layers they work, whatever else fades along with them. Glass that reads the
+screen has the fade read it once more, for as long as it is part way. Glass that draws from a copy, with
+[the composer](renderer/composer), doesn't need that.
 
-A fade that stays part way has a price there. Under an `Opacity` of 0.5, a dimmed button over a list draws a new
-image of the list in every frame of a scroll. In a `LiquidGlassVisibility` it draws none. A short fade in or
+A fade that stays part way has a price with the composer too. Under an `Opacity` of 0.5, a dimmed button
+over a list draws a new image of the list in every frame of a scroll. In a `LiquidGlassVisibility` it draws none. A short fade in or
 out is fine either way, and a debug build names glass that has drawn such images for 60 frames in a row.
 
 ## What it costs

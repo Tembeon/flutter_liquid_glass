@@ -291,7 +291,7 @@ class _HarbourMapState() extends State<HarbourMap> {
         ),
     ],
     child: GlassGroup(
-      merge: const GlassMerge.spacing(16),
+      spacing: 16,
       child: Stack(
         fit: StackFit.expand,
         children: [

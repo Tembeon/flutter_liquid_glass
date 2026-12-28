@@ -59,14 +59,15 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// semantics; the anchor watches the same touch, presses the control by
 /// the menu's press, takes the touch once a hold opens the menu, and lets
 /// the finger keep sliding over the open menu to choose the row it lifts
-/// from. The control reads as expanded while the menu shows and a long
-/// press opens it; focus returns to the control when the menu closes. The
-/// menu shows on the root overlay without a route; Escape, Back and a tap
-/// outside close it, and the tap outside reaches nothing under it. With
-/// the keyboard in the menu, typing a row's first letters moves the focus
-/// to it, as UIKit's type select does (`allowsTypeSelect`). The
-/// menu grows out of the control on UIKit's liquid morph springs, the
-/// control's glass and the menu one body joined by a neck while they part.
+/// from. The control reads as collapsed, and a long press opens the menu,
+/// which a screen reader then finds alone; focus returns to the control when
+/// the menu closes. The menu shows on the root overlay without a route;
+/// Escape, Back and a tap outside close it, and the tap outside reaches
+/// nothing under it. With the keyboard in the menu, typing a row's first
+/// letters moves the focus to it, as UIKit's type select does
+/// (`allowsTypeSelect`). The menu grows out of the control on UIKit's liquid
+/// morph springs, the control's glass and the menu one body joined by a neck
+/// while they part.
 ///
 /// The control leaves the screen while the menu shows, and the menu draws
 /// it live in its place: what the control shows in a frame, such as a
@@ -90,15 +91,17 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 ///
 /// Under Reduce Motion nothing grows or moves: the menu fades in at its frame
 /// while the control fades out where it stands, and the other way as it closes,
-/// both on a critically damped spring of response 0.4 s, for a button's and a
-/// bar item's menu.
+/// for a button's and a bar item's menu: what comes in does so on a critically
+/// damped spring of response 0.5 s, and what goes on one of 0.4 s.
 ///
 /// Fidelity. Measured on iOS 27: the press (menu button passport, "Placement
 /// and triggers"). Measured on iPhone 16 Pro frames: the morph's springs (menu
-/// button passport, "Progress and shapes"). Measured: the fade's spring under
-/// Reduce Motion (context menu passport, "Dismiss without Reduce Motion,
-/// preview tap, accessory"). NEAR: under Reduce Motion the open
-/// starts at once, where iOS starts it about 0.15 s after the call.
+/// button passport, "Progress and shapes"). Measured on the iOS 27.3
+/// simulator: the fades under Reduce Motion; and a finger that stops the rows
+/// of a long menu gliding by chooses the one under it as it lifts, or scrolls
+/// them on, and a second finger scrolls nothing while the first holds a row.
+/// NEAR: under Reduce Motion the open starts at once, where iOS starts it about
+/// 0.15 s after the call.
 ///
 /// See also:
 ///
@@ -107,7 +110,7 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 ///  * [GlassMenuController], which opens and closes it from code.
 ///  * `MenuAnchor`, Flutter's menu on a control.
 class const GlassMenuAnchor({
-  /// The menu's entries.
+  /// The menu's entries; with none the control opens nothing.
   required final List<GlassMenuEntry> menuChildren,
 
   /// Builds the control the menu grows out of; null shows [child].
@@ -173,7 +176,7 @@ class const GlassMenuAnchor({
 
   /// The value the menu's rows stand for and what a choice reports, as a
   /// pop-up button gives its menu; null for a menu of actions.
-  final GlassMenuSelection? selection,
+  final GlassMenuSelection<Object?>? selection,
   super.key,
 }) extends StatefulWidget {
   /// Creates an anchor of [menuChildren] around what [builder] builds, or
@@ -242,7 +245,7 @@ class const GlassMenuAnchor({
         ),
       )
       ..add(
-        DiagnosticsProperty<GlassMenuSelection>(
+        DiagnosticsProperty<GlassMenuSelection<Object?>>(
           'selection',
           selection,
           defaultValue: null,
@@ -287,7 +290,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   GlassMenuOrder get _order => widget.menuOrder;
 
   @override
-  GlassMenuSelection? get _selection => widget.selection;
+  GlassMenuSelection<Object?>? get _selection => widget.selection;
 
   @override
   GlassMenuController get _controller => widget.controller ?? _ownController;
@@ -316,6 +319,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     if (!(_motion?.isPresented ?? false)) _describe();
     return super._prepare(at: at);
   }
+
+  @override
+  bool _opens() =>
+      super._opens() && (_motion?.layout.elements.isNotEmpty ?? false);
 
   // The first GlassSource in the control, and whether no glass lies in the
   // control: read, never written, so the build stays the control's own.
@@ -391,6 +398,15 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   }
 
   @override
+  Matrix4 _contentTo(RenderBox overlay, RenderBox content) =>
+      transformBetween(
+        context.findRenderObject()!,
+        overlay,
+      )..multiply(
+        transformBetween(content, _control.currentContext!.findRenderObject()),
+      );
+
+  @override
   MenuSource? _sourceAgain(RenderBox overlay) => widget.sourceOf?.call(overlay);
 
   @override
@@ -413,7 +429,8 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       ),
       radius: shape == LiquidShape.capsule
           ? null
-          : glassCornerRadii(shape, glass.size).top * scale,
+          : glassCornerRadii(shape, glass.size).topLeft.x * scale,
+      laidOutSize: glass.size,
     );
   }
 
@@ -490,6 +507,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // reach before the hold never opens the menu by holding.
   late Interaction _hold = _holdFor(_holdDuration);
   double _holdDuration = MenuMotion.holdDuration;
+  LargeContentPress? _largeContent;
 
   Interaction _holdFor(double duration) => _SourceHold(
     this,
@@ -498,13 +516,19 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     onStart: (t) {
       if (_held case final held?) _openByHold(held, t);
     },
+    onFail: (_) => _largeContent?.dropsMenu(),
   ).sequenced(_port.forward);
 
   // The hold takes the delay of the style it is built with; a touch held as
   // the delay changes keeps the hold it went down on.
   void _holdBy(GlassMenuStyle style) {
-    final duration = style.tuning(context: false).holdDuration;
-    if (duration == _holdDuration || _held != null) return;
+    final duration = LargeContentScope.holdOf(
+      context,
+      style.tuning(context: false).holdDuration,
+    );
+    if (_held != null) return;
+    _largeContent = LargeContentScope.pressOf(context);
+    if (duration == _holdDuration) return;
     _holdDuration = duration;
     _hold = _holdFor(duration);
   }
@@ -519,6 +543,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     _prepare();
     _pointerDown(pointer, t, global);
     _held = pointer;
+    _largeContent?.holdsMenu(pointer, after: _holdDuration);
   }
 
   // The source's own control runs its action on its tap; an action that
@@ -532,11 +557,13 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   late final _keys = _MenuKey(this);
 
   // Read through the steps, so the press follows the motion's frames once
-  // there is one.
+  // there is one. A menu that draws the source gives it the press there.
   Matrix4 _pressTransform() {
     final motion = _steps?.value;
     if (motion == null || !widget.scalesOnTouch) return Matrix4.identity();
-    final s = motion.isPresented ? 1.0 : motion.pressScale;
+    final s = motion.isPresented && motion.drawsSource
+        ? 1.0
+        : motion.pressScale;
     return Matrix4.diagonal3Values(s, s, 1);
   }
 
@@ -554,7 +581,6 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       actions: {MenuItemIntent: _keys},
       child: _host(
         MenuControlSemantics(
-          expanded: _showing,
           read: MenuControlRead.of(context, widget.controller),
           child: InputRegion(
             interactions: [_watch, _hold],
@@ -563,13 +589,16 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
             // The control leaves the screen while the presentation holds
             // the source, and the menu draws it live from its own layer. The
             // source is where the control is laid out, without the press
-            // the menu gives it.
+            // the menu gives it, which moves the control in a layer of its
+            // own: the page around it stays as it was painted.
             child: MotionSourceBox(
               source: _source,
               child: MotionDriven(
-                template: () => Transform(
-                  transform: _pressTransform(),
-                  alignment: Alignment.center,
+                template: () => RepaintBoundary(
+                  child: Transform(
+                    transform: _pressTransform(),
+                    alignment: Alignment.center,
+                  ),
                 ),
                 child: RepaintBoundary(
                   key: _control,

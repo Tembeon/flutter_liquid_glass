@@ -22,27 +22,24 @@ class const ContactsPage(final Map<String, List<String>> contacts, {super.key})
     navigationBar: const GlassNavigationBar(title: Text('Contacts')),
     child: GlassSectionIndex(
       titles: [...contacts.keys],
-      child: GlassContentScroll(
-        edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  for (final MapEntry(key: letter, value: names)
-                      in contacts.entries)
-                    GlassSliverListSection(
-                      layout: GlassListLayout.plain,
-                      header: Text(letter),
-                      itemCount: names.length,
-                      itemBuilder: (context, i) =>
-                          GlassListRow(title: Text(names[i])),
-                    ),
-                ],
-              ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                for (final MapEntry(key: letter, value: names)
+                    in contacts.entries)
+                  GlassSliverListSection(
+                    layout: GlassListLayout.plain,
+                    header: Text(letter),
+                    itemCount: names.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(names[i])),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
@@ -113,23 +110,8 @@ child: GlassSectionIndex(
 
 The whole demo: [`section_index/cards.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/section_index/cards.dart).
 
-## Keep the headers readable
-
-In the `plain` layout a section's header pins under the navigation bar while its rows scroll by. The
-bar's [edge effect](widgets/scroll-edge) lies over the header too, and the hard one that comes with
-a navigation bar all but hides the letter. A soft edge leaves it readable, so the first demo asks for
-one:
-
-```dart
-GlassContentScroll(
-  edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-  child: contactList,
-)
-```
-
-The header has no background, so a row shows behind the letter as it passes. To cover it, draw the
-header yourself, as [Jump to slivers of your own](#jump-to-slivers-of-your-own) shows. The headers of
-the other layouts don't pin and need nothing.
+In the `plain` layout a section's header pins under the navigation bar while its rows scroll by, as in
+the first demo. The headers of the other layouts scroll away with their rows.
 
 ## Titles that are not sections
 
@@ -182,7 +164,7 @@ CustomScrollView(
 `offset` is how far below the sliver's start the jump stops. Use it to skip a gap above the header.
 
 A [`GlassPinnedSection`](widgets/page-scaffold#pin-section-headers) in a target gives a section a
-pinned header of your own, such as a letter on the page's color that the rows go under:
+pinned header of your own:
 
 ```dart
 GlassSectionIndexTarget(
@@ -240,27 +222,24 @@ As iOS draws it:
 ```dart
 child: GlassSectionIndex(
   titles: [...contacts.keys],
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: letter, value: names)
-                  in contacts.entries)
-                GlassSliverListSection(
-                  layout: GlassListLayout.plain,
-                  header: Text(letter),
-                  itemCount: names.length,
-                  itemBuilder: (context, i) =>
-                      GlassListRow(title: Text(names[i])),
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: letter, value: names)
+                in contacts.entries)
+              GlassSliverListSection(
+                layout: GlassListLayout.plain,
+                header: Text(letter),
+                itemCount: names.length,
+                itemBuilder: (context, i) =>
+                    GlassListRow(title: Text(names[i])),
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 ),
 ```

@@ -199,6 +199,30 @@ void main() {
       );
     });
 
+    testWidgets('a surface whose frame came to rest before anything painted it '
+        'is drawn as it is shown', (tester) async {
+      final frames = _Frames(const GlassFrame(scaleX: 1.1, scaleY: 1.1));
+      Widget surface({required bool shown}) => _app(
+        const FlatGlassRenderer(),
+        Offstage(
+          offstage: !shown,
+          child: GlassSurface.live(
+            frame: frames.selection,
+            child: const SizedBox(width: 60, height: 40),
+          ),
+        ),
+      );
+      await tester.pumpWidget(surface(shown: false));
+      frames.value = const GlassFrame();
+      await tester.pump();
+      await tester.pumpWidget(surface(shown: true));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byType(GlassSurface),
+        paints..rsuperellipse(color: const Color(0x1A000000)),
+      );
+    });
+
     testWidgets('a resting lens casts its shadow as sharp and as far spread as '
         'its control says', (tester) async {
       const screen = Key('screen');
@@ -882,10 +906,10 @@ void main() {
 
     testWidgets('a group draws its members on one layer and blends them '
         'when they merge', (tester) async {
-      Widget row(GlassMerge merge) => _app(
+      Widget row(double? spacing) => _app(
         const LiquidGlassRenderer(),
         GlassGroup(
-          merge: merge,
+          spacing: spacing,
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -895,11 +919,11 @@ void main() {
           ),
         ),
       );
-      await tester.pumpWidget(row(const GlassMerge.none()));
+      await tester.pumpWidget(row(null));
       expect(find.byType(LiquidGlassLayer), findsOneWidget);
       expect(find.byType(LiquidGlass), findsNWidgets(2));
       expect(find.byType(LiquidGlassBlendGroup), findsNothing);
-      await tester.pumpWidget(row(const GlassMerge.spacing(12)));
+      await tester.pumpWidget(row(12));
       expect(find.byType(LiquidGlassLayer), findsOneWidget);
       expect(
         tester
@@ -1022,16 +1046,16 @@ void main() {
       );
     });
 
-    for (final merge in const [GlassMerge.none(), GlassMerge.spacing(12)]) {
+    for (final spacing in const [null, 12.0]) {
       testWidgets('a surface in the content of a surface in a group that '
-          '${merge == const GlassMerge.none() ? 'does not merge' : 'merges'} '
+          '${spacing == null ? 'does not merge' : 'merges'} '
           'draws and glows in a layer of its own', (tester) async {
         final frames = _Frames(const GlassFrame());
         await tester.pumpWidget(
           _app(
             const LiquidGlassRenderer(),
             GlassGroup(
-              merge: merge,
+              spacing: spacing,
               child: GlassSurface(
                 child: SizedBox(
                   width: 200,
@@ -1064,7 +1088,7 @@ void main() {
             of: inner,
             matching: find.byType(LiquidGlassBlendGroup),
           ),
-          merge == const GlassMerge.none() ? findsNothing : findsOneWidget,
+          spacing == null ? findsNothing : findsOneWidget,
           reason: 'the outer blend group lies above the inner layer only',
         );
       });
@@ -1185,7 +1209,7 @@ void main() {
           _app(
             renderer,
             GlassGroup(
-              merge: const GlassMerge.spacing(12),
+              spacing: 12,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

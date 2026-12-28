@@ -34,7 +34,7 @@ void _show() => showPresentation<void>(
 The whole demo: [`motion_presentations/card.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_presentations/card.dart).
 
 Look at [`showGlassSheet`](widgets/sheet), [`showGlassAlert`](widgets/alert) and
-[`GlassMenu`](widgets/menu) first. This page is for the thing that is none of them.
+[`GlassMenuAnchor`](widgets/menu) first. This page is for the thing that is none of them.
 
 You write two classes. A motion says how it comes and goes, and a widget draws it. A `Presentation` ties
 them together and brings the rest: the dimmed page, a barrier, focus, Escape, Back, and what a screen
@@ -89,12 +89,15 @@ On the way in, everything takes a touch from its first frame. On the way out it 
 | Leaving | A touch |
 | --- | --- |
 | A sheet or a zoomed page that a finger let go of short of its dismissal, on its way back | Catches it where it is |
-| Anything dismissed: by a choice, Back, Escape, a tap outside, a drag far enough | Goes to what lies below |
+| An alert or an action sheet, dismissed | Goes nowhere until it is gone, so a second tap on a button does nothing |
+| Anything else dismissed: by a choice, Back, Escape, a tap outside, a drag far enough | Goes to what lies below |
 | A presentation of yours whose motion leaves by itself | Goes to what lies below, unless it is `catchable` |
 
 Alerts, menus and popovers don't move under a finger, so there is nothing to catch. A player that somebody
 throws away and wants back is another matter. Set `Presentation.catchable`, and a motion that starts to leave
 by itself keeps its presentation up until it is hidden, with its touches, its focus and its barrier.
+
+To keep a second tap from the page as an alert does, set `Presentation.holdsTouchesUntilGone`.
 
 `PresentedProgress` has the two commands a finger needs. `PresentedProgress.hold` puts the progress where the
 finger is, on the way in, at rest and on the way out. `PresentedProgress.release` lets go:
@@ -128,7 +131,7 @@ Add the `Sourced` mixin, give the `Presentation` a `MotionSource`, and wrap the 
 `MotionSourceBox`. The motion then hears where the button is, before the first frame and whenever it moves.
 
 `MotionSourceBox` hides the button while the card stands for it. Override `Presented.hidesSource` to keep
-it in sight.
+it in sight, or `Presented.sourceShown` to bring it back by degrees while the card goes away somewhere else.
 
 The card above does it with one `MotionRect` from the button's rect to its own:
 
@@ -176,12 +179,14 @@ Parameters of `Presentation`:
 - `dim`: `double Function(M motion)?`. The opacity of the dim behind the content, 0 to 1; none when null.
 - `dimColor`: `Color`, by default `const Color(0xFF000000)`. The color of the dim at opacity 1, black by default.
 - `dimBuilder`: `WidgetBuilder?`. Builds the dim at opacity 1 in place of `dimColor`, filling the place the presentation shows in: a color that follows the theme while the presentation is up, or a gradient.
-- `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps; always when null.
+- `modal`: `bool Function(M motion)?`. Whether the presentation is modal now, so its barrier absorbs taps and hides what is below from screen readers; always when null.
 - `dismissResult`: `T?`. What a dismissal without a result completes with, such as the value a picker opened with.
 - `onDismissAttempt`: `void Function(DismissTrigger trigger)?`. Called when `dismiss` or a `PopScope` refused a dismissal, but not for an Escape that `dismiss` leaves out: the key goes on to what lies around the presentation.
 - `onDismissed`: `void Function(T? result)?`. Called once the presentation has gone, with what it completed with, as UIKit calls a dismissal's completion: an alert runs the handler of the chosen action, or of its cancel action, here.
 - `semanticLabel`: `String?`. The name screen readers announce for the content.
+- `semanticLabelOf`: `String Function(BuildContext context)?`. Says the name of the content in place of `semanticLabel`, from the context the content stands in: a name out of the app's localizations, which follows its language while the presentation is up, as `WidgetsApp.onGenerateTitle` does for the app's title.
 - `barrierLabel`: `String?`. What screen readers call the barrier behind the content while the presentation is modal and an outside tap may dismiss it, such as "Dismiss menu"; the barrier then offers that dismissal and comes after the content in the reading order.
+- `barrierLabelOf`: `String Function(BuildContext context)?`. Says what screen readers call the barrier in place of `barrierLabel`, from the context the barrier stands in, so it follows the app's language while the presentation is up.
 - `focusNode`: `FocusNode?`. The presentation's own node, which has the focus when nothing inside it does, so Escape reaches the presentation.
 - `initialFocus`: `FocusNode?`. The node that takes the focus when the presentation opens, keyboard or not, such as the field of a sheet that asks for a name.
 - `takesFocus`: `bool`, by default `true`. Whether the focus moves into the content as the presentation opens.
@@ -189,6 +194,7 @@ Parameters of `Presentation`:
 - `dismissesOnScroll`: `bool`, by default `false`. Whether the presentation goes, as a menu of `RawMenuAnchor` does, when the nearest scrollable around where it was shown from starts to scroll: around a portal's anchor, or around the context a route was shown from with `showPresentation` (a route pushed otherwise has none).
 - `catchable`: `bool`, by default `false`. Whether a finger can catch the content on its way out, as it can a sheet that somebody let go of.
 - `dismissesOnOutsideTap`: `bool`, by default `false`. Whether a tap outside the content dismisses the presentation while it is not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the tap still reaches what it lands on.
+- `holdsTouchesUntilGone`: `bool`, by default `false`. Whether the page below takes no touch until the presentation has gone, as under an alert, whose window keeps every touch while it fades out: a second tap on its button then reaches nothing.
 
 The `motion` callback gets a `PresentationEnvironment` with the size to lay out in, the clock and the motion
 preferences. It runs once for each time the thing is shown. Make the motion on that clock, as in
@@ -201,7 +207,9 @@ works again the moment it starts to leave. Give it for one the page can be used 
 height that does not dim.
 
 A screen reader says `semanticLabel` when the presentation opens, and `barrierLabel` for the area around it that
-closes it. Without them both stay silent, so pass strings in the reader's language.
+closes it. Without them both stay silent, so pass strings in the reader's language. `semanticLabelOf` and
+`barrierLabelOf` take them from the context instead, and then they follow an app that changes its language while the
+presentation is up.
 
 ## Show it
 
@@ -252,13 +260,19 @@ whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below 
 
 What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
 portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
-back into the source looks wrong while the source slides away: a menu fades where it stands.
+back into the source looks wrong while the source slides away: a menu fades where it stands, and its button comes back
+on the page by as much.
+
+A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
+a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also
+when the control's tab is left or the control itself is removed.
 
 The route takes the presentation and what every Flutter route takes:
 
 Parameters of `PresentationRoute`:
 
 - `presentation`: `Presentation<T, Presented>`, required. The presentation the route shows.
+- `leavesWithPlace`: `bool`, by default `false`. Whether the presentation is dismissed as the place it was shown from goes: what a control opens by itself, as its menu or its calendar, is of no use without the control. False by default, as for what an app presents.
 - `settings`: `RouteSettings?`. The settings for this route.
 - `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).

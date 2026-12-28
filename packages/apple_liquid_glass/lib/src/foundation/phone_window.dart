@@ -31,6 +31,41 @@ abstract final class PhoneWindow() {
             (environment.isRegularWidth && environment.isRegularHeight));
   }
 
+  /// Whether the window of [context] is iPhone Duo's on its inner display,
+  /// whose shorter side is 669 points; the cover display's is 466.
+  static bool isInnerDisplay(BuildContext context) =>
+      MediaQuery.sizeOf(context).shortestSide >= _innerFrom && isDuo(context);
+
+  static const double _innerFrom = 600;
+
+  /// The radii of the corners of iPhone Duo's display that stand in those of
+  /// the window of [context], a window where [isDuo] is true: on the cover
+  /// display, whose hinge is at its left, and on the inner one, of which one
+  /// half open as a book leaves the sheet the part at the left of the crease.
+  ///
+  /// Taken from the corners of sheets on the iOS 27.3 simulator, which stand
+  /// concentric with the display's (`SheetLayout.concentricRadius`). NEAR: at
+  /// the cover display's hinge, where a sheet's is 8 points at 8 and at 18 from
+  /// it, so the display's is 16 at most.
+  static BorderRadius displayCornersOf(BuildContext context) {
+    const inner = Radius.circular(55);
+    if (isInnerDisplay(context)) return const BorderRadius.all(inner);
+    if (GlassEnvironment.of(context).isRegularWidth) {
+      return const BorderRadius.horizontal(left: inner);
+    }
+    return const BorderRadius.horizontal(
+      left: Radius.circular(16),
+      right: Radius.circular(59),
+    );
+  }
+
+  /// Whether the crease of the inner display runs across the window of
+  /// [context], at half its height: in portrait, folded or flat.
+  static bool isCreasedAcross(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.height > size.width && isInnerDisplay(context);
+  }
+
   /// Whether the Duo's status cluster takes the top padding of the box of
   /// [context] beside the row: an occlusion from the top down to the
   /// padding that ends at one side of the box and is short of its width. An

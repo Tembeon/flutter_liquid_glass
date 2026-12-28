@@ -256,13 +256,73 @@ enum GlassTextRole(
   }
 }
 
-/// Merges a [GlassTextRole] into the default text style of [child], scaled
-/// on that role's own Dynamic Type curve.
+/// A measure of a control at the five accessibility text sizes.
+@internal
+extension GlassAccessibilityCurve on List<double> {
+  /// The measure where text is scaled by [scaler], placed on this curve as
+  /// [GlassTextRole.sizeFor] places a size on a role's.
+  double atTextSize(TextScaler scaler) => GlassTextRole._at(
+    this,
+    GlassTextRole._settingOf(scaler) - GlassTextRole._largestStandard - 1,
+  );
+}
+
+/// [child] with its default text in [style], a role's with what a component
+/// lays over it.
 ///
-/// Flutter: `DefaultTextStyle.merge`.
+/// The text stands on [style] alone, and what that leaves open is the
+/// platform's. Merged over the style around it, it would take what a page of
+/// another library sets for its own text: a Material `Scaffold` a line height,
+/// a letter spacing and a font, a `MaterialApp` the monospaced font of its
+/// warning. Only the color and the shadows come from around it where [style]
+/// has none, since what the text lies on decides them. How the text wraps and
+/// ends does too, as `DefaultTextStyle.merge` takes it.
+@internal
+class const GlassTextOfRole({
+  required final TextStyle style,
+  required final Widget child,
+  final TextAlign? textAlign,
+  final bool? softWrap,
+  final int? maxLines,
+  final TextOverflow? overflow,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final around = DefaultTextStyle.of(context);
+    return DefaultTextStyle(
+      style: style.copyWith(
+        color: style.color ?? around.style.color,
+        shadows: style.shadows ?? around.style.shadows,
+      ),
+      textAlign: textAlign ?? around.textAlign,
+      softWrap: softWrap ?? around.softWrap,
+      overflow: overflow ?? around.overflow,
+      maxLines: maxLines ?? around.maxLines,
+      textWidthBasis: around.textWidthBasis,
+      child: child,
+    );
+  }
+}
+
+/// What a glass control draws its own text in.
+@internal
+extension GlassOwnTextStyle on TextStyle {
+  /// This style as all a `Text` is drawn in: nothing of the page around it, as
+  /// [GlassTextOfRole] gives a label it was handed.
+  TextStyle get alone => copyWith(inherit: false);
+}
+
+/// Makes a [GlassTextRole] the default text style of [child], scaled on that
+/// role's own Dynamic Type curve.
+///
+/// Flutter: `DefaultTextStyle`.
 ///
 /// The role's style is the theme's ([GlassTheme.textStyleOf]): an app's
-/// override of the role in [GlassThemeData.textTheme] applies.
+/// override of the role in [GlassThemeData.textTheme] applies. Of the text
+/// style around it the text takes the color and the shadows alone, where
+/// neither the role nor [style] has them: a Material page's font, line height
+/// and letter spacing stay with its own text.
 ///
 /// Text below takes the role's size at the ambient text size setting
 /// instead of Flutter's single linear scale; other sizes below scale by the
@@ -280,7 +340,7 @@ enum GlassTextRole(
 ///
 ///  * [GlassTextRole], the styles it applies.
 ///  * [GlassTextScale], the scale glass text draws at.
-///  * [DefaultTextStyle], Flutter's, which it merges into.
+///  * [DefaultTextStyle], Flutter's, which it sets.
 class const GlassDefaultTextStyle({
   /// The text style.
   required final GlassTextRole role,
@@ -314,7 +374,7 @@ class const GlassDefaultTextStyle({
     final scale = GlassTextScale.of(context, max: maxTextScale, role: role);
     final merged = GlassTheme.textStyleOf(context, role).merge(style);
     return scale.apply(
-      DefaultTextStyle.merge(
+      GlassTextOfRole(
         style: scale.resolve(
           merged.copyWith(
             color: GlassDynamicColor.maybeResolve(merged.color, context),
@@ -414,6 +474,29 @@ final class const GlassTextMeasure({
       ..add(IntProperty('lines', lines));
   }
 }
+
+/// The text size settings a bar's text follows, as shares of body text's size:
+/// its titles, its items' labels and a search field in it are as large at the
+/// smaller settings as at the default one, and stop at the extra extra large
+/// one, each on its role's curve (17 to 21 points for body text).
+///
+/// Measured on the iOS 27.3 simulator at each of the twelve settings: the
+/// inline title, an item's label and the text of a search field in a toolbar.
+/// Measured before, at AX3 alone: the subtitles, 19 and 16 points (bars
+/// passport, "Static layout and the 27.x API"). NEAR: a search field in the
+/// other bars.
+@internal
+const ({double min, double max}) glassBarTextSizes = (min: 1, max: 21 / 17);
+
+/// The scale of a bar's text of [role] at [context] ([glassBarTextSizes]).
+@internal
+GlassTextScale glassBarTextScaleOf(BuildContext context, GlassTextRole role) =>
+    GlassTextScale.of(
+      context,
+      min: glassBarTextSizes.min,
+      max: glassBarTextSizes.max,
+      role: role,
+    );
 
 /// The text scale glass text draws at, and the one way glass widgets
 /// resolve, measure and scale text at it.
@@ -586,23 +669,29 @@ final class const GlassTextScale._(
 
   /// The size of [text] in [style], resolved as [resolve] does, laid out at
   /// this scale within [maxWidth], and the number of lines it takes.
+  ///
+  /// [textWidthBasis] says how wide a text that wraps is, as `Text` takes it:
+  /// as [maxWidth], or as its longest line.
   GlassTextMeasure measure(
     String text,
     TextStyle style, {
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+    TextWidthBasis textWidthBasis = TextWidthBasis.parent,
   }) => measureSpan(
     TextSpan(text: text),
     style,
     textDirection: textDirection,
     maxLines: maxLines,
     maxWidth: maxWidth,
+    textWidthBasis: textWidthBasis,
   );
 
   /// The size of [span] under [style], resolved as [resolve] does, laid out
   /// at this scale within [maxWidth], and the number of lines it takes: a
-  /// `Text.rich` label measured as it draws.
+  /// `Text.rich` label measured as it draws, as wide as [textWidthBasis] says
+  /// ([measure]).
   ///
   /// The span holds text alone; a [PlaceholderSpan] has no size to lay out.
   GlassTextMeasure measureSpan(
@@ -611,6 +700,7 @@ final class const GlassTextScale._(
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+    TextWidthBasis textWidthBasis = TextWidthBasis.parent,
   }) {
     assert(
       span.visitChildren((child) => child is! PlaceholderSpan),
@@ -627,6 +717,7 @@ final class const GlassTextScale._(
       // As a Text draws: the language picks a script's font and its forms.
       locale: _locale,
       textHeightBehavior: lineBehavior,
+      textWidthBasis: textWidthBasis,
     )..layout(maxWidth: maxWidth);
     final measured = GlassTextMeasure(
       size: painter.size,
@@ -677,6 +768,11 @@ final class const GlassTextScale._(
       'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize, '
       'reader: $_reader, locale: $_locale, inRow: $_inRow)';
 }
+
+/// The size body text is drawn at under the text size setting at [context].
+@internal
+double glassBodySizeAt(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(GlassTextRole.body.size);
 
 /// What a control of a height of its own asks of a scale.
 @internal

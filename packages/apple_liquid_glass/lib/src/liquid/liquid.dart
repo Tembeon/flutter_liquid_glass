@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
+import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
@@ -180,7 +181,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
     final strength = details.strength;
     if (strength == null) {
       return LiquidGlassBackdropFilter(
-        effect: LiquidGlassFilterEffect.colorMatrix(details.matrix),
+        effect: _fillEffect(details.matrix, details.blur),
         child: const SizedBox.expand(),
       );
     }
@@ -191,18 +192,25 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
         final share = strength.value;
         return LiquidGlassBackdropFilter(
           enabled: share > 0,
-          effect: LiquidGlassFilterEffect.colorMatrix(details.matrixAt(share)),
+          effect: _fillEffect(details.matrixAt(share), details.blur * share),
         );
       },
       child: const SizedBox.expand(),
     );
   }
 
+  static LiquidGlassFilterEffect _fillEffect(
+    List<double> matrix,
+    double blur,
+  ) => blur > 0
+      ? LiquidGlassFilterEffect.frost(sigma: blur, colorMatrix: matrix)
+      : LiquidGlassFilterEffect.colorMatrix(matrix);
+
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
       themedLiquidGlass(
         context,
-        _LiquidGroup(blend: details.merge.spacing, child: details.child),
+        _LiquidGroup(blend: details.spacing, child: details.child),
         fallback: _fallback,
       );
 

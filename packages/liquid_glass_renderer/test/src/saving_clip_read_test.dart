@@ -6,11 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 
 const _view = Size(300, 200);
@@ -38,7 +37,7 @@ final _readers = <String, Widget Function()>{
   ),
   "an app's shader": () => _filter(
     LiquidGlassFilterEffect.shader(
-      GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!,
+      appShader,
       reach: 6,
     ),
   ),
@@ -75,6 +74,7 @@ const _places = <String, Rect>{
 const _inner = Rect.fromLTRB(90, 70, 220, 140);
 
 void main() {
+  setUpAll(loadAppShader);
   setUp(() => debugLiquidGlassReadsCopies = false);
 
   // Up to Flutter 3.47 the engine left out the pass of such a clip where a
@@ -103,7 +103,7 @@ void main() {
             ],
           );
           if (twice) {
-            held = ClipRect(clipper: const _Keeps(_inner), child: held);
+            held = ClipRect(clipper: const KeepsRect(_inner), child: held);
           }
           await tester.pumpWidget(
             Directionality(
@@ -148,12 +148,4 @@ void main() {
       skip: skipProperGlassTests,
     );
   }
-}
-
-class const _Keeps(final Rect rect) extends CustomClipper<Rect> {
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_Keeps oldClipper) => oldClipper.rect != rect;
 }

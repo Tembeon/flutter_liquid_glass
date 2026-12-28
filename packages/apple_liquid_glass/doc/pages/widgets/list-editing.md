@@ -110,8 +110,8 @@ A tap on the minus does not delete. It opens the row's Delete action, and `onPre
 `GlassListAccessory.delete` runs when that is tapped. Remove the row's id there, inside `withSpring`,
 and the rows below close the gap.
 
-To ask first, give the accessory a `confirm`. It returns a `Future<bool>`: the row waits, open, while
-your alert shows, and only `true` runs `onPressed`.
+To ask first, give the accessory a `confirm`. It returns a `Future<bool>`: the row waits under its Delete
+while your alert shows, and only `true` runs `onPressed`.
 
 Outside editing, the same Delete usually waits behind [a swipe](widgets/swipe-actions).
 
@@ -519,8 +519,9 @@ A `planner` changes how rows come and go. `ListRowPlanner`, the default, is what
   where the row stands then. With a keyboard, Tab reaches the grip, and the up and down arrows do the same.
   A selected row reads as selected.
 - **Keys.** The minus, the plus and each row that can be selected are Tab stops. Space or Enter
-  presses them. The rows of a `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a
-  screen reader reads each row the keys reach.
+  presses them, and the minus hands the focus to the button that confirms it. The rows of a
+  `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a screen reader reads each row the
+  keys reach.
 - **Right to left.** The controls stand at the right and the grip at the left.
 - **Reduce Motion.** Rows with `GlassListRowAnimation.left` or `GlassListRowAnimation.right` fade in
   place. The other animations stay as they are, and rows still move to their new places.

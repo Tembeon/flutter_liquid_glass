@@ -34,6 +34,11 @@ part of 'tab_bar.dart';
 /// leading edge to as far inside the group's trailing end, where the keyboard
 /// covers it.
 ///
+/// In a `GlassTabScaffold` whose tabs stand in a sidebar the search tab is one
+/// row more, and the field stands in the navigation bar of the search page. In
+/// iPhone Duo's column of bars the search tab is a circle under the tabs, and
+/// the field rises from there (`GlassTabScaffold.search`).
+///
 /// Fitted to iPhone 16 Pro frames: the springs and delays of the morph and of
 /// the focus (search tab bar passport, "Spec"). Measured on the iOS 27.2
 /// simulator: the search of a bar with an accessory (search tab bar passport,
@@ -62,13 +67,6 @@ final class const GlassTabBarSearch({
 }) extends GlassTabBarTrailing {
   /// Creates the search tab of [controller].
   this;
-}
-
-enum _SearchSlot() {
-  bar,
-  circle,
-  field,
-  close,
 }
 
 /// Builds a tab bar's selector under [collapse], hosting [host].
@@ -186,37 +184,14 @@ final class _SearchCollapse(
   }
 }
 
-class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
-  late final _motion = SearchTabMotion(
-    open: widget.search.controller.isOpen,
-    clock: MotionClockScope.of(context),
-  );
-  late final _activated = _motion.select((m) => m.activated);
-  // The group around the field, the app's or the bar's, whose first
-  // focusable widget the search gives the focus to.
-  final _field = FocusNode(debugLabel: 'GlassTabBar search');
-  late final _q = _motion.select((m) => m.morph);
-  late final _p = _motion.select((m) => m.focus.progress);
-  late final _rises = _motion.select((m) => m.focus.isTurnedToFocus);
+class _SearchTabBarState()
+    extends State<_SearchTabBar>
+    with SearchLaw, _SearchTabLaw<_SearchTabBar> {
   // The bar fades over the field while the search types: drawn, but no
   // finger or screen reader reaches its tabs until the circle takes taps.
   late final _barTakesInput = _motion.select(
     (m) => !m.isOpen || m.tabTakesTaps,
   );
-  late final _placeholder = _motion.select((m) => m.placeholder);
-  final _room = _SearchRoom();
-  // The circle's text grows into the field's, which follows larger text sizes.
-  late final _placeholderScale = _motion.select(
-    (m) => 1 + (_room._fieldText - 1) * m.morph.clamp(0.0, 1.0),
-  );
-  late final _closeScale = _motion.select(
-    (m) => SearchMotion.appearScaleFor(m.focus.progress),
-  );
-  late final _resting = _motion.select((m) => m.resting);
-  late final _settled = _motion.select((m) => m.settled);
-  late final _travelling = _motion.select((m) => !m.settled);
-  late final _closeShown = _motion.select((m) => m.closeShown);
-  late final _returned = _motion.select((m) => m.focus.progress == 0);
   late final _open = _motion.select((m) => m.isOpen);
   late final _collapse = _SearchCollapse(_motion, widget.minimize, () {
     widget.search.controller.closeView();
@@ -224,78 +199,8 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
 
   final _islands = GlassContainerController()..ownChanges();
 
-  double get _now => _motion.clock.now;
-
   @override
-  bool get blurEnds => true;
-
-  @override
-  ValueListenable<bool> get returned => _returned;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.search.controller.addListener(_changed);
-    _activated.addListener(_activate);
-  }
-
-  @override
-  void didUpdateWidget(_SearchTabBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.search.controller, widget.search.controller)) {
-      oldWidget.search.controller.removeListener(_changed);
-      widget.search.controller.addListener(_changed);
-      _changed();
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.search.controller.removeListener(_changed);
-    _activated.removeListener(_activate);
-    _cancelClear?.call();
-    _field.dispose();
-    super.dispose();
-  }
-
-  void _activate() {
-    if (mounted && _motion.activated && !_field.hasFocus) {
-      _field.traversalDescendants.firstOrNull?.requestFocus();
-    }
-  }
-
-  VoidCallback? _cancelClear;
-
-  void _changed() {
-    final open = widget.search.controller.isOpen;
-    if (open == _motion.isOpen) return;
-    _cancelClear?.call();
-    _cancelClear = null;
-    setState(() => _motion.turn(_now, open: open));
-    if (!open) {
-      _field.unfocus();
-      // The query clears after the frame that closed the search, as the
-      // field turns back. On the clock, which goes on under a page, where the
-      // motion stands still.
-      _cancelClear = _motion.clock.schedule(_now + 1e-6, (_) {
-        _cancelClear = null;
-        widget.search.controller.clear();
-      });
-    }
-  }
-
-  @override
-  void begin(double t, {required double keyboard}) {
-    _motion.focused(t, keyboard: keyboard);
-  }
-
-  @override
-  void end(double t) {
-    _motion.unfocused(t);
-  }
-
-  @override
-  void keyboardRose(double t) => _motion.keyboardRose(t);
+  GlassTabBarSearch get _search => widget.search;
 
   @override
   Widget build(BuildContext context) {
@@ -303,51 +208,21 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     _collapse
       ..rtl = rtl
       ..metrics = widget.metrics;
-    _room._fieldText = _fieldTextOver(context);
-    final glyph = GlassTheme.colorsOf(context).label;
-    assert(
-      widget.search.field is! GlassSearchField ||
-          identical(
-            (widget.search.field! as GlassSearchField).controller,
-            widget.search.controller,
-          ),
-      'The GlassSearchField of a GlassTabBarSearch has another '
-      'controller than the search: give both the same '
-      'GlassSearchController.',
-    );
     final open = _motion.isOpen;
     final metrics = widget.metrics;
     final bottomInset = BarRoom.bottomOf(context, inset: metrics.bottomInset);
     final minimize = widget.minimize;
     final accessory = widget.accessory;
-    CustomMultiChildLayout over(
-      ValueListenable<double> keyboard,
-      List<Widget> children,
-    ) => CustomMultiChildLayout(
-      delegate: _SearchOverlayLayout(
-        q: _q,
-        p: _p,
-        minimized: minimize.searchCircleMorph,
-        keyboard: keyboard,
-        rises: _rises,
-        room: _room,
-        rtl: rtl,
-        metrics: metrics,
-        bottomInset: bottomInset,
-      ),
-      children: children,
+    final places = _BarSearchPlaces(
+      minimized: minimize.searchCircleMorph,
+      rtl: rtl,
+      metrics: metrics,
+      bottomInset: bottomInset,
     );
-    return MotionScope(
-      motion: _motion,
-      child: SearchHost(
-        law: this,
-        fieldGroup: _field,
-        closedBy: widget.search.controller,
-        fieldHeight: metrics.searchFieldHeight,
-        field:
-            widget.search.field ??
-            GlassSearchField(controller: widget.search.controller),
-        builder: (context, parts) => LayoutBuilder(
+    return _hosted(
+      fieldHeight: metrics.searchFieldHeight,
+      builder: (context, parts) => SizedBox.expand(
+        child: ScopedRepaintBoundary(
           builder: (context, constraints) => MotionTransition(
             scale: minimize.hint,
             alignment: _groupCenter(constraints.biggest.height, bottomInset),
@@ -387,8 +262,8 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                     ),
                   ),
                 Positioned.fill(
-                  // Holds the bar, and the open field after it, in place as an
-                  // accessory comes or goes before them.
+                  // Holds the bar, and the open field after it, in place as
+                  // an accessory comes or goes before them.
                   key: const ValueKey(_SearchSlot.bar),
                   child: GlassContainer(
                     controller: _islands,
@@ -424,70 +299,13 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                           ),
                         ),
                         Positioned.fill(
-                          child: over(parts.keyboard, [
-                            LayoutId(
-                              id: _SearchSlot.circle,
-                              child: MotionVisibility(
-                                visible: _travelling,
-                                child: MotionVisibility(
-                                  visible: _resting,
-                                  maintainPaint: true,
-                                  maintainSemantics: true,
-                                  child: ExcludeFocus(
-                                    excluding: open,
-                                    child: _SearchCircle(
-                                      q: _q,
-                                      placeholder: _placeholder,
-                                      placeholderScale: _placeholderScale,
-                                      room: _room,
-                                      glyph: glyph,
-                                      field: switch (widget.search.field) {
-                                        final GlassSearchField field => field,
-                                        _ => null,
-                                      },
-                                      rtl: rtl,
-                                      onTap: widget.search.controller.openView,
-                                      statesController:
-                                          widget.search.statesController,
-                                      focusNode: widget.search.focusNode,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ]),
+                          child: _circleIn(context, places, parts),
                         ),
                       ],
                     ),
                   ),
                 ),
-                if (open)
-                  Positioned.fill(
-                    child: over(parts.keyboard, [
-                      LayoutId(
-                        id: _SearchSlot.field,
-                        child: MotionVisibility(
-                          visible: _settled,
-                          maintainSemantics: true,
-                          child: SearchFieldGrowth(
-                            growth: _room.ofField,
-                            child: parts.field,
-                          ),
-                        ),
-                      ),
-                      LayoutId(
-                        id: _SearchSlot.close,
-                        child: MotionVisibility(
-                          visible: _closeShown,
-                          child: MotionTransition(
-                            opacity: _p,
-                            scale: _closeScale,
-                            child: parts.close,
-                          ),
-                        ),
-                      ),
-                    ]),
-                  ),
+                if (open) Positioned.fill(child: _fieldIn(places, parts)),
               ],
             ),
           ),
@@ -545,80 +363,43 @@ class _SearchBarStaticLayout({
       bottomInset != oldDelegate.bottomInset;
 }
 
-/// Places the animated search circle, field, and close button from [q], [p],
-/// [minimized], and [keyboard] without relayouting the tab bar or accessory.
-class _SearchOverlayLayout({
-  required final ValueListenable<double> q,
-  required final ValueListenable<double> p,
+/// The places of [searchTabLayout], whose circle goes to the minimized bar's
+/// size with [minimized].
+class const _BarSearchPlaces({
   required final ValueListenable<double> minimized,
-  required final ValueListenable<double> keyboard,
-  // Whether the field stands over the keyboard or is on its way there.
-  required final ValueListenable<bool> rises,
-  required final _SearchRoom room,
   required final bool rtl,
   required final GlassTabBarMetrics metrics,
   required final double bottomInset,
-}) extends MultiChildLayoutDelegate {
-  this
-    : super(
-        relayout: Listenable.merge([
-          q.inFrame,
-          p.inFrame,
-          minimized.inFrame,
-          keyboard.inFrame,
-        ]),
-      );
+}) extends _SearchPlaces {
+  @override
+  Listenable get changes => minimized.inFrame;
 
   @override
-  void performLayout(Size size) {
+  _SearchRects at(Size size, {required double keyboard}) {
     final g = searchTabLayout(
       size: size,
       barWidth: 0,
-      keyboard: keyboard.value,
+      keyboard: keyboard,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       metrics: metrics,
       bottomInset: bottomInset,
     );
-    void place(_SearchSlot slot, Rect rect) {
-      if (!hasChild(slot)) return;
-      final box = Rect.fromLTWH(
-        rect.left,
-        rect.top,
-        math.max(0, rect.width),
-        math.max(0, rect.height),
-      );
-      layoutChild(slot, BoxConstraints.tight(box.size));
-      positionChild(slot, box.topLeft);
-    }
-
-    final focus = p.value;
-    final search = Rect.lerp(g.search, g.minimizedSearch, minimized.value)!;
-    // One shape: the circle morphs into the field where the field rises
-    // to, glass and text together, from the morph's first frame.
-    final risen = lerpRect(g.field, g.focusedField, focus);
-    room
-      .._rest = (rises.value ? g.focusedField : g.field).width
-      .._field = risen.width;
-    place(_SearchSlot.circle, Rect.lerp(search, risen, q.value)!);
-    place(_SearchSlot.field, risen);
-    final closeFrom = Rect.fromLTWH(
-      rtl ? g.field.left : g.field.right - g.field.height,
-      g.field.top,
-      g.field.height,
-      g.field.height,
+    return (
+      circle: Rect.lerp(g.search, g.minimizedSearch, minimized.value)!,
+      field: g.field,
+      focusedField: g.focusedField,
+      close: g.close,
     );
-    place(_SearchSlot.close, Rect.lerp(closeFrom, g.close, focus)!);
   }
 
   @override
-  bool shouldRelayout(_SearchOverlayLayout oldDelegate) =>
-      rtl != oldDelegate.rtl ||
-      metrics != oldDelegate.metrics ||
-      bottomInset != oldDelegate.bottomInset ||
-      !identical(minimized, oldDelegate.minimized) ||
-      !identical(q, oldDelegate.q) ||
-      !identical(p, oldDelegate.p) ||
-      !identical(rises, oldDelegate.rises) ||
-      !identical(room, oldDelegate.room) ||
-      !identical(keyboard, oldDelegate.keyboard);
+  bool operator ==(Object other) =>
+      other is _BarSearchPlaces &&
+      identical(other.minimized, minimized) &&
+      other.rtl == rtl &&
+      other.metrics == metrics &&
+      other.bottomInset == bottomInset;
+
+  @override
+  int get hashCode => Object.hash(minimized, rtl, metrics, bottomInset);
 }

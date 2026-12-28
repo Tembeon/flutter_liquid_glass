@@ -25,20 +25,32 @@ void main() {
     test('a damping spring is the one UIKit solves, below critical damping '
         'too', () {
       for (final (ratio, stiffness, damping) in [
-        (1.0, 341.0237, 36.9337),
-        (0.7, 387.2746, 27.551),
-        (0.5, 646.878, 25.4338),
-        (0.2, 2828.8872, 21.2749),
+        (5.0, 341.02372, 36.933655),
+        (1.5, 341.02372, 36.933655),
+        (1.0, 341.02372, 36.933655),
+        (0.999, 401.94903, 40.057236),
+        (0.99, 320.10073, 35.424891),
+        (0.95, 285.10596, 32.081654),
+        (0.9, 287.69892, 30.531041),
+        (0.85, 302.04015, 29.544814),
+        (0.8, 323.58949, 28.781749),
+        (0.7, 387.27458, 27.55101),
+        (0.5, 646.87801, 25.433797),
+        (0.2, 2828.8871, 21.274913),
+        (0.1, 8501.5605, 18.440781),
+        (0.05, 24501.949, 15.653098),
+        (0.01, 212085.14, 9.2105404),
+        (0.003, 536426.15, 4.3944672),
       ]) {
         final spring = Spring.settling(duration: 0.5, dampingRatio: ratio);
         expect(
           spring.stiffness,
-          closeTo(stiffness, stiffness * 1e-4),
+          closeTo(stiffness, stiffness * 1e-7),
           reason: 'stiffness at $ratio',
         );
         expect(
           spring.damping,
-          closeTo(damping, damping * 1e-4),
+          closeTo(damping, damping * 1e-7),
           reason: 'damping at $ratio',
         );
       }

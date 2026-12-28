@@ -1,7 +1,7 @@
 ---
 title: Navigation bar
 words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header, BackButton, CupertinoNavigationBarBackButton, SliverNavigationBar, CupertinoSliverNavigationBar, previousPageTitle
-names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugIsGlassBarItem
+names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, GlassNavigationSearchPlacement, debugGlassBarItemOf
 ---
 
 # Navigation bar
@@ -119,10 +119,12 @@ on iOS. An iPad's keeps it.
   height and does not fold. Use it where height is short. `largeSubtitle` and `titleMenu` don't show
   with it.
 
-The title is centered in the bar while it fits there. When the items on one side reach into the
-middle, it moves to the room that is left and truncates. With less than 75 points left a long title
-goes away, and only then do [items move into a menu](widgets/bar-items#when-the-room-runs-out). A
-page with many items is better off with a large title.
+The title is centered in the bar while it fits there. On an iPhone Duo it stands at the leading side
+instead when the phone is folded, and beside [its column](#in-the-column-of-an-iphone-duo). When the items on one
+side reach into the middle, it moves to the room that is left and truncates. With less than 75
+points left a long title goes away, and only then do [items move into a
+menu](widgets/bar-items#when-the-room-runs-out). A page with many items is better off with a large
+title.
 
 ## Move between pages
 
@@ -192,9 +194,8 @@ A page below one that a deep link opens is not laid out until it shows. If it bu
 `backButtonDisplayMode` changes the name and the words:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
-- `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron
-  alone and read as "Back". Use one when the page below has a title that helps nobody, such as a
-  file name. There is no difference between the two.
+- `GlassBackButtonDisplayMode.minimal` shows the chevron alone and reads as "Back". Use it when the
+  page below has a title that helps nobody, such as a file name.
 
 `backButtonTooltip` is the hint a mouse gets when it rests on the button, as the
 [`tooltip` of an item](widgets/bar-items#say-its-name-and-its-keys) is. Without one there is no hint.
@@ -530,7 +531,7 @@ static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _dotted,
+    style: GlassToolbar.styleFrom(itemBuilder: _dotted),
     items: [
       const GlassBarSpacer.flexible(),
       for (final (index, (icon, label)) in const [
@@ -575,21 +576,23 @@ page under it is light, give it a `backgroundColor` too, which reaches up under 
 clock and the battery beside it stay as your app set them: change those with Flutter's
 `SystemUiOverlayStyle`.
 
-`itemBuilder` draws the inside of each button. It keeps the capsule, the touch, the keys and the
-morph. [Bar items](widgets/bar-items#draw-them-yourself) shows how. The back button goes through it as
+The `builder` of the `itemStyle` draws the inside of each button. The bar keeps the capsule, the touch,
+the keys and the morph. [Bar items](widgets/bar-items#draw-them-yourself) shows how. The back button goes through it as
 well, with `GlassBarItemDetails.isBackButton` set, and its capsule takes the width of what you build:
 
 ```dart
 GlassNavigationBar(
   title: const Text('Trip'),
-  itemBuilder: (context, details) => details.isBackButton
-      ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
-      : details.child,
+  style: GlassNavigationBar.styleFrom(
+    itemBuilder: (context, details) => details.isBackButton
+        ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+        : details.child,
+  ),
 )
 ```
 
 To draw the items of every bar your way, give the builder to the `GlassBarItemStyle` in the theme's bar
-styles. A bar's own `itemBuilder` wins over it.
+styles. A bar's own style wins over it.
 
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
@@ -642,13 +645,28 @@ with the bar, ask the bar for its measures instead of copying numbers:
 
 ## In the column of an iPhone Duo
 
-With [the column asked for](guide/environment#the-iphone-duos-bar-column), the items with an icon
-leave the row and stand down the side of the screen, under the clock: the back button, then `leading`
-and `trailing`, each in a capsule of its own. The title takes the leading side of the row, and a large one
-stands in it too, 28 points tall. Items with a label and no icon, and controls of your own, stay in the
-row, before the column.
+Beside [its column](guide/environment#the-iphone-duos-bar-column) the items with an icon leave the row
+and stand down the side of the screen, under the clock: the back button, then `leading` and `trailing`,
+each in a capsule of its own. The title takes the leading side of the row, and a large one
+stands in it too, 28 points tall. A `title` that is more than text, such as a picture or a control,
+stands in the middle of the row, with its subtitle under it. Items with a label and no icon, and controls
+of your own, stay in the row, before the column. In a [sheet](widgets/sheet#on-the-iphone-duo) those of
+`leading` stand at the leading side instead, where Cancel is on any iPhone.
 
-The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
+Buttons that find no room in the column wait behind an ellipsis at the end of the `trailing` capsule. The
+[toolbar's](widgets/toolbar) go there first, as many as have to, and then those of `trailing` by their
+[`visibilityPriority`](widgets/bar-items#when-the-room-runs-out). On a page with nothing in `trailing`
+the ellipsis stands under the toolbar's buttons. The menu of a button in the column opens over the
+column.
+
+The row scrolls away with the content, all of it, and comes back as soon as you scroll back, wherever in
+the content you are. The column stays.
+
+On the inner display the [`searchField`](#search-in-the-bar) stands in the row too, at its end, and
+grows a little as the search starts. The title gets smaller for as long as it lasts. To keep the field
+under the title there, as on the outer display, set `searchPlacement` to
+`GlassNavigationSearchPlacement.stacked`. A search that is open when the phone folds or unfolds goes
+on, with its text and the keyboard.
 
 ## Accessibility
 
@@ -658,9 +676,12 @@ The row scrolls away with the content, all of it, and comes back as the content 
   and Enter press it. Command-[ goes back on iOS and macOS, Alt-Left elsewhere, also where your own
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
-- **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
+- **Larger text.** The title and the labels are 17 points at the default text size and below it, grow
+  with the system's text size to 21 and stop there, so the row keeps its height. A large title grows on,
+  to 60 points at the largest accessibility size, and the bar gets up to 21 points taller with it. One
+  in the row grows from 34 points to 38 at most. At the accessibility sizes a held item [shows
+  large](guide/accessibility#what-stays-small) in the middle of the window, and the finger can slide
+  on to another. The menu of an item then opens after a hold of 1.5 seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.
@@ -702,12 +723,13 @@ Parameters of `GlassNavigationBar`:
 - `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode, where it is at most 250 points wide; without it the chevron shows alone and assistive technology reads the page below's title.
 - `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
 - `backButtonTooltip`: `String?`. What the hint under the back button says while a mouse rests on it, as `GlassBarButton.tooltip` is an item's; null for no hint. Assistive technology reads it after the button's name.
-- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
+- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or in the row where `searchPlacement` has it there; null for none.
+- `searchPlacement`: `GlassNavigationSearchPlacement`, by default `GlassNavigationSearchPlacement.automatic`. Where `searchField` stands beside iPhone Duo's column of bars.
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
-- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 
 - GlassBackChevron: The chevron of a back button as a bar item's icon, in the icon theme's color and pointing to the leading edge, for an item that goes back where the bar gives no back button, such as the first page of a column's navigator:
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
-- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
+- GlassNavigationSearchPlacement: Where a `GlassNavigationBar` has its `GlassNavigationBar.searchField`.
+- debugGlassBarItemOf: The key and the title of the bar item that `widget` draws, or null for a widget that draws none: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.

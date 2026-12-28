@@ -2,17 +2,21 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/level_outline.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
-import 'package:liquid_glass_renderer/src/rendering/level_outline.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_distances.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:meta/meta.dart';
+
+export 'package:liquid_glass_renderer/painting.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
 
 /// Where shapes of one blend group run together, for glass that draws each
 /// shape by itself: in [rect] the shapes of [members] are one body, which
@@ -29,6 +33,7 @@ final class GlassJoin {
     required this.rect,
     required this.field,
     required this.looks,
+    required this._mixes,
   });
 
   /// The shapes that meet here, by their places in [FrameShapes.drawn].
@@ -43,6 +48,57 @@ final class GlassJoin {
 
   /// The looks of the shapes that meet, each once.
   final List<JoinLook> looks;
+
+  // Across how much of the glass, in logical pixels, its looks mix.
+  final double _mixes;
+
+  /// The outline of what [worn], some of its [looks], draw of the body [grown]
+  /// past its edge, over the [field] and so past [rect].
+  ///
+  /// Each look draws its [JoinLook.cell], and two that lie side by side both
+  /// draw where they meet. With [apart] no ground is of two of them.
+  ///
+  /// The field holds the grown edge as far as the join was found for glass that
+  /// draws so far out ([GlassJoins.update]).
+  Path outlineOf(
+    Iterable<JoinLook> worn, {
+    double grown = 0,
+    bool apart = false,
+  }) {
+    final whole = worn.length == looks.length;
+    if (grown == 0 && whole) return field.edge;
+    final outline = Path();
+    if (worn.isEmpty) return outline;
+    if (grown == 0 && !apart) {
+      for (final look in worn) {
+        outline.addPath(look.cell, Offset.zero);
+      }
+      return outline;
+    }
+    final LiquidGlassField(:samples, :columns, :rows, :origin, :step) = field;
+    final levels = Float64List(columns * rows);
+    for (var node = 0; node < levels.length; node++) {
+      levels[node] = samples[node * 4] - grown;
+    }
+    Path trace(Float64List values) => levelOutline(
+      values,
+      columns: columns,
+      rows: rows,
+      origin: origin,
+      step: step,
+    );
+    if (whole) return trace(levels);
+    final shares = [for (final look in looks) look.shares!];
+    for (final look in worn) {
+      outline.addPath(
+        trace(
+          _cellOf(looks.indexOf(look), shares, levels, _mixes, apart: apart),
+        ),
+        Offset.zero,
+      );
+    }
+    return outline;
+  }
 
   GlassJoin _moved(Offset by, int places) {
     if (by == Offset.zero && places == 0) return this;
@@ -66,6 +122,7 @@ final class GlassJoin {
             cell: look.shares == null ? edge : look.cell.shift(by),
           ),
       ],
+      mixes: _mixes,
     );
   }
 }
@@ -129,7 +186,13 @@ final class GlassJoins {
   }
 }
 
-typedef _Outline = ({LiquidShape shape, Size size, Matrix4 toLayer, int look});
+typedef _Outline = ({
+  LiquidShape shape,
+  Size size,
+  Matrix4 toLayer,
+  RRect? cut,
+  int look,
+});
 
 // The joins of one blend group, as [_sampled] where its shapes lay then and
 // as [joins] where they lie now.
@@ -194,6 +257,7 @@ final class _Group {
       by ??= moved;
       final off = moved - by;
       if (off.dx.abs() > moveSlack || off.dy.abs() > moveSlack) return null;
+      if (!isShapeCutMoved(now.cut, was.cut, by)) return null;
     }
     return _Group._(
       _outlines,
@@ -210,11 +274,12 @@ final class _Group {
 List<_Outline> _outlinesOf(List<FrameShape> shapes) {
   final looks = <WornAppearance, int>{};
   return [
-    for (final (i, FrameShape(:shape, :toLayer)) in shapes.indexed)
+    for (final (i, FrameShape(:shape, :toLayer, :cut)) in shapes.indexed)
       (
         shape: shape.shape,
         size: shape.renderObject.paintSize,
         toLayer: toLayer,
+        cut: cut,
         look: looks.putIfAbsent(shape.appearance, () => i),
       ),
   ];
@@ -229,20 +294,14 @@ List<GlassJoin> _joinsOf(
   required double blend,
   required double outset,
 }) {
-  final boxes = [
-    for (final shape in shapes)
-      MatrixUtils.transformRect(
-        shape.toLayer,
-        shape.shape.renderObject.drawnBounds,
-      ),
-  ];
+  final boxes = [for (final shape in shapes) shape.boundsInLayer];
   ShapeDistances? distances;
   final meetings = <_Meeting>[];
   for (var a = 0; a < shapes.length; a++) {
     for (var b = a + 1; b < shapes.length; b++) {
       if (!meets(boxes[a].inflate(math.max(blend, outset)), boxes[b])) continue;
       distances ??= ShapeDistances(
-        ShapeSet.encode(shapes, devicePixelRatio: 1),
+        ShapeSet.encode(shapes, devicePixelRatio: 1).rows,
       );
       final rect = _meetingOf(
         distances,
@@ -257,19 +316,25 @@ List<GlassJoin> _joinsOf(
       if (rect != null) _add(meetings, (rect: rect, members: [a, b]));
     }
   }
+  // A shape cut off runs together with none: there each draws by itself.
+  Rect shown(Rect rect, List<int> members) => [
+    for (final member in members) ?outlines[member].cut?.outerRect,
+  ].fold(rect, (rect, cut) => rect.intersect(cut));
+
   return [
-    for (final (:rect, :members) in meetings)
-      _joinOf(
-        distances!,
-        outlines,
-        rect,
-        members,
-        first: first,
-        blend: blend,
-        half: [
-          for (final member in members) shapes[member].restingShortSide / 2,
-        ].reduce(math.min),
-      ),
+    for (final (rect: whole, :members) in meetings)
+      if (shown(whole, members) case final rect when !rect.isEmpty)
+        _joinOf(
+          distances!,
+          outlines,
+          rect,
+          members,
+          first: first,
+          blend: blend,
+          half: [
+            for (final member in members) shapes[member].restingShortSide / 2,
+          ].reduce(math.min),
+        ),
   ];
 }
 
@@ -439,6 +504,7 @@ GlassJoin _joinOf(
     step: step,
   );
   final edge = outline(levels);
+  final mixes = math.max(blend, step);
   return GlassJoin._(
     members: [for (final member in members) member + first],
     rect: rect,
@@ -455,33 +521,37 @@ GlassJoin _joinOf(
         JoinLook._(
           [for (final wearer in wearers) members[wearer] + first],
           shares: mixed ? shares[look] : null,
-          cell: mixed
-              ? outline(_cellOf(look, shares, levels, math.max(blend, step)))
-              : edge,
+          cell: mixed ? outline(_cellOf(look, shares, levels, mixes)) : edge,
         ),
     ],
+    mixes: mixes,
   );
 }
 
 // How far each node lies outside the part of the body where [look] has the
 // most of the glass, of the looks that have [shares] of it and give way to
-// each other across [blend].
+// each other across [blend], and half a pixel more; [levels] is how far it lies
+// outside the body. With [apart] it is that part alone, and where two have as
+// much, over all of an edge they share it may be, the first has it.
 Float64List _cellOf(
   int look,
   List<Float32List> shares,
   Float64List levels,
-  double blend,
-) {
-  final cell = Float64List(levels.length);
-  for (var node = 0; node < cell.length; node++) {
-    var most = 0.0;
-    for (var other = 0; other < shares.length; other++) {
-      if (other != look) most = math.max(most, shares[other][node]);
+  double blend, {
+  bool apart = false,
+}) {
+  final cell = Float64List.fromList(levels);
+  for (var other = 0; other < shares.length; other++) {
+    if (other == look) continue;
+    final reach = apart && other < look ? -_even : (apart ? _even : 0.5);
+    for (var node = 0; node < cell.length; node++) {
+      final lead = shares[other][node] - shares[look][node];
+      cell[node] = math.max(cell[node], lead * blend / 2 - reach);
     }
-    cell[node] = math.max(
-      levels[node],
-      (most - shares[look][node]) * blend / 2 - 0.5,
-    );
   }
   return cell;
 }
+
+// How much nearer than another shape, in logical pixels, one still counts as
+// no nearer.
+const double _even = 0.25;
