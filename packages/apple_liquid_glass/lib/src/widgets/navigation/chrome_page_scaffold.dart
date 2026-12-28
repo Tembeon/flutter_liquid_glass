@@ -338,12 +338,15 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     super.dispose();
   }
 
-  static GlassBarScrollEdge? _scrollEdgeOf(PreferredSizeWidget? bar) =>
-      switch (bar) {
-        null => null,
-        GlassScaffoldBar(:final scrollEdge) => scrollEdge,
-        _ => GlassBarScrollEdge.plain,
-      };
+  static GlassBarScrollEdge? _scrollEdgeOf(
+    PreferredSizeWidget? bar, [
+    BarColumn? column,
+  ]) => switch (bar) {
+    null => null,
+    GlassToolbar() => bar.scrollEdgeBeside(column),
+    GlassScaffoldBar(:final scrollEdge) => scrollEdge,
+    _ => GlassBarScrollEdge.plain,
+  };
 
   double _extent(PreferredSizeWidget bar, BarColumn? column) => switch (bar) {
     GlassToolbar() => bar.extentBeside(context, column),
@@ -376,8 +379,8 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       null => media.padding.top,
       _ => math.max(media.padding.top, rowTop + _extent(navigationBar, column)),
     };
-    final bottomBar = _scrollEdgeOf(toolbar);
-    final floating = bottomBar == GlassBarScrollEdge.floating;
+    final bottomBar = _scrollEdgeOf(toolbar, column);
+    final floating = bottomBar?.floats ?? false;
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;

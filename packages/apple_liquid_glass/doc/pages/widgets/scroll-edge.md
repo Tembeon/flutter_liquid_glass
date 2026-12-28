@@ -63,7 +63,7 @@ The first demo shows two pages side by side, which takes a `Navigator` for each.
 
 ## Soft or hard
 
-- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar, none under a floating toolbar or tab bar, soft under any other bar or the status bar. At the rim of glass that floats over a page, as `soft`.
+- `automatic`: What UIKit picks for the bar at the edge: hard under a navigation bar and under a toolbar with something in it that stands on no glass, none under any other floating toolbar or tab bar, soft under any other bar or the status bar. At the rim of glass that floats over a page, as `soft`.
 - `soft`: A light blur over a band reaching `GlassScrollEdgeBand.softReach` past the bar, fading into the background along it. Where the rim of floating glass cuts the content, with no bar at it, the content dissolves whole instead (`GlassScrollEdgeMasked.above`).
 - `hard`: The thin film of a navigation bar: a blur with raised saturation over the bar's own band and a hairline at its edge.
 - `hidden`: None.
@@ -90,12 +90,14 @@ there:
 | A `GlassNavigationBar` | hard |
 | A `GlassNavigationBar` with a `GlassSafeAreaBar` under it | hard, over both |
 | A floating `GlassToolbar` or tab bar | none |
+| A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
 | No bar, at the rim of [floating glass](#in-a-floating-panel) | the content dissolves |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
-to show through to the bottom of the screen.
+to show through to the bottom of the screen. A line of text among them has no glass to keep the content
+apart from it, so there the film of a navigation bar comes.
 
 *Recording: Three panes with the same photos and a floating toolbar: untouched photos under it, a soft fade, and a hard film with a hairline.*
 
@@ -236,6 +238,7 @@ class const StationBar({required final String station, super.key})
 
 - `navigation`: A navigation bar: a hard edge under it.
 - `floating`: A bar floating over the content, as a toolbar or a tab bar: no edge, the content runs on under the bar's glass to the page's edge.
+- `floatingBare`: A bar floating over the content with something in it that stands on no glass, such as a toolbar's text (`GlassBarItem.sharesBackground`): a hard edge under it, as the content would run through what has no glass.
 - `plain`: Any other bar: a soft edge under it.
 
 A bar that only adds a row to a page that has a navigation bar already is easier to make with
