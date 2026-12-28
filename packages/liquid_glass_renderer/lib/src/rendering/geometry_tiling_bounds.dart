@@ -7,11 +7,12 @@ part of 'geometry_tiling.dart';
 ///
 /// A box shape lies between two rounded rectangles: it holds one inset by a
 /// fiftieth of its radius, and the rounded rectangle of its box and radius
-/// holds it within a 500th of the radius; a pair holds the one of its
-/// greater radius, where that fits its box, and lies in its box
-/// (shape_bounds_test). A rounded rectangle's distance is convex and grows
-/// with |x| and with |y|, so it is least over a box at the box's point
-/// nearest the axes and greatest over a parallelogram at a corner.
+/// holds it within a 500th of the radius; a pair, and a squircle with four
+/// corners of its own, holds the one of its greatest radius, where that fits
+/// its box, and lies in its box (shape_bounds_test). A rounded rectangle's
+/// distance is convex and grows with |x| and with |y|, so it is least over a
+/// box at the box's point nearest the axes and greatest over a parallelogram
+/// at a corner.
 ///
 /// A path lies as its field has it ([_PathBounds]), in the box about its
 /// center that holds its outline.
@@ -96,7 +97,27 @@ final class _ShapeBounds {
       radius = max(radius, shapes.pairBottomRadiusAt(i));
       hollow = radius > shorter;
     } else if (type == RawShapeType.squircle.shaderIndex) {
-      foldInset = _squircleFoldInset(foldInset, shapes, i, lower: false);
+      foldInset = _squircleFoldInset(
+        foldInset,
+        shapes.squircleAt(i, SquircleLane.topRadius),
+        shapes.squircleAt(i, SquircleLane.rightRadius),
+      );
+    } else if (shapes.corners[i] case final corners?) {
+      final unit = shapes.pathAt(i, PathLane.unitsPerPixel);
+      final radii = [
+        for (final quadrant in corners.quadrants) quadrant.radius * unit,
+      ];
+      least = radii.reduce(min);
+      radius = radii.reduce(max);
+      hollow = radius > shorter;
+      foldInset = [
+        for (final (at, quadrant) in corners.quadrants.indexed)
+          _squircleFoldInset(
+            radii[at],
+            quadrant.squircle.top.circleRadius * unit,
+            quadrant.squircle.right.circleRadius * unit,
+          ),
+      ].reduce(min);
     }
     final corner = min(radius, shorter);
     final exact = type == RawShapeType.roundedRectangle.shaderIndex;
@@ -133,21 +154,18 @@ final class _ShapeBounds {
   }
 
   // How far in from its box's corner the corner diagonal of a continuous
-  // [corner] of shape [i] stops folding.
+  // [corner] stops folding, its two octants' arcs of [topRadius] and
+  // [rightRadius].
   //
   // The corner's two octants are arcs of circles centered on the diagonal
   // that touch at the corner's 45-degree point, a gap in from the box: they
   // fold the distance deeper than the nearer center.
   static double _squircleFoldInset(
     double corner,
-    ShapeSet shapes,
-    int i, {
-    required bool lower,
-  }) {
-    final cap = min(
-      shapes.squircleAt(i, SquircleLane.topRadius, lower: lower),
-      shapes.squircleAt(i, SquircleLane.rightRadius, lower: lower),
-    );
+    double topRadius,
+    double rightRadius,
+  ) {
+    final cap = min(topRadius, rightRadius);
     return cap > 0
         ? min(corner, (1 - sqrt1_2) * corner + cap * sqrt1_2)
         : double.negativeInfinity;
@@ -676,15 +694,13 @@ final class _PairHalves {
       below: below,
       topInset: _ShapeBounds._squircleFoldInset(
         topRadius,
-        shapes,
-        i,
-        lower: false,
+        shapes.squircleAt(i, SquircleLane.topRadius),
+        shapes.squircleAt(i, SquircleLane.rightRadius),
       ),
       bottomInset: _ShapeBounds._squircleFoldInset(
         bottomRadius,
-        shapes,
-        i,
-        lower: true,
+        shapes.squircleAt(i, SquircleLane.topRadius, lower: true),
+        shapes.squircleAt(i, SquircleLane.rightRadius, lower: true),
       ),
     );
   }

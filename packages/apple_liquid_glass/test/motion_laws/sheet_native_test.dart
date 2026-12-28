@@ -245,19 +245,22 @@ void main() {
       final p = motion.atTime(t).dock;
       // Simulator: 58.44 of 54 -> 62 at progress 0.333.
       expect(p, closeTo(0.333, 2e-3));
-      expect(motion.atTime(t).bottomRadius, closeTo(58.44, 0.25));
+      expect(motion.atTime(t).borderRadius.bottomLeft.x, closeTo(58.44, 0.25));
     });
 
     test('a settle carries the corners on from where the drag left them', () {
       final motion = _motion([_medium, _full], docked: 1);
       final t = _drag(motion, 546.3 + _bottom - _medium);
-      final dragged = motion.atTime(t).bottomRadius;
+      final dragged = motion.atTime(t).borderRadius.bottomLeft.x;
       motion.dragEnd(t, -1500);
-      expect(motion.atTime(t).bottomRadius, closeTo(dragged, 1e-6));
+      expect(
+        motion.atTime(t).borderRadius.bottomLeft.x,
+        closeTo(dragged, 1e-6),
+      );
       // Docked at rest the corners are square: the display's corner hides
       // them, and an undocking starts from 0, as the device's clip does.
       motion.advance(t + 2);
-      expect(motion.atTime(t + 2).bottomRadius, 0);
+      expect(motion.atTime(t + 2).borderRadius.bottomLeft.x, 0);
     });
   });
 
@@ -275,7 +278,7 @@ void main() {
     motion.advance(3);
     motion.animateTo(3, 1);
     motion.atTime(5);
-    final radius = motion.select((motion) => motion.bottomRadius);
+    final radius = motion.select((motion) => motion.borderRadius.bottomLeft.x);
     void listener() {}
     radius.addListener(listener);
     addTearDown(() => radius.removeListener(listener));
@@ -288,34 +291,45 @@ void main() {
   group('bottom corners (device clip layer, sheet-ml / sheet-l)', () {
     test('docking runs 54 + 8 p, undocking from the rest 54 (1 - p)', () {
       final motion = _motion([_medium, _full], docked: 1);
-      expect(motion.atTime(3).bottomRadius, 54);
+      expect(motion.atTime(3).borderRadius.bottomLeft.x, 54);
       motion.animateTo(3, 1);
       for (final dt in [0.03, 0.08, 0.15, 0.25]) {
         final m = motion.atTime(3 + dt);
-        expect(m.bottomRadius, closeTo(54 + 8 * m.dock, 1e-9), reason: '$dt');
+        expect(
+          m.borderRadius.bottomLeft.x,
+          closeTo(54 + 8 * m.dock, 1e-9),
+          reason: '$dt',
+        );
       }
       motion.advance(5);
-      expect(motion.atTime(5).bottomRadius, 0);
+      expect(motion.atTime(5).borderRadius.bottomLeft.x, 0);
       motion.animateTo(5, 0);
       for (final dt in [0.02, 0.08, 0.15, 0.25]) {
         final m = motion.atTime(5 + dt);
-        expect(m.bottomRadius, closeTo(54 * (1 - m.dock), 1e-9), reason: '$dt');
+        expect(
+          m.borderRadius.bottomLeft.x,
+          closeTo(54 * (1 - m.dock), 1e-9),
+          reason: '$dt',
+        );
       }
       motion.advance(7);
-      expect(motion.atTime(7).bottomRadius, 54);
+      expect(motion.atTime(7).borderRadius.bottomLeft.x, 54);
     });
 
     test('an interrupted change runs on from the radius it reached', () {
       final motion = _motion([_medium, _full], docked: 1);
       motion.animateTo(3, 1);
       motion.advance(3.08);
-      final reached = motion.atTime(3.08).bottomRadius;
+      final reached = motion.atTime(3.08).borderRadius.bottomLeft.x;
       expect(reached, greaterThan(55));
       motion.animateTo(3.08, 0);
-      expect(motion.atTime(3.08).bottomRadius, closeTo(reached, 1e-9));
+      expect(
+        motion.atTime(3.08).borderRadius.bottomLeft.x,
+        closeTo(reached, 1e-9),
+      );
       var last = reached;
       for (var t = 3.09; t < 4; t += 0.01) {
-        final now = motion.atTime(t).bottomRadius;
+        final now = motion.atTime(t).borderRadius.bottomLeft.x;
         expect((now - last).abs(), lessThan(1.5));
         last = now;
       }
@@ -327,9 +341,9 @@ void main() {
       // sheet-l (device): a large-only sheet reads 62 through present and
       // dismiss.
       final large = _motion([_full], docked: 0);
-      expect(large.atTime(3).bottomRadius, 62);
+      expect(large.atTime(3).borderRadius.bottomLeft.x, 62);
       large.dismiss(3);
-      expect(large.atTime(3.1).bottomRadius, 62);
+      expect(large.atTime(3.1).borderRadius.bottomLeft.x, 62);
       // iOS 27.2 simulator: a sheet presented at its large detent rests
       // square like any docked sheet, and a change to medium runs 0 -> 54.
       final started = SheetMotion(
@@ -343,13 +357,13 @@ void main() {
       );
       started.present(0);
       started.advance(0.05);
-      expect(started.atTime(0.05).bottomRadius, 62);
+      expect(started.atTime(0.05).borderRadius.bottomLeft.x, 62);
       started.advance(3);
-      expect(started.atTime(3).bottomRadius, 0);
+      expect(started.atTime(3).borderRadius.bottomLeft.x, 0);
       started.animateTo(3, 0);
-      expect(started.atTime(3).bottomRadius, 0);
+      expect(started.atTime(3).borderRadius.bottomLeft.x, 0);
       started.advance(5);
-      expect(started.atTime(5).bottomRadius, 54);
+      expect(started.atTime(5).borderRadius.bottomLeft.x, 54);
     });
 
     test('a keyboard relayout at the docked rest stays square', () {
@@ -370,30 +384,30 @@ void main() {
             ..advance(3);
       motion.animateTo(3, 1);
       motion.advance(5);
-      expect(motion.atTime(5).bottomRadius, 0);
+      expect(motion.atTime(5).borderRadius.bottomLeft.x, 0);
       motion.layout(5, over(336));
       motion.advance(6);
-      expect(motion.atTime(6).bottomRadius, 0);
+      expect(motion.atTime(6).borderRadius.bottomLeft.x, 0);
     });
 
     test('the display radius sets both ends', () {
       final unknown = _motion([_medium, _full], docked: 1, displayRadius: null);
-      expect(unknown.atTime(3).bottomRadius, 54);
+      expect(unknown.atTime(3).borderRadius.bottomLeft.x, 54);
       unknown.animateTo(3, 1);
       final mid = unknown.atTime(3.1);
-      expect(mid.bottomRadius, closeTo(54 * (1 - mid.dock), 1e-9));
+      expect(mid.borderRadius.bottomLeft.x, closeTo(54 * (1 - mid.dock), 1e-9));
       final square = _motion([_medium, _full], docked: 1, displayRadius: 0);
       expect(
-        square.atTime(3).bottomRadius,
+        square.atTime(3).borderRadius.bottomLeft.x,
         20,
         reason:
             "UIKit's minimum for an edge-attached sheet's bottom corners "
             'holds on a square display',
       );
       final tight = _motion([_medium, _full], docked: 1, displayRadius: 30);
-      expect(tight.atTime(3).bottomRadius, 22);
+      expect(tight.atTime(3).borderRadius.bottomLeft.x, 22);
       final max = _motion([_medium, _full], docked: 1, displayRadius: 55);
-      expect(max.atTime(3).bottomRadius, 47);
+      expect(max.atTime(3).borderRadius.bottomLeft.x, 47);
     });
   });
 

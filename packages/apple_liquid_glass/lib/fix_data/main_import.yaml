@@ -70,17 +70,6 @@ transforms:
           uris: ['surfaces.dart']
           class: 'GlassContainerDrawing'
 
-  - title: "Import 'foundation.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassCornerRadii'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['foundation.dart']
-          class: 'GlassCornerRadii'
-
   - title: "Import 'raw.dart'"
     date: 2026-12-24
     element:

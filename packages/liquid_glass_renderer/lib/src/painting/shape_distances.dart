@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:meta/meta.dart';
 
 /// Shapes as `gpu/sdf.glsl` measures them, for glass that draws from no
@@ -45,6 +47,10 @@ final class ShapeDistances {
     final ly = row.yx * dx + row.yy * dy;
     if (row.field != null) {
       _samplePath(row, lx, ly);
+      return distance;
+    }
+    if (row.corners != null) {
+      _sampleCorners(row, lx, ly);
       return distance;
     }
     return _localDistance(row, lx, ly) * row.scale;
@@ -121,6 +127,10 @@ final class ShapeDistances {
       _samplePath(row, lx, ly);
       return;
     }
+    if (row.corners != null) {
+      _sampleCorners(row, lx, ly);
+      return;
+    }
     distance = _localDistance(row, lx, ly) * row.scale;
     var halfHeight = row.halfHeight;
     var radius = row.radius;
@@ -145,12 +155,31 @@ final class ShapeDistances {
       _nx = opticalX;
       _ny = opticalY;
     } else {
-      _corner(row, lx, ly, halfHeight, radius);
-      _nx = opticalX;
-      _ny = opticalY;
-      _corner(row, lx, ly, halfHeight, radius * opticalCornerRadiusScale);
+      _corners(row, lx, ly, row.halfWidth, halfHeight, radius);
     }
     _slope = math.sqrt(_nx * _nx + _ny * _ny);
+  }
+
+  // The gradients of a rounded box, its true corners' and the optical one.
+  void _corners(
+    _Row row,
+    double x,
+    double y,
+    double halfWidth,
+    double halfHeight,
+    double radius,
+  ) {
+    _corner(row, x, y, halfWidth, halfHeight, radius);
+    _nx = opticalX;
+    _ny = opticalY;
+    _corner(
+      row,
+      x,
+      y,
+      halfWidth,
+      halfHeight,
+      radius * opticalCornerRadiusScale,
+    );
   }
 
   // The gradient of a rounded box, left in the optical one.
@@ -158,11 +187,12 @@ final class ShapeDistances {
     _Row row,
     double x,
     double y,
+    double halfWidth,
     double halfHeight,
     double radius,
   ) {
-    final reach = math.min(radius, math.min(row.halfWidth, halfHeight));
-    final qx = x.abs() - row.halfWidth + reach;
+    final reach = math.min(radius, math.min(halfWidth, halfHeight));
+    final qx = x.abs() - halfWidth + reach;
     final qy = y.abs() - halfHeight + reach;
     final sx = x < 0 ? -1.0 : 1.0;
     final sy = y < 0 ? -1.0 : 1.0;
@@ -180,6 +210,47 @@ final class ShapeDistances {
   void _turn(_Row row, double gx, double gy) {
     opticalX = (row.xx * gx + row.yx * gy) * row.scale;
     opticalY = (row.xy * gx + row.yy * gy) * row.scale;
+  }
+
+  // getCornersSample.
+  void _sampleCorners(_Row row, double lx, double ly) {
+    final unit = row.unitsPerPixel;
+    final x = lx / unit;
+    final y = ly / unit;
+    var away = double.negativeInfinity;
+    for (final quadrant in row.corners!) {
+      final fromX = x - quadrant.centerX;
+      final fromY = y - quadrant.centerY;
+      if (fromX * quadrant.wayX < 0 || fromY * quadrant.wayY < 0) continue;
+      final Size(:width, :height) = quadrant.reach;
+      final to = _squircle(
+        fromX,
+        fromY,
+        width,
+        height,
+        quadrant.radius,
+        quadrant.curve,
+      );
+      if (to <= away) continue;
+      away = to;
+      _corners(row, fromX, fromY, width, height, quadrant.radius);
+    }
+    away *= unit;
+    final pastX = lx.abs() - row.halfWidth;
+    final pastY = ly.abs() - row.halfHeight;
+    final side = math.max(pastX, pastY);
+    if (side > away + 1e-4) {
+      away = side;
+      if (pastX > pastY) {
+        _turn(row, lx < 0 ? -1 : 1, 0);
+      } else {
+        _turn(row, 0, ly < 0 ? -1 : 1);
+      }
+      _nx = opticalX;
+      _ny = opticalY;
+    }
+    distance = away * row.scale;
+    _slope = math.sqrt(_nx * _nx + _ny * _ny);
   }
 
   // getPathSample.
@@ -243,6 +314,7 @@ final class ShapeDistances {
                 -(row.below - fromSplit),
               );
       case RawShapeType.squircle:
+      case RawShapeType.squircleCorners:
       case RawShapeType.path:
         return _squircle(
           x,
@@ -414,8 +486,18 @@ final class _Row {
       bottomRadius = row.pairBottomRadius,
       above = row.squircleAt(SquircleLane.rightAxis),
       below = row.squircleAt(SquircleLane.rightAxis, lower: true),
-      upper = _Squircle(row),
-      lower = _Squircle(row, lower: true);
+      corners = row.corners == null
+          ? null
+          : [
+              for (final quadrant in row.corners!.quadrants)
+                if (!quadrant.isEmpty) _Quadrant(quadrant),
+            ],
+      upper = _Squircle(row.superellipse),
+      // The bottom row of a pair holds its radius in place of that axis.
+      lower = _Squircle(
+        row.superellipseLower,
+        topAxis: row.at(ShapeLane.width) / 2,
+      );
 
   final RawShapeType type;
   final double halfWidth;
@@ -439,6 +521,7 @@ final class _Row {
   final double centerColumn;
   final double centerRow;
   final double unitsPerPixel;
+  final List<_Quadrant>? corners;
 
   final double bottomRadius;
   final double above;
@@ -455,26 +538,43 @@ final class _Row {
   }
 }
 
+// A quadrant of SquircleCorners, in logical pixels.
+final class _Quadrant {
+  _Quadrant(SquircleQuadrant quadrant)
+    : wayX = quadrant.wayX,
+      wayY = quadrant.wayY,
+      centerX = quadrant.center.dx,
+      centerY = quadrant.center.dy,
+      reach = quadrant.reach,
+      radius = quadrant.radius,
+      curve = _Squircle(quadrant.squircle.floats);
+
+  final double wayX;
+  final double wayY;
+  final double centerX;
+  final double centerY;
+  final Size reach;
+  final double radius;
+  final _Squircle curve;
+}
+
 final class _Squircle {
-  _Squircle(ShapeRow row, {bool lower = false})
+  _Squircle(List<double> lanes, {double? topAxis})
     : top = _Octant(
-        // The bottom row of a pair holds its radius there.
-        axis: lower
-            ? row.at(ShapeLane.width) / 2
-            : row.squircleAt(SquircleLane.topAxis),
-        degree: row.squircleAt(SquircleLane.topDegree, lower: lower),
-        span: row.squircleAt(SquircleLane.topSpan, lower: lower),
-        centerX: row.squircleAt(SquircleLane.topCenterX, lower: lower),
-        centerY: row.squircleAt(SquircleLane.topCenterY, lower: lower),
-        radius: row.squircleAt(SquircleLane.topRadius, lower: lower),
+        axis: topAxis ?? lanes[SquircleLane.topAxis.index],
+        degree: lanes[SquircleLane.topDegree.index],
+        span: lanes[SquircleLane.topSpan.index],
+        centerX: lanes[SquircleLane.topCenterX.index],
+        centerY: lanes[SquircleLane.topCenterY.index],
+        radius: lanes[SquircleLane.topRadius.index],
       ),
       right = _Octant(
-        axis: row.squircleAt(SquircleLane.rightAxis, lower: lower),
-        degree: row.squircleAt(SquircleLane.rightDegree, lower: lower),
-        span: row.squircleAt(SquircleLane.rightSpan, lower: lower),
-        centerX: row.squircleAt(SquircleLane.rightCenterX, lower: lower),
-        centerY: row.squircleAt(SquircleLane.rightCenterY, lower: lower),
-        radius: row.squircleAt(SquircleLane.rightRadius, lower: lower),
+        axis: lanes[SquircleLane.rightAxis.index],
+        degree: lanes[SquircleLane.rightDegree.index],
+        span: lanes[SquircleLane.rightSpan.index],
+        centerX: lanes[SquircleLane.rightCenterX.index],
+        centerY: lanes[SquircleLane.rightCenterY.index],
+        radius: lanes[SquircleLane.rightRadius.index],
       );
 
   final _Octant top;

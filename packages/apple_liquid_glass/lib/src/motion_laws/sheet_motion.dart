@@ -17,7 +17,8 @@ import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
-import 'package:flutter/painting.dart' show AxisDirection, EdgeInsets;
+import 'package:flutter/painting.dart'
+    show AxisDirection, BorderRadius, EdgeInsets;
 import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
@@ -42,7 +43,7 @@ part 'package:apple_liquid_glass/src/motion_laws/sheet_zoom.dart';
 /// docking progress, the fraction of the height travelled between where
 /// the transition started and the large detent (on the way back, between
 /// the large detent and the floating one the sheet heads to); the scale,
-/// the bottom corner radius ([bottomRadius]) and the opaque background
+/// the radii of the bottom corners ([borderRadius]) and the opaque background
 /// follow the same fraction. A move between two floating detents keeps the
 /// sheet floating throughout. A sheet laid out clear of the window's edges
 /// ([SheetLayout.edgeAttached] false) keeps its own width instead: it is
@@ -334,6 +335,9 @@ final class SheetMotion extends Motion
   late final MotionValue<double> _capsuleHeld = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
+  late final MotionValue<double> _topGapHeld = own(
+    MotionValue<double>(0, converter: MotionConverter.length),
+  );
   double _heldCapsuleRadius = 0;
   late final MotionValue<double> _fill = own(
     MotionValue<double>(
@@ -461,7 +465,7 @@ final class SheetMotion extends Motion
 
   bool _toDocked = false;
   double _dockStart = 0;
-  double _radiusStart = 0;
+  _Sides _radiiStart = (left: 0, right: 0);
   bool _squareAtRest = false;
   double _heightStart = 0;
   // The vertical shift of the frame a change between floating detents
@@ -602,7 +606,8 @@ final class SheetMotion extends Motion
     recede: recede,
     dock: _dockAt(t),
     shift: _shiftAt(t),
-    radius: _bottomRadiusAt(t),
+    bottom: _bottomRadiiAt(t),
+    topGap: _topGapAt(t),
     capsule: _capsuleAt(t),
     capsuleRadius: _capsuleRadiusAt(t),
   );
@@ -616,6 +621,7 @@ final class SheetMotion extends Motion
     _heldCapsuleRadius = look.capsuleRadius;
     _lag(t, _capsuleHeld, look.capsule - _lawCapsuleAt(t));
     _lag(t, _shiftHeld, look.shift - _lawShiftAt(t), rest: MotionRest.length);
+    _lag(t, _topGapHeld, look.topGap - _lawTopGap, rest: MotionRest.length);
   }
 
   // What [held] keeps back is [by] now and goes on the sheet's spring, at the
@@ -693,35 +699,45 @@ final class SheetMotion extends Motion
   /// Measured (sheets passport, "Spec - corners").
   static const double fallbackDisplayRadius = SheetTuning.fallbackDisplayRadius;
 
-  /// The radius of the bottom corners of a floating sheet, in unscaled pixels:
-  /// the display's less [floatingInset] (62 - 8 = 54 on an iPhone 16 Pro),
-  /// [fallbackDisplayRadius] less it where the platform reports none, and never
-  /// under 20 points; [SheetLayout.detachedRadius] for a sheet clear of the
-  /// window's edges, and iPhone Duo's own ([SheetLayout.insetRadius],
-  /// [SheetLayout.insetCornerRadius]); [preferredRadius] instead, where the app
-  /// gives one.
-  ///
-  /// Measured (sheets passport, "Corner radii: which corners the minimums apply
-  /// to").
-  double get floatingRadius => followed(
-    preferredRadius ??
-        switch (_stance) {
-          EdgeAttachedSheetStance() || FullScreenSheetStance() => math.max(
-            _minimumBottomRadius,
-            (displayRadius ?? fallbackDisplayRadius) - floatingInset,
-          ),
-          InsetSheetStance(:final frame) =>
-            frame.left <= floatingInset
-                ? SheetLayout.insetCornerRadius
-                : SheetLayout.insetRadius,
-          FloatingSheetStance() ||
-          FormSheetStance() => SheetLayout.detachedRadius,
-        },
+  // The radii of the bottom corners of a floating sheet, in unscaled pixels:
+  // the display's less [floatingInset] (62 - 8 = 54 on an iPhone 16 Pro),
+  // [fallbackDisplayRadius] less it where the platform reports none, and never
+  // under 20 points; [SheetLayout.detachedRadius] for a sheet clear of the
+  // window's edges, and on iPhone Duo each its own
+  // ([SheetLayout.concentricRadius]); [preferredRadius] instead, where the app
+  // gives one.
+  //
+  // Measured (sheets passport, "Corner radii: which corners the minimums apply
+  // to").
+  _Sides get _floatingRadii {
+    if (preferredRadius case final preferred?) return _bothSides(preferred);
+    return switch (_stance) {
+      EdgeAttachedSheetStance() || FullScreenSheetStance() => _bothSides(
+        math.max(
+          _minimumBottomRadius,
+          (displayRadius ?? fallbackDisplayRadius) - floatingInset,
+        ),
+      ),
+      InsetSheetStance(:final frame, :final displayCorners) => _concentric(
+        displayCorners.bottomLeft,
+        displayCorners.bottomRight,
+        math.max(frame.left, floatingInset),
+      ),
+      FloatingSheetStance() ||
+      FormSheetStance() => _bothSides(SheetLayout.detachedRadius),
+    };
+  }
+
+  static _Sides _bothSides(double radius) => (left: radius, right: radius);
+
+  static _Sides _concentric(Radius left, Radius right, double gap) => (
+    left: SheetLayout.concentricRadius(left.x, gap),
+    right: SheetLayout.concentricRadius(right.x, gap),
   );
 
   /// The radius the app prefers for the top corners, and for the bottom ones of
   /// a floating sheet (UIKit `preferredCornerRadius`), or null for iOS's own:
-  /// [topRadius] and [floatingRadius] have them.
+  /// [borderRadius] has them.
   double? get preferredRadius => followed(_preferredRadius);
   set preferredRadius(double? value) {
     if (value == _preferredRadius) return;
@@ -742,41 +758,63 @@ final class SheetMotion extends Motion
   /// to").
   static const double _minimumBottomRadius = 20;
 
-  /// The radius the bottom corners turn to as the sheet docks: the
-  /// display's, 0 where the platform reports none, and on iPhone Duo, whose
-  /// sheet docks beside the display's corners.
-  ///
-  /// The Duo's is measured on its inner display on the iOS 27.2 simulator.
-  double get dockedRadius =>
-      followed(_stance is InsetSheetStance ? 0 : displayRadius ?? 0);
+  // The radius the bottom corners turn to as the sheet docks: the
+  // display's, 0 where the platform reports none, and on iPhone Duo, whose
+  // sheet docks beside the display's corners.
+  //
+  // The Duo's is measured on both displays on the iOS 27.3 simulator.
+  double get _dockedRadius =>
+      _stance is InsetSheetStance ? 0 : displayRadius ?? 0;
 
-  // [dockedRadius] of a sheet that a zoom draws clear of the display's corners,
-  // where one that is square would show it: a phone's where the platform
-  // reports none, as a page that zooms has.
+  // [_dockedRadius] of a sheet that a zoom draws clear of the display's
+  // corners, where one that is square would show it: a phone's where the
+  // platform reports none, as a page that zooms has.
   double get _displayRadiusInZoom =>
       _stance is InsetSheetStance ? 0 : displayRadius ?? fallbackDisplayRadius;
 
-  /// The radius of the bottom corners now, in unscaled pixels; the top
-  /// corners keep their own ([topRadius]).
+  /// The radii of the corners now, in unscaled pixels.
   ///
-  /// A programmatic docking turns it from [floatingRadius] to [dockedRadius]
-  /// linearly in the docking progress `p`, and once the sheet rests docked
-  /// it is 0, square under the display's own corner, which hides it.
-  /// Undocking from there runs from 0 to [floatingRadius]. A transition that
-  /// starts anywhere else runs from the radius it starts at. A drag sets it
-  /// to `docked - (docked - floating) (1 - p)^2`, concentric with the
-  /// shrinking gap to the screen edge; UIKit rounds that gap up to a third
-  /// of a point and this curve is smooth (NEAR, under 0.2 points). A sheet
-  /// presented docked that can undock rests square too, and a large-only
-  /// sheet keeps [dockedRadius]. A docked one that a [zoom] draws has the
-  /// display's as well, [fallbackDisplayRadius] where the platform reports
-  /// none, and is square where a finger took it at rest.
+  /// The top ones are [preferredRadius], or iOS's own where the app gives
+  /// none: [SheetLayout.attachedTopRadius], and for a sheet clear of the
+  /// window's edges [SheetLayout.detachedRadius]. On iPhone Duo they are
+  /// [SheetLayout.insetRadius], and where the sheet docks in a corner of the
+  /// display they turn concentric with it as it does
+  /// ([SheetLayout.concentricRadius]). In full screen they are the display's.
   ///
-  /// Measured on the device's clip layer (sheets passport, "Spec - corners").
-  double get bottomRadius {
+  /// The bottom ones of a sheet that floats are the display's less
+  /// [floatingInset] (62 - 8 = 54 on an iPhone 16 Pro), 20 points at least,
+  /// and turn to the display's as it docks: linearly in the docking progress
+  /// `p` in a programmatic docking, and once the sheet rests docked they are
+  /// 0, square under the display's own corner, which hides them. Undocking
+  /// from there runs back from 0. A transition that starts anywhere else runs
+  /// from the radii it starts at. A drag sets them to `docked - (docked -
+  /// floating) (1 - p)^2`, concentric with the shrinking gap to the screen
+  /// edge; UIKit rounds that gap up to a third of a point and this curve is
+  /// smooth (NEAR, under 0.2 points). A sheet presented docked that can undock
+  /// rests square too, and a large-only sheet keeps the display's. A docked
+  /// one that a [zoom] draws has the display's as well, [fallbackDisplayRadius]
+  /// where the platform reports none, and is square where a finger took it at
+  /// rest. On iPhone Duo they are square wherever the sheet is docked.
+  ///
+  /// All four turn to the capsule's as the sheet becomes one ([capsule]).
+  ///
+  /// Measured on the device's clip layer (sheets passport, "Spec - corners"),
+  /// the Duo's at its detents on the iOS 27.3 simulator. NEAR: the Duo's
+  /// between two detents are not measured.
+  BorderRadius get borderRadius {
     final t = now;
-    final radius = _bottomRadiusAt(t);
-    return radius + (_capsuleRadiusAt(t) - radius) * _capsuleAt(t);
+    final top = _topRadiiAt(t);
+    final bottom = _bottomRadiiAt(t);
+    final capsule = _capsuleAt(t);
+    final round = _capsuleRadiusAt(t);
+    Radius corner(double radius) =>
+        Radius.circular(radius + (round - radius) * capsule);
+    return BorderRadius.only(
+      topLeft: corner(top.left),
+      topRight: corner(top.right),
+      bottomLeft: corner(bottom.left),
+      bottomRight: corner(bottom.right),
+    );
   }
 
   /// How much of a capsule the sheet is, 0 to 1: 1 resting at a capsule
@@ -787,26 +825,6 @@ final class SheetMotion extends Motion
   /// The height of the capsule detent the sheet rests at or moves from, in
   /// unscaled points, or 0 without one.
   double get capsuleHeight => 2 * _capsuleRadiusAt(now);
-
-  /// The radius of the top corners now, in unscaled pixels: [preferredRadius],
-  /// or iOS's own where the app gives none, [SheetLayout.attachedTopRadius], on
-  /// iPhone Duo [SheetLayout.insetRadius] and, for a sheet clear of the
-  /// window's edges, [SheetLayout.detachedRadius]. It turns to the capsule's as
-  /// the sheet becomes one ([capsule]), and is the display's in full screen.
-  double get topRadius {
-    final t = now;
-    if (_fullScreen) return _zoom.draws ? _displayRadiusInZoom : dockedRadius;
-    final radius =
-        preferredRadius ??
-        switch (_stance) {
-          EdgeAttachedSheetStance() ||
-          FullScreenSheetStance() => SheetLayout.attachedTopRadius,
-          InsetSheetStance() => SheetLayout.insetRadius,
-          FloatingSheetStance() ||
-          FormSheetStance() => SheetLayout.detachedRadius,
-        };
-    return radius + (_capsuleRadiusAt(t) - radius) * _capsuleAt(t);
-  }
 
   /// The uniform scale of the sheet, the swell of a touch
   /// included.
@@ -1467,7 +1485,7 @@ final class SheetMotion extends Motion
     _index = index;
     _toDocked = _docksAt(index);
     _dockStart = from.dock;
-    _radiusStart = from.radius;
+    _radiiStart = from.bottom;
     if (changed || dragged) _squareAtRest = true;
     _heightStart = h;
     _shiftStart = from.shift;
@@ -1979,6 +1997,32 @@ extension SheetMotionLiquid on SheetMotion {
   /// slides, rests, or zooms out of a flat source ([SheetMotion.zoom]).
   LiquidZoom? get liquid => followed(_zoom.liquid);
 
+  /// [corners], which the sheet draws in this frame, as a sheet that docks over
+  /// it has come [depth] of its way in, 0 to 1, and presses it back: the top
+  /// ones round to the display's. On iPhone Duo, whose docked sheet stands
+  /// square on the window's bottom edge, the bottom ones round back to those it
+  /// floats with.
+  ///
+  /// Measured on a phone (sheets passport, "Spec - sheet on sheet, dimming,
+  /// Reduce Motion"), and at rest on the Duo, on the iOS 27.3 simulator. NEAR:
+  /// the Duo's on their way.
+  BorderRadius cornersUnder(BorderRadius corners, double depth) {
+    final _ = now;
+    Radius toward(Radius from, double to) =>
+        Radius.lerp(from, Radius.circular(to), depth)!;
+    if (_stance is InsetSheetStance) {
+      final (:left, :right) = _floatingRadii;
+      return corners.copyWith(
+        bottomLeft: toward(corners.bottomLeft, left),
+        bottomRight: toward(corners.bottomRight, right),
+      );
+    }
+    return corners.copyWith(
+      topLeft: toward(corners.topLeft, _dockedRadius),
+      topRight: toward(corners.topRight, _dockedRadius),
+    );
+  }
+
   /// The height the sheet is laid out at in this frame: [SheetMotion.height],
   /// or, while a zoom draws the sheet, the one on its way there.
   double get laidHeight => _zoom.draws ? _zoom.laid : height;
@@ -1997,18 +2041,22 @@ extension SheetMotionLiquid on SheetMotion {
 
 /// What a sheet's laws read off its height and offset: how far it is in, how
 /// much it dims, how far it presses a sheet below it back, how far it is docked
-/// and shifted, the radius of its bottom corners, and how much of a capsule it
-/// is, of what radius.
+/// and shifted, the radii of its bottom corners, how far from the window's top
+/// it docks, and how much of a capsule it is, of what radius.
 typedef _Look = ({
   double entry,
   double dimming,
   double recede,
   double dock,
   double shift,
-  double radius,
+  _Sides bottom,
+  double topGap,
   double capsule,
   double capsuleRadius,
 });
+
+/// The radii of the two corners at a sheet's top or at its bottom.
+typedef _Sides = ({double left, double right});
 
 // How a sheet goes where a new layout puts it.
 enum _Relayout() {

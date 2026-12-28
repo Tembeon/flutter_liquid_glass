@@ -222,6 +222,7 @@ SheetStance _stanceAt(
       ),
     );
   }
+  final duo = PhoneWindow.isDuo(context);
   return SheetStance.of(
     window: window,
     padding: padding,
@@ -229,7 +230,10 @@ SheetStance _stanceAt(
     regularWidth: environment.isRegularWidth,
     regularHeight: environment.isRegularHeight,
     phone: environment.formFactor == GlassFormFactor.phone,
-    duo: PhoneWindow.isDuo(context),
+    duo: duo,
+    displayCorners: duo
+        ? PhoneWindow.displayCornersOf(context)
+        : BorderRadius.zero,
     card: sizing == GlassSheetSizing.form ? formSize : null,
     keyboard: keyboard,
   );

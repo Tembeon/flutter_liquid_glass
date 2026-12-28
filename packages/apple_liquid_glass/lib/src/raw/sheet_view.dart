@@ -80,7 +80,7 @@ class _SheetViewState()
       m.visibleRect(layout.size.height),
       m.zoom,
       m.liquid?.rounding,
-      m.bottomRadius,
+      m.borderRadius,
       m.fill,
       _raised.isNotEmpty,
     );
@@ -186,30 +186,21 @@ class _SheetViewState()
           tint: tint?.withValues(alpha: tint.a * liquid.look),
         );
       });
-  GlassOutline? _fusedOutline(SheetMotion motion) => motion.liquid?.outline(
-    motion.topRadius,
-    motion.bottomRadius,
-  );
-  // The glass's outline: the top corners' radius and the bottom corners'
-  // of the moment, one shape, so its rim runs round the bottom corners. It
-  // hides while a liquid zoom draws the glass ([_liquidFrame]).
+  GlassOutline? _fusedOutline(SheetMotion motion) =>
+      motion.liquid?.outline(motion.borderRadius);
+  // The glass's outline: the four corners of the moment, one shape, so its rim
+  // runs round the bottom corners. It hides while a liquid zoom draws the glass
+  // ([_liquidFrame]).
   late final MotionSelection<GlassFrame> _glassFrame = widget.sheet.motion
       .select((m) {
-        if (!m.isLaidOut) {
-          return GlassFrame(
-            shape: LiquidRoundedSuperellipse.vertical(
-              top: m.topRadius,
-              bottom: m.topRadius,
-            ),
-          );
-        }
-        final top = Radius.circular(m.topRadius);
-        final bottom = Radius.circular(m.bottomRadius);
         final zoomed = _zoomed(m);
+        final corners = zoomed?.corners ?? m.borderRadius;
         return GlassFrame(
-          shape: LiquidRoundedSuperellipse.vertical(
-            top: (zoomed?.top ?? top).x,
-            bottom: (zoomed?.bottom ?? bottom).x,
+          shape: LiquidRoundedSuperellipse.only(
+            topLeft: corners.topLeft.x,
+            topRight: corners.topRight.x,
+            bottomLeft: corners.bottomLeft.x,
+            bottomRight: corners.bottomRight.x,
           ),
           rect: zoomed?.body,
           opacity: m.liquid == null ? 1 : 0,
@@ -258,7 +249,7 @@ class _SheetViewState()
   // coordinates: laid out at its size, it is drawn scaled to cover the
   // container from its top leading corner, so the container never shows
   // past the sheet; its body is the container, with its corners.
-  ({double scale, Rect body, Radius top, Radius bottom})? _zoomed(
+  ({double scale, Rect body, BorderRadius corners})? _zoomed(
     SheetMotion motion,
   ) {
     final zoom = motion.zoom;
@@ -271,8 +262,7 @@ class _SheetViewState()
     return (
       scale: scale,
       body: Rect.fromLTWH(0, 0, rect.width / scale, rect.height / scale),
-      top: Radius.circular(zoom.topRadius / scale),
-      bottom: Radius.circular(zoom.bottomRadius / scale),
+      corners: zoom.borderRadius / scale,
     );
   }
 
@@ -868,14 +858,12 @@ class _SheetViewState()
     final _ = _frames.value;
     final size = motion.lastLayout!.size;
     final (rect: drawn, height: h) = _drawn(motion);
-    var bottom = Radius.circular(motion.bottomRadius);
-    var top = Radius.circular(motion.topRadius);
+    var corners = motion.borderRadius;
     var body = Size(size.width, h);
     final zoomed = _zoomed(motion);
     if (zoomed != null) {
       body = zoomed.body.size;
-      top = zoomed.top;
-      bottom = zoomed.bottom;
+      corners = zoomed.corners;
     }
     final k =
         zoomed?.scale ?? (size.width <= 0 ? 1.0 : drawn.width / size.width);
@@ -912,12 +900,8 @@ class _SheetViewState()
     }
     if (motion.dock > 0 && (depth != 0 || pressed != 0)) {
       // A sheet stacked on this one presses it back as it comes in at its
-      // largest, not while it floats over it: the top corners round to the
-      // display's. NEAR, not measured: iPhone Duo's, which do not stand in the
-      // display's, stay as they are.
-      if (_stance is! InsetSheetStance) {
-        top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
-      }
+      // largest, not while it floats over it.
+      corners = motion.cornersUnder(corners, depth);
       if (!motion.traits.reduceMotion) {
         final _SheetPlace(:padding, :topOffset, :banded) = _place;
         SheetRecede recede({required bool banded, required double top}) =>
@@ -952,15 +936,12 @@ class _SheetViewState()
       height: h,
       room: motion.laidHeight,
       transform: transform,
-      body: RSuperellipse.fromLTRBAndCorners(
-        0,
-        0,
-        body.width,
-        body.height,
-        topLeft: top,
-        topRight: top,
-        bottomLeft: bottom,
-        bottomRight: bottom,
+      body: RSuperellipse.fromRectAndCorners(
+        Offset.zero & body,
+        topLeft: corners.topLeft,
+        topRight: corners.topRight,
+        bottomLeft: corners.bottomLeft,
+        bottomRight: corners.bottomRight,
       ),
       glassEdge: _fusedOutline(motion)?.path,
     );

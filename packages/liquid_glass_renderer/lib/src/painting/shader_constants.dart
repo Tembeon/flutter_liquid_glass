@@ -35,11 +35,20 @@ enum RawShapeType {
 
   /// The outline of a path, read from its field: its row beside [ShapeLane]'s
   /// holds [PathLane]s.
-  path(5);
+  path(5),
+
+  /// A squircle whose left corners differ from its right ones: its row beside
+  /// [ShapeLane]'s holds [PathLane]s, which say where its four quadrants lie
+  /// (`SquircleCorners.texels`).
+  squircleCorners(6);
 
   const RawShapeType(this.shaderIndex);
 
   final double shaderIndex;
+
+  /// Whether the geometry pass reads the shape from a texture, where the
+  /// others are a few numbers of a row.
+  bool get isTexture => this == path || this == squircleCorners;
 
   String get _macro => 'SHAPE_${_screaming(name)}';
 }
@@ -138,6 +147,21 @@ enum SquircleLane {
   rightAxis,
   topRadius,
   rightRadius,
+}
+
+/// The floats of a quadrant's row of texels (`SquircleCorners.texels`) after
+/// its [SquircleLane]s, in one vec4.
+@internal
+enum QuadrantLane {
+  /// The center of its squircle, from the center of the shape's box.
+  centerX,
+  centerY,
+
+  /// The radius of its corner, fitted.
+  radius,
+
+  /// 1, or 0 for a quadrant that holds nothing.
+  drawn,
 }
 
 /// The floats of a path's row where any other shape has its [SquircleLane]s,
@@ -1272,6 +1296,7 @@ ${[for (final type in RawShapeType.values) '#define ${type._macro} ${_float(type
 ${_rows('SHAPE', ShapeLane.values, ['PRIMITIVE', 'INVERSE_BASIS', 'PLACEMENT'])}
 ${_rows('SQUIRCLE', SquircleLane.values, ['DEGREES_AND_SPANS', 'CIRCLE_CENTERS', 'AXES_AND_RADII'])}
 ${_rows('PATH', PathLane.values, ['GRID', 'NODES', 'BODY'])}
+#define QUADRANT_PLACE ${SquircleLane.values.length ~/ 4}
 const float kOpticalCornerRadiusScale = ${_float(opticalCornerRadiusScale)};
 const float kRimLineBias = ${_float(1 / rimLightAmount - 2)};
 const float kSmoothUnionDepth = ${_float(smoothUnionDepth)};
