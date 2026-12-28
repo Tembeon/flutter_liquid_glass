@@ -670,33 +670,34 @@ void main() {
             );
           }
 
+          // The menu is off the screen in the first frame of the transition,
+          // and its button in the bar.
+          Future<void> goesAtOnce(WidgetTester tester, VoidCallback go) async {
+            go();
+            await tester.pump(glassPumpStep);
+            expect(find.textContaining('Rename'), findsNothing);
+            expect(
+              _capsules(tester).where((opacity) => opacity > 0),
+              [1, 1],
+              reason: 'its button is in the bar again',
+            );
+            final probe = GlassContinuityProbe(tester)..sample();
+            await probe.pump(80);
+            expect(probe.takeJumps(), isEmpty);
+            await tester.settleMotion();
+            expect(find.textContaining('Rename'), findsNothing);
+            expect(_capsules(tester), [
+              if (how == 'covered') 1,
+              if (other != 'no item') 1,
+            ]);
+          }
+
           testWidgets('$other, as the page is $how$variant', (tester) async {
             final go = await stage(tester);
             await tester.settleMotion();
             expect(find.text('Rename two'), findsOneWidget);
             expect(_capsules(tester), [1], reason: 'the back button alone');
-            final probe = GlassContinuityProbe(tester)..sample();
-            go();
-            while (find.text('Rename two').evaluate().isNotEmpty) {
-              await probe.pump(1);
-              // Those it had, and none of the other page's.
-              expect(
-                find.text('Archive two'),
-                find.text('Rename two').evaluate().isEmpty
-                    ? findsNothing
-                    : findsOneWidget,
-              );
-              expect(find.text('Rename one'), findsNothing);
-              expect(find.text('Rename three'), findsNothing);
-              expect(probe.frame, lessThan(80));
-            }
-            await probe.pump(40);
-            expect(probe.takeJumps(), isEmpty);
-            await tester.settleMotion();
-            expect(_capsules(tester), [
-              if (how == 'covered') 1,
-              if (other != 'no item') 1,
-            ]);
+            await goesAtOnce(tester, go);
           });
 
           // The rows of the page that goes, and none of the other's.
@@ -713,7 +714,7 @@ void main() {
             await probe.pump(40);
             expect(probe.takeJumps(), isEmpty);
             await tester.settleMotion();
-            expect(find.byType(GlassMenuItem), findsNothing);
+            expect(find.textContaining('Rename'), findsNothing);
             expect(_capsules(tester), [
               if (how == 'covered') 1,
               if (other != 'no item') 1,
@@ -725,6 +726,12 @@ void main() {
             for (final frames in [6, 10, 14, 20, 30]) {
               final go = await stage(tester);
               await tester.pumpMotionFrames(frames);
+              // By then its springs have it in full, though they still move;
+              // under Reduce Motion it still fades in.
+              if (frames >= 20 && !reduced) {
+                await goesAtOnce(tester, go);
+                continue;
+              }
               final probe = GlassContinuityProbe(tester)..sample();
               go();
               await goesEvenly(tester, probe);

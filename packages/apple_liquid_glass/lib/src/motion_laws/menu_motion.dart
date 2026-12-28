@@ -349,6 +349,8 @@ final class MenuMotion._({
   // When a tap's opening comes due; null while none is pending.
   double? _opensAt;
   bool get _openPending => _opensAt != null;
+  // The source is whole in its place again, or the menu went at once, whatever
+  // of the motion has yet to settle.
   bool _returned = false;
   ({double t, Offset position})? _earlyRelease;
   _Pointer? _pointer;
@@ -1208,19 +1210,29 @@ final class MenuMotion._({
     return presence != PresenceStatus.hidden;
   }
 
-  /// Closes the menu at time [t] as the page it opened from goes: what it grew
-  /// out of moves away or is covered, so an open menu fades out where it stands
-  /// ([fadesInPlace]) and its source comes back in the page by as much
-  /// ([sourceShown]). The view a context menu holds is there at once where its
-  /// preview still lies over it: both are the same picture. A menu still on its
-  /// way closes back into its source.
+  /// Closes the menu at time [t] as the page it opened from goes, and what it
+  /// grew out of with it.
   ///
-  /// NEAR: what UIKit does with an open menu as its page goes is not measured;
-  /// the fade is the measured one under Reduce Motion.
+  /// The open menu of a bar's capsule ([MenuCapsuleSource]) is gone at once,
+  /// under Reduce Motion too: iOS 27.3 has it off the screen in the first frame
+  /// of a push or a pop, the bar's button in its place again (measured on the
+  /// simulator, the navigation bar's and the toolbar's). Any other fades out
+  /// where it stands ([fadesInPlace]) and its source comes back in the page by
+  /// as much ([sourceShown]). The view a context menu holds is there at once
+  /// where its preview still lies over it: both are the same picture. A menu
+  /// still on its way closes back into its source, a bar's too.
+  ///
+  /// NEAR: what UIKit does with the open menu of a button in the page, and with
+  /// one that still opens, is not measured; the fade is the measured one under
+  /// Reduce Motion.
   @override
   bool leaveWithPage(double t) {
     advance(t);
     if (isOpenInFull) {
+      if (_source is MenuCapsuleSource) {
+        goneWithPlace(t);
+        return false;
+      }
       if (!_fading) _sourceFade.snap(t, 0);
       _fading = _leftWithPage = true;
       _sourceShows = _attachment != null && _shift == Offset.zero;
@@ -1846,6 +1858,7 @@ extension MenuMotionInternal on MenuMotion {
   void goneWithPlace(double t) {
     advance(t);
     if (_phase == _Phase.idle) return;
+    _returned = true;
     _dim.snap(t, 0);
     _cutShort(t);
     _end(t);
