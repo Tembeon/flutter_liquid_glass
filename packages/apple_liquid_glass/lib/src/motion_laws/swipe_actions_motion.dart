@@ -110,7 +110,7 @@ final class const SwipeButtonPlacement({
 ///
 /// UIKit 27.3's swipe actions:
 /// - The row moves once the finger has gone [slop] points, then as far as the
-///   finger, a moment behind it on a spring of response 0.18.
+///   finger, a moment behind it on a spring of response 0.15.
 /// - A button always stands at its whole width in its own place, its label
 ///   never cut, and scales about its middle ([buttons]). Under a finger the
 ///   row asks each for a scale: 0 until the row has moved the button's place
@@ -133,8 +133,10 @@ final class const SwipeButtonPlacement({
 ///   to its commit distance, once a touch, and keeps what that added: a finger
 ///   that moves back takes the swipe back at once.
 /// - The commit is decided as the finger moves, never at the release.
-/// - A release past the commit performs the first action; a row it sends home
-///   waits about two frames before it slides. Otherwise a finger faster than 50
+/// - A release past the commit performs the first action: a trailing one that
+///   destroys sweeps the row off its place on a spring of response 0.27, and
+///   so does a tap on it; any other sends the row home, which waits about two
+///   frames before it slides. Otherwise a finger faster than 50
 ///   points a second at the release (the pan's velocity, which keeps the speed
 ///   of its last moves while the finger holds still) opens the row when it
 ///   moves the row open and closes it when it moves it back; a slower one opens
@@ -183,9 +185,13 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   static const _appearSpring = Spring.response(0.49, dampingRatio: 0.71);
 
   // Under a finger: what keeps up with it (the row, how opaque the buttons
-  // are, the first covering the others), and the scale of the buttons.
-  static const _trackSpring = Spring.response(0.18, dampingRatio: 1);
+  // are, the first covering the others, its content at its edge), and the scale
+  // of the buttons.
+  static const _trackSpring = Spring.response(0.15, dampingRatio: 0.91);
   static const _growSpring = Spring.response(0.57, dampingRatio: 0.7);
+
+  // A row that its destructive action sweeps off its place.
+  static const _sweepSpring = Spring.response(0.27, dampingRatio: 1);
 
   /// How far the finger goes before the row moves: the content offset is
   /// the travel less this.
@@ -234,6 +240,13 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Measured for a full swipe: 0.030 to 0.035 s. NEAR: a pressed action
   /// waits the same.
   static const double _performWait = 0.033;
+
+  /// How long after its answer a row that an action swept off, or one whose
+  /// action was refused, sets out for home.
+  ///
+  /// Measured on the iOS 27.3 simulator: 0.045 to 0.055 s, whether the answer
+  /// comes at once, while the row still goes out, or a second later.
+  static const double _answerWait = 0.05;
 
   /// The strip's margin at each end and the gap between two buttons.
   ///
@@ -439,13 +452,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   // From time [t] the row and its buttons keep up with the finger that [held]
   // the row, which has it at [value].
   void _follow(double t, _Held held, double value) {
-    void to(MotionValue<double> channel, double target, Spring spring) {
-      // One that is on its way there already goes on.
-      if (channel.target == target) return;
-      channel.retarget(t, target, spring: spring);
-    }
-
-    to(_offset, value, _trackSpring);
+    _aim(t, _offset, value, _trackSpring);
     final pulled = _sideAt(value);
     for (final side in GlassSwipeSide.values) {
       // The buttons of the other side have not left where the row has only now
@@ -460,11 +467,24 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
                 committed: held.committed,
               )
             : _gone;
-        to(look.scale, scale, _growing);
-        to(look.opacity, opacity, _trackSpring);
+        _aim(t, look.scale, scale, _growing);
+        _aim(t, look.opacity, opacity, _trackSpring);
       }
     }
-    to(_cover, held.committed && !_destroysOf(pulled) ? 1 : 0, _trackSpring);
+    final covers = held.committed && !_destroysOf(pulled);
+    _aim(t, _cover, covers ? 1 : 0, _trackSpring);
+  }
+
+  // [channel] goes to [target] on [spring] from time [t]: one on its way there
+  // already goes on.
+  static void _aim(
+    double t,
+    MotionValue<double> channel,
+    double target,
+    Spring spring,
+  ) {
+    if (channel.target == target) return;
+    channel.retarget(t, target, spring: spring);
   }
 
   // How a finger that has the row [pull] points off its place asks button
@@ -631,8 +651,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     switch (release) {
       case SwipeRelease.performs:
         if (!leading && trailingDestructive) {
-          _goTo(t, -rowWidth, velocity: velocity);
-          _phase = const _Free(off: _Off.swept, stretched: true);
+          _sweep(t, velocity: velocity);
         } else {
           performed(t);
           _phase = const _Free(stretched: true);
@@ -678,15 +697,39 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   /// An action of the row ran at time [t]: the row closes, but stands a moment
-  /// first, so that one its app takes out of its list in answer [leave]s from
-  /// where it stood.
-  void performed(double t) {
-    _goTo(t, 0, delay: _performWait);
-    _leaveButtons(t, delay: _performWait);
+  /// first, or goes on off its place where the action sweeps it, so that one
+  /// its app takes out of its list in answer [leave]s from where it is.
+  void performed(double t) => _answered(
+    t,
+    delay: _phase.off == _Off.swept ? _answerWait : _performWait,
+  );
+
+  // The row goes home from time [t], [delay] seconds after an answer.
+  void _answered(double t, {required double delay}) {
+    _goTo(t, 0, delay: delay);
+    _leaveButtons(t, delay: delay);
   }
 
-  // The row goes to [value] from time [t] with no finger on it.
-  void _goTo(double t, double value, {double velocity = 0, double delay = 0}) {
+  // Its first trailing action takes the row off its place from time [t], under
+  // that action's button, the others as faint as at a commit.
+  void _sweep(double t, {double velocity = 0}) {
+    _goTo(t, -rowWidth, velocity: velocity, spring: _sweepSpring);
+    _phase = const _Free(off: _Off.swept, stretched: true);
+    for (final (i, look) in _showOf(GlassSwipeSide.trailing).indexed) {
+      _aim(t, look.scale, 1, _appearing);
+      _aim(t, look.opacity, i == 0 ? 1 : _leastOpacity, _sweepSpring);
+    }
+  }
+
+  // The row goes to [value] from time [t] with no finger on it, on [spring] or
+  // as it settles.
+  void _goTo(
+    double t,
+    double value, {
+    double velocity = 0,
+    double delay = 0,
+    Spring? spring,
+  }) {
     advance(t);
     if (value != 0) {
       // A row that opens as it comes home from a full swipe keeps its first
@@ -696,7 +739,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       _phase = _Free(stretched: stretched);
     }
     if (velocity != 0) _offset.setVelocity(t, velocity);
-    _offset.retarget(t, value, spring: _settling, delay: delay);
+    _offset.retarget(t, value, spring: spring ?? _settling, delay: delay);
   }
 
   void _leaveButtons(double t, {double delay = 0}) {
@@ -744,7 +787,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   // Whether the first button of [side] takes all the room past the strip.
   bool _stretchesOf(GlassSwipeSide side) =>
-      _phase.off == _Off.left || _fullSwipeOf(side);
+      _phase.off != _Off.open || _phase.stretched || _fullSwipeOf(side);
 
   // Where button [index] of [side] stands with the row moved [pull] points off
   // its place: past the strip the first stretches over the room the row leaves,
@@ -837,7 +880,7 @@ enum _Off() {
   /// Open on its strip.
   open,
 
-  /// Swept off by its full swipe.
+  /// Swept off by its first trailing action, which destroys.
   swept,
 
   /// Out of its list, its first button over it.
@@ -918,6 +961,16 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     }
   }
 
+  /// The first trailing action of the open row, one that destroys, is pressed
+  /// at time [t], and sweeps the row off its place as a full swipe of it does.
+  ///
+  /// It stands there until the app takes it out of its list ([leave]) or the
+  /// action has run or is refused ([performed], [refused]).
+  void sweep(double t) => _sweep(t);
+
+  /// An action of the row was refused at time [t], and the row goes home.
+  void refused(double t) => _answered(t, delay: SwipeActionsMotion._answerWait);
+
   /// The row, moved off its place, leaves its list from time [t]: it goes on
   /// that way until it is gone, and the first button of that side covers it.
   void leave(double t) {
@@ -974,9 +1027,9 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
 /// How far a destructive first action's content has gone to its edge toward the
 /// row, as a full swipe stretches the action ([turn]).
 ///
-/// UIKit moves it inside the commit's animation. Not measured: the curve. NEAR:
-/// it goes there and back on the spring that has a first action that does not
-/// destroy cover the others at its commit.
+/// Measured on the iOS 27.3 simulator: it sets out in the very frame the swipe
+/// becomes full, and goes there and back on the spring the row and the button's
+/// edge move on.
 @internal
 final class SwipeContentMotion({super.clock}) extends Motion {
   late final _edge = own(

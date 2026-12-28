@@ -298,8 +298,10 @@ For commands rather than a decision, a [menu](widgets/menu) is quicker: it opens
 An alert is 320 points wide, less on a screen that leaves no 20 points at its sides. Above and below it
 stays 27 points inside the safe area. When it would be taller than that,
 it scrolls as a whole, and the buttons stand at the end of the text. Keep the message short enough that
-nobody has to scroll to answer. Text grows with the system's setting up to 2.4 times, and
-the buttons with it, from 48 points tall to 72.
+nobody has to scroll to answer.
+
+Text grows with the system's setting, and the buttons with it. At the accessibility text sizes an alert
+is 366 points wide, its buttons stand in a column, and a label too long for one line wraps.
 
 On a phone with a fold, `anchorPoint` says which half of the screen to stand in, as it does for
 Flutter's `showDialog`.
@@ -383,7 +385,7 @@ takes it. The measures are a value of their own, so you can change one and keep 
 - `width`: `double`. The width of an alert's platter, 320 by default.
 - `popoverWidth`: `double`. The width of an action sheet shown as a popover, 240 by default.
 - `cornerRadius`: `double`. The radius of the platter's corners, 34 by default.
-- `screenMargin`: `double`. The least space between the platter and the screen's sides, 20 by default: an engineering layout default, not measured.
+- `screenMargin`: `double`. The least space between the platter and the screen's sides, 20 by default: an engineering layout default, not measured. At the accessibility text sizes it is 18 at most, what a platter of 366 points leaves on an iPhone 16 Pro.
 - `safeAreaInset`: `double`. How far inside the safe area an alert too tall for it stops, at its top and its bottom, 27 by default: 724 tall on an 874 point screen with insets of 62 and 34.
 - `headerTop`: `double`. The space between the platter's top and its first text label, 22 by default.
 - `textInset`: `double`. The space between the platter's sides and its text, 30 by default.
@@ -472,8 +474,8 @@ Widget build(BuildContext context) => GlassAlert(
   action has the focus from the start, unless there is a text field, which takes it first.
 - **Reduce Motion.** The alert fades in place, without settling from a larger size. An action sheet
   doesn't grow out of its button.
-- **Text size.** The text and the buttons grow up to 2.4 times. A label too wide for its button then
-  draws smaller, down to its default size, so that it stays whole.
+- **Text size.** The text and the buttons grow all the way. A label too wide for its button draws
+  smaller, down to 0.58 of its size, and at the accessibility text sizes it wraps at its full size.
 - **Right to left.** Side by side, cancel stands on the right.
 
 ## Test it

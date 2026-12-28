@@ -787,9 +787,9 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 
 `GlassMenuMetrics` holds every measure of the menu. The defaults are iOS's: 250 points wide with rows
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
-`titleEnd` and `chevronCenter` too.
+`titleEnd` and `chevronCenter` too. A title beside a chevron ends 4 points before it.
 
-- `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
+- `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
 - `topInset`: `double`. The space above the first row.
 - `bottomInset`: `double`. The space below the last row.
 - `rowHeight`: `double`. The height of a row.
@@ -800,13 +800,15 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `imageCenter`: `double`. The center of a row's glyph.
 - `titleStart`: `double`. The start of a row's title.
 - `selectionCheckCenter`: `double`. The center of the checkmark in a menu with a selection column.
+- `checkSize`: `Size`. The size of that checkmark.
 - `selectionImageCenter`: `double`. The center of a row's glyph in a menu with a selection column.
 - `selectionTitleStart`: `double`. The start of a row's title in a menu with a selection column.
 - `selectionOnlyTitleStart`: `double`. The start of a row's title in a menu with a selection column and no glyphs, checked or not.
-- `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
 - `width`: `double`. The width of the menu.
-- `titleEnd`: `double`. The end of a row's title. One beside a chevron, a submenu's or a card header's, ends before it.
+- `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
+- `titleEnd`: `double`. The end of a row's title. One beside a chevron, a submenu's or a card header's, ends 4 points before it (measured on the iOS 27.3 simulator).
 - `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
+- `chevronSize`: `Size`. The size of that chevron.
 - `headerHeight`: `double`. The height of a section header.
 - `headerLabelTop`: `double`. The top of a section header's 13 pt label.
 - `headerStart`: `double`. The start of a section header's label.
@@ -857,8 +859,9 @@ and `open` and `close` have no effect.
 - **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
   once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
   either button; a right click on its rows does nothing.
-- **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
-  less 16 points a side, and its rows leave out their icons to give the titles the room.
+- **Large text.** Rows, checkmarks and chevrons grow and titles wrap. At the accessibility sizes the menu
+  widens to the window, less 16 points a side, and its rows leave out their icons to give the titles the
+  room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
 - **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
   grows out of its row.
@@ -887,7 +890,7 @@ testWidgets('trips sort by distance', (tester) async {
 
 ## Reference
 
-- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
+- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries; with none the control opens nothing.
 - `builder`: `GlassMenuAnchorChildBuilder?`. Builds the control the menu grows out of; null shows `child`.
 - `child`: `Widget?`. What `builder` is given to place, or the control itself without a builder.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code; null for the anchor's own, which `builder` is given either way.

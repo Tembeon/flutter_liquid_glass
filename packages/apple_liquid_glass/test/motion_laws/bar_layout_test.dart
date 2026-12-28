@@ -13,6 +13,13 @@ GlassBarCapsuleSpec _label(String id, double text) => GlassBarCapsuleSpec([
   GlassBarButtonSpec(id, text, GlassBarButtonKind.label),
 ]);
 
+List<GlassBarCapsuleSpec> _views(int count) => [
+  GlassBarCapsuleSpec([
+    for (var i = 0; i < count; i++)
+      GlassBarButtonSpec('v$i', 110, GlassBarButtonKind.custom),
+  ]),
+];
+
 const _back = GlassBarCapsuleSpec([
   GlassBarButtonSpec('back', 0, GlassBarButtonKind.back),
 ]);
@@ -666,6 +673,28 @@ void main() {
       expect(result.trailing.last.buttons.single.id, 'more');
     });
 
+    test('two of four views 110 points wide stay, with the overflow button '
+        'third in their capsule', () {
+      final result = run(_views(4));
+      expect(result.more, isTrue);
+      expect(result.overflowed, ['v2', 'v3']);
+      final capsule = _nav(trailing: result.trailing).single;
+      expect(
+        capsule.rect,
+        rectMoreOrLessEquals(
+          const Rect.fromLTRB(88, 62, 386, 106),
+          epsilon: 0.5,
+        ),
+      );
+      expect(capsule.items.map((i) => i.id), ['v0', 'v1', 'more']);
+      expect(capsule.items[0].rect.left, moreOrLessEquals(92, epsilon: 0.5));
+      expect(capsule.items[1].rect.left, moreOrLessEquals(218, epsilon: 0.5));
+      expect(
+        capsule.items[2].rect.center.dx,
+        moreOrLessEquals(351 + 12, epsilon: 0.5),
+      );
+    });
+
     test('a single item never overflows', () {
       expect(run([_label('wide', 400)]).overflowed, isEmpty);
     });
@@ -916,7 +945,6 @@ void main() {
       List<List<GlassBarCapsuleSpec>> center = const [],
       List<GlassBarCapsuleSpec> trailing = const [],
       double width = 402,
-      Set<Object> unlisted = const {},
     }) {
       int count(List<GlassBarCapsuleSpec> run) =>
           run.fold(0, (n, c) => n + c.buttons.length);
@@ -934,7 +962,6 @@ void main() {
         leadingInset: 28,
         trailingInset: 28,
         metrics: GlassBarMetrics.toolbar,
-        unlisted: unlisted,
       );
     }
 
@@ -985,23 +1012,52 @@ void main() {
       expect(result.overflowed, isNot(contains('i0')));
     });
 
-    test('has no More button while only buttons with no row in its menu '
-        'have gone', () {
-      GlassToolbarOverflow crowded(Set<Object> unlisted) => fit(
-        leading: [_label('l', 100)],
-        center: [
-          [_label('c', 200)],
-        ],
-        trailing: [_label('t', 100)],
-        unlisted: unlisted,
+    test('of content of the app its own keeps two of four views 110 points '
+        'wide in one capsule, and More in a round one beside it', () {
+      final result = fit(leading: const [], center: [_views(4)]);
+      expect(result.more, isTrue);
+      expect(result.overflowed, ['v2', 'v3']);
+      final out = layoutGlassBar(
+        leading: result.leading,
+        center: result.center,
+        trailing: result.trailing,
+        width: 402,
+        top: 0,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
       );
-      expect(crowded(const {}).more, isTrue);
-      final alone = crowded(const {'c'});
-      expect(alone.more, isFalse);
-      expect(alone.overflowed, ['c']);
-      expect(alone.leading.single.buttons.single.id, 'l');
-      expect(alone.trailing.single.buttons.single.id, 't');
-      expect(crowded(const {'l'}).more, isTrue);
+      expect(out, hasLength(2));
+      expect(
+        out.first.rect,
+        rectMoreOrLessEquals(const Rect.fromLTWH(49, 0, 244, 48)),
+      );
+      expect(
+        out.last.rect,
+        rectMoreOrLessEquals(const Rect.fromLTWH(305, 0, 48, 48)),
+      );
+      expect(out.last.items.single.id, 'more');
+    });
+
+    test('keeps the first three of icons and views in turn, and More '
+        'apart', () {
+      final result = fit(
+        leading: const [],
+        center: [
+          [
+            GlassBarCapsuleSpec([
+              for (var i = 0; i < 3; i++) ...[
+                GlassBarButtonSpec('i$i', 22, GlassBarButtonKind.icon),
+                GlassBarButtonSpec('v$i', 110, GlassBarButtonKind.custom),
+              ],
+            ]),
+          ],
+        ],
+      );
+      final [kept, alone] = result.center.single;
+      expect(kept.buttons.map((b) => b.id), ['i0', 'v0', 'i1']);
+      expect(alone.buttons.single.id, 'more');
+      expect(result.overflowed, ['v1', 'i2', 'v2']);
     });
   });
 

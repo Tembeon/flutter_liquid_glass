@@ -454,26 +454,40 @@ void main() {
     expect(find.byKey(_page), findsNothing);
   });
 
-  testWidgets('with Reduce Motion the page below comes back as the page that a '
-      'finger opened over it fades out', (tester) async {
-    final (source: _, :navigator) = await _show(tester, reduceMotion: true);
-    final mini = tester.getRect(_miniBar);
-    final finger = await _Finger.down(tester, mini.center);
-    await finger.drag(const Offset(0, -300));
-    await finger.up();
-    await tester.settleMotion();
-    navigator.currentState!.pop();
-    await tester.pump();
-    var width = tester.getRect(_miniBar).width;
-    expect(width, lessThan(mini.width * 0.95));
-    while (find.byKey(_page).evaluate().isNotEmpty) {
-      await tester.pumpMotionFrames(1);
-      final next = tester.getRect(_miniBar).width;
-      expect(next, inInclusiveRange(width - 0.01, width + 6));
-      width = next;
-    }
-    expect(width, moreOrLessEquals(mini.width, epsilon: 0.01));
-  });
+  testWidgets(
+    'with Reduce Motion the page below stands still as a finger opens '
+    'a page over it and as that one fades out',
+    (tester) async {
+      final (source: _, :navigator) = await _show(tester, reduceMotion: true);
+      final mini = tester.getRect(_miniBar);
+      // The frames that show the page below, until a page covers it or is gone.
+      Future<int> frames() async {
+        var frames = 0;
+        await tester.pumpMotionFrames(1);
+        while (_miniBar.evaluate().isNotEmpty &&
+            find.byKey(_page).evaluate().isNotEmpty) {
+          expect(tester.getRect(_miniBar), mini, reason: 'frame $frames');
+          await tester.pumpMotionFrames(1);
+          frames++;
+          expect(frames, lessThan(200));
+        }
+        return frames;
+      }
+
+      final finger = await _Finger.down(tester, mini.center);
+      for (var pulled = 0; pulled < 300; pulled += 30) {
+        await finger.drag(const Offset(0, -30));
+        expect(tester.getRect(_miniBar), mini, reason: 'pulled $pulled');
+      }
+      await finger.up();
+      expect(await frames(), greaterThan(10));
+      await tester.settleMotion();
+      expect(_pageRect(tester), _screen);
+      navigator.currentState!.pop();
+      expect(await frames(), greaterThan(10));
+      expect(tester.getRect(_miniBar), mini);
+    },
+  );
 
   testWidgets('Back, a pop and a removal under the finger take the page back, '
       'and the finger moves nothing any more', (tester) async {

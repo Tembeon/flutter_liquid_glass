@@ -21,6 +21,9 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
+/// The wheel of years stands first where the language of the app says so:
+/// [GlassLocalizations.yearComesFirst].
+///
 /// They have one size, in the middle of a wider place and drawn smaller in a
 /// narrower one (not measured).
 ///
@@ -41,7 +44,8 @@ class const GlassMonthYearPicker({
   required final DateTime value,
 
   /// Called with the first day of the month a wheel comes to rest on;
-  /// null disables the wheels.
+  /// null disables the wheels, but for a turn under way: it ends under the
+  /// finger, and the callback the picker had hears it.
   ///
   /// Set the value first, then save it: a picker goes back to the old value
   /// if the app has not set the new one by the next frame.
@@ -56,7 +60,7 @@ class const GlassMonthYearPicker({
   final DateTime? maximumDate,
 
   /// The picker's focus node, which has focus while any of its wheels does;
-  /// focusing it focuses the first wheel, the month's. Null makes one.
+  /// focusing it focuses the first wheel. Null makes one.
   final FocusNode? focusNode,
 
   /// Whether the first wheel takes focus when the picker is first built.
@@ -181,6 +185,10 @@ class _MonthYearWheelsState()
     with _AnsweredWheels<_MonthYearWheels> {
   GlassDatePickerMonthYearDetails get _details => widget.details;
   static const _years = 9999;
+
+  @override
+  bool _takes(_MonthYearWheels widget) => widget.enabled;
+
   late int _month;
   late int _year;
 
@@ -193,10 +201,7 @@ class _MonthYearWheelsState()
   @override
   void didUpdateWidget(_MonthYearWheels oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_details.month != oldWidget.details.month ||
-        widget.enabled != oldWidget.enabled) {
-      _sync();
-    }
+    if (_details.month != oldWidget.details.month) _sync();
   }
 
   @override
@@ -208,17 +213,25 @@ class _MonthYearWheelsState()
   void _rested() {
     final shown = _details.month;
     if (_year == shown.year && _month == shown.month) return;
-    _ask(() => _details.onChanged(DateTime(_year, _month)));
+    _ask(() => _answering.details.onChanged(DateTime(_year, _month)));
   }
 
   @override
   Widget _buildWheels(BuildContext context) {
     final look = widget.look;
     final loc = GlassLocalizations.of(context);
+    final yearFirst = loc.yearComesFirst;
+    final monthColumn = yearFirst
+        ? _MonthYearMetrics.trailingMonthColumn
+        : _MonthYearMetrics.monthColumn;
+    final yearColumn = yearFirst
+        ? _MonthYearMetrics.leadingYearColumn
+        : _MonthYearMetrics.yearColumn;
     const geometry = _MonthYearMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     return _WheelGroup(
       wheels: 2,
+      first: yearFirst ? 1 : 0,
       onTurnEnd: _rested,
       enabled: widget.enabled,
       focusNode: widget.focusNode,
@@ -232,8 +245,8 @@ class _MonthYearWheelsState()
           clipBehavior: Clip.none,
           children: [
             PositionedDirectional(
-              start: _MonthYearMetrics.monthColumn.left,
-              width: _MonthYearMetrics.monthColumn.width,
+              start: monthColumn.left,
+              width: monthColumn.width,
               top: 0,
               bottom: 0,
               child: _wheel(
@@ -249,7 +262,9 @@ class _MonthYearWheelsState()
                 padding: const EdgeInsetsDirectional.only(
                   start: _MonthYearMetrics.monthStart,
                 ),
-                highlightInset: _MonthYearMetrics.monthHighlightInset,
+                highlightPadding: yearFirst
+                    ? _MonthYearMetrics.trailingMonthHighlight
+                    : _MonthYearMetrics.monthHighlight,
                 enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _month = row + 1),
                 part: parts[0],
@@ -257,8 +272,8 @@ class _MonthYearWheelsState()
               ),
             ),
             PositionedDirectional(
-              start: _MonthYearMetrics.yearColumn.left,
-              width: _MonthYearMetrics.yearColumn.width,
+              start: yearColumn.left,
+              width: yearColumn.width,
               top: 0,
               bottom: 0,
               child: _wheel(

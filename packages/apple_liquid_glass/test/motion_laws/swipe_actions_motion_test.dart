@@ -21,6 +21,9 @@ typedef _Frame = (
 
 /// Pulls the row of [motion] as UIKit's was pulled in [frames], the finger at a
 /// steady speed between two of them, and holds what each shows against them.
+///
+/// UIKit has the row where the finger was a frame before, so the motion hears
+/// of the finger a frame late here.
 void _replay(SwipeActionsMotion motion, List<_Frame> frames) {
   var (t, finger, _, _) = frames.first;
   motion
@@ -37,11 +40,11 @@ void _replay(SwipeActionsMotion motion, List<_Frame> frames) {
     final (from, start) = (finger, t);
     while (t < at - 1e-6) {
       t = math.min(at, t + 1 / 60);
-      finger = from + (to - from) * (t - start) / (at - start);
       motion.drag(t, -finger);
+      finger = from + (to - from) * (t - start) / (at - start);
     }
     finger = to;
-    expect(-motion.offset, closeTo(row, 2), reason: 'the row at $at');
+    expect(-motion.offset, closeTo(row, 1), reason: 'the row at $at');
     for (final (i, button) in motion.buttons.indexed) {
       final (center, width, scale, opacity) = buttons[i];
       final reason = 'button $i at $at';
@@ -633,6 +636,112 @@ void main() {
         SwipeRelease.performs,
       );
       expect(motion.offsetValue.target, -motion.rowWidth);
+    });
+  });
+
+  group('a row that its destructive action sweeps off goes as iOS 27.3 moved '
+      'one 370 wide in a list,', () {
+    // Open on its two actions, 156.7 points off its place.
+    SwipeActionsMotion open() =>
+        SwipeActionsMotion(clock: ManualMotionClock(frameRate: 60))
+          ..trailingCount = 2
+          ..trailingDestructive = true
+          ..layOut(
+            0,
+            width: 370,
+            trailing: const [63.33, 63.33],
+            leading: const [],
+          )
+          ..open(-3)
+          ..advance(0);
+
+    // Held by a finger past the commit, 347.8 points off its place.
+    SwipeActionsMotion held() => open()
+      ..grab(-2)
+      ..drag(-2, -(356.5 - 156.67))
+      ..advance(0);
+
+    // Milliseconds since the action was called, and how far off it stood.
+    void goes(SwipeActionsMotion motion, Map<int, double> frames) {
+      for (final MapEntry(key: ms, value: off) in frames.entries) {
+        motion.advance(ms / 1000);
+        expect(-motion.offset, closeTo(off, 14), reason: 'at $ms ms');
+      }
+    }
+
+    test('pressed and refused at once', () {
+      final motion = open();
+      expect(-motion.offset, closeTo(156.7, 0.1));
+      goes(
+        motion
+          ..sweep(0)
+          ..refused(0.002),
+        const {
+          15: 164, 32: 188, 49: 218, 65: 241, 82: 250, 99: 248, 115: 233, //
+          132: 218, 150: 201, 166: 182, 184: 169, 200: 150, 217: 132, //
+          234: 113, 250: 98, 284: 74, 317: 56, 350: 41, 400: 25, 450: 16, //
+          500: 9, 600: 3.5, 700: 1.2,
+        },
+      );
+    });
+
+    test('pressed and refused 840 ms later', () {
+      final motion = open();
+      goes(motion..sweep(0), const {
+        15: 164, 32: 188, 49: 218, 65: 247, 82: 273, 99: 295, 115: 313, //
+        132: 327, 149: 338, 166: 346, 200: 357, 251: 365, 300: 368, //
+        350: 369.4, 416: 370, 840: 370,
+      });
+      goes(motion..refused(0.84), const {
+        900: 364, 917: 347, 934: 323, 950: 295, 966: 267, 984: 238, //
+        1000: 206, 1033: 163, 1068: 123, 1100: 92, 1150: 58, 1201: 36, //
+        1251: 21, 1300: 13, 1400: 5, 1500: 1.7,
+      });
+    });
+
+    test('released past the commit and refused at once', () {
+      final motion = held();
+      expect(-motion.offset, closeTo(347.8, 0.1));
+      goes(
+        motion
+          ..release(0, 0, canPerform: true)
+          ..refused(0.002),
+        const {
+          32: 354, 49: 357, 65: 351, 82: 335, 98: 312, 117: 285, 133: 258, //
+          150: 231, 167: 204, 200: 157, 250: 103, 300: 65, 351: 41, //
+          401: 25, 500: 9, 600: 3.3,
+        },
+      );
+    });
+
+    test('released past the commit and refused 518 ms later', () {
+      final motion = held();
+      goes(motion..release(0, 0, canPerform: true), const {
+        15: 350, 32: 354, 65: 360, 99: 364, 150: 368, 201: 369, 300: 370, //
+      });
+      goes(motion..refused(0.518), const {
+        582: 364, 599: 347, 615: 323, 632: 295, 649: 267, 682: 206, //
+        733: 142, 783: 92, 833: 58, 900: 30, 1000: 11,
+      });
+    });
+
+    test('pressed, its first button stretches over the row and the others '
+        'fade, with a full swipe or without', () {
+      for (final fullSwipe in [true, false]) {
+        final motion = open()..trailingFullSwipe = fullSwipe;
+        var width = motion.strip.buttons.first.width;
+        motion.sweep(0);
+        for (var t = 0.0; t < 0.6; t += 1 / 60) {
+          motion.advance(t);
+          final next = motion.strip.buttons.first.width;
+          expect(next, inInclusiveRange(width - 0.01, width + 40));
+          width = next;
+        }
+        expect(motion.fullSwipeStretches, isTrue);
+        expect(width, closeTo(63.33 + 370 - 156.67, 0.5));
+        expect(motion.buttons.first.opacity, closeTo(1, 0.01));
+        expect(motion.buttons.last.opacity, closeTo(0.3, 0.01));
+      }
     });
   });
 

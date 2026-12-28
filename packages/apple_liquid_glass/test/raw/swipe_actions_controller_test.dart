@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
@@ -481,6 +482,75 @@ void main() {
     expect(log, ['row A']);
     expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('a pressed action that destroys takes the row off its place '
+        'while its confirm is pending, and the answer brings it home, '
+        '${direction.name}', (tester) async {
+      final toward = direction == TextDirection.ltr ? -1.0 : 1.0;
+      for (final yes in [true, false]) {
+        final log = <String>[];
+        final controller = _controller();
+        final answer = Completer<bool>();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          swipeHost(
+            _row(
+              'row',
+              log,
+              controller: controller,
+              destructive: true,
+              confirm: () => answer.future,
+            ),
+            direction: direction,
+          ),
+        );
+        final place = leftOf(tester, 'row');
+        double off() => (leftOf(tester, 'row') - place) * toward;
+        await swipeRow(tester, 'row', toward * swipeOpen);
+        expect(off(), closeTo(swipeStrip, 0.5));
+        await tester.tap(find.text('row trailing 0'));
+        var last = off();
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(glassPumpStep);
+          expect(off(), greaterThanOrEqualTo(last - 0.01));
+          last = off();
+        }
+        expect(last, closeTo(swipeHostWidth, 0.5));
+        await tester.tapAt(const Offset(200, 22));
+        controller.close();
+        // The confirm stays pending: 1.92 s in which the row must stay off.
+        await tester.pumpMotionFrames(120);
+        expect(off(), closeTo(swipeHostWidth, 0.5));
+        expect(controller.openSide, GlassSwipeSide.trailing);
+        expect(log, isEmpty);
+
+        answer.complete(yes);
+        await tester.settleMotion();
+        expect(log, [if (yes) 'row A']);
+        expect(off(), closeTo(0, 0.5));
+        expect(controller.openSide, isNull);
+      }
+    });
+  }
+
+  testWidgets('a pressed action that destroys and leaves the row in its list '
+      'sends it out and home again', (tester) async {
+    final log = <String>[];
+    await tester.pumpWidget(swipeHost(_row('row', log, destructive: true)));
+    await swipeRow(tester, 'row', -swipeOpen);
+    await tester.tap(find.text('row trailing 0'));
+    expect(log, ['row A']);
+    var furthest = 0.0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      furthest = math.min(furthest, leftOf(tester, 'row'));
+    }
+    expect(furthest, inInclusiveRange(-swipeHostWidth * 0.8, -swipeStrip - 40));
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
+    expect(log, ['row A']);
   });
 
   testWidgets("accessibility's action asks the action's confirm", (

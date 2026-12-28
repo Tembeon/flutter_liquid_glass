@@ -3480,6 +3480,15 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     changed();
   }
 
+  /// Stands the body at [t] where it heads, wholly there, as the glass that
+  /// was drawn in its place is gone.
+  void stand(double t) {
+    if (!_placed || _leaving) return;
+    _bounds.snap(t, _bounds.target);
+    _presence.snap(t, 1);
+    changed();
+  }
+
   /// Takes the body of a union whose last members left its container away
   /// at [t], as [plan] has it for the body: shrunk into a neighbour at the
   /// plan's end on [animation], or materialized out as [appearance] has it,

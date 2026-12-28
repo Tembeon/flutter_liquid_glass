@@ -1,8 +1,6 @@
 // Titles that stay on one line at the largest text size: they draw smaller
 // before they lose a letter, and never smaller than at the default size.
 
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -93,27 +91,6 @@ void main() {
     expect(least.whole, isFalse);
     expect(least.size, greaterThanOrEqualTo(_default - 0.01));
     expect(least.rect.width, lessThanOrEqualTo(100.01));
-  });
-
-  testWidgets('an alert says the whole of each action', (tester) async {
-    GlassTestWindows.iPhone.apply(tester);
-    await tester.pumpWidget(_app(const SizedBox.expand()));
-    unawaited(
-      showGlassConfirmation(
-        context: tester.element(find.byType(SizedBox).first),
-        title: const Text('Sure?'),
-        confirmLabel: const Text('Remove forever'),
-        cancelLabel: const Text('Keep'),
-        destructive: true,
-      ),
-    );
-    await tester.settleMotion();
-    final long = _shown(tester, 'Remove forever');
-    expect(long.whole, isTrue);
-    expect(long.size, greaterThan(_default));
-    final short = _shown(tester, 'Keep');
-    expect(short.whole, isTrue);
-    expect(short.size, moreOrLessEquals(2.4 * _default, epsilon: 0.1));
   });
 
   for (final direction in TextDirection.values) {

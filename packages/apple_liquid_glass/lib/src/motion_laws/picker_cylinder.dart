@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 
 /// The cylinder an iOS 27 picker wheel turns its rows on, `UIPickerView`'s
 /// and `UIDatePicker`'s wheels alike.
@@ -46,6 +48,19 @@ final class const GlassPickerCylinder({
   ///
   /// Measured on the iOS 27.2 simulator (picker passport, "Wheel law").
   static const double perspective = 0.0011;
+
+  /// The spring that brings a wheel back to its first or last row, for
+  /// Flutter's scroll simulation: critically damped, of response 0.575 s.
+  ///
+  /// A fling that reaches the end of the rows goes past it at its speed and
+  /// comes back on this alone: 34 points past at 1000 points a second, back in
+  /// 0.68 s.
+  ///
+  /// Measured on the iOS 27.3 simulator, on a `UIPickerView` whose rows came to
+  /// their ends at up to 1000 points a second. NEAR: the wheels of a date, not
+  /// captured there.
+  static SpringDescription get endSpring => _endSpring.description;
+  static const _endSpring = Spring.response(0.575);
 
   static const double _tableOverhang = 75;
 

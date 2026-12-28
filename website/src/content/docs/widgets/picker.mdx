@@ -75,7 +75,8 @@ GlassPickerColumn(
 
 A `value` you set while a finger is on the wheel waits until the wheel rests. A column without
 `onChanged` doesn't turn at all. It looks the same as the others, so say elsewhere on the page why it
-stands still.
+stands still. Take `onChanged` away while a finger turns the wheel, and that turn still ends as on iOS:
+the wheel goes on with the finger, and the `onChanged` it had gets the row.
 
 ## Build the rows yourself
 

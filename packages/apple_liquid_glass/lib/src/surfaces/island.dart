@@ -505,6 +505,7 @@ final class GlassContainerController() {
   bool _ownsWidth = false;
   bool _turnsUnions = false;
   bool _ownsChanges = false;
+  Set<Object> _hidden = const {};
   Rect Function(Object union, Rect rect)? _unionsCarried;
 
   bool get _carries => _carried != Offset.zero || _unionsCarried != null;
@@ -581,6 +582,12 @@ extension GlassContainerControllerInternal on GlassContainerController {
   /// them, and none fuses with another. Only a turn of the container's slot
   /// animates them, and there they fuse.
   void ownChanges() => _ownsChanges = true;
+
+  /// Draws nothing of the [unions] ([GlassIsland.union]) from the container's
+  /// next build on, whose glass a presentation draws in their place. They stay
+  /// in the container, so that one it gives back stands there at once, and goes
+  /// on from there in a change of the same frame.
+  set hiddenUnions(Set<Object> unions) => _hidden = unions;
 
   /// Moves the glass of the islands of each union, those leaving too, in this
   /// frame with their places, as [GlassContainerController.carry] moves them
@@ -1343,8 +1350,20 @@ class _GlassContainerState()
     if (!identical(widget.slot, oldWidget.slot)) _takeTurns();
     // This may be the build of the frame's last round, after which nothing
     // else has the container resolve.
-    if (widget.controller?._carries ?? false) _host?.scheduleResolve();
+    final hidden = widget.controller?._hidden ?? const {};
+    final hides = !setEquals(hidden, _hidden);
+    _shownAgain.addAll(_hidden.difference(hidden));
+    _hidden = hidden;
+    if (hides || (widget.controller?._carries ?? false)) {
+      _host?.scheduleResolve();
+    }
   }
+
+  // The unions it draws nothing of now
+  // ([GlassContainerControllerInternal.hiddenUnions]), and those it draws again
+  // from the next resolve on.
+  late Set<Object> _hidden = widget.controller?._hidden ?? const {};
+  final Set<Object> _shownAgain = {};
 
   void _takeTurns() {
     final slot = widget.slot;
@@ -2875,7 +2894,7 @@ class _GlassContainerState()
       final previous = was[slot] ?? const {};
       if (shown.isEmpty) {
         if (slot.leaving && slot.motion.leaves) {
-          slot.frame.value = slot.motion.frameAt(now, slot.shape);
+          slot.frame.value = _frameOf(slot, now);
           continue;
         }
         // A member that comes in the frame that ends the leave hides until
@@ -2916,6 +2935,7 @@ class _GlassContainerState()
           animation: turns?.animation?.center,
           delay: turns?.wait ?? 0,
         );
+      if (_shownAgain.contains(slot.id)) slot.motion.stand(now);
       final before = slot.motion.boundsAt(now);
       if (before == null) {
         _bear(
@@ -2931,7 +2951,7 @@ class _GlassContainerState()
                 if (stood[union] case final rect?) member: (union, rect),
           }, handed),
         );
-        slot.frame.value = slot.motion.frameAt(now, slot.shape);
+        slot.frame.value = _frameOf(slot, now);
         _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
         continue;
       }
@@ -3041,9 +3061,10 @@ class _GlassContainerState()
           host.scheduleResolve();
         }
       }
-      slot.frame.value = slot.motion.frameAt(now, slot.shape);
+      slot.frame.value = _frameOf(slot, now);
       _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
     }
+    _shownAgain.clear();
     final lifted = {
       for (final members in _frame.unions.values) ...members.keys,
     };
@@ -3075,6 +3096,11 @@ class _GlassContainerState()
     }
     _underDirty = true;
   }
+
+  // How the body of [slot] draws now.
+  GlassFrame _frameOf(_UnionSlot slot, double now) => _hidden.contains(slot.id)
+      ? const GlassFrame(rect: Rect.zero, opacity: 0)
+      : slot.motion.frameAt(now, slot.shape);
 
   // A union seen for the first time, its members laid out at [bounds]. One
   // whose members all came into the container in the frame's change comes
@@ -3764,7 +3790,8 @@ class _GlassContainerState()
   // body now spans [union]: its own glass shrinks into the union, in its
   // leave slot, while its content stays with it; or the body of the union it
   // was in, which stood at [from]. Either goes from where it was drawn,
-  // swollen for a neighbour of an earlier change as it may still be.
+  // swollen for a neighbour of an earlier change as it may still be. A union
+  // it draws nothing of ([_hidden]) has no glass to give.
   void _mergeInto(
     _GlassIslandState island,
     Rect union,
@@ -3777,6 +3804,7 @@ class _GlassContainerState()
     final Rect was;
     final GlassHandOver? glass;
     if (from case (final union, final stood)?) {
+      if (_hidden.contains(union.id)) return;
       final bounds = union.motion.boundsAt(now) ?? stood;
       was = GlassBody.of(
         union.motion.frameAt(now, union.shape),

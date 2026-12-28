@@ -73,12 +73,14 @@ there:
 | A `GlassNavigationBar` | hard |
 | A `GlassNavigationBar` with a `GlassSafeAreaBar` under it | hard, over both |
 | A floating `GlassToolbar` or tab bar | none |
+| A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
 | No bar, at the rim of [floating glass](#in-a-floating-panel) | the content dissolves |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
-to show through to the bottom of the screen.
+to show through to the bottom of the screen. A line of text among them has no glass to keep the content
+apart from it, so there the film of a navigation bar comes.
 
 <Demo
   id="scroll_edge/toolbar"

@@ -984,6 +984,7 @@ final class GlassBarMetrics with Diagnosticable
 enum GlassBarScrollEdge
   navigation,
   floating,
+  floatingBare,
   plain,
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({
@@ -2685,6 +2686,7 @@ abstract base class GlassLocalizations
   abstract String get countDownMinutesUnit
   abstract String get datePickerDismissLabel
   abstract String dayLabel(DateTime date, {required bool today})
+  bool get dayPeriodComesFirst
   abstract String get dayPeriodLabel
   abstract String get decrementLabel
   abstract String get deleteLabel
@@ -2735,6 +2737,7 @@ abstract base class GlassLocalizations
   abstract String get showYearPickerLabel
   abstract String weekdayAbbreviation(int weekday)
   abstract String weekdayNarrow(int weekday)
+  bool get yearComesFirst
   abstract String get yearLabel
   String yearName(int year)
 class GlassLoupe extends StatefulWidget
@@ -2833,9 +2836,11 @@ class GlassMenuCheckmark extends StatelessWidget
   const GlassMenuCheckmark({
     required GlassMenuItemState state,
     required Color color,
+    Size? size,
     Key? key,
   })
   final Color color
+  final Size? size
   final GlassMenuItemState state
   overrides: build, debugFillProperties
 base class GlassMenuController
@@ -2944,6 +2949,7 @@ final class GlassMenuMetrics with Diagnosticable
     double imageCenter = ...,
     double titleStart = ...,
     double selectionCheckCenter = ...,
+    Size checkSize = ...,
     double selectionImageCenter = ...,
     double selectionTitleStart = ...,
     double selectionOnlyTitleStart = ...,
@@ -2951,6 +2957,7 @@ final class GlassMenuMetrics with Diagnosticable
     int titleLines = ...,
     double titleEnd = ...,
     double chevronCenter = ...,
+    Size chevronSize = ...,
     double headerHeight = ...,
     double headerLabelTop = ...,
     double headerStart = ...,
@@ -2981,7 +2988,9 @@ final class GlassMenuMetrics with Diagnosticable
   final double cardHeaderHeight
   final double cellInset
   final double cellsAfterHeader
+  final Size checkSize
   final double chevronCenter
+  final Size chevronSize
   GlassMenuMetrics copyWith({
     double? width,
     double? topInset,
@@ -2994,6 +3003,7 @@ final class GlassMenuMetrics with Diagnosticable
     double? imageCenter,
     double? titleStart,
     double? selectionCheckCenter,
+    Size? checkSize,
     double? selectionImageCenter,
     double? selectionTitleStart,
     double? selectionOnlyTitleStart,
@@ -3001,6 +3011,7 @@ final class GlassMenuMetrics with Diagnosticable
     int? titleLines,
     double? titleEnd,
     double? chevronCenter,
+    Size? chevronSize,
     double? headerHeight,
     double? headerLabelTop,
     double? headerStart,
@@ -11350,6 +11361,7 @@ final class GlassPickerCylinder
   const GlassPickerCylinder({required double height, required double row})
   factory GlassPickerCylinder.of(double height)
   double diameterRatioIn(double extent)
+  static SpringDescription get endSpring
   final double height
   double offsetOf(double distance)
   static const double perspective
@@ -11416,11 +11428,10 @@ final class GlassToolbarOverflow
     required List<List<GlassBarCapsuleSpec>> center,
     required List<GlassBarCapsuleSpec> trailing,
     required List<Object> overflowed,
-    required bool more,
   })
   final List<List<GlassBarCapsuleSpec>> center
   final List<GlassBarCapsuleSpec> leading
-  final bool more
+  bool get more
   final List<Object> overflowed
   final List<GlassBarCapsuleSpec> trailing
   overrides: ==, hashCode, toString
@@ -12476,16 +12487,18 @@ final class SheetZoom
     required Rect rect,
     required double reach,
     required Size source,
-    required double sourceRadius,
+    required double topRadius,
+    required double bottomRadius,
     required double look,
     double opacity = ...,
   })
+  final double bottomRadius
   final double look
   final double opacity
   final double reach
   final Rect rect
   final Size source
-  final double sourceRadius
+  final double topRadius
   overrides: ==, hashCode, toString
 final class SliderChangeEnded extends SliderEvent
   const SliderChangeEnded(double value)
@@ -12957,7 +12970,6 @@ GlassNavigationBarOverflow overflowGlassNavigationBar({
   GlassBarTitleKind titleKind = ...,
   bool regularWidth = ...,
   Set<Object> apart = ...,
-  Set<Object> unlisted = ...,
 })
 GlassToolbarOverflow overflowGlassToolbar({
   required List<GlassBarCapsuleSpec> leading,
@@ -12970,7 +12982,6 @@ GlassToolbarOverflow overflowGlassToolbar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   Set<Object> apart = ...,
-  Set<Object> unlisted = ...,
 })
 DatePickerPlacement placeDatePicker({
   required Size size,
