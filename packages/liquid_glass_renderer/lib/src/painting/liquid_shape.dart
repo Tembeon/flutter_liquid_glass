@@ -119,9 +119,8 @@ sealed class LiquidShape extends OutlinedBorder {
 /// top, 54 pt below on an iPhone 16 Pro), or one for each
 /// ([LiquidRoundedSuperellipse.only]).
 ///
-/// Glass whose left corners differ from its right ones takes its outline from a
-/// grid, as a [LiquidPathShape] does, worked out anew for each size and radius
-/// it takes.
+/// Glass whose left corners differ from its right ones works its outline out in
+/// a pass of its own, as shapes that blend do, where a shape alone needs none.
 final class LiquidRoundedSuperellipse extends LiquidShape {
   /// Creates a new [LiquidRoundedSuperellipse] with four corners of [radius].
   ///

@@ -1,12 +1,13 @@
 import 'dart:math';
-import 'dart:ui';
 
+import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
     show PathShapeBody;
 import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'path_outlines.dart';
@@ -14,8 +15,9 @@ import 'path_outlines.dart';
 /// A shape as a test places it: a box of [width] x [height] in its own
 /// units with corners of [radius] ([bottomRadius] at the bottom of a pair),
 /// mapped into buffer pixels by [basis] `(xx, xy, yx, yy)` around
-/// ([centerX], [centerY]). A path is the outline [field] measured in the box. A
-/// clip leaves of it what lies in [cut], in buffer pixels.
+/// ([centerX], [centerY]). A path is the outline [field] measured in the box, a
+/// squircle with left corners unlike its right ones has [corners]. A clip leaves
+/// of it what lies in [cut], in buffer pixels.
 final class OracleShape {
   OracleShape({
     required this.type,
@@ -29,10 +31,13 @@ final class OracleShape {
     this.blend = 0,
     this.startsGroup = true,
     this.field,
+    this.corners,
     this.cut,
   }) : assert(
-         (type == RawShapeType.path) == (field != null),
-         'A path is drawn from its field, and nothing else is.',
+         (type == RawShapeType.path) == (field != null) &&
+             (type == RawShapeType.squircleCorners) == (corners != null),
+         'A path is drawn from its field, a lopsided squircle from its '
+         'corners, and nothing else is.',
        );
 
   /// A path whose outline in the box [pathOf] gives.
@@ -68,6 +73,13 @@ final class OracleShape {
   )!;
 
   final LiquidGlassField? field;
+
+  final BorderRadius? corners;
+
+  late final SquircleCorners? _quadrants = switch (corners) {
+    final corners? => SquircleCorners.of(corners, Size(width, height)),
+    null => null,
+  };
 
   final RRect? cut;
 
@@ -110,6 +122,8 @@ final class OracleShape {
       ? _pair.top.floats
       : type == RawShapeType.path
       ? ShapeRow.pathFloatsOf(field!, Size(width, height), unitsPerPixel: 1)
+      : type == RawShapeType.squircleCorners
+      ? ShapeRow.cornersFloatsOf(Size(width, height), unitsPerPixel: 1)
       : roundedSuperellipseParameters(Size(width, height), radius).floats;
 
   late final List<double> _lower = type == RawShapeType.squirclePair
@@ -178,12 +192,13 @@ final class OracleShape {
     blend: blend,
     startsGroup: startsGroup,
     field: field,
+    corners: corners,
     cut: cut,
   );
 
   @override
   String toString() =>
-      '${type.name} $width x $height r$radius/$bottomRadius at '
+      '${type.name} $width x $height r${corners ?? '$radius/$bottomRadius'} at '
       '($centerX, $centerY) $basis blend $blend${startsGroup ? ' starts' : ''}'
       '${cut == null ? '' : ' cut to $cut'}';
 }
@@ -195,6 +210,7 @@ ShapeSet encodeOracle(List<OracleShape> shapes) => ShapeSet.rows(
   superellipses: [for (final shape in shapes) ...shape._upper],
   superellipsesLower: [for (final shape in shapes) ...shape._lower],
   fields: [for (final shape in shapes) shape.field],
+  corners: [for (final shape in shapes) shape._quadrants],
   cuts: [for (final shape in shapes) shape.cut],
 );
 
@@ -276,6 +292,7 @@ OracleSample shapeAt(OracleShape shape, double x, double y) {
 
 OracleSample _wholeAt(OracleShape shape, double x, double y) {
   if (shape.field != null) return _pathAt(shape, x, y);
+  if (shape._quadrants != null) return _cornersAt(shape, x, y);
   final (xx, xy, yx, yy) = shape.inverse;
   final dx = x - shape.centerX;
   final dy = y - shape.centerY;
@@ -349,6 +366,54 @@ OracleSample _wholeAt(OracleShape shape, double x, double y) {
     ny: ny,
     ox: sx,
     oy: sy,
+    slope: sqrt(nx * nx + ny * ny),
+  );
+}
+
+/// getCornersSample.
+OracleSample _cornersAt(OracleShape shape, double x, double y) {
+  final (xx, xy, yx, yy) = shape.inverse;
+  final dx = x - shape.centerX;
+  final dy = y - shape.centerY;
+  final lx = xx * dx + xy * dy;
+  final ly = yx * dx + yy * dy;
+  final pastX = lx.abs() - shape.width / 2;
+  final pastY = ly.abs() - shape.height / 2;
+  final sideX = lx < 0 ? -1.0 : 1.0;
+  final sideY = ly < 0 ? -1.0 : 1.0;
+  var distance = max(pastX, pastY);
+  var faces = pastX > pastY
+      ? (sideX, 0.0, sideX, 0.0)
+      : (0.0, sideY, 0.0, sideY);
+  for (final quadrant in shape._quadrants!.quadrants) {
+    if (quadrant.isEmpty) continue;
+    final px = lx - quadrant.center.dx;
+    final py = ly - quadrant.center.dy;
+    if (px * quadrant.wayX < 0 || py * quadrant.wayY < 0) continue;
+    final Size(width: hw, height: hh) = quadrant.reach;
+    final data = quadrant.squircle.floats;
+    final own = _squircle(px, py, hw, hh, quadrant.radius, data, data[8]);
+    if (own < distance - 1e-4) continue;
+    distance = own;
+    faces = _gradients(
+      RawShapeType.squircle,
+      px,
+      py,
+      hw,
+      hh,
+      quadrant.radius,
+    );
+  }
+  final scale = shape.distanceScale;
+  final (ex, ey, ox, oy) = faces;
+  final nx = (xx * ex + yx * ey) * scale;
+  final ny = (xy * ex + yy * ey) * scale;
+  return (
+    distance: distance * scale,
+    nx: nx,
+    ny: ny,
+    ox: (xx * ox + yx * oy) * scale,
+    oy: (xy * ox + yy * oy) * scale,
     slope: sqrt(nx * nx + ny * ny),
   );
 }
@@ -537,7 +602,8 @@ double _superellipse(double x, double y, double degree) {
 /// kind of shape, size, corner and placement the renderer encodes: blend
 /// groups, shapes smaller than a texel and larger than the buffer, sharp
 /// and capsule corners, scales, turns, mirrors and skews. With [paths], every
-/// other shape or so is a path instead.
+/// other shape or so is a path instead, and with [corners] a squircle with four
+/// corners of its own.
 List<OracleShape> randomOracleScene(
   Random random, {
   required int count,
@@ -545,6 +611,7 @@ List<OracleShape> randomOracleScene(
   required double height,
   double largest = 240,
   bool paths = false,
+  bool corners = false,
 }) {
   double between(double a, double b) => a + (b - a) * random.nextDouble();
   final shapes = <OracleShape>[];
@@ -606,6 +673,28 @@ List<OracleShape> randomOracleScene(
           _outlines[random.nextInt(_outlines.length)],
           width: sized(w),
           height: sized(h),
+          centerX: place(groupX + between(-0.5, 0.5) * apart),
+          centerY: place(groupY + between(-0.5, 0.5) * apart),
+          basis: basis,
+          blend: blend,
+          startsGroup: startsGroup,
+        ),
+      );
+      continue;
+    }
+    if (corners && random.nextBool()) {
+      Radius circle() => Radius.circular(corner());
+      shapes.add(
+        OracleShape(
+          type: RawShapeType.squircleCorners,
+          width: w,
+          height: h,
+          corners: BorderRadius.only(
+            topLeft: circle(),
+            topRight: circle(),
+            bottomLeft: circle(),
+            bottomRight: circle(),
+          ),
           centerX: place(groupX + between(-0.5, 0.5) * apart),
           centerY: place(groupY + between(-0.5, 0.5) * apart),
           basis: basis,

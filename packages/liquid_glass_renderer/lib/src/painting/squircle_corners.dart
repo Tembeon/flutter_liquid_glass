@@ -18,21 +18,22 @@ import 'package:meta/meta.dart';
 @immutable
 final class SquircleCorners {
   /// The quadrants of a rounded superellipse of [size] with [corners], the same
-  /// object for the corners and sizes asked for last.
+  /// object for the corners and sizes asked for last: a texture that holds its
+  /// [texels] keeps them.
   factory SquircleCorners.of(BorderRadius corners, Size size) {
-    for (final kept in _latest) {
-      if (kept.size == size && kept.corners == corners) return kept;
-    }
-    final made = SquircleCorners._(corners, size, _quadrantsOf(corners, size));
-    if (_latest.length >= _kept) _latest.removeAt(0);
-    _latest.add(made);
-    return made;
+    final asked = (corners, size);
+    final shape =
+        _latest.remove(asked) ??
+        SquircleCorners._(corners, size, _quadrantsOf(corners, size));
+    if (_latest.length >= _kept) _latest.remove(_latest.keys.first);
+    return _latest[asked] = shape;
   }
 
   SquircleCorners._(this.corners, this.size, this.quadrants);
 
-  static final List<SquircleCorners> _latest = [];
-  static const int _kept = 8;
+  // The one asked for last at the end.
+  static final Map<(BorderRadius, Size), SquircleCorners> _latest = {};
+  static const int _kept = 64;
 
   static List<SquircleQuadrant> _quadrantsOf(BorderRadius corners, Size size) {
     final fitted = corners.toRSuperellipse(Offset.zero & size).scaleRadii();
@@ -101,6 +102,15 @@ final class SquircleCorners {
 
   /// The rows of [texels].
   static const int quadrantCount = 4;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SquircleCorners &&
+      other.corners == corners &&
+      other.size == size;
+
+  @override
+  int get hashCode => Object.hash(corners, size);
 }
 
 /// One quadrant of [SquircleCorners].

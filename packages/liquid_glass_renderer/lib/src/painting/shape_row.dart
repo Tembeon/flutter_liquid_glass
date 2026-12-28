@@ -75,7 +75,7 @@ final class ShapeRow {
     if (measured != null) {
       superellipse = pathFloatsOf(measured.field, size, unitsPerPixel: dpr);
     } else if (corners != null) {
-      superellipse = _cornersFloats(size, unitsPerPixel: dpr);
+      superellipse = cornersFloatsOf(size, unitsPerPixel: dpr);
     } else if (outline.isPair) {
       final halves = roundedSuperellipsePairParameters(
         size,
@@ -199,9 +199,9 @@ final class ShapeRow {
     PathLane.spare: 0,
   });
 
-  // The [superellipse] of a shape whose quadrants lie in a texture: a row of
-  // [PathLane]s, of which it needs none that cross a grid.
-  static List<double> _cornersFloats(
+  /// The [superellipse] of a shape of [size] with [corners]: a row of
+  /// [PathLane]s, of which it needs none that cross a grid.
+  static List<double> cornersFloatsOf(
     Size size, {
     required double unitsPerPixel,
   }) => laneRow(PathLane.values, {

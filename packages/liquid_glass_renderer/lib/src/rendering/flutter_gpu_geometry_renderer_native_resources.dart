@@ -369,7 +369,7 @@ final class _FieldTexture {
 }
 
 /// The one texture that holds the shapes a renderer's draws read from one
-/// ([ShapeSet.texelsAt]) side by side, so that a draw which fuses any number of
+/// (`ShapeSet.texelsAt`) side by side, so that a draw which fuses any number of
 /// them binds one sampler.
 ///
 /// Each shape has a box of its own, a little larger than it, and stays in it
