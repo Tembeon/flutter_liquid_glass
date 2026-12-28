@@ -11,8 +11,8 @@ final class _ItemInput(final Object id) {
   /// Opens the item's menu from the keyboard and assistive technology.
   final menu = GlassMenuController();
 
-  /// Which place the menu opens from, one after another: where the item leaves
-  /// one, what showed there stays behind ([_Bar.dropMenus]).
+  /// Which page the menu opens from, one after another: a touch that was about
+  /// to open it stays behind with the last one ([_Bar.dropMenus]).
   int menuPlace = 0;
 
   /// Drives the item's island: a touch on the item lifts its capsule's body.

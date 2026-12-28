@@ -1243,7 +1243,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     final placed = [
       for (final capsule in bar.islandLayout)
         for (final (item, slice) in bar.slicesOf(capsule))
-          if (bar.hasGlass(item) && !bar.inHeldCapsule(item))
+          if (bar.hasGlass(item))
             (
               capsule,
               (bar.epochOf(item), capsule.segment, item),
@@ -1252,6 +1252,16 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
               bar.islandIdentityOf(capsule, item),
             ),
     ];
+    _CapsuleUnion unionOf(GlassBarCapsuleLayout capsule, Object item) =>
+        _CapsuleUnion(
+          bar.epochIn(capsule),
+          bar.motion.capsuleOf(item)?.id ?? capsule.id,
+          capsule.segment,
+        );
+    bar.islands.hiddenUnions = {
+      for (final (capsule, _, item, _, _) in placed)
+        if (bar.inHeldCapsule(item)) unionOf(capsule, item),
+    };
     return IgnorePointer(
       child: GlassContainer(
         spacing: _fusion,
@@ -1277,11 +1287,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                   child: GlassIsland(
                     id: identity,
                     namespace: namespace,
-                    union: _CapsuleUnion(
-                      bar.epochIn(capsule),
-                      bar.motion.capsuleOf(item)?.id ?? capsule.id,
-                      capsule.segment,
-                    ),
+                    union: unionOf(capsule, item),
                     glass: bar.glassOf(context, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
@@ -1902,9 +1908,7 @@ class _CapsuleItems(
       final half = context.getChildSize(child)!.center(Offset.zero);
       // The next page's, which its own bar draws.
       if (zooms && leaves && !frame.leaving && !capsule.leaving) continue;
-      final share =
-          (zooms ? 1.0 : bar.motion.backOf(id)) *
-          (1 - (bar.motion.handedOf(id) ?? 0.0));
+      final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
       if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
         final corner = at - half;
         context.paintChild(
