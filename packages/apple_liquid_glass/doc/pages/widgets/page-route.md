@@ -403,6 +403,10 @@ On its way back the page goes along with its thumbnail when the list scrolls or 
 thumbnail goes meanwhile, the page lands where it was. Tap the thumbnail again before the page is back and a new page
 grows out of it: the one on its way back is gone in that frame.
 
+Another thumbnail may show the source by the time the page goes back, as where a photo viewer turned to the next
+photo. The page then goes back into that one. Its picture fades in over the page, and the first one does not show
+again.
+
 - `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
