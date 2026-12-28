@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show isOfSamePresentation;
 import 'package:apple_liquid_glass/src/raw/popover.dart' show RawGlassPopover;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
@@ -428,7 +430,7 @@ class const ChromeHost({
 class _ChromeHostState() extends State<ChromeHost> {
   final _followed = FollowedScroll();
   GlassChrome? _outer;
-  bool _floats = false;
+  bool _liesOver = false;
   ChromeTaps? _own;
   ChromeTaps? _taps;
   GlobalKey? _band;
@@ -437,7 +439,7 @@ class _ChromeHostState() extends State<ChromeHost> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _outer = GlassChrome.maybeOf(context);
-    _floats = GlassChrome.floatsAt(context);
+    _liesOver = GlassChrome.liesOverAt(context);
     _place();
   }
 
@@ -492,7 +494,7 @@ class _ChromeHostState() extends State<ChromeHost> {
       taps: _taps!,
       band: widget.band,
       outer: _outer,
-      floats: _floats,
+      liesOver: _liesOver,
       tabBar: widget.tabBar,
       tabBarClearance: widget.tabBarClearance,
       columnTabs: widget.columnTabs,
@@ -518,12 +520,11 @@ class const GlassChrome({
   required final GlobalKey? band,
 
   /// The chrome around this one, such as a tab scaffold's around a page:
-  /// its bars follow the same scroll view, unless this one [floats].
+  /// its bars follow the same scroll view, unless this one [liesOver] it.
   required final GlassChrome? outer,
 
-  /// Whether this chrome lies in glass that floats over the page of [outer]
-  /// ([floatsAt]).
-  required final bool floats,
+  /// Whether this chrome lies over the page of [outer] ([liesOverAt]).
+  required final bool liesOver,
   required super.child,
 
   /// The floating tab bar this chrome is under, or null for none.
@@ -542,9 +543,13 @@ class const GlassChrome({
   this;
 
   /// The chromes whose bars follow what scrolls in this one: itself and those
-  /// around it, up to glass that floats over the page of the next.
+  /// around it, up to one that [liesOver] the page of the next.
   Iterable<GlassChrome> get followers sync* {
-    for (GlassChrome? at = this; at != null; at = at.floats ? null : at.outer) {
+    for (
+      GlassChrome? at = this;
+      at != null;
+      at = at.liesOver ? null : at.outer
+    ) {
       yield at;
     }
   }
@@ -588,7 +593,7 @@ class const GlassChrome({
         taps: taps,
         band: band,
         outer: outer,
-        floats: floats,
+        liesOver: liesOver,
         tabBar: tabBar,
         tabBarClearance: tabBarClearance,
         columnTabs: columnTabs,
@@ -600,9 +605,21 @@ class const GlassChrome({
       context.dependOnInheritedWidgetOfExactType<GlassChrome>();
 
   /// The chrome whose bars cover and follow what scrolls at [context]: the
-  /// nearest, or null where the content [floatsAt] over its page.
+  /// nearest, or null where the content [liesOverAt] its page.
   static GlassChrome? maybeOverContentOf(BuildContext context) =>
-      floatsAt(context) ? null : maybeOf(context);
+      liesOverAt(context) ? null : maybeOf(context);
+
+  /// Whether [context] lies over the page of the nearest chrome and is no part
+  /// of it: in glass that floats there ([floatsAt]), or in a presentation shown
+  /// from the page, such as a sheet on [PresentationLevel.page]. The bars of
+  /// the page follow nothing that scrolls in it.
+  static bool liesOverAt(BuildContext context) =>
+      floatsAt(context) || isPresentedAt(context);
+
+  /// Whether a presentation shown from the page of the nearest chrome holds
+  /// [context].
+  static bool isPresentedAt(BuildContext context) =>
+      maybeOf(context) != null && !isOfSamePresentation<GlassChrome>(context);
 
   /// Whether [context] lies in glass that floats over the page of the nearest
   /// chrome, such as the list of an app's panel or a popover: the page's bars
@@ -629,7 +646,7 @@ class const GlassChrome({
       active != oldWidget.active ||
       taps != oldWidget.taps ||
       outer != oldWidget.outer ||
-      floats != oldWidget.floats ||
+      liesOver != oldWidget.liesOver ||
       tabBar != oldWidget.tabBar ||
       tabBarClearance != oldWidget.tabBarClearance ||
       columnTabs != oldWidget.columnTabs;

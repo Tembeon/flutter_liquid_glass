@@ -196,7 +196,8 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
 /// grows by it, from [media] (the media query at [context] when null), and
 /// so do the page's chrome edges, which pinned headers and the scroll
 /// view's edge effect read. In glass that floats over a page they are edges of
-/// its own ([GlassChrome.floatsAt]).
+/// its own ([GlassChrome.floatsAt]), and in a presentation shown from one the
+/// page's with a scroll view of its own to follow.
 @internal
 Widget clearOfBar(
   BuildContext context, {
@@ -231,7 +232,10 @@ Widget clearOfBar(
     return ChromeHost(edges: edges.adding(edge, height), child: content);
   }
   if (chrome == null) return content;
-  return chrome.withEdges(chrome.edges.adding(edge, height), child: content);
+  final edges = chrome.edges.adding(edge, height);
+  return GlassChrome.isPresentedAt(context)
+      ? ChromeHost(edges: edges, child: content)
+      : chrome.withEdges(edges, child: content);
 }
 
 enum _SafeAreaBarSlot() {
