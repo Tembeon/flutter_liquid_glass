@@ -42,6 +42,50 @@ class _RenderSheetMeasure(final _SheetViewState _view)
   }
 }
 
+/// Lays the sheet's content out from its top as tall as the sheet is by itself,
+/// so that what the sheet gives way under a shorter one is cut off it: content
+/// that fits its detent overflows nowhere on the way, and lays nothing out.
+class const _SheetRoom({
+  required final ValueListenable<_Frame> frame,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderSheetRoom createRenderObject(BuildContext context) =>
+      _RenderSheetRoom(frame);
+}
+
+class _RenderSheetRoom(
+  // The view's own notifier, which lives as long as the view.
+  final ValueListenable<_Frame> _frame,
+) extends RenderProxyBox {
+  double _laidOut = -1;
+
+  void _changed() {
+    if (_frame.value.room != _laidOut) markNeedsLayout();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _frame.addRenderListener(_changed);
+  }
+
+  @override
+  void detach() {
+    _frame.removeRenderListener(_changed);
+    super.detach();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final room = _laidOut = _frame.value.room;
+    child?.layout(
+      BoxConstraints.tight(Size(size.width, math.max(size.height, room))),
+    );
+  }
+}
+
 /// Lays the sheet out as tall as its frame and draws it moved, scaled and
 /// clipped to its body and its glass by the frame, laying out again only when
 /// its height changes.
