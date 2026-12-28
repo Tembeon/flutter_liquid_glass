@@ -496,7 +496,8 @@ final class const GlassAlertTextField({
 /// the alert's route, as `showDialog`'s does. `onDismissed` runs once the
 /// alert has gone, after the chosen action's `onPressed`, as the completion
 /// of UIKit's dismissal does, also when the app closed it with
-/// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
+/// `Navigator.pop`. Until then the page takes no touch, so a second tap on a
+/// button reaches nothing under it. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
 /// closest to [anchorPoint], in global coordinates, or without it on the
@@ -511,12 +512,13 @@ final class const GlassAlertTextField({
 /// Fidelity. Measured on an iPhone 16 Pro: the presenting spring and the 1.199
 /// scale (alerts passport, "Alert"). Measured: the platter's size, layout and
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
-/// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
+/// tint under the alert (colors passport, "Tint dimming"). Measured on the
+/// iOS 27.3 simulator: the page takes no touch until the alert has gone, and a
+/// finger that stops buttons gliding by chooses none of them. NEAR: the default
 /// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert; an action's label too wide for its
+/// black, not measured on an alert; and an action's label too wide for its
 /// button in larger text shrinks to fit it, though not below its size at the
-/// default text size, where UIKit's own least size is not measured; and a
-/// finger that stops buttons gliding by chooses none of them, as in a list.
+/// default text size, where UIKit's own least size is not measured.
 ///
 /// See also:
 ///
@@ -912,6 +914,7 @@ Presentation<T, PresentedProgress> _alert<T extends Object>(
       context,
       GlassTheme.givenStyle(context, style)?.dimmingColor,
     ),
+    holdsTouchesUntilGone: anchor == null,
     onDismissed: (answer) {
       // Without a choice or an answer of the app's the alert was cancelled.
       final action =

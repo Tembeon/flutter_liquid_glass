@@ -223,6 +223,15 @@ final class const Presentation<T, M extends Presented>({
   /// barrier takes every tap outside instead. The dismissal is a
   /// [DismissTrigger.outsideTap] through [dismiss].
   final bool dismissesOnOutsideTap = false,
+
+  /// Whether the page below takes no touch until the presentation has gone, as
+  /// under an alert, whose window keeps every touch while it fades out: a
+  /// second tap on its button then reaches nothing.
+  ///
+  /// By default the page takes touches from the moment the presentation is
+  /// dismissed, as it does at any time under one that is not modal. What is
+  /// shown over the presentation takes them either way.
+  final bool holdsTouchesUntilGone = false,
 }) {
   /// Describes a presentation.
   this

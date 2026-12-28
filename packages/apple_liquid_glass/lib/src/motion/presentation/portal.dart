@@ -601,6 +601,7 @@ class _PresentationPortalState()
             includeSemantics: false,
             child: PresentationInert(
               session: _session,
+              absorbs: presentation.holdsTouchesUntilGone,
               child: Semantics(
                 container: true,
                 explicitChildNodes: true,
