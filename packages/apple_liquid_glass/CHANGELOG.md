@@ -283,10 +283,11 @@ Windows and Linux, with fake glass on the web.
   and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
   longer moves the page's bars, and none of them lies over it: the rim cuts the
-  rows of a list there, as on iOS, and a `GlassSafeAreaBar` there stands at the
-  edge of its glass. For a while a `GlassContentScroll` there dissolved the rows
-  toward the rim: `GlassScrollEdgeMasked` has no `above` and `below` any more,
-  which `dart fix` takes out.
+  rows of a list there, as on iOS, a header pinned at it has the edge effect
+  behind it, and a `GlassSafeAreaBar` there stands at the edge of its glass. For
+  a while a `GlassContentScroll` there dissolved the rows toward the rim:
+  `GlassScrollEdgeMasked` has no `above` and `below` any more, which `dart fix`
+  takes out.
 - `GlassBarCapsuleSpec` asserts that only a flexible capsule has a `maxWidth`: a
   capsule of a fixed width never read it, so leave it out there.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
