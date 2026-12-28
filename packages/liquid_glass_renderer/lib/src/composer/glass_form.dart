@@ -98,6 +98,7 @@ final class GlassForm implements PlanScenery {
       noteAsk(node.facts, node.site.ask(view, walk: node));
     }
     _noteChanges();
+    _settleFades();
     _settleFloors();
   }
 
@@ -316,6 +317,14 @@ final class GlassForm implements PlanScenery {
     for (final node in _siteNodes) node.site: node.facts,
   };
   Map<PlanSite, SiteFacts>? _glassShownOrNull;
+
+  // Finds which sites fade with other content, once all that is known.
+  void _settleFades() {
+    for (final SiteNode(:layer, :facts) in _siteNodes) {
+      final seeds = facts.state.fades && fadesToSeed(layer).isNotEmpty;
+      if (facts.settleFade(seeds: seeds)) _sitesChanged = true;
+    }
+  }
 
   // Finds where each site may share a filter, once its rects are known.
   void _settleFloors() {
