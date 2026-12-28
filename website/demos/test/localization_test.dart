@@ -42,6 +42,28 @@ void main() {
     });
   }
 
+  test(
+    'the strings from intl order the wheels as a language says them',
+    () async {
+      for (final (locale, yearFirst, dayPeriodFirst) in const [
+        (Locale('en'), false, false),
+        (Locale('de'), false, false),
+        (Locale('ar'), false, false),
+        (Locale('ja'), true, true),
+        (Locale('ko'), true, true),
+        (Locale('hu'), true, true),
+        (Locale('tr'), false, true),
+      ]) {
+        final strings = await const IntlGlassDelegate().load(locale);
+        expect(
+          (strings.yearComesFirst, strings.dayPeriodComesFirst),
+          (yearFirst, dayPeriodFirst),
+          reason: '$locale',
+        );
+      }
+    },
+  );
+
   test('the strings from intl name a day in one language', () async {
     final day = DateTime(2026, 1, 5);
     for (final (locale, name) in const [
