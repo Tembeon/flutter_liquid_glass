@@ -45,7 +45,8 @@ class const GlassCountDownPicker({
   required final Duration value,
 
   /// Called with the duration when a wheel comes to rest on a new row;
-  /// null disables the wheels.
+  /// null disables the wheels, but for a turn under way: it ends under the
+  /// finger, and the callback the picker had hears it.
   ///
   /// Set the value first, then save it: a picker goes back to the old value
   /// if the app has not set the new one by the next frame.
@@ -144,6 +145,9 @@ class _CountDownState()
   int get _step => widget.minuteInterval;
 
   @override
+  bool _takes(GlassCountDownPicker widget) => widget.onChanged != null;
+
+  @override
   void initState() {
     super.initState();
     _sync();
@@ -153,8 +157,7 @@ class _CountDownState()
   void didUpdateWidget(GlassCountDownPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value ||
-        widget.minuteInterval != oldWidget.minuteInterval ||
-        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
+        widget.minuteInterval != oldWidget.minuteInterval) {
       _sync();
     }
   }
@@ -177,7 +180,7 @@ class _CountDownState()
     );
     if (_hours == shown.inHours && _minutes == shown.inMinutes % 60) return;
     _ask(
-      () => widget.onChanged?.call(
+      () => _answering.onChanged?.call(
         Duration(hours: _hours, minutes: _minutes),
       ),
     );
@@ -187,7 +190,7 @@ class _CountDownState()
   Widget _buildWheels(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
-    final enabled = widget.onChanged != null;
+    final enabled = _takes(widget);
     const geometry = _MonthYearMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final fixed = GlassTextScale.fixed(context).inRow;

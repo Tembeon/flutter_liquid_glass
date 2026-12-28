@@ -63,8 +63,11 @@ abstract final class SliderTuning() {
 /// travel past the end springs back onto it on [SliderTuning.releaseSpring]
 /// from the release speed, and the stretch follows it through the band. It
 /// goes back like that too, without the hold, under a touch that catches the
-/// thumb meanwhile, whatever that drags it to, and beside a thumb that travels
-/// to a value set from outside (NEAR: neither is recorded on iOS).
+/// thumb meanwhile, whatever that drags it to: a finger that pulls past the end
+/// again adds to what is left (measured on the iOS 27.3 simulator, caught from
+/// 0.01 to 0.38 s after the release). It goes back beside a thumb that travels
+/// to a value set from outside too. UIKit loses a value set within 0.12 s of the
+/// release; this slider takes it, as an app that sets one expects.
 ///
 /// The fill ends under the thumb center, except within a fiftieth of either
 /// end, where it runs linearly to the track end, so a full slider is filled to

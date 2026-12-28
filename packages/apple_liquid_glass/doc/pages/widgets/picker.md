@@ -129,7 +129,8 @@ GlassPickerColumn(
 
 A `value` you set while a finger is on the wheel waits until the wheel rests. A column without
 `onChanged` doesn't turn at all. It looks the same as the others, so say elsewhere on the page why it
-stands still.
+stands still. Take `onChanged` away while a finger turns the wheel, and that turn still ends as on iOS:
+the wheel goes on with the finger, and the `onChanged` it had gets the row.
 
 ## Build the rows yourself
 
@@ -494,7 +495,7 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 - `titles`: `List<String>`. The rows' titles; null in a `GlassPickerColumn.builder`.
 - `value`: `int`. The selected row.
-- `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still.
+- `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still, but for a turn under way: it ends under the finger, and the callback the column had hears its row.
 - `looping`: `bool`, by default `false`. Whether the rows repeat past the last one.
 - `semanticLabel`: `String?`. What screen readers call the wheel.
 - `statesController`: `WidgetStatesController?`. Where the wheel publishes its states, or null for its own; see `RawGlassWheel.statesController`.
@@ -511,7 +512,7 @@ It takes these in place of `titles`:
 - `itemBuilder`: `IndexedWidgetBuilder`
 - `rowLabel`: `String Function(int row)`
 - `value`: `int`. The selected row.
-- `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still.
+- `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still, but for a turn under way: it ends under the finger, and the callback the column had hears its row.
 - `looping`: `bool`, by default `false`. Whether the rows repeat past the last one.
 - `semanticLabel`: `String?`. What screen readers call the wheel.
 - `statesController`: `WidgetStatesController?`. Where the wheel publishes its states, or null for its own; see `RawGlassWheel.statesController`.

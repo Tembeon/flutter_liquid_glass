@@ -239,6 +239,9 @@ Windows and Linux, with fake glass on the web.
 - A `RawGlassWheel` ends at its last row unless `looping` says otherwise, as a
   `GlassPickerColumn` does: pass `looping: true` to a wheel that went round
   without saying so. Its `count` is `itemCount`, which `dart fix` renames.
+- A picker or a `RawGlassWheel` that loses its `onChanged` while a finger turns it
+  goes on with the finger and calls the `onChanged` it had with the row it rests
+  on, as on iOS. Before, it jumped back to its `value` and called nothing.
 - A time on a `Glass…` name is a `Duration`, not a number of seconds:
   `GlassPageControlTimer.duration`, `GlassMenuMotionStyle.holdDelay`,
   `GlassListRowAnimation.stagger`, `GlassKeyboardReading.period` and

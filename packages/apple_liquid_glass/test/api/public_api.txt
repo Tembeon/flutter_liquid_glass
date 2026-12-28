@@ -11352,6 +11352,7 @@ final class GlassPickerCylinder
   const GlassPickerCylinder({required double height, required double row})
   factory GlassPickerCylinder.of(double height)
   double diameterRatioIn(double extent)
+  static SpringDescription get endSpring
   final double height
   double offsetOf(double distance)
   static const double perspective

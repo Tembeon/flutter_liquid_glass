@@ -12,8 +12,11 @@ class _TimeWheelsState()
   int get _hourCount => _twentyFour ? 24 : 12;
   int get _step => widget.minuteInterval;
   int get _minuteCount => 60 ~/ _step;
-  bool get _enabled => widget.onChanged != null;
+  bool get _enabled => _takes(widget);
   bool get _pm => _hour >= 12;
+
+  @override
+  bool _takes(GlassTimePicker widget) => widget.onChanged != null;
 
   int _rounded(int minute) => minute - minute % _step;
 
@@ -24,8 +27,7 @@ class _TimeWheelsState()
         widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval ||
         widget.minimumDate != oldWidget.minimumDate ||
-        widget.maximumDate != oldWidget.maximumDate ||
-        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
+        widget.maximumDate != oldWidget.maximumDate) {
       _sync();
     }
   }
@@ -60,7 +62,7 @@ class _TimeWheelsState()
     if (_hour == shown.hour && _minute == _rounded(shown.minute)) return;
     final v = widget.value;
     _ask(
-      () => widget.onChanged?.call(
+      () => _answering.onChanged?.call(
         _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
       ),
     );
