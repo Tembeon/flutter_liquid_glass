@@ -282,6 +282,39 @@ void main() {
     );
   });
 
+  testWidgets(
+    'a toast leaves the room of a bar that goes as the window turns',
+    (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      motionOnTestClock(tester);
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => _page(
+              'Home',
+              bar: MediaQuery.orientationOf(context) == Orientation.portrait,
+            ),
+          ),
+        ),
+      );
+      await _toast(tester);
+      final row = _rowOf(tester);
+      expect(_rect.top, greaterThanOrEqualTo(row));
+      GlassTestWindows.iPhoneLandscape.apply(tester);
+      await tester.pumpMotionFrames(1);
+      expect(tester.takeException(), isNull);
+      expect(
+        _rect.top,
+        GlassTestWindows.iPhoneLandscape.padding.top + _metrics.margin,
+      );
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.settleMotion();
+      expect(_rect.top, greaterThanOrEqualTo(row));
+    },
+  );
+
   testWidgets('the bar of a column a toast does not stand over leaves it '
       'alone', (tester) async {
     GlassTestWindows.iPadFull.apply(tester);
