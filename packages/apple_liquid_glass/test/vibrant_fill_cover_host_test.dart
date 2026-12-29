@@ -1,13 +1,10 @@
-// ignore_for_file: invalid_use_of_internal_member
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: without
 // Impeller there is no glass to plan.
 //
 // A vibrant fill's colour lies over the glass it shifts at the share of
 // the material that is not glass. Where that colour is opaque and the share
 // whole, as on a docked sheet, nothing of the shifted glass shows, so it is
-// left out and reads nothing; it comes back in the frame the share drops. A
-// fill that darkens reads its backdrop only on a GPU that cannot blend a paint
-// with what its pass has drawn before (ColorShift); elsewhere it is painted.
+// left out and reads nothing; it comes back in the frame the share drops.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -16,7 +13,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
 
 import 'support/capturing_view.dart';
 
@@ -161,7 +157,7 @@ Widget _fill(ValueListenable<double> glass, Color color) => MediaQuery(
   ),
 );
 
-/// The fills in the frame, whether they read or are painted.
+/// The fills in the frame.
 int _fills(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassBackdropFilterLayer>().length;
 
@@ -228,74 +224,61 @@ void main() {
     }, skip: skipWithoutCopies);
   }
 
-  for (final (gpu, blends) in [
-    ('on a GPU that blends in its pass', true),
-    ('on one that does not', false),
-  ]) {
-    testWidgets('a fill under an opaque colour reads nothing, and shows again '
-        'in the frame the share of glass leaves 0, $gpu', (tester) async {
-      ColorShift.debugBlendsInPass = blends;
-      addTearDown(() => ColorShift.debugBlendsInPass = null);
-      final reads = _Reads()..listen();
-      final view = CapturingView(
-        tester,
-        logicalSize: _viewSize,
-        pixelRatio: _dpr,
-      );
-      const white = Color(0xFFFFFFFF);
-
-      final half = ValueNotifier<double>(0.5);
-      addTearDown(half.dispose);
-      reads.forget();
-      await _show(tester, view, half, white);
-      final shown = await view.pixels();
-      expect((_fills(tester), reads.count), (1, blends ? 0 : 1));
-
-      final glass = ValueNotifier<double>(0);
-      addTearDown(glass.dispose);
-      reads.forget();
-      await _show(tester, view, glass, white);
-      expect((_fills(tester), reads.count), (0, 0));
-      final covered = await view.pixels();
-
-      reads.forget();
-      glass.value = 0.01;
-      await pacedFrame(tester, glassPumpStep);
-      expect((_fills(tester), reads.count), (1, blends ? 0 : 1));
-
-      reads.forget();
-      glass.value = 0;
-      await pacedFrame(tester, glassPumpStep);
-      expect((_fills(tester), reads.count), (0, 0));
-      expect(_differing(await view.pixels(), covered), 0);
-
-      reads.forget();
-      glass.value = 0.5;
-      await pacedFrame(tester, glassPumpStep);
-      expect((_fills(tester), reads.count), (1, blends ? 0 : 1));
-      expect(_differing(await view.pixels(), shown), 0);
-    }, skip: skipWithoutCopies);
-
-    testWidgets(
-      'a fill under a translucent colour shows at a whole share, $gpu',
-      (
-        tester,
-      ) async {
-        ColorShift.debugBlendsInPass = blends;
-        addTearDown(() => ColorShift.debugBlendsInPass = null);
-        final reads = _Reads()..listen();
-        final view = CapturingView(
-          tester,
-          logicalSize: _viewSize,
-          pixelRatio: _dpr,
-        );
-        final glass = ValueNotifier<double>(0);
-        addTearDown(glass.dispose);
-        reads.forget();
-        await _show(tester, view, glass, const Color(0x80FFFFFF));
-        expect((_fills(tester), reads.count), (1, blends ? 0 : 1));
-      },
-      skip: skipWithoutCopies,
+  testWidgets('a fill under an opaque colour reads nothing, and shows again '
+      'in the frame the share of glass leaves 0', (tester) async {
+    final reads = _Reads()..listen();
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
     );
-  }
+    const white = Color(0xFFFFFFFF);
+
+    final half = ValueNotifier<double>(0.5);
+    addTearDown(half.dispose);
+    reads.forget();
+    await _show(tester, view, half, white);
+    final shown = await view.pixels();
+    expect((_fills(tester), reads.count), (1, 1));
+
+    final glass = ValueNotifier<double>(0);
+    addTearDown(glass.dispose);
+    reads.forget();
+    await _show(tester, view, glass, white);
+    expect((_fills(tester), reads.count), (0, 0));
+    final covered = await view.pixels();
+
+    reads.forget();
+    glass.value = 0.01;
+    await pacedFrame(tester, glassPumpStep);
+    expect((_fills(tester), reads.count), (1, 1));
+
+    reads.forget();
+    glass.value = 0;
+    await pacedFrame(tester, glassPumpStep);
+    expect((_fills(tester), reads.count), (0, 0));
+    expect(_differing(await view.pixels(), covered), 0);
+
+    reads.forget();
+    glass.value = 0.5;
+    await pacedFrame(tester, glassPumpStep);
+    expect((_fills(tester), reads.count), (1, 1));
+    expect(_differing(await view.pixels(), shown), 0);
+  }, skip: skipWithoutCopies);
+
+  testWidgets('a fill under a translucent colour reads at a whole share', (
+    tester,
+  ) async {
+    final reads = _Reads()..listen();
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
+    final glass = ValueNotifier<double>(0);
+    addTearDown(glass.dispose);
+    reads.forget();
+    await _show(tester, view, glass, const Color(0x80FFFFFF));
+    expect((_fills(tester), reads.count), (1, 1));
+  }, skip: skipWithoutCopies);
 }

@@ -561,6 +561,18 @@ final class WritableSiteFacts extends SiteFacts {
   StateChain _state = StateChain.root;
 
   @override
+  bool get seedsFade => _seedsFade;
+  bool _seedsFade = false;
+
+  /// Takes whether it [seedsFade], once the layers beside it are known; true
+  /// when it did not the last frame, or no longer does.
+  bool settleFade({required bool seeds}) {
+    final changed = seeds != _seedsFade;
+    _seedsFade = seeds;
+    return changed;
+  }
+
+  @override
   Rect? get clip => _clip;
   Rect? _clip;
   Rect? _walkClip;

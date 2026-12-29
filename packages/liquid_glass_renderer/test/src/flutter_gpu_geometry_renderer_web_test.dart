@@ -37,6 +37,10 @@ final libraryCalls = <(Object, Object)>[
         native.FlutterGpuGeometryRenderer.debugPassesWait = waits,
   ),
   (
+    web.FlutterGpuGeometryRenderer.rasterMayMove,
+    native.FlutterGpuGeometryRenderer.rasterMayMove,
+  ),
+  (
     () => web.FlutterGpuGeometryRenderer.atlasTableFilter,
     () => native.FlutterGpuGeometryRenderer.atlasTableFilter,
   ),

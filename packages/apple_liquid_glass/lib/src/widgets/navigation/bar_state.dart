@@ -71,13 +71,17 @@ final class _Button {
   final _Back? back;
   final GlassBarButtonKind kind;
 
-  // Whether its capsule takes the room the bar leaves it, which it fills:
-  // a title item, laid out as wide as its capsule settles, or a search
-  // field, laid out as wide as it is drawn in each frame.
+  // Whether its capsule takes the room the bar leaves it: a title item or a
+  // search field.
   final bool fills;
 
   // Whether a title item takes of that room what its content needs.
   final bool fitted;
+
+  // Whether it is laid out in every frame as wide as its capsule has it: while
+  // that changes, what stands at an end of it stays at that end, and what
+  // stands in the middle stays in the middle.
+  bool get follows => fills && !fitted;
 
   // What draws it, or null for the look of its bar: a toolbar's item in a
   // column keeps the toolbar's.
@@ -179,21 +183,40 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // page that declares it, which it keeps while it leaves.
   final Map<Object, Size> _fillSizes = {};
 
-  /// The size [item], which fills its capsule, lays its content out at: a
-  /// title item where its capsule settles; a search field where it is
-  /// drawn now.
+  /// The size [item], which fills its capsule, lays its content out at: where
+  /// it is drawn now if it [_Button.follows] that, else where its capsule
+  /// settles.
   Size fillSizeOf(Object item) {
-    if (buttons[item]?.field ?? false) {
-      if (itemFrames[item] case final frame?) return frame.drawn;
-      return _fillSizes[item] ??
-          Size(metrics.titleItemMinWidth, metrics.capsuleHeight);
+    final button = buttons[item];
+    if (button?.follows ?? false) {
+      if (itemFrames[item] case final frame?) return sizeOf(frame);
     }
-    return _fillSizes[item] ??
-        Size(
-          math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding),
-          metrics.buttonHeight,
-        );
+    if (_fillSizes[item] case final rest?) return rest;
+    return button?.field ?? false
+        ? Size(metrics.titleItemMinWidth, metrics.capsuleHeight)
+        : Size(_leastTitleWidth, metrics.buttonHeight);
   }
+
+  /// The size the item of [frame] is laid out at.
+  Size sizeOf(BarItemFrame frame) => switch (buttons[frame.id]) {
+    _Button(field: true) => frame.drawn,
+    _Button(follows: true) => Size(
+      math.max(
+        frame.drawn.width,
+        math.min(frame.size.width, _leastTitleWidth),
+      ),
+      frame.drawn.height,
+    ),
+    _ => frame.size,
+  };
+
+  // The fitted title items whose content takes all the room there is, as one
+  // that expands does.
+  final Set<Object> _expanded = {};
+
+  // The least room a title item's content has.
+  double get _leastTitleWidth =>
+      math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding);
 
   /// How much wider the search field [item] comes to rest in the layout than it
   /// is drawn now.
@@ -514,9 +537,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// How far what the item of [frame] shows stands from the middle of its box:
   /// while a change stretches the box, it stands against the leading edge of
   /// it, as wide as it is laid out.
-  Offset _toLeadingEdge(BarItemFrame frame) {
-    if (buttons[frame.id]?.fills ?? false) return Offset.zero;
-    final BarItemFrame(:size, :drawn, :scale) = frame;
+  ///
+  /// A title item's stands where it comes to rest, as far as the box reaches:
+  /// it stays where the capsule keeps the edge it is at, or its middle. One
+  /// that takes all the room there is stands in the middle of the box, since
+  /// what it shows may be anywhere in it. NEAR: ours, a `titleView` of iOS's
+  /// that changes its width is not captured.
+  Offset _aside(BarItemFrame frame) {
+    final BarItemFrame(:id, :center, :size, :drawn, :scale) = frame;
+    if (buttons[id]?.fills ?? false) {
+      if (_expanded.contains(id)) return Offset.zero;
+      final spare = (drawn.width - sizeOf(frame).width).abs() / 2 * scale;
+      final rest = motion.restOf(id) ?? center;
+      return Offset((rest - center).dx.clamp(-spare, spare), 0);
+    }
     return Offset(
           (rtl ? drawn.width - size.width : size.width - drawn.width) / 2,
           (size.height - drawn.height) / 2,
@@ -645,7 +679,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The box [item] takes input in: its slot across the capsule's height, or
   /// across its width in a column, where the motion paints it now, without its
-  /// scale; a search field's as wide as it is drawn.
+  /// scale; one that [_Button.follows] its capsule as wide as it is laid out.
   Rect? zoneRectOf(Object item) {
     final frame = itemFrames[item];
     if (frame == null) return null;
@@ -659,8 +693,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     return Rect.fromCenter(
       center: frame.center,
-      width: (buttons[item]?.field ?? false)
-          ? frame.drawn.width
+      width: (buttons[item]?.follows ?? false)
+          ? sizeOf(frame).width
           : math.max(frame.size.width, widths[item] ?? 0),
       height: across,
     );
@@ -1125,7 +1159,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       final (:layout, overflow: after) = _layoutOf(
         page,
         runs,
-        fit: (item, room) => this.widths[item] = fit(item, room),
+        fit: (item, room) {
+          final width = this.widths[item] = fit(item, room);
+          width < room ? _expanded.remove(item) : _expanded.add(item);
+          return width;
+        },
       );
       final was = page._layouts[kind];
       page._layouts[kind] = layout;
@@ -2337,8 +2375,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final row = Offset(0, rowTop);
     final transition = look?.itemStyle?.transition;
     for (final drawn in motion.items) {
-      final by = row + _toLeadingEdge(drawn);
-      final frame = by == Offset.zero ? drawn : drawn.movedBy(by);
+      final aside = _aside(drawn);
+      final frame = row == Offset.zero && aside == Offset.zero
+          ? drawn
+          : drawn.movedBy(row, aside: aside);
       itemFrames[frame.id] = transition == null
           ? frame
           : frame.wearing(

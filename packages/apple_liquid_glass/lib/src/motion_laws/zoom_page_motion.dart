@@ -1043,7 +1043,7 @@ final class ZoomPageMotion({
     final placed = _pageIn(frame);
     if (placed == null) return true;
     final page = placed.shift & _size * placed.scale;
-    final shown = (Offset.zero & frame.size).deflate(MotionRest.length);
+    final shown = (Offset.zero & frame.size).deflate(precisionErrorTolerance);
     return page.expandToInclude(shown) == page;
   }
 

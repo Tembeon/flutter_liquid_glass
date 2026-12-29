@@ -98,6 +98,7 @@ final class GlassForm implements PlanScenery {
       noteAsk(node.facts, node.site.ask(view, walk: node));
     }
     _noteChanges();
+    _settleFades();
     _settleFloors();
   }
 
@@ -317,6 +318,14 @@ final class GlassForm implements PlanScenery {
   };
   Map<PlanSite, SiteFacts>? _glassShownOrNull;
 
+  // Finds which sites fade with other content, once all that is known.
+  void _settleFades() {
+    for (final SiteNode(:layer, :facts) in _siteNodes) {
+      final seeds = facts.state.fades && fadesToSeed(layer).isNotEmpty;
+      if (facts.settleFade(seeds: seeds)) _sitesChanged = true;
+    }
+  }
+
   // Finds where each site may share a filter, once its rects are known.
   void _settleFloors() {
     _glassShownOrNull = null;
@@ -495,6 +504,20 @@ final class GlassForm implements PlanScenery {
             :final screen,
           )
           when meets(screen, _screen)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether a platform view is in the frame, or a layer with no children of a
+  /// type the composer does not know, which may add one. What a container of
+  /// such a type holds is looked through, and that it adds one itself is not
+  /// seen.
+  bool get mayHoldPlatformView {
+    for (var i = 0; i < _volatileCount; i++) {
+      if (_volatile[i].kind
+          case VolatileKind.platformView || VolatileKind.unknownLayer) {
         return true;
       }
     }

@@ -165,10 +165,9 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
   Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details) =>
       LiquidMagnifier(details: details);
 
-  // The renderer's backdrop filter: a matrix that lightens or darkens, as a
-  // cell's does, shifts the frame's colors with no read where the GPU can, and
-  // any other filters a copy of what lies under it where the frame's composer
-  // is installed. Under Reduce
+  // The renderer's backdrop filter: a matrix that lightens, as a cell's in
+  // dark, adds to the frame with no read, and any other filters a copy of what
+  // lies under it where the frame's composer is installed. Under Reduce
   // Transparency the fallback, which reads nothing.
   @override
   Widget buildBackdropFill(

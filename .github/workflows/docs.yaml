@@ -47,11 +47,6 @@ on:
         type: boolean
         default: false
 
-# A silent fetch fails and is tried again (main.yaml).
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: 1000
-  GIT_HTTP_LOW_SPEED_TIME: 30
-
 jobs:
   check:
     name: Check the site
@@ -62,8 +57,19 @@ jobs:
     env:
       DOCS_MEDIA: skip
     steps:
-      - name: Checkout
+      # A fetch that hangs is tried again (main.yaml).
+      - &checkout
+        name: Checkout
+        id: checkout
         uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+
+      - &checkout_again
+        name: Checkout, tried again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -114,9 +120,8 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -144,8 +149,8 @@ jobs:
       contents: read
       pages: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup

@@ -452,6 +452,16 @@ abstract base class SiteFacts {
   bool get readsNoScene =>
       ask.look.imageOnly || state.fades || state.clipsFiltered;
 
+  /// Whether it fades with other content, so that a read of its backdrop has
+  /// what lies under the whole fade read first (`FadeSeedLayer`).
+  bool get seedsFade;
+
+  /// Whether it takes its backdrop before an image, which it would buy again
+  /// every frame what lies under it changes: a read of only the pixel it draws
+  /// finds the same in the backdrop. Not where that is read twice for it
+  /// ([seedsFade]): the screen's pass starts anew for each of the two.
+  bool get prefersBackdrop => ask.pointwise && !seedsFade;
+
   /// The clip around what it draws on the screen, if any: the clips the walk
   /// found around it and those its [ask] names below it.
   Rect? get clip;
@@ -526,11 +536,11 @@ enum ReadLimit {
   backdropOnly;
 
   /// Whether a read under this limit keeps to the backdrop: one that may not
-  /// read the scene has only an image to fall back on, which a [pointwise]
-  /// read would buy again every frame what lies under it changes, where the
-  /// backdrop gives it the same pixels.
-  bool keepsToBackdrop({required bool noScene, bool pointwise = false}) =>
-      this == backdropOnly || (noScene && (pointwise || this == sceneOnly));
+  /// read the scene has only an image to fall back on, and may prefer the
+  /// backdrop to that ([SiteFacts.prefersBackdrop]).
+  bool keepsToBackdrop({required bool noScene, bool prefersBackdrop = false}) =>
+      this == backdropOnly ||
+      (noScene && (prefersBackdrop || this == sceneOnly));
 }
 
 /// Inherited alpha, filters and clips, one link per layer that adds any.

@@ -167,9 +167,16 @@ class const BarItemFrame(
 
   /// How far the item is turned about its center, in radians.
   final double rotation = 0,
+
+  /// How far [center] is from the middle of the item's box, for one whose box
+  /// is wider or narrower than it now.
+  final Offset aside = Offset.zero,
 }) {
   /// Creates a frame.
   this;
+
+  /// [aside] in the item's own coordinates, which [scale] applies on.
+  Offset get asideInItem => scale > 0 ? aside / scale : Offset.zero;
 
   /// This frame in the look an app gives what comes and goes, [poseAt], in
   /// place of the bar's own (`BarItemMotion.inOwnLook`): the item stands in
@@ -200,31 +207,39 @@ class const BarItemFrame(
       blur: 2 * pose.blur,
       leaving: leaving,
       rotation: pose.rotation,
+      aside: aside,
     );
   }
 
   /// This frame with its [center] moved by [offset], for a box whose
-  /// origin is not the bar's.
-  BarItemFrame movedBy(Offset offset) => BarItemFrame(
-    id,
-    center: center + offset,
-    size: size,
-    drawn: drawn,
-    scale: scale,
-    presence: presence,
-    blur: blur,
-    leaving: leaving,
-    way: switch (way) {
-      final way? => (
-        progress: way.progress,
-        comes: way.comes,
-        place: way.place + offset,
-        swell: way.swell,
-      ),
-      null => null,
-    },
-    rotation: rotation,
-  );
+  /// origin is not the bar's, and by [aside] in the item's box.
+  BarItemFrame movedBy(
+    Offset offset, {
+    Offset aside = Offset.zero,
+  }) {
+    final by = offset + aside;
+    return BarItemFrame(
+      id,
+      center: center + by,
+      size: size,
+      drawn: drawn,
+      scale: scale,
+      presence: presence,
+      blur: blur,
+      leaving: leaving,
+      way: switch (way) {
+        final way? => (
+          progress: way.progress,
+          comes: way.comes,
+          place: way.place + by,
+          swell: way.swell,
+        ),
+        null => null,
+      },
+      rotation: rotation,
+      aside: this.aside + aside,
+    );
+  }
 }
 
 /// The identity a capsule on its way out takes when a capsule of the new

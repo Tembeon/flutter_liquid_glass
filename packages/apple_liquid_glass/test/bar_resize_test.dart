@@ -241,6 +241,75 @@ void main() {
     }
   });
 
+  for (final direction in TextDirection.values) {
+    Widget searchBar(GlassSearchController controller) => GlassTestApp(
+      textDirection: direction,
+      home: GlassPageScaffold(
+        toolbar: GlassToolbar(
+          items: [
+            _item('Archive'),
+            _item('Flag'),
+            GlassBarItem.search(controller: controller),
+            _item('Trash'),
+            _item('Add'),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+
+    testWidgets('the narrowest search field of a toolbar has room for its '
+        'clear button (${direction.name})', (tester) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(searchBar(controller));
+      controller.text = 'glass';
+      const GlassTestWindow('narrow', size: Size(466, 600)).apply(tester);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(GlassSearchField)).width, 75);
+      expect(find.byType(GlassClearButton).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a search field that opens as its toolbar gets narrower keeps '
+        'its parts in it (${direction.name})', (tester) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      Rect field() => tester.getRect(find.byType(GlassSearchField));
+      await tester.pumpWidget(searchBar(controller));
+      for (final text in ['', 'glass']) {
+        controller.text = text;
+        const GlassTestWindow('wide', size: Size(700, 600)).apply(tester);
+        controller.closeView();
+        await tester.settleMotion();
+        controller.openView();
+        final rest = field().width;
+        for (var i = 0; i < 40 && field().width <= rest + 1; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        const GlassTestWindow('narrow', size: Size(402, 600)).apply(tester);
+        await tester.pump();
+        expect(field().width, lessThan(54), reason: text);
+        for (var i = 0; i < 30; i++) {
+          final reason = '"$text", frame $i, ${field().width} points';
+          expect(tester.takeException(), isNull, reason: reason);
+          final glyph = tester.getRect(find.byType(GlassSearchIcon));
+          expect(
+            switch (direction) {
+              TextDirection.ltr => glyph.left - field().left,
+              TextDirection.rtl => field().right - glyph.right,
+            },
+            moreOrLessEquals(12, epsilon: 0.5),
+            reason: reason,
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.settleMotion();
+        expect(field().width, greaterThan(200));
+      }
+    });
+  }
+
   // The bar of the page on its way back holds islands that have left and are
   // still built: the containers of the tests assert that they are recorded
   // where the window moves them.

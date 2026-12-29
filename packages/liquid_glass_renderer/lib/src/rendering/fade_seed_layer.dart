@@ -65,6 +65,29 @@ final class FadeSeedLayer extends OpacitySeedLayer {
   }
 }
 
+/// The fades that have to start on what lies under them for [reader] to read
+/// its backdrop there, from the innermost out: each one that holds more than
+/// the read, or the [FadeSeedLayer] that stands in it.
+@internal
+Iterable<ContainerLayer> fadesToSeed(Layer reader) sync* {
+  for (
+    var around = passAround(reader);
+    around != null;
+    around = passAround(around.layer)
+  ) {
+    final pass = around.layer;
+    final draws = layerDraws(pass);
+    if (pass is FadeSeedLayer) {
+      yield pass;
+    } else if (draws.fades) {
+      if (draws.alpha == 0) return;
+      yield pass;
+    } else if (!draws.readsBackdrop && !draws.seedsReads) {
+      return;
+    }
+  }
+}
+
 /// The fades of one view that backdrop reads share with other content, which
 /// start on what lies under them ([FadeSeedLayer]).
 @internal
@@ -81,24 +104,15 @@ final class FadeSeeds {
     for (final site in sites) {
       final reader = site.reader;
       if (reader == null) continue;
-      for (
-        var around = passAround(reader);
-        around != null;
-        around = passAround(around.layer)
-      ) {
-        final pass = around.layer;
-        final draws = layerDraws(pass);
-        if (pass is FadeSeedLayer) {
-          seeds.add(pass);
-          if (put.contains(pass)) moved.add(site);
-        } else if (draws.fades) {
-          if (draws.alpha == 0) break;
-          final seed = FadeSeedLayer._putIn(pass);
+      for (final fade in fadesToSeed(reader)) {
+        if (fade is FadeSeedLayer) {
+          seeds.add(fade);
+          if (put.contains(fade)) moved.add(site);
+        } else {
+          final seed = FadeSeedLayer._putIn(fade);
           seeds.add(seed);
           put.add(seed);
           moved.add(site);
-        } else if (!draws.readsBackdrop && !draws.seedsReads) {
-          break;
         }
       }
     }

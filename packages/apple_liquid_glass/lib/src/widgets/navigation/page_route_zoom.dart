@@ -132,6 +132,7 @@ class _ZoomState() extends State<_Zoom> {
         pose: _pose,
         lookSize: _lookSize,
         page: size,
+        pixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
         dimColor:
             GlassDynamicColor.maybeResolve(
               host.dimmingColor() ?? GlassTheme.colorSchemeOf(context)?.dimming,
@@ -320,6 +321,7 @@ class const _ZoomBox({
   required final ValueListenable<_ZoomPose> pose,
   required final ValueListenable<Size> lookSize,
   required final Size page,
+  required final double pixelRatio,
   required final Color dimColor,
   required final Color coverColor,
   super.children,
@@ -329,6 +331,7 @@ class const _ZoomBox({
     pose: pose,
     lookSize: lookSize,
     page: page,
+    pixelRatio: pixelRatio,
     dimColor: dimColor,
     coverColor: coverColor,
   )..following = followsMotion(context);
@@ -338,6 +341,7 @@ class const _ZoomBox({
     renderObject.pose = pose;
     renderObject.lookSize = lookSize;
     renderObject.page = page;
+    renderObject.pixelRatio = pixelRatio;
     renderObject.dimColor = dimColor;
     renderObject.coverColor = coverColor;
     renderObject.following = followsMotion(context);
@@ -363,6 +367,7 @@ class _RenderZoom({
   required var ValueListenable<_ZoomPose> _pose,
   required var ValueListenable<Size> _lookSize,
   required var Size _page,
+  required var double _pixelRatio,
   required var Color _dimColor,
   required var Color _coverColor,
 }) extends RenderBox
@@ -376,6 +381,7 @@ class _RenderZoom({
 
   final _zoomFade = LayerHandle<OpacityLayer>();
   final _clip = LayerHandle<ClipRRectLayer>();
+  final _contentClip = LayerHandle<ClipRectLayer>();
   final _contentFade = LayerHandle<OpacityLayer>();
   final _contentPlace = LayerHandle<TransformLayer>();
   final _lookFade = LayerHandle<OpacityLayer>();
@@ -403,6 +409,13 @@ class _RenderZoom({
     if (value == _page) return;
     _page = value;
     markNeedsLayout();
+  }
+
+  double get pixelRatio => _pixelRatio;
+  set pixelRatio(double value) {
+    if (value == _pixelRatio) return;
+    _pixelRatio = value;
+    markNeedsPaint();
   }
 
   Color get dimColor => _dimColor;
@@ -506,6 +519,7 @@ class _RenderZoom({
   void _drop() {
     _zoomFade.layer = null;
     _clip.layer = null;
+    _contentClip.layer = null;
     _contentFade.layer = null;
     _contentPlace.layer = null;
     _lookFade.layer = null;
@@ -580,18 +594,73 @@ class _RenderZoom({
       (context, offset) {
         _paintBackground(context, offset, pose);
         if (!pose.lookOnTop) _paintLook(context, offset, pose);
-        _paintFaded(
-          context,
-          offset,
-          page,
-          pose.fade,
-          _placed(pose.rect, pose.content),
-          _contentFade,
-          _contentPlace,
-        );
+        _paintContent(context, offset, page, pose);
         if (pose.lookOnTop) _paintLook(context, offset, pose);
       },
       oldLayer: _clip.layer,
+    );
+  }
+
+  void _paintContent(
+    PaintingContext context,
+    Offset offset,
+    RenderBox page,
+    _ZoomPose pose,
+  ) {
+    void faded(PaintingContext context, Offset offset) => _paintFaded(
+      context,
+      offset,
+      page,
+      pose.fade,
+      _placed(pose.rect, pose.content),
+      _contentFade,
+      _contentPlace,
+    );
+
+    final within = _withinLook(pose);
+    if (within == null) {
+      _contentClip.layer = null;
+      return faded(context, offset);
+    }
+    _contentClip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      within,
+      faded,
+      oldLayer: _contentClip.layer,
+    );
+  }
+
+  // What shows of a page whose look goes on past its sides, or null where it
+  // does not. The two show the same there, and between them the page's ground:
+  // its edge and that of what lies on it are each softened by themselves over
+  // the pixel they share. So the page ends before that pixel.
+  Rect? _withinLook(_ZoomPose pose) {
+    if (pose.lookOnTop || pose.look <= 0) return null;
+    final Rect(:left, :top, :right, :bottom) = MatrixUtils.transformRect(
+      _placed(pose.rect, pose.content),
+      Offset.zero & _page,
+    );
+    final look = MatrixUtils.transformRect(
+      _placed(pose.rect, pose.lookAt),
+      Offset.zero & _lookSize.value,
+    ).intersect(pose.rect).deflate(precisionErrorTolerance);
+    final sides = (
+      left: left > look.left,
+      top: top > look.top,
+      right: right < look.right,
+      bottom: bottom < look.bottom,
+    );
+    if (sides == (left: false, top: false, right: false, bottom: false)) {
+      return null;
+    }
+    // A hard clip goes to the nearest whole pixel.
+    final half = 0.5 / _pixelRatio;
+    return Rect.fromLTRB(
+      left + (sides.left ? half : -1),
+      top + (sides.top ? half : -1),
+      right - (sides.right ? half : -1),
+      bottom - (sides.bottom ? half : -1),
     );
   }
 

@@ -171,7 +171,7 @@ class _RenderBarItems(
   }
 
   // Whether the items are being laid out, when none of them may be marked
-  // for layout: a field box that moved then lays out in the resolve phase.
+  // for layout by the motion: the layout lays out those that follow it.
   bool _laying = false;
 
   @override
@@ -240,9 +240,12 @@ class _RenderBarItems(
     while (child != null) {
       final id = _idOf(child);
       final button = bar.buttons[id];
-      if (button?.field ?? false) {
-        // It lays itself out as wide as it is drawn, frame by frame.
-        child.layout(const BoxConstraints());
+      if (button?.follows ?? false) {
+        final box = child as _RenderFollowingBox;
+        if (box.isBehind) {
+          invokeLayoutCallback<BoxConstraints>((_) => box.markNeedsLayout());
+        }
+        box.layout(const BoxConstraints());
       } else if ((button?.fills ?? false) && !fitted.containsKey(id)) {
         child.layout(
           BoxConstraints.tight(bar.fillSizeOf(id)),
@@ -276,7 +279,7 @@ class _RenderBarItems(
     bar.resolve();
     var child = firstChild;
     while (child != null) {
-      if (child is _RenderFieldBox) child._moved();
+      if (child is _RenderFollowingBox) child._catchUp();
       if (child is _RenderContentBox) child.turn(bar.changedAt);
       child = childAfter(child);
     }
@@ -398,7 +401,7 @@ class _RenderBarItems(
       // The item's capsule, in the layer's coordinates.
       final body = Rect.fromCenter(
         center: box.size.center(Offset.zero),
-        width: frame.size.width,
+        width: bar.sizeOf(frame).width,
         height: bar.metrics.buttonHeight,
       );
       drawn.add(
@@ -497,16 +500,15 @@ class _RenderBarItems(
     }
   }
 
-  // A title item's content keeps the width its capsule settles at, and shows
-  // only within the capsule while that changes: in a capsule yet too narrow for
-  // it, up to the glass's edge.
+  // A title item's content shows only within its capsule: in one yet too narrow
+  // for it, up to the glass's edge.
   RRect _clipOf(BarItemFrame frame, Rect body) => RRect.fromRectAndRadius(
     Rect.fromCenter(
-      center: body.center,
+      center: body.center - frame.asideInItem,
       width: math.max(
         frame.drawn.width,
         math.min(
-          frame.size.width,
+          body.width,
           frame.drawn.width + 2 * bar.metrics.capsulePadding,
         ),
       ),
@@ -708,12 +710,53 @@ class const _ItemBox({
 
 abstract class _RenderItemBox(var Object id) extends RenderProxyBox {}
 
+/// An item's box in the bar. One that follows the motion ([_Button.follows]) is
+/// as large as the bar draws the item now ([_Bar.fillSizeOf]) and is laid out
+/// again on its own as that changes, the bar's other items staying as they are;
+/// any other is as large as its content.
+class _RenderFollowingBox(super.id, final _Bar _bar) extends _RenderItemBox {
+  // The size the bar drew the item at as it was laid out, or null where it does
+  // not follow the motion.
+  Size? _followed;
+
+  bool get _follows => _bar.buttons[id]?.follows ?? false;
+
+  /// Whether the bar draws the item at another size than it was laid out at.
+  bool get isBehind =>
+      _follows && _followed != null && _followed != _bar.fillSizeOf(id);
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _bar.frames.addListener(_catchUp);
+  }
+
+  @override
+  void detach() {
+    _bar.frames.removeListener(_catchUp);
+    super.detach();
+  }
+
+  void _catchUp() {
+    if (_bar._items?._laying ?? false) return;
+    if (isBehind) markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final followed = _followed = _follows ? _bar.fillSizeOf(id) : null;
+    if (followed == null) return super.performLayout();
+    size = constraints.constrain(followed);
+    child?.layout(BoxConstraints.tight(size));
+  }
+}
+
 class _RenderContentBox(
   super.id,
-  final _Bar _bar,
+  super._bar,
   var GlassPageBarLink _page, {
   required var double pixelRatio,
-}) extends _RenderItemBox {
+}) extends _RenderFollowingBox {
   // What the item last drew for the page before, while it dissolves, and the
   // size its box had.
   ui.Image? _was;
@@ -857,7 +900,7 @@ class _RenderContentBox(
     }
     final alpha = Color.getAlphaFromOpacity(_bar.motion.turnOf(id) ?? 1);
     final from = Rect.fromCenter(
-      center: size.center(Offset.zero),
+      center: size.center(-(_bar.itemFrames[id]?.asideInItem ?? Offset.zero)),
       width: _wasSize.width,
       height: _wasSize.height,
     ).inflate(_overhang);
@@ -941,46 +984,22 @@ class _RenderItemCopy(super.id, final _Bar _bar) extends _RenderItemBox {
   }
 }
 
-/// A search field's box: as large as the bar draws the field now
-/// ([_Bar.fillSizeOf]), laid out again on its own as that changes, the
-/// bar's other items staying as they are.
+/// A search field's box, which follows the motion.
 class const _FieldBox({
   required final _Bar bar,
   required final Object id,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
-  _RenderFieldBox createRenderObject(BuildContext context) =>
-      _RenderFieldBox(id, bar);
+  _RenderFollowingBox createRenderObject(BuildContext context) =>
+      _RenderFollowingBox(id, bar);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderFieldBox renderObject) {
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFollowingBox renderObject,
+  ) {
     renderObject.id = id;
-  }
-}
-
-class _RenderFieldBox(super.id, final _Bar _bar) extends _RenderItemBox {
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _bar.frames.addListener(_moved);
-  }
-
-  @override
-  void detach() {
-    _bar.frames.removeListener(_moved);
-    super.detach();
-  }
-
-  void _moved() {
-    if (_bar._items?._laying ?? false) return;
-    if (hasSize && _bar.fillSizeOf(id) != size) markNeedsLayout();
-  }
-
-  @override
-  void performLayout() {
-    size = constraints.constrain(_bar.fillSizeOf(id));
-    child?.layout(BoxConstraints.tight(size));
   }
 }
 

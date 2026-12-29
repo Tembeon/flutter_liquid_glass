@@ -34,11 +34,6 @@ on:
       - beta
     types: [labeled, synchronize, reopened]
 
-# A silent fetch fails and is tried again (main.yaml).
-env:
-  GIT_HTTP_LOW_SPEED_LIMIT: 1000
-  GIT_HTTP_LOW_SPEED_TIME: 30
-
 jobs:
   plan:
     name: Plan
@@ -47,7 +42,7 @@ jobs:
       (contains(github.event.pull_request.labels.*.name, 'full-ci') &&
       (github.event.action != 'labeled' || github.event.label.name == 'full-ci'))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -55,8 +50,20 @@ jobs:
       versions: ${{ steps.plan.outputs.versions }}
       nightly: ${{ steps.plan.outputs.nightly }}
     steps:
+      # A fetch that hangs is tried again (main.yaml).
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Checkout, tried again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           fetch-depth: 0
           filter: blob:none
@@ -128,8 +135,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
+      - &checkout
+        name: Checkout
+        id: checkout
         uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+
+      - &checkout_again
+        name: Checkout, tried again
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -153,9 +170,8 @@ jobs:
       pull-requests: write
       contents: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -194,9 +210,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -218,9 +233,8 @@ jobs:
       ARM_STUDIO: "2026.7"
       MALIOC_SHA256: 33d6a3dff7e0bfe90285827100e4e2ce866ecfbf0155f8cbf87dcba73ca65f61
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -258,9 +272,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -284,9 +297,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -307,9 +319,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -350,9 +361,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup
@@ -416,9 +426,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        timeout-minutes: 5
+      - *checkout
+      - *checkout_again
 
       - name: Set up Flutter and the workspace
         uses: ./.github/actions/setup

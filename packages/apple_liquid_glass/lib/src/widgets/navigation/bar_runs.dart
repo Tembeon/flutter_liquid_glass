@@ -520,6 +520,7 @@ extension _BarRuns on _Bar {
     buttons.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
     _fillSizes.removeWhere((id, _) => !ids.contains(id));
+    _expanded.retainAll(ids);
     built = ids;
     return {for (final id in ids) id: buttons[id]!};
   }
