@@ -812,10 +812,27 @@ class _Frame(
         item.kind == 'fill' &&
         item.apart(old) < 8 &&
         !_alongWith(made, old, item, before) &&
+        !_behind(old, item, before) &&
         !(before[(item.owner, item.kind, item.picture)] ?? const []).any(
           (own) => item.apart(own) <= item.apart(old) + 1,
         ),
   );
+
+  // Whether [item] was itself where [old] had been a frame before, or comes a
+  // frame after it: of two that set out one after the other on one way, as a
+  // popover opened twice, the last stands in each frame where the first did,
+  // and takes nothing over.
+  static bool _behind(
+    _Item old,
+    _Item item,
+    Map<(Object, String, Object?), List<_Item>> before,
+  ) {
+    final own = before[(item.owner, item.kind, item.picture)] ?? const [];
+    final start = old.was;
+    return start == null
+        ? own.isEmpty
+        : own.any((own) => own.apart(start) < 1 && own.sameSize(start));
+  }
 
   // Whether [item] went as far from where it was itself as [made] would from
   // [old], and grew by as much: of a row that slides by as much as its pitch,

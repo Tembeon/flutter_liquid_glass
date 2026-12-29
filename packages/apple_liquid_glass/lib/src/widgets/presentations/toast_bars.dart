@@ -135,10 +135,14 @@ class _ClearOfToastsState() extends State<ClearOfToasts> {
     _bars = bars?.._bars.add(this);
   }
 
+  // Not in [dispose]: the toaster looks at the bars in the frame that takes one
+  // out, before what went out in it is disposed of. A bar that only moves in
+  // the tree finds its toaster again as its dependencies change.
   @override
-  void dispose() {
+  void deactivate() {
     _bars?._bars.remove(this);
-    super.dispose();
+    _bars = null;
+    super.deactivate();
   }
 
   @override

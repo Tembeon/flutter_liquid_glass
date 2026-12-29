@@ -70,6 +70,31 @@ void main() {
       }
     }
   }
+  for (final direction in AxisDirection.values) {
+    testWidgets(
+      'a list whose rows left moves the scroll no more once the app has '
+      'scrolled far from it, ${direction.name}',
+      (tester) async {
+        final page = _Page(
+          tester,
+          direction: direction,
+          padding: 0,
+          filled: false,
+          heights: [List.filled(20, 50), List.filled(8, 50)],
+        );
+        await page.start(scrolled: 1000);
+        await page.leave([102, 103, 104, 105], 6);
+        page._scroll.jumpTo(100);
+        await tester.pump(frame);
+        final stands = page._scroll.offset;
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(frame);
+          expect(tester.takeException(), isNull, reason: 'frame $i');
+          expect(page._scroll.offset, stands, reason: 'frame $i');
+        }
+      },
+    );
+  }
 }
 
 const _view = 400.0;

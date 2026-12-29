@@ -169,6 +169,10 @@ void main() {
           if (epoch.isInfinite && epoch > 0) epoch = device.app;
         }
         value.snap(clock.now, 0);
+        // It stands there from now on, which only a frame after now can show.
+        await device.goTo(device.now + _vsync);
+        if (tester.binding.hasScheduledFrame) await device.frame(device.now);
+        expect(clock.isIdle, isTrue, reason: '$name, seed $seed, at rest');
       }
     });
   }

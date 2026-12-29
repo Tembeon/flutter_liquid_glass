@@ -162,9 +162,22 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
     final isTaken =
         rests && _to == _end && -by >= Tolerance.defaultTolerance.distance;
     if (isTaken || by.abs() < precisionErrorTolerance) return 0;
+    if (!_isReached(list)) {
+      leave(list);
+      return 0;
+    }
     _at += by;
     return by;
   }
+
+  // Whether another scroll offset lays [list] out anew. One that lies past all
+  // that the scroll view keeps would ask for the same correction again and
+  // again, and has no part in the way back any more: its end does not end the
+  // scroll.
+  static bool _isReached(ScrollBackList list) =>
+      list.constraints.scrollOffset > 0 ||
+      list.constraints.remainingPaintExtent > 0 ||
+      list.constraints.remainingCacheExtent > 0;
 
   /// The content moves by [by] under the scroll, and the scroll with it.
   void shift(double by) {
