@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart'
-    show PresentedProgress;
+    show Presented, PresentedProgress, Sourced;
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/route.dart'
     show PresentationRouteMixin, motionOf;
@@ -17,10 +17,14 @@ export 'package:apple_liquid_glass/motion/animation.dart' show SourceGeometry;
 ///
 /// What shows from the page below goes under the page that comes, also where it
 /// shows on an overlay above both, as the menu of a page in a tab does: it is
-/// cut along [solid] and as faint as [faded] says. A page whose render objects
-/// tell of no outline covers what it fills, wherever its transition moves it,
-/// and one that is drawn by its motion alone, by how far a [PresentedProgress]
-/// is.
+/// cut along [solid] and as faint as [faded] says. Its dim lies over the whole
+/// overlay, the page and the bars above it included, and goes by itself. Only
+/// the [container] of a page whose motion is [Sourced] stays clear of it: that
+/// one begins as what the menu lifted, above the dim.
+///
+/// A page whose render objects tell of no outline covers what it fills,
+/// wherever its transition moves it, and one that is drawn by its motion alone,
+/// by how far a [PresentedProgress] is.
 ///
 /// See also:
 ///
@@ -31,9 +35,13 @@ abstract interface class const PresentationOutline() {
   /// Creates an outline.
   this;
 
-  /// Where the page hides all that lies below it now, with its corners, in the
-  /// coordinates of this render object; null where it does so nowhere, as one
-  /// that fades in.
+  /// Where the page is now, with its corners, in the coordinates of this render
+  /// object; null where nothing sets it apart, as one that fades in in its
+  /// place.
+  SourceGeometry? get container;
+
+  /// The part of [container] where the page hides all that lies below it now;
+  /// null where it does so nowhere.
   SourceGeometry? get solid;
 
   /// How far the page has faded in beside [solid], from 0, where it fades over
@@ -41,7 +49,8 @@ abstract interface class const PresentationOutline() {
   double get faded;
 }
 
-/// Cuts what a portal shows along the pages that come over the portal's own.
+/// Shows the [content] of a portal over its [dim], and puts it under the pages
+/// that come over the portal's own.
 ///
 /// The portal shows over all pages of a navigator inside the one of its
 /// overlay, as each tab has one. A page that comes there over the portal's own
@@ -56,17 +65,32 @@ class const UnderPages({
   /// The portal's place, null once it has gone and what showed fades out.
   required final ValueGetter<RenderObject?> place,
 
-  /// The overlay the portal shows on, which holds [child] too.
+  /// The overlay the portal shows on, which holds this too.
   required final ValueGetter<RenderObject?> overlay,
-  super.child,
+
+  /// What the portal shows over the dim, and takes every touch with.
+  required final Widget content,
+
+  /// What dims the page, or null for nothing.
+  final Widget? dim,
   super.key,
-}) extends SingleChildRenderObjectWidget {
-  /// Puts [child] under the pages that come over [pages].
+}) extends SlottedMultiChildRenderObjectWidget<PortalPart, RenderBox> {
+  /// Puts [content] under the pages that come over [pages].
   this;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderUnderPages(pages, place, overlay);
+  Iterable<PortalPart> get slots => PortalPart.values;
+
+  @override
+  Widget? childForSlot(PortalPart slot) => switch (slot) {
+    PortalPart.dim => dim,
+    PortalPart.content => content,
+  };
+
+  @override
+  SlottedContainerRenderObjectMixin<PortalPart, RenderBox> createRenderObject(
+    BuildContext context,
+  ) => _RenderUnderPages(pages, place, overlay);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -77,11 +101,24 @@ class const UnderPages({
   }
 }
 
+/// The parts of what a portal shows, from the back.
+@internal
+enum PortalPart() {
+  /// What dims the page.
+  dim,
+
+  /// What shows over the dim.
+  content,
+}
+
 class _RenderUnderPages(
   var ValueGetter<Iterable<ModalRoute<Object?>>> pages,
   var ValueGetter<RenderObject?> place,
   var ValueGetter<RenderObject?> overlay,
-) extends RenderProxyBox with MotionResolveHost {
+) extends RenderBox
+    with
+        SlottedContainerRenderObjectMixin<PortalPart, RenderBox>,
+        MotionResolveHost {
   final List<_PageOver> _over = [];
   List<_Cover> _covers = const [];
 
@@ -91,15 +128,19 @@ class _RenderUnderPages(
 
   final _fade = LayerHandle<MotionTransitionLayer>();
   final _clip = LayerHandle<ClipPathLayer>();
+  final _dimClip = LayerHandle<ClipPathLayer>();
+
+  @override
+  Iterable<RenderBox> get children => [
+    for (final part in PortalPart.values) ?childForSlot(part),
+  ];
 
   @override
   bool get resolvesEveryFrame => !listEquals(_look(), _covers);
 
   @override
   void resolve() {
-    final composited = alwaysNeedsCompositing;
     _covers = _look();
-    if (alwaysNeedsCompositing != composited) markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
 
@@ -153,8 +194,8 @@ class _RenderUnderPages(
         rises(overlay);
   }
 
-  // How much of the child the pages that fade in leave to be seen, in the whole
-  // of it.
+  // How much of the content the pages that fade in leave to be seen, in the
+  // whole of it.
   //
   // NEAR: under such a page it would go where the page comes in alone, and what
   // iOS shows beside it is not measured.
@@ -166,84 +207,131 @@ class _RenderUnderPages(
     return left;
   }
 
-  // Null where nothing covers the child.
-  Path? get _uncovered {
-    Path? uncovered;
+  // What the part of each page that [of] tells leaves of this box, or null
+  // where that is all of it.
+  Path? _beside(SourceGeometry? Function(_Cover cover) of) {
+    Path? beside;
     final stage = Offset.zero & size;
-    for (final (:solid, faded: _, :within) in _covers) {
-      if (solid == null) continue;
-      final seen = solid.rect.intersect(stage);
+    for (final cover in _covers) {
+      final page = of(cover);
+      if (page == null) continue;
+      final within = cover.within;
+      final seen = page.rect.intersect(stage);
       if (!seen.overlaps(within)) continue;
-      final page = Path()
-        ..addRSuperellipse(solid.borderRadius.toRSuperellipse(solid.rect));
-      uncovered = Path.combine(
+      final outline = Path()
+        ..addRSuperellipse(page.borderRadius.toRSuperellipse(page.rect));
+      beside = Path.combine(
         PathOperation.difference,
-        uncovered ?? (Path()..addRect(stage)),
+        beside ?? (Path()..addRect(stage)),
         within.expandToInclude(seen) == within
-            ? page
+            ? outline
             : Path.combine(
                 PathOperation.intersect,
-                page,
+                outline,
                 Path()..addRect(within),
               ),
       );
     }
-    return uncovered;
+    return beside;
   }
 
   @override
-  bool get alwaysNeedsCompositing {
-    final left = _left;
-    return left > 0 && left < 1;
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void performLayout() {
+    for (final child in children) {
+      child.layout(BoxConstraints.tight(size));
+    }
   }
 
   @override
-  bool paintsChild(RenderBox child) => _left > 0;
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      childForSlot(PortalPart.content)?.hitTest(result, position: position) ??
+      false;
+
+  // The portal paints in its overlay's layer, where each frame of a motion
+  // would paint all that lies there again, the app's ground included, and all
+  // glass would read it anew.
+  @override
+  bool get isRepaintBoundary => true;
+
+  @override
+  bool paintsChild(RenderBox child) =>
+      child == childForSlot(PortalPart.dim) || _left > 0;
 
   @override
   void dispose() {
     _fade.layer = null;
     _clip.layer = null;
+    _dimClip.layer = null;
     super.dispose();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (childForSlot(PortalPart.dim) case final dim?) {
+      _paintBeside(context, offset, dim, _dimClip, (cover) => cover.grown);
+    }
+    final content = childForSlot(PortalPart.content);
     final left = _left;
-    if (left <= 0) {
+    if (content == null || left <= 0) {
       _fade.layer = null;
       _clip.layer = null;
       return;
     }
+    void uncovered(PaintingContext context, Offset offset) => _paintBeside(
+      context,
+      offset,
+      content,
+      _clip,
+      (cover) => cover.solid,
+    );
     if (left >= 1) {
       _fade.layer = null;
-      return _paintUncovered(context, offset);
+      return uncovered(context, offset);
     }
     final fade = _fade.layer ??= MotionTransitionLayer();
     fade.update(transform: null, clip: null, opacity: left, blur: 0);
-    context.pushLayer(fade, _paintUncovered, offset);
+    context.pushLayer(fade, uncovered, offset);
   }
 
-  void _paintUncovered(PaintingContext context, Offset offset) {
-    final uncovered = _uncovered;
-    if (uncovered == null) {
-      _clip.layer = null;
-      return super.paint(context, offset);
+  void _paintBeside(
+    PaintingContext context,
+    Offset offset,
+    RenderBox child,
+    LayerHandle<ClipPathLayer> clip,
+    SourceGeometry? Function(_Cover cover) of,
+  ) {
+    void whole(PaintingContext context, Offset offset) =>
+        context.paintChild(child, offset);
+    final beside = _beside(of);
+    if (beside == null) {
+      clip.layer = null;
+      return whole(context, offset);
     }
-    _clip.layer = context.pushClipPath(
+    clip.layer = context.pushClipPath(
       needsCompositing,
       offset,
       Offset.zero & size,
-      uncovered,
-      super.paint,
-      oldLayer: _clip.layer,
+      beside,
+      whole,
+      oldLayer: clip.layer,
     );
   }
 }
 
-/// What a page covers, as its [PresentationOutline] tells, and the bounds of
-/// the navigator that shows it.
-typedef _Cover = ({SourceGeometry? solid, double faded, Rect within});
+/// What a page covers, as its [PresentationOutline] tells, all of it where it
+/// grows out of a source, and the bounds of the navigator that shows it.
+typedef _Cover = ({
+  SourceGeometry? grown,
+  SourceGeometry? solid,
+  double faded,
+  Rect within,
+});
 
 /// A page that came over the portal's, until it has gone.
 final class _PageOver(final PageRoute<Object?> page) {
@@ -287,19 +375,24 @@ final class _PageOver(final PageRoute<Object?> page) {
       }
     }
     if (opacity < 1) _fades = true;
-    final (solid, faded) = switch (box) {
-      _ when _fades => (null, opacity),
-      final PresentationOutline outlined => (outlined.solid, outlined.faded),
+    final (grown, solid, faded) = switch (box) {
+      _ when _fades => (null, null, opacity),
+      final PresentationOutline outlined => (
+        _grows ? outlined.container : null,
+        outlined.solid,
+        outlined.faded,
+      ),
       _ when _comes && box.getTransformTo(content).isIdentity() => (
+        null,
         null,
         _progress,
       ),
-      _ => (SourceGeometry(rect: Offset.zero & box.size), 0.0),
+      _ => (null, SourceGeometry(rect: Offset.zero & box.size), 0.0),
     };
+    final placed = onStage.multiplied(box.getTransformTo(overlay));
     return (
-      solid: solid?.transformed(
-        onStage.multiplied(box.getTransformTo(overlay)),
-      ),
+      grown: grown?.transformed(placed),
+      solid: solid?.transformed(placed),
       faded: faded,
       within: MatrixUtils.transformRect(
         onStage.multiplied(ground.getTransformTo(overlay)),
@@ -313,11 +406,15 @@ final class _PageOver(final PageRoute<Object?> page) {
       page is PresentationRouteMixin &&
       page.animation?.status != AnimationStatus.completed;
 
-  double get _progress => switch (page) {
-    final PresentationRouteMixin<Object?> route => switch (motionOf(route)) {
-      final PresentedProgress motion => motion.opacity,
-      _ => 0,
-    },
+  Presented? get _motion => switch (page) {
+    final PresentationRouteMixin<Object?> route => motionOf(route),
+    _ => null,
+  };
+
+  bool get _grows => _motion is Sourced;
+
+  double get _progress => switch (_motion) {
+    final PresentedProgress motion => motion.opacity,
     _ => 0,
   };
 

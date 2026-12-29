@@ -123,6 +123,8 @@ final class _Stage(
   final Brightness brightness = Brightness.light,
   final bool reduced = false,
   final _Place place = _Place.window,
+  // Whether the page dims under the menu.
+  final bool dims = false,
 }) {
   final navigator = GlobalKey<NavigatorState>();
   final source = MotionSource(debugLabel: 'held');
@@ -282,6 +284,11 @@ final class _Stage(
       RepaintBoundary(
         key: _boundary,
         child: GlassTestApp(
+          theme: dims
+              ? const GlassThemeData()
+              : const GlassThemeData(
+                  styles: [GlassMenuStyle(dimmingColor: Color(0x00000000))],
+                ),
           home: _placed(above ? app : PresentationContext(child: app)),
         ),
       ),
@@ -483,6 +490,7 @@ void main() {
           way: way,
           above: true,
           place: _Place.column,
+          dims: true,
         ).frames(),
     ];
     // Where the dim shows alone: the menu goes along with its page.
@@ -501,6 +509,90 @@ void main() {
     expect(comes.last, contains(_green));
     expect(still.last, isNot(contains(_green)));
   });
+
+  for (final (variant, brightness) in [
+    ('', Brightness.light),
+    (' in dark', Brightness.dark),
+  ]) {
+    // By place, how bright a picture of a page that comes is with the dim over
+    // it, next to what it has by the picture without one: as where the menu
+    // closes alone, or all of it.
+    Future<void> expectDim(
+      WidgetTester tester, {
+      required _Way way,
+      required Iterable<Offset> dimmed,
+      Iterable<Offset> lit = const [],
+    }) async {
+      Future<List<Uint32List>> frames(_Way way, {required bool dims}) => _Stage(
+        tester,
+        holder: _Holder.copy,
+        way: way,
+        above: true,
+        brightness: brightness,
+        place: _Place.tab,
+        dims: dims,
+      ).frames();
+      final alone = await frames(_Way.none, dims: true);
+      final aloneLit = await frames(_Way.none, dims: false);
+      final comes = await frames(way, dims: true);
+      final comesLit = await frames(way, dims: false);
+      int light(List<Uint32List> frames, int frame, Offset place) {
+        final at = place.dy.toInt() * _window.width.toInt() + place.dx.toInt();
+        final pixel = frames[frame][at];
+        return (pixel & 0xFF) + (pixel >> 8 & 0xFF) + (pixel >> 16 & 0xFF);
+      }
+
+      final first = dimmed.first;
+      expect(light(alone, 0, first), lessThan(light(aloneLit, 0, first)));
+      for (var frame = 0; frame < comes.length; frame++) {
+        final wrong = <({Offset place, int drawn, double due})>[];
+        for (final place in dimmed.followedBy(lit)) {
+          final ground = light(aloneLit, frame, place);
+          if (ground == 0) continue;
+          final whole = light(comesLit, frame, place);
+          final share = lit.contains(place)
+              ? 1.0
+              : light(alone, frame, place) / ground;
+          final due = whole * share;
+          final drawn = light(comes, frame, place);
+          // Each channel of the pictures is rounded to whole levels.
+          if ((drawn - due).abs() > 6 + 3 * whole / ground) {
+            wrong.add((place: place, drawn: drawn, due: due));
+          }
+        }
+        expect(wrong, isEmpty, reason: 'frame $frame');
+      }
+    }
+
+    testWidgets('the dim of the menu goes evenly over a page that slides in in '
+        'a tab, over its bar and beside both$variant', (tester) async {
+      await expectDim(
+        tester,
+        way: _Way.push,
+        // Above the menu, below it, and through the bar.
+        dimmed: [
+          for (final y in const [90.0, 640.0, 700.0, 800.0, 830.0])
+            for (var x = 4.0; x < _window.width; x += 6) Offset(x, y),
+        ],
+      );
+    });
+
+    testWidgets('the dim of the menu goes by itself beside a page that grows '
+        'out of the held widget, and leaves the page alone$variant', (
+      tester,
+    ) async {
+      await expectDim(
+        tester,
+        way: _Way.zoom,
+        dimmed: [
+          for (var x = 4.0; x < 330; x += 6) Offset(x, 14),
+        ],
+        lit: [
+          for (var x = 40.0; x < 200; x += 8) Offset(x, 300),
+        ],
+      );
+    });
+  }
 
   testWidgets('it goes by degrees under a page drawn by its own motion', (
     tester,

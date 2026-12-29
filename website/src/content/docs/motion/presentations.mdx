@@ -211,8 +211,11 @@ In a tab the next page comes in the tab's own navigator, and what a portal shows
 the page all the same: the library's pages, and those of any `PageRoute`, cut it where they cover it. A page
 [drawn by its own motion](#a-page-that-comes-its-own-way) fades it out by the progress of a `PresentedProgress`. To
 have it cut along the edge of such a page, let the render object that draws the page implement `PresentationOutline`:
-`PresentationOutline.solid` is where it hides what is below, and `PresentationOutline.faded` how far the rest of it
-has come in.
+`PresentationOutline.container` is where the page is, `PresentationOutline.solid` the part of it that hides what is
+below, and `PresentationOutline.faded` how far the rest of it has come in.
+
+The dim is not cut: it lies over the page and the bars of the tabs alike, and goes with the close. Only a page that
+grows out of its source, as one opened from what a context menu lifted, stays clear of it.
 
 A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
 a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also

@@ -10119,6 +10119,7 @@ abstract interface class PresentationHandle
 enum PresentationLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract interface class PresentationOutline
   const PresentationOutline()
+  abstract SourceGeometry? get container
   abstract double get faded
   abstract SourceGeometry? get solid
 class PresentationPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -109,9 +109,9 @@ final class PresentationPortalController() {
 /// It leaves with its page: as that starts to go, popped or under another page
 /// that comes over it, the presentation is dismissed, whatever
 /// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). Where that
-/// page comes in a navigator below the overlay it shows on, as in a tab, all
-/// that shows goes under the page as it would on the page's own overlay (see
-/// [PresentationOutline]).
+/// page comes in a navigator below the overlay it shows on, as in a tab, what
+/// shows goes under the page as it would on the page's own overlay, while its
+/// dim goes by itself over the page and the bars (see [PresentationOutline]).
 ///
 /// It ends at once with its place: where a page covers the portal, or its tab
 /// is left, nothing of it is drawn from that frame on and
@@ -581,14 +581,16 @@ class _PresentationPortalState()
               dismiss: dismiss,
               edges: () => _session.edgesOr(TraversalEdgeBehavior.parentScope),
               tapRegion: this,
-              child: UnderPages(
-                pages: () => _page?.pages ?? const [],
-                place: () => _active ? this.context.findRenderObject() : null,
-                overlay: () => _shownOn?.box,
-                child: PresentedContent(
-                  session: _session,
-                  handle: this,
-                  onLeave: _didLeave,
+              child: PresentedContent(
+                session: _session,
+                handle: this,
+                onLeave: _didLeave,
+                stage: (content, dim) => UnderPages(
+                  pages: () => _page?.pages ?? const [],
+                  place: () => _active ? this.context.findRenderObject() : null,
+                  overlay: () => _shownOn?.box,
+                  dim: dim,
+                  content: content,
                 ),
               ),
             ),
@@ -597,28 +599,24 @@ class _PresentationPortalState()
       ],
     );
     // The barrier blocks nothing outside the container: what does is told with
-    // the stand-in. It paints in the overlay's own layer, so without one of its
-    // own each frame of its motion would paint all that lies there again, the
-    // app's ground included, and all glass would read it anew.
+    // the stand-in.
     return _blocking(
       (blocks, child) => BlockSemantics(blocking: blocks, child: child),
-      child: RepaintBoundary(
+      child: Offstage(
         key: _shown,
-        child: Offstage(
-          offstage: !placeShown,
-          child: Focus(
-            parentNode: _above,
-            canRequestFocus: false,
-            skipTraversal: true,
-            includeSemantics: false,
-            child: PresentationInert(
-              session: _session,
-              absorbs: presentation.holdsTouchesUntilGone,
-              child: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                child: content,
-              ),
+        offstage: !placeShown,
+        child: Focus(
+          parentNode: _above,
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          child: PresentationInert(
+            session: _session,
+            absorbs: presentation.holdsTouchesUntilGone,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: content,
             ),
           ),
         ),

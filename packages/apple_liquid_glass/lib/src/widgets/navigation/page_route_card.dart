@@ -121,7 +121,10 @@ class _RenderCard({
   bool blursOrClips(RenderObject child) => !_fading && !_rests;
 
   @override
-  SourceGeometry? get solid {
+  SourceGeometry? get solid => container;
+
+  @override
+  SourceGeometry? get container {
     if (_fading) return null;
     final card = SourceGeometry(
       rect: Offset(_shift, 0) & _laidOut,
