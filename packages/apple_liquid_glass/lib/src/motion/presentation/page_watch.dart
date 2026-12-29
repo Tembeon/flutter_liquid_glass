@@ -30,6 +30,9 @@ final class PageWatch._() {
 
   final List<ModalRoute<Object?>> _pages = [];
 
+  /// The pages, each the top one of its navigator as the watch began.
+  Iterable<ModalRoute<Object?>> get pages => _pages;
+
   /// Whether one of the pages goes, or has gone.
   bool get leaves => _pages.any(_goes);
 

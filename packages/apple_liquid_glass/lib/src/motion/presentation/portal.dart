@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/page_over.dart'
+    show PresentationOutline, UnderPages;
 import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_remains.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_stand_in.dart';
@@ -106,10 +108,14 @@ final class PresentationPortalController() {
 /// what is below as soon as the presentation leaves, while its close plays on.
 /// It leaves with its page: as that starts to go, popped or under another page
 /// that comes over it, the presentation is dismissed, whatever
-/// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). It ends at
-/// once with its place: where a page covers the portal, or its tab is left,
-/// nothing of it is drawn from that frame on and [Presentation.onDismissed] is
-/// called with no close played. Where the portal
+/// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). Where that
+/// page comes in a navigator below the overlay it shows on, as in a tab, what
+/// shows goes under the page as it would on the page's own overlay, while its
+/// dim goes by itself over the page and the bars (see [PresentationOutline]).
+///
+/// It ends at once with its place: where a page covers the portal, or its tab
+/// is left, nothing of it is drawn from that frame on and
+/// [Presentation.onDismissed] is called with no close played. Where the portal
 /// itself goes from the tree, as with a list row whose menu deletes it, there
 /// is no place left to close to: [Presentation.onDismissed] is called too, and
 /// what showed fades out where it stood.
@@ -579,6 +585,13 @@ class _PresentationPortalState()
                 session: _session,
                 handle: this,
                 onLeave: _didLeave,
+                stage: (content, dim) => UnderPages(
+                  pages: () => _page?.pages ?? const [],
+                  place: () => _active ? this.context.findRenderObject() : null,
+                  overlay: () => _shownOn?.box,
+                  dim: dim,
+                  content: content,
+                ),
               ),
             ),
           ),
@@ -586,28 +599,24 @@ class _PresentationPortalState()
       ],
     );
     // The barrier blocks nothing outside the container: what does is told with
-    // the stand-in. It paints in the overlay's own layer, so without one of its
-    // own each frame of its motion would paint all that lies there again, the
-    // app's ground included, and all glass would read it anew.
+    // the stand-in.
     return _blocking(
       (blocks, child) => BlockSemantics(blocking: blocks, child: child),
-      child: RepaintBoundary(
+      child: Offstage(
         key: _shown,
-        child: Offstage(
-          offstage: !placeShown,
-          child: Focus(
-            parentNode: _above,
-            canRequestFocus: false,
-            skipTraversal: true,
-            includeSemantics: false,
-            child: PresentationInert(
-              session: _session,
-              absorbs: presentation.holdsTouchesUntilGone,
-              child: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                child: content,
-              ),
+        offstage: !placeShown,
+        child: Focus(
+          parentNode: _above,
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          child: PresentationInert(
+            session: _session,
+            absorbs: presentation.holdsTouchesUntilGone,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: content,
             ),
           ),
         ),
