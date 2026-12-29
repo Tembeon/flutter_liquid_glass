@@ -1,6 +1,6 @@
 ---
 title: Presentations of your own
-names: DismissPolicy, DismissTrigger, InheritedThemeChain, PredictiveBack, Presentation, PresentationContext, PresentationEnvironment, PresentationHandle, PresentationLevel, PresentationPageRoute, PresentationPortal, PresentationPortalController, PresentationRoute, PresentationRouteMixin, Presented, PresentedProgress, PulledOpen, RenderLastPresented, keepTouch, showPresentation
+names: DismissPolicy, DismissTrigger, InheritedThemeChain, PredictiveBack, Presentation, PresentationContext, PresentationEnvironment, PresentationHandle, PresentationLevel, PresentationOutline, PresentationPageRoute, PresentationPortal, PresentationPortalController, PresentationRoute, PresentationRouteMixin, Presented, PresentedProgress, PulledOpen, RenderLastPresented, keepTouch, showPresentation
 ---
 
 # Presentations of your own
@@ -263,6 +263,13 @@ portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until 
 back into the source looks wrong while the source slides away: a menu fades where it stands, and its button comes back
 on the page by as much.
 
+In a tab the next page comes in the tab's own navigator, and what a portal shows lies above that one. It goes under
+the page all the same: the library's pages, and those of any `PageRoute`, cut it where they cover it. A page
+[drawn by its own motion](#a-page-that-comes-its-own-way) fades it out by the progress of a `PresentedProgress`. To
+have it cut along the edge of such a page, let the render object that draws the page implement `PresentationOutline`:
+`PresentationOutline.solid` is where it hides what is below, and `PresentationOutline.faded` how far the rest of it
+has come in.
+
 A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
 a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also
 when the control's tab is left or the control itself is removed.
@@ -504,6 +511,7 @@ Two tools the library's own presentations stand on:
 - PresentationEnvironment: Where and how big a presentation may be, read from the place it shows in when it commits.
 - PresentationHandle: The content's hold on its shell: how the content of a presentation dismisses it, asks whether a dismissal would go through, shows what is below while a gesture of its own moves it, and learns that it closes.
 - PresentationLevel: Where a presentation goes.
+- PresentationOutline: A render object that draws a page in an outline of its own as the page comes and goes, such as the card of one that slides or the container of one that grows.
 - PresentationPageRoute: A page whose motion lives in its content, such as a page that zooms out of its source.
 - PresentationPortal: The overlay shell: the `presentation` shows over `child` on the overlay `PresentationContext` names for a portal, with the dismissal policy, dim, barrier, focus, Escape, Back and the screen reader's dismiss of a route, but nothing is pushed, so the touch that presented it is never cancelled: a hold that opens a context menu keeps its finger on the rows.
 - PresentationPortalController: Presents and dismisses the presentation of a `PresentationPortal`.

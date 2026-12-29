@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/page_over.dart'
+    show PresentationOutline, UnderPages;
 import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_remains.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_stand_in.dart';
@@ -106,10 +108,14 @@ final class PresentationPortalController() {
 /// what is below as soon as the presentation leaves, while its close plays on.
 /// It leaves with its page: as that starts to go, popped or under another page
 /// that comes over it, the presentation is dismissed, whatever
-/// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). It ends at
-/// once with its place: where a page covers the portal, or its tab is left,
-/// nothing of it is drawn from that frame on and [Presentation.onDismissed] is
-/// called with no close played. Where the portal
+/// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). Where that
+/// page comes in a navigator below the overlay it shows on, as in a tab, all
+/// that shows goes under the page as it would on the page's own overlay (see
+/// [PresentationOutline]).
+///
+/// It ends at once with its place: where a page covers the portal, or its tab
+/// is left, nothing of it is drawn from that frame on and
+/// [Presentation.onDismissed] is called with no close played. Where the portal
 /// itself goes from the tree, as with a list row whose menu deletes it, there
 /// is no place left to close to: [Presentation.onDismissed] is called too, and
 /// what showed fades out where it stood.
@@ -575,10 +581,15 @@ class _PresentationPortalState()
               dismiss: dismiss,
               edges: () => _session.edgesOr(TraversalEdgeBehavior.parentScope),
               tapRegion: this,
-              child: PresentedContent(
-                session: _session,
-                handle: this,
-                onLeave: _didLeave,
+              child: UnderPages(
+                pages: () => _page?.pages ?? const [],
+                place: () => _active ? this.context.findRenderObject() : null,
+                overlay: () => _shownOn?.box,
+                child: PresentedContent(
+                  session: _session,
+                  handle: this,
+                  onLeave: _didLeave,
+                ),
               ),
             ),
           ),

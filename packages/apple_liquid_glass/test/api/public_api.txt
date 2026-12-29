@@ -10117,6 +10117,10 @@ abstract interface class PresentationHandle
   static PresentationHandle? maybeOf(BuildContext context)
   static PresentationHandle of(BuildContext context)
 enum PresentationLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+abstract interface class PresentationOutline
+  const PresentationOutline()
+  abstract double get faded
+  abstract SourceGeometry? get solid
 class PresentationPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationPortal extends StatefulWidget
   const PresentationPortal({
@@ -10738,12 +10742,14 @@ class PresentationContext (see package:apple_liquid_glass/motion.dart)
 class PresentationEnvironment (see package:apple_liquid_glass/motion.dart)
 class PresentationHandle (see package:apple_liquid_glass/motion.dart)
 enum PresentationLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class PresentationOutline (see package:apple_liquid_glass/motion.dart)
 class PresentationPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationPortal (see package:apple_liquid_glass/motion.dart)
 class PresentationPortalController (see package:apple_liquid_glass/motion.dart)
 class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin PresentationRouteMixin (see package:apple_liquid_glass/motion.dart)
 mixin Presented (see package:apple_liquid_glass/motion.dart)
+class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 function keepTouch (see package:apple_liquid_glass/motion.dart)
 function showPresentation (see package:apple_liquid_glass/motion.dart)
 
