@@ -448,6 +448,7 @@ GlassTabBarTrailingDetails
 GlassTabController
 GlassTabDestination
 GlassTabDrop
+GlassTabGroup
 GlassTabLayout
 GlassTabLayoutPolicy
 GlassTabLayoutState

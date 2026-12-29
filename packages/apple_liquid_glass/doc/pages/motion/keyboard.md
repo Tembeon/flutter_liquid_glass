@@ -235,7 +235,7 @@ Parameters of `InputZones`:
 - `stops`: `InputZoneStops`, by default `InputZoneStops.each`. Whether every zone that takes a key is a Tab stop, or the host is one.
 - `current`: `T?`. The zone Tab enters a host of `InputZoneStops.one` at, such as the selected item; null, or a zone that cannot take focus now, enters at the zone focused last, else at the first.
 - `focusNode`: `FocusNode?`. A node that stands for the host as a whole, such as the control's own `focusNode`, or null.
-- `activatesOnMove`: `bool`, by default `false`. Whether the zone an arrow, Home or End moves focus to is activated too, as a keyboard activation: a selection that follows focus, as in a radio group or a segmented control.
+- `activatesOnMove`: `bool`, by default `false`. Whether the zone an arrow, Home or End moves focus to is activated too, as a keyboard activation: a selection that follows focus, as in a radio group or a segmented control, but for a zone that says it is not (`InputZone.activatesOnMove`).
 - `slides`: `bool`, by default `false`. Whether a finger moves its touch onto the zone it slides onto.
 - `slidesFrom`: `bool Function(Offset position)?`. Where a touch that lands on no zone still slides, in the host's coordinates, when `slides`; null for nowhere.
 - `takesStops`: `bool`, by default `false`. Whether a touch that stops a scroll view inside the host reaches the zone it lands on, as it does while the scroll view rests.
@@ -261,6 +261,7 @@ Parameters of `InputZone`:
 - `autofocus`: `bool`, by default `false`. Whether the zone takes focus when it first appears.
 - `focusNode`: `FocusNode?`. The focus node the zone takes focus with, or null for one of its own.
 - `focusable`: `bool`, by default `true`. Whether the zone is a focus target of its own.
+- `activatesOnMove`: `bool`, by default `true`. Whether an arrow, Home or End that moves the focus here activates the zone too, in a host that activates what the focus moves to (`InputZones.activatesOnMove`).
 - `semantics`: `SemanticsProperties?`. What accessibility reads for the zone, or null for a node with only what the zone does: Flutter's description of a rectangle that has no widget, as `CustomPainterSemantics.properties` and `Semantics`.
 - `adjustRange`: `ValueListenable<AdjustRange>?`. Which ways the value of a zone that adjusts can move now, or null when it always can; as `InputRegion.adjustRange`, followed without a rebuild.
 

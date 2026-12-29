@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/item_mask.dart';
 import 'support/list_host.dart';
 
 class const _Outline() extends StatefulWidget {
@@ -117,21 +117,8 @@ class _BranchesState() extends State<_Branches> {
 Rect _drawn(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
-// Where the row [id] shows on the screen while a mask hides the rest of it,
-// or null where it shows whole.
-Rect? _mask(WidgetTester tester, String id) {
-  var child = tester.renderObject(find.byKey(ValueKey(id)));
-  while (child.parent!.debugLayer is! MotionTransitionLayer) {
-    child = child.parent!;
-  }
-  final clip = (child.parent!.debugLayer! as MotionTransitionLayer).clip;
-  if (clip == null) return null;
-  final box = child as RenderBox;
-  return Rect.fromPoints(
-    box.localToGlobal(clip.outerRect.topLeft),
-    box.localToGlobal(clip.outerRect.bottomRight),
-  );
-}
+Rect? _mask(WidgetTester tester, String id) =>
+    itemMaskOf(tester, find.byKey(ValueKey(id)));
 
 void main() {
   testWidgets("an outline row's children come out from under it stacked by "

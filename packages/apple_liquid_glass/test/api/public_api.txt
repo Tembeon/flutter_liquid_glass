@@ -5553,6 +5553,8 @@ final class GlassTab extends GlassTabDestination
     bool atSidebarEnd = ...,
     bool prominent = ...,
     GlassTabDrop<Object>? drop,
+    GlassTabGroup? group,
+    List<GlassMenuEntry> menuChildren = ...,
   })
   final Widget Function(BuildContext) builder
   final Widget Function(BuildContext)? detailPlaceholderBuilder
@@ -5822,6 +5824,8 @@ final class GlassTabBarTrailingDetails
   final ValueListenable<double> minimized
 base class GlassTabController extends ChangeNotifier
   GlassTabController({String? initialTab})
+  Set<String> get collapsedGroups
+  set collapsedGroups(Set<String> value)
   GlassTabLayoutState get layoutState
   set layoutState(GlassTabLayoutState state)
   List<GlassPage<Object?>> pagesOf(String tab)
@@ -5851,14 +5855,18 @@ base class GlassTabDestination
     bool atSidebarEnd = ...,
     bool prominent = ...,
     GlassTabDrop<Object>? drop,
+    GlassTabGroup? group,
+    List<GlassMenuEntry> menuChildren = ...,
   })
   final bool atSidebarEnd
   final Widget? badge
   final GlassTabDrop<Object>? drop
   final bool enabled
+  final GlassTabGroup? group
   final Widget icon
   final String? id
   final Widget label
+  final List<GlassMenuEntry> menuChildren
   final bool prominent
   final Widget? selectedIcon
   final String? semanticLabel
@@ -5870,6 +5878,19 @@ final class GlassTabDrop<T extends Object>
   })
   final bool Function(List<T>)? accepts
   final void Function(MotionDrop<T>) onDrop
+  final String? semanticLabel
+final class GlassTabGroup
+  const GlassTabGroup({
+    required String id,
+    required Widget label,
+    String? semanticLabel,
+    bool collapsible = ...,
+    List<GlassMenuEntry> menuChildren = ...,
+  })
+  final bool collapsible
+  final String id
+  final Widget label
+  final List<GlassMenuEntry> menuChildren
   final String? semanticLabel
 final class GlassTabLayout
   const GlassTabLayout.bottom({
@@ -5944,8 +5965,10 @@ final class GlassTabLayoutState
     bool? showsSidebar,
     double? sidebarWidth,
     bool showsSidebarAsRail = ...,
+    Set<String> collapsedGroups = ...,
     Map<String, GlassSplitViewState> lists = ...,
   })
+  final Set<String> collapsedGroups
   final Map<String, GlassSplitViewState> lists
   final bool? showsSidebar
   final bool showsSidebarAsRail
@@ -6014,6 +6037,8 @@ class GlassTabSidebar extends StatefulWidget
     bool quietSelection = ...,
     GlassTabSidebarStyle? style,
     Widget Function(BuildContext, GlassTabSidebarRowDetails)? rowBuilder,
+    Set<String> collapsedGroups = ...,
+    void Function(Set<String>)? onCollapsedGroupsChanged,
     Widget? header,
     Widget? footer,
     Widget? topBackground,
@@ -6029,10 +6054,12 @@ class GlassTabSidebar extends StatefulWidget
   })
   final GlassTabBarAction? action
   final bool besideContent
+  final Set<String> collapsedGroups
   final List<GlassTabDestination> destinations
   final Widget? footer
   final Widget? header
   final double? minWidth
+  final void Function(Set<String>)? onCollapsedGroupsChanged
   final void Function(int)? onDestinationSelected
   final void Function()? onToggle
   final GlassTabSidebarPanel? panel
@@ -6054,7 +6081,9 @@ class GlassTabSidebar extends StatefulWidget
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
     double? iconSize,
+    TextStyle? groupTextStyle,
     double? rowHeight,
+    double? groupSpacing,
     EdgeInsetsGeometry? padding,
   })
   final FocusNode? toggleFocusNode
@@ -6086,10 +6115,14 @@ final class GlassTabSidebarRowDetails
     required double openWidth,
     GlassTabSidebarStyle style = ...,
     GlassTabBarAction? action,
+    GlassTabGroup? group,
+    bool isCollapsed = ...,
   })
   final GlassTabBarAction? action
   final GlassTabDestination destination
+  final GlassTabGroup? group
   final int? index
+  final bool isCollapsed
   final bool isSelected
   final double open
   final double openWidth
@@ -6107,7 +6140,9 @@ final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
     WidgetStateProperty<Color?>? overlayColor,
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
+    TextStyle? groupTextStyle,
     double? rowHeight,
+    double? groupSpacing,
     EdgeInsetsGeometry? padding,
   })
   final Color? backgroundColor
@@ -6121,10 +6156,14 @@ final class GlassTabSidebarStyle extends GlassStyle<GlassTabSidebarStyle>
     WidgetStateProperty<Color?>? overlayColor,
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
+    TextStyle? groupTextStyle,
     double? rowHeight,
+    double? groupSpacing,
     EdgeInsetsGeometry? padding,
   })
   final WidgetStateProperty<Color?>? foregroundColor
+  final double? groupSpacing
+  final TextStyle? groupTextStyle
   final WidgetStateProperty<Color?>? iconColor
   final double? iconSize
   final Color? indicatorColor
@@ -8675,9 +8714,11 @@ final class CommandInteraction extends Interaction
     void Function(ActivateInput)? onActivate,
     void Function(AdjustInput)? onAdjust,
     void Function(DismissInput)? onDismiss,
+    void Function(ContextMenuInput)? onContextMenu,
   })
   final void Function(ActivateInput)? onActivate
   final void Function(AdjustInput)? onAdjust
+  final void Function(ContextMenuInput)? onContextMenu
   final void Function(DismissInput)? onDismiss
   overrides: handle, takes
 class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8907,9 +8948,11 @@ final class InputZone<T extends Object>
     bool autofocus = ...,
     FocusNode? focusNode,
     bool focusable = ...,
+    bool activatesOnMove = ...,
     SemanticsProperties? semantics,
     ValueListenable<AdjustRange>? adjustRange,
   })
+  final bool activatesOnMove
   final ValueListenable<AdjustRange>? adjustRange
   final bool autofocus
   final bool enabled
@@ -9181,12 +9224,14 @@ final class LayoutPlan
     MotionPose absent = ...,
     double Function()? restDistance,
     Rect? mask,
+    Object? maskAlong,
   })
   final MotionPose absent
   final MotionAnimation? animation
   final double delay
   final Rect? destination
   final Rect? mask
+  final Object? maskAlong
   final Rect? origin
   final RectAnimation? rectAnimation
   final double Function()? restDistance
@@ -14548,6 +14593,7 @@ class GlassTabBarTrailingDetails (see package:apple_liquid_glass/apple_liquid_gl
 class GlassTabController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabDestination (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutState (see package:apple_liquid_glass/apple_liquid_glass.dart)

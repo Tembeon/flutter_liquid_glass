@@ -137,6 +137,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'Rect': 'const Rect.fromLTWH(0, 0, 10, 10)',
     'ScrollController': 'heldScroll',
     'ScrollPhysics': 'const ClampingScrollPhysics()',
+    'Set<String>': "const {'a'}",
     'Set<WidgetState>': 'const {WidgetState.pressed}',
     'ShapeBorder': 'const StadiumBorder()',
     'SingleChildRenderObjectWidget Function()':

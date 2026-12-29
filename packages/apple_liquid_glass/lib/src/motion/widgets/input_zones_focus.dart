@@ -45,6 +45,7 @@ extension _ZonesFocus<T extends Object> on _InputZonesState<T> {
   void _moveTo(_ZoneState<T> zone) {
     zone.focusNode.requestFocus();
     if (widget.activatesOnMove &&
+        zone.zone.activatesOnMove &&
         zone.target.takes.contains(InputKind.activation)) {
       zone.target.activate(InputSource.keyboard);
     }

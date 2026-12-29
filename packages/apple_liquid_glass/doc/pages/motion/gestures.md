@@ -641,18 +641,20 @@ CommandInteraction(
   onActivate: (input) => _toggle(),
   onAdjust: (input) => _step(input.command),
   onDismiss: (input) => _close(),
+  onContextMenu: (input) => _openMenu(input.position),
 )
 ```
 
 `onAdjust` gets a `ValueCommand`, such as `ValueCommand.increase` or `ValueCommand.toMinimum`, in `input.command`.
 `onActivate` hears Space, Enter and a screen reader's tap, `onAdjust` the
 [keys that change a value](motion/keyboard#keys-that-change-a-value) and a screen reader's swipe up or
-down. `onDismiss` answers a screen reader's dismiss gesture alone, not the Escape key. A region that
+down. `onDismiss` answers a screen reader's dismiss gesture alone, not the Escape key. `onContextMenu` hears
+Shift+F10 and the context menu key, for a menu that a pointer opens another way. A region that
 holds nothing else lets every touch through to what lies below.
 
 ## All names
 
-- CommandInteraction: An interaction that the keyboard and accessibility reach and no touch does: Space, Enter and the accessibility tap call `onActivate`, the value keys and the accessibility increase and decrease call `onAdjust`, the accessibility dismiss calls `onDismiss`.
+- CommandInteraction: An interaction that the keyboard and accessibility reach and no touch does: Space, Enter and the accessibility tap call `onActivate`, the value keys and the accessibility increase and decrease call `onAdjust`, the accessibility dismiss calls `onDismiss`, and Shift+F10 and the context menu key call `onContextMenu`.
 - DragInteraction: A finger dragging past a slop.
 - DragInteractionDetails: Details of a drag at one input.
 - DwellInteraction: A pointer resting over the region for `duration`: how a submenu opens under a finger that slid onto its row, or under the mouse.

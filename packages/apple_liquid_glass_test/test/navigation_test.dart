@@ -190,6 +190,69 @@ void main() {
     );
   });
 
+  testWidgets("a sidebar's groups: selectGlassTab opens the one that hides "
+      'its tab, toggleGlassTabGroup taps a header, and the rows open their '
+      'menus', (tester) async {
+    _window(tester, const Size(1210, 834), top: 32);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final chosen = <String>[];
+    List<GlassMenuEntry> menu(String of) => [
+      GlassMenuItem(title: 'Rename', onPressed: () => chosen.add(of)),
+    ];
+    final group = GlassTabGroup(
+      id: 'lists',
+      label: const Text('Lists'),
+      menuChildren: menu('lists'),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: controller,
+          tabs: [
+            ..._tabs(),
+            GlassTab(
+              id: 'groceries',
+              icon: const SizedBox.square(dimension: 24),
+              label: const Text('Groceries'),
+              group: group,
+              menuChildren: menu('groceries'),
+              builder: (context) => _page('Groceries'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassTabGroup('lists'), findsOneWidget);
+    expect(find.glassTabGroup('Lists'), findsOneWidget);
+    expect(find.glassTab('Lists'), findsNothing);
+    await tester.toggleGlassTabGroup('Lists');
+    expect(controller.collapsedGroups, {'lists'});
+    expect(find.glassTab('groceries'), findsNothing);
+    await tester.selectGlassTab('groceries');
+    expect(controller.collapsedGroups, isEmpty);
+    expect(find.text('Groceries page'), findsOneWidget);
+    await expectLater(
+      tester.toggleGlassTabGroup('people'),
+      throwsA(
+        isFlutterError.having(
+          (error) => error.message,
+          'message',
+          endsWith(': \'lists\' ("Lists").'),
+        ),
+      ),
+    );
+
+    await tester.pickGlassContextMenuItem(find.glassTab('groceries'), 'Rename');
+    await tester.pickGlassContextMenuItem(
+      find.glassTabGroup('lists'),
+      'Rename',
+    );
+    expect(chosen, ['groceries', 'lists']);
+    expect(controller.collapsedGroups, isEmpty);
+  });
+
   testWidgets('find.glassTab finds a tab whose title the bar squeezes into '
       'its room', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

@@ -71,7 +71,7 @@ SymbolEffectMotion.add of a held effect that repeats
   SymbolEffectMotion.add: ScaleSymbolEffect(direction: SymbolEffectDirection.up) holds until it is removed and does not repeat: leave SymbolEffectOptions.repeat out.
 
 CommandInteraction()
-  A CommandInteraction needs onActivate, onAdjust or onDismiss: with none of them it answers nothing.
+  A CommandInteraction needs onActivate, onAdjust, onDismiss or onContextMenu: with none of them it answers nothing.
 
 DwellInteraction(duration: -1)
   DwellInteraction.duration is in seconds, 0 or more, not -1.0.

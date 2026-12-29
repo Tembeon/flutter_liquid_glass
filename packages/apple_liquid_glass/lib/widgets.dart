@@ -323,6 +323,7 @@ export 'src/widgets/navigation/tab_bar.dart'
         GlassTabBarTrailingDetails,
         GlassTabDestination,
         GlassTabDrop,
+        GlassTabGroup,
         MotionDrop;
 export 'src/widgets/navigation/tab_layout.dart'
     show

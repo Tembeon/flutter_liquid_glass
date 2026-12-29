@@ -77,6 +77,7 @@ extension GlassFinders on CommonFinders
   Finder glassListRow(Object row, {bool skipOffstage = ...})
   Finder glassSidebarButton({bool skipOffstage = ...})
   Finder glassTab(String tab, {bool skipOffstage = ...})
+  Finder glassTabGroup(String group, {bool skipOffstage = ...})
 final class GlassFrameWork
   const GlassFrameWork({
     required int frames,
@@ -279,6 +280,7 @@ extension GlassTester on WidgetTester
   Future<void> toggleGlassOutlineRow(Finder row)
   Future<void> toggleGlassSidebar([Finder? shell])
   Future<void> toggleGlassSwitch(Finder glassSwitch)
+  Future<void> toggleGlassTabGroup(String group)
 extension MotionClockTester on WidgetTester
   List<MotionClock> get drawnClocks
   Future<void> expectOnMotionClock(ManualMotionClock clock, String moment)

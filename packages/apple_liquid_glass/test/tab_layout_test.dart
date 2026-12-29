@@ -302,6 +302,7 @@ void main() {
         'mail': GlassSplitViewState(primaryWidth: 360, showsPrimary: false),
         'notes': GlassSplitViewState(showsPrimary: true),
       },
+      collapsedGroups: {'library', 'shared'},
     );
     final json = jsonDecode(jsonEncode(state.toJson())) as Map<String, Object?>;
     expect(GlassTabLayoutState.fromJson(json), state);
@@ -319,11 +320,17 @@ void main() {
           'mail': {'primaryWidth': 'wide', 'showsPrimary': true, 'extra': 1},
           'notes': {'primaryWidth': -1},
         },
+        'collapsedGroups': ['library', 4, null],
         'unknown': true,
       }),
       const GlassTabLayoutState(
         lists: {'mail': GlassSplitViewState(showsPrimary: true)},
+        collapsedGroups: {'library'},
       ),
+    );
+    expect(
+      GlassTabLayoutState.fromJson(const {'collapsedGroups': 'library'}),
+      const GlassTabLayoutState(),
     );
   });
 
@@ -339,8 +346,10 @@ void main() {
       lists: {
         'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
       },
+      collapsedGroups: {'library'},
     );
     expect(heard, 1);
+    expect(controller.collapsedGroups, {'library'});
     expect(controller.showsSidebar, isFalse);
     expect(controller.sidebarWidth, 340);
     expect(controller.splitOf('mail').primaryWidth, 300);
@@ -352,6 +361,7 @@ void main() {
         lists: {
           'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
         },
+        collapsedGroups: {'library'},
       ),
     );
 
@@ -360,5 +370,15 @@ void main() {
     expect(controller.splitOf('mail').primaryWidth, isNull);
     expect(controller.splitOf('mail').showsPrimary, isNull);
     expect(controller.layoutState, const GlassTabLayoutState());
+    expect(controller.collapsedGroups, isEmpty);
+
+    controller.collapsedGroups = {'library'};
+    expect(heard, 3);
+    controller.collapsedGroups = {'library'};
+    expect(heard, 3);
+    expect(
+      () => controller.collapsedGroups.add('shared'),
+      throwsUnsupportedError,
+    );
   });
 }
