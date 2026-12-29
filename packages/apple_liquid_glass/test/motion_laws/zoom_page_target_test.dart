@@ -18,10 +18,16 @@ const double _step = 1 / 120;
 ZoomPageMotion _motion({
   Rect? Function()? target,
   Object Function()? of,
-}) => ZoomPageMotion(page: Offset.zero & _page, clock: ManualMotionClock())
-  ..target = _told(target, of: of)
-  ..sourceMoved(0, const SourceGeometry(rect: _card))
-  ..open(0);
+  bool commits = false,
+}) =>
+    ZoomPageMotion(
+        page: Offset.zero & _page,
+        commits: commits,
+        clock: ManualMotionClock(),
+      )
+      ..target = _told(target, of: of)
+      ..sourceMoved(0, const SourceGeometry(rect: _card))
+      ..open(0);
 
 // What the page tells of the photo it shows at [rect].
 ZoomTarget? Function() _told(
@@ -88,6 +94,62 @@ void main() {
     expect(motion.contentPlacement.scale, closeTo(1, 1e-3));
     t = _run(motion, t, (t) => coincide(motion, _middle, t));
     fillsAt(motion, _card);
+  });
+
+  group('a page that a preview commits into', () {
+    void centered(ZoomPageMotion motion, double t) {
+      for (final (placement, size) in [
+        (motion.contentPlacement, _page),
+        (motion.lookPlacement, motion.lookSize),
+      ]) {
+        expect(
+          _drawn(placement, Offset.zero & size).center,
+          offsetMoreOrLessEquals(motion.rect.size.center(Offset.zero)),
+          reason: 't $t',
+        );
+      }
+    }
+
+    test('fills the container with both on the way in, and goes back with the '
+        'look over the middle of the photo', () {
+      final motion = _motion(target: () => _photo, commits: true)..start(0);
+      var t = _run(motion, 0, (t) => centered(motion, t));
+      motion.leave(t);
+      expect(motion.contentPlacement.scale, closeTo(1, 1e-3));
+      expect(motion.contentPlacement.shift.distance, lessThan(0.5));
+      t = _run(motion, t, (t) => coincide(motion, _middle, t));
+      fillsAt(motion, _card);
+    });
+
+    test('goes back so where a finger threw it away', () {
+      final motion = _motion(target: () => _photo, commits: true)..start(0);
+      var t = _run(motion, 0, (_) {});
+      motion.dragStart(t, const Offset(200, 300));
+      for (var dragged = 0.0; dragged < 240; dragged += 12) {
+        t += _step;
+        motion
+          ..dragUpdate(t, Offset(200, 300 + dragged))
+          ..advance(t)
+          ..followTarget(t);
+        if (motion.reach < 1) coincide(motion, _middle, t);
+      }
+      motion.leave(t);
+      _run(motion, t, (t) => coincide(motion, _middle, t));
+      fillsAt(motion, _card);
+    });
+
+    test('goes back as it came where it leaves before it is in', () {
+      final motion = _motion(target: () => _photo, commits: true)..start(0);
+      var t = 0.0;
+      while (t < 0.1) {
+        t += _step;
+        motion
+          ..advance(t)
+          ..followTarget(t);
+      }
+      motion.leave(t);
+      _run(motion, t, (t) => centered(motion, t));
+    });
   });
 
   test('the page comes in around the photo and never shows its edge', () {
