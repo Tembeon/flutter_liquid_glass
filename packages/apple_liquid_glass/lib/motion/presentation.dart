@@ -34,6 +34,8 @@ export '../src/motion/presentation/dismiss.dart'
     show DismissPolicy, DismissTrigger;
 export '../src/motion/presentation/level.dart'
     show PresentationContext, PresentationLevel;
+export '../src/motion/presentation/page_over.dart'
+    show PresentationOutline, SourceGeometry;
 export '../src/motion/presentation/portal.dart'
     show PresentationPortal, PresentationPortalController;
 export '../src/motion/presentation/presentation.dart'

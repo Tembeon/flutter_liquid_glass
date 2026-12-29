@@ -674,10 +674,23 @@ class const PresentedContent({
 
   /// Called when the motion's open comes to rest.
   final VoidCallback? onOpen,
+
+  /// Puts the content over its dim, which may be null.
+  final Widget Function(Widget content, Widget? dim) stage = _overDim,
   super.key,
 }) extends StatefulWidget {
   /// Shows the motion of [session], with [handle] for the content.
   this;
+
+  static Widget _overDim(Widget content, Widget? dim) => dim == null
+      ? content
+      : Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(child: dim),
+            content,
+          ],
+        );
 
   @override
   State<PresentedContent> createState() => _PresentedContentState();
@@ -806,23 +819,18 @@ class _PresentedContentState() extends State<PresentedContent> {
       );
     }
     final dim = _dim;
-    if (dim != null) {
-      content = Stack(
-        fit: StackFit.expand,
-        children: [
-          IgnorePointer(
-            child: MotionTransition(
+    content = widget.stage(
+      content,
+      dim == null
+          ? null
+          : MotionTransition(
               opacity: dim,
               child: switch (presentation.dimBuilder) {
                 final builder? => Builder(builder: builder),
                 null => ColoredBox(color: presentation.dimColor),
               },
             ),
-          ),
-          content,
-        ],
-      );
-    }
+    );
     return PresentationHandleScope(
       handle: widget.handle,
       child: MotionScope(motion: motion, child: content),

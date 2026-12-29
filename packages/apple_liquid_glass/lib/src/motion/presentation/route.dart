@@ -861,6 +861,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   }
 }
 
+/// The motion that takes [route] in and out, while it is presented.
+@internal
+Presented? motionOf(PresentationRouteMixin<Object?> route) =>
+    route._session.motion;
+
 /// A presented route whose motion lives in its content: a sheet, an alert,
 /// a popover, a menu.
 ///
