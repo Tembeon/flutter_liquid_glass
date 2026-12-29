@@ -290,6 +290,7 @@ class _MenuPageState() extends State<MenuPage> {
               ]) ...[
                 Expanded(
                   child: GlassContextMenu(
+                    borderRadius: BorderRadius.circular(16),
                     onPreviewPressed: (preview) => Navigator.of(context).push(
                       GlassPageRoute<void>(
                         source: preview,
@@ -298,10 +299,11 @@ class _MenuPageState() extends State<MenuPage> {
                           navigationBar: GlassNavigationBar(
                             title: Text(wallpaper.title),
                           ),
-                          child: SizedBox.expand(
-                            child: Image(
-                              image: wallpaper.image,
-                              fit: BoxFit.cover,
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            clipBehavior: Clip.antiAlias,
+                            child: GlassZoomTarget(
+                              child: Image(image: wallpaper.image),
                             ),
                           ),
                         ),

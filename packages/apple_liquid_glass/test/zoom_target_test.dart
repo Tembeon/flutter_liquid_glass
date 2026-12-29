@@ -45,6 +45,9 @@ enum const _Kind() {
   page,
   cover,
   sheet,
+
+  /// A page out of the preview of the card's context menu.
+  preview,
 }
 
 Future<NavigatorState> _show(
@@ -62,36 +65,12 @@ Future<NavigatorState> _show(
   final navigator = GlobalKey<NavigatorState>();
   final source = MotionSource();
   const photo = Center(child: FittedBox(child: _Photo()));
-  await tester.pumpWidget(
-    RepaintBoundary(
-      key: _boundary,
-      child: GlassTestApp(
-        navigatorKey: navigator,
-        textDirection: textDirection,
-        home: ColoredBox(
-          color: ground,
-          child: Align(
-            alignment: const AlignmentDirectional(-0.8, 0.5),
-            child: ValueListenableBuilder(
-              valueListenable: card ?? const AlwaysStoppedAnimation(_square),
-              builder: (_, size, child) => GlassZoomSource(
-                key: ValueKey(size),
-                source: source,
-                backgroundColor: ground == _black ? _black : null,
-                borderRadius: BorderRadius.circular(20),
-                child: SizedBox.fromSize(size: size, child: child),
-              ),
-              child: const FittedBox(
-                fit: BoxFit.cover,
-                clipBehavior: Clip.hardEdge,
-                child: _Photo(),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
+  const thumbnail = FittedBox(
+    fit: BoxFit.cover,
+    clipBehavior: Clip.hardEdge,
+    child: _Photo(),
   );
+  final corners = BorderRadius.circular(20);
   Widget build(BuildContext context) => ColoredBox(
     color: _black,
     child:
@@ -103,7 +82,51 @@ Future<NavigatorState> _show(
           ),
         ),
   );
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: _boundary,
+      child: GlassTestApp(
+        navigatorKey: navigator,
+        textDirection: textDirection,
+        home: ColoredBox(
+          color: ground,
+          child: Align(
+            alignment: const AlignmentDirectional(-0.8, 0.5),
+            child: kind == _Kind.preview
+                ? GlassContextMenu(
+                    borderRadius: corners,
+                    onPreviewPressed: (preview) => navigator.currentState!.push(
+                      GlassPageRoute<void>(source: preview, builder: build),
+                    ),
+                    menuChildren: [
+                      GlassMenuItem(title: 'Share', onPressed: () {}),
+                    ],
+                    child: SizedBox.fromSize(size: _square, child: thumbnail),
+                  )
+                : ValueListenableBuilder(
+                    valueListenable:
+                        card ?? const AlwaysStoppedAnimation(_square),
+                    builder: (_, size, child) => GlassZoomSource(
+                      key: ValueKey(size),
+                      source: source,
+                      backgroundColor: ground == _black ? _black : null,
+                      borderRadius: corners,
+                      child: SizedBox.fromSize(size: size, child: child),
+                    ),
+                    child: thumbnail,
+                  ),
+          ),
+        ),
+      ),
+    ),
+  );
   final state = navigator.currentState!;
+  if (kind == _Kind.preview) {
+    await tester.openGlassContextMenu(find.byType(GlassContextMenu));
+    await tester.tapAt(tester.getCenter(find.byType(_Photo).last));
+    await tester.pump();
+    return state;
+  }
   unawaited(
     state.push<void>(switch (kind) {
       _Kind.page => GlassPageRoute<void>(source: source, builder: build),
@@ -116,6 +139,7 @@ Future<NavigatorState> _show(
         source: source,
         builder: build,
       ),
+      _Kind.preview => throw StateError('pushed by its menu'),
     }),
   );
   return state;
@@ -210,7 +234,7 @@ void main() {
     expect(await _watch(tester), contains(2));
   });
 
-  for (final kind in [_Kind.page, _Kind.cover]) {
+  for (final kind in [_Kind.page, _Kind.cover, _Kind.preview]) {
     for (final textDirection in TextDirection.values) {
       testWidgets('one in a GlassZoomTarget shows once as a ${kind.name} opens '
           'and goes back, ${textDirection.name}', (tester) async {

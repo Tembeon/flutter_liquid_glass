@@ -98,6 +98,16 @@ class const GlassContextMenu({
   /// What is held.
   required final Widget child,
 
+  /// The corners of [child], as `GlassZoomSource.borderRadius` gives a
+  /// source's: a page that [onPreviewPressed] opens grows out of them and goes
+  /// back into them, an app's own preview ([previewBuilder]) turns its corners
+  /// from them, and the ring of the keyboard focus and the hover's wash have
+  /// them.
+  ///
+  /// UIKit: the `visiblePath` of the preview's `UIPreviewParameters`. SwiftUI:
+  /// `contentShape(.contextMenuPreview, _:)`.
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
+
   /// Builds the preview shown while the menu is open, or null for a copy
   /// of [child] at 1.15 times its size.
   ///
@@ -115,7 +125,7 @@ class const GlassContextMenu({
   /// the menu's distance, and 402 by 574 points fitted to 370 by 528 for a
   /// preview without a size in a 402 point wide window. NEAR: that height in a
   /// window of another width, at most the window's, is not measured, nor is how
-  /// the preview's content turns from the held view's proportions into its own.
+  /// the preview's corners and content turn from the held view's into its own.
   final WidgetBuilder? previewBuilder,
 
   /// Builds a view shown above the open preview while the menu is, such as a
@@ -240,6 +250,13 @@ class const GlassContextMenu({
     properties
       ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
       ..add(
+        DiagnosticsProperty<BorderRadiusGeometry>(
+          'borderRadius',
+          borderRadius,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(
         ObjectFlagProperty<WidgetBuilder>.has('previewBuilder', previewBuilder),
       )
       ..add(
@@ -311,10 +328,10 @@ extension GlassContextMenuInternal on GlassContextMenu {
     return 1 + math.min(0.15 * longest, 26) / longest;
   }
 
-  /// The corner radius of a preview of the app's own, at its own size.
+  /// The corners of a preview of the app's own, at its own size.
   ///
   /// Measured on the iOS 27.2 simulator.
-  static const double previewRadius = 32;
+  static const previewCorners = BorderRadius.all(Radius.circular(32));
 
   /// The size of a preview that takes all the room it gets, along the sides
   /// it does, in a [window]: as wide, and as tall as 402 by 574 is.
@@ -475,6 +492,10 @@ class _ContextMenuState()
 
   // The size the app's own preview took when it was last laid out.
   Size? _ownPreview;
+
+  // The held view's corners. A frame of the menu reads them, also one that
+  // fades after the view has gone.
+  late BorderRadius _corners;
 
   // How tall the accessory was when it was last laid out.
   double _accessoryHeight = 0;
@@ -819,11 +840,14 @@ class _ContextMenuState()
   // The held view as it is drawn a second time, as it is where it stands.
   Widget get _copy => InheritedPlace.of(context).wrap(widget.child);
 
-  // The preview a page commits out of, while the app takes taps on it.
-  Widget _committable(Widget preview) => widget.onPreviewPressed == null
+  // The preview with [corners] a page commits out of, while the app takes taps
+  // on it.
+  Widget _committable(Widget preview, BorderRadiusGeometry corners) =>
+      widget.onPreviewPressed == null
       ? preview
       : GlassZoomSource(
           source: _previewSource,
+          borderRadius: corners,
           isPreview: true,
           child: preview,
         );
@@ -949,6 +973,7 @@ class _ContextMenuState()
             scale: () => _liftedIn(_previewNow()).$2,
           ),
         ),
+        widget.borderRadius,
       ),
     );
   }
@@ -1015,7 +1040,7 @@ class _ContextMenuState()
       frames,
       (_) => menuPlacement(
         _previewNow(),
-        ClipRSuperellipse(borderRadius: .circular(_previewRadius)),
+        ClipRSuperellipse(borderRadius: _previewCorners),
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -1039,7 +1064,10 @@ class _ContextMenuState()
                 lifted: _liftedSize(_heldSize),
                 child: MotionCopy(
                   standsIn: true,
-                  child: _committable(Builder(builder: builder)),
+                  child: _committable(
+                    Builder(builder: builder),
+                    GlassContextMenuInternal.previewCorners,
+                  ),
                 ),
               ),
             ),
@@ -1049,20 +1077,22 @@ class _ContextMenuState()
     );
   }
 
-  // The corners of the app's own preview now: the held view's own, which its
-  // copy draws, as it starts to lift.
-  double get _previewRadius {
+  // The corners of the app's own preview now, on the way from the held view's.
+  BorderRadius get _previewCorners {
+    final held = _heldSize;
     final own = _ownPreview;
-    if (own == null || own.isEmpty) return 0;
-    final fit = _previewRect.width / own.width;
-    return math.max(
-      0,
-      GlassContextMenuInternal.previewRadius * fit * (_motion?.progress ?? 0),
-    );
+    if (own == null || own.isEmpty) return BorderRadius.zero;
+    return BorderRadius.lerp(
+      held.isEmpty ? null : _corners * (_home.width / held.width),
+      GlassContextMenuInternal.previewCorners *
+          (_previewRect.width / own.width),
+      math.max(0, _motion?.progress ?? 0),
+    )!;
   }
 
   @override
   Widget build(BuildContext context) {
+    _corners = widget.borderRadius.resolve(Directionality.of(context));
     _say(GlassMenuStyleInternal.resolve(context, widget.style));
     _readDim();
     _ground = HeldGround.maybeOf(context);
@@ -1102,7 +1132,9 @@ class _ContextMenuState()
               ),
               child: GlassHighlightPaint(
                 statesListenable: _shownStates,
-                shape: const LiquidRoundedRectangle(radius: 0),
+                shape: LiquidShape.roundedSuperellipse(
+                  radius: _corners.topLeft.x,
+                ),
                 wash: true,
                 child: HeldStops(
                   stop: focusNode,
@@ -1114,6 +1146,7 @@ class _ContextMenuState()
                         ? held
                         : GlassZoomSource(
                             source: _showing ? _idleSource : _previewSource,
+                            borderRadius: widget.borderRadius,
                             isPreview: !_showing,
                             child: held,
                           ),

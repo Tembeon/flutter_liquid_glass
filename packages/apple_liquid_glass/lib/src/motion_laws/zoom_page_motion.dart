@@ -973,7 +973,7 @@ final class ZoomPageMotion({
   // goes along with that wherever it moves, and flies to one that comes in its
   // place, unless none can tell, as the page sets off either way.
   void _line(double t) {
-    if (commits) return;
+    if (_committing) return;
     final to = _target?.call();
     final last = _lineUp;
     if (to == null && last == null) return;
@@ -1110,6 +1110,7 @@ final class ZoomPageMotion({
   void dragStart(double t, Offset position) {
     advance(t);
     _endArrival();
+    _line(t);
     _leaveRest(t, inPlace: false);
     _dragFrom = position;
     _finger = position;

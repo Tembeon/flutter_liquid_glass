@@ -52,7 +52,8 @@ such state outside the child, or draw the copy yourself with `previewBuilder`.
 
 What `previewBuilder` returns fades in as the view lifts: the same photo with its caption, or the first
 lines of a message. It keeps the size it takes by itself, 300 by 200 points say, centered on the child and shrunk only
-where the window is too small. Its corners are rounded by 32 points.
+where the window is too small. Its corners are rounded by 32 points, and
+come from those of the child, which `borderRadius` gives.
 
 A widget that takes all the room it gets, such as a whole page, fills the width of the window and shrinks with it: 370 by
 528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
@@ -100,6 +101,10 @@ hands you to a `GlassPageRoute` as its `source`:
 
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
+
+Give the corners of the child as `borderRadius`, or the page goes back into it with square ones. The focus ring and the
+hover have them too. Where the page shows the same photo as the child, mark it there with a
+[`GlassZoomTarget`](/widgets/page-route/#keep-the-photo-in-its-place), so that a single photo goes back.
 
 ### Open a page from an item
 
