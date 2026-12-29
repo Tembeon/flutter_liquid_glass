@@ -34,7 +34,9 @@ return into it. See the [tab bar](example/lib/components/tab_bar_page.dart),
 
 ![A window is stretched from the width of a phone to that of an iPad and back: its tab bar turns into a sidebar and the page lays itself out anew](doc/readme/window.webp)
 
-The same tabs are a bar on a phone and a sidebar in a wide window. A
+The same tabs are a bar on a phone and a
+[sidebar](example/lib/components/tab_sidebar_page.dart) in a wide window, where
+they can stand in groups that collapse. A
 [split view](example/lib/components/split_view_page.dart) folds its two
 columns into one the same way.
 

@@ -325,6 +325,68 @@ void main() {
     expect(motion.item('b').mask, isNull);
   });
 
+  test('a mask goes along with the item it names until both rest, and stays '
+      'gone as that item moves again', () {
+    const down = Offset(0, 40);
+    const mask = Rect.fromLTWH(0, 10, 10, 10);
+    final under = _a.translate(0, 10);
+    LayoutPlan plan(Object id, LayoutEntry entry) => switch (entry) {
+      LayoutEntering() => LayoutPlan(
+        animation: _spring,
+        origin: under.shift(down),
+        mask: mask.shift(down),
+        maskAlong: 'a',
+      ),
+      _ => const LayoutPlan(animation: _spring),
+    };
+    for (final first in [true, false]) {
+      final motion = _laidOut({'a': _a}, planner: _Planner(plan));
+      final rects = {'a': _a.shift(down), 'b': under.shift(down)};
+      motion.layout(
+        0,
+        first ? rects : Map.fromEntries(rects.entries.toList().reversed),
+        animation: _spring,
+      );
+      expect(motion.item('b').rect, under.shift(down));
+      expect(motion.item('b').mask, mask);
+      motion.advance(0.1);
+      final on = motion.item('a').rect.topLeft - _a.topLeft;
+      expect(on.dy, inExclusiveRange(0, 40));
+      expect(motion.item('b').mask, mask.shift(on));
+
+      motion.layout(0.1, {
+        'a': _a,
+        'b': under,
+      }, animation: _spring);
+      expect(motion.item('b').mask?.top, moreOrLessEquals(10 + on.dy));
+      motion.advance(5);
+      expect(motion.item('b').mask, isNull);
+      motion.layout(5, rects, animation: _spring);
+      expect(motion.item('b').mask, isNull);
+      motion.advance(5.1);
+      expect(motion.item('b').mask, isNull);
+    }
+  });
+
+  test('a mask along an item that is not there stays in its place', () {
+    const mask = Rect.fromLTWH(0, 20, 10, 10);
+    final motion = _laidOut(
+      {'a': _a},
+      planner: _Planner(
+        (_, entry) => LayoutPlan(
+          animation: _spring,
+          origin: entry is LayoutEntering ? _a : null,
+          mask: mask,
+          maskAlong: 'none',
+        ),
+      ),
+    );
+    motion
+      ..layout(0, {'a': _a, 'b': _b}, animation: _spring)
+      ..advance(0.05);
+    expect(motion.item('b').mask, mask);
+  });
+
   test('a leaving item without a spring goes at once', () {
     final motion = _laidOut({'a': _a, 'b': _b});
     motion.layout(0, {'a': _a});

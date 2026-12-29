@@ -294,6 +294,7 @@ void main() {
     InputZoneStops stops = InputZoneStops.each,
     String? current,
     bool activatesOnMove = false,
+    Set<String> onlyFocused = const {},
   }) => ToyToolbar(
     motion: motion,
     controller: zones,
@@ -307,6 +308,7 @@ void main() {
     stops: stops,
     current: current,
     activatesOnMove: activatesOnMove,
+    onlyFocused: onlyFocused,
     feedback: (item, event) => switch (event) {
       ActivationEvent() => MotionHaptic.lightImpact,
       ScrubChangeEvent() => MotionHaptic.selection,
@@ -906,6 +908,29 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
         expect(pressed, ['b', 'c', 'a', 'a']);
         expect(_haptics.played, isEmpty);
+      });
+
+      testWidgets('with activatesOnMove a zone that says it is not is only '
+          'reached, and a key activates it', (tester) async {
+        await tester.pumpWidget(
+          _app(
+            toolbar(
+              stops: InputZoneStops.one,
+              current: 'a',
+              activatesOnMove: true,
+              onlyFocused: const {'b'},
+            ),
+          ),
+        );
+        await tab(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        expect(zones.focusedZone, 'b');
+        expect(pressed, isEmpty);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        expect(pressed, ['b']);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        expect(pressed, ['b', 'c']);
       });
 
       testWidgets('assistive technology still reaches every zone', (

@@ -42,6 +42,12 @@ abstract final class _Regular() {
   static const double rowEnd = 16;
   static const double badgeGap = 8;
 
+  // A group's header: its title's start, the room its chevron's box leaves at
+  // the row's end, and the space above it.
+  static const double groupTitleStart = 16;
+  static const double groupChevronEnd = 1;
+  static const double groupSpacing = 10;
+
   // The selected row beside a list column: (116, 116, 128, 0.08) in light, the
   // system fill that the selected row of UIKit's sidebar lists is measured in,
   // which has values of its own in dark and under Increase Contrast. NEAR: the
@@ -61,6 +67,7 @@ abstract final class _Regular() {
   static const double accessoryMargin = accessoryInset;
 
   static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
+  static const TextStyle groupTitle = TextStyle(fontWeight: FontWeight.w500);
 }
 
 // Whether the side shows, as the rail or as the sidebar, and the width of
@@ -112,6 +119,8 @@ class const _RegularChrome({
   required final Widget? footer,
   required final Widget? topBackground,
   required final GlassTabSidebarRowBuilder? rowBuilder,
+  required final Set<String> collapsedGroups,
+  required final ValueChanged<Set<String>> onCollapsedGroups,
   required final GlassTabSidebarStyle? sidebarStyle,
   required final Color background,
   required final Widget child,
@@ -819,6 +828,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
                                   footer: widget.footer,
                                   topBackground: widget.topBackground,
                                   rowBuilder: widget.rowBuilder,
+                                  collapsedGroups: widget.collapsedGroups,
+                                  onCollapsedGroupsChanged:
+                                      widget.onCollapsedGroups,
                                   action: action,
                                   onToggle: widget.toggle?.onPressed,
                                   toggleSemanticLabel:

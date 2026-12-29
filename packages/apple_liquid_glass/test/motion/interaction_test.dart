@@ -156,14 +156,18 @@ void main() {
       expect(CommandInteraction(onAdjust: (_) {}).takes, {
         InputKind.adjustment,
       });
+      final opens = CommandInteraction(onContextMenu: (_) {});
+      expect(opens.takes, {InputKind.contextMenu});
+      expect(opens.accepts(pointerDown(0, regionCenter)), isFalse);
     });
 
     test('answers an activation with an ActivationEvent, as a press does, '
-        'and a value command with its callback', () {
+        'and a value command and a context menu with their callbacks', () {
       final heard = <Object>[];
       final command = CommandInteraction(
         onActivate: (input) => heard.add(input.source),
         onAdjust: (input) => heard.add(input.command),
+        onContextMenu: (input) => heard.add(input.position),
       );
       final activated = command.handle(
         const ActivateInput(
@@ -180,7 +184,15 @@ void main() {
         const AdjustInput(time: 2, command: ValueCommand.increase),
       );
       expect(adjusted.events, isEmpty);
-      expect(heard, [InputSource.accessibility, ValueCommand.increase]);
+      final asked = command.handle(
+        const ContextMenuInput(time: 3, position: regionCenter),
+      );
+      expect(asked.events, isEmpty);
+      expect(heard, [
+        InputSource.accessibility,
+        ValueCommand.increase,
+        regionCenter,
+      ]);
     });
   });
 

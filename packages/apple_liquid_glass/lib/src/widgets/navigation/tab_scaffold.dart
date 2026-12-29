@@ -14,10 +14,13 @@ import 'package:apple_liquid_glass/src/foundation/focus_scopes.dart';
 import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
+import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_bar_hiding_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
@@ -25,6 +28,7 @@ import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -45,6 +49,10 @@ import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_layout.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -60,6 +68,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_regular.dar
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_stack.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_menu.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 
 /// An iOS 27 app of tabs: a tab bar over the selected tab's stack of
@@ -210,6 +219,13 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// them an app's own way. The sidebar is a [GlassTabSidebar] and its edge
 /// a [GlassColumnDivider], which a shell of an app's own can use.
 ///
+/// In the sidebar the tabs of a [GlassTabGroup] ([GlassTab.group]) stand under
+/// a header that hides and shows their rows, and a row or a header with
+/// `menuChildren` opens a context menu. The bar and iPhone Duo's column show
+/// every tab in the order of [tabs], whatever its group.
+/// [GlassTabController.collapsedGroups] is which groups are collapsed, and
+/// [GlassTabController.layoutState] keeps it too.
+///
 /// While the focus is in the scaffold, [GlassToggleSidebarIntent],
 /// control-command-S by default ([shortcuts]), shows and hides the list
 /// column of the selected tab where its button shows, else the tab sidebar
@@ -234,8 +250,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// bar and minimize"), and on the iOS 27.3 simulator a prominent tab there, in
 /// a circle under the others, and the [bottomAccessory] beside it. NEAR: the
 /// [action]'s circle, which stands as a prominent tab's.
-/// The sidebar has no Edit mode, groups, swipes or menus. Not ported in the
-/// bar: the four tabs and More that UIKit shows in place of more than five. Not
+/// The sidebar has no Edit mode and its rows no swipes. Not ported in the bar:
+/// the four tabs and More that UIKit shows in place of more than five. Not
 /// measured: the dimming, how the button's and the sidebar's content fade as
 /// the glass morphs, the press of a row, whether UIKit's tab sidebar resizes,
 /// and what UIKit draws where its sidebar's glass meets the window's edges. The
@@ -1430,6 +1446,8 @@ class _GlassTabScaffoldState()
         footer: widget.sidebarFooter,
         topBackground: widget.sidebarTopBackground,
         rowBuilder: widget.sidebarRowBuilder,
+        collapsedGroups: controller.collapsedGroups,
+        onCollapsedGroups: (value) => controller.collapsedGroups = value,
         sidebarStyle: widget.sidebarStyle,
         background: background,
         child: tabs(layout: layout, pageSearch: true),

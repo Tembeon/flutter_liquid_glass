@@ -366,7 +366,9 @@ after it.
   rows={rowsOf('GlassTester', {
     tapGlassBarItem: 'Taps the item of a navigation bar or toolbar by its title or its `GlassBarItem.key`, where the bar draws it.',
     selectGlassTab:
-      'Taps a tab by its id or its title. Where the tabs hide behind a sidebar button it opens the sidebar first, and out of an open search it leaves the search first.',
+      'Taps a tab by its id or its title. Where the tabs hide behind a sidebar button it opens the sidebar first, where the tab\'s group is collapsed there it opens the group, and out of an open search it leaves the search first.',
+    toggleGlassTabGroup:
+      'Taps the header of a group in a tab sidebar, by the id of its `GlassTabGroup` or its title, which collapses the group or opens it.',
     toggleGlassSidebar:
       'Taps the button that shows or hides a sidebar or the list column of a split view. Where several shells show one, pass the shell.',
     popGlassPage: 'Taps the back button. Fails unless exactly one shows.',
@@ -437,6 +439,8 @@ finders ask for the part.
       glassListRow: "`find.glassListRow('Basil')`: a row by its id, or by the text of its title. Where the title is a widget of your own, or a `child` stands in its place, that is the first text it shows.",
       glassTab:
         "`find.glassTab('plants')`: a tab by its id, its semantic label or its title, in a tab bar or in a sidebar. Rows of your own `rowBuilder` are not found.",
+      glassTabGroup:
+        "`find.glassTabGroup('albums')`: the header of a group in a tab sidebar, by the group's id, its semantic label or its title.",
       glassBarItem:
         "`find.glassBarItem('Sort')`: an item of a navigation bar or toolbar by its title or its key, where the bar draws it.",
       glassSidebarButton:

@@ -1,7 +1,7 @@
 ---
 title: Tabs and sidebar
 words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar, TabView, CupertinoTabView, NavigationDestination
-names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack
+names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabGroup, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack
 ---
 
 # Tabs and sidebar
@@ -318,7 +318,7 @@ controller.addListener(() => store(controller.layoutState.toJson()));
 ```
 
 `GlassTabLayoutState` holds only what the user chose: the width of the sidebar, whether it is a rail,
-the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
+which groups are collapsed, the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
 they left alone still follows the layout.
 
 The same choices are on the controller as `GlassTabController.showsSidebar`,
@@ -329,6 +329,63 @@ sidebar from code.
 first page restores. Pages you pushed don't come back: to restore those too, keep them in your own
 state and pass them as [`pages`](#keep-the-pages-in-your-own-state). If you pass a controller,
 restoring the selected tab is up to you as well.
+
+## Group the rows
+
+*Recording: A tap on the header Albums slides its three rows under it, another tap brings them back. A hold on the row Lakes lifts it out of the sidebar over a menu with Move to the Top and Delete.*
+
+```dart
+for (final (index, album) in _albums.indexed)
+  GlassTab(
+    id: album,
+    icon: const Icon(CupertinoIcons.rectangle_stack),
+    label: Text(album),
+    group: const GlassTabGroup(id: 'albums', label: Text('Albums')),
+    menuChildren: [
+      GlassMenuItem(
+        title: 'Move to the Top',
+        icon: const Icon(CupertinoIcons.arrow_up),
+        enabled: index > 0,
+        onPressed: () => setState(() {
+          _albums
+            ..remove(album)
+            ..insert(0, album);
+        }),
+      ),
+      GlassMenuItem(
+        title: 'Delete',
+        icon: const Icon(CupertinoIcons.trash),
+        destructive: true,
+        onPressed: () => setState(() => _albums.remove(album)),
+      ),
+    ],
+    builder: (context) => PhotoGrid(album, from: index + 1),
+  ),
+```
+
+The whole demo: [`tab_scaffold/groups.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/groups.dart).
+
+[`PhotoGrid`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/_photos.dart#L7) is in a file beside this one.
+
+Give the tabs that belong together one `GlassTabGroup` as their `group`. In the sidebar they stand under
+its header, below the tabs without a group. A tap on the header hides the rows and shows them again.
+With `collapsible` off the header is a heading alone.
+
+The bar and iPhone Duo's column know no groups: they show every tab, in the order of `tabs`. So put the
+tabs in the order a bar should have. If a tab is selected while its row is hidden, its page shows and
+the group stays collapsed.
+
+`GlassTabController.collapsedGroups` is the set of groups that are collapsed, by their ids. Set it to
+collapse or open them from code; the rows move as they do under a tap. The
+[saved layout](#let-the-user-size-the-sidebar) keeps it too. A `GlassTabSidebar` without the scaffold
+has `collapsedGroups` and `onCollapsedGroupsChanged` in place of the controller.
+
+### Give a row a menu
+
+`menuChildren` of a tab or a group are the entries of a [context menu](widgets/context-menu) on its row
+or header. A hold opens it, as does a right click, and Shift+F10 or the context menu key on the focused
+row. A screen reader finds the items as actions of the row. A bar shows no menu, so give what the menu
+does a place on the tab's page as well.
 
 ## Stand the sidebar on something else
 
@@ -418,7 +475,9 @@ Fields of `GlassTabSidebarStyle`:
 - `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is: the gray of `quietIndicatorColor` by default, which reads on the page's ground, and on the pill of a prominent action (`GlassTabBarAction.prominent`) a quarter of the color that reads there. A row drawn on a fill of an app's own gives one that reads on it.
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a row's title: the theme's body style, 17 points, medium on the selected row, by default.
 - `iconSize`: `double?`. The size of a row's glyph: 24 by default.
+- `groupTextStyle`: `TextStyle?`. The text style of a group's title (`GlassTabGroup.label`), over the theme's body style: medium in the secondary label color by default, which its chevron takes too.
 - `rowHeight`: `double?`. The height of a row at the default text size, which a `GlassTabSidebarRow` grows past with its text, and the width of its circle on the rail: 44 by default.
+- `groupSpacing`: `double?`. The space above a group's header under other rows: 10 by default.
 - `padding`: `EdgeInsetsGeometry?`. The room around the rows inside the sidebar: from its leading and trailing sides, from the top of its safe area, which leaves the sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20 by default; the rail centers its rows instead of `padding`'s sides.
 
 `sidebarRowBuilder` draws the rows your way. The sidebar still makes each row one button, with its
@@ -426,8 +485,8 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 
 Fields of `GlassTabSidebarRowDetails`:
 
-- `destination`: `GlassTabDestination`. The tab the row shows; on the action's row, the action's icon with its semantic label for a title.
-- `index`: `int?`. The tab's position in `GlassTabSidebar.destinations`, or null on the action's row.
+- `destination`: `GlassTabDestination`. The tab the row shows; on the action's row, the action's icon with its semantic label for a title, and on a group's header the group's label with an empty icon.
+- `index`: `int?`. The tab's position in `GlassTabSidebar.destinations`, or null on the action's row and a group's header.
 - `isSelected`: `bool`. Whether the row's tab is the selected one.
 - `quietSelection`: `bool`. Whether the selection is quiet (`GlassTabSidebar.quietSelection`).
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
@@ -435,10 +494,13 @@ Fields of `GlassTabSidebarRowDetails`:
 - `openWidth`: `double`. The row's width at the narrowest sidebar with titles: content laid out at it and clipped by the row folds into the rail without reflowing, as the default row's title does.
 - `style`: `GlassTabSidebarStyle`. The sidebar's style, its own over the theme's and the defaults, which a `GlassTabSidebarRow` draws the row in.
 - `action`: `GlassTabBarAction?`. The action the row runs (`GlassTabSidebar.action`), or null on a tab's row.
+- `group`: `GlassTabGroup?`. The group whose header the row is, or null on a tab's and the action's row.
+- `isCollapsed`: `bool`. Whether the group's rows are hidden, on its header.
 
 `open` goes from 0 on the rail to 1, so fade and shrink by it what the rail has no room for. The
 stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or stack something over it.
-A row of the scaffold's `action` has that action in `action` and no `index`.
+A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
+has the group in `group`, `isCollapsed` and no `index` either.
 
 ### A sidebar without the scaffold
 
@@ -484,7 +546,9 @@ GlassTabScaffold(
 )
 ```
 
-- **Rows.** The sidebar's rows are one Tab stop. The up and down arrows, Home and End select.
+- **Rows.** The sidebar's rows are one Tab stop. The up and down arrows, Home and End select. A group's
+  header is a stop on their way that selects nothing: Space, Enter and the arrows across hide and show its
+  rows.
 - **The edge.** The sidebar's edge takes the focus, and the arrows step its width.
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
@@ -515,7 +579,9 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 }
 ```
 
-`toggleGlassSidebar` presses the sidebar's button.
+`toggleGlassSidebar` presses the sidebar's button, and `toggleGlassTabGroup` the header of a group.
+`selectGlassTab` opens a collapsed group that hides its tab first. `openGlassContextMenu` with
+`find.glassTab` or `find.glassTabGroup` opens the menu of a row.
 
 ## Reference
 
@@ -564,6 +630,18 @@ Parameters of `GlassTab`:
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
 - `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
+- `group`: `GlassTabGroup?`. The group a sidebar stands the tab's row in, or null for a row of its own.
+- `menuChildren`: `List<GlassMenuEntry>`, by default `const []`. The entries of the menu the tab's row in a sidebar opens, or none.
+
+### GlassTabGroup
+
+Parameters of `GlassTabGroup`:
+
+- `id`: `String`, required. What tells the group apart, and what is kept of it.
+- `label`: `Widget`, required. The header's title.
+- `semanticLabel`: `String?`. What accessibility reads for the header; null reads the text of its `label`.
+- `collapsible`: `bool`, by default `true`. Whether the header hides and shows the rows: a header that does not has no chevron, and folds away toward the rail.
+- `menuChildren`: `List<GlassMenuEntry>`, by default `const []`. The entries of the menu the header opens, or none, as a tab's row does (`GlassTabDestination.menuChildren`).
 
 ### GlassTabController
 
@@ -573,7 +651,8 @@ Fields of `GlassTabController`:
 - `showsSidebar`: `bool?`. Whether the tab sidebar shows, as a sidebar or as `showsSidebarAsRail` has it, or null for what the layout shows by itself: the rail, the sidebar where it stands beside the content, its button alone where the sidebar would cover the content.
 - `sidebarWidth`: `double?`. The width a hand gave the tab sidebar, or null for the layout's preferred width (`GlassTabLayout.sidebarWidth`).
 - `showsSidebarAsRail`: `bool`. Whether the tab sidebar shows as a rail of its tabs' icons, `GlassTabLayout.railWidth` wide and beside the content in either layout, where `showsSidebar` shows it and the layout folds the sidebar (`GlassTabLayout.sidebarFolds`).
-- `layoutState`: `GlassTabLayoutState`. What the user chose of the layout, to keep across launches: the sidebar's width and form, each list's width and whether it shows, and whether the sidebar shows where the scaffold's policy remembers it (`GlassTabLayoutPolicy.remembersSidebar`).
+- `collapsedGroups`: `Set<String>`. The ids of the groups whose rows the tab sidebar hides under their headers (`GlassTabGroup.id`); none by default.
+- `layoutState`: `GlassTabLayoutState`. What the user chose of the layout, to keep across launches: the sidebar's width and form, its collapsed groups, each list's width and whether it shows, and whether the sidebar shows where the scaffold's policy remembers it (`GlassTabLayoutPolicy.remembersSidebar`).
 
 ### GlassTabSidebar
 
@@ -585,6 +664,8 @@ Parameters of `GlassTabSidebar`:
 - `quietSelection`: `bool`, by default `false`. Whether the selected row is a gray pill with its content in its own colors rather than a tint pill with content that reads on the tint.
 - `style`: `GlassTabSidebarStyle?`. The look of the rows, over the theme's `GlassTabSidebarStyle` and the defaults; the sidebar lays its rows out by its row height and padding.
 - `rowBuilder`: `GlassTabSidebarRowBuilder?`. Builds each row, the action's too, in place of a `GlassTabSidebarRow`; null for that row.
+- `collapsedGroups`: `Set<String>`, by default `const {}`. The ids of the groups that hide their rows (`GlassTabGroup.id`).
+- `onCollapsedGroupsChanged`: `ValueChanged<Set<String>>?`. Called with the groups that hide their rows as a header asks for its own to hide or to show; null disables the headers.
 - `header`: `Widget?`. What stands above the rows, such as the app's name, or null.
 - `footer`: `Widget?`. What stands at the bottom, such as the account, or null.
 - `topBackground`: `Widget?`. What fills the band at the top, above the rows, under the window buttons and the sidebar's button, such as an app's area that drags its window, or null.
@@ -600,6 +681,7 @@ Parameters of `GlassTabSidebar`:
 - GlassSelectTabIntent: Selects a tab of the closest `GlassTabScaffold`, as a tap on its bar or its sidebar row does, but a selected tab stays as it is: the tab `tab`, or with `GlassSelectTabIntent.at` the tab at a position.
 - GlassTab: A tab of a `GlassTabScaffold`: what its bar and sidebar show and the page it starts from.
 - GlassTabController: The selected tab and the stack of pages on each tab of a `GlassTabScaffold`.
+- GlassTabGroup: A group of tabs in a sidebar: a header with their rows under it, which a tap on the header hides and shows again.
 - GlassTabLayout: How a `GlassTabScaffold` lays its tabs out at one size, as a `GlassTabLayoutPolicy` resolves it.
 - GlassTabLayoutPolicy: Decides how a `GlassTabScaffold` lays its tabs out for the environment and the size it is given.
 - GlassTabLayoutState: What the user chose of a `GlassTabScaffold`'s layout, as `GlassTabController.layoutState` keeps it across launches.

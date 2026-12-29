@@ -102,6 +102,8 @@ final class const GlassTab({
   super.atSidebarEnd,
   super.prominent,
   super.drop,
+  super.group,
+  super.menuChildren,
 }) extends GlassTabDestination {
   /// Creates a tab called [id] showing [icon] and [label] whose root page
   /// [builder] builds.
@@ -148,6 +150,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   double? _sidebarWidth;
   bool _showsSidebarAsRail = false;
   bool _remembersSidebar = false;
+  Set<String> _collapsedGroups = const {};
   // The tabs whose app owns their pages, of the scaffold this controls.
   Set<String> _appOwned = const {};
   bool _restoring = false;
@@ -220,6 +223,23 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The ids of the groups whose rows the tab sidebar hides under their headers
+  /// ([GlassTabGroup.id]); none by default.
+  ///
+  /// A tap on a header writes here. A group stays collapsed while a tab of it
+  /// is selected, by the app or a key too: no row shows the selection then. A
+  /// change moves the rows as the sidebar's own does, or puts them at once
+  /// inside `withoutAnimation`. An id without a group, as one whose tabs are
+  /// gone, is kept until the group is back.
+  ///
+  /// The set cannot be changed in place: give another.
+  Set<String> get collapsedGroups => _collapsedGroups;
+  set collapsedGroups(Set<String> value) {
+    if (setEquals(value, _collapsedGroups)) return;
+    _collapsedGroups = Set.unmodifiable(value);
+    notifyListeners();
+  }
+
   void _forgetSidebar() {
     if (!_showsSidebarAsRail) _showsSidebar = null;
   }
@@ -255,9 +275,9 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   }
 
   /// What the user chose of the layout, to keep across launches: the
-  /// sidebar's width and form, each list's width and whether it shows, and
-  /// whether the sidebar shows where the scaffold's policy remembers it
-  /// ([GlassTabLayoutPolicy.remembersSidebar]).
+  /// sidebar's width and form, its collapsed groups, each list's width and
+  /// whether it shows, and whether the sidebar shows where the scaffold's
+  /// policy remembers it ([GlassTabLayoutPolicy.remembersSidebar]).
   ///
   /// ```dart
   /// controller.layoutState = GlassTabLayoutState.fromJson(saved);
@@ -269,6 +289,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
     showsSidebar: _remembersSidebar ? _showsSidebar : null,
     sidebarWidth: _sidebarWidth,
     showsSidebarAsRail: _showsSidebarAsRail,
+    collapsedGroups: _collapsedGroups,
     lists: {
       for (final MapEntry(key: tab, value: split) in _splits.entries)
         if (split.state case final state when !state.isEmpty) tab: state,
@@ -283,6 +304,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
     _showsSidebar = state.showsSidebar;
     _sidebarWidth = state.sidebarWidth;
     _showsSidebarAsRail = state.showsSidebarAsRail;
+    _collapsedGroups = Set.unmodifiable(state.collapsedGroups);
     notifyListeners();
   }
 

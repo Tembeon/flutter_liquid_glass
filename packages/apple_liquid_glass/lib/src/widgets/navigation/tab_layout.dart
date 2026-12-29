@@ -481,6 +481,9 @@ final class const GlassTabLayoutState({
   /// See [GlassTabController.showsSidebarAsRail].
   final bool showsSidebarAsRail = false,
 
+  /// See [GlassTabController.collapsedGroups].
+  final Set<String> collapsedGroups = const {},
+
   /// The list of each tab that has one, by the tab's id
   /// ([GlassTabController.splitOf]).
   final Map<String, GlassSplitViewState> lists = const {},
@@ -492,10 +495,14 @@ final class const GlassTabLayoutState({
   /// Reads a state [toJson] wrote, leaving out what it does not recognize.
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json) {
     final lists = json['lists'];
+    final collapsed = json['collapsedGroups'];
     return GlassTabLayoutState(
       showsSidebar: _bool(json['sidebarShown']),
       sidebarWidth: _width(json['sidebarWidth']),
       showsSidebarAsRail: _bool(json['sidebarRail']) ?? false,
+      collapsedGroups: {
+        if (collapsed is List<Object?>) ...collapsed.whereType<String>(),
+      },
       lists: {
         if (lists is Map<String, Object?>)
           for (final MapEntry(:key, :value) in lists.entries)
@@ -517,6 +524,7 @@ final class const GlassTabLayoutState({
     if (showsSidebar case final shown?) 'sidebarShown': shown,
     if (sidebarWidth case final width?) 'sidebarWidth': width,
     if (showsSidebarAsRail) 'sidebarRail': true,
+    if (collapsedGroups.isNotEmpty) 'collapsedGroups': collapsedGroups.toList(),
     if (lists.isNotEmpty)
       'lists': {
         for (final MapEntry(:key, :value) in lists.entries) key: value.toJson(),
@@ -529,6 +537,7 @@ final class const GlassTabLayoutState({
       other.showsSidebar == showsSidebar &&
       other.sidebarWidth == sidebarWidth &&
       other.showsSidebarAsRail == showsSidebarAsRail &&
+      setEquals(other.collapsedGroups, collapsedGroups) &&
       mapEquals(other.lists, lists);
 
   @override
@@ -536,6 +545,7 @@ final class const GlassTabLayoutState({
     showsSidebar,
     sidebarWidth,
     showsSidebarAsRail,
+    Object.hashAllUnordered(collapsedGroups),
     Object.hashAllUnordered(
       lists.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
@@ -545,5 +555,5 @@ final class const GlassTabLayoutState({
   String toString() =>
       'GlassTabLayoutState(showsSidebar: $showsSidebar, '
       'sidebarWidth: $sidebarWidth, showsSidebarAsRail: $showsSidebarAsRail, '
-      'lists: $lists)';
+      'collapsedGroups: $collapsedGroups, lists: $lists)';
 }

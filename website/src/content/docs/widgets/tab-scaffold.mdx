@@ -242,7 +242,7 @@ controller.addListener(() => store(controller.layoutState.toJson()));
 ```
 
 `GlassTabLayoutState` holds only what the user chose: the width of the sidebar, whether it is a rail,
-the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
+which groups are collapsed, the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
 they left alone still follows the layout.
 
 The same choices are on the controller as `GlassTabController.showsSidebar`,
@@ -255,6 +255,34 @@ first page restores. Pages you pushed don't come back: to restore those too, kee
 state and pass them as [`pages`](#keep-the-pages-in-your-own-state). If you pass a controller,
 restoring the selected tab is up to you as well.
 </Aside>
+
+## Group the rows
+
+<Demo
+  id="tab_scaffold/groups"
+  region="look"
+  alt="A tap on the header Albums slides its three rows under it, another tap brings them back. A hold on the row Lakes lifts it out of the sidebar over a menu with Move to the Top and Delete."
+/>
+
+Give the tabs that belong together one `GlassTabGroup` as their `group`. In the sidebar they stand under
+its header, below the tabs without a group. A tap on the header hides the rows and shows them again.
+With `collapsible` off the header is a heading alone.
+
+The bar and iPhone Duo's column know no groups: they show every tab, in the order of `tabs`. So put the
+tabs in the order a bar should have. If a tab is selected while its row is hidden, its page shows and
+the group stays collapsed.
+
+`GlassTabController.collapsedGroups` is the set of groups that are collapsed, by their ids. Set it to
+collapse or open them from code; the rows move as they do under a tap. The
+[saved layout](#let-the-user-size-the-sidebar) keeps it too. A `GlassTabSidebar` without the scaffold
+has `collapsedGroups` and `onCollapsedGroupsChanged` in place of the controller.
+
+### Give a row a menu
+
+`menuChildren` of a tab or a group are the entries of a [context menu](/widgets/context-menu/) on its row
+or header. A hold opens it, as does a right click, and Shift+F10 or the context menu key on the focused
+row. A screen reader finds the items as actions of the row. A bar shows no menu, so give what the menu
+does a place on the tab's page as well.
 
 ## Stand the sidebar on something else
 
@@ -310,7 +338,8 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 
 `open` goes from 0 on the rail to 1, so fade and shrink by it what the rail has no room for. The
 stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or stack something over it.
-A row of the scaffold's `action` has that action in `action` and no `index`.
+A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
+has the group in `group`, `isCollapsed` and no `index` either.
 
 ### A sidebar without the scaffold
 
@@ -356,7 +385,9 @@ GlassTabScaffold(
 )
 ```
 
-- **Rows.** The sidebar's rows are one Tab stop. The up and down arrows, Home and End select.
+- **Rows.** The sidebar's rows are one Tab stop. The up and down arrows, Home and End select. A group's
+  header is a stop on their way that selects nothing: Space, Enter and the arrows across hide and show its
+  rows.
 - **The edge.** The sidebar's edge takes the focus, and the arrows step its width.
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
@@ -387,7 +418,9 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 }
 ```
 
-`toggleGlassSidebar` presses the sidebar's button.
+`toggleGlassSidebar` presses the sidebar's button, and `toggleGlassTabGroup` the header of a group.
+`selectGlassTab` opens a collapsed group that hides its tab first. `openGlassContextMenu` with
+`find.glassTab` or `find.glassTabGroup` opens the menu of a row.
 
 ## Reference
 
@@ -396,6 +429,10 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 ### GlassTab
 
 <Params of="GlassTab" />
+
+### GlassTabGroup
+
+<Params of="GlassTabGroup" />
 
 ### GlassTabController
 

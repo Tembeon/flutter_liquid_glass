@@ -460,10 +460,12 @@ const _glassBans = [
         "The motion libraries' layout hosts read the frame's layout "
         "animation; the "
         "selector's render object and the glass container's resolve are "
-        "apple's own hosts.",
+        "apple's own hosts, and the tab sidebar gives the rows of its groups "
+        'a spring where the frame has none.',
     allowedIn: {
       'lib/src/raw/selector_render.dart',
       'lib/src/surfaces/island.dart',
+      'lib/src/widgets/navigation/tab_sidebar.dart',
     },
   ),
   Ban(

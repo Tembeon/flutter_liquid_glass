@@ -495,7 +495,8 @@ class const InputZones<T extends Object>({
 
   /// Whether the zone an arrow, Home or End moves focus to is activated
   /// too, as a keyboard activation: a selection that follows focus, as in
-  /// a radio group or a segmented control.
+  /// a radio group or a segmented control, but for a zone that says it is not
+  /// ([InputZone.activatesOnMove]).
   final bool activatesOnMove = false,
 
   /// Whether a finger moves its touch onto the zone it slides onto.

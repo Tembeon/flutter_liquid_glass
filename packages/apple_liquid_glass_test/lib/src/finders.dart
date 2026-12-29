@@ -43,11 +43,46 @@ String? _readingOf(GlassTabDestination destination) =>
 bool _isTabOf(GlassTabDestination destination, String tab) =>
     destination.id == tab || _readingOf(destination) == tab;
 
+bool _isGroupOf(GlassTabGroup group, String name) =>
+    group.id == name ||
+    (group.semanticLabel ?? glassLabelTextOf(group.label)) == name;
+
+/// The group that hides the row of [tab] in a sidebar on screen, or null.
+GlassTabGroup? glassGroupHiding(String tab) {
+  for (final sidebar in find.byType(GlassTabSidebar).evaluate()) {
+    final GlassTabSidebar(:destinations, :collapsedGroups) =
+        sidebar.widget as GlassTabSidebar;
+    for (final destination in destinations) {
+      if (destination.group case final group?
+          when group.collapsible &&
+              collapsedGroups.contains(group.id) &&
+              _isTabOf(destination, tab)) {
+        return group;
+      }
+    }
+  }
+  return null;
+}
+
+/// The groups [GlassFinders.glassTabGroup] finds now, for a failure that looked
+/// for another.
+Set<String> glassTabGroupsShown() => {
+  for (final row
+      in find.byType(GlassTabSidebarRow).evaluate().map((e) => e.widget))
+    if (row case GlassTabSidebarRow(
+      details: GlassTabSidebarRowDetails(:final group?),
+    ))
+      ?_named(
+        "'${group.id}'",
+        group.semanticLabel ?? glassLabelTextOf(group.label),
+      ),
+};
+
 // The tabs [element] shows: one, or each of several that share a label.
 Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
   final widget = element.widget;
   if (widget is GlassTabSidebarRow) {
-    yield widget.details.destination;
+    if (widget.details.group == null) yield widget.details.destination;
     return;
   }
   final bar = element.findAncestorWidgetOfExactType<GlassTabBar>();
@@ -205,6 +240,24 @@ extension GlassFinders on CommonFinders {
     description: 'the tab $tab',
     skipOffstage: skipOffstage,
   );
+
+  /// Finds the header of [group] in a tab sidebar, a `GlassTabSidebarRow`.
+  ///
+  /// [group] is a `GlassTabGroup.id`, or what the header reads: its
+  /// `semanticLabel`, or the text of its label. A header an app's own
+  /// `rowBuilder` draws is not found.
+  Finder glassTabGroup(String group, {bool skipOffstage = true}) =>
+      byWidgetPredicate(
+        (widget) => switch (widget) {
+          GlassTabSidebarRow(
+            details: GlassTabSidebarRowDetails(group: final shown?),
+          ) =>
+            _isGroupOf(shown, group),
+          _ => false,
+        },
+        description: 'the header of the tab group $group',
+        skipOffstage: skipOffstage,
+      );
 
   /// Finds the button that shows or hides a sidebar: the tab sidebar's of a
   /// `GlassTabScaffold` or a `GlassTabSidebar`, or the list column's of a
