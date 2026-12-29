@@ -716,7 +716,6 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       enabled: action.enabled,
       selected: selected,
     );
-    input.zoomFrom(bar, item is GlassBarButton ? item.zoomSource : null);
     input.showLargeContentOn(_largeContent);
     return InputZone<Object>(
       id: id,
@@ -866,6 +865,15 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
         FocusManager.instance.primaryFocus?.unfocus();
       } else {
         taking = null;
+      }
+      // An item no page declares any more keeps its zoom source: what zooms
+      // back into it goes with it.
+      for (final MapEntry(key: id, value: button) in roster.entries) {
+        if (!bar.reachableIds.contains(id)) continue;
+        bar.inputOf(id).zoomFrom(bar, button.page, switch (button.item) {
+          GlassBarButton(:final zoomSource) => zoomSource,
+          _ => null,
+        });
       }
       final (:sides, :inset, :bottom) = widget.row ?? _rowOf(context, bar);
       final items = InputZones<Object>(
@@ -1914,7 +1922,7 @@ class _CapsuleItems(
 
   @override
   void paintChildren(FlowPaintingContext context) {
-    final capsule = bar._capsuleOf(item);
+    final capsule = bar._lookCapsuleOf(item);
     if (capsule == null) return;
     final corner =
         context.size.center(Offset.zero) -

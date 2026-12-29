@@ -340,6 +340,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               .firstOrNull;
   }
 
+  // The capsule a look of [item]'s is of: the one a zoom still draws as the
+  // item fades out of it, or else the one the item stands in.
+  BarCapsuleFrame? _lookCapsuleOf(Object item) =>
+      _inputs[item]?.zoomsFrom ?? _capsuleOf(item);
+
   // The items of the capsules a presentation holds, which it draws: the view
   // builds again to give it one that joined them.
   Set<Object> _heldAlong = const {};
@@ -358,12 +363,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final standing = {for (final frame in motion.items) frame.id};
     return {
       for (final item in standing)
-        if (zones.isSourceHidden(item) || (_inputs[item]?.zoomHeld ?? false))
-          item,
+        if (zones.isSourceHidden(item) || _zoomHolds(item)) item,
       for (final item in _heldItems.difference(standing))
         if (zones.isSourceHidden(item) && _capsuleOf(item) != null) item,
     };
   }
+
+  bool _zoomHolds(Object item) => _inputs[item]?.zoomHeld ?? false;
 
   // A presentation took or let go of an item's zone or zoom source: the
   // capsule hides or shows in the same frame, and leaves at once if a
@@ -430,9 +436,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     GlassBarCapsuleLayout capsule,
     Object item,
   ) => switch (_loneKeyOf(item)) {
-    final ValueKey<Object?> key => (key.value ?? key, host.namespace),
-    final key? => (key, host.namespace),
+    final key? => (_keyIdentityOf(key), host.namespace),
     null => (_ownIdentityOf(capsule, item), null),
+  };
+
+  static Object _keyIdentityOf(LocalKey key) => switch (key) {
+    ValueKey<Object?>(:final value?) => value,
+    _ => key,
   };
 
   Object _ownIdentityOf(GlassBarCapsuleLayout capsule, Object item) =>
@@ -460,7 +470,23 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// its capsule, and a part of it while it goes over to a menu whose capsule
   /// it came into, or comes back from one.
   double shareOf(Object item) =>
-      motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1);
+      motion.handedOf(item) ??
+      (inHeldCapsule(item) || _goesWithZoom(item) ? 0 : 1);
+
+  // Whether what still zooms back into an item from the page before draws
+  // [item], as it does the capsule both fade out of ([_ItemInput.zoomsFrom]).
+  bool _goesWithZoom(Object item) => _inputs.values.any(
+    (input) => switch (input.zoomsFrom) {
+      final from? when motion.fadesOut(input.id) =>
+        item == input.id || motion.capsuleOf(item)?.id == from.id,
+      _ => false,
+    },
+  );
+
+  /// Whether [item] paints though a zoom that holds it draws it: the bar may
+  /// have built it for that, and only what has painted dissolves into what the
+  /// next page shows.
+  bool paintsUnseen(Object item) => _zoomHolds(item) && dissolves(item);
 
   // A change at [time] took items into the capsule a menu holds, or out of it.
   void _handOver(double time) {
@@ -501,7 +527,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// to the bar.
   List<(Object, Offset)> lookItems(Object item) {
     final items = capsuleItems(item);
-    final capsule = _capsuleOf(item);
+    final capsule = _lookCapsuleOf(item);
     if (capsule == null || !menuShows(item)) return items;
     final origin = capsule.rect.topLeft + Offset(0, rowTop);
     return [
@@ -646,10 +672,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Where [item]'s capsule is drawn now, in global coordinates: what a page
   /// or sheet zoomed out of the item grows out of and lands in
-  /// ([GlassBarButton.zoomSource]), as faint as the item's page on its way in
-  /// or out; null while the bar paints no zone of the item.
-  SourceGeometry? capsuleGeometryOf(Object item) {
-    final capsule = _capsuleOf(item);
+  /// ([GlassBarButton.zoomSource]), of which [opacity] shows; null while the
+  /// bar paints no zone of the item.
+  SourceGeometry? capsuleGeometryOf(Object item, {required double opacity}) {
+    final capsule = _lookCapsuleOf(item);
     final global = _globalOf(item);
     if (capsule == null || global == null) return null;
     final rect = global(capsule.rect.shift(Offset(0, rowTop)));
@@ -657,7 +683,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       rect: rect,
       borderRadius: BorderRadius.circular(rect.shortestSide / 2),
       laidOutSize: capsule.rect.size,
-      opacity: buttons[item]?.page._presence?.value.clamp(0, 1) ?? 1,
+      opacity: opacity,
     );
   }
 
@@ -784,17 +810,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The items of [item]'s capsule, [item] included, with their centers in it,
   /// those on their way out of it too.
   List<(Object, Offset)> capsuleItems(Object item) {
-    final capsule = _capsuleOf(item);
+    final capsule = _lookCapsuleOf(item);
     if (capsule == null) return const [];
     final origin = capsule.rect.topLeft + Offset(0, rowTop);
     return [
       for (final MapEntry(key: id, value: frame) in itemFrames.entries)
-        if (_capsuleOf(id)?.id == capsule.id) (id, frame.center - origin),
+        if (id == item || _capsuleOf(id)?.id == capsule.id)
+          (id, frame.center - origin),
     ];
   }
 
   /// The size of [item]'s capsule.
-  Size? capsuleSize(Object item) => _capsuleOf(item)?.rect.size;
+  Size? capsuleSize(Object item) => _lookCapsuleOf(item)?.rect.size;
 
   /// How the pressed capsule moves [item] with it, in the bar's
   /// coordinates, or null when [item] is not in it: as the capsule's pressed
@@ -1115,6 +1142,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     required bool shows,
     double bottomInset = 0,
   }) {
+    _takeBack();
     final sized =
         width != this.width ||
         rtl != this.rtl ||
@@ -1783,10 +1811,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       return goesOn ? _rebuildIslands() : _islandsCut();
     }
     if (spec.inPlace) {
-      final stand = motion.standing;
-      final before = {for (final item in stand) item: epochOf(item)};
+      _leaveWithZooms(before);
+      final standing = {
+        for (final item in motion.standing) item: epochOf(item),
+      };
       islandsEpoch++;
-      _standingEpochs = before;
+      _standingEpochs = standing;
     }
     final was = {for (final capsule in before) capsule.id};
     final survives =
@@ -1832,6 +1862,30 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       );
     }
     _rebuildIslands();
+  }
+
+  // The glass of the capsules [before] that a zoom goes on drawing as their
+  // items fade out of them leaves at once ([_goesWithZoom]).
+  void _leaveWithZooms(List<GlassBarCapsuleLayout> before) {
+    final zoomed = {
+      for (final input in _inputs.values)
+        if (motion.fadesOut(input.id)) ?input.zoomsFrom?.id,
+    };
+    final gone = {
+      for (final capsule in before)
+        if (zoomed.contains(capsule.id))
+          for (final item in capsule.items) ...[
+            _ownIdentityOf(capsule, item.id),
+            if (_explicitKeyOf(item.id) case final key?) _keyIdentityOf(key),
+          ],
+    };
+    if (gone.isEmpty) return;
+    islands.leavesAtOnce = {...islands.leavesAtOnce, ...gone};
+    // After the frame: a flag reset, the glass left in the frame's build.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _leaveAtOnce(),
+      debugLabel: 'GlassBar.zoomed',
+    );
   }
 
   // From now until [time], for the glass container.
@@ -2355,6 +2409,31 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
     }
     return (start: start, end: end);
+  }
+
+  // The bar draws the capsules again whose items went to another page while a
+  // zoom held them: they go on from where they stand in the change to come.
+  void _takeBack() {
+    for (final input in _inputs.values) {
+      input.settleZooms();
+    }
+    final held = {
+      for (final item in _heldItems)
+        if (menuShows(item) || _zoomHolds(item)) item,
+    };
+    if (held.length == _heldItems.length) return;
+    _heldItems = held;
+    _endHandOver();
+    _leaveAtOnce();
+    _islandsCut();
+  }
+
+  /// The frame's layout is over: what zooms back into the items from the pages
+  /// before goes with the bar's change ([_ItemInput.turnZooms]).
+  void turnZooms() {
+    for (final input in _inputs.values) {
+      input.turnZooms(changedAt);
+    }
   }
 
   void publish() {
