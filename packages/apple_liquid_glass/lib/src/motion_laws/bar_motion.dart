@@ -1093,6 +1093,10 @@ final class BarItemMotion({
         : shown.valueAt(t).clamp(0.0, 1.0);
   }
 
+  /// Whether [item] still fades out where it was, to fade in where it goes from
+  /// the half of the change on ([BarTransition.inPlace]).
+  bool fadesOut(Object item) => followed(_fadesOut(item));
+
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
       (a.center - b.center).distance < MotionRest.length &&
       (a.presence - b.presence).abs() < 1e-3 &&
