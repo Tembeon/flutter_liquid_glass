@@ -144,7 +144,8 @@ such state outside the child, or draw the copy yourself with `previewBuilder`.
 
 What `previewBuilder` returns fades in as the view lifts: the same photo with its caption, or the first
 lines of a message. It keeps the size it takes by itself, 300 by 200 points say, centered on the child and shrunk only
-where the window is too small. Its corners are rounded by 32 points.
+where the window is too small. Its corners are rounded by 32 points, and
+come from those of the child, which `borderRadius` gives.
 
 A widget that takes all the room it gets, such as a whole page, fills the width of the window and shrinks with it: 370 by
 528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
@@ -239,7 +240,11 @@ hands you to a `GlassPageRoute` as its `source`:
 *Recording: On a phone, a photo in a grid is held and its menu opens. A tap on the photo makes it grow into a full page. The back button sends the page back into its place in the grid.*
 
 ```dart
+static const _corners = BorderRadius.all(Radius.circular(22));
+
+@override
 Widget build(BuildContext context) => GlassContextMenu(
+  borderRadius: _corners,
   onPreviewPressed: (preview) => Navigator.of(context).push(
     GlassPageRoute<void>(
       source: preview,
@@ -259,7 +264,7 @@ Widget build(BuildContext context) => GlassContextMenu(
     ),
   ],
   child: ClipRSuperellipse(
-    borderRadius: BorderRadius.circular(22),
+    borderRadius: _corners,
     child: Image(
       image: photo.image,
       semanticLabel: photo.name,
@@ -275,6 +280,10 @@ The whole demo: [`context_menu/commit.dart`](https://github.com/Tembeon/flutter_
 
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
+
+Give the corners of the child as `borderRadius`, or the page goes back into it with square ones. The focus ring and the
+hover have them too. Where the page shows the same photo as the child, mark it there with a
+[`GlassZoomTarget`](widgets/page-route#keep-the-photo-in-its-place), so that a single photo goes back.
 
 ### Open a page from an item
 
@@ -411,6 +420,7 @@ Parameters of `GlassContextMenu`:
 
 - `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries.
 - `child`: `Widget`, required. What is held.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of `child`, as `GlassZoomSource.borderRadius` gives a source's: a page that `onPreviewPressed` opens grows out of them and goes back into them, an app's own preview (`previewBuilder`) turns its corners from them, and the ring of the keyboard focus and the hover's wash have them.
 - `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
 - `accessoryBuilder`: `WidgetBuilder?`. Builds a view shown above the open preview while the menu is, such as a row of reactions to a message, or null for none.
 - `accessoryAlignment`: `GlassMenuAccessoryAlignment`, by default `GlassMenuAccessoryAlignment.start`. Which edge of the open preview the accessory stands on.
