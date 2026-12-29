@@ -383,6 +383,16 @@ final Map<String, Map<String, _Change>> _written = {
     ),
   },
   'GlassContextMenu, child': {
+    'borderRadius': ({required on}) => on
+        ? GlassContextMenu(
+            menuChildren: heldEntries,
+            child: _child,
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+          )
+        : GlassContextMenu(
+            menuChildren: heldEntries,
+            child: _child,
+          ),
     'controller': ({required on}) => GlassContextMenu(
       menuChildren: heldEntries,
       child: _child,

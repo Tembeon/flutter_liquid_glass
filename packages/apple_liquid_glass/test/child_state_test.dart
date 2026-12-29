@@ -729,6 +729,7 @@ const Map<String, String> _hosts = {
 };
 
 const Map<String, String> _given = {
+  'GlassContextMenu.borderRadius': 'const BorderRadius.all(Radius.circular(8))',
   'Matched.borderRadius': 'const BorderRadius.all(Radius.circular(8))',
   'MotionLayout.still': "{const ValueKey('a')}",
   'GlassFloatingTabBar.tabBar!':
