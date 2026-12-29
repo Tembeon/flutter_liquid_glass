@@ -276,7 +276,9 @@ class _RenderBarItems(
 
   @override
   void resolve() {
-    bar.resolve();
+    bar
+      ..resolve()
+      ..turnZooms();
     var child = firstChild;
     while (child != null) {
       if (child is _RenderFollowingBox) child._catchUp();
@@ -366,7 +368,7 @@ class _RenderBarItems(
       if (frame == null ||
           frame.presence <= 0 ||
           frame.scale <= 0 ||
-          share <= 0 ||
+          share <= 0 && !bar.paintsUnseen(id) ||
           bar.identityElsewhere(id)) {
         handle.layer = null;
         child = childAfter(child);
@@ -419,7 +421,7 @@ class _RenderBarItems(
             _ => null,
           },
           opacity: frame.presence * share,
-          blur: GlassFrame.visibleBlur(frame.blur / 2),
+          blur: share > 0 ? GlassFrame.visibleBlur(frame.blur / 2) : 0,
           body: body,
           highlight: _shown[id],
         ),

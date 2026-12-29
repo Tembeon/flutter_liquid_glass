@@ -393,6 +393,19 @@ final class GlassPageBarLink._(
   // stands where its items leave it there, whatever they did meanwhile.
   bool _comes = false;
 
+  // How present the page has to be for its bars to show it whole: a finger that
+  // drags it leaves them so, and they go with it from where it is let go.
+  double _wholeAt = 1;
+
+  // How much of itself the page has its bars show.
+  double get _shownInBars => switch (_presence?.value) {
+    final presence? when presence < _wholeAt => (presence / _wholeAt).clamp(
+      0.0,
+      1.0,
+    ),
+    _ => 1,
+  };
+
   // Whether the page is there to stay, not leaving nor put away by another.
   bool get _stays => !_leaves && (route?.isActive ?? true);
   // How its navigation bar stands out of the way, as that bar has it.
@@ -930,6 +943,7 @@ final class GlassBarHost {
     bool crossFades = false,
   }) {
     link._leaves = true;
+    link._wholeAt = math.max(link._wholeAt, link._presence?.value ?? 1);
     if (!identical(link, _shown)) return;
     final below = _pages.heir;
     _show(
@@ -1028,7 +1042,7 @@ final class GlassBarHost {
     if (!identical(link, _shown) || below == null) return;
     below._comes = !_shows(below, under: link);
     _unswipe();
-    _swiped = link;
+    _swiped = link.._wholeAt = 0;
     link._presence?.addListener(_drift);
     _bars[GlassBarKind.navigation]!.rebuild();
     _drift();
