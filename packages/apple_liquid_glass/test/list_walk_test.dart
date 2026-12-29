@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +39,9 @@ class _ListsState() extends State<_Lists> {
   /// Whether a finger is down.
   bool dragged = false;
   bool jumped = false;
+
+  /// Whether the app has scrolled at once.
+  bool leapt = false;
 
   static const folders = [100, 110, 120];
 
@@ -178,6 +181,7 @@ int _pointer = 5000;
 class _Walk(final WidgetTester tester, final math.Random random) {
   final _key = GlobalKey<_ListsState>();
   final Map<TestGesture, bool> fingers = {};
+  final Map<TestGesture, int> _rowUnder = {};
   final List<String> log = [];
   late final Duration Function() now = pinDeviceTime(tester);
   final Map<int, double> tops = {};
@@ -223,6 +227,28 @@ class _Walk(final WidgetTester tester, final math.Random random) {
   };
 
   Rect rectOf(int id) => _rects()[id]!;
+
+  /// How far the rows no finger holds are drawn from where their lists have
+  /// them.
+  double _offPlace() {
+    final held = {for (final finger in fingers.keys) _rowUnder[finger]};
+    var most = 0.0;
+    for (final MapEntry(key: id, value: rect) in _rects().entries) {
+      var row = tester.renderObject(find.byKey(ValueKey(id)));
+      while (row.parent is! RenderSliverMultiBoxAdaptor) {
+        row = row.parent!;
+      }
+      final sliver = row.parent! as RenderSliverMultiBoxAdaptor;
+      final at = sliver.childScrollOffset(row);
+      if (at == null || held.contains(id)) continue;
+      final top = MatrixUtils.transformPoint(
+        sliver.getTransformTo(null),
+        Offset(0, at - sliver.constraints.scrollOffset),
+      ).dy;
+      most = math.max(most, (rect.top - top).abs());
+    }
+    return most;
+  }
 
   /// How far down a screen reader reads row [id], or infinity.
   double _readAt(int id) {
@@ -294,7 +320,13 @@ class _Walk(final WidgetTester tester, final math.Random random) {
         }
       }
     }
-    list.jumped = false;
+    // A list that turns out shorter than was thought has its rows further on
+    // than the scroll can go back: where a finger holds one that stays in view
+    // they go the rest of the way.
+    if (list.leapt) list.going.add((list.time, _offPlace()));
+    list
+      ..jumped = false
+      ..leapt = false;
     pulled = 0;
     tops
       ..clear()
@@ -369,6 +401,7 @@ class _Walk(final WidgetTester tester, final math.Random random) {
     final finger = await tester.createGesture(pointer: _pointer++);
     await finger.down(Offset(x, rect.center.dy), timeStamp: now());
     fingers[finger] = random.nextBool();
+    _rowUnder[finger] = id;
     list.dragged = true;
     list.mixed = list.time;
     log.add('finger on $id at $x');
@@ -455,11 +488,13 @@ class _Walk(final WidgetTester tester, final math.Random random) {
         log.add('jumps to $to');
         list
           ..jumped = true
+          ..leapt = true
           ..scroll.jumpTo(to);
       case 10:
         log.add('jumps to the end');
         list
           ..jumped = true
+          ..leapt = true
           ..scroll.jumpTo(list.scroll.position.maxScrollExtent);
       case 11:
         final speed = random.nextDouble() * 4000 - 2000;
