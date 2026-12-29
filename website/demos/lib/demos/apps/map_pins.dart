@@ -169,7 +169,7 @@ class _HarbourMapState() extends State<HarbourMap> {
       },
       onEnd: _camera._throw,
     ),
-    TapInteraction(onTap: (_) => _open(null)),
+    TapInteraction(onTap: (_, _) => _open(null)),
     CommandInteraction(
       onAdjust: (input) {
         _camera.step(input.command, _size.center(Offset.zero));
@@ -280,7 +280,7 @@ class _HarbourMapState() extends State<HarbourMap> {
       for (final pin in _leads)
         InputZone(
           id: pin,
-          interactions: [TapInteraction(onTap: (_) => _open(pin))],
+          interactions: [TapInteraction(onTap: (_, _) => _open(pin))],
           semantics: SemanticsProperties(
             button: true,
             expanded: pin.count.value > 1 ? null : pin == _opened,
@@ -291,7 +291,7 @@ class _HarbourMapState() extends State<HarbourMap> {
         ),
     ],
     child: GlassGroup(
-      merge: const GlassMerge.spacing(16),
+      spacing: 16,
       child: Stack(
         fit: StackFit.expand,
         children: [

@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/walk_from.dart';
+
 /// A list whose rows, settings and gestures change at random, from a seed.
 /// Its section knows the rows by their place where they are not [identified],
 /// and keeps those that ask for it alive out of view.
@@ -252,10 +254,9 @@ class _Run(
 }
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 24);
-const _from = int.fromEnvironment('FROM');
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('a list at rest shows its rows in order, each once, and a '
         'screen reader reads them there, whatever changed on the way '
         '($seed)', (tester) async {

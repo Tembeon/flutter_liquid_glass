@@ -76,7 +76,8 @@ extension GlassFinders on CommonFinders
   Finder glassBarItem(Object item, {bool skipOffstage = ...})
   Finder glassListRow(Object row, {bool skipOffstage = ...})
   Finder glassSidebarButton({bool skipOffstage = ...})
-  Finder glassTab(Object tab, {bool skipOffstage = ...})
+  Finder glassTab(String tab, {bool skipOffstage = ...})
+  Finder glassTabGroup(String group, {bool skipOffstage = ...})
 final class GlassFrameWork
   const GlassFrameWork({
     required int frames,
@@ -127,12 +128,14 @@ class GlassTestApp extends StatelessWidget
     GlobalKey<NavigatorState>? navigatorKey,
     GlassThemeData theme = ...,
     GlassTraitsOverrideData traits = ...,
+    GlassBarColumnBehavior barColumnBehavior = ...,
     GlassKeyboardReader? keyboardReader,
     GlassRenderer renderer = ...,
     TextDirection textDirection = ...,
     Widget Function(BuildContext, Widget?)? builder,
     Key? key,
   })
+  final GlassBarColumnBehavior barColumnBehavior
   final Widget Function(BuildContext, Widget?)? builder
   final Widget home
   final GlassKeyboardReader? keyboardReader
@@ -169,12 +172,14 @@ final class GlassTestWindow
     Size? display,
     double devicePixelRatio = ...,
     List<DisplayFeature> displayFeatures = ...,
+    List<Rect> occlusions = ...,
   })
   void apply(WidgetTester tester)
   final double devicePixelRatio
   final Size display
   final List<DisplayFeature> displayFeatures
   final String name
+  final List<Rect> occlusions
   final EdgeInsets padding
   final Size size
   overrides: ==, hashCode, toString
@@ -256,7 +261,7 @@ extension GlassTester on WidgetTester
   Future<void> selectGlassSegment(Finder control, Object? value)
   Future<void> selectGlassSelectorItem(Finder selector, int index)
   Future<void> selectGlassSheetDetent(Finder inSheet, GlassSheetDetent detent)
-  Future<void> selectGlassTab(Object tab)
+  Future<void> selectGlassTab(String tab)
   Future<void> selectGlassWheelRow(Finder wheel, int row)
   Future<void> setGlassSlider(Finder slider, double value)
   Future<int> settleMotion({
@@ -275,6 +280,7 @@ extension GlassTester on WidgetTester
   Future<void> toggleGlassOutlineRow(Finder row)
   Future<void> toggleGlassSidebar([Finder? shell])
   Future<void> toggleGlassSwitch(Finder glassSwitch)
+  Future<void> toggleGlassTabGroup(String group)
 extension MotionClockTester on WidgetTester
   List<MotionClock> get drawnClocks
   Future<void> expectOnMotionClock(ManualMotionClock clock, String moment)

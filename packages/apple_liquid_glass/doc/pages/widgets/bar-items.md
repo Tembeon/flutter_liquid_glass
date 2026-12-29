@@ -1,7 +1,7 @@
 ---
 title: Bar items
 words: actions, overflow menu
-names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer
+names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer, GlassTitleItemWidth
 ---
 
 # Bar items
@@ -105,12 +105,14 @@ class _TasksPageState() extends State<TasksPage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use them
 
 `GlassNavigationBar.leading`, `GlassNavigationBar.trailing` and `GlassToolbar.items` all take a list
 of `GlassBarEntry`:
+
+Subtypes of `GlassBarEntry`:
 
 - GlassBarItem: An item of a bar: a button (`GlassBarButton`), plain or prominent, or custom content (`GlassBarCustomItem`).
 - GlassBarSpacer: A break between capsules.
@@ -142,6 +144,9 @@ GlassBarItem(
 - `shortcut` is a [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere). The hint shows it, and it presses
   the button while the focus is anywhere in the page, also when the button has moved into the menu behind the
   ellipsis. Don't bind it again. With a `shortcut` alone the hint says the button's title.
+
+The back button is the bar's own: its hint is the bar's
+[`backButtonTooltip`](widgets/navigation-bar#the-back-button).
 
 ## Share a capsule or not
 
@@ -179,7 +184,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`bar_items/groups.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/bar_items/groups.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 Icons next to each other share one capsule. These things break it:
 
@@ -235,6 +242,8 @@ toolbar: GlassToolbar(
 ),
 ```
 
+The whole demo: [`bar_items/menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/bar_items/menu.dart).
+
 Pass `menuChildren` and the capsule grows into a [menu](widgets/menu). Without `onPressed` a tap
 opens it. With `onPressed` the tap does the action and a hold opens the menu. A finger can hold, slide
 to a row and let go there in one movement. `menuOrder` says which way round the rows run when the
@@ -253,6 +262,10 @@ these they have:
 A matched item glides to its new place with its glass. An unmatched one fades in or out. So two pages
 that both have a pencil share it with no work on your side, and an item whose icon changes needs a
 `key` to stay itself. Keys, icons and labels count across pages. A place counts only within one.
+
+If the next page shows something else in a matched item, the new look stands there from the first
+frame, against the leading edge, and the glass stretches to it. A change your page makes to its own
+item shows at once too, so animate it inside the item if you want it to.
 
 ## When the room runs out
 
@@ -294,11 +307,14 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`bar_items/overflow.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/bar_items/overflow.dart).
+
 In a navigation bar the title gives way first: a long one truncates down to 75 points, then it goes.
 Next the trailing items move into a menu behind an ellipsis, one by one, and the leading ones follow
 only when that isn't enough, all of them at once. A title with a menu and a `titleItem` hold their
 place longer: items leave before they do. A [toolbar](widgets/toolbar#space-the-items-out) has an
-order of its own.
+order of its own, and so has [the column of an iPhone
+Duo](widgets/navigation-bar#in-the-column-of-an-iphone-duo).
 
 `visibilityPriority` says which of the items goes first, in a navigation bar and in a toolbar. Those
 with `GlassBarItemPriority.low` leave first and those with `GlassBarItemPriority.high` last. Between
@@ -309,6 +325,7 @@ Each item becomes a row with its icon and its `semanticLabel`, its label or its 
 `semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
 custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
+The ellipsis comes all the same, and where no other item left it opens nothing.
 
 ## Put any widget in a bar
 
@@ -364,7 +381,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`bar_items/custom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/bar_items/custom.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `GlassBarItem.custom` makes a `GlassBarCustomItem`: your `child` on a capsule, at its own size and at
 most as tall as the bar. The capsule's ends keep 4 points clear in a navigation bar and 5 in a
@@ -372,6 +391,10 @@ toolbar, and any other padding is yours to add. When the child changes its width
 that has loaded does, the capsule takes the new width in the same frame. The bar adds no touch either, so
 a control inside works as it does on a page. Give it a `key`, since the bar can't tell what a custom child
 is. Without one it fades at every page change.
+
+The child keeps its state while another page covers its own: a text field its text, a player its place.
+If the next page has an item with the same `key` and the same kind of widget in it, both pages show one
+child, whose state goes along with the push.
 
 On a `GlassPageRoute` the child is built in the shared bar, above the page. An inherited widget that
 stands inside the page, such as a provider around the scaffold, isn't above the child, and looking it
@@ -414,9 +437,15 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`bar_items/zoom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/bar_items/zoom.dart).
+
 Give the item a `MotionSource` as its `zoomSource` and pass the same one to `GlassPageRoute`. The page
 grows out of the capsule and shrinks back into it. [Page route](widgets/page-route) has the rest,
 and a sheet can do the same.
+
+A [popover](widgets/popover#point-at-something-else) or an
+[action sheet](widgets/alert#offer-choices-from-a-button) points at the item by the same source, as
+its `anchor`: `GlassAnchor.source(source)`.
 
 ## Make it yours
 
@@ -511,7 +540,7 @@ static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _dotted,
+    style: GlassToolbar.styleFrom(itemBuilder: _dotted),
     items: [
       const GlassBarSpacer.flexible(),
       for (final (index, (icon, label)) in const [
@@ -536,11 +565,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
 `GlassBarItem.styleFrom` builds a `GlassBarItemStyle`. It goes into the bar's own style, as
 `itemStyle`, so one bar's items look alike. A custom item draws itself and takes nothing from it.
 
+Fields of `GlassBarItemStyle`:
+
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The glyphs and labels of items, resolved against [`WidgetState.disabled`](https://api.flutter.dev/flutter/widgets/WidgetState.html#disabled) for an item without an action.
 - `prominentColor`: `Color?`. The capsule of a prominent item; the theme's primary color, then 0x0088FF, by default.
 - `prominentForegroundColor`: `Color?`. The glyph and label of a prominent item; by default the color that reads on `prominentColor`, as a prominent glass button's label (`GlassThemeData.primaryContrastingColor`, not measured on a bar), and white on the gray capsule of an item without an action.
 - `textStyle`: `TextStyle?`. The labels, over 17 points, medium (semibold when prominent).
-- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too, for every bar that wears this style; a bar's own `itemBuilder` wins over it.
+- `builder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws, the back button's too (`GlassBarItemDetails.isBackButton`), which stays the same button to the bar from page to page. The bar keeps the capsule, the input, the menu and what screen readers hear; a `GlassBarCustomItem` does not go through it.
 - `transition`: `ContentTransition?`. How an item comes and goes as the bar's items change, in place of iOS's growth out of the middle of its capsule through a blur.
 
 To color disabled items apart, pass `styleFrom` a `disabledForegroundColor`. The capsule of a disabled
@@ -552,6 +583,8 @@ A `GlassBarItemBuilder` on the bar draws the inside of every button. The bar kee
 morph, the menu, the touch and what a screen reader hears. It calls the builder with a
 `GlassBarItemDetails`:
 
+Fields of `GlassBarItemDetails`:
+
 - `item`: `GlassBarButton`. The button; for the back button (`isBackButton`) one the bar makes of it: a `GlassBackChevron` and, where the bar has room for one, the title it shows.
 - `states`: `Set<WidgetState>`. The button's states: pressed, hovered and focused as the bar hears them, disabled without an action or a menu, and selected.
 - `foregroundColor`: `Color`. The color the bar draws the button's glyph and label in.
@@ -561,7 +594,9 @@ morph, the menu, the touch and what a screen reader hears. It calls the builder 
 `child` is what the bar would have drawn, with its badge and its selected capsule. Wrap it to add to
 the stock look, as the [captions of a toolbar](widgets/toolbar#make-it-yours) do, or draw `item.icon`
 yourself to replace it, as the dashes above do. A navigation bar builds its back button with it too,
-with `isBackButton` set. Custom items skip the builder.
+with `isBackButton` set. Custom items skip the builder. The hint stays the bar's as well: a
+`GlassTooltip` you build in here hangs from the glyph and covers the capsule's edge, so give the item a
+`tooltip`.
 
 ### Change how they come and go
 
@@ -590,8 +625,8 @@ To follow a button from outside, pass it a `statesController`. The bar writes `p
 ## Accessibility
 
 - **Screen reader.** An item is one button with a target at least 44 points on each side. An icon says
-  nothing by itself, so always give it a `semanticLabel`. An item with a menu reads as collapsed or
-  expanded. A custom item speaks for itself.
+  nothing by itself, so always give it a `semanticLabel`. An item with a menu reads as collapsed,
+  and its open menu is read alone. A custom item speaks for itself.
 - **Keys.** Tab stops at each item, the arrow keys move between neighbors, Space and Enter press.
   Pass a `focusNode` to move the focus there from code.
 
@@ -610,9 +645,13 @@ testWidgets('the filter lights up', (tester) async {
 ```
 
 `pickGlassMenuItem` taps the button a finder gives it, picks a row of its menu by the title and waits
-for the menu to close. `find.glassBarItem` finds an item by either.
+for the menu to close. `find.glassBarItem` finds an item by either, where the bar draws it. An item
+that [had no room](#when-the-room-runs-out) is a row behind the ellipsis, which reads More in English:
+`tester.pickGlassMenuItem(find.glassBarItem('More'), 'Archive')`.
 
 ## Reference
+
+Parameters of `GlassBarButton`:
 
 - `icon`: `Widget?`. The icon, drawn at the bar's icon size and color.
 - `label`: `Widget?`. The label, drawn in the bar's text style; shown when there is no `icon`.
@@ -632,17 +671,25 @@ for the menu to close. `find.glassBarItem` finds an item by either.
 - `visibilityPriority`: `GlassBarItemPriority`, by default `GlassBarItemPriority.normal`. Whether the item keeps its place before others when a navigation bar's trailing side, or a run of a toolbar's items, has no room for them all; one that does not goes into the bar's overflow menu, as its `menuRepresentation`, else a row of its title (its semantic label, else its label's text, else its icon's) and its icon.
 - `menuRepresentation`: `GlassMenuEntry?`. The entry the item is in the bar's overflow menu, in place of the row made from its title and icon (UIKit `menuRepresentation`).
 
-- `child`: `Widget`. The content.
+Parameters of `GlassBarCustomItem`:
+
+- `child`: `Widget`, required. The content.
 - `sharesBackground`: `bool`, by default `true`. Whether the item stands in a glass capsule, shared with the items beside it; false stands it alone with no glass of its own, splitting the items around it into capsules of their own, as UIKit's `hidesSharedBackground` and SwiftUI's `sharedBackgroundVisibility` do.
 - `visibilityPriority`: `GlassBarItemPriority`, by default `GlassBarItemPriority.normal`. Whether the item keeps its place before others when a navigation bar's trailing side, or a run of a toolbar's items, has no room for them all; one that does not goes into the bar's overflow menu, as its `menuRepresentation`, else a row of its title (its semantic label, else its label's text, else its icon's) and its icon.
 - `menuRepresentation`: `GlassMenuEntry?`. The entry the item is in the bar's overflow menu, in place of the row made from its title and icon (UIKit `menuRepresentation`).
 
-- `controller`: `GlassSearchController`. The search's query and open state.
+Parameters of `GlassBarSearchItem`:
+
+- `controller`: `GlassSearchController`, required. The search's query and open state.
 - `field`: `Widget?`. The field; null for a `GlassSearchField` of `controller`. A `GlassSearchField` given here takes `controller` as its own, and stands on the bar's capsule, whose glass it wears instead of its own.
 
-- `low`: Goes into the menu before the others.
-- `normal`: The default.
-- `high`: Keeps its place before the others.
+Parameters of `GlassBarSpacer`:
+
+Values of `GlassBarItemPriority`:
+
+- `low`: by default `(-250)`. Goes into the menu before the others.
+- `normal`: by default `(0)`. The default.
+- `high`: by default `(250)`. Keeps its place before the others.
 
 - GlassBackButtonDisplayMode: How a back button names the page below.
 - GlassBarButton: A button of a bar: an icon or a label, an action and maybe a menu. An icon shares a glass capsule with the icons beside it, a label stands in one of its own, a prominent button (`GlassBarButton.prominent`) in a tinted one.
@@ -655,3 +702,4 @@ for the menu to close. `find.glassBarItem` finds an item by either.
 - GlassBarItemStyle: The look of a bar's items; a null field leaves it to the default.
 - GlassBarSearchItem: A toolbar's search field: iOS 27's bottom search bar, the field filling the room between the items before and after it.
 - GlassBarSpacer: A break between capsules.
+- GlassTitleItemWidth: How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other capsules leave it.

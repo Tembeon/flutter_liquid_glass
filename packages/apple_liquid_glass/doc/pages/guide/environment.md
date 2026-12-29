@@ -1,7 +1,7 @@
 ---
 title: Windows and size classes
 words: MediaQuery, responsive, ipad, tablet, foldable, breakpoints, screen size, keyboard, soft keyboard, keyboard height, viewInsets, hide keyboard, dismiss keyboard
-names: GlassBarColumn, GlassBarColumnSide, GlassEnvironment, GlassEnvironmentOverride, GlassFormFactor, GlassInsets, GlassKeyboard, GlassKeyboardDismissBehavior, GlassKeyboardDismissRegion, GlassKeyboardGuide, GlassKeyboardInsets, GlassKeyboardPhase, GlassKeyboardReading, GlassSizeClass, GlassWindowControls, glassKeyboardDuration
+names: GlassBarColumn, GlassBarColumnSide, GlassEnvironment, GlassEnvironmentOverride, GlassFormFactor, GlassInsets, GlassKeyboard, GlassKeyboardDismissBehavior, GlassKeyboardDismissRegion, GlassKeyboardGuide, GlassKeyboardInsets, GlassKeyboardPhase, GlassKeyboardReading, GlassSizeClass, GlassWindowControls, debugSetGlassOcclusions, glassKeyboardDuration
 ---
 
 # Windows and size classes
@@ -40,6 +40,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`environment/size_class.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/environment/size_class.dart).
+
 ## Lay out for the size class
 
 `GlassEnvironment.of` describes the window your widget is in. The question you ask it most is whether
@@ -69,11 +71,13 @@ window no taller than it is wide. In a compact width a
 [split view](widgets/split-view) stacks its columns and a [popover](widgets/popover) opens as a
 sheet. Use those before you branch on your own.
 
+Fields of `GlassEnvironment`:
+
 - `formFactor`: `GlassFormFactor`. Phone, tablet or desktop.
 - `horizontalSizeClass`: `GlassSizeClass`. The window's size class across.
 - `verticalSizeClass`: `GlassSizeClass`. The window's size class up and down.
 - `windowControls`: `GlassWindowControls`. The window buttons the first row makes room for.
-- `barColumn`: `GlassBarColumn`. iPhone Duo's bar column, or `GlassBarColumn.none`.
+- `barColumn`: `GlassBarColumn`. iPhone Duo's bar column, or `GlassBarColumn.none`. In a sheet that stands over the column it is as much of it as the sheet covers.
 - `occlusions`: `List<Rect>`. What the hardware covers inside the window, such as the Duo's status cluster and camera, in the window's coordinates.
 - `windowCornerRadius`: `double?`. The radius of the window's corners in points, or null where it is not known.
 - `isRegularWidth`: `bool`. Whether the window is regular across.
@@ -84,6 +88,8 @@ sheet. Use those before you branch on your own.
 `GlassEnvironment.formFactor` says what kind of device it is, whatever the window is doing. It is
 taken from the display: one whose shorter side has 700 points or more is a tablet, and a desktop
 system is a desktop.
+
+Values of `GlassFormFactor`:
 
 - `phone`: A phone, the Duo's two displays included.
 - `tablet`: A tablet, in a window or full screen.
@@ -192,7 +198,9 @@ Widget build(BuildContext context) {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`environment/hinge.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/environment/hinge.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 When a hinge or a half open fold splits the view from top to bottom, `GlassInsets.verticalBandOf`
 gives the strip it takes, and null when there is nothing to avoid. Put the border between two panes on
@@ -204,21 +212,33 @@ pass the center of its source to `GlassInsets.overlayPaddingOf` as `anchorPoint`
 
 ### The iPhone Duo's bar column
 
-The iPhone Duo can keep a column free at the side of the screen, beside its clock and camera, for an
-app's bars. By default the widgets lay it out as any iPhone, with the status bar on top. To have the
-column, ask for it:
+The iPhone Duo keeps a column free at the side of the screen, beside its clock and camera, for an app's
+bars. `GlassEnvironment.barColumn` says where it is: `GlassBarColumn.side` is one of `GlassBarColumnSide`,
+and `GlassBarColumn.reservedWidth` the room kept for it, 84 points (measured on the simulator). On every
+other device it is `GlassBarColumn.none`.
+
+The bars of the package stand in the column by themselves. In a `GlassPageScaffold` the buttons with an
+icon stand down it: those of the [navigation bar](widgets/navigation-bar#in-the-column-of-an-iphone-duo)
+from the top, under the clock, and those of the toolbar from the bottom. A `GlassTabScaffold` puts its
+[tabs](widgets/tab-scaffold#in-the-column-of-an-iphone-duo) at the foot. The row at the top is left with
+the title. The width of the column is in the side padding of `MediaQuery`, where a list looks for it.
+
+Buttons the column has no room for go [into a menu](widgets/bar-items#when-the-room-runs-out) there. Of
+a [split view](widgets/split-view#on-the-iphone-duo) side by side, the content has the column and the
+list keeps a row of its own. Two parts of an [arrangement](widgets/arrangement#give-a-child-a-bar) one
+over the other share it. A [full-screen page](widgets/full-screen) has a column of its own, and so has a
+[sheet](widgets/sheet#on-the-iphone-duo) on the small display. On the large one a sheet has none, and
+neither does a popover or a page in another package's route, such as a `MaterialPageRoute`: their buttons
+stay in rows.
+
+To have no column and the status bar on top, as on any iPhone, turn it off:
 
 ```dart
 GlassScope(
-  barColumnBehavior: GlassBarColumnBehavior.automatic,
+  barColumnBehavior: GlassBarColumnBehavior.disabled,
   child: app,
 )
 ```
-
-`GlassEnvironment.barColumn` then says where it is: `GlassBarColumn.side` is one of
-`GlassBarColumnSide`, and `GlassBarColumn.reservedWidth` the room kept for it, 84 points (measured on
-the simulator). On every other device it is `GlassBarColumn.none`. The bars of the package stay where
-they are and keep clear of the column, so what stands in it is yours to draw.
 
 `GlassEnvironment.occlusions` lists what the hardware covers inside the window, such as the Duo's
 camera and status cluster. Bars step around each. Read it before you draw into a corner of the
@@ -244,6 +264,8 @@ void didChangeDependencies() {
 }
 ```
 
+The whole demo: [`environment/keyboard.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/environment/keyboard.dart).
+
 `GlassKeyboardGuide.read` takes in what the keyboard is doing, and `GlassKeyboardGuide.value` is the
 height to stand at in this frame. On iOS the system announces a keyboard before it moves, so the guide
 runs to the final height on the keyboard's own spring (`GlassKeyboardGuide.springs`, toward
@@ -260,11 +282,15 @@ part some other way, and `jump` in `GlassKeyboardGuide.read` skips the spring.
 to move. `GlassKeyboard.heightOf` is its height in this frame, and rebuilds the widget that asks in
 every frame of the move.
 
+Values of `GlassKeyboardPhase`:
+
 - `hidden`: Off the screen.
 - `showing`: On its way in.
 - `shown`: At rest on the screen.
 - `hiding`: On its way out.
 - `interactive`: Following a finger that drags it down, until the finger lets go; see `GlassKeyboardDismissRegion`.
+
+Fields of `GlassKeyboard`:
 
 - `phase`: `GlassKeyboardPhase`. What the keyboard is doing.
 - `restHeight`: `double`. The height the keyboard rests at, or heads to while it moves, over the bottom of the screen, or of the box `GlassKeyboard.of` reads it in: zero while it hides, and the open height while a finger drags it.
@@ -277,6 +303,8 @@ simulator).
 ### Let a finger put it away
 
 `GlassContentScroll.keyboardDismissBehavior` decides what a drag on the list does to the keyboard:
+
+Values of `GlassKeyboardDismissBehavior`:
 
 - `manual`: A drag leaves the keyboard.
 - `onDrag`: The keyboard hides as a drag starts to scroll.
@@ -331,7 +359,7 @@ smaller box in it is still in that window.
 ## Test it
 
 `GlassTestWindows` of `apple_liquid_glass_test` has the windows an iPhone, an iPhone Duo and an iPad
-give an app, with their safe areas:
+give an app, with their safe areas and what covers a Duo's:
 
 ```dart
 testWidgets(
@@ -345,7 +373,8 @@ testWidgets(
 );
 ```
 
-Keep the `variant`: the Duo's column is there only in a test that runs as iOS.
+Keep the `variant`: the Duo's column is there only in a test that runs as iOS. A page in
+`GlassTestWindows.duoCover` then has its bars where iPhone Duo has them, under the time and the camera.
 
 A `GlassTestKeyboard` moves the keyboard. The scope reads it in place of iOS through
 `GlassScope.keyboardReader`, one `GlassKeyboardReading` a frame:
@@ -375,4 +404,5 @@ await tester.raiseGlassKeyboard(keyboard, height: 336);
 - GlassKeyboardReading: The keyboard's frame as the platform reads it in one display frame, off a probe that rides on the keyboard's top.
 - GlassSizeClass: How much room the window has along one axis.
 - GlassWindowControls: The window buttons in the first row of the window: a close, minimize and zoom group on an iPad in a window or on a desktop whose app draws its own title bar.
+- debugSetGlassOcclusions: Covers `view` with `occlusions`, in points, as a device's hardware does, where no platform reports any (`GlassEnvironment.occlusions`), or uncovers it with null: how a test lays a window out, as `GlassTestWindow.apply` of `apple_liquid_glass_test` does before the tree is built.
 - glassKeyboardDuration: How long UIKit's notifications say the keyboard takes to show or hide, as measured on the iOS 27.2 simulator.

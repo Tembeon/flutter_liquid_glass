@@ -1,7 +1,7 @@
 ---
 title: Menu
 words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu, MenuButton, PopupMenuItem, CheckedPopupMenuItem, MenuItemButton, showMenu
-names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
+names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
 ---
 
 # Menu
@@ -180,16 +180,19 @@ GlassMenuSection(
 ),
 ```
 
-Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The title of a
-submenu row stays on one line.
-`GlassMenuIconVisibility.hidden` drops an item's icon, and its column too when no other row of the
-group has one.
+The whole demo: [`menu/medium_cells.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/medium_cells.dart).
+
+Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The header of an
+open submenu wraps as the row it came out of. A group none of whose items has an `icon` has no column
+for icons.
 
 ### Order
 
 A menu that opens upward turns its rows around, so the first one is still the one next to the button.
 That is `GlassMenuOrder.automatic`, and it suits a list of actions. Use `GlassMenuOrder.fixed` where
 the order carries meaning, such as text sizes from small to large.
+
+Values of `GlassMenuOrder`:
 
 - `automatic`: The first entry sits next to the button: a button's menu that opens upward reverses its entries, as UIKit's button menus do. A context menu keeps its order above its preview, as UIKit's does (iOS 27.2).
 - `priority`: The first entry sits next to the button or the preview: a menu that opens upward reverses its entries.
@@ -262,10 +265,14 @@ List<GlassMenuEntry> _menu() => [
 ];
 ```
 
+The whole demo: [`menu/checkmarks.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/checkmarks.dart).
+
 `keepsMenuOpen` leaves the menu open after a tap, for rows people set several of. The menu holds no
 state: change yours, rebuild, and the open menu shows it. Rows you add or remove make it grow or
 shrink on a spring. The menu knows a row again by its title: the keyboard focus, an open submenu and a
 row just tapped stay with it as others come in above.
+
+Values of `GlassMenuItemState`:
 
 - `off`: No mark.
 - `on`: A checkmark in the selection column.
@@ -276,8 +283,9 @@ for the check even while nothing is checked. If choosing is all the menu does, u
 [pop-up button](widgets/pop-up-button) and get the checks for free.
 
 A button that chooses a value but shows something else, such as an icon, takes the same options: put
-`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection`. Without a
-`selection` those rows fail an assert in debug and are dimmed in release.
+`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection` of their
+type, such as `GlassMenuSelection<TextDirection>`. Without a `selection` those rows fail an assert in
+debug and are dimmed in release.
 
 ## Open a second card
 
@@ -308,6 +316,8 @@ GlassSubmenu(
   ],
 ),
 ```
+
+The whole demo: [`menu/submenu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/submenu.dart).
 
 The card's header, a tap on the menu behind it, or Escape goes back. Its `subtitle` is a good place
 for the current choice, so people can read it without opening the card. Submenus nest, and choosing an
@@ -362,15 +372,18 @@ List<GlassMenuEntry> _menu() => [
 ];
 ```
 
+The whole demo: [`menu/cells.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/cells.dart).
+
 Small and medium cells draw no check. Give such an item a `selectedIcon`, and it stands in for `icon`
 while the item is on.
 
 Give every cell a `title` even where it shows only an icon: it is what a screen reader says.
 
+Values of `GlassMenuElementSize`:
+
 - `small`: Icon-only cells, four across (58.5 x 51.67 pt).
 - `medium`: Icon over a 12 pt label, three across (78 x 77 pt).
 - `large`: Full-width rows.
-- `automatic`: The system's choice, which is full-width rows.
 
 ## Let a long menu scroll
 
@@ -406,6 +419,8 @@ Widget build(BuildContext context) => GlassMenuAnchor(
   ),
 );
 ```
+
+The whole demo: [`menu/scrolling.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/scrolling.dart).
 
 People have to read a menu before they can use it. Past ten rows or so, a
 [sheet](widgets/sheet) with a list and a search field is easier on them.
@@ -458,6 +473,8 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 );
 ```
 
+The whole demo: [`menu/deferred.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/deferred.dart).
+
 The answer is kept for the next open. Set `cache` to false to ask each time. The menu tells one
 deferred group from another by its function, so a closure written in `build` needs an `id`, or every
 rebuild starts the load again.
@@ -490,6 +507,8 @@ GlassMenuWidget(
   ),
 ),
 ```
+
+The whole demo: [`menu/slider.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/slider.dart).
 
 ## Make it yours
 
@@ -651,6 +670,8 @@ GlassScope(
 
 What you leave out stays as iOS has it, the size and weight of the text included.
 
+Fields of `GlassMenuStyle`:
+
 - `backgroundColor`: `Color?`. The tint of the glass of a menu and its submenus, or null for untinted glass, the default.
 - `dimmingColor`: `Color?`. What a context menu dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `textStyle`: `TextStyle?`. The row titles, whose color also draws row glyphs, over the default 17 points in label at 96 percent.
@@ -754,6 +775,8 @@ Draw on top of the stock parts or in their place:
 how the demo above carries the keys of each item and draws them in small type. For keys in the platform's
 way, an item's [`shortcut`](#give-an-item-keys) is enough.
 
+Fields of `GlassMenuRowDetails`:
+
 - `entry`: `GlassMenuEntry`. The entry the row draws: a `GlassMenuItem` or a `GlassSubmenu`.
 - `element`: `MenuPlaced`. The row as the menu laid it out: its kind (a row or a palette, small or medium cell), its frame and the columns of its mark, glyph and title from the leading edge.
 - `enabled`: `bool`. Whether the row can be chosen.
@@ -786,27 +809,34 @@ Widget build(BuildContext context) => GlassMenuAnchor(
   ),
 ```
 
+The whole demo: [`menu/metrics.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/metrics.dart).
+
 `GlassMenuMetrics` holds every measure of the menu. The defaults are iOS's: 250 points wide with rows
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
-`titleEnd` and `chevronCenter` too.
+`titleEnd` and `chevronCenter` too. A title beside a chevron ends 4 points before it.
 
-- `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
+Fields of `GlassMenuMetrics`:
+
+- `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
 - `topInset`: `double`. The space above the first row.
 - `bottomInset`: `double`. The space below the last row.
 - `rowHeight`: `double`. The height of a row.
 - `subtitleRowHeight`: `double`. The height of a row with a subtitle (title 17 pt, subtitle 13 pt 23 pt below the title's top).
 - `extraLineHeight`: `double`. The height a row gains per extra title line: 42, 62 and 82 for one to three lines.
 - `extraSubtitleLineHeight`: `double`. The height a row gains per extra subtitle line: with a subtitle 60, 98 and 136 for one to three lines of each.
+- `subtitleGap`: `double`. The space between a row's title and its subtitle.
 - `imageCenter`: `double`. The center of a row's glyph.
 - `titleStart`: `double`. The start of a row's title.
 - `selectionCheckCenter`: `double`. The center of the checkmark in a menu with a selection column.
+- `checkSize`: `Size`. The size of that checkmark.
 - `selectionImageCenter`: `double`. The center of a row's glyph in a menu with a selection column.
 - `selectionTitleStart`: `double`. The start of a row's title in a menu with a selection column.
 - `selectionOnlyTitleStart`: `double`. The start of a row's title in a menu with a selection column and no glyphs, checked or not.
-- `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
-- `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
-- `titleEnd`: `double`. The end of a row's title, before the trailing chevron.
 - `width`: `double`. The width of the menu.
+- `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
+- `titleEnd`: `double`. The end of a row's title. One beside a chevron, a submenu's or a card header's, ends 4 points before it (measured on the iOS 27.3 simulator).
+- `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
+- `chevronSize`: `Size`. The size of that chevron.
 - `headerHeight`: `double`. The height of a section header.
 - `headerLabelTop`: `double`. The top of a section header's 13 pt label.
 - `headerStart`: `double`. The start of a section header's label.
@@ -818,9 +848,9 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `separatorInset`: `double`. The inset of the group hairline from both sides of the menu.
 - `paletteCellWidth`: `double`. The width of each of five palette cells; the row keeps five cells' width, so fewer cells widen and more narrow.
 - `paletteMaxCellWidth`: `double`. The widest palette cell (three cells, SwiftUI's palette picker).
-- `paletteCellHeight`: `double`. The height of a palette cell.
-- `paletteImageSize`: `double`. The size of a palette cell's glyph.
 - `cornerRadius`: `double`. The radius of the corners of an open menu and of its submenus' cards, 0 for square ones; a menu lower than twice the radius ends round.
+- `paletteImageSize`: `double`. The size of a palette cell's glyph.
+- `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
 - `palettePlatterRadius`: `double`. The corner radius of the palette platter; not measured.
 - `cellInset`: `double`. The inset of small and medium cells from the menu's sides.
 - `smallCellHeight`: `double`. The height of a small cell.
@@ -828,16 +858,18 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `mediumCellHeight`: `double`. The height of a medium cell.
 - `mediumPerRow`: `int`. Medium cells per line.
 - `mediumLabelTop`: `double`. The top of a medium cell's 12 pt label.
-- `cardHeaderHeight`: `double`. The height of a submenu card's header.
+- `cardHeaderHeight`: `double`. The height of a submenu card's header whose title takes one line.
 - `widgetInset`: `double`. The inset of a free-form row from the menu's sides; this package's own (no native element).
 - `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
-- `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
+- `paletteCellHeight`: `double`. The height of a palette cell.
 
 ### Another motion
 
 `GlassMenuMotionStyle` replaces the springs of the morph, the submenu cards and the highlight, and the
 time a finger holds before the menu opens. Under Reduce Motion the menu fades on springs of its own,
 and `open` and `close` have no effect.
+
+Fields of `GlassMenuMotionStyle`:
 
 - `open`: `Spring?`. The spring the menu opens on, out of its source, unless Reduce Motion is on.
 - `close`: `Spring?`. The spring the menu closes on, back into its source, unless Reduce Motion is on.
@@ -849,6 +881,7 @@ and `open` and `close` have no effect.
 
 - **Screen reader.** The control reads as a button that expands. Rows read as menu items, and those with
   a mark as checked or mixed. Focus moves into the menu as it opens and back to the control as it closes.
+  While the menu is open, nothing of the page is read.
 - **Keys.** Arrows, Home and End move between rows, Space and Enter choose. The arrow toward the
   trailing edge opens a submenu, the other one or Escape goes back, and Escape closes the menu. Typing
   the first letters of a title jumps to it, a space inside the title included. In a menu that a finger or
@@ -856,8 +889,9 @@ and `open` and `close` have no effect.
 - **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
   once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
   either button; a right click on its rows does nothing.
-- **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
-  less 16 points a side, and its rows leave out their icons to give the titles the room.
+- **Large text.** Rows, checkmarks and chevrons grow and titles wrap. At the accessibility sizes the menu
+  widens to the window, less 16 points a side, and its rows leave out their icons to give the titles the
+  room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
 - **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
   grows out of its row.
@@ -886,7 +920,9 @@ testWidgets('trips sort by distance', (tester) async {
 
 ## Reference
 
-- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
+Parameters of `GlassMenuAnchor`:
+
+- `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries; with none the control opens nothing.
 - `builder`: `GlassMenuAnchorChildBuilder?`. Builds the control the menu grows out of; null shows `child`.
 - `child`: `Widget?`. What `builder` is given to place, or the control itself without a builder.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code; null for the anchor's own, which `builder` is given either way.
@@ -900,7 +936,7 @@ testWidgets('trips sort by distance', (tester) async {
 - `sourceLook`: `Widget?`. A picture of what `sourceOf` grows the menu out of, which the menu's glass carries as it grows out of it, such as the glyphs of a bar's capsule; null draws the control live.
 - `heldSource`: `MotionSource?`. What the open menu holds in place of the control, which then stays in view: whatever shows it hides it, as a bar hides the capsule of the item whose zone's source this is; null holds the control.
 - `scalesOnTouch`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
-- `selection`: `GlassMenuSelection?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
+- `selection`: `GlassMenuSelection<Object?>?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
 
 `sourceOf`, `sourceLook` and `heldSource` are for a control that is part of a larger piece of glass,
 as a bar's button is part of its capsule. `sourceOf` gives a `MenuSource`, the shape the menu grows
@@ -908,12 +944,13 @@ out of. The bars set them for you.
 
 ### GlassMenuItem
 
-- `title`: `String`. The row's title.
+Parameters of `GlassMenuItem`:
+
+- `title`: `String`, required. The row's title.
 - `subtitle`: `String?`. A second line under the title in the secondary color; the row is 60 pt tall with one.
 - `icon`: `Widget?`. The leading glyph, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html), if any; drawn at the menu's icon size in the row's text color unless it sets its own.
 - `selectedIcon`: `Widget?`. The glyph shown instead of `icon` while `state` is not `GlassMenuItemState.off`.
 - `iconColor`: `Color?`. The color of the glyph, for glyphs that carry their own color (a palette of colors); the row's text color when null.
-- `iconVisibility`: `GlassMenuIconVisibility`, by default `GlassMenuIconVisibility.automatic`. Whether the glyph shows.
 - `enabled`: `bool`, by default `true`. Whether the row can be chosen; a disabled row is drawn in the tertiary color and ignores touches.
 - `destructive`: `bool`, by default `false`. Whether the row is drawn in the destructive color.
 - `hidden`: `bool`, by default `false`. Whether the row is left out of the menu.
@@ -927,7 +964,9 @@ out of. The bars set them for you.
 
 ### GlassMenuSection
 
-- `children`: `List<GlassMenuEntry>`. The entries of the section.
+Parameters of `GlassMenuSection`:
+
+- `children`: `List<GlassMenuEntry>`, required. The entries of the section.
 - `title`: `String?`. A header above the rows in the secondary color, or none.
 - `singleSelection`: `bool`, by default `false`. Whether the rows form one choice; the menu keeps a selection column for their marks.
 - `elementSize`: `GlassMenuElementSize`, by default `GlassMenuElementSize.large`. How the rows are laid out.
@@ -936,8 +975,10 @@ out of. The bars set them for you.
 
 ### GlassSubmenu
 
-- `title`: `String`. The row's title, also the bold title of the card's header.
-- `children`: `List<GlassMenuEntry>`. The entries of the nested menu.
+Parameters of `GlassSubmenu`:
+
+- `title`: `String`, required. The row's title, also the bold title of the card's header.
+- `children`: `List<GlassMenuEntry>`, required. The entries of the nested menu.
 - `subtitle`: `String?`. A second line under the title.
 - `icon`: `Widget?`. The leading glyph, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html), if any; drawn at the menu's icon size in the row's text color unless it sets its own.
 - `destructive`: `bool`, by default `false`. Whether the row is drawn in the destructive color.
@@ -946,16 +987,20 @@ out of. The bars set them for you.
 
 ### GlassMenuDeferred
 
-- `load`: `Future<List<GlassMenuEntry>> Function()`. Loads the entries.
+Parameters of `GlassMenuDeferred`:
+
+- `load`: `Future<List<GlassMenuEntry>> Function()`, required. Loads the entries.
 - `cache`: `bool`, by default `true`. Whether the first answer is kept for later openings (`elementWithProvider`), or `load` runs at every opening (`elementWithUncachedProvider`).
 - `id`: `Object?`. The identity the cached answer is kept under; `load` itself when null, so a closure created in every build needs an `id` to be cached across builds.
 - `loadingTitle`: `String?`. The title of the loading row; null reads `GlassLocalizations.loadingLabel`.
 
 ### GlassMenuWidget
 
-- `builder`: `WidgetBuilder`. Builds the row's content.
+Parameters of `GlassMenuWidget`:
+
+- `builder`: `WidgetBuilder`, required. Builds the row's content.
 - `height`: `double?`. The height of the row; measured when null.
-- `id`: `Object?`. The identity the measured height is kept under across builds; the row's place in the menu when null.
+- `id`: `Object?`. Tells the row from the menu's other free-form rows as they come and go, so that its measured height and what its content holds go along with it; its place among them when null.
 
 - GlassMenuAnchor: Wraps a control, such as a `GlassButton`, whose glass grows into a menu of `menuChildren`, as a `UIButton` with a menu does on iOS 27.
 - GlassMenuAnchorChildBuilder: Builds the control a `GlassMenuAnchor` wraps, given the anchor's `controller` and its `child`.
@@ -970,7 +1015,6 @@ out of. The bars set them for you.
 - GlassMenuHighlight: A glass menu card's highlight, the default one and a part a `GlassMenuStyle.highlightBuilder` may keep: a pill of the highlight color where `GlassMenuHighlightDetails.rrect` says, painted as it slides.
 - GlassMenuHighlightBuilder: Builds the highlight of a glass menu's card from `details`; it runs when the menu builds the card, not as the highlight slides.
 - GlassMenuHighlightDetails: What a `GlassMenuHighlightBuilder` builds a card's highlight from.
-- GlassMenuIconVisibility: Whether a row shows its glyph: UIKit's `preferredImageVisibility`.
 - GlassMenuItem: A row that runs an action: `UIAction` or a SwiftUI `Button`.
 - GlassMenuItemState: The selection mark of a `GlassMenuItem`: UIKit's `UIMenuElementState`.
 - GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu, and its corners.

@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scroll_cache.dart';
+import '../support/walk_from.dart';
 import 'fixtures/frames.dart';
 
 // Changes far longer than the view, one into the other, in lists that scroll,
@@ -14,16 +16,15 @@ import 'fixtures/frames.dart';
 // More of them: --dart-define=SEEDS=400 --dart-define=FROM=1000
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 30);
-const _from = int.fromEnvironment('FROM');
 const _spring = Spring.response(0.4);
 
 /// The seeds that left something over before what they found was fixed.
-const _found = [120071];
+const _found = [1287, 120071];
 
 void main() {
   for (final seed in [
-    for (var i = 0; i < _seeds; i++) _from + i,
-    if (_from == 0) ..._found,
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
+    if (walkFrom == 0) ..._found,
   ]) {
     testWidgets('changes and scrolls $seed', (tester) => _run(tester, seed));
   }
@@ -42,6 +43,10 @@ Future<void> _run(WidgetTester tester, int seed) async {
   var scale = 1.0;
   var isReduced = random.nextInt(3) == 0;
   final after = random.nextBool() ? 10.0 : 500.0;
+  // How far past the view rows are laid out, and how many of the smallest rows
+  // that are.
+  final cache = const [0.0, 250.0, 320.0][seed % 3];
+  final past = (cache / 24).ceil() + 1;
   var ids = [for (var i = 0; i < 80; i++) i];
   var next = 100;
   late StateSetter set;
@@ -63,6 +68,7 @@ Future<void> _run(WidgetTester tester, int seed) async {
                   controller: scroll,
                   scrollDirection: axis,
                   reverse: axisDirectionIsReversed(direction),
+                  scrollCacheExtent: scrollCache(cache),
                   slivers: [
                     SliverMotionList<int>(
                       ids: ids,
@@ -117,8 +123,7 @@ Future<void> _run(WidgetTester tester, int seed) async {
     final first = ids.indexOf(shown.first.$1);
     final last = ids.indexOf(shown.last.$1);
     for (final id in rows.states.keys.toSet().difference(rows.kept)) {
-      // As far as rows are laid out past the view.
-      expect(ids.indexOf(id), inInclusiveRange(first - 12, last + 12));
+      expect(ids.indexOf(id), inInclusiveRange(first - past, last + past));
     }
   }
 

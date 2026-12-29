@@ -4,6 +4,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
+    show SheetStancePlace;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +25,7 @@ void main() {
       final regularWidth = random.nextBool();
       final regularHeight = random.nextBool();
       final phone = random.nextBool();
+      final duo = phone && random.nextBool();
       final form = random.nextBool();
       final keyboard = random.nextBool() ? 0.0 : random.nextDouble() * 500;
       final stance = SheetStance.of(
@@ -32,17 +35,20 @@ void main() {
         regularWidth: regularWidth,
         regularHeight: regularHeight,
         phone: phone,
-        form: form,
-        screen: window.longestSide,
+        duo: duo,
+        card: form ? SheetStance.formSize(window.longestSide) : null,
         keyboard: keyboard,
       );
       final reason =
           'case $n: $window $padding $regularWidth $regularHeight '
-          '$phone $form $keyboard';
+          '$phone $duo $form $keyboard';
       if (phone) {
         expect(
           stance,
-          anyOf(isA<EdgeAttachedSheetStance>(), isA<FullScreenSheetStance>()),
+          anyOf(
+            duo ? isA<InsetSheetStance>() : isA<EdgeAttachedSheetStance>(),
+            isA<FullScreenSheetStance>(),
+          ),
           reason: reason,
         );
       }
@@ -51,11 +57,7 @@ void main() {
       } else if (!regularHeight) {
         expect(stance, isA<FullScreenSheetStance>(), reason: reason);
       }
-      final frame = switch (stance) {
-        FloatingSheetStance(:final frame) ||
-        FormSheetStance(:final frame) => frame,
-        EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
-      };
+      final frame = stance.frame;
       if (frame == null) continue;
       expect(frame.left, greaterThanOrEqualTo(-1e-6), reason: reason);
       expect(

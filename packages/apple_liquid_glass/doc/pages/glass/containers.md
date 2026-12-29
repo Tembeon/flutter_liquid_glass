@@ -1,7 +1,7 @@
 ---
 title: Containers and islands
 words: merge, fuse, metaball, dynamic island
-names: GlassContainer, GlassContainerChange, GlassContainerController, GlassContainerDrawing, GlassContainerSlot, GlassGroup, GlassIsland, GlassIslandController, GlassMerge, withGlassContainerAnimation
+names: GlassContainer, GlassContainerChange, GlassContainerController, GlassContainerDrawing, GlassContainerSlot, GlassGroup, GlassIsland, GlassIslandController, withGlassContainerAnimation
 ---
 
 # Containers and islands
@@ -69,6 +69,8 @@ Widget _button(
 );
 ```
 
+The whole demo: [`containers/panel.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/panel.dart).
+
 A `GlassContainer` holds `GlassIsland`s, however deep in its subtree and in any layout. You change
 the layout in a `setState`, and the container works out what each piece of glass does: slide,
 reshape, grow out of a neighbor or run back into one. There is no animation code in the demo above.
@@ -81,7 +83,9 @@ reshape, grow out of a neighbor or run back into one. There is no animation code
 
 An id belongs to its container, so two containers may use the same ones. All the islands read what
 lies behind them once, which makes one container cheaper than as many surfaces. An island outside
-every container fuses with nothing, and comes and goes without a transition.
+every container fuses with nothing, and comes and goes without a transition. So does one on a page
+of a `Navigator` inside the container, or in a menu or another `OverlayPortal` opened from it: it
+shows over the container, not in it.
 
 ## Let them fuse
 
@@ -106,14 +110,13 @@ GlassContainer(
 ),
 ```
 
+The whole demo: [`containers/spacing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/spacing.dart).
+
 With `spacing: 32` the two begin to reach for each other about 32 points apart. Without a spacing
 islands never fuse, and a new one fades in instead of growing out of its neighbor.
 
 Lay islands out farther apart than the spacing if they should rest as separate pieces. Regular
-islands fuse with regular ones and clear with clear.
-
-**Fusing takes liquid glass** Fake and flat glass draw each island by itself. The islands still slide, grow and reshape, so lay
-  them out to look right without a neck between them.
+islands fuse with regular ones and clear with clear. Fake and flat glass draw the same necks.
 
 ## Bring one in, take one out
 
@@ -154,14 +157,21 @@ Widget _island(
 );
 ```
 
+The whole demo: [`containers/transitions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/transitions.dart).
+
 An island that comes or goes without another one to take its place follows its `transition`:
+
+Values of `GlassIslandTransition`:
 
 - `matched`: Grows out of the nearest island within its container's spacing, from a fifth of its size at that island's center as it stood before the change, an island leaving in the same change included, and shrinks back into one as it leaves, as iOS morphs glass by its id; an island with no id or no neighbour that near materializes instead.
 - `materialize`: Fades in with its glass and content while it settles from up to 16 points larger on each axis and sharpens from a blur, apart from its neighbours until it is fully there, and fades out growing and blurring as it leaves.
 - `identity`: Appears and leaves at once.
 
-The neighbor a matched island grows out of swells once as it gives way. One that covers a third of
-the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+A matched island comes out of its neighbor's glass: its own is whole from the first frame and one body
+with that, and its content alone fades in. The neighbor swells once as it gives way. One that covers a
+third of the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+A neighbor that an earlier change still moves counts from where it is drawn: the new island comes out
+of it there and rides along, and materializes in its own place where that is farther off than `spacing`.
 
 The islands of the first frame stand in place, without a transition. A leaving island takes its
 content along as a picture of its last frame. If a video or a counter should go on running until it
@@ -206,6 +216,8 @@ Widget build(BuildContext context) => GlassContainer(
 
 bool _splits(int index) => index == _held || index - 1 == _held;
 ```
+
+The whole demo: [`containers/tools.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/tools.dart).
 
 Islands with the same `union` draw one body around them all, however many there are. The body takes
 the shape and glass of the first to join. Change the union of some and the body splits; give them
@@ -279,6 +291,8 @@ withGlassContainerAnimation(
 );
 ```
 
+Fields of `GlassContainerChange`:
+
 - `variant`: `GlassContainerVariant?`. The variant whose animation runs, or null for each container's own (`GlassContainer.variant`).
 - `matches`: `bool`. Whether an island that comes or goes with no island handing it its identity grows out of a neighbour or shrinks into one; false materializes every one, as a page that cross-fades does. An identity that one island hands another flies either way.
 - `cutsUnmatchedInserts`: `bool`. Whether an island that comes in with no neighbour to grow out of appears at once instead of materializing, as a toolbar's items do when a pop brings them back; one that grows out of a neighbour still does, and an island that leaves is not affected. With `matches` false no island grows out of a neighbour, so every one that comes in appears at once.
@@ -336,6 +350,11 @@ RawGlassButton(
 )
 ```
 
+The frames say where the glass belongs. On its way there it is somewhere else: a panel with the `id`
+of a line in a bar grows out of that line. Give the island a `controller`, and
+`GlassIslandController.frame` is the glass as it is drawn in every frame, for what has to stay on it.
+`GlassIslandController.press` does nothing here, because the press is already in the frames.
+
 ## Trade places with the tab bar
 
 A page that covers the tab bar can take over its glass. The bar parts into the page's islands as the
@@ -379,14 +398,14 @@ frame alone:
 ## Surfaces without ids
 
 `GlassGroup` is what a container builds on: surfaces on one layer that read the screen once.
-`GlassMerge.spacing` fuses them and `GlassMerge.none` keeps them apart. Reach for it when you move
-the bodies yourself with `GlassSurface.live`, as the drops of [GlassSurface](glass/surface) do, or
-when you write a [renderer](glass/custom-renderer).
+Its `spacing` fuses them, and without one they stay apart. Reach for it when you move the bodies
+yourself with `GlassSurface.live`, as the drops of [GlassSurface](glass/surface) do, or when you
+write a [renderer](glass/custom-renderer).
 
 ## Accessibility
 
-- **Reduce Motion.** Nothing swells or overshoots. Islands slide at their full size, and one that
-  materializes only fades.
+- **Reduce Motion.** Nothing swells. Islands slide at their full size, and one that materializes only
+  fades. `toolbar` still runs a little past its place, as iOS bars do; the others don't.
 - **Taps and names.** An island is glass and nothing more, `interactive` or not. The tap, the role
   and the label come from its child, or from a control around a `GlassIsland.live`.
 
@@ -411,7 +430,9 @@ is empty in a release build.
 
 ### GlassContainer
 
-- `child`: `Widget`. The subtree holding the islands.
+Parameters of `GlassContainer`:
+
+- `child`: `Widget`, required. The subtree holding the islands.
 - `spacing`: `double?`. How close islands come before they fuse and how far an island looks for a neighbour to grow out of, in points; null fuses none and grows no island out of a neighbour, so each one materializes.
 - `variant`: `GlassContainerVariant`, by default `GlassContainerVariant.standard`. The animation the islands run where a change asks for the container's own: a bare `setState`, or `withGlassContainerAnimation` with a change that names no variant.
 - `controller`: `GlassContainerController?`. Runs this container's changes apart from the frame's, as its owner asks; null leaves them to the frame's transaction.
@@ -419,7 +440,9 @@ is empty in a release build.
 
 ### GlassIsland
 
-- `child`: `Widget`. The content drawn over the glass.
+Parameters of `GlassIsland`:
+
+- `child`: `Widget`, required. The content drawn over the glass.
 - `id`: `Object?`. The identity the island morphs by, equal by `==`, or null for none.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the container's.
 - `union`: `Object?`. The union the island joins, equal by `==` in `namespace`, or null for none: the islands of one union in a container draw one glass body over their bounding box (`GlassIslandLaw.unionRect`), however far apart, in the shape, corner curve and glass of the union's first island, and each draws only its content. The first island is the earliest to join; a clear and a regular island are never one union.
@@ -438,5 +461,4 @@ is empty in a release build.
 - GlassGroup: Surfaces that belong together, for renderers and the parts of controls, such as a tab bar and its action button: apps group their glass with `GlassContainer`, which builds on it and also morphs its islands into each other by id.
 - GlassIsland: A glass body with an identity: in a `GlassContainer` it fuses with its neighbours, and when it comes, goes or takes the identity from another island its glass morphs instead of cutting.
 - GlassIslandController: Drives one island's glass from outside: a press any region of the app's own feeds, where the body the island draws stands and moves, and how a press carries what lies on it.
-- GlassMerge: How the surfaces of a `GlassGroup` fuse.
-- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour holds its appearance for the stagger, and the neighbour swells and is pushed.
+- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour stays in it for the stagger first, and the neighbour swells and is pushed.

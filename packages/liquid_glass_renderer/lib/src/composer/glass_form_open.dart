@@ -105,12 +105,6 @@ abstract class OpenNode extends FormNode {
     return null;
   }
 
-  /// Whether the last [updateWorld] changed the pass it draws what it holds
-  /// in: glass inside, reading what lies under it, then lies over another
-  /// backdrop, so the change shows from the container's own place.
-  @protected
-  bool get passChanged => false;
-
   /// Whether Flutter pushes a layer of this kind in its parent's painting
   /// context, for a layer that holds no picture to tell.
   bool get paintsInPlace => true;
@@ -153,6 +147,17 @@ abstract class OpenNode extends FormNode {
       return world.placeCanvas(own ?? above, outside.canvasShift - step);
     }
     return world.placeCanvas(own ?? ownCanvas, freshShift(outside));
+  }
+
+  bool? _opensPass;
+
+  // Whether the layer began to draw what it holds in a pass of its own, or no
+  // longer does: glass inside, reading what lies under it, then lies over
+  // another backdrop, so the change shows from the container's own place.
+  bool _passChanged() {
+    final before = _opensPass;
+    final opens = _opensPass = layerDraws(layer).opensPass;
+    return before != null && opens != before;
   }
 
   _Boundary? _boundary;
@@ -201,7 +206,7 @@ abstract class OpenNode extends FormNode {
       _recomputeBounds();
       changedAt = form.frame;
       if (moved) {
-        final from = passChanged
+        final from = _passChanged()
             ? order
             : min(
                 _firstDrawn ?? order,
@@ -244,18 +249,19 @@ abstract class OpenNode extends FormNode {
       child = child.nextSibling
     ) {
       FormNode node;
-      if (old != null && identical(old.layer, child)) {
+      if (old != null && _isOf(old, child)) {
         node = old;
         old = old.next;
       } else {
         final found = _ahead(old, child);
         if (found != null) {
-          var gone = old!;
-          while (!identical(gone, found)) {
-            gone.removedFrom(form);
+          for (
+            var gone = old!;
+            !identical(gone, found);
+            gone = _drop(gone, form)!
+          ) {
             changed = true;
             edited = true;
-            gone = gone.next!;
           }
           node = found;
           old = found.next;
@@ -284,10 +290,9 @@ abstract class OpenNode extends FormNode {
       }
       last = node;
     }
-    for (var gone = old; gone != null; gone = gone.next) {
+    for (var gone = old; gone != null; gone = _drop(gone, form)) {
       if (gone is! OutputNode) changed = true;
       edited = true;
-      gone.removedFrom(form);
     }
     if (last == null) {
       first = null;
@@ -300,15 +305,29 @@ abstract class OpenNode extends FormNode {
     return changed;
   }
 
+  // Takes [gone] out and gives its next sibling, which it does not hold on to:
+  // glass under a page holds the nodes it read last, and through them every
+  // page put in place of another since.
+  static FormNode? _drop(FormNode gone, GlassForm form) {
+    final next = gone.next;
+    gone
+      ..removedFrom(form)
+      ..next = null;
+    return next;
+  }
+
   // A list item that left: its next siblings are the same layers.
   static FormNode? _ahead(FormNode? from, Layer child) {
     var node = from?.next;
     for (var i = 0; node != null && i < 8; i++) {
-      if (identical(node.layer, child)) return node;
+      if (_isOf(node, child)) return node;
       node = node.next;
     }
     return null;
   }
+
+  static bool _isOf(FormNode node, Layer layer) =>
+      identical(node.layer, layer) && node.fits;
 }
 
 FormNode _nodeOf(Layer layer) {
@@ -317,6 +336,8 @@ FormNode _nodeOf(Layer layer) {
       return OutputNode(layer);
     case LiquidGlassGroundLayer():
       return GroundNode(layer);
+    case FadeSeedLayer():
+      return PlainNode(layer);
     case OpacitySeedLayer():
       return OwnNode(layer);
     case LiquidGlassBackdropFilterLayer():
@@ -332,9 +353,14 @@ FormNode _nodeOf(Layer layer) {
     case PlatformViewLayer():
       return VolatileNode(layer, VolatileKind.platformView);
     case BackdropFilterLayer():
-      return BackdropFilterNode(layer);
+      return isIdleBackdropFilter(layer)
+          ? IdleFilterNode(layer)
+          : BackdropFilterNode(layer);
     // Its type argument leaves no one type to compare it with.
-    case AnnotatedRegionLayer() || SeededOpacityLayer():
+    case AnnotatedRegionLayer() ||
+        SeededOpacityLayer() ||
+        HeldClipsLayer() ||
+        IdleBackdropFilterLayer():
       return PlainNode(layer as ContainerLayer);
   }
   if (_flutterNodeOf(layer) case final node?) return node;
@@ -423,6 +449,17 @@ class PlainNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) => world.inherit(outside);
+}
+
+/// A backdrop filter that filters nothing ([isIdleBackdropFilter]): glass
+/// inside it reads what lies under it, and a copy draws what it holds.
+@internal
+final class IdleFilterNode extends PlainNode {
+  /// Creates the node.
+  IdleFilterNode(super.layer);
+
+  @override
+  bool get fits => isIdleBackdropFilter(layer);
 }
 
 /// All one glass paints: what lies here moves back with its glass or lies over
@@ -522,6 +559,18 @@ final class WritableSiteFacts extends SiteFacts {
   @override
   StateChain get state => _state;
   StateChain _state = StateChain.root;
+
+  @override
+  bool get seedsFade => _seedsFade;
+  bool _seedsFade = false;
+
+  /// Takes whether it [seedsFade], once the layers beside it are known; true
+  /// when it did not the last frame, or no longer does.
+  bool settleFade({required bool seeds}) {
+    final changed = seeds != _seedsFade;
+    _seedsFade = seeds;
+    return changed;
+  }
 
   @override
   Rect? get clip => _clip;
@@ -634,7 +683,7 @@ final class WritableSiteFacts extends SiteFacts {
   /// Notes the [state], [clip] and hiding the dirty log now knows, after
   /// [takeAsk]; true when they are what it knew before.
   bool noteForLog() {
-    final hidden = _ask.hidden;
+    final hidden = _ask.kind == SiteAskKind.nothing;
     final same =
         _state.same(_notedState) &&
         _clip == _notedClip &&

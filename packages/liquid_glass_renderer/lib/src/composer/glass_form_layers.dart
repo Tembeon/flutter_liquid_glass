@@ -157,12 +157,6 @@ final class AlphaNode extends OpenNode {
   StateChain? _chainParent;
   int? _chainAlpha;
   Offset _placed = Offset.zero;
-  bool _passChanged = false;
-
-  // The engine draws what a fade holds in a pass of its own, which starts
-  // and ends with the fade.
-  @override
-  bool get passChanged => _passChanged;
 
   // An opacity that is a repaint boundary paints a context of its own; one of
   // [PaintingContext.pushOpacity] paints in its parent's, which its pictures
@@ -202,7 +196,6 @@ final class AlphaNode extends OpenNode {
     final layer = this.layer as OpacityLayer;
     final alpha = layer.alpha ?? 255;
     final offset = layer.offset;
-    _passChanged = _chainAlpha != null && (_chainAlpha! < 255) != (alpha < 255);
     if (_chainAlpha != alpha || offset != _placed) {
       edited = true;
       _placed = offset;
@@ -230,6 +223,11 @@ final class AlphaNode extends OpenNode {
   }
 }
 
+// [filter] where the engine keeps it ([engineKeeps]), so that its layer draws
+// what it holds in a pass of its own, and null where the layer changes nothing.
+F? _kept<F extends ui.ImageFilter>(F? filter) =>
+    engineKeeps(filter) ? filter : null;
+
 /// An image filter: what lies under it may land anywhere.
 @internal
 final class FilterNode extends OpenNode {
@@ -238,63 +236,58 @@ final class FilterNode extends OpenNode {
 
   StateChain? _chain;
   StateChain? _chainParent;
-  ui.ImageFilter? _chainFilter;
-  ui.ImageFilter? _read;
-  Offset _placed = Offset.zero;
+  ui.ImageFilter? _drawn;
+  Offset? _placed;
+
+  ui.ImageFilter? get _filter => _kept((layer as ImageFilterLayer).imageFilter);
 
   @override
   bool get paintsInPlace => false;
 
   @override
-  Offset? get moves => (layer as ImageFilterLayer).offset;
+  Offset get moves => (layer as ImageFilterLayer).offset;
 
   // What the filter takes beside its layer is not known: the engine tells
   // nothing of a filter.
   @override
-  int passes({required bool flat}) =>
-      (layer as ImageFilterLayer).imageFilter == null ? 0 : 1;
+  int passes({required bool flat}) => _filter == null ? 0 : 1;
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final layer = this.layer as ImageFilterLayer;
-    final filter = layer.imageFilter;
-    if (filter == null) return;
-    out.pushAt(
-      (at) => out.builder.pushImageFilter(filter, offset: at + layer.offset),
-    );
+    final filter = _filter;
+    if (filter == null) {
+      out.at += moves;
+      return;
+    }
+    out.pushAt((at) => out.builder.pushImageFilter(filter, offset: at + moves));
   }
 
   @override
-  void enterAround(SceneOut out, Rect footprint) {
-    final layer = this.layer as ImageFilterLayer;
-    if (layer.imageFilter != null) out.at += layer.offset;
-  }
+  void enterAround(SceneOut out, Rect footprint) => out.at += moves;
 
   @override
   bool updateWorld(FormWorld outside) {
-    final layer = this.layer as ImageFilterLayer;
-    final filter = layer.imageFilter;
-    final offset = layer.offset;
-    if (!identical(_read, filter) || offset != _placed) {
-      edited = true;
-      _read = filter;
-      _placed = offset;
-    }
-    if (filter == null) return world.inherit(outside);
+    final filter = _filter;
+    final offset = moves;
+    final sameFilter = identical(_drawn, filter);
+    if (!sameFilter || offset != _placed) edited = true;
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
-        !identical(_chainFilter, filter)) {
-      _chain = StateChain(outside.state, filter, filters: true);
+        !sameFilter) {
+      _chain = filter == null
+          ? outside.state
+          : StateChain(outside.state, filter, filters: true);
       _chainParent = outside.state;
-      _chainFilter = filter;
     }
+    _drawn = filter;
+    _placed = offset;
     return world.set(
       outside.base,
       outside.dx + offset.dx,
       outside.dy + offset.dy,
-      null,
+      filter == null ? outside.clip : null,
       _chain!,
-      spread: double.infinity,
+      spread: filter == null ? outside.spread : double.infinity,
     );
   }
 }
@@ -307,15 +300,16 @@ final class ColorNode extends OpenNode {
 
   StateChain? _chain;
   StateChain? _chainParent;
-  ui.ColorFilter? _read;
+  ui.ColorFilter? _drawn;
+
+  ui.ColorFilter? get _filter => _kept((layer as ColorFilterLayer).colorFilter);
 
   @override
-  int passes({required bool flat}) =>
-      (layer as ColorFilterLayer).colorFilter == null ? 0 : 1;
+  int passes({required bool flat}) => _filter == null ? 0 : 1;
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final filter = (layer as ColorFilterLayer).colorFilter;
+    final filter = _filter;
     if (filter == null) return;
     out.push((builder) => builder.pushColorFilter(filter));
   }
@@ -325,17 +319,18 @@ final class ColorNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) {
-    final value = (layer as ColorFilterLayer).colorFilter;
-    if (value != _read) {
-      edited = true;
-      _read = value;
-    }
+    final filter = _filter;
+    final sameFilter = filter == _drawn;
+    if (!sameFilter) edited = true;
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
-        _chain!.token != value) {
-      _chain = value == null ? outside.state : StateChain(outside.state, value);
+        !sameFilter) {
+      _chain = filter == null
+          ? outside.state
+          : StateChain(outside.state, filter);
       _chainParent = outside.state;
     }
+    _drawn = filter;
     return world.set(
       outside.base,
       outside.dx,
@@ -433,8 +428,7 @@ final class MaskNode extends OpenNode {
 }
 
 /// A seeded mask ([LiquidGlassSeededMaskLayer]): a shader mask for each of
-/// its fades. A copy replays the masks, never the seed, which the frame's
-/// plan decides ([GlassForm.seedMasks]).
+/// its fades. A copy replays the masks, never the seed.
 @internal
 final class SeedMaskNode extends OpenNode {
   /// Creates the node.
@@ -447,12 +441,6 @@ final class SeedMaskNode extends OpenNode {
 
   @override
   Rect get extra => _extra;
-
-  @override
-  bool refreshIn(GlassForm form, FormWorld outside) {
-    form._seedMasks.add(this);
-    return super.refreshIn(form, outside);
-  }
 
   @override
   int passes({required bool flat}) =>
@@ -470,6 +458,37 @@ final class SeedMaskNode extends OpenNode {
 
   @override
   void enterAround(SceneOut out, Rect footprint) {}
+
+  /// The largest rect it tells of inside [rect] on the screen that lies
+  /// [inset] off its fades, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    Rect? held = rect;
+    for (final fade in (layer as LiquidGlassSeededMaskLayer).fades) {
+      if (held == null) return null;
+      held = _beside(world.placing(fade.rect).inflate(inset), held);
+    }
+    return held;
+  }
+
+  // The largest of the four strips of [rect] beside [faded], or null for none.
+  static Rect? _beside(Rect faded, Rect rect) {
+    if (!meets(faded, rect)) return rect;
+    final Rect(:left, :top, :right, :bottom) = rect;
+    Rect? largest;
+    var most = 0.0;
+    for (final strip in [
+      Rect.fromLTRB(left, top, right, faded.top),
+      Rect.fromLTRB(left, faded.bottom, right, bottom),
+      Rect.fromLTRB(left, top, faded.left, bottom),
+      Rect.fromLTRB(faded.right, top, right, bottom),
+    ]) {
+      if (strip.isEmpty) continue;
+      final area = strip.width * strip.height;
+      if (area <= most) continue;
+      (largest, most) = (strip, area);
+    }
+    return largest;
+  }
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -489,8 +508,9 @@ final class SeedMaskNode extends OpenNode {
       var extra = Rect.zero;
       for (final fade in fades) {
         chain = StateChain(
-          StateChain(chain, fade.rect),
+          StateChain(chain, fade.rect, keepsOpaqueApart: true),
           fade.shader is ui.FragmentShader ? Object() : fade.shader,
+          keepsOpaqueApart: true,
         );
         extra = _union(extra, outside.reaching(fade.rect));
       }
@@ -524,6 +544,11 @@ final class ClipNode extends OpenNode {
   StateChain? _chainParent;
   int _seen = 0;
 
+  // What [_shape] last said that it holds of a few rects, the latest last. Most
+  // of what covers glass in a clip stands in it from one frame to the next, and
+  // a corner takes a native object for each point it is asked of.
+  final _holds = <({Rect rect, double inset, Rect? held})>[];
+
   ClipShape? _shapeOf(Object? clip) =>
       clip == _clipOfLayer ? _shape : shapeOfLayerClip(clip);
 
@@ -543,6 +568,37 @@ final class ClipNode extends OpenNode {
             rect,
           ).shift(Offset(-outside.dx, -outside.dy)),
         );
+  }
+
+  /// A rect inside [rect] on the screen it cuts nothing off, [inset] off its
+  /// edges and as large as it tells of, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    final shape = _shape;
+    if (shape == null || _behavior == Clip.none) return rect;
+    final outside = parent!.world;
+    if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
+      return null;
+    }
+    final back = outside.toLocal();
+    if (back == null) return null;
+    final held = _heldOf(
+      shape,
+      MatrixUtils.transformRect(back, rect),
+      inset * back.getMaxScaleOnAxis(),
+    );
+    return held == null ? null : outside.placing(held);
+  }
+
+  Rect? _heldOf(ClipShape shape, Rect rect, double inset) {
+    final at = _holds.indexWhere(
+      (last) => last.rect == rect && last.inset == inset,
+    );
+    if (at < 0 && _holds.length == 4) _holds.removeAt(0);
+    final last = at < 0
+        ? (rect: rect, inset: inset, held: shape.heldIn(rect, inset))
+        : _holds.removeAt(at);
+    _holds.add(last);
+    return last.held;
   }
 
   // Flutter's clips push their children's context with the clip's bounds,
@@ -586,6 +642,7 @@ final class ClipNode extends OpenNode {
       edited = true;
       _shape = shape;
       _behavior = behavior;
+      _holds.clear();
     }
     if (shape == null || behavior == Clip.none) {
       return world.inherit(outside);

@@ -214,6 +214,11 @@ class const _InfoPainter(final Color color) extends CustomPainter {
 class const _EditMark({
   required final _EditKind kind,
   required final bool picked,
+
+  /// What a screen reader calls the disc; null for the ring, which it does
+  /// not read.
+  required final String? label,
+  final Color? focusColor,
   final VoidCallback? onPressed,
   final WidgetStatesController? statesController,
   final FocusNode? focusNode,
@@ -222,9 +227,12 @@ class const _EditMark({
   State<_EditMark> createState() => _EditMarkState();
 }
 
-class _EditMarkState() extends State<_EditMark> {
-  late final _tap = TapInteraction(onTap: (_) => widget.onPressed?.call());
+class _EditMarkState() extends State<_EditMark> with ControlStates<_EditMark> {
+  late final _tap = TapInteraction(onTap: (_, _) => widget.onPressed?.call());
   late final List<Interaction> _interactions = [_tap];
+
+  @override
+  WidgetStatesController? get statesController => widget.statesController;
 
   @override
   Widget build(BuildContext context) {
@@ -235,30 +243,33 @@ class _EditMarkState() extends State<_EditMark> {
           start: _Metrics.editMarkStart,
         ),
         child: switch (widget.kind) {
-          _EditKind.delete => const GlassListRowMark.delete(),
-          _EditKind.insert => const GlassListRowMark.insert(),
+          _EditKind.delete => _ringed(const GlassListRowMark.delete()),
+          _EditKind.insert => _ringed(const GlassListRowMark.insert()),
           _EditKind.select => GlassListRowMark.multiselect(
             isSelected: widget.picked,
           ),
         },
       ),
     );
-    if (widget.kind == _EditKind.select) return ExcludeSemantics(child: mark);
-    final strings = GlassLocalizations.of(context);
+    final label = widget.label;
+    if (label == null) return ExcludeSemantics(child: mark);
     return InputRegion(
       interactions: _interactions,
       enabled: widget.onPressed != null,
-      statesController: widget.statesController,
+      statesController: widgetStates,
       focusNode: widget.focusNode,
-      semantics: SemanticsProperties(
-        label: widget.kind == _EditKind.delete
-            ? strings.deleteLabel
-            : strings.insertLabel,
-        button: true,
-      ),
+      semantics: SemanticsProperties(label: label, button: true),
       child: mark,
     );
   }
+
+  Widget _ringed(Widget mark) => GlassHighlightPaint(
+    statesListenable: widgetStates,
+    focusColor: widget.focusColor,
+    hoverColor: GlassHighlightsInternal.noHover,
+    shape: const LiquidOval(),
+    child: mark,
+  );
 }
 
 class const _EditMarkPainter({
@@ -319,12 +330,36 @@ class const _EditMarkPainter({
 /// UIKit's reorder control in the first 27 points of its region: three
 /// lines 20.67 long and 1.33 thick, 4.67 apart, centered on the row (list
 /// API passport, simulator pixels).
-class const _Grip({required final Color color}) extends StatelessWidget {
+class const _Grip({
+  required final bool enabled,
+  required final String semanticLabel,
+  required final Color color,
+  required final Color? focusColor,
+}) extends StatefulWidget {
   @override
-  Widget build(BuildContext context) => SizedBox.expand(
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: GlassListRowMark.reorder(color: color),
+  State<_Grip> createState() => _GripState();
+}
+
+class _GripState() extends State<_Grip> with ControlStates<_Grip> {
+  @override
+  WidgetStatesController? get statesController => null;
+
+  @override
+  Widget build(BuildContext context) => RawGlassReorderHandle(
+    enabled: widget.enabled,
+    semanticLabel: widget.semanticLabel,
+    statesController: widgetStates,
+    child: SizedBox.expand(
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: GlassHighlightPaint(
+          statesListenable: widgetStates,
+          focusColor: widget.focusColor,
+          hoverColor: GlassHighlightsInternal.noHover,
+          shape: const LiquidRoundedSuperellipse(radius: 6),
+          child: GlassListRowMark.reorder(color: widget.color),
+        ),
+      ),
     ),
   );
 }

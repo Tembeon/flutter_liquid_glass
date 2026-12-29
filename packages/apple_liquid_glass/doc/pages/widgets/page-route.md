@@ -1,7 +1,7 @@
 ---
 title: Page transitions
 words: MaterialPageRoute, CupertinoPageRoute, MaterialPage, Hero, swipe back, back gesture, container transform, PopScope, WillPopScope, prevent back, block back
-names: GlassPage, GlassPageRoute, GlassPageStyle, GlassPresentationMotionStyle, GlassZoomSource
+names: GlassPage, GlassPageRoute, GlassPageStyle, GlassPresentationMotionStyle, GlassZoomSource, GlassZoomTarget
 ---
 
 # Page transitions
@@ -145,7 +145,7 @@ class const TripCard(final Photo photo, final String name, {super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -261,6 +261,22 @@ Widget build(BuildContext context) => PopScope(
 );
 ```
 
+The whole demo: [`page_route/ask_first.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/ask_first.dart).
+
+In a list of pages, `GlassPage` takes the same answer itself, as `canPop` and `onPopInvoked`. The one who
+owns the list then decides, and the page need not know:
+
+```dart
+GlassPage<void>(
+  key: const ValueKey('draft'),
+  canPop: saved,
+  onPopInvoked: (didPop, result) {
+    if (!didPop) askToDiscard();
+  },
+  child: const DraftPage(),
+)
+```
+
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
@@ -285,6 +301,8 @@ static const _rise = GlassPageStyle(
   ),
 );
 ```
+
+The whole demo: [`page_route/transition.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/transition.dart).
 
 `ContentTransition.fade`, `ContentTransition.blurReplace`, `ContentTransition.scale` and
 `ContentTransition.slide` are there to take. `ContentTransition.pose` is made of two looks, as in the demo:
@@ -313,10 +331,14 @@ under Reduce Motion the pages cross-fade.
 Put the style in the theme to change every page, or pass it as the `style` of one `GlassPageRoute` or
 `GlassPage`. A page reads it as it is pushed. One with a `source` keeps its zoom.
 
+Fields of `GlassPageStyle`:
+
 - `motion`: `GlassPresentationMotionStyle?`. How the page comes and goes in place of iOS's slide.
 
 An alert, a popover and the toasts take the same value as the `motion` of their style, and a
 [full-screen page](widgets/full-screen) takes a transition through `GlassFullScreenTransition.content`:
+
+Fields of `GlassPresentationMotionStyle`:
 
 - `open`: `MotionAnimation?`. What it comes in on: a `Spring` or a `TimingCurve`.
 - `close`: `MotionAnimation?`. What it leaves on.
@@ -357,13 +379,28 @@ Widget _thumbnail(Photo photo) => GestureDetector(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`page_route/zoom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/zoom.dart).
 
-The thumbnail crossfades into the page as it grows, and the page below dims and steps back a little.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
+
+The page fades in over the thumbnail as it grows, and the page below dims and steps back a little.
 `borderRadius` is the thumbnail's own corner radius, so the page's corners start from it. A glass
 control as the child, such as a `GlassButton`, brings its corners along. Clip around the
 `GlassZoomSource`, never inside it: the page stretches the child over itself as it grows, and a clip
 inside would show its own rounded corners there.
+
+The growing page is soon taller than the stretched child, which stays at its top. Give the source of a card
+the card's color as `backgroundColor`, and it fills the rest until the page has faded in there. Without one
+the page below shows through there for a moment, which suits a photo or glass.
+
+```dart {3}
+GlassZoomSource(
+  source: source,
+  backgroundColor: GlassColors.secondarySystemGroupedBackground,
+  borderRadius: BorderRadius.circular(16),
+  child: const Text('Dear all'),
+)
+```
 
 Make one `MotionSource` per thumbnail and keep it: it is an identity, like a `LayerLink`. If its
 thumbnail is not on the screen when you push, because the list scrolled it away or a link opened the
@@ -372,12 +409,45 @@ page, the page slides in instead. That choice holds for the life of the page.
 The source hides while its page shows over it. It still takes its space and its taps. A page that stands beside its
 source, as a detail beside a list, leaves it alone.
 
-- `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
-- `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
+On its way back the page goes along with its thumbnail when the list scrolls or places its cards anew. If the
+thumbnail goes meanwhile, the page lands where it was. Tap the thumbnail again before the page is back and a new page
+grows out of it: the one on its way back is gone in that frame.
+
+Another thumbnail may show the source by the time the page goes back, as where a photo viewer turned to the next
+photo. The page then goes back into that one. Its picture fades in over the page, and the first one does not show
+again.
+
+Parameters of `GlassZoomSource`:
+
+- `source`: `MotionSource`, required. The source the page is pushed or the sheet shown with.
+- `child`: `Widget`, required. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
+- `backgroundColor`: `Color?`. The color `child` stands on, as a card's; null for a source with none, as glass or a photo.
 - `isPreview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
 - `openRoute`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
 - `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `openRoute`.
+
+### Keep the photo in its place
+
+On the page the stretched child lies at the top, as the cover of the page that opens under it. Where the page
+shows the same photo elsewhere, wrap that one in a `GlassZoomTarget`. The zoom then keeps one over the other, and
+a single photo grows and shrinks. A square thumbnail that shows the middle of a photo lies over that middle.
+
+All of the photo counts, also what goes past the page's edges. So the target goes inside what crops the photo:
+
+```dart {4}
+FittedBox(
+  fit: BoxFit.cover,
+  clipBehavior: Clip.antiAlias,
+  child: GlassZoomTarget(child: Image(image: photo.image)),
+)
+```
+
+Crop with `Clip.antiAlias`. `Clip.hardEdge` cuts at whole pixels, so a page that zooms shows a thin line of its
+ground beside the photo.
+
+In a pager wrap each photo. The zoom goes by the one that shows most, also while the pages still turn. The
+[photo viewer](gallery/photo-viewer) does that.
 
 ### Open it by a finger
 
@@ -429,9 +499,11 @@ A zoomed page has more ways out than a sliding one:
 None of them has to wait for the page to arrive: a finger takes it on its way in, where it is.
 
 A page that scrolls keeps its scrolling. A swipe down that begins with the list at its top shrinks the
-page instead, as long as that list is the page's primary scroll view. A list with a `controller` of
-its own keeps every swipe along its axis, and so does one on a desktop platform until you set its
-`primary` to true.
+page instead, and so does a swipe back from the first of several pages side by side. It makes no
+difference who holds the `controller`: a list, a chat that grows from the bottom and a text view all
+hand on the swipe they have nothing left to scroll for. A list in a
+[`ScrollHandoffRegion`](motion/scroll#let-a-list-pull-what-holds-it) of the page, which pulls what holds it,
+keeps its swipes.
 
 Return false from `zoomDismissShouldBegin` while the page needs those gestures itself:
 
@@ -471,6 +543,8 @@ GlassBarItem _composeItem() => GlassBarItem.prominent(
   ),
 );
 ```
+
+The whole demo: [`page_route/bar_zoom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/bar_zoom.dart).
 
 The same source works for `showGlassSheet` and `showGlassFullScreen`, so a card or a button can grow
 into a [sheet](widgets/sheet) or a [full screen cover](widgets/full-screen) as well.
@@ -537,7 +611,9 @@ GoRoute(
 `state.pageKey` is the same for every photo, so `context.go` from one to another updates the open page
 in place. `context.push` slides a new one over it.
 
-- `child`: `Widget`. What the page shows.
+Parameters of `GlassPage`:
+
+- `child`: `Widget`, required. What the page shows.
 - `title`: `String?`. The page's name (`GlassPageRoute.title`).
 - `source`: `MotionSource?`. The source the page zooms out of and back into (`GlassPageRoute.source`), or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a gesture would start to shrink a zoomed page (`GlassPageRoute.zoomDismissShouldBegin`).
@@ -549,6 +625,8 @@ in place. `context.push` slides a new one over it.
 - `name`: `String?`. The name of the route (e.g., "/settings").
 - `arguments`: `Object?`. The arguments passed to this route.
 - `restorationId`: `String?`. Restoration ID to save and restore the state of the [`Route`](https://api.flutter.dev/flutter/widgets/Route-class.html) configured by this page.
+- `canPop`: `bool`, by default `true`. When false, blocks the associated route from being popped.
+- `onPopInvoked`: `PopInvokedWithResultCallback<T>`. Called after a pop on the associated route was handled.
 
 ## In a tab, or over the tabs
 
@@ -572,7 +650,10 @@ Navigator.of(context, rootNavigator: true).push(
 - **Keys.** Escape pops. `traversalEdgeBehavior` says what Tab does past the page's last widget,
   `directionalTraversalEdgeBehavior` the same for the arrow keys, and `requestFocus` whether the page
   takes the focus as it opens. Null follows the navigator.
-- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is.
+- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is. A push and
+  a pop each go by the setting as it is then, so a page that zoomed in fades out if the reader has turned
+  it on meanwhile. A finger still zooms the page, since it is moving it, and the page below dims under it
+  but stays where it is.
 - **Prefer Cross-Fade Transitions.** iOS offers this setting under Reduce Motion. Pages then
   cross-fade over half a second in place of sliding. A swipe back still slides the page, since a
   finger is moving it. No other platform reports the setting, so there every sliding page cross-fades
@@ -601,7 +682,9 @@ a share of the way, for a test of what shows halfway.
 
 ## Reference
 
-- `builder`: `WidgetBuilder`. Builds the page.
+Parameters of `GlassPageRoute`:
+
+- `builder`: `WidgetBuilder`, required. Builds the page.
 - `title`: `String?`. The page's name: what screen readers announce as it opens, and what they read for the back button of a page above when this page's navigation bar has no text title (Flutter: `CupertinoPageRoute.title`).
 - `source`: `MotionSource?`. The source the page zooms out of and back into, shown by a `GlassZoomSource`, or a `GlassBarButton.zoomSource`, or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a finger's drag or a pinch would start to shrink a zoomed page; false keeps the page where it is, as UIKit's `ZoomOptions.interactiveDismissShouldBegin` does.
@@ -621,3 +704,4 @@ on springs. Extend that one for a transition of your own:
 - GlassPageStyle: The look of a page's way in and out: of a `GlassPageRoute` and a `GlassPage`, a null field leaving it to the theme's style, then iOS's slide.
 - GlassPresentationMotionStyle: How a page, an alert or a popover comes and goes, in place of iOS's; a null field leaves it to the theme's style, then the measured motion.
 - GlassZoomSource: The widget a `GlassPageRoute` or a sheet with a `source` grows out of when it is shown and lands in when it goes (`showGlassSheet`).
+- GlassZoomTarget: The part of a page that shows what the `GlassZoomSource` it grows out of does, such as the photo in the middle of a viewer: the zoom keeps the two one over the other.

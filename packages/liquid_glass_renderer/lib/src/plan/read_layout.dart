@@ -371,8 +371,8 @@ final class FrostNeed extends CopyNeed {
 /// (read_source_fuzz.txt, seed 7). Glass blurs from the levels beside its
 /// copy, which stays unfrosted, as does the copy of a band that glass draws.
 ///
-/// Where the frost's program is not loaded yet the copy is drawn unfrosted
-/// and the shader frosts it.
+/// Where the frost's program did not load the copy is drawn unfrosted and the
+/// shader frosts it.
 ///
 /// NEAR: the frost drawn into the copy weighs every pixel of the copy it
 /// reaches (_latticeTaps in copy_frost.dart), where the shader's own taps
@@ -721,6 +721,9 @@ final class LevelStrip {
   /// The side of the copy the strip lies at.
   final StripSide side;
 
+  /// What of the copy the levels average, in its pixels from its top left.
+  Rect get within => band ?? Offset.zero & copy;
+
   /// This strip of a copy whose top left lies at [grid] on the screen's grid.
   LevelStrip withGrid(Offset grid) => grid == this.grid
       ? this
@@ -799,19 +802,31 @@ final class LevelStrip {
       (1 + 2 * levelRing) * (k - first) +
       levelRing;
 
-  /// The row, from the copy's top, the strip starts at.
-  double get top => switch (side) {
-    StripSide.below => copy.height,
-    StripSide.above => -rows.toDouble(),
-    StripSide.right || StripSide.left => 0,
-  };
+  // From the copy's top left to the texture's next whole pixel: nothing, but
+  // for a copy coarser than the screen that the edge of its page's ground
+  // ends inside a pixel. [grid] lies as far from a whole one.
+  Offset get _toPixel =>
+      Offset(grid.dx.ceil() - grid.dx, grid.dy.ceil() - grid.dy);
 
-  /// The column, from the copy's left, the strip starts at.
-  double get left => switch (side) {
-    StripSide.right => copy.width,
-    StripSide.left => -columns.toDouble(),
-    StripSide.below || StripSide.above => 0,
-  };
+  /// The row, from the copy's top, the strip starts at: a whole row of the
+  /// texture, whatever pixel of it the copy starts in, as every level's cell
+  /// is one of its pixels.
+  double get top =>
+      _toPixel.dy +
+      switch (side) {
+        StripSide.below => copy.height,
+        StripSide.above => -rows.toDouble(),
+        StripSide.right || StripSide.left => 0,
+      };
+
+  /// The column, from the copy's left, the strip starts at, as [top].
+  double get left =>
+      _toPixel.dx +
+      switch (side) {
+        StripSide.right => copy.width,
+        StripSide.left => -columns.toDouble(),
+        StripSide.below || StripSide.above => 0,
+      };
 
   /// The row, from the copy's top, every level's cells start at, past their
   /// ring.
@@ -888,16 +903,10 @@ final class LevelStrip {
   /// The size of what the copy and its strip take from the copy's top left:
   /// the copy alone, where the strip lies over it or left of it.
   Size get size => switch (side) {
-    StripSide.below => Size(
-      max(copy.width, across.toDouble()),
-      copy.height + rows,
-    ),
-    StripSide.above => Size(max(copy.width, across.toDouble()), copy.height),
-    StripSide.right => Size(
-      copy.width + columns,
-      max(copy.height, rows.toDouble()),
-    ),
-    StripSide.left => Size(copy.width, max(copy.height, rows.toDouble())),
+    StripSide.below => Size(max(copy.width, left + across), top + rows),
+    StripSide.above => Size(max(copy.width, left + across), copy.height),
+    StripSide.right => Size(left + columns, max(copy.height, top + rows)),
+    StripSide.left => Size(copy.width, max(copy.height, top + rows)),
   };
 
   /// The passes that draw the levels: one for the levels up to

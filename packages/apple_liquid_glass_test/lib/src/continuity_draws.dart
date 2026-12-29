@@ -4,13 +4,22 @@ class _State(
   final Matrix4 transform,
   final Rect clip,
   final double alpha,
-  final double blur,
-);
+  final double blur, {
+
+  /// Where a clip with no antialiased edge cuts a picture that others draw the
+  /// rest of, and the clip around that.
+  final ({Rect at, Rect clip})? cut,
+});
 
 /// What a repaint boundary drew as it was last painted, to draw again while its
 /// layer still holds that: the frame shows it, whatever the boundary would draw
 /// by now.
-class _Kept() {
+class _Kept({
+  /// The layers the boundary's own holds where that was marked once the frame
+  /// was over: no other boundary under it is in the frame, whatever it would
+  /// draw by now. Null where it is as it was painted.
+  final List<Layer>? _shown,
+}) {
   final List<VoidCallback> draws = [];
 
   /// The boundaries under it, which are painted by themselves.
@@ -63,6 +72,9 @@ class _Kept() {
     }
   }
 
+  /// Whether the frame shows [part], a boundary under this one.
+  bool shows(RenderObject part) => _shown?.contains(part.debugLayer) ?? true;
+
   /// Whether the layer of [boundary] still shows it: one that waits to be
   /// painted too, if it was marked once the frame was over ([_isLate]).
   bool isIn(RenderObject boundary) =>
@@ -89,6 +101,30 @@ class _Draws() extends ClipContext implements PaintingContext {
   final List<RenderObject> _owners = [];
   final List<double> _scrolls = [0];
   final List<Object?> _scrollers = [null];
+  final List<RenderObject> _zooms = [];
+  final List<RenderObject> _bars = [];
+  final List<RenderObject> _barItems = [];
+
+  static final _zoomTypes = <Type, bool>{};
+  static final _barTypes = <Type, bool>{};
+  static final _barItemTypes = <Type, bool>{};
+
+  // Whether [object] draws a page or a sheet that zooms out of its source, all
+  // of it.
+  static bool _isZoom(RenderObject object) =>
+      _zoomTypes[object.runtimeType] ??= const {
+        '_RenderZoom',
+        '_RenderShown',
+      }.contains('${object.runtimeType}');
+
+  // Whether [object] draws the items of a bar.
+  static bool _isBar(RenderObject object) => _barTypes[object.runtimeType] ??=
+      '${object.runtimeType}' == '_RenderBarItems';
+
+  // Whether [object] draws what an item of a bar shows, of whichever page.
+  static bool _isBarItem(RenderObject object) =>
+      _barItemTypes[object.runtimeType] ??=
+          '${object.runtimeType}' == '_RenderContentBox';
 
   /// How far each viewport scrolled in the last frame, in points.
   Map<Object, double> scrolled = {};
@@ -110,6 +146,9 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   /// What [root] draws in a [window], the bottom of which lies under a
   /// [keyboard] of that height.
+  ///
+  /// Flat bodies that run together are read one by one: what they form comes
+  /// and goes with them, and jumps as little as they do.
   List<_Item> frame(
     RenderObject? root, {
     required Size window,
@@ -125,7 +164,14 @@ class _Draws() extends ClipContext implements PaintingContext {
       1,
       0,
     );
-    if (root != null) paintChild(root, Offset.zero);
+    if (root != null) {
+      debugPaintFlatGlassApart = true;
+      try {
+        paintChild(root, Offset.zero);
+      } finally {
+        debugPaintFlatGlassApart = false;
+      }
+    }
     _items.removeWhere((item) => item.lifted);
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
@@ -195,8 +241,20 @@ class _Draws() extends ClipContext implements PaintingContext {
           ..multiply(layer.transform ?? Matrix4.identity());
       case LeaderLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
-      case FollowerLayer():
-        by.multiply(layer.getLastTransform() ?? Matrix4.identity());
+      case FollowerLayer(:final unlinkedOffset):
+        // Without the layer it follows it shows nothing, or all in a place of
+        // its own (`FollowerLayer.addToScene`).
+        if (layer.link.leader == null && !(layer.showWhenUnlinked ?? true)) {
+          alpha = 0;
+        }
+        by.multiply(
+          layer.getLastTransform() ??
+              Matrix4.translationValues(
+                unlinkedOffset?.dx ?? 0,
+                unlinkedOffset?.dy ?? 0,
+                0,
+              ),
+        );
       case OffsetLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
     }
@@ -230,7 +288,11 @@ class _Draws() extends ClipContext implements PaintingContext {
         return;
       }
       final before = _kept[boundary];
-      final kept = _keeping = _kept[boundary] = _Kept();
+      final kept = _keeping = _kept[boundary] = _Kept(
+        shown: _Kept._isLate(boundary)
+            ? _Kept._heldBy(boundary.debugLayer!)
+            : null,
+      );
       // ignore: invalid_use_of_protected_member, as a repaint boundary paints
       boundary.paint(this, Offset.zero);
       _keeping = null;
@@ -257,6 +319,9 @@ class _Draws() extends ClipContext implements PaintingContext {
 
   void _enter(RenderObject child) {
     _owners.add(child);
+    if (_isZoom(child)) _zooms.add(child);
+    if (_isBar(child)) _bars.add(child);
+    if (_isBarItem(child)) _barItems.add(child);
     if (child is! RenderViewportBase) return;
     final (pixels, room) = (child.offset.pixels, child.size);
     final (lastPixels, lastRoom) = _seen[child] ?? (pixels, room);
@@ -275,11 +340,15 @@ class _Draws() extends ClipContext implements PaintingContext {
       _scrolls.removeLast();
       _scrollers.removeLast();
     }
+    if (_isZoom(child)) _zooms.removeLast();
+    if (_isBar(child)) _bars.removeLast();
+    if (_isBarItem(child)) _barItems.removeLast();
     _owners.removeLast();
   }
 
   @override
   void paintChild(RenderObject child, Offset offset) {
+    if (child.isRepaintBoundary && !(_keeping?.shows(child) ?? true)) return;
     if (child.isRepaintBoundary && child.debugLayer != null) {
       _keeping?.parts.add(child);
       _do(() => _paintBoundary(child));
@@ -304,6 +373,7 @@ class _Draws() extends ClipContext implements PaintingContext {
     bool solid = false,
     Rect? held,
     Object? picture,
+    bool inPieces = false,
   }) {
     // A painter may go on with the paint it hands in.
     final look = paint == null ? null : Paint.from(paint);
@@ -317,6 +387,7 @@ class _Draws() extends ClipContext implements PaintingContext {
         solid: solid,
         held: held,
         picture: picture,
+        inPieces: inPieces,
       ),
     );
   }
@@ -330,6 +401,7 @@ class _Draws() extends ClipContext implements PaintingContext {
     required bool solid,
     required Rect? held,
     required Object? picture,
+    required bool inPieces,
   }) {
     // What a shader blends into the draws under it, a glint on glass or one
     // pass of a bent picture, is a part of how those look.
@@ -338,8 +410,11 @@ class _Draws() extends ClipContext implements PaintingContext {
       return;
     }
     final transform = _now.transform;
-    final at = MatrixUtils.transformRect(transform, bounds);
-    final shown = at.intersect(_now.clip);
+    final cut = inPieces ? _now.cut : null;
+    final clip = cut?.clip ?? _now.clip;
+    final whole = MatrixUtils.transformRect(transform, bounds);
+    final at = cut == null ? whole : whole.intersect(cut.at);
+    final shown = at.intersect(clip);
     final plain = paint == null || paint.shader != null;
     final color = plain ? null : _shownOf(paint);
     final alpha = _now.alpha * (color?.a ?? 1);
@@ -358,10 +433,13 @@ class _Draws() extends ClipContext implements PaintingContext {
         text: text,
         bounds: at,
         shown: shown,
-        clip: _now.clip,
+        clip: clip,
         alpha: alpha,
         scrolls: _scrolls.last,
         scroller: _scrollers.last,
+        zooms: _zooms.isEmpty ? const [] : [..._zooms],
+        bar: _bars.lastOrNull,
+        barItem: _barItems.lastOrNull,
         picture: picture,
         solid: solid && alpha > 0.99 && _now.blur == 0,
         veils: solid && _now.blur == 0,
@@ -654,13 +732,33 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     ),
   );
 
+  // What the last draw was cut around with no antialiased edge.
+  Rect? _cutOut;
+
   @override
   void clipRect(
     Rect rect, {
     ui.ClipOp clipOp = ui.ClipOp.intersect,
     bool doAntiAlias = true,
   }) {
-    if (clipOp == ui.ClipOp.intersect) _clip(rect);
+    if (clipOp != ui.ClipOp.intersect) {
+      if (!doAntiAlias) {
+        _cutOut = MatrixUtils.transformRect(_now.transform, rect);
+      }
+      return;
+    }
+    if (doAntiAlias) return _clip(rect);
+    _draws._do(() {
+      final _State(:transform, :clip, :alpha, :blur) = _now;
+      final at = MatrixUtils.transformRect(transform, rect);
+      _now = _State(
+        transform,
+        clip.intersect(at),
+        alpha,
+        blur,
+        cut: (at: at, clip: clip),
+      );
+    });
   }
 
   @override
@@ -711,9 +809,24 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   void drawPaint(Paint paint) =>
       _draws.add('paint', Offset.zero & _draws.window, paint: paint);
 
+  // Whether a shader draws its picture in several pieces with [paint], none
+  // antialiased: where one ends the next goes on, and no edge shows.
+  static bool _inPieces(Paint paint) =>
+      !paint.isAntiAlias && paint.shader is ui.FragmentShader;
+
+  // Whether [paint] fills with one color what the draw before was cut around,
+  // as the middle of a body whose shader draws its edges.
+  bool _fillsCut(Rect rect, Paint paint) =>
+      !paint.isAntiAlias &&
+      _fills(paint) &&
+      _cutOut == MatrixUtils.transformRect(_now.transform, rect);
+
   @override
-  void drawRect(Rect rect, Paint paint) =>
-      _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
+  void drawRect(Rect rect, Paint paint) {
+    // The piece between two bodies is no body, nor is the middle of one.
+    if (_inPieces(paint) || _fillsCut(rect, paint)) return;
+    _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
+  }
 
   @override
   void drawRRect(RRect rrect, Paint paint) => _draws.add(
@@ -765,9 +878,15 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     paint: paint,
   );
 
+  // A body that others draw a piece of stands where it would whole: the path
+  // goes around their piece too.
   @override
-  void drawPath(Path path, Paint paint) =>
-      _draws.add(_kind(paint), _around(path), paint: paint);
+  void drawPath(Path path, Paint paint) => _draws.add(
+    _kind(paint),
+    _around(path),
+    paint: paint,
+    inPieces: _inPieces(paint),
+  );
 
   @override
   void drawShadow(

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/text_menu.dart';
 import 'package:flutter/foundation.dart';
@@ -102,6 +103,7 @@ final class CaretHold({
         startFromTop: grab ? local.dy - caret.top : 0,
       ),
       local,
+      finger: start,
       closes: closes ? state.textEditingValue.selection.extentOffset : null,
     );
     onMoved();
@@ -151,10 +153,16 @@ final class CaretHold({
     final held = _stand;
     if (state == null || render == null || held is! _CaretHeld) return null;
     final _CaretHeld(:drag, :origin) = held;
-    final aligned = drag.align(
-      render.globalToLocal(finger),
-      bottom: render.size.height,
-    );
+    // What the field moved under the finger, by the keyboard or a scroll, is no
+    // travel of the finger while the caret is on the line it was taken on. Led
+    // off that line, the caret goes where the finger is in the text: so it goes
+    // on as the page scrolls to show it.
+    final top = rect?.top;
+    if (top != null && top == (held.line ??= top)) {
+      drag.carry(render.globalToLocal(held.finger) - held.at);
+    }
+    final local = held.at = render.globalToLocal(held.finger = finger);
+    final aligned = drag.align(local, bottom: render.size.height);
     final point = render.localToGlobal(aligned);
     render.selectPositionAt(
       from: point,
@@ -213,14 +221,37 @@ final class CaretHold({
     _menuDue = false;
   }
 
-  /// Ends a press whose field takes no input or lost the focus: it moves
-  /// nothing more, and with the caret gone too there is none to come back.
+  /// Ends a press whose field takes no input or lost the focus, and the hold on
+  /// the keyboard's space bar that moves its caret: nothing moves it any more,
+  /// and with the caret gone too there is none to come back.
   void drop() {
     _menuDue = false;
-    if (!isHeld) return;
+    final held = isHeld;
     _stand = const _CaretStands();
-    _letGo();
+    _ground();
+    if (!held) return;
+    text()?.hideMagnifier();
     onDropped();
+  }
+
+  // Takes a floating cursor away where it is. Flutter's own glide home ends in
+  // a request for the keyboard, which takes the focus back from whoever has it
+  // now.
+  void _ground() {
+    final state = text();
+    final render = this.render;
+    if (state == null || render == null || !render.floatingCursorOn) return;
+    final caret = state.textEditingValue.selection.extent;
+    final center = render.getLocalRectForCaret(caret).center;
+    // Its start is what stops a glide.
+    state.updateFloatingCursor(
+      RawFloatingCursorPoint(
+        state: FloatingCursorDragState.Start,
+        startLocation: (center, caret),
+        offset: Offset.zero,
+      ),
+    );
+    render.setFloatingCursor(FloatingCursorDragState.End, center, caret);
   }
 
   void _letGo() => text()
@@ -262,11 +293,20 @@ final class const _CaretStands() extends _CaretStand;
 // The press moves it by [drag] from [origin], in the text's coordinates, under
 // a floating cursor that shows in its place. It closed the edit menu over the
 // caret at [closes], or null.
-final class const _CaretHeld(
+final class _CaretHeld(
   final CaretDrag drag,
   final Offset origin, {
+
+  // Where the finger was last on the screen.
+  required var Offset finger,
   required final int? closes,
-}) extends _CaretStand;
+}) extends _CaretStand {
+  // Where that was in the text then.
+  late Offset at = origin;
+
+  // The top of the line the caret was taken on.
+  double? line;
+}
 
 // Flutter's long press moves it, under a floating cursor beside it.
 final class const _CaretLent() extends _CaretStand;
@@ -302,7 +342,8 @@ final class const _CaretReturns() extends _CaretStand;
 /// over 0.15 seconds, here it hides at once; Flutter's floating cursor
 /// stands a point taller than the caret and glides onto it in 0.125 seconds
 /// where iOS takes about 0.23; iOS shows the menu on one branch of its
-/// release whose condition is not measured, here always. Not ported: the
+/// release whose condition is not measured, here always; what a field that
+/// moves under the finger does on iOS is not measured. Not ported: the
 /// floating cursor's ease behind a grabbed caret, the tip projection and the
 /// scroll of the text under a finger at its edge.
 @internal
@@ -333,7 +374,7 @@ final class CaretPress(
 
   static const _travel = TravelLimit.distance(8);
 
-  static final double _doubleTap = kDoubleTapTimeout.inMicroseconds / 1e6;
+  static final double _doubleTap = kDoubleTapTimeout.inClockSeconds;
 
   // How far [point] lies from [rect]; 0 inside it.
   static double _distance(Rect rect, Offset point) => Offset(

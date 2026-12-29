@@ -8,10 +8,13 @@ import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/leaving_page.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -66,7 +69,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// there is nothing to close, which ends the route at once.
   @protected
   @mustCallSuper
-  bool leave(DismissTrigger trigger) => _session.startLeave();
+  bool leave(DismissTrigger trigger) =>
+      _session.startLeave(withPage: _placeGoes);
+
+  /// Whether the route is dismissed as the place it was shown from goes, whose
+  /// context [showPresentation] was given.
+  @protected
+  bool get leavesWithPlace => false;
+
+  // Whether the place it was shown from goes, which dismisses it.
+  bool _placeGoes = false;
 
   // The dismissal is marked before [leave] runs, so an override reads it.
   bool _leave(DismissTrigger trigger, T? result) {
@@ -178,6 +190,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @mustCallSuper
   void beginInteraction() {
     if (!isActive || isDismissing) return;
+    _session.hideSource();
     switch (_gesture) {
       case null:
         _beginGesture(_Gesture());
@@ -250,7 +263,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void _letGo(_Gesture gesture) {
     gesture.phase = _GesturePhase.returns;
     final motion = _session.motion;
-    if (!isActive || isDismissing || !isInSight || motion == null) {
+    // One that another route replaces is on the screen, and goes back there,
+    // until that one covers it.
+    if (isDismissing || !isInSight || motion == null) {
       return _endGesture();
     }
     // A motion that keeps what a finger does to it apart from its presence is
@@ -286,19 +301,49 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     });
   }
 
-  // Out of sight nothing shows of the way back, and nothing is left to show
-  // below: the navigator's gesture would only keep the touches from the page
-  // that came over.
+  // The navigator, this route's own or one around it, whose top route lies over
+  // this one and is modal.
+  NavigatorState? _covering() {
+    final content = subtreeContext;
+    if (content == null) return null;
+    final own = FocusScope.of(content, createDependency: false);
+    NavigatorState? covering;
+    for (
+      var at = navigator;
+      at != null;
+      at = at.context.findAncestorStateOfType<NavigatorState>()
+    ) {
+      final top = focusableTop(at);
+      if (top == null ||
+          top.scope == own ||
+          own.ancestors.contains(top.scope)) {
+        continue;
+      }
+      final beside = switch (top.route) {
+        final PresentationRouteMixin<Object?> route =>
+          !route._session.modal.value,
+        _ => false,
+      };
+      if (!beside) covering = at;
+    }
+    return covering;
+  }
+
+  // Out of sight nothing shows of the way in or back, and nothing is left to
+  // show below: the push would only keep the pages that were taken from under
+  // this one, as its motion stands still until it shows, and the navigator's
+  // gesture the touches from the page that came over.
   void _sightChanged() {
+    if (isInSight) return;
+    _completeSettle();
     final gesture = _gesture;
-    if (gesture == null || isInSight) return;
+    if (gesture == null) return;
     final held = gesture.phase == _GesturePhase.held;
     if (held && gesture is _BackGesture) gesture.end(commits: false);
     if (!held || gesture is _BackGesture) _endGesture();
   }
 
   void _didOpen() {
-    if (!isActive) return;
     _completeSettle();
     switch (_gesture) {
       case null:
@@ -455,6 +500,22 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       traits: MotionTraitsOverride.of(from),
     );
     _session.followScrollable(Scrollable.maybeOf(from)?.position);
+    if (leavesWithPlace) _followPlace(from);
+  }
+
+  void _followPlace(BuildContext place) {
+    final page = PageWatch.around(place);
+    PlaceFollower(
+      shows: () => isActive && !isDismissing,
+      goes: () =>
+          !place.mounted ||
+          !TickerMode.getValuesNotifier(place).value.enabled ||
+          page.leaves,
+      leaves: () {
+        _placeGoes = true;
+        dismiss(DismissTrigger.programmatic);
+      },
+    ).follow();
   }
 
   // The captured themes are values of the frame the route was shown in, which a
@@ -508,7 +569,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   bool get barrierDismissible => false;
 
   /// What screen readers call the barrier: the [presentation]'s
-  /// [Presentation.barrierLabel] by default.
+  /// [Presentation.barrierLabel] by default. Where it is null the barrier asks
+  /// [Presentation.barrierLabelOf].
   @override
   String? get barrierLabel => presentation.barrierLabel;
 
@@ -572,6 +634,19 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return opened;
   }
 
+  // The route below asks it as it is told of this one, right before it goes
+  // over from the animation of the last one above it to this one's, and so to
+  // [delegatedTransition]. It does so at once only where the two animations
+  // meet: at 1 they would once this route is all the way in.
+  @override
+  bool canTransitionFrom(TransitionRoute<Object?> previousRoute) {
+    if (!super.canTransitionFrom(previousRoute)) return false;
+    if (delegatedTransition != null) {
+      _projection.meeting = previousRoute.secondaryAnimation?.value;
+    }
+    return true;
+  }
+
   @override
   void didPopNext(Route<Object?> nextRoute) {
     // A gesture that ended since the last frame left the scope unfocusable
@@ -581,8 +656,49 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
         FocusScope.of(context, createDependency: false).canRequestFocus = true;
       }
     }
-    super.didPopNext(nextRoute);
+    _tellOf(nextRoute, () => super.didPopNext(nextRoute));
   }
+
+  @override
+  void didChangeNext(Route<Object?>? nextRoute) =>
+      _tellOf(nextRoute, () => super.didChangeNext(nextRoute));
+
+  // The presentation over this one whose [delegatedTransition] moves it.
+  WeakReference<PresentationRouteMixin<Object?>>? _mover;
+
+  // The one that moves the route below, while that hears of this one.
+  PresentationRouteMixin<Object?>? _handedOn;
+
+  // Has the framework hear in [tell] that [next] is over this one now. It asks
+  // [next] alone how this one moves: where that says nothing, what moved it
+  // until now does so until it has gone.
+  void _tellOf(Route<Object?>? next, VoidCallback tell) {
+    if (next is! PresentationRouteMixin<Object?>) {
+      _mover = null;
+      return tell();
+    }
+    final moves =
+        next.delegatedTransition != null &&
+        canTransitionTo(next) &&
+        next.canTransitionFrom(this);
+    final mover = moves ? next : _mover?.target;
+    final live = mover?._session.motion == null ? null : mover;
+    _mover = live == null ? null : WeakReference(live);
+    next._handedOn = moves ? null : live;
+    tell();
+    next._handedOn = null;
+  }
+
+  /// How this route moves the one below: by default not at all, but what leaves
+  /// from between the two moves that one until it has gone.
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _handedOn?.delegatedTransition;
+
+  @override
+  bool canTransitionTo(TransitionRoute<Object?> nextRoute) =>
+      super.canTransitionTo(nextRoute) ||
+      nextRoute is PresentationRouteMixin && nextRoute._handedOn != null;
 
   @override
   @nonVirtual
@@ -625,6 +741,34 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return true;
   }
 
+  // Whether the page goes for good, for the touches on it.
+  final _leaves = ValueNotifier(false);
+
+  // The fingers that came down on the live page beside the presentation.
+  final Set<int> _onPage = {};
+
+  void _pageTouched(PointerDownEvent down) {
+    final router = GestureBinding.instance.pointerRouter;
+    late final PointerRoute ends;
+    ends = (event) {
+      if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
+      router.removeRoute(down.pointer, ends);
+      _onPage.remove(down.pointer);
+    };
+    if (_onPage.add(down.pointer)) router.addRoute(down.pointer, ends);
+  }
+
+  // A navigator cancels every touch on it as a route goes. These are the
+  // page's, which was live and stays: a finger whose scroll closes a popover
+  // goes on with the scroll.
+  void _leavePageTouches() {
+    if (navigator case final navigator?) {
+      for (final pointer in _onPage) {
+        keepTouch(navigator.context, pointer);
+      }
+    }
+  }
+
   /// Completes the push with [result], or with the one the route already
   /// closes with: a dismissal says what the route ends in, and what removes it
   /// before its close is over only cuts the close short.
@@ -632,6 +776,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void didComplete(T? result) {
     final kept = isDismissing ? _session.result as T? : result ?? currentResult;
     _session.result = kept;
+    _leavePageTouches();
+    _leaves.value = true;
     super.didComplete(kept);
   }
 
@@ -643,6 +789,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       session: _session,
       label: barrierLabel,
       onTap: () => dismiss(DismissTrigger.outsideTap),
+      onScroll: () => dismiss(DismissTrigger.scroll),
+      pageTouched: _pageTouched,
     ),
   );
 
@@ -668,7 +816,12 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       key: _content,
       builder: (context) => buildContent(_built = context),
     );
-    if (this is PageRoute<T>) content = _PageHeroes(this, child: content);
+    if (this is PageRoute<T>) {
+      content = LeavingPage(
+        leaves: _leaves,
+        child: _PageHeroes(this, child: content),
+      );
+    }
     return _themes?.wrap(content) ?? content;
   }
 
@@ -704,6 +857,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     super.dispose();
     _projection.dispose();
     _session.dispose();
+    _leaves.dispose();
   }
 }
 
@@ -714,13 +868,13 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// SwiftUI: `.sheet`, `.alert`, `.popover`. Flutter: a [PopupRoute].
 ///
 /// The route owns the lifecycle and the content owns the motion. The push
-/// completes when the motion's open comes to rest and the route goes when
-/// its close first reaches its end; the route starts the close through
-/// [leave] once it is popped. Only the status of [animation]
-/// follows the motion, its value stays 1, so nothing the route builds
-/// rebuilds as the motion runs. The push's transition completes at the
-/// open's rest, so a `pushReplacement` keeps the replaced route until the
-/// new one is in place. The future of `Navigator.push` completes at the
+/// completes when the motion's open comes to rest, or as the route goes out of
+/// sight before that, and the route goes when its close first reaches its end;
+/// the route starts the close through [leave] once it is popped. Only the
+/// status of [animation] follows the motion, its value stays 1, so nothing the
+/// route builds rebuilds as the motion runs. The push's transition completes
+/// at the open's rest, so a `pushReplacement` keeps the replaced route until
+/// the new one is in place. The future of `Navigator.push` completes at the
 /// pop, as the close starts; for a route dismissed under another, when it
 /// leaves the navigator.
 ///
@@ -757,6 +911,16 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 ///  * [showPresentation], which pushes it.
 class PresentationRoute<T>({
   @override required final Presentation<T, Presented> presentation,
+
+  /// Whether the presentation is dismissed as the place it was shown from goes:
+  /// what a control opens by itself, as its menu or its calendar, is of no use
+  /// without the control. False by default, as for what an app presents.
+  ///
+  /// The place is the context given to [showPresentation]. It goes as its page
+  /// starts to, popped or under another page that comes over it, as its tab is
+  /// left, and as it leaves the tree. The motion hears it as
+  /// [Presented.leaveWithPage]. A `PresentationPortal` always does this.
+  @override final bool leavesWithPlace = false,
   super.settings,
   super.requestFocus,
   super.traversalEdgeBehavior,
@@ -864,16 +1028,20 @@ class _ContentRootState() extends State<_ContentRoot> {
   @override
   Widget build(BuildContext context) {
     final route = widget.route;
+    // Not the barrier, which a route that is popped leaves out of every touch.
     return PresentationInert(
       session: route._session,
+      absorbs: route.presentation.holdsTouchesUntilGone,
       catches: route._caught,
       child: PresentationRoot(
         session: route._session,
         allows: (trigger) => route.isActive && route._allows(trigger),
         dismiss: route.dismiss,
+        pageTouched: route._pageTouched,
         edges: () =>
             route.traversalEdgeBehavior ??
             route.navigator?.widget.routeTraversalEdgeBehavior,
+        covering: route._covering,
         child: widget.child,
       ),
     );
@@ -965,8 +1133,17 @@ final class _StatusProjection()
     with AnimationLocalListenersMixin, AnimationLocalStatusListenersMixin {
   AnimationStatus _status = AnimationStatus.dismissed;
 
+  /// Where the next read finds it, and only that one: whoever asks later, as a
+  /// `HeroController` does in the same call, finds it at its end.
+  double? meeting;
+
+  /// Always 1, but for the read a [meeting] is for.
   @override
-  double get value => 1;
+  double get value {
+    final value = meeting ?? 1;
+    meeting = null;
+    return value;
+  }
 
   @override
   AnimationStatus get status => _status;

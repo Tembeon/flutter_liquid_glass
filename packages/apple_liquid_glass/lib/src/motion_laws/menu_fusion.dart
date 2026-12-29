@@ -31,9 +31,9 @@ import 'package:flutter/foundation.dart';
 /// moves a distance field by at most `1.26 s`, so farther from the edge
 /// the sign, all the trace needs, is the unblurred one; inside the body
 /// the blur reaches [shadedDepth] deeper, as far as a renderer shades
-/// it. Until a renderer reads the field it fuses the edge alone, which
-/// skips that deeper blur. The last outline is reused while its inputs do
-/// not change.
+/// it. For a renderer that reads no field it fuses the edge alone, which
+/// skips that deeper blur ([shades]). The last outline is reused while its
+/// inputs do not change.
 ///
 /// In profile and release builds that have isolates, a motion fuses its
 /// next frame's silhouette ahead on a background isolate ([prefetch],
@@ -72,6 +72,13 @@ class MenuFusion() {
       debugPrefetch ??
       (FusionWorker.supported && (kReleaseMode || kProfileMode));
 
+  /// Starts the background isolates that fuse ahead, unless they run: as a
+  /// finger touches what a menu or a sheet grows out of, in the light frames
+  /// before the one that builds it.
+  static void warmUp() {
+    if (prefetches) FusionWorker.start();
+  }
+
   /// How many coming frames a motion fuses ahead ([prefetch]) each frame,
   /// so a fusion that comes back late still serves a later one.
   static const int prefetchFrames = 3;
@@ -87,12 +94,23 @@ class MenuFusion() {
   bool _prefetched = false;
   final Float64List _inputs = Float64List(inputCount);
 
-  /// Whether a renderer has read the field of one of this fusion's outlines:
-  /// from then on the fusion computes the field with the edge, here and ahead.
+  /// Whether the fusion computes the field with the edge, here and ahead,
+  /// rather than the edge alone, which is all a renderer that only fills the
+  /// body reads.
   ///
-  /// Before, it fuses the edge alone, which is all a renderer that only fills
-  /// the body reads.
-  bool shades = false;
+  /// An app draws its glass with one renderer, so what became of the first
+  /// outline of all says it for those after it: a frame that fuses another
+  /// before a field was read has only filled the first. Until then the field
+  /// is fused, which serves either renderer; a fusion whose own field is read
+  /// goes on with it.
+  bool get shades => _shades || (_shaded ?? true);
+  bool _shades = false;
+
+  static bool? _shaded;
+
+  /// Forgets what renderers have read ([shades]).
+  @visibleForTesting
+  static void debugReset() => _shaded = null;
 
   /// The silhouette of [body] and [source] fused by a blur of [radius]:
   /// their fused [outline], or their plain union when [radius] is under
@@ -110,8 +128,8 @@ class MenuFusion() {
   /// null when [radius] is under [minimumRadius] and the silhouette is
   /// their plain union.
   ///
-  /// The outline always has a field; one fused without it ([shades]
-  /// false) computes it when a renderer first reads it.
+  /// The outline always has a field; one fused without it ([shades])
+  /// computes it when a renderer first reads it.
   ///
   /// When the fusion was computed ahead ([prefetch]) for inputs within
   /// [prefetchTolerance] of these, that outline is the one returned.
@@ -120,6 +138,7 @@ class MenuFusion() {
     if (menu == _menu && source == _source && radius == _radius) {
       return _outline;
     }
+    if (_outline != null) _shaded ??= false;
     _menu = menu;
     _source = source;
     _radius = radius;
@@ -128,20 +147,30 @@ class MenuFusion() {
         ? FusionWorker.take(frame, prefetchTolerance)
         : null;
     assert(() {
-      if (ahead != null) {
-        debugServedAhead++;
-      } else {
-        debugFusedHere++;
-      }
+      if (ahead != null) debugServedAhead++;
       return true;
     }(), 'counts in debug builds');
+    final parts = ahead ?? _fuse(menu, source, radius, withField: shades);
     return _outline = outlineFromParts(
-      ahead ?? menuSilhouetteParts(menu, source, radius, withField: shades),
-      shaded: () {
-        shades = true;
-        return menuSilhouetteParts(menu, source, radius);
+      parts,
+      grid: () {
+        _shades = _shaded = true;
+        return parts.grid ?? _fuse(menu, source, radius, withField: true).grid!;
       },
     );
+  }
+
+  static OutlineParts _fuse(
+    RRect menu,
+    RRect source,
+    double radius, {
+    required bool withField,
+  }) {
+    assert(() {
+      debugFusedHere++;
+      return true;
+    }(), 'counts in debug builds');
+    return menuSilhouetteParts(menu, source, radius, withField: withField);
   }
 
   /// The outlines [outline] has served from a fusion computed ahead, over
@@ -149,16 +178,23 @@ class MenuFusion() {
   @visibleForTesting
   static int debugServedAhead = 0;
 
-  /// The outlines [outline] has fused where they were needed, over the
-  /// isolate's life; counted in debug builds only.
+  /// The outlines [outline] has fused where they were needed, and the fields
+  /// fused as a renderer read them, over the isolate's life; counted in debug
+  /// builds only.
   @visibleForTesting
   static int debugFusedHere = 0;
 
   /// Starts fusing [menu] and [source] blurred by [radius] on a
-  /// background isolate, for a later [outline] call to pick up.
+  /// background isolate, for the [outline] of the frame at time [at] to pick
+  /// up.
   ///
-  /// Until the fusion [shades], the worker fuses the edge alone.
-  void prefetch(RRect menu, RRect source, double radius) {
+  /// The worker fuses the field with the edge where the fusion [shades].
+  void prefetch(
+    RRect menu,
+    RRect source,
+    double radius, {
+    required double at,
+  }) {
     if (!prefetches || radius < minimumRadius) return;
     _prefetched = true;
     FusionWorker.request(
@@ -169,6 +205,7 @@ class MenuFusion() {
         Float64List(inputCount),
         withField: shades,
       ),
+      at: at,
       owner: this,
     );
   }
@@ -208,13 +245,19 @@ class MenuFusion() {
   static int strideOf(double radius) => stepOf(radius) < 4 ? 2 : 1;
 
   /// The length of [encode]'s inputs.
-  static const int inputCount = 14;
+  static const int inputCount = 18;
+
+  /// Where [encode]'s inputs hold the fusion radius.
+  static const int radiusInput = 16;
+
+  /// Where [encode]'s inputs say whether the fusion carries its field.
+  static const int fieldInput = 17;
 
   /// The inputs of a fusion as the worker receives them, written into
   /// [out] ([inputCount] long): each shape's left, top, right, bottom and
-  /// top corners' radius, the fusion radius, 1 when the fusion carries its
-  /// field and 0 for the edge alone, then each shape's bottom corners'
-  /// radius.
+  /// the radii of its top left, top right, bottom left and bottom right
+  /// corners, the fusion radius, and 1 when the fusion carries its field, 0
+  /// for the edge alone.
   static Float64List encode(
     RRect menu,
     RRect source,
@@ -222,43 +265,39 @@ class MenuFusion() {
     Float64List out, {
     bool withField = true,
   }) {
-    out[0] = menu.left;
-    out[1] = menu.top;
-    out[2] = menu.right;
-    out[3] = menu.bottom;
-    out[4] = menu.tlRadiusX;
-    out[5] = source.left;
-    out[6] = source.top;
-    out[7] = source.right;
-    out[8] = source.bottom;
-    out[9] = source.tlRadiusX;
-    out[10] = radius;
-    out[11] = withField ? 1 : 0;
-    out[12] = menu.blRadiusX;
-    out[13] = source.blRadiusX;
+    for (final (at, shape) in [(0, menu), (_sourceInput, source)]) {
+      out[at] = shape.left;
+      out[at + 1] = shape.top;
+      out[at + 2] = shape.right;
+      out[at + 3] = shape.bottom;
+      out[at + 4] = shape.tlRadiusX;
+      out[at + 5] = shape.trRadiusX;
+      out[at + 6] = shape.blRadiusX;
+      out[at + 7] = shape.brRadiusX;
+    }
+    out[radiusInput] = radius;
+    out[fieldInput] = withField ? 1 : 0;
     return out;
   }
 
   /// The menu's box of [encode]'s inputs [v].
-  static RRect menuOf(Float64List v) => _boxOf(v, 0, v[12]);
+  static RRect menuOf(Float64List v) => _boxOf(v, 0);
 
   /// The source's box of [encode]'s inputs [v].
-  static RRect sourceOf(Float64List v) => _boxOf(v, 5, v[13]);
+  static RRect sourceOf(Float64List v) => _boxOf(v, _sourceInput);
 
-  static RRect _boxOf(Float64List v, int at, double bottom) {
-    final top = Radius.circular(v[at + 4]);
-    final below = Radius.circular(bottom);
-    return RRect.fromLTRBAndCorners(
-      v[at],
-      v[at + 1],
-      v[at + 2],
-      v[at + 3],
-      topLeft: top,
-      topRight: top,
-      bottomLeft: below,
-      bottomRight: below,
-    );
-  }
+  static const int _sourceInput = 8;
+
+  static RRect _boxOf(Float64List v, int at) => RRect.fromLTRBAndCorners(
+    v[at],
+    v[at + 1],
+    v[at + 2],
+    v[at + 3],
+    topLeft: Radius.circular(v[at + 4]),
+    topRight: Radius.circular(v[at + 5]),
+    bottomLeft: Radius.circular(v[at + 6]),
+    bottomRight: Radius.circular(v[at + 7]),
+  );
 }
 
 /// The parts, computable on any isolate, of the outline of the union of
@@ -541,69 +580,86 @@ class _MenuOptics(
 
 /// The optical turn of one rounded box (`OutlineBoxes.opticalTurn`)
 /// over the field grid, its per-axis terms computed once per column, for
-/// the top corners' radius and the bottom corners', and once per row.
-class _OpticalCorners(OutlineBoxes boxes, int i, int cols, int rows) {
+/// the top and the bottom corner of its side, and once per row, for the left
+/// and the right one.
+class _OpticalCorners(
+  final OutlineBoxes _boxes,
+  final int _box,
+  int cols,
+  int rows,
+) {
   this
-    : _centerX = boxes.centerX(i),
-      _centerY = boxes.centerY(i),
-      _halfX = boxes.halfX(i),
-      _halfY = boxes.halfY(i),
-      _exactTop = boxes.topRadius(i),
-      _opticalTop = boxes.opticalOf(i, boxes.topRadius(i)),
-      _exactBottom = boxes.bottomRadius(i),
-      _opticalBottom = boxes.opticalOf(i, boxes.bottomRadius(i)),
-      _columns = BlurScratch.optics(i * 2, cols * 5),
-      _rows = BlurScratch.optics(i * 2 + 1, rows * 4);
+    : _columns = BlurScratch.optics(_box * 2, cols * _stride),
+      _rows = BlurScratch.optics(_box * 2 + 1, rows * _stride) {
+    for (var corner = 0; corner < 4; corner++) {
+      final exact = _boxes.cornerOf(
+        _box,
+        right: corner & 1 != 0,
+        bottom: corner & 2 != 0,
+      );
+      _exact[corner] = exact;
+      _optical[corner] = _boxes.opticalOf(_box, exact);
+    }
+  }
 
-  final double _centerX;
-  final double _centerY;
-  final double _halfX;
-  final double _halfY;
-  final double _exactTop;
-  final double _opticalTop;
-  final double _exactBottom;
-  final double _opticalBottom;
+  // The offset from the center, 1 past it and 0 short of it, and for each of
+  // the two corners there the offsets past its optical and its exact inner
+  // corner.
+  static const int _stride = 6;
+
+  // Per corner: top left, top right, bottom left, bottom right.
+  final Float64List _exact = Float64List(4);
+  final Float64List _optical = Float64List(4);
   final Float64List _columns;
   final Float64List _rows;
 
   /// Records field column [fi] at [x].
   @pragma('vm:prefer-inline')
   void column(int fi, double x) {
-    final p = x - _centerX;
-    final a = p.abs() - _halfX;
-    _columns[fi * 5] = p;
-    _columns[fi * 5 + 1] = a + _opticalTop;
-    _columns[fi * 5 + 2] = a + _exactTop;
-    _columns[fi * 5 + 3] = a + _opticalBottom;
-    _columns[fi * 5 + 4] = a + _exactBottom;
+    final p = x - _boxes.centerX(_box);
+    final a = p.abs() - _boxes.halfX(_box);
+    final side = p < 0 ? 0 : 1;
+    final at = fi * _stride;
+    _columns[at] = p;
+    _columns[at + 1] = side.toDouble();
+    _columns[at + 2] = a + _optical[side];
+    _columns[at + 3] = a + _exact[side];
+    _columns[at + 4] = a + _optical[side + 2];
+    _columns[at + 5] = a + _exact[side + 2];
   }
 
   /// Records field row [fj] at [y].
   @pragma('vm:prefer-inline')
   void row(int fj, double y) {
-    final p = y - _centerY;
-    final a = p.abs() - _halfY;
-    final bottom = p >= 0;
-    _rows[fj * 4] = p;
-    _rows[fj * 4 + 1] = a + (bottom ? _opticalBottom : _opticalTop);
-    _rows[fj * 4 + 2] = a + (bottom ? _exactBottom : _exactTop);
-    _rows[fj * 4 + 3] = bottom ? 2 : 0;
+    final p = y - _boxes.centerY(_box);
+    final a = p.abs() - _boxes.halfY(_box);
+    final half = p < 0 ? 0 : 1;
+    final at = fj * _stride;
+    _rows[at] = p;
+    _rows[at + 1] = half.toDouble();
+    _rows[at + 2] = a + _optical[half * 2];
+    _rows[at + 3] = a + _exact[half * 2];
+    _rows[at + 4] = a + _optical[half * 2 + 1];
+    _rows[at + 5] = a + _exact[half * 2 + 1];
   }
 
   /// The rotation from the exact normal at field node ([fi], [fj]) to
   /// the optical one, as (cos, sin) written into [out] at [at].
   @pragma('vm:unsafe:no-bounds-checks')
   void turn(int fi, int fj, Float64List out, int at) {
-    final half = _rows[fj * 4 + 3].toInt();
-    final bottom = half != 0;
+    final column = fi * _stride;
+    final row = fj * _stride;
+    final side = _columns[column + 1].toInt();
+    final half = _rows[row + 1].toInt();
+    final corner = half * 2 + side;
     writeOpticalTurn(
-      exact: bottom ? _exactBottom : _exactTop,
-      optical: bottom ? _opticalBottom : _opticalTop,
-      ox: _columns[fi * 5 + 1 + half],
-      oy: _rows[fj * 4 + 1],
-      ex: _columns[fi * 5 + 2 + half],
-      ey: _rows[fj * 4 + 2],
-      mirrored: (_columns[fi * 5] < 0) != (_rows[fj * 4] < 0),
+      exact: _exact[corner],
+      optical: _optical[corner],
+      ox: _columns[column + 2 + 2 * half],
+      oy: _rows[row + 2 + 2 * side],
+      ex: _columns[column + 3 + 2 * half],
+      ey: _rows[row + 3 + 2 * side],
+      mirrored: (_columns[column] < 0) != (_rows[row] < 0),
       out: out,
       at: at,
     );

@@ -37,6 +37,15 @@ class MenuLayerCards(
 
   MenuMotion get _motion => _layer.motion;
 
+  // Of the card on top alone: those under it and those that leave lie in the
+  // menu's content, which is blurred as one.
+  late final _topBlur = MotionSelection<double>(() {
+    final motion = _layer.frames.value;
+    return GlassFrame.visibleBlur(
+      motion.cardBlur / (motion.contentScale * motion.cards.last.scale),
+    );
+  }, clock: _layer.frames.clock);
+
   double get _width => _motion.menuWidth;
 
   // The rows of [card], or of one that leaves beside the open one, null.
@@ -81,6 +90,7 @@ class MenuLayerCards(
     required bool locked,
   }) {
     final content = SizedBox(
+      key: _RowsKey(_motion.cardIdentity(0)),
       width: _width,
       height: layout.height,
       child: Stack(
@@ -150,6 +160,7 @@ class MenuLayerCards(
       index: index,
       identity: _motion.cardIdentity(index),
       hidden: _layer.built.hidden[index],
+      blur: index == _layer.built.layouts.length - 1 ? _topBlur : null,
       height: scrolls ? _motion.cardHeight(index) : layout.height,
       now: () {
         final cards = _motion.cards;
@@ -176,6 +187,7 @@ class MenuLayerCards(
       index: null,
       identity: identity,
       hidden: hidden,
+      blur: null,
       height: layout.height,
       now: () => _motion.leavingCard(identity),
       flex: () => _motion.leavingFlex(identity),
@@ -203,6 +215,7 @@ class MenuLayerCards(
     required int? index,
     required Object identity,
     required Set<int> hidden,
+    required ValueListenable<double>? blur,
     required double height,
     required ({MenuCard card, MenuCard parent})? Function() now,
     required ValueGetter<MenuFlexShape> flex,
@@ -223,6 +236,7 @@ class MenuLayerCards(
     double radius() => math.min(_motion.cornerRadius, card().rect.height / 2);
     final top = header?.rect.bottom ?? 0;
     final rows = Stack(
+      key: _RowsKey(identity),
       clipBehavior: Clip.none,
       children: [
         highlight.of(layout, style, index),
@@ -271,68 +285,72 @@ class MenuLayerCards(
               ),
             ),
           ),
-          _driven(
-            (_) => ClipRRect(
-              clipper: MenuClip(
-                RRect.fromRectAndRadius(
-                  Offset.zero & card().rect.size,
-                  Radius.circular(radius()),
+          MotionTransition(
+            blur: blur,
+            child: _driven(
+              (_) => ClipRRect(
+                clipper: MenuClip(
+                  RRect.fromRectAndRadius(
+                    Offset.zero & card().rect.size,
+                    Radius.circular(radius()),
+                  ),
                 ),
               ),
-            ),
-            child: OverflowBox(
-              alignment: Alignment.topLeft,
-              minWidth: width,
-              maxWidth: width,
-              minHeight: height,
-              maxHeight: height,
-              child: _driven(
-                (_) => Transform.translate(
-                  offset: Offset(-card().rect.left, card().contentTop),
-                ),
-                child: SizedBox(
-                  width: width,
-                  height: height,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      _driven(
-                        (_) => Opacity(opacity: card().shownRowsOpacity),
-                        child: rowsIn?.call(top, rows) ?? rows,
-                      ),
-                      if (header != null)
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: width,
+                maxWidth: width,
+                minHeight: height,
+                maxHeight: height,
+                child: _driven(
+                  (_) => Transform.translate(
+                    offset: Offset(-card().rect.left, card().contentTop),
+                  ),
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
                         _driven(
-                          (_) => Opacity(opacity: card().shownHeaderOpacity),
-                          child: DefaultTextStyle(
-                            style: GlassTextScale.of(
-                              _layer.context,
-                              role: MenuLook.titleRole,
-                            ).resolve(style.textStyle!),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                MenuCardHeader(
-                                  frames: _layer.frames,
-                                  header: header,
-                                  placed: () =>
-                                      _menuCardHeaderAt(shown(), header!),
-                                  values: () {
-                                    final now = card();
-                                    return (
-                                      bold: now.shownHeaderBold,
-                                      turn: now.shownChevronTurn,
-                                      separator: now.shownPlatterOpacity,
-                                    );
-                                  },
-                                  style: style,
-                                  width: layout.width,
-                                  content: _layer.content,
-                                ),
-                              ],
+                          (_) => Opacity(opacity: card().shownRowsOpacity),
+                          child: rowsIn?.call(top, rows) ?? rows,
+                        ),
+                        if (header != null)
+                          _driven(
+                            (_) => Opacity(opacity: card().shownHeaderOpacity),
+                            child: DefaultTextStyle(
+                              style: GlassTextScale.of(
+                                _layer.context,
+                                role: MenuLook.titleRole,
+                              ).resolve(style.textStyle!),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  MenuCardHeader(
+                                    frames: _layer.frames,
+                                    header: header,
+                                    row: _menuCardRow(shown()) ?? header,
+                                    columns: () =>
+                                        _menuCardHeaderAt(shown(), header!),
+                                    values: () {
+                                      final now = card();
+                                      return (
+                                        bold: now.shownHeaderBold,
+                                        turn: now.shownChevronTurn,
+                                        separator: now.shownPlatterOpacity,
+                                      );
+                                    },
+                                    style: style,
+                                    width: layout.width,
+                                    content: _layer.content,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -385,6 +403,11 @@ class MenuLayerCards(
   }) => menuDriven(_layer.frames, template, child: child, key: key);
 }
 
+/// The rows of the card of an identity. They go into a scroll view while the
+/// card has no room for them all, as one that grows under rows that came in,
+/// and out of it again, and take what the free-form ones hold along.
+class const _RowsKey(super.value) extends GlobalObjectKey;
+
 /// The frame [card] shows at in the menu's content, scale included, in a menu
 /// [width] wide.
 Rect _menuCardShown(MenuCard card, double width) {
@@ -397,18 +420,24 @@ Rect _menuCardShown(MenuCard card, double width) {
   );
 }
 
-/// The [header] of a card now: its columns move from those of the row it
-/// grew out of, scaled by the parent's scale, to its own.
-MenuPlaced _menuCardHeaderAt(
+/// The row the card [shown] grew out of, null once its list has none there.
+MenuPlaced? _menuCardRow(({MenuCard card, MenuCard parent}) shown) {
+  final MenuLayout(:targets, :elements) = shown.parent.layout;
+  final source = shown.card.source;
+  if (source == null || source >= targets.length) return null;
+  final element = targets[source].element;
+  return element < 0 ? null : elements[element];
+}
+
+/// The columns of the [header] of a card now: they move from those of the row
+/// it grew out of, scaled by the parent's scale, to its own.
+MenuHeaderColumns _menuCardHeaderAt(
   ({MenuCard card, MenuCard parent}) shown,
   MenuPlaced header,
 ) {
   final (:card, :parent) = shown;
-  final source = card.source;
-  if (source == null || source >= parent.layout.targets.length) return header;
-  final target = parent.layout.targets[source];
-  if (target.element < 0) return header;
-  final row = parent.layout.elements[target.element];
+  final row = _menuCardRow(shown);
+  if (row == null) return (image: header.imageCenter, title: header.titleStart);
   final ratio = parent.scale / card.scale;
   final center = card.layout.width / 2;
   final q = card.progress.clamp(0.0, 1.0);
@@ -418,16 +447,10 @@ MenuPlaced _menuCardHeaderAt(
   }
 
   final image = row.imageCenter;
-  return MenuPlaced(
-    kind: header.kind,
-    rect: header.rect,
-    entry: header.entry,
-    title: header.title,
-    imageCenter: image == null || header.imageCenter == null
+  return (
+    image: image == null || header.imageCenter == null
         ? header.imageCenter
         : column(image),
-    titleStart: column(row.titleStart),
-    titleEnd: column(row.titleEnd),
-    target: header.target,
+    title: column(row.titleStart),
   );
 }

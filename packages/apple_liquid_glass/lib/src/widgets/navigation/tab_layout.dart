@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart'
+    show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +11,13 @@ enum GlassTabPlacement() {
   /// A tab bar floating over the bottom of the content, each tab one stack
   /// or a list beside its pages, as on an iPhone.
   bottom,
+
+  /// The foot of iPhone Duo's column of bars, the tabs one under another in a
+  /// glass of their own at the side of the window the column runs along
+  /// ([GlassEnvironment.barColumn]), under the items of the page's bars.
+  ///
+  /// A window without the column has them at the [bottom].
+  column,
 
   /// A tab sidebar, which folds into a rail of icons and hides into its
   /// button alone, as its [GlassTabLayout] allows, as on an iPad.
@@ -60,10 +69,36 @@ final class GlassTabLayout {
   /// A tab bar over the bottom; a list tab shows its list as [list] says,
   /// [listWidth] wide while it stands beside its pages.
   const GlassTabLayout.bottom({
-    this.list = GlassSplitViewMode.stacked,
-    this.listWidth = defaultListWidth,
-  }) : placement = GlassTabPlacement.bottom,
-       sidebarBeside = false,
+    GlassSplitViewMode list = GlassSplitViewMode.stacked,
+    GlassWidthRange listWidth = defaultListWidth,
+  }) : this._bar(
+         GlassTabPlacement.bottom,
+         list: list,
+         listWidth: listWidth,
+       );
+
+  /// The tabs at the foot of iPhone Duo's column of bars; a list tab shows its
+  /// list as [list] says, [listWidth] wide while it stands beside its pages.
+  ///
+  /// The page's navigation bar and toolbar give the column their items with an
+  /// icon. In a window without the column ([GlassEnvironment.barColumn]) the
+  /// scaffold lays out as [GlassTabLayout.bottom] does.
+  const GlassTabLayout.column({
+    GlassSplitViewMode list = GlassSplitViewMode.stacked,
+    GlassWidthRange listWidth = defaultListWidth,
+  }) : this._bar(
+         GlassTabPlacement.column,
+         list: list,
+         listWidth: listWidth,
+       );
+
+  // Tabs in a bar, whose sidebar is the one a layout with a sidebar has by
+  // default.
+  const GlassTabLayout._bar(
+    this.placement, {
+    required this.list,
+    required this.listWidth,
+  }) : sidebarBeside = false,
        sidebarHides = true,
        sidebarFolds = true,
        sidebarWidth = defaultSidebarWidth,
@@ -202,6 +237,7 @@ final class GlassTabLayout {
   @override
   String toString() => switch (placement) {
     GlassTabPlacement.bottom => 'GlassTabLayout.bottom(list: ${list.name})',
+    GlassTabPlacement.column => 'GlassTabLayout.column(list: ${list.name})',
     GlassTabPlacement.sidebar =>
       'GlassTabLayout.sidebar(beside: $sidebarBeside, hides: $sidebarHides, '
           'folds: $sidebarFolds, '
@@ -234,7 +270,9 @@ abstract base class const GlassTabLayoutPolicy() {
   ///
   /// A phone keeps the tab bar at the bottom, and a list tab stands its
   /// list beside its pages where the phone is regular across, as the Pro
-  /// Max and the iPhone Duo's inner display in landscape are. A tablet or a
+  /// Max and the iPhone Duo's inner display in landscape are. Where the window
+  /// has the Duo's column of bars, the tabs stand at its foot instead of the
+  /// bottom ([GlassTabPlacement.column]). A tablet or a
   /// desktop window keeps the bar at the bottom while it is compact across,
   /// under [GlassEnvironment.regularWidthFrom], and where a sidebar would
   /// not stand beside the
@@ -267,7 +305,8 @@ abstract base class const GlassTabLayoutPolicy() {
 
   /// A sidebar beside the content from `sidebarFrom` points wide,
   /// [GlassEnvironment.regularWidthFrom] by default, folding into a rail, and
-  /// the tab bar at the bottom narrower.
+  /// the tab bar at the bottom narrower, or at the foot of iPhone Duo's column
+  /// of bars where the window has it.
   ///
   /// With `hides` the sidebar also hides, into its button alone. A list stands
   /// beside its pages from `listBesideFrom` points wide, by default where the
@@ -276,7 +315,10 @@ abstract base class const GlassTabLayoutPolicy() {
   /// fit, and is one stack with its pages narrower.
   ///
   /// The sidebar keeps what the user chose across every change of layout.
-  /// It stands on `sidebarPanel`, [GlassTabSidebarPanel.glass] by default.
+  ///
+  /// `sidebarWidth`, `railWidth`, `minContentWidth`, `sidebarPanel`,
+  /// `sidebarMargin` and `listWidth` are [GlassTabLayout]'s defaults unless
+  /// given.
   const factory GlassTabLayoutPolicy.desktop({
     double sidebarFrom,
     bool hides,
@@ -308,6 +350,16 @@ abstract base class const GlassTabLayoutPolicy() {
   bool get remembersSidebar => false;
 }
 
+// The tabs in a bar where a window has them in one: in iPhone Duo's column
+// where the system reserved it room, else at the bottom.
+GlassTabLayout _barLayout(
+  GlassEnvironment environment, {
+  required GlassWidthRange listWidth,
+  GlassSplitViewMode list = GlassSplitViewMode.stacked,
+}) => environment.barColumn.hasRoom
+    ? GlassTabLayout.column(list: list, listWidth: listWidth)
+    : GlassTabLayout.bottom(list: list, listWidth: listWidth);
+
 final class const _AutomaticTabLayoutPolicy({
   final double sidebarBesideFrom = _sidebarBesideFrom,
   final double? listBesideFrom,
@@ -326,7 +378,8 @@ final class const _AutomaticTabLayoutPolicy({
   GlassTabLayout resolve(GlassEnvironment environment, Size size) {
     final regular = environment.isRegularWidth;
     if (environment.formFactor == GlassFormFactor.phone || !regular) {
-      return GlassTabLayout.bottom(
+      return _barLayout(
+        environment,
         list: regular ? GlassSplitViewMode.beside : GlassSplitViewMode.stacked,
         listWidth: listWidth,
       );
@@ -377,7 +430,7 @@ final class const _DesktopTabLayoutPolicy({
   @override
   GlassTabLayout resolve(GlassEnvironment environment, Size size) {
     if (size.width < sidebarFrom) {
-      return GlassTabLayout.bottom(listWidth: listWidth);
+      return _barLayout(environment, listWidth: listWidth);
     }
     final listFrom =
         listBesideFrom ??
@@ -419,14 +472,17 @@ final class const _CustomTabLayoutPolicy(
 ///  * [GlassSplitViewState], the part of one list tab.
 @immutable
 final class const GlassTabLayoutState({
-  /// See [GlassTabController.sidebarShown].
-  final bool? sidebarShown,
+  /// See [GlassTabController.showsSidebar].
+  final bool? showsSidebar,
 
   /// See [GlassTabController.sidebarWidth].
   final double? sidebarWidth,
 
-  /// See [GlassTabController.sidebarRail].
-  final bool sidebarRail = false,
+  /// See [GlassTabController.showsSidebarAsRail].
+  final bool showsSidebarAsRail = false,
+
+  /// See [GlassTabController.collapsedGroups].
+  final Set<String> collapsedGroups = const {},
 
   /// The list of each tab that has one, by the tab's id
   /// ([GlassTabController.splitOf]).
@@ -439,10 +495,14 @@ final class const GlassTabLayoutState({
   /// Reads a state [toJson] wrote, leaving out what it does not recognize.
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json) {
     final lists = json['lists'];
+    final collapsed = json['collapsedGroups'];
     return GlassTabLayoutState(
-      sidebarShown: _bool(json['sidebarShown']),
+      showsSidebar: _bool(json['sidebarShown']),
       sidebarWidth: _width(json['sidebarWidth']),
-      sidebarRail: _bool(json['sidebarRail']) ?? false,
+      showsSidebarAsRail: _bool(json['sidebarRail']) ?? false,
+      collapsedGroups: {
+        if (collapsed is List<Object?>) ...collapsed.whereType<String>(),
+      },
       lists: {
         if (lists is Map<String, Object?>)
           for (final MapEntry(:key, :value) in lists.entries)
@@ -461,9 +521,10 @@ final class const GlassTabLayoutState({
 
   /// The state as JSON values.
   Map<String, Object?> toJson() => {
-    if (sidebarShown case final shown?) 'sidebarShown': shown,
+    if (showsSidebar case final shown?) 'sidebarShown': shown,
     if (sidebarWidth case final width?) 'sidebarWidth': width,
-    if (sidebarRail) 'sidebarRail': true,
+    if (showsSidebarAsRail) 'sidebarRail': true,
+    if (collapsedGroups.isNotEmpty) 'collapsedGroups': collapsedGroups.toList(),
     if (lists.isNotEmpty)
       'lists': {
         for (final MapEntry(:key, :value) in lists.entries) key: value.toJson(),
@@ -473,16 +534,18 @@ final class const GlassTabLayoutState({
   @override
   bool operator ==(Object other) =>
       other is GlassTabLayoutState &&
-      other.sidebarShown == sidebarShown &&
+      other.showsSidebar == showsSidebar &&
       other.sidebarWidth == sidebarWidth &&
-      other.sidebarRail == sidebarRail &&
+      other.showsSidebarAsRail == showsSidebarAsRail &&
+      setEquals(other.collapsedGroups, collapsedGroups) &&
       mapEquals(other.lists, lists);
 
   @override
   int get hashCode => Object.hash(
-    sidebarShown,
+    showsSidebar,
     sidebarWidth,
-    sidebarRail,
+    showsSidebarAsRail,
+    Object.hashAllUnordered(collapsedGroups),
     Object.hashAllUnordered(
       lists.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
@@ -490,7 +553,7 @@ final class const GlassTabLayoutState({
 
   @override
   String toString() =>
-      'GlassTabLayoutState(sidebarShown: $sidebarShown, '
-      'sidebarWidth: $sidebarWidth, sidebarRail: $sidebarRail, '
-      'lists: $lists)';
+      'GlassTabLayoutState(showsSidebar: $showsSidebar, '
+      'sidebarWidth: $sidebarWidth, showsSidebarAsRail: $showsSidebarAsRail, '
+      'collapsedGroups: $collapsedGroups, lists: $lists)';
 }

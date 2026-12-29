@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -8,21 +9,59 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_bodies.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
+import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
 /// The exterior shadows of the shapes a glass layer's committed frame draws,
 /// drawn and kept in a layer of their own.
+///
+/// Shapes that run together are one body and cast one shadow, by the outline
+/// they form, as iOS 27's do: nowhere two of them, one over the other, and the
+/// glass between them casts it too. Each part of the body casts the shadow of
+/// the shape it is of, as it wears that shape's look, and shapes in clips of
+/// their own cast apart, each cut by its own. NEAR: iOS sizes the
+/// shadow of a whole container by its largest shape, and changes that of all
+/// the others as one of more than a control's size comes in.
 @internal
 final class GlassShadowRecorder {
   /// Creates a recorder of the shadows of the shapes [_frame] draws, each
   /// kept inside the individual ancestor clips [_clips] hold for its render
   /// object, cast by the edge of the field [_field] gives where it gives
-  /// one.
-  GlassShadowRecorder(this._frame, this._clips, this._field);
+  /// one, and else by the bodies the shapes form where they run together: in
+  /// the joins [_drawnJoins] gives, or where it gives none, for glass that
+  /// draws its shapes as one body, in those it finds itself.
+  GlassShadowRecorder(
+    this._frame,
+    this._clips,
+    this._field,
+    this._drawnJoins,
+  );
 
   final FrameShapes _frame;
   final RetainedGlassClip _clips;
   final LiquidGlassField? Function() _field;
+  final List<GlassJoin>? Function() _drawnJoins;
+
+  // The joins no one drew by, or not as far out as a shadow grows.
+  final _foundJoins = GlassJoins();
+
+  List<GlassJoin> _joins() {
+    var grown = 0.0;
+    for (final drawn in _frame.drawn) {
+      for (final BoxShadow(:spreadRadius) in drawn.shape.shadows) {
+        grown = math.max(grown, spreadRadius * drawn.restingScale);
+      }
+    }
+    if (grown == 0) {
+      if (_drawnJoins() case final joins?) return joins;
+    }
+    return (_foundJoins..update(_frame.drawn, outset: grown)).all;
+  }
+
+  /// The joins the last draw found to cast its shadows by.
+  List<GlassJoin> get foundJoins => _foundJoins.all;
 
   final _slot = LayerHandle<ContainerLayer>();
   final _picture = LayerHandle<PictureLayer>();
@@ -48,7 +87,7 @@ final class GlassShadowRecorder {
     (drawn) => drawn.shape.appearance.visibility < 1,
   );
 
-  List<_Body> _bodies(LiquidGlassField? field) {
+  List<_Body> _bodies(LiquidGlassField? field, List<GlassJoin> joins) {
     if (field != null) {
       for (final drawn in _frame.drawn) {
         if (drawn.shape.shadows.isEmpty) continue;
@@ -56,16 +95,69 @@ final class GlassShadowRecorder {
       }
       return const [];
     }
+    final drawn = _frame.drawn;
     return [
-      for (final drawn in _frame.drawn)
-        if (drawn.shape.shadows.isNotEmpty) _ShapeBody(drawn),
+      for (final body in _apart(joins))
+        if (body.length > 1 && _clippedAlike(body)) ...[
+          for (final part in _partsOf(body, _castAlike))
+            if (drawn[part.first].shape.shadows.isNotEmpty)
+              _FusedBody(drawn, part, joins),
+        ] else ...[
+          for (final place in body)
+            if (drawn[place].shape.shadows.isNotEmpty) _ShapeBody(drawn[place]),
+        ],
     ];
   }
 
+  // The bodies the drawn shapes form in [joins], each by the places of its
+  // shapes.
+  List<List<int>> _apart(List<GlassJoin> joins) => GlassBodies(
+    _frame.drawn,
+    joins: joins,
+  ).apart([for (var place = 0; place < _frame.drawn.length; place++) place]);
+
+  // [body] apart by which of its shapes are [alike].
+  List<List<int>> _partsOf(
+    List<int> body,
+    bool Function(ShapeGeometry a, ShapeGeometry b) alike,
+  ) {
+    final parts = <List<int>>[];
+    for (final place in body) {
+      final shape = _frame.drawn[place].shape;
+      final part = parts
+          .where((part) => alike(_frame.drawn[part.first].shape, shape))
+          .firstOrNull;
+      if (part == null) {
+        parts.add([place]);
+      } else {
+        part.add(place);
+      }
+    }
+    return parts;
+  }
+
+  bool _clippedAlike(List<int> body) => body.every(
+    (place) => _clips.clipsAlike(
+      _frame.drawn[body.first].shape.renderObject,
+      _frame.drawn[place].shape.renderObject,
+    ),
+  );
+
+  static bool _castAlike(ShapeGeometry a, ShapeGeometry b) =>
+      listEquals(a.shadows, b.shadows) && _showAlike(a, b);
+
+  static bool _showAlike(ShapeGeometry a, ShapeGeometry b) =>
+      a.appearance.visibility == b.appearance.visibility;
+
   /// Grows [bounds] to include the shadows of the drawn shapes.
-  Rect expand(Rect bounds) => _bodies(
-    _field(),
-  ).fold(bounds, (bounds, body) => bounds.expandToInclude(body.shadowBounds));
+  Rect expand(Rect bounds) {
+    if (!_hasShadows) return bounds;
+    final field = _field();
+    return _bodies(field, field == null ? _joins() : const []).fold(
+      bounds,
+      (bounds, body) => bounds.expandToInclude(body.shadowBounds),
+    );
+  }
 
   /// Draws the drawn shapes' exterior shadows into [canvas] at [offset],
   /// kept outside every drawn shape's silhouette, or whole with [under].
@@ -77,9 +169,10 @@ final class GlassShadowRecorder {
     required Rect bounds,
     required double devicePixelRatio,
   }) {
+    if (!_hasShadows) return;
     final field = _field();
-    final bodies = _bodies(field);
-    if (bodies.isEmpty) return;
+    final joins = field == null ? _joins() : const <GlassJoin>[];
+    final bodies = _bodies(field, joins);
     final drawn = _frame.drawn.singleOrNull;
     final lone =
         bodies.length == 1 &&
@@ -105,11 +198,14 @@ final class GlassShadowRecorder {
           translation,
           bodies,
           field,
+          joins,
           bounds,
           devicePixelRatio,
         );
       case GlassShadowCut.clip:
-        final silhouettes = _currentSilhouettes(field);
+        final silhouettes = field != null
+            ? _edgeSilhouette(field)
+            : _shapeSilhouettes(joins);
         for (final (:bounds, :group) in _shadowGroups(bodies)) {
           canvas.save();
           _clipOutsideSilhouettes(canvas, bounds, silhouettes);
@@ -144,6 +240,7 @@ final class GlassShadowRecorder {
     Offset translation,
     List<_Body> bodies,
     LiquidGlassField? field,
+    List<GlassJoin> joins,
     Rect bounds,
     double devicePixelRatio,
   ) {
@@ -155,21 +252,43 @@ final class GlassShadowRecorder {
     );
     _cast(canvas, translation, bodies, outer: false);
     if (field != null) {
-      final body = bodies.single;
-      body.silhouette.cutOut(canvas, body.visibility);
+      LiquidGlassSilhouette.path(
+        field.edge,
+      ).cutOut(canvas, bodies.single.visibility);
     } else {
-      for (final drawn in _frame.drawn) {
-        final shape = drawn.shape;
-        canvas
-          ..save()
-          ..transform(drawn.toLayer.storage);
-        LiquidGlassSilhouette.shape(
-          shape.shape,
-          Offset.zero & shape.renderObject.paintSize,
-        ).cutOut(canvas, shape.appearance.visibility);
-        canvas.restore();
+      final silhouettes = GlassBodies(
+        _frame.drawn,
+        joins: joins,
+        grown: -CastSilhouette.edgeOverlap,
+      );
+      for (final body in _apart(joins)) {
+        if (body.length == 1) {
+          _cutOutShape(canvas, _frame.drawn[body.single]);
+          continue;
+        }
+        for (final part in _partsOf(body, _showAlike)) {
+          silhouettes.fill(
+            canvas,
+            part,
+            CastSilhouette.cutOutPaint(
+              _frame.drawn[part.first].shape.appearance.visibility,
+            ),
+          );
+        }
       }
     }
+    canvas.restore();
+  }
+
+  void _cutOutShape(Canvas canvas, FrameShape drawn) {
+    final shape = drawn.shape;
+    canvas.save();
+    if (drawn.cut case final cut?) canvas.clipRRect(cut);
+    canvas.transform(drawn.toLayer.storage);
+    LiquidGlassSilhouette.shape(
+      shape.shape,
+      Offset.zero & shape.renderObject.paintSize,
+    ).cutOut(canvas, shape.appearance.visibility);
     canvas.restore();
   }
 
@@ -195,31 +314,39 @@ final class GlassShadowRecorder {
   // reused while its shape, size and transform stay the same, and only
   // re-mapped when just the transform changed. A size within a hair of the
   // last counts as the same: a moving shape's size, taken as the difference
-  // of its moved edges, changes in its last bits from frame to frame.
+  // of its moved edges, changes in its last bits from frame to frame. Those of
+  // the joins follow the shapes'.
   List<_Silhouette> _silhouettes = const [];
 
   static const double _sameSize = 1e-6;
 
-  /// Forgets the silhouettes of the last draw: a hot reload changes what a
-  /// [LiquidPathShape] draws, and not the shape.
-  void debugForget() => _silhouettes = const [];
+  /// Forgets the silhouettes and the joins of the last draw: a hot reload
+  /// changes what a [LiquidPathShape] draws, and not the shape.
+  void debugForget() {
+    _silhouettes = const [];
+    _foundJoins.clear();
+  }
 
-  List<_Silhouette> _currentSilhouettes(LiquidGlassField? field) {
-    if (field != null) {
-      if (_silhouettes.singleOrNull case final _EdgeSilhouette old
-          when identical(old.cut, field.edge)) {
-        return _silhouettes;
-      }
-      return _silhouettes = [
-        _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
-      ];
+  List<_Silhouette> _edgeSilhouette(LiquidGlassField field) {
+    if (_silhouettes.singleOrNull case final _EdgeSilhouette old
+        when identical(old.edge, field.edge)) {
+      return _silhouettes;
     }
+    return _silhouettes = [_EdgeSilhouette(field.edge, cut: field.edge)];
+  }
+
+  // Those of the drawn shapes, then those of [joins].
+  List<_Silhouette> _shapeSilhouettes(List<GlassJoin> joins) {
     final previous = _silhouettes;
     final next = <_Silhouette>[];
     for (final drawn in _frame.drawn) {
       final shape = drawn.shape;
       final transform = drawn.toLayer;
       final size = shape.renderObject.paintSize;
+      if (drawn.isCut) {
+        next.add(_CutSilhouette(drawn));
+        continue;
+      }
       final old = next.length < previous.length ? previous[next.length] : null;
       final sameOutline =
           old is _ShapeSilhouette &&
@@ -237,6 +364,21 @@ final class GlassShadowRecorder {
           transform,
           cut: sameOutline ? old.cut : null,
         ),
+      );
+    }
+    for (final join in joins) {
+      final edge = join.field.edge;
+      final old = next.length < previous.length ? previous[next.length] : null;
+      next.add(
+        old is _EdgeSilhouette && identical(old.edge, edge)
+            ? old
+            : _EdgeSilhouette(
+                edge,
+                cut: join.outlineOf(
+                  join.looks,
+                  grown: -CastSilhouette.edgeOverlap,
+                ),
+              ),
       );
     }
     return _silhouettes = next;
@@ -319,6 +461,7 @@ final class GlassShadowRecorder {
   void clear() {
     _slot.layer = null;
     _picture.layer = null;
+    _foundJoins.clear();
   }
 
   /// Drops the recorded layer and the silhouettes it kept.
@@ -329,17 +472,15 @@ final class GlassShadowRecorder {
 }
 
 sealed class _Body {
-  _Body(this.drawn, this.silhouette);
+  _Body(this.drawn);
 
+  // The shape whose shadows the body casts, in the clips around it and as far
+  // as it shows.
   final FrameShape drawn;
-  final LiquidGlassSilhouette silhouette;
 
   List<BoxShadow> get shadows => drawn.shape.shadows;
 
   double get visibility => drawn.shape.appearance.visibility;
-
-  Rect get _ownShadowBounds =>
-      glassShadowBounds(silhouette.filled, shadows, visibility);
 
   Rect get shadowBounds;
 
@@ -347,39 +488,99 @@ sealed class _Body {
 }
 
 final class _ShapeBody extends _Body {
-  _ShapeBody(FrameShape drawn)
-    : super(
-        drawn,
-        LiquidGlassSilhouette.shape(
-          drawn.shape.shape,
-          Offset.zero & drawn.shape.renderObject.paintSize,
-        ),
-      );
+  _ShapeBody(super.drawn);
+
+  late final _silhouette = LiquidGlassSilhouette.shape(
+    drawn.shape.shape,
+    Offset.zero & drawn.shape.renderObject.paintSize,
+  );
 
   @override
-  Rect get shadowBounds =>
-      MatrixUtils.transformRect(drawn.toLayer, _ownShadowBounds);
+  Rect get shadowBounds => MatrixUtils.transformRect(
+    drawn.toLayer,
+    glassShadowBounds(_silhouette.filled, shadows, visibility),
+  );
 
   @override
   void cast(Canvas canvas, {required bool outer}) {
     canvas
       ..save()
       ..transform(drawn.toLayer.storage);
-    silhouette.cast(canvas, shadows, visibility, outer: outer);
+    _silhouette.cast(canvas, shadows, visibility, outer: outer);
     canvas.restore();
   }
 }
 
 final class _EdgeBody extends _Body {
-  _EdgeBody(FrameShape drawn, Path edge)
-    : super(drawn, LiquidGlassSilhouette.path(edge));
+  _EdgeBody(super.drawn, Path edge)
+    : _silhouette = LiquidGlassSilhouette.path(edge);
+
+  final LiquidGlassSilhouette _silhouette;
 
   @override
-  Rect get shadowBounds => _ownShadowBounds;
+  Rect get shadowBounds =>
+      glassShadowBounds(_silhouette.filled, shadows, visibility);
 
   @override
   void cast(Canvas canvas, {required bool outer}) =>
-      silhouette.cast(canvas, shadows, visibility, outer: outer);
+      _silhouette.cast(canvas, shadows, visibility, outer: outer);
+}
+
+// What the shapes at [_places] draw of the body they form with others, casting
+// the shadow of the largest of them as laid out: one that pulses changes the
+// shadow of no other.
+final class _FusedBody extends _Body {
+  _FusedBody(this._shapes, this._places, this._joins)
+    : super(
+        _places
+            .map((place) => _shapes[place])
+            .reduce((a, b) => _areaOf(b) > _areaOf(a) * _larger ? b : a),
+      );
+
+  // How much larger a shape has to be than one before it.
+  static const double _larger = 1 + 1e-6;
+
+  static double _areaOf(FrameShape drawn) {
+    final Size(:width, :height) = drawn.restingSize;
+    return width * height * drawn.restingBasis.determinant.abs();
+  }
+
+  final List<FrameShape> _shapes;
+  final List<int> _places;
+  final List<GlassJoin> _joins;
+
+  @override
+  late final List<BoxShadow> shadows = [
+    for (final shadow in super.shadows)
+      shadow.copyWith(
+        offset:
+            drawn.restingBasis.axisX * shadow.offset.dx +
+            drawn.restingBasis.axisY * shadow.offset.dy,
+        blurRadius: shadow.blurRadius * drawn.restingScale,
+        spreadRadius: shadow.spreadRadius * drawn.restingScale,
+      ),
+  ];
+
+  GlassBodies _grown(double by) =>
+      GlassBodies.casting(_shapes, joins: _joins, grown: by);
+
+  @override
+  Rect get shadowBounds =>
+      glassShadowBounds(_grown(0).boundsOf(_places), shadows, visibility);
+
+  @override
+  void cast(Canvas canvas, {required bool outer}) {
+    final silhouettes = <double, LiquidGlassSilhouette>{};
+    for (final shadow in shadows) {
+      final grown = shadow.spreadRadius;
+      silhouettes
+          .putIfAbsent(
+            grown,
+            () => LiquidGlassSilhouette.path(_grown(grown).outlineOf(_places)),
+          )
+          .cast(canvas, [shadow], visibility, outer: outer);
+    }
+  }
 }
 
 sealed class _Silhouette {
@@ -442,13 +643,35 @@ final class _ShapeSilhouette extends _Silhouette {
   Float64List get _toLayer => transform.storage;
 }
 
-final class _EdgeSilhouette extends _Silhouette {
-  _EdgeSilhouette(LiquidGlassSilhouette edge)
-    : super(
-        edge.cut,
-        cutsUnderEvenOdd: edge.cutsUnderEvenOdd,
-        bounds: edge.bounds,
+/// The silhouette of a shape as far as its own clips leave it.
+final class _CutSilhouette extends _Silhouette {
+  _CutSilhouette(FrameShape drawn)
+    : this._(
+        drawn.cutTo(
+          LiquidGlassSilhouette.shape(
+            drawn.shape.shape,
+            Offset.zero & drawn.shape.renderObject.paintSize,
+          ).cut.transform(drawn.toLayer.storage),
+        ),
       );
+
+  _CutSilhouette._(super.cut)
+    : super(cutsUnderEvenOdd: true, bounds: cut.getBounds());
+
+  @override
+  Float64List? get _toLayer => null;
+}
+
+/// The silhouette of glass whose edge in the layer is [edge].
+final class _EdgeSilhouette extends _Silhouette {
+  _EdgeSilhouette(this.edge, {required Path cut})
+    : super(
+        cut,
+        cutsUnderEvenOdd: cut.fillType == PathFillType.evenOdd,
+        bounds: cut.getBounds(),
+      );
+
+  final Path edge;
 
   @override
   Float64List? get _toLayer => null;

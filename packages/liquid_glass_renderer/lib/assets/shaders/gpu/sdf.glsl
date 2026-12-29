@@ -315,6 +315,24 @@ float listedBoundsOutsideSquared(vec2 p, vec4 members) {
     return lowerBoundSquared;
 }
 
+#ifndef SHAPE_ALONE
+// [distance] of shape [index] at p, past everything where the shape is cut off
+// there: a texel holds the glass of its pixel's center or none of it.
+float cutDistance(int index, vec2 p, float distance) {
+    if (uShapeLens[index].w <= 0.0) return distance;
+    vec4 box = uShapeCuts[index];
+    vec4 corners = uShapeCutCorners[index];
+    bvec2 before = lessThan(p, 0.5 * (box.xy + box.zw));
+    float radius = before.y
+        ? (before.x ? corners.x : corners.y)
+        : (before.x ? corners.w : corners.z);
+    vec2 past = max(box.xy - p, p - box.zw) + radius;
+    float outside =
+        min(max(past.x, past.y), 0.0) + length(max(past, 0.0)) - radius;
+    return outside > 0.0 ? 1e9 : distance;
+}
+#endif
+
 #ifdef SHAPE_ALONE
 // Half the shorter side of shape [index] in scene pixels: the placement
 // scale is the one the signed distance takes, so this is its local
@@ -375,7 +393,8 @@ SceneSample getPathSample(
         gradient = fromEdge / max(localDistance, 1e-4);
     }
     SceneSample resultSample;
-    resultSample.distance = localDistance * placement.z;
+    resultSample.distance =
+        cutDistance(index, p, localDistance * placement.z);
     resultSample.halfMinor = uShapeLens[index].x;
     // By the inverse basis transposed, as getShapeGradients.
     resultSample.normal = vec2(
@@ -402,6 +421,104 @@ SceneSample getPathSample(
 #endif
     return resultSample;
 }
+
+// A squircle whose left corners differ from its right ones: the texture holds
+// its four quadrants, a row each (SquircleCorners.texels). Of the quadrants
+// that hold the point, two where they overlap and none in a gap between them,
+// and of the sides of its box, the nearest says how deep the point lies.
+SceneSample getCornersSample(
+    int index,
+    vec2 p,
+    vec4 primitive,
+    vec4 inverseBasis,
+    vec4 placement,
+    bool blended
+) {
+    int row = index * PATH_ROW_VEC4S;
+    float unit = uRseData[row + PATH_GRID].w;
+    vec2 at = uRseData[row + PATH_NODES].zw + 0.5;
+    vec2 texel = uRseData[row + PATH_BODY].yz;
+    vec2 delta = p - placement.xy;
+    vec2 localPoint = vec2(
+        inverseBasis.x * delta.x + inverseBasis.y * delta.y,
+        inverseBasis.z * delta.x + inverseBasis.w * delta.y
+    );
+    vec2 past = abs(localPoint) - 0.5 * primitive.yz;
+    float localDistance = max(past.x, past.y) - 1e-4;
+    float nearest = -1.0;
+    for (int i = 0; i < 4; i++) {
+        vec2 first = at + vec2(0.0, float(i));
+        vec4 place = textureLod(
+            uPathFields, (first + vec2(QUADRANT_PLACE, 0.0)) * texel, 0.0
+        );
+        vec2 local = localPoint - place.xy * unit;
+        vec2 way = vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0);
+        if (place.w <= 0.0 || local.x * way.x < 0.0 || local.y * way.y < 0.0) {
+            continue;
+        }
+        vec4 axes = textureLod(uPathFields, (first +
+            vec2(SQUIRCLE_AXES_AND_RADII, 0.0)) * texel, 0.0);
+        float quadrantDistance = unit * sdfSquircle(
+            local / unit,
+            axes.xy,
+            place.z,
+            textureLod(uPathFields, (first +
+                vec2(SQUIRCLE_DEGREES_AND_SPANS, 0.0)) * texel, 0.0),
+            textureLod(uPathFields, (first +
+                vec2(SQUIRCLE_CIRCLE_CENTERS, 0.0)) * texel, 0.0),
+            axes
+        );
+        if (quadrantDistance > localDistance) {
+            localDistance = quadrantDistance;
+            nearest = float(i);
+        }
+    }
+    vec4 gradients;
+    if (nearest < 0.0) {
+        localDistance += 1e-4;
+        vec2 way = past.x > past.y
+            ? vec2(localPoint.x < 0.0 ? -1.0 : 1.0, 0.0)
+            : vec2(0.0, localPoint.y < 0.0 ? -1.0 : 1.0);
+        gradients = (mat2(
+            inverseBasis.x, inverseBasis.y,
+            inverseBasis.z, inverseBasis.w
+        ) * way * placement.z).xyxy;
+    } else {
+        vec2 first = at + vec2(0.0, nearest);
+        vec3 place = textureLod(
+            uPathFields, (first + vec2(QUADRANT_PLACE, 0.0)) * texel, 0.0
+        ).xyz * unit;
+        vec2 axes = textureLod(uPathFields, (first +
+            vec2(SQUIRCLE_AXES_AND_RADII, 0.0)) * texel, 0.0).xy;
+        gradients = getShapeGradients(
+            vec4(SHAPE_SQUIRCLE, 2.0 * unit * axes, place.z),
+            inverseBasis,
+            placement.z,
+            localPoint - place.xy,
+            blended
+        );
+    }
+    vec2 lean = leanToCenter(
+        localPoint,
+        primitive.yz,
+        inverseBasis,
+        placement.z,
+        uShapeLens[index].y
+    );
+    SceneSample resultSample;
+    resultSample.distance =
+        cutDistance(index, p, localDistance * placement.z);
+    resultSample.halfMinor = uShapeLens[index].x;
+    resultSample.normal = gradients.xy;
+    resultSample.slope = length(gradients.xy);
+    resultSample.opticalNormal = uShapeLens[index].y > 0.0
+        ? normalize(gradients.zw + lean) * length(gradients.zw)
+        : gradients.zw;
+#if SCENE_LOOKS
+    resultSample.look = lookAt(index);
+#endif
+    return resultSample;
+}
 #endif
 
 // A single shape is never blended, so it skips the exact-corner gradient.
@@ -413,6 +530,11 @@ SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
 #ifdef SHAPE_PATHS
     if (primitive.x == SHAPE_PATH) {
         return getPathSample(index, p, primitive, inverseBasis, placement);
+    }
+    if (primitive.x == SHAPE_SQUIRCLE_CORNERS) {
+        return getCornersSample(
+            index, p, primitive, inverseBasis, placement, blended
+        );
     }
 #endif
     SceneSample resultSample;
@@ -468,6 +590,9 @@ SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
             gradients = vec4(normal, normal);
         }
     }
+#ifndef SHAPE_ALONE
+    resultSample.distance = cutDistance(index, p, resultSample.distance);
+#endif
     resultSample.normal = gradients.xy;
 #ifdef SHAPE_ALONE
     resultSample.opticalNormal = gradients.zw;

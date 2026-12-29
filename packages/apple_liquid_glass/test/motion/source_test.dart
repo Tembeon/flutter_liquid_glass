@@ -2,7 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart'
-    show MotionSourceInternal;
+    show MotionSourceInternal, MotionSourceLease;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,6 +58,19 @@ class _OtherView(WidgetTester tester) extends TestFlutterView {
 
   @override
   void updateSemantics(ui.SemanticsUpdate update) {}
+}
+
+class const _Faint({super.child}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFaint();
+}
+
+class _RenderFaint() extends RenderProxyBox implements MotionVeil {
+  @override
+  double fadeOf(RenderObject child) => 0.6;
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
 }
 
 void main() {
@@ -126,6 +140,105 @@ void main() {
     }
   });
 
+  testWidgets('a box shown at another size than it is laid out at answers '
+      'both', (tester) async {
+    final source = MotionSource();
+    Future<SourceGeometry> shown(Matrix4 transform) async {
+      await tester.pumpWidget(
+        Transform(
+          transform: transform,
+          child: _boxes(source, first: true, second: false),
+        ),
+      );
+      return source.geometry!;
+    }
+
+    expect(
+      await shown(Matrix4.translationValues(0.1, 0.7, 0)),
+      SourceGeometry(rect: _first.shift(const Offset(0.1, 0.7))),
+    );
+    final smaller = await shown(Matrix4.diagonal3Values(0.5, 0.5, 1));
+    expect(smaller.rect, const Rect.fromLTWH(5, 10, 15, 20));
+    expect(smaller.laidOutSize, _first.size);
+    expect(smaller, isNot(SourceGeometry(rect: smaller.rect)));
+    final moved = smaller.shift(const Offset(3, 4));
+    expect(moved.rect, const Rect.fromLTWH(8, 14, 15, 20));
+    expect(moved.laidOutSize, _first.size);
+    final back = smaller.transformed(Matrix4.diagonal3Values(2, 2, 1));
+    expect(back, const SourceGeometry(rect: _first));
+  });
+
+  testWidgets('a source shows as much as what it stands in is drawn at', (
+    tester,
+  ) async {
+    final source = MotionSource();
+    Future<double> shownIn(Widget Function(Widget box) around) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: around(
+            MotionSourceBox(
+              source: source,
+              child: const SizedBox(width: 80, height: 40),
+            ),
+          ),
+        ),
+      );
+      return source.geometry!.opacity;
+    }
+
+    expect(await shownIn((box) => Center(child: box)), 1);
+    expect(
+      await shownIn(
+        (box) => Opacity(
+          opacity: 0.8,
+          child: FadeTransition(
+            opacity: const AlwaysStoppedAnimation(0.5),
+            child: box,
+          ),
+        ),
+      ),
+      closeTo(0.4, 1e-9),
+    );
+    expect(
+      await shownIn(
+        (box) => CustomScrollView(
+          slivers: [
+            SliverOpacity(
+              opacity: 0.3,
+              sliver: SliverToBoxAdapter(child: box),
+            ),
+          ],
+        ),
+      ),
+      0.3,
+    );
+    expect(
+      await shownIn(
+        (box) => MotionPosed(
+          pose: const MotionPose(opacity: 0.25),
+          child: _Faint(child: box),
+        ),
+      ),
+      closeTo(0.25 * 0.6, 1e-9),
+    );
+    expect(
+      await shownIn(
+        (box) => Column(
+          children: [
+            box,
+            Opacity(
+              opacity: 0.5,
+              child: MotionCopy(child: MotionSourceBox(source: source)),
+            ),
+          ],
+        ),
+      ),
+      1,
+      reason: 'a copy says nothing of the source',
+    );
+  });
+
   testWidgets('a box a global key moves in a build joins after the others: '
       'it answers where the source is', (tester) async {
     final source = MotionSource();
@@ -186,7 +299,7 @@ void main() {
     tester,
   ) async {
     final source = MotionSource();
-    final release = source.lease();
+    final MotionSourceLease(:release) = source.lease();
     expect(source.isHidden, isTrue);
     await tester.pumpWidget(_boxes(source, first: true, second: false));
     final box = find.byType(MotionSourceBox);
@@ -200,6 +313,43 @@ void main() {
     expect(tester.renderObject(box), isNot(paintsNothing));
     await tester.pumpWidget(_boxes(source, first: false, second: false));
     expect(source.debugViewCount, 0);
+  });
+
+  testWidgets('a lease lets as much of the source show as it says, and of two '
+      'the one that shows less counts', (tester) async {
+    final source = MotionSource();
+    await tester.pumpWidget(_boxes(source, first: true, second: false));
+    final box = find.byType(MotionSourceBox);
+    List<int?> alphas() => [
+      for (final layer in tester.layers)
+        if (layer is MotionTransitionLayer) layer.alpha,
+    ];
+    final lease = source.lease();
+    await tester.pump();
+    expect(source.isHidden, isTrue);
+    expect(tester.renderObject(box), paintsNothing);
+    lease.shown = 0.4;
+    await tester.pump();
+    expect((source.isHidden, source.shown), (false, 0.4));
+    expect(alphas(), [102]);
+    final other = source.lease();
+    await tester.pump();
+    expect((source.isHidden, source.shown), (true, 0));
+    expect(alphas(), isEmpty);
+    other.release();
+    lease.shown = 1.2;
+    await tester.pump();
+    expect((source.isHidden, source.shown), (false, 1));
+    expect(alphas(), isEmpty);
+    expect(tester.renderObject(box), isNot(paintsNothing));
+    lease
+      ..shown = 0.4
+      ..release();
+    expect(source.shown, 1);
+    lease.shown = 0.2;
+    await tester.pump();
+    expect(source.shown, 1);
+    expect(alphas(), isEmpty);
   });
 
   testWidgets('a MotionSourceBox and its box describe the source and '
@@ -223,8 +373,11 @@ void main() {
     await tester.pumpWidget(_boxes(source, first: true, second: false));
     final box = tester.renderObject(find.byType(MotionSourceBox));
     expect(described(box), isNot(contains('leased')));
-    final release = source.lease();
+    final lease = source.lease();
     expect(described(box), contains('leased'));
-    release();
+    lease.shown = 0.4;
+    expect(described(box), contains('shown: 0.4'));
+    lease.release();
+    expect(described(box), isNot(contains(startsWith('shown'))));
   });
 }

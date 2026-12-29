@@ -121,6 +121,14 @@ class _Route._(
   );
 }
 
+class const _RoutePage(
+  final Route<void> Function(Page<void> page) create, {
+  super.key,
+}) extends Page<void> {
+  @override
+  Route<void> createRoute(BuildContext context) => create(this);
+}
+
 Widget _app({GlobalKey<NavigatorState>? key, Widget? home}) => WidgetsApp(
   navigatorKey: key,
   color: const Color(0xFF000000),
@@ -183,6 +191,58 @@ void main() {
       );
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('a finger on the live page goes on there as the pages of the '
+      'navigator change and take the route away', (tester) async {
+    final heard = <String>[];
+    late StateSetter change;
+    var shown = true;
+    final log = _Log()..modalNow = false;
+    await tester.pumpWidget(
+      _app(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            change = setState;
+            return Navigator(
+              pages: [
+                _RoutePage(
+                  (page) => PageRouteBuilder<void>(
+                    settings: page,
+                    pageBuilder: (_, _, _) => Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerUp: (_) => heard.add('up'),
+                      onPointerCancel: (_) => heard.add('cancel'),
+                    ),
+                  ),
+                  key: const ValueKey('page'),
+                ),
+                if (shown)
+                  _RoutePage(
+                    (page) => PresentationRoute<void>(
+                      settings: page,
+                      presentation: _presentation(
+                        log,
+                        builder: (_) => const Center(
+                          child: SizedBox(width: 100, height: 100),
+                        ),
+                      ),
+                    ),
+                    key: const ValueKey('panel'),
+                  ),
+              ],
+              onDidRemovePage: (_) {},
+            );
+          },
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(const Offset(20, 20));
+    change(() => shown = false);
+    await tester.pump();
+    await finger.up();
+    expect(heard, ['up']);
+    log.motion!.end();
   });
 
   testWidgets('the push completes at the open and the route goes at the '
@@ -622,6 +682,52 @@ void main() {
     expect(placed.traits, traits);
     expect(placed.haptics, isFalse);
     expect(placed.namespace, same(namespace));
+  });
+
+  testWidgets('a route that replaced another lets go of it where its navigator '
+      'does not show, and opens as it shows', (tester) async {
+    final log = _Log();
+    final navigator = GlobalKey<NavigatorState>();
+    Widget app({required bool shown}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(),
+        child: TickerMode(
+          enabled: shown,
+          child: Navigator(
+            key: navigator,
+            onGenerateRoute: (settings) => PageRouteBuilder<void>(
+              settings: settings,
+              pageBuilder: (context, _, _) => const Text('page'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(shown: true));
+    PresentationRoute<String> route(String text) => PresentationRoute<String>(
+      presentation: _presentation(log, builder: (context) => Text(text)),
+    );
+    navigator.currentState!.push(route('first')).ignore();
+    await tester.pump();
+    log.motion!.rest();
+    await tester.pumpAndSettle();
+
+    final next = route('second');
+    navigator.currentState!.pushReplacement(next).ignore();
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsOneWidget);
+
+    await tester.pumpWidget(app(shown: false));
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsNothing);
+    expect(next.animation!.status, AnimationStatus.forward);
+
+    await tester.pumpWidget(app(shown: true));
+    log.motion!.rest();
+    await tester.pumpAndSettle();
+    expect(next.animation!.status, AnimationStatus.completed);
+    expect(find.text('second'), findsOneWidget);
   });
 }
 

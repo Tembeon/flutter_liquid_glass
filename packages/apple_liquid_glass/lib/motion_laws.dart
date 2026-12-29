@@ -120,7 +120,8 @@ export 'src/motion_laws/list_row_animation.dart'
 export 'src/motion_laws/menu_context_hold.dart' show ContextHoldMotion;
 export 'src/motion_laws/menu_event.dart'
     show MenuActivated, MenuEvent, MenuHighlightChanged;
-export 'src/motion_laws/menu_layout.dart' show GlassMenuMetrics, MenuLayout;
+export 'src/motion_laws/menu_layout.dart'
+    show GlassMenuMetrics, MenuLayout, MenuTextPart;
 export 'src/motion_laws/menu_motion.dart' show MenuMotion;
 export 'src/motion_laws/menu_placed.dart'
     show MenuPlaced, MenuPlacedKind, MenuTarget, MenuTargetKind;
@@ -178,7 +179,8 @@ export 'src/motion_laws/selector_motion.dart'
         SegmentedSelectorLayout,
         SelectorGeometry,
         SelectorLayout,
-        TabBarSelectorLayout;
+        TabBarSelectorLayout,
+        TabColumnSelectorLayout;
 export 'src/motion_laws/sheet_event.dart'
     show SheetDetentChanged, SheetDismissRefused, SheetDismissed, SheetEvent;
 export 'src/motion_laws/sheet_layout.dart'
@@ -189,6 +191,7 @@ export 'src/motion_laws/sheet_layout.dart'
         FullScreenSheetStance,
         GlassSheetDetent,
         GlassSizeClass,
+        InsetSheetStance,
         SheetDetentHeights,
         SheetLayout,
         SheetRecede,

@@ -178,6 +178,21 @@ abstract base class const GlassLocalizations() {
   /// "2026年" or the year of a Buddhist calendar.
   String yearName(int year) => formatDigits(year);
 
+  /// Whether the wheel of years stands before the wheel of months, as in
+  /// Japanese, Korean and Hungarian. Flutter:
+  /// `CupertinoLocalizations.datePickerDateOrder`.
+  ///
+  /// The months come first unless a subclass overrides it.
+  bool get yearComesFirst => false;
+
+  /// Whether the wheel of the half of the day stands before those of the hours
+  /// and the minutes, as in Korean. Flutter:
+  /// `CupertinoLocalizations.datePickerDateTimeOrder`.
+  ///
+  /// The hours come first unless a subclass overrides it. What [compactTime]
+  /// writes has an order of its own.
+  bool get dayPeriodComesFirst => false;
+
   /// A list row's delete control in editing, and the action it reveals.
   String get deleteLabel;
 
@@ -186,6 +201,14 @@ abstract base class const GlassLocalizations() {
 
   /// A list row's reorder control in editing.
   String get reorderLabel;
+
+  /// What a control in a list row reads: the [control]'s own name, such as
+  /// [deleteLabel] or [moreInfoLabel], then the [row] it acts on, null where
+  /// the row's title is no text.
+  ///
+  /// It joins them with a comma unless a subclass overrides it.
+  String rowControlLabel(String control, String? row) =>
+      row == null ? control : '$control, $row';
 
   /// The action that opens a list row, with the rest of the selection it is
   /// in: a screen reader's way to double click.
@@ -294,7 +317,11 @@ abstract base class const GlassLocalizations() {
   /// The label of the wheel of years.
   String get yearLabel;
 
-  /// The label of the wheel of hours.
+  /// The label of the wheel of hours, the hour's whole name.
+  ///
+  /// Beside a count-down's hours the word of [countDownHoursUnit] has room for
+  /// this one too: German's "Std." stands as far before the minutes as
+  /// "Stunde" would.
   String get hourLabel;
 
   /// The label of the wheel of minutes.

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scroll_cache.dart';
+import '../support/walk_from.dart';
 import 'fixtures/frames.dart';
 
 /// Changes longer than what a list lays out: a row that shows goes out over the
@@ -53,23 +55,116 @@ void main() {
       await walk.watch();
     });
     for (final speed in [-1500.0, -300.0, 300.0, 1500.0, 6000.0]) {
-      // Scrolled up fast into rows that slide up from under the view, the list
-      // comes to where the ones before them would be, which it lays out as they
-      // come near their own places.
-      if (speed == -1500 && name == 'the list turns round') continue;
-      testWidgets('$name as the list scrolls at $speed', (tester) async {
-        final walk = _Walk(tester, AxisDirection.down);
-        await walk.start(all, scrolled: speed < 0 ? 600 : 0);
-        walk.change(to);
-        await walk.watch(speed: speed);
+      for (final cache in _caches) {
+        testWidgets(
+          '$name as the list scrolls at $speed, laid out $cache past the view',
+          (tester) async {
+            final walk = _Walk(tester, AxisDirection.down, cache: cache);
+            await walk.start(all, scrolled: speed < 0 ? 600 : 0);
+            walk.change(to);
+            await walk.watch(speed: speed);
+          },
+        );
+      }
+    }
+  }
+
+  // The rows left are too few to fill the view, and of those before the first
+  // that shows the list has laid out none, or not all.
+  for (final (name, scrolled, first, heights, stay) in [
+    (
+      'one row before the first in view',
+      62.0,
+      1,
+      const [70, 50, 50, 50, 70, 90, 30, 30, 50, 70, 30, 50],
+      const [1, 2, 4, 5, 10, 11],
+    ),
+    (
+      'two rows before those that leave',
+      104.0,
+      6,
+      const [30, 70, 70, 50, 70, 70, 90, 50, 70, 90, 70, 70, 50],
+      const [1, 6, 9, 10, 12],
+    ),
+    (
+      'two rows out of view',
+      340.0,
+      6,
+      const [50, 50, 30, 30, 90, 90, 90, 70, 90, 50, 50, 90, 30, 90, 70],
+      const [3, 4, 6],
+    ),
+  ]) {
+    for (final direction in AxisDirection.values) {
+      testWidgets('all but a few rows leave, $name, ${direction.name}', (
+        tester,
+      ) async {
+        final walk = _Walk(
+          tester,
+          direction,
+          cache: 0,
+          heightOf: (id) => heights[id].toDouble(),
+        );
+        await walk.start([
+          for (var i = 0; i < heights.length; i++) i,
+        ], scrolled: scrolled);
+        final at = walk._drawn()[first]!.start;
+        walk.change(stay);
+        await tester.pump(frame);
+        expect(tester.takeException(), isNull);
+        expect(walk._drawn()[first]?.start, closeTo(at, 8));
+        await walk.watch();
+        expect(walk.scroll.offset, 0);
       });
     }
   }
 
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (final cache in _caches) {
+    for (final fromEnd in [true, false]) {
+      testWidgets(
+        'a row beside one that turns back on its way out comes in over '
+        'the ${fromEnd ? 'end' : 'start'}, laid out $cache past the view',
+        (tester) async {
+          final far = 14 + cache ~/ 40;
+          final (shown, block, next) = fromEnd
+              ? (10, [4, 5, 6, 7], 8 + far)
+              : (34, [37, 38, 39, 40], 36 - far);
+          final walk = _Walk(tester, AxisDirection.down, cache: cache);
+          await walk.start(all, scrolled: fromEnd ? 200 : 1700);
+          List<int> beside(int next, List<int> gone) {
+            final ids = [
+              for (final id in all)
+                if (!block.contains(id) && !gone.contains(id)) id,
+            ];
+            return ids..insertAll(ids.indexOf(next) + (fromEnd ? 0 : 1), block);
+          }
+
+          walk.change(beside(next, []));
+          await walk.watch(frames: 2);
+          walk.change(
+            beside(next, [
+              for (final id in all)
+                if (fromEnd ? id > shown && id < next : id < shown && id > next)
+                  id,
+            ]),
+          );
+          walk.keepsOrder = false;
+          await walk.watch();
+        },
+      );
+    }
+  }
+
+  for (final seed in [
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
+    if (walkFrom == 0) ..._found,
+  ]) {
     testWidgets('changes one after another ($seed)', (tester) async {
       final random = math.Random(seed);
-      final walk = _Walk(tester, AxisDirection.values[random.nextInt(4)]);
+      final walk = _Walk(
+        tester,
+        AxisDirection.values[random.nextInt(4)],
+        cache: _caches[seed % _caches.length],
+      );
       var next = 100;
       await walk.start(all, scrolled: random.nextInt(4) * 200);
       for (var i = 0; i < 4; i++) {
@@ -103,7 +198,14 @@ void main() {
 }
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
+
+/// The seeds that found a row in the midst of the view before that was fixed.
+const _found = [588, 1091];
+
+// How far past the view a list lays its rows out: not at all, by the pixels
+// that are the default of Flutter before 3.52, and by the part of the view that
+// is the default since then.
+const _caches = [0.0, 250.0, 0.8 * _view];
 
 const _view = 400.0;
 
@@ -111,7 +213,12 @@ double _heightOf(int id) => 40 + id % 5 * 6;
 
 typedef _Drawn = ({double start, double end});
 
-class _Walk(final WidgetTester tester, final AxisDirection direction) {
+class _Walk(
+  final WidgetTester tester,
+  final AxisDirection direction, {
+  final double cache = 250,
+  final double Function(int id) heightOf = _heightOf,
+}) {
   final ScrollController scroll = ScrollController();
   List<int> ids = [];
   Set<int> _stays = {};
@@ -138,13 +245,14 @@ class _Walk(final WidgetTester tester, final AxisDirection direction) {
                   controller: scroll,
                   scrollDirection: axisDirectionToAxis(direction),
                   reverse: axisDirectionIsReversed(direction),
+                  scrollCacheExtent: scrollCache(cache),
                   slivers: [
                     SliverMotionList<int>(
                       ids: ids,
                       itemBuilder: (context, id) => SizedBox(
                         key: ValueKey(id),
-                        width: _vertical ? null : _heightOf(id),
-                        height: _vertical ? _heightOf(id) : null,
+                        width: _vertical ? null : heightOf(id),
+                        height: _vertical ? heightOf(id) : null,
                       ),
                     ),
                   ],
@@ -185,8 +293,9 @@ class _Walk(final WidgetTester tester, final AxisDirection direction) {
         final next = offset + speed / 60;
         if (next > 0 && next < end) scroll.jumpTo(next);
       }
-      await tester.pump(frame);
+      // Not by what the list then moves the offset, to hold what shows.
       final by = scroll.offset - offset;
+      await tester.pump(frame);
       final now = _drawn();
       _hold(before, now, scrolled: by, frame: i);
       before = now;
@@ -203,7 +312,8 @@ class _Walk(final WidgetTester tester, final AxisDirection direction) {
     required int frame,
   }) {
     // What a row may move in a frame on the way of a view and more.
-    final step = 0.3 * _view + scrolled.abs();
+    final step =
+        0.3 * _view * math.max(1, (_view + cache) / 650) + scrolled.abs();
     final say =
         'frame $frame, $direction\nbefore ${_say(before)}'
         '\nnow    ${_say(now)}';

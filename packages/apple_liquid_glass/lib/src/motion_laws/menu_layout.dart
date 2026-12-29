@@ -9,6 +9,18 @@ import 'package:flutter/foundation.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassMenuMetrics;
 
+/// A text of a menu whose size [MenuLayout.build] asks for.
+enum MenuTextPart() {
+  /// The title of a row.
+  title,
+
+  /// The subtitle of a row.
+  subtitle,
+
+  /// The title in the header of a submenu card.
+  header,
+}
+
 /// The laid out content of one menu card: its height, what it draws and
 /// where it reacts to touches.
 ///
@@ -73,33 +85,40 @@ final class const MenuLayout({
 
   /// Lays out [specs] as the iOS 27 menu does.
   ///
-  /// [header] makes it a submenu card under that submenu's header. The
-  /// entries outside sections are full-width rows; a section carries its
-  /// own size and selection. [widgetHeight] answers the
-  /// height of a free-form row (keyed by its key or its place);
-  /// [titleLines] answers how many lines a title takes when it may wrap to
-  /// more than one. [textHeight] answers the height a row's title and
-  /// subtitle take in the width and the most lines given: a row whose text is
-  /// taller than the measured row, as a script with tall lines is, grows to
-  /// it. [trailingWidth] answers how wide [MenuRowSpec.trailing] is, which the
-  /// titles leave free, up to two thirds of their room. [reversed] reverses the
-  /// groups and the rows inside them, for a menu opening upward; a
-  /// right-to-left [textDirection] mirrors the frames.
+  /// [measure] answers how many lines a text takes in the width and the most
+  /// lines given, and how tall they are; without it each takes one. A row whose
+  /// text is taller than the measured row, as a script with tall lines is,
+  /// grows to it.
+  ///
+  /// [header] makes it a submenu card under that submenu's header, whose title
+  /// wraps to [headerLines] lines, the metrics' where it is null. The header
+  /// stays over the rows that scroll under it, so of a card that may be
+  /// [tallest], [GlassMenuMetrics.maxHeight] where it is null, it leaves room
+  /// for one.
+  ///
+  /// The entries outside sections are full-width rows; a section carries its
+  /// own size and selection. [widgetHeight] answers the height of a free-form
+  /// row (keyed by its key or its place). [trailingWidth] answers how wide
+  /// [MenuRowSpec.trailing] is, which the titles leave free, up to two thirds
+  /// of their room. [reversed] reverses the groups and the rows inside them,
+  /// for a menu opening upward; a right-to-left [textDirection] mirrors the
+  /// frames.
   factory MenuLayout.build(
     List<MenuSpec> specs, {
     GlassMenuMetrics metrics = GlassMenuMetrics.ios,
     bool reversed = false,
     TextDirection textDirection = TextDirection.ltr,
     MenuRowSpec? header,
-    double? Function(Object key)? widgetHeight,
-    int Function(
+    int? headerLines,
+    double? tallest,
+    ({int lines, double height}) Function(
       String text,
+      MenuTextPart part,
       double width,
-      int maxLines, {
-      required bool subtitle,
-    })?
-    titleLines,
-    double Function(MenuRowSpec row, double width, int maxLines)? textHeight,
+      int maxLines,
+    )?
+    measure,
+    double? Function(Object key)? widgetHeight,
     double Function(String text)? trailingWidth,
   }) {
     final groups = <_Group>[];
@@ -199,6 +218,7 @@ final class const MenuLayout({
       MenuTargetKind? kind,
       bool keepsOpen = false,
       Object? entry,
+      int? maxLines,
     }) {
       final index = elements.length;
       var target = -1;
@@ -211,6 +231,7 @@ final class const MenuLayout({
             keepsOpen: keepsOpen,
             entry: entry,
             element: index,
+            maxLines: maxLines,
           ),
         );
       }
@@ -230,7 +251,24 @@ final class const MenuLayout({
       rect: rect,
     );
 
+    ({int lines, double height}) sizeOf(
+      String text,
+      MenuTextPart part,
+      double width,
+      int maxLines,
+    ) => switch (measure?.call(text, part, width, maxLines)) {
+      (:final lines, :final height) => (
+        lines: math.max(1, math.min(lines, maxLines)),
+        height: height,
+      ),
+      null => (lines: 1, height: 0),
+    };
+
     var y = 0.0;
+    final besideChevron = math.min(
+      m.titleEnd,
+      m.chevronCenter - m.chevronSize.width / 2 - _chevronGap,
+    );
 
     // A list row at y, its height returned.
     double placeRow(
@@ -243,36 +281,25 @@ final class const MenuLayout({
       final titleEnd = switch (item.trailing) {
         final trailing? when trailingWidth != null =>
           m.titleEnd - math.min(trailingWidth(trailing), room * 2 / 3),
+        _ when item.submenu => besideChevron,
         _ => m.titleEnd,
       };
-      int linesOf(String text, {required bool subtitle}) =>
-          item.submenu || maxLines <= 1 || titleLines == null
-          ? 1
-          : math.min(
-              maxLines,
-              titleLines(
-                text,
-                titleEnd - titleStart,
-                maxLines,
-                subtitle: subtitle,
-              ),
+      ({int lines, double height}) measured(String text, MenuTextPart part) =>
+          sizeOf(text, part, titleEnd - titleStart, maxLines);
+      final title = measured(item.title, .title);
+      final subtitle = switch (item.subtitle) {
+        final text? => measured(text, .subtitle),
+        null => null,
+      };
+      final moreTitle = (title.lines - 1) * m.extraLineHeight;
+      final height = subtitle == null
+          ? math.max(m.rowHeight + moreTitle, title.height)
+          : math.max(
+              m.subtitleRowHeight +
+                  moreTitle +
+                  (subtitle.lines - 1) * m.extraSubtitleLineHeight,
+              title.height + m.subtitleGap + subtitle.height,
             );
-      final lines = linesOf(item.title, subtitle: false);
-      final subtitle = item.subtitle;
-      final subtitleLines = subtitle == null
-          ? 1
-          : linesOf(subtitle, subtitle: true);
-      final height = math.max(
-        (subtitle == null ? m.rowHeight : m.subtitleRowHeight) +
-            (lines - 1) * m.extraLineHeight +
-            (subtitleLines - 1) * m.extraSubtitleLineHeight,
-        textHeight?.call(
-              item,
-              titleEnd - titleStart,
-              item.submenu ? 1 : maxLines,
-            ) ??
-            0,
-      );
       final rect = Rect.fromLTWH(0, y, width, height);
       place(
         (int target) => MenuPlaced(
@@ -283,12 +310,13 @@ final class const MenuLayout({
           imageCenter: image,
           titleStart: titleStart,
           titleEnd: titleEnd,
-          maxLines: item.submenu ? 1 : maxLines,
+          maxLines: maxLines,
           target: target,
         ),
         kind: _targetKind(item),
         keepsOpen: item.keepsOpen,
         entry: item.entry,
+        maxLines: item.submenu ? maxLines : null,
         rect: rect,
       );
       return height;
@@ -357,7 +385,23 @@ final class const MenuLayout({
     }
 
     if (header != null) {
-      final rect = Rect.fromLTWH(0, 0, width, m.cardHeaderHeight);
+      final titleStart = header.hasIcon ? m.titleStart : m.plainTitleStart;
+      final maxLines = _headerLinesIn(
+        tallest ?? m.maxHeight,
+        m,
+        wanted: headerLines ?? m.titleLines,
+      );
+      final text = sizeOf(
+        header.title,
+        .header,
+        besideChevron - titleStart,
+        maxLines,
+      );
+      final height = math.max(
+        m.cardHeaderHeight + (text.lines - 1) * m.extraLineHeight,
+        text.height,
+      );
+      final rect = Rect.fromLTWH(0, 0, width, height);
       place(
         (int target) => MenuPlaced(
           kind: MenuPlacedKind.cardHeader,
@@ -365,15 +409,16 @@ final class const MenuLayout({
           entry: header.entry,
           title: header.title,
           imageCenter: header.hasIcon ? m.imageCenter : null,
-          titleStart: header.hasIcon ? m.titleStart : m.plainTitleStart,
-          titleEnd: m.titleEnd,
+          titleStart: titleStart,
+          titleEnd: besideChevron,
+          maxLines: maxLines,
           target: target,
         ),
         kind: MenuTargetKind.back,
         entry: header.entry,
         rect: rect,
       );
-      y = m.cardHeaderHeight;
+      y = height;
     }
     MenuSpecSize? previous;
     var endsWithCells = false;
@@ -560,6 +605,32 @@ final class const MenuLayout({
   String toString() =>
       'MenuLayout(height: $height, width: $width, targets: $targets, '
       'elements: $elements, loading: $loading)';
+}
+
+// The room between the title of a submenu and its chevron, at every text size
+// (measured on the iOS 27.3 simulator).
+const _chevronGap = 4.0;
+
+// The most of [wanted] lines the header of a card takes that may be [tallest]:
+// one row shows under it.
+//
+// Ours, on purpose: iOS 27.3 has no such limit, and a long title pushes every
+// row of its card out of the menu.
+int _headerLinesIn(
+  double tallest,
+  GlassMenuMetrics m, {
+  required int wanted,
+}) {
+  final more =
+      (tallest -
+          m.cardHeaderHeight -
+          m.topInset -
+          m.rowHeight -
+          m.bottomInset) /
+      m.extraLineHeight;
+  return more.isFinite
+      ? math.min(wanted, 1 + math.max(0, more.floor()))
+      : wanted;
 }
 
 MenuTargetKind? _targetKind(MenuRowSpec spec) => !spec.enabled

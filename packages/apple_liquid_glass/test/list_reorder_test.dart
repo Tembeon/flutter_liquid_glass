@@ -6,9 +6,11 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
 import 'support/windows.dart';
 
 class const _List({
@@ -379,7 +381,7 @@ void main() {
     await tester.pumpWidget(const _List());
     final node = tester.getSemantics(_grip('Two'));
     final data = node.getSemanticsData();
-    expect(data.label, 'Reorder');
+    expect(data.label, 'Reorder, Two');
     expect(tester.getSemantics(find.text('Two')).label, 'Two\n94');
     final labels = {
       for (final id in data.customSemanticsActionIds ?? const <int>[])
@@ -716,24 +718,219 @@ void main() {
     await tester.pumpWidget(const _List());
     final finger = await tester.startGesture(tester.getCenter(_grip('Four')));
     await tester.pump(glassPumpStep);
-    final held = tester.getCenter(_row('Four')).dy;
+    // Of the row as tall as it is drawn.
+    double middle() => tester.getCenter(_shadowOf('Four')).dy;
+    final held = middle();
     tester.platformDispatcher.textScaleFactorTestValue = 3;
     await tester.pumpMotionFrames(3);
-    expect(tester.getCenter(_row('Four')).dy, held);
+    expect(middle(), moreOrLessEquals(held));
     await finger.moveBy(const Offset(0, 5));
     await tester.pump(glassPumpStep);
-    expect(tester.getCenter(_row('Four')).dy, moreOrLessEquals(held + 5));
+    expect(middle(), moreOrLessEquals(held + 5));
     await finger.cancel();
     var last = held + 5;
     var most = 0.0;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
-      final now = tester.getCenter(_row('Four')).dy;
+      final now = middle();
       most = math.max(most, (now - last).abs());
       last = now;
     }
     expect(last - held, greaterThan(100));
     expect(most, lessThan((last - held) / 4));
+  });
+
+  group('with the keyboard', () {
+    late List<String> ids;
+    late List<(int, int)> moves;
+    setUp(() {
+      ids = [for (var i = 0; i < 40; i++) 'Row $i'];
+      moves = [];
+    });
+
+    Future<void> pumpList(WidgetTester tester) {
+      GlassTestWindows.iPhone.apply(tester);
+      return tester.pumpWidget(
+        GlassTestApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => GlassPageScaffold(
+              navigationBar: const GlassNavigationBar(title: Text('Plants')),
+              toolbar: GlassToolbar(
+                items: [
+                  GlassBarItem(label: const Text('Add'), onPressed: () {}),
+                ],
+              ),
+              child: GlassListEditing<Object?>(
+                editing: true,
+                child: Builder(
+                  builder: (context) => CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: MediaQuery.paddingOf(context),
+                        sliver: GlassSliverListSection(
+                          ids: ids,
+                          itemCount: ids.length,
+                          onReorderItem: (from, to) {
+                            moves.add((from, to));
+                            setState(() => ids.insert(to, ids.removeAt(from)));
+                          },
+                          itemBuilder: (context, i) => GlassListRow(
+                            key: ValueKey(ids[i]),
+                            id: ids[i],
+                            title: Text(ids[i]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.settleMotion();
+    }
+
+    // The row whose grip has the focus.
+    String? held() {
+      final at = FocusManager.instance.primaryFocus?.context;
+      return at?.findAncestorWidgetOfExactType<RawGlassReorderHandle>() == null
+          ? null
+          : (at!.findAncestorWidgetOfExactType<GlassListRow>()!.key!
+                    as ValueKey<String>)
+                .value;
+    }
+
+    Future<void> tabTo(WidgetTester tester, String id) async {
+      for (var i = 0; i < 8 && held() != id; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+      expect(held(), id);
+    }
+
+    testWidgets('Tab reaches the grips, and the arrows there move the row, '
+        'which keeps them', (tester) async {
+      await pumpList(tester);
+      await tabTo(tester, 'Row 0');
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(moves, isEmpty);
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(held(), 'Row 1');
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(ids.take(4), ['Row 0', 'Row 2', 'Row 1', 'Row 3']);
+      expect(held(), 'Row 1');
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(ids.take(4), ['Row 1', 'Row 0', 'Row 2', 'Row 3']);
+      expect(moves, [(1, 2), (2, 1), (1, 0)]);
+      expect(held(), 'Row 1');
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(held(), 'Row 0');
+    });
+
+    testWidgets('a row they move stays in sight, clear of the bars', (
+      tester,
+    ) async {
+      await pumpList(tester);
+      await tabTo(tester, 'Row 1');
+      final top = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+      final bottom = tester.getRect(find.byType(GlassToolbar)).top;
+      for (var i = 0; i < 20; i++) {
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(
+          tester.getRect(_row('Row 1')).bottom,
+          lessThanOrEqualTo(bottom + 0.01),
+        );
+      }
+      expect(ids.indexOf('Row 1'), 21);
+      for (var i = 0; i < 20; i++) {
+        await press(tester, LogicalKeyboardKey.arrowUp);
+        expect(
+          tester.getRect(_row('Row 1')).top,
+          greaterThanOrEqualTo(top - 0.01),
+        );
+      }
+      expect(ids.indexOf('Row 1'), 1);
+      expect(held(), 'Row 1');
+    });
+
+    testWidgets('so does a row of a list that a page scrolls whole', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => ListView(
+              controller: page,
+              children: [
+                CustomScrollView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  slivers: [
+                    RawGlassList(
+                      ids: ids,
+                      onReorderItem: (from, to) =>
+                          setState(() => ids.insert(to, ids.removeAt(from))),
+                      itemBuilder: (context, id) => GlassListRow(
+                        key: ValueKey('$id'),
+                        title: Text('$id'),
+                        accessories: const [
+                          GlassListAccessory.custom(
+                            RawGlassReorderHandle(
+                              child: SizedBox.square(dimension: 44),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final height = tester.getSize(find.byType(GlassTestApp)).height;
+      await tabTo(tester, 'Row 0');
+      for (var i = 0; i < 25; i++) {
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(
+          tester.getRect(_row('Row 0')).bottom,
+          lessThanOrEqualTo(height + 0.01),
+        );
+      }
+      expect(ids.indexOf('Row 0'), 25);
+      expect(page.offset, greaterThan(100));
+    });
+
+    testWidgets('the grip shows that the keyboard is on it', (tester) async {
+      await pumpList(tester);
+      Future<List<Object>> look(String id) async {
+        final drawn = await boundaryPixels(
+          tester,
+          find.byType(RepaintBoundary).first,
+        );
+        final grip = tester.getRect(_grip(id));
+        return [
+          for (var x = grip.left; x < grip.right; x++)
+            for (var y = grip.top; y < grip.bottom; y++) drawn.at(Offset(x, y)),
+        ];
+      }
+
+      final (one, two) = (await look('Row 1'), await look('Row 2'));
+      await tabTo(tester, 'Row 1');
+      expect(await look('Row 1'), isNot(one));
+      expect(await look('Row 2'), two);
+    });
   });
 }
 

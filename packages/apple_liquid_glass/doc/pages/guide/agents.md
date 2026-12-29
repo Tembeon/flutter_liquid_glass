@@ -183,7 +183,7 @@ dart run apple_liquid_glass:docs api GlassSheetDetent
   that does not exist it lists those that come close.
 - **`list`** prints the names of all pages.
 
-The first run in a project takes up to half a minute, because Dart compiles the package's shaders before it
+The first run in a project takes up to a minute, because Dart compiles the package's shaders before it
 runs anything of it. After that an answer takes a second.
 
 ## Point it at this site

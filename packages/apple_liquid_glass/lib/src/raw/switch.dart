@@ -6,7 +6,9 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/switch_motion.dart';
 import 'package:apple_liquid_glass/src/raw/centered.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -200,7 +202,7 @@ class _RawGlassSwitchState()
         ControlStates<RawGlassSwitch>,
         ControlledValue<RawGlassSwitch>,
         RowActionsClaim<RawGlassSwitch>,
-        RawTooltipClaim<RawGlassSwitch> {
+        RawGlassTooltipClaim<RawGlassSwitch> {
   late final SwitchMotion _motion = SwitchMotion(
     value: widget.value,
     metrics: widget.metrics,
@@ -209,6 +211,8 @@ class _RawGlassSwitchState()
   );
   late final _SwitchInput _input = _SwitchInput(
     motion: _motion,
+    onDown: (pointer) =>
+        leaveFingerToRow(context, pointer, () => !_motion.isHeld),
     toggle: () => tellApp(() => widget.onChanged?.call(!widget.value)),
   );
   late final List<Interaction> _interactions = [_input];
@@ -320,6 +324,7 @@ class _RawGlassSwitchState()
 /// toggles.
 final class _SwitchInput({
   required final SwitchMotion motion,
+  required final ValueChanged<int> onDown,
   required final VoidCallback toggle,
 }) extends PressInteraction {
   ReadingMirror _mirror = ReadingMirror.none;
@@ -335,7 +340,12 @@ final class _SwitchInput({
         return InteractionUpdate.activated(input);
       case PointerDownInput() when accepts(input):
         _mirror = input.readingMirror;
-        motion.pointerDown(input.time, _mirror.map(input).position.dx);
+        onDown(input.pointer);
+        motion.pointerDown(
+          input.time,
+          _mirror.map(input).position.dx,
+          contact: input.contactTime,
+        );
       case PointerMoveInput() when input.pointer == pointer:
         motion.pointerMove(input.time, _mirror.map(input).position.dx);
       case PointerUpInput() when input.pointer == pointer:

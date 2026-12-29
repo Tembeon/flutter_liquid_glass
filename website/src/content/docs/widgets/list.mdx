@@ -3,7 +3,6 @@ title: List
 description: Sections of rows on rounded cards, in full width or plain, from a settings page to a library of thousands of rows.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '~/components/Demo.astro';
 import Levels from '~/components/Levels.astro';
 import Params from '~/components/Params.astro';
@@ -65,11 +64,12 @@ rows to bend.
 - `title` is the main text.
 - `subtitle` stands under it, smaller and in the secondary color.
 - `detail` is a value at the trailing side. When it doesn't fit beside the title it moves under it,
-  and at the accessibility text sizes it always stands there.
+  and at the accessibility text sizes it always stands there. A long subtitle wraps beside it, as long
+  as half of the row is left to it: give the subtitle `maxLines` and an `overflow` to cut it short.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
-  stay beside it.
+  stay beside it, and the row keeps its own space above and below, so add none.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
@@ -122,7 +122,8 @@ half a second.
 - `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
   [an alert](/widgets/alert/) from its `onPressed`.
 - `enabled: false` dims the texts and the icon and stops the row. Accessories keep their look, so
-  disable a switch in the row yourself.
+  disable a switch in the row yourself. A text color of your own stays too, as in iOS: give its
+  `disabledForegroundColor` or `disabledSecondaryColor` if it should dim.
 
 A row with no callback is plain content. It takes no touch and does not dim.
 
@@ -136,7 +137,12 @@ A row with no callback is plain content. It takes no touch and does not dim.
 
 `GlassTextFieldRow` lines a [text field](/widgets/text-field/) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. `GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
+the field's. So is its name: `labelText`, or `semanticLabel` where only an icon or the placeholder says
+what the field is for. `leading` is for the icon. A word there names nothing to a screen reader, and in
+large text it takes the field's room. A field also works as the `title` of a `GlassListRow`, for a row
+that needs a `detail`, a `subtitle` or `accessories` beside it.
+
+`GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
 Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then
@@ -191,13 +197,6 @@ that asks for it with an `AutomaticKeepAlive`. Look for no other by its `GlobalK
 In the plain layout the header of a sliver section pins: it stays right under the bar while its rows
 scroll past, and the last row pushes it out. The header of a `GlassListSection` scrolls away with its
 rows in every layout.
-
-<Aside type="caution" title="A pinned header under a navigation bar">
-  The bar's edge effect grows by the height of the pinned header, and today it lies over the header as
-  well as the rows, so the header's text all but fades away. For headers that stay readable, leave
-  `header` out and put the section into a [`GlassPinnedSection`](/widgets/page-scaffold/#pin-section-headers),
-  with a header that paints the page's color behind its text and a soft edge at the top.
-</Aside>
 
 For letters along the edge to jump between sections, add a [section index](/widgets/section-index/).
 For a refresh by pulling, see [Pull to refresh](/widgets/refresh/).
@@ -266,7 +265,7 @@ level: 0 at the top, one more for each step in, and null for a row that is not p
 Your app keeps what is open and leaves the rows under a closed one out of `ids`. In `withSpring` they
 slide out from under their parent and back. `expanded` turns the chevron of
 `GlassListAccessory.outlineDisclosure`, a 44 point button that a screen reader reads as Expand or
-Collapse.
+Collapse with the row's title.
 
 Each level moves the row further in, 10 points from the second level on. For a row outside an outline,
 `indentationLevel` does the same.
@@ -284,9 +283,8 @@ row `header: true` and it looks like a section header.
   alt="A finger holds a row of a list of places. The row lifts, the page dims, a glass menu opens under it, and Star puts a star on the row."
 />
 
-The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
-over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
-section: its `builder` puts the color under the stock row.
+The held row lifts off the page with its piece of the card, over the dimmed list. The line under it
+stays behind.
 
 The builder of the menu gets a set, because in editing, and in a
 [selection](/widgets/list-editing/#select-with-a-mouse-and-keys), the menu acts on every selected row when
@@ -303,8 +301,7 @@ menu](/widgets/context-menu/) has the entries.
 />
 
 In a sheet that floats, `GlassListBackground` is clear and the cards let the glass through. Both turn
-solid as the sheet reaches the edges of the screen. Give the scroll view
-`GlassSheet.scrollControllerOf`, so that one drag scrolls the list and then moves the sheet.
+solid as the sheet reaches the edges of the screen. One drag moves the sheet and then scrolls the list.
 
 ## Make it yours
 
@@ -322,7 +319,7 @@ solid as the sheet reaches the edges of the screen. Give the scroll view
 />
 
 `GlassListSection.styleFrom` builds a `GlassListStyle` from plain colors, and has a second one for the
-parts that dim when a row is disabled. A row takes its own `style` first, then its section's, then
+parts that dim when a row is disabled. Without it a text keeps its color there. A row takes its own `style` first, then its section's, then
 the theme's:
 
 ```dart
@@ -373,7 +370,8 @@ is a sliver too, and [the editing page](/widgets/list-editing/) builds one.
 ## Accessibility
 
 - **Screen reader.** A row reads as one button with its texts. A row that `isSelected` and one with a
-  checkmark read as selected. Section headers read as headings.
+  checkmark read as selected. Section headers read as headings. An info button and an outline's chevron
+  read with the row's title, as "More info, Fern", or what you give as their `semanticLabel`.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
   row shows a ring inside its edges and a light fill of the tint. A list to
   [select in](/widgets/list-editing/#select-with-a-mouse-and-keys) is one stop, with the arrows inside.

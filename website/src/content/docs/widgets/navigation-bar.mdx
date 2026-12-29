@@ -51,10 +51,12 @@ on iOS. An iPad's keeps it.
   height and does not fold. Use it where height is short. `largeSubtitle` and `titleMenu` don't show
   with it.
 
-The title is centered in the bar while it fits there. When the items on one side reach into the
-middle, it moves to the room that is left and truncates. With less than 75 points left a long title
-goes away, and only then do [items move into a menu](/widgets/bar-items/#when-the-room-runs-out). A
-page with many items is better off with a large title.
+The title is centered in the bar while it fits there. On an iPhone Duo it stands at the leading side
+instead when the phone is folded, and beside [its column](#in-the-column-of-an-iphone-duo). When the items on one
+side reach into the middle, it moves to the room that is left and truncates. With less than 75
+points left a long title goes away, and only then do [items move into a
+menu](/widgets/bar-items/#when-the-room-runs-out). A page with many items is better off with a large
+title.
 
 ## Move between pages
 
@@ -105,12 +107,18 @@ GlassNavigationBar(
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
 yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
-`backButtonDisplayMode` changes both:
+
+A page below one that a deep link opens is not laid out until it shows. If it builds its bar in a
+`LayoutBuilder`, there is no title to read yet and the button says "Back": give its route a `title`.
+
+`backButtonDisplayMode` changes the name and the words:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
-- `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron
-  alone and read as "Back". Use one when the page below has a title that helps nobody, such as a
-  file name. There is no difference between the two.
+- `GlassBackButtonDisplayMode.minimal` shows the chevron alone and reads as "Back". Use it when the
+  page below has a title that helps nobody, such as a file name.
+
+`backButtonTooltip` is the hint a mouse gets when it rests on the button, as the
+[`tooltip` of an item](/widgets/bar-items/#say-its-name-and-its-keys) is. Without one there is no hint.
 
 ## Open a menu from the title
 
@@ -138,6 +146,27 @@ the title in the row.
 75 points: when that gets short, the items beside it move into a menu first. Pass `title` too, since
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
+
+`titleItemWidth` says how much of that room the capsule takes. By default it takes all of it, which
+suits a field. A name or a status looks better in a capsule of its own width:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: const Text('Mira', maxLines: 1, overflow: TextOverflow.ellipsis),
+  ),
+  titleItemWidth: const GlassTitleItemWidth.fitted(),
+)
+```
+
+`GlassTitleItemWidth.fitted` follows the content as it changes. The capsule stands in the middle of the
+bar, or beside the buttons that reach past its place there. `GlassTitleItemWidth.fill` and
+`GlassTitleItemWidth.fitted` both take a `max`, so a search field that fills a phone's bar doesn't
+cross a whole iPad.
+
+Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
+takes the new width and the content dissolves.
 
 ## Search in the bar
 
@@ -199,21 +228,23 @@ page under it is light, give it a `backgroundColor` too, which reaches up under 
 clock and the battery beside it stay as your app set them: change those with Flutter's
 `SystemUiOverlayStyle`.
 
-`itemBuilder` draws the inside of each button. It keeps the capsule, the touch, the keys and the
-morph. [Bar items](/widgets/bar-items/#draw-them-yourself) shows how. The back button goes through it as
+The `builder` of the `itemStyle` draws the inside of each button. The bar keeps the capsule, the touch,
+the keys and the morph. [Bar items](/widgets/bar-items/#draw-them-yourself) shows how. The back button goes through it as
 well, with `GlassBarItemDetails.isBackButton` set, and its capsule takes the width of what you build:
 
 ```dart
 GlassNavigationBar(
   title: const Text('Trip'),
-  itemBuilder: (context, details) => details.isBackButton
-      ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
-      : details.child,
+  style: GlassNavigationBar.styleFrom(
+    itemBuilder: (context, details) => details.isBackButton
+        ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+        : details.child,
+  ),
 )
 ```
 
 To draw the items of every bar your way, give the builder to the `GlassBarItemStyle` in the theme's bar
-styles. A bar's own `itemBuilder` wins over it.
+styles. A bar's own style wins over it.
 
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
@@ -249,6 +280,31 @@ with the bar, ask the bar for its measures instead of copying numbers:
   where they do.
 - `GlassNavigationBar.metricsOf` gives the metrics in use.
 
+## In the column of an iPhone Duo
+
+Beside [its column](/guide/environment/#the-iphone-duos-bar-column) the items with an icon leave the row
+and stand down the side of the screen, under the clock: the back button, then `leading` and `trailing`,
+each in a capsule of its own. The title takes the leading side of the row, and a large one
+stands in it too, 28 points tall. A `title` that is more than text, such as a picture or a control,
+stands in the middle of the row, with its subtitle under it. Items with a label and no icon, and controls
+of your own, stay in the row, before the column. In a [sheet](/widgets/sheet/#on-the-iphone-duo) those of
+`leading` stand at the leading side instead, where Cancel is on any iPhone.
+
+Buttons that find no room in the column wait behind an ellipsis at the end of the `trailing` capsule. The
+[toolbar's](/widgets/toolbar/) go there first, as many as have to, and then those of `trailing` by their
+[`visibilityPriority`](/widgets/bar-items/#when-the-room-runs-out). On a page with nothing in `trailing`
+the ellipsis stands under the toolbar's buttons. The menu of a button in the column opens over the
+column.
+
+The row scrolls away with the content, all of it, and comes back as soon as you scroll back, wherever in
+the content you are. The column stays.
+
+On the inner display the [`searchField`](#search-in-the-bar) stands in the row too, at its end, and
+grows a little as the search starts. The title gets smaller for as long as it lasts. To keep the field
+under the title there, as on the outer display, set `searchPlacement` to
+`GlassNavigationSearchPlacement.stacked`. A search that is open when the phone folds or unfolds goes
+on, with its text and the keyboard.
+
 ## Accessibility
 
 - **Screen reader.** The title is a heading. Each item is one node over its 44 point target, and the
@@ -257,9 +313,12 @@ with the bar, ask the bar for its measures instead of copying numbers:
   and Enter press it. Command-[ goes back on iOS and macOS, Alt-Left elsewhere, also where your own
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
-- **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
+- **Larger text.** The title and the labels are 17 points at the default text size and below it, grow
+  with the system's text size to 21 and stop there, so the row keeps its height. A large title grows on,
+  to 60 points at the largest accessibility size, and the bar gets up to 21 points taller with it. One
+  in the row grows from 34 points to 38 at most. At the accessibility sizes a held item [shows
+  large](/guide/accessibility/#what-stays-small) in the middle of the window, and the finger can slide
+  on to another. The menu of an item then opens after a hold of 1.5 seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.

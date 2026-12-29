@@ -10,15 +10,16 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_render_link.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shadow_recorder.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shape_helpers.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object_frame.dart';
 
@@ -162,6 +163,11 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  /// Where shapes of its blend groups run together, for glass that draws each
+  /// shape by itself, or null for glass that draws them as one body.
+  @protected
+  List<GlassJoin>? get joins => null;
+
   /// Called after [field] changed, before [markNeedsPaint].
   @protected
   void onFieldChanged() {}
@@ -225,6 +231,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   final _frame = FrameShapes();
 
   List<CommittedGeometry> _encodedGeometryInputs = const [];
+  List<RRect?> _encodedCuts = const [];
 
   /// Layer-local bounds the retained frame was encoded for. Only effects
   /// that encode geometry read them.
@@ -253,6 +260,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _frame,
     _ancestorClips,
     () => field,
+    () => joins,
   );
   final _idleAncestorClips = RetainedGlassClip();
   List<_RetainedShape> _retainedStructure = const [];
@@ -308,6 +316,24 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
+  /// Has the glass read its backdrop in a scene no plan covers, in the pass and
+  /// under the clips such a read needs around it.
+  @protected
+  void readBackdropAlone() {
+    planned = SiteReads.backdrop;
+    syncOpacityPass();
+  }
+
+  /// Whether this glass fades, and so reads its backdrop in a pass no other
+  /// glass reads it in ([OpacityPassSeed.insideOpacityPass]).
+  @protected
+  bool get insideOpacityPass => _opacityPassSeed.insideOpacityPass;
+
+  /// Whether the corner of the pass around this glass has to be asked for anew
+  /// ([OpacityPassSeed.lostCorner]).
+  @protected
+  bool get lostPassCorner => _opacityPassSeed.lostCorner;
+
   /// Where on the screen the pass begins that the filters of this glass run
   /// in ([OpacityPassSeed.passOriginAt]).
   @protected
@@ -322,8 +348,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @internal
   set planned(SiteReads? value) {
     final blurred = _blurs;
+    final read = readsBackdrop;
     _planned = value;
     _syncSeed();
+    if (readsBackdrop != read) {
+      _opacityPassSeed.placePassCorner(_devicePixelRatio);
+    }
     if (_blurs != blurred) GlassFrames.repaint(this);
   }
 
@@ -341,12 +371,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @internal
   bool get readsBackdrop => !readsInSlot || _planned == SiteReads.backdrop;
 
-  void _syncSeed() => _opacityPassSeed.suppressed = !readsBackdrop;
+  /// The layer the glass reads its own backdrop in, or null while it reads
+  /// none ([readsBackdrop]).
+  @internal
+  Layer? get backdropReader => readsBackdrop ? _opacityPassSeed.layer : null;
 
-  /// The rig through which the glass reads its backdrop, whose backdrop
-  /// seeds a fractional-opacity pass around it.
-  @protected
-  BackdropRig get backdropRig;
+  void _syncSeed() => _opacityPassSeed.suppressed = !readsBackdrop;
 
   /// Whether the last composited frame drew the glass over a copy rather
   /// than reading the backdrop.
@@ -385,12 +415,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     _syncSeed();
-    _opacityPassSeed.paint(
-      context,
-      offset,
-      _paintGlass,
-      rig: backdropRig,
-    );
+    _opacityPassSeed.paint(context, offset, _paintGlass);
   }
 
   void _paintGlass(PaintingContext context, Offset offset) {
@@ -449,12 +474,14 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _encodedGeometryInputs = [
       for (final committed in _frame.geometries) committed.snapshot(),
     ];
+    _encodedCuts = [for (final drawn in _frame.drawn) drawn.cut];
   }
 
   /// Drops the encoded input snapshot together with its bounds.
   @protected
   void clearFrameInputs() {
     _encodedGeometryInputs = const [];
+    _encodedCuts = const [];
     encodedGeometryBounds = null;
   }
 
@@ -520,14 +547,19 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       }
       shared ??= delta;
     }
-    if (!canTranslate) return null;
+    final by = shared ?? Offset.zero;
+    if (!canTranslate ||
+        !_activeClips.holds(this, shapeRenderObjects) ||
+        !_activeClips.cutsMoved(by)) {
+      return null;
+    }
     if (record) {
       // A shape that moved by the shared translation keeps its geometry.
       for (final geometry in current) {
         geometry.acceptCompositorTranslation();
       }
     }
-    return shared ?? Offset.zero;
+    return by;
   }
 
   bool _isSnapshotCurrent(
@@ -581,7 +613,9 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       shared ??= delta;
     }
     final delta = shared ?? Offset.zero;
-    return _nearRect(bounds, oldBounds.shift(delta)) ? delta : null;
+    return _nearRect(bounds, oldBounds.shift(delta)) && _cutsMoved(delta)
+        ? delta
+        : null;
   }
 
   // MARK: Compositing
@@ -683,6 +717,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// Whether a drawn shape is partly visible.
   @internal
   bool get glassShadowsFade => _shadows.fading;
+
+  /// Where [recordGlassShadows] last found shapes run together, for tests.
+  @visibleForTesting
+  List<GlassJoin> get debugShadowJoins => _shadows.foundJoins;
 
   /// The picture [recordGlassShadows] last recorded, wherever it lies now.
   @internal

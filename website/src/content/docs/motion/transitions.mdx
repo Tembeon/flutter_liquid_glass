@@ -40,6 +40,9 @@ where the child is, at the speed it has, which `AnimatedScale` and its kin don't
 - `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
 - `delay` holds a change back, for the second and third of a few that enter together. For the children of
   a list, let [the layout](/motion/layout/#bring-the-first-ones-in-one-after-another) do it.
+- `onEnd` says that the child has come to rest in its pose, the entrance included. Take what has faded
+  out of the tree there: `onEnd: () => setState(() => _there = _shown)`. A change turned around on the
+  way has no end of its own, so what comes back in the middle of its fade stays.
 - A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
 - Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
   chevron that turned still points down.
@@ -60,7 +63,8 @@ and a haptic with it:
 />
 
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
-  `RotateSymbolEffect`, on any widget, not only an icon.
+  `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
+  `PulseSymbolEffect`, are for a [`MotionSymbol`](/motion/text-and-symbols/).
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
@@ -303,6 +307,13 @@ A render object of your own can wear the same looks through a `MotionTransitionL
 with a transform, a clip, an opacity and a blur, and it makes only the engine layers it needs.
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
+
+A render object that fades, blurs or clips a child with layers of its own says so by `MotionVeil`:
+`MotionVeil.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where, and
+`MotionVeil.blursOrClips` whether anything else comes between. What grew out of a source in that child
+then goes back into it as faint as the child is, and flat glass that fuses with its neighbors draws the
+common body in there. The library's own transitions and pages answer it, and Flutter's `Opacity`,
+`FadeTransition` and their slivers are known without it.
 
 ## Reference
 

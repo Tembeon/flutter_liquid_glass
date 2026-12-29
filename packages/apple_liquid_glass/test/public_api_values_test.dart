@@ -45,11 +45,42 @@ void main() {
     );
   });
 
+  test("a control's metrics copy and lerp, as its style does", () {
+    final metrics = [
+      for (final declaration in classes.values)
+        if (declaration.name!.endsWith('Metrics')) declaration,
+    ];
+    expect(metrics, hasLength(greaterThan(10)));
+    expect(
+      [
+        for (final declaration in metrics)
+          for (final member in [
+            'copyWith({',
+            'static ${declaration.name}? lerp(',
+          ])
+            if (!declaration.members.any((m) => m.first.contains(member)))
+              '${declaration.name} has no $member',
+      ],
+      isEmpty,
+      reason:
+          'Metrics mix in the members the style generator writes: '
+          r'with Diagnosticable, _$GlassFooMetrics.',
+    );
+  });
+
+  bool holdsMoreThanItsChild(ListedDeclaration declaration) =>
+      declaration.members.any(
+        (member) =>
+            member.first.startsWith('  final ') &&
+            member.first != '  final Widget child',
+      );
+
   test('every raw core widget fills its diagnostics', () {
     expect([
       for (final declaration in classes.values)
         if (declaration.name!.startsWith('RawGlass') &&
             (declaration.superclass?.endsWith('Widget') ?? false) &&
+            holdsMoreThanItsChild(declaration) &&
             !overridesOf(declaration).contains('debugFillProperties'))
           declaration.name,
     ], isEmpty);

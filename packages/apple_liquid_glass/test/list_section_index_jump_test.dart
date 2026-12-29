@@ -113,6 +113,49 @@ Widget _listApp({
   ),
 );
 
+Widget _anyRows({
+  required GlassListLayout layout,
+  required List<int> counts,
+  required bool byIds,
+  required double firstRow,
+  required ScrollController controller,
+  required Key key,
+}) => MediaQuery(
+  key: key,
+  data: const MediaQueryData(
+    size: Size(402, _height),
+    padding: EdgeInsets.only(top: _top, bottom: 34),
+  ),
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: GlassTestScope(
+      child: GlassSectionIndex(
+        titles: _letters,
+        child: CustomScrollView(
+          controller: controller,
+          slivers: [
+            for (final (section, count) in counts.indexed)
+              GlassSliverListSection(
+                layout: layout,
+                header: Text('Section $section'),
+                itemCount: count,
+                ids: byIds
+                    ? [for (var row = 0; row < count; row++) (section, row)]
+                    : null,
+                itemBuilder: (context, row) => SizedBox(
+                  height: row == 0
+                      ? firstRow
+                      : 44 + (section * 7919 + row * 104729) % 9 * 13,
+                  child: Text('Row $section.$row'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
 // Where [section] starts in the content, all rows laid out.
 double _start(int section, _RowHeight rowHeight) {
   var at = 0.0;
@@ -189,6 +232,163 @@ void main() {
       expect(tester.getBottomLeft(find.text('Row 25.5')).dy, _height);
       expect(controller.position.activity, isA<IdleScrollActivity>());
       expect(tester.binding.transientCallbackCount, 0);
+    });
+  }
+
+  // Rows of any height, of which a section reckons its length by those it has
+  // laid out, scrolled to from anywhere.
+  for (final (kind, layout, byIds) in [
+    ('plain sections', GlassListLayout.plain, false),
+    ('plain sections with ids', GlassListLayout.plain, true),
+    ('inset grouped sections', GlassListLayout.insetGrouped, false),
+    ('inset grouped sections with ids', GlassListLayout.insetGrouped, true),
+  ]) {
+    testWidgets('each pick puts the header of its section at the top of the '
+        'safe area or stops at the end, in $kind of rows of any height', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(402, _height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final (seed, most) in [(0, 40), (2, 40), (4, 6), (6, 6), (18, 6)]) {
+        final random = math.Random(seed);
+        final counts = [for (var s = 0; s < 26; s++) 1 + random.nextInt(most)];
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _anyRows(
+            layout: layout,
+            counts: counts,
+            byIds: byIds,
+            firstRow: seed % 4 == 0 ? 20 : 120,
+            controller: controller,
+            key: ValueKey(seed),
+          ),
+        );
+        final header = switch (layout) {
+          GlassListLayout.plain => _top + 4,
+          _ => _top + 11.67,
+        };
+
+        for (var i = 0; i < 25; i++) {
+          if (random.nextBool()) {
+            final by = random.nextDouble() * 1500 - 700;
+            for (var frame = 0; frame < 5; frame++) {
+              controller.jumpTo(
+                (controller.offset + by).clamp(
+                  0,
+                  controller.position.maxScrollExtent,
+                ),
+              );
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+          }
+          final from = controller.offset.round();
+          final title = 1 + random.nextInt(25);
+          await _pick(tester, title);
+
+          final reason = 'seed $seed, pick $i of $title from $from';
+          final end = controller.position.maxScrollExtent;
+          expect(controller.offset, lessThanOrEqualTo(end), reason: reason);
+          final at = tester.getTopLeft(find.text('Section $title')).dy;
+          expect(
+            at,
+            controller.offset < end - 0.01
+                ? moreOrLessEquals(header, epsilon: 0.01)
+                : greaterThan(header - 0.01),
+            reason: reason,
+          );
+        }
+      }
+    });
+  }
+
+  for (final layout in GlassListLayout.values) {
+    testWidgets('in a page with a bar each pick stops at the end or short of '
+        'it in the frame of the jump, without a bounce, in $layout', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(402, _height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Contacts')),
+            child: GlassSectionIndex(
+              titles: _letters,
+              child: CustomScrollView(
+                controller: controller,
+                slivers: [
+                  SliverSafeArea(
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
+                        for (var section = 0; section < 26; section++)
+                          GlassSliverListSection(
+                            layout: layout,
+                            header: Text('Section $section'),
+                            itemCount: 2 + section % 2,
+                            itemBuilder: (context, row) =>
+                                GlassListRow(title: Text('Row $section.$row')),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final position = controller.position;
+      for (final title in [20, 21, 22, 23, 24, 25, 22, 25, 23, 0, 25]) {
+        await _pick(tester, title);
+        expect(controller.position, same(position), reason: 'pick of $title');
+        expect(
+          position.pixels,
+          lessThanOrEqualTo(position.maxScrollExtent),
+          reason: 'pick of $title',
+        );
+        final landed = position.pixels;
+        expect(position.activity, isA<IdleScrollActivity>());
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(controller.offset, landed, reason: 'pick of $title');
+      }
+    });
+  }
+
+  for (final (name, rowHeight) in [_shorterFirst, _tallerFirst]) {
+    testWidgets('a pick lands on its section where the scroll behavior changes '
+        'in the frame of the jump, its first row $name than the rest', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(402, _height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final list = _app(rowHeight: rowHeight, controller: controller);
+      await tester.pumpWidget(
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => ScrollConfiguration(
+            behavior: const ScrollBehavior().copyWith(
+              physics: controller.hasClients && controller.offset > 0
+                  ? const BouncingScrollPhysics()
+                  : const ClampingScrollPhysics(),
+            ),
+            child: list,
+          ),
+        ),
+      );
+      final before = controller.position;
+      await _pick(tester, 12);
+      expect(controller.position, isNot(same(before)));
+      expect(tester.getTopLeft(find.text('Section 12')).dy, _top);
+      expect(controller.offset, moreOrLessEquals(_start(12, rowHeight) - _top));
     });
   }
 

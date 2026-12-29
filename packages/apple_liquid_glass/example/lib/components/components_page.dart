@@ -25,6 +25,7 @@ import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/components/tab_bar_page.dart';
+import 'package:apple_liquid_glass_example/components/tab_sidebar_page.dart';
 import 'package:apple_liquid_glass_example/components/text_field_page.dart';
 import 'package:apple_liquid_glass_example/components/toast_page.dart';
 import 'package:apple_liquid_glass_example/components/tooltip_page.dart';
@@ -265,6 +266,13 @@ class const ComponentsPage({
           'Tab bar',
           'GlassTabBar, GlassTabScaffold',
           TabBarPage.new,
+        ),
+        (
+          CupertinoIcons.sidebar_left,
+          GlassColors.systemGreen,
+          'Tab sidebar',
+          'GlassTabSidebar, GlassTabGroup',
+          TabSidebarPage.new,
         ),
         (
           CupertinoIcons.rectangle_split_3x1_fill,

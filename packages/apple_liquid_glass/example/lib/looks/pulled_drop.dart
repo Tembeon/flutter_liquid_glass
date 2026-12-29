@@ -50,9 +50,7 @@ class _PulledDropState() extends State<PulledDrop> {
       onPanEnd: (_) => _release(),
       onPanCancel: _release,
       child: GlassGroup(
-        merge: widget.fuses
-            ? const GlassMerge.spacing(30)
-            : const GlassMerge.none(),
+        spacing: widget.fuses ? 30 : null,
         child: Stack(
           clipBehavior: Clip.none,
           children: [

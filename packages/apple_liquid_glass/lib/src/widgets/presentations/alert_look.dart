@@ -10,38 +10,50 @@ class const _AlertButton({
   required final TextStyle label,
   required final Color fill,
   required final double height,
-  required final double radius,
   required final double textInset,
-  required final TextHeightBehavior? lines,
+  required final GlassTextScale scale,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _ButtonPainter(
-      states: states,
-      highlight: highlight,
-      fill: fill,
-      radius: radius,
-    ),
-    child: SizedBox(
-      height: height,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: textInset),
-        child: Center(
-          child: ExcludeSemantics(
-            excluding: glassLabelTextOf(action.child) != null,
-            child: DefaultTextStyle(
-              style: label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              textHeightBehavior: lines,
-              child: action.child,
+  Widget build(BuildContext context) {
+    final wraps = scale.isAccessibilitySize;
+    final line = GlassTextRole.body.lineHeightFor(scale.scaler);
+    return CustomPaint(
+      painter: _ButtonPainter(states: states, highlight: highlight, fill: fill),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: height,
+          maxHeight: wraps ? double.infinity : height,
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: textInset,
+            vertical: wraps ? math.max(0, (height - line) / 2) : 0,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ExcludeSemantics(
+              excluding: glassLabelTextOf(action.child) != null,
+              child: DefaultTextStyle(
+                style: label,
+                maxLines: wraps ? null : 1,
+                overflow: wraps ? TextOverflow.clip : TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                textHeightBehavior: scale.inRow.lineBehavior,
+                child: switch (action.child) {
+                  final Text text when !wraps => LargeTextFit(
+                    scale: scale,
+                    least: _AlertLook.leastLabelScale,
+                    child: text,
+                  ),
+                  final child => child,
+                },
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// An action's body: its fill at [_AlertLook.pressedFillOpacity] of
@@ -53,7 +65,6 @@ class _ButtonPainter({
   required final ValueListenable<Set<WidgetState>> states,
   required final GlassHighlight highlight,
   required final Color fill,
-  required final double radius,
 }) extends CustomPainter {
   this : super(repaint: Listenable.merge([states.inFrame, highlight.inFrame]));
 
@@ -66,6 +77,7 @@ class _ButtonPainter({
     final paint = Paint();
     paint.color = fill.withValues(alpha: fill.a * dim);
     final body = Offset.zero & size;
+    final radius = _AlertLook.buttonRadius(size.height);
     canvas.drawRRect(
       RRect.fromRectAndRadius(body, Radius.circular(radius)),
       paint,
@@ -81,7 +93,6 @@ class _ButtonPainter({
   @override
   bool shouldRepaint(_ButtonPainter oldDelegate) =>
       oldDelegate.fill != fill ||
-      oldDelegate.radius != radius ||
       oldDelegate.highlight != highlight ||
       oldDelegate.states.value != states.value;
 }
@@ -102,21 +113,40 @@ abstract final class _AlertLook() {
   /// The single header's regular weight from the UIKit layout captures.
   static const FontWeight singleHeaderWeight = FontWeight.w400;
 
-  /// The text scale cap. At AX3 UIKit draws the title and actions at 40
-  /// (2.35x) and the message at 36 (2.4x) (alert passport, iOS 27.2
-  /// simulator); larger sizes are not measured.
-  static const double maxTextScale = 2.4;
-
-  /// The largest corner radius of a button, a capsule up to twice as tall.
+  /// The least share of its size a label too wide for its button draws at,
+  /// below the accessibility text sizes; at those it wraps at its full size.
   ///
-  /// Measured on the iOS 27.2 simulator: 72 point buttons at AX3 have it.
-  static const double maxButtonRadius = 32;
+  /// Measured on the iOS 27.3 simulator, at the default size and the five
+  /// accessibility ones.
+  static const double leastLabelScale = 0.58;
 
-  /// How many times taller a button is where body text, its label's role, is
-  /// drawn [bodySize] tall: once at 17, 72 points for 48 at 40.
+  /// How many times wider the platter is at the accessibility text sizes: 366
+  /// points for 320.
+  ///
+  /// Measured on an iPhone 16 Pro simulator, iOS 27.3, for an alert and an
+  /// action sheet with no source. NEAR: the popover of one with a source
+  /// widens as much.
+  static double widthGrowth(GlassTextScale scale) =>
+      scale.isAccessibilitySize ? 366 / 320 : 1;
+
+  /// The most space between the platter and the screen's sides at the
+  /// accessibility text sizes: what 366 points leave of an iPhone 16 Pro's
+  /// 402. NEAR on a narrower screen.
+  static const double largeTextMargin = 18;
+
+  /// The corner radius of a button [height] tall, a capsule up to twice the
+  /// largest radius.
+  ///
+  /// Measured on the iOS 27.2 simulator: 72 point buttons at AX3 have 32.
+  static double buttonRadius(double height) => math.min(height / 2, 32);
+
+  /// How many times taller a button of one line is where body text, its
+  /// label's role, is drawn [bodySize] tall: once at 17, 72 points for 48 at
+  /// 40.
   ///
   /// Measured on the iOS 27.2 simulator at those two sizes; NEAR between and
-  /// past them, on the line through both.
+  /// past them, on the line through both, and in that a further line makes the
+  /// button taller by its own height.
   static double buttonGrowth(double bodySize) =>
       1 + math.max(0, (bodySize - 17) / (40 - 17)) * (72 / 48 - 1);
 

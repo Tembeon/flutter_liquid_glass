@@ -273,8 +273,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     clock: frames.clock,
   );
 
-  late final _sourceStands = MotionSelection<Rect>(
-    () => frames.value.source.shape,
+  late final _source = MotionSelection<MenuSource>(
+    () => frames.value.source,
     clock: frames.clock,
   );
 
@@ -344,8 +344,11 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           child: MotionTransition(
             blur: _lookBlur,
             child: switch (_host._sourceLook) {
-              final look? => Center(child: look),
-              null => _SourceMirror(host: _host, stands: _sourceStands),
+              final look? => MenuLookScope(
+                source: _source,
+                child: Center(child: look),
+              ),
+              null => _SourceMirror(host: _host, frames: frames),
             },
           ),
         ),
@@ -382,6 +385,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       slidesFrom: (position) =>
           motion.areaAt(position) == MenuArea.list ||
           motion.onPreview(position),
+      takesStops: true,
       zoneAt: _zoneAt,
       feedback: _feedback,
       arrows: InputZoneArrows.grid,
@@ -404,7 +408,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 frameOf: () => menuSourceFrame(
                   motion,
                   sourceTint: _host._sourceTint,
-                  sourceFade: _host._sourceFade,
+                  sourceGlass: _host._sourceGlass,
                 ),
               ),
             ),
@@ -417,7 +421,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 motion,
                 sourceTint: _host._sourceTint,
                 drawsSourceWhole: _host._drawsSourceWhole,
-                sourceFade: _host._sourceFade,
+                sourceGlass: _host._sourceGlass,
                 opacity: motion.glassOpacity,
               ),
             ),
@@ -527,12 +531,11 @@ class _RenderRoomWatcher(var _MenuHost<StatefulWidget> host)
 /// source for the menu's while the menu holds the source.
 class const _SourceMirror({
   required final _MenuHost<StatefulWidget> host,
-  // Where the source stands, which moves its content under the menu.
-  required final ValueListenable<Rect> stands,
+  required final Listenable frames,
 }) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSourceMirror(host, stands)..following = followsMotion(context);
+      _RenderSourceMirror(host, frames)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -540,24 +543,31 @@ class const _SourceMirror({
     _RenderSourceMirror renderObject,
   ) => renderObject
     ..host = host
-    ..stands = stands
+    ..frames = frames
     ..following = followsMotion(context);
 }
 
 class _RenderSourceMirror(
   var _MenuHost<StatefulWidget> host,
-  var ValueListenable<Rect> _stands,
+  var Listenable _frames,
 ) extends RenderBox with RenderMotionFollowMixin {
   this {
-    motionFollow.hear([(_stands, markNeedsPaint)]);
+    motionFollow.hear([(_frames, _moved)]);
   }
 
-  ValueListenable<Rect> get stands => _stands;
-  set stands(ValueListenable<Rect> value) {
-    if (identical(value, _stands)) return;
-    _stands = value;
-    motionFollow.hear([(_stands, markNeedsPaint)]);
+  Listenable get frames => _frames;
+  set frames(Listenable value) {
+    if (identical(value, _frames)) return;
+    _frames = value;
+    motionFollow.hear([(_frames, _moved)]);
     markNeedsPaint();
+  }
+
+  // The content is no child here, so its own changes mark what is over it in
+  // the source and never this: each frame that shows it takes its place and its
+  // layer anew, the first one after the look was clear as well.
+  void _moved() {
+    if ((host._motion?.buttonLookOpacity ?? 0) > 0) markNeedsPaint();
   }
 
   final _transform = LayerHandle<TransformLayer>();
@@ -587,7 +597,7 @@ class _RenderSourceMirror(
     _transform.layer = context.pushTransform(
       true,
       offset - motion.source.shape.topLeft,
-      content.getTransformTo(overlay),
+      host._contentTo(overlay, content),
       (context, offset) => context.paintChild(content, offset),
       oldLayer: _transform.layer,
     );

@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
@@ -47,15 +46,12 @@ final class const LiquidGlassMaskFade({
 /// draws what it holds over the seed and erases each fade from the whole.
 /// Otherwise it pushes a shader mask for each fade, one pass each.
 ///
-/// Where a frame's composer is installed (`installLiquidGlassComposer`), it
-/// decides [seeded] in the frame it plans, before the scene is built: the
-/// layer seeds while a backdrop filter that reads its own backdrop, or glass
-/// or a filter the plan has read the backdrop, lies inside it, whatever else
-/// inside draws from copies, and draws its masks while copies of what lies
-/// under them serve them all, as copies read past the mask's pass. A copy of
-/// what lies under glass over the layer replays its masks, never its seed.
-/// Without a composer, the layer seeds. On the web, where no frame is planned,
-/// it seeds while something inside reads its backdrop.
+/// It decides as the scene is built, once every glass inside knows what it
+/// reads this frame: where a composer is installed
+/// (`installLiquidGlassComposer`), glass and filters it serves from copies
+/// read past the mask's pass and need no seed, whatever else inside does. A
+/// copy of what lies under glass over the layer replays its masks, never its
+/// seed.
 ///
 /// The seed's pass takes the place of the masks' passes, and adds a read of
 /// the backdrop under [seedClip] (Measured on a Pixel 6a, under a floating
@@ -103,41 +99,25 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     if (_seeded) markNeedsAddToScene();
   }
 
-  /// Whether the layer seeds its pass from the backdrop: true until the
-  /// frame's composer decides otherwise.
-  bool get seeded => _seeded;
-  bool _seeded = true;
-  @internal
-  set seeded(bool value) {
-    if (value == _seeded) return;
-    _seeded = value;
-    markNeedsAddToScene();
-  }
-
-  // Whether something inside reads its backdrop, where no plan tells
-  // ([debugReadsApart]).
-  bool _holdsReads = true;
-
-  bool get _seeds => _seeded && _holdsReads && _fades.isNotEmpty;
+  /// Whether the layer seeded its pass from the backdrop in the last scene it
+  /// was in: something inside read its backdrop there.
+  @visibleForTesting
+  bool get debugSeeded => _seeded;
+  bool _seeded = false;
 
   ui.Picture? _erase;
-  List<HeldClip> _held = const [];
+  final _held = HeldClips();
 
   @override
   void updateSubtreeNeedsAddToScene() {
-    if (debugReadsApart && _fades.isNotEmpty) {
-      final holds = readsBackdropUnder(this);
-      if (holds != _holdsReads) {
-        _holdsReads = holds;
-        markNeedsAddToScene();
-      }
-    }
-    final held = _seeds ? heldClipsAround(this, parent) : const <HeldClip>[];
-    if (!listEquals(held, _held)) {
-      _held = held;
-      markNeedsAddToScene();
-    }
+    // First what it holds: glass in a scene no view's glass planned decides
+    // here what it reads.
     super.updateSubtreeNeedsAddToScene();
+    final seeded = _fades.isNotEmpty && readsBackdropUnder(this);
+    final clipped = _held.update(this, reads: seeded);
+    if (seeded == _seeded && !clipped) return;
+    _seeded = seeded;
+    markNeedsAddToScene();
   }
 
   @override
@@ -147,7 +127,7 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
       addChildrenToScene(builder);
       return;
     }
-    if (!_seeds) {
+    if (!_seeded) {
       ui.EngineLayer? outermost;
       for (final fade in _fades) {
         final mask = builder.pushShaderMask(
@@ -164,17 +144,16 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
       engineLayer = outermost;
       return;
     }
-    final (:pushed, :outermost) = pushHeldClips(builder, _held);
-    final clip = builder.pushClipRect(_seedClip);
-    builder.pushBackdropFilter(passSeedFilter);
-    addChildrenToScene(builder);
-    builder
-      ..addPicture(Offset.zero, _erase ??= _recordErase())
-      ..pop()
-      ..pop();
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
+    late final ui.EngineLayer clip;
+    final outermost = _held.addAround(builder, () {
+      clip = builder.pushClipRect(_seedClip);
+      builder.pushBackdropFilter(passSeedFilter);
+      addChildrenToScene(builder);
+      builder
+        ..addPicture(Offset.zero, _erase ??= _recordErase())
+        ..pop()
+        ..pop();
+    });
     engineLayer = outermost ?? clip;
   }
 

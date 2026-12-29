@@ -1,7 +1,7 @@
 ---
 title: Matched geometry
 words: fly to cart, add to cart animation, flying emoji, confetti, Hero, shared element
-names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced, showMotionFlight
+names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionCopy, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced, showMotionFlight
 ---
 
 # Matched geometry
@@ -53,7 +53,9 @@ Widget build(BuildContext context) => Column(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`matched/player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/matched/player.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A cover on the shelf and the cover in the player are two widgets in two places. `Matched` gives them
 one identity. When the build that a tap causes has the record in the player and no longer on the
@@ -94,12 +96,13 @@ record for it.
 When a page [zooms out of a widget](widgets/page-route#zoom-out-of-a-card), a `Matched` in the
 `GlassZoomSource` and one with the same `id` on the page are one part. It doesn't fly on a spring of
 its own: it stands as far between its two places as the zoom has come. So a cover grows with the page
-under a finger, turns back with it, and shrinks home with it. Full-screen pages and sheets that zoom do
-the same. [A player to pull up](gallery/pull-up-player) shows it.
+that a finger pulls open, turns back with it, and shrinks home with it. On a page that a finger drags
+away it stays in its place until the finger lets go. Full-screen pages and sheets that zoom do the
+same. [A player to pull up](gallery/pull-up-player) shows it.
 
 Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
 `MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
-`MatchedZoomPart`.
+`MatchedZoomPart`. The look is a [`MotionCopy`](#draw-something-a-second-time) by that.
 
 ## One thing that moves between many
 
@@ -148,6 +151,8 @@ Widget build(BuildContext context) => Stack(
 );
 ```
 
+The whole demo: [`matched/tabs.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/matched/tabs.dart).
+
 No position is measured and no index is multiplied by a width, so every label can have a width of its
 own. The pill is stretched to the frame like any other child, and its round ends with it.
 
@@ -155,6 +160,8 @@ own. The pill is stretched to the frame like any other child, and its round ends
 
 As a rule the newest `Matched` of an id owns it, and one that lost it stays hidden until the id comes
 back. `role` says something else:
+
+Values of `MatchRole`:
 
 - `automatic`: Owns the identity while it is the latest owner attached: a new owner takes it and flies from where the identity was, and the one it took it from paints nothing until the identity comes back to it.
 - `source`: Owns the identity ahead of `automatic` participants.
@@ -244,6 +251,8 @@ Widget _button() => GlassButton.gray(
 );
 ```
 
+The whole demo: [`matched/cheer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/matched/cheer.dart).
+
 - `onArrived` is the moment to change your data. A [`MotionReaction`](motion/transitions#answer-a-change-with-a-movement)
   around the place lets it answer.
 - Both places may move meanwhile, as in a list that scrolls. What flies goes along.
@@ -321,15 +330,40 @@ out. For corners that only layout knows, such as those of a capsule, `measureBor
 render box of the source and answers them.
 
 A control that paints its own parts can show a source without a box, with a `MotionSourceView` that
-answers where the part is painted. The motion of a presentation you write mixes in `Sourced` and
-hears in `sourceMoved` where its source has gone. [Presenting over a page](motion/presentations)
-uses all of it.
+answers where the part is painted, and paint as much of the part as `MotionSource.shown` says. The motion
+of a presentation you write mixes in `Sourced` and hears in `sourceMoved` where its source has gone.
+[Presenting over a page](motion/presentations) uses all of it.
+
+## Draw something a second time
+
+A presentation that starts as its source builds the source's child once more, to fade it into something
+else. An id or a `MotionSourceBox` in that child would then be in two places. Put a `MotionCopy` around the
+second one:
+
+```dart
+MotionCopy(child: SizedBox.fromSize(size: geometry.laidOutSize, child: card))
+```
+
+It draws as before, and the first one still says where the thing is: a page grows out of there, and an id
+flies from there. A focus node that you gave a control in the child stays with the first one too, where the keyboard
+finds it. The controls of the package that build a widget of yours twice do it themselves: a tab bar and a
+segmented control for what their lens shows, a navigation bar for a large title in its row, a `GlassContextMenu` for
+the view it lifts, and a zooming page.
+
+Set `MotionCopy.standsIn` where the copy is what the thing has become. A card that you lift off the page is where the
+finger holds it, not in the gap it left. Only the focus nodes stay behind.
+
+A copy is mostly a picture, and no key should reach a control in it. Put an `ExcludeFocus` around it, beside an
+`IgnorePointer` and an `ExcludeSemantics`. Flutter's own `Focus` and `TextField` take a node they are given along to
+the copy, and the first one is left without it. Give those none in a child that is drawn twice.
 
 ## Reference
 
 ### Matched
 
-- `id`: `Object`. The identity, equal by `==`.
+Parameters of `Matched`:
+
+- `id`: `Object`, required. The identity, equal by `==`.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the `MotionNamespaceScope`'s.
 - `role`: `MatchRole`, by default `MatchRole.automatic`. What this participant does with the identity.
 - `policy`: `MatchPolicy`, by default `const MatchPolicy()`. How the identity flies to this participant when it takes it.
@@ -341,10 +375,21 @@ uses all of it.
 
 ### MotionSourceBox
 
-- `source`: `MotionSource`. The source shown.
+Parameters of `MotionSourceBox`:
+
+- `source`: `MotionSource`, required. The source shown.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners.
 - `measureBorderRadius`: `BorderRadius? Function(RenderBox box)?`. Measures the source's corners where only layout tells them, as those of a capsule in [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html): given the render box of this widget, laid out, each time a presentation asks where the source is. Where it answers null, or is null, the corners are `borderRadius`.
 - `child`: `Widget?`. The widget below this widget in the tree.
+
+### MotionCopy
+
+Parameters of `MotionCopy`:
+
+- `child`: `Widget`, required. What is built a second time.
+- `enabled`: `bool`, by default `true`. Whether `child` is a copy. False keeps the widget in the tree, and with it the state in `child`, where a build turns into the only one; in a copy around this one `child` stays a copy.
+- `standsIn`: `bool`, by default `false`. Whether the copy has taken the place of what it copies, as a card that is lifted off its page: what is in `child` says where it is, as anywhere, and leaves to the first build only what one of the two can have.
+- `leasedShown`: `ValueListenable<double>?`. How much of a `MotionSource` in `child` shows in the copy while a presentation leases it, from 0 to 1; null for none, as in its other places.
 
 - MatchMembership: A `MatchParticipant`'s place in the identity it takes part in, from `MatchMembership.join` to `leave`.
 - MatchParticipant: A participant of a matched identity that is no box of its own, such as one shape among those a render object draws: it says where it is and draws the identity where its `MatchMembership` presents it.
@@ -354,7 +399,8 @@ uses all of it.
 - MatchedParticipant: What a `Matched` takes part in its identity as: its box says where it is laid out, presented and shown, and a subclass answers what `MatchParticipant` leaves open, how the identity comes in and goes.
 - MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
 - MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
-- MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
+- MatchedZoomScope: Puts `child` in a zoom out of `source`, as the `part` it is.
+- MotionCopy: Marks `child` as a copy: a second build of what stands elsewhere, as a presentation draws its source once more while that fades into something else.
 - MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
 - MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.
 - MotionRect: A rect on a `RectAnimation`: its center, width and height each on their own animation.

@@ -95,7 +95,7 @@ included.
 
 ## Every public name has a page
 
-The site map lists the source files each page answers
+The [site map](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/src/nav.mjs) lists the source files each page answers
 for. A new file that no page claims fails the check, with the names in it, so a widget cannot arrive
 without someone deciding where it is explained. The list at the end of a page shows the names of its
 files that the text did not reach.

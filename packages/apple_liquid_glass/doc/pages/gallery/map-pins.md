@@ -175,7 +175,7 @@ class _HarbourMapState() extends State<HarbourMap> {
       },
       onEnd: _camera._throw,
     ),
-    TapInteraction(onTap: (_) => _open(null)),
+    TapInteraction(onTap: (_, _) => _open(null)),
     CommandInteraction(
       onAdjust: (input) {
         _camera.step(input.command, _size.center(Offset.zero));
@@ -283,7 +283,7 @@ class _HarbourMapState() extends State<HarbourMap> {
       for (final pin in _leads)
         InputZone(
           id: pin,
-          interactions: [TapInteraction(onTap: (_) => _open(pin))],
+          interactions: [TapInteraction(onTap: (_, _) => _open(pin))],
           semantics: SemanticsProperties(
             button: true,
             expanded: pin.count.value > 1 ? null : pin == _opened,
@@ -294,7 +294,7 @@ class _HarbourMapState() extends State<HarbourMap> {
         ),
     ],
     child: GlassGroup(
-      merge: const GlassMerge.spacing(16),
+      spacing: 16,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -463,7 +463,7 @@ One finger moves the map, two zoom and turn it, and so do a trackpad and a mouse
 Where the middle of the map lies, how many times it is enlarged and how far it is turned are `MotionValue`s, so
 fingers write them, springs move them and everything on the map reads them:
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 /// Where the map lies: its middle on the screen, how many times it is
@@ -544,7 +544,7 @@ class MapCamera() {
 A pin works its place out from the camera, and what it draws is one `GlassFrame`: a round drop, its card, or any
 shape between the two.
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 /// A drop of glass on the map. Drops that come close on the screen run into
@@ -598,7 +598,7 @@ follows the map while it grows because both are the same frame.
 
 When two pins come close on the screen, both get the same place to stand, on one spring:
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 /// Puts the pins that lie within 46 points of each other on the screen into
@@ -634,7 +634,7 @@ void _gather() {
 }
 ```
 
-That is all the code there is for merging. The pins lie in one `GlassGroup` with a `GlassMerge.spacing`, so
+That is all the code there is for merging. The pins lie in one `GlassGroup` with a `spacing`, so
 their glass flows together on the way and parts again on the way back, their colors with it.
 
 A pair joins at 46 points and parts at 58. With one number for both, a finger that rests near it would have
@@ -645,7 +645,7 @@ them flicker.
 The glass takes no touch of its own here, since each surface is laid out over the whole map. An `InputZones`
 has a zone for each pin instead, at the place it is drawn:
 
-`website/demos/lib/demos/apps/map_pins.dart`
+[`apps/map_pins.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_pins.dart)
 
 ```dart
 Widget _glass() => InputZones<_Pin>(
@@ -655,7 +655,7 @@ Widget _glass() => InputZones<_Pin>(
     for (final pin in _leads)
       InputZone(
         id: pin,
-        interactions: [TapInteraction(onTap: (_) => _open(pin))],
+        interactions: [TapInteraction(onTap: (_, _) => _open(pin))],
         semantics: SemanticsProperties(
           button: true,
           expanded: pin.count.value > 1 ? null : pin == _opened,
@@ -666,7 +666,7 @@ Widget _glass() => InputZones<_Pin>(
       ),
   ],
   child: GlassGroup(
-    merge: const GlassMerge.spacing(16),
+    spacing: 16,
     child: Stack(
       fit: StackFit.expand,
       children: [
@@ -692,7 +692,7 @@ whose pins may meet.
 
 - Put the map under a sheet whose edge its buttons ride on, as [Map and places](gallery/map-sheet) does.
 - Point a [popover](widgets/popover#keep-the-page-in-use) at a place in place of the card, with
-  `modal: false`: it follows its anchor too, and finds the side where it fits.
+  `modal: false`: it goes along with its anchor too, and changes sides where it has no room.
 - Let the user's own place pulse with a [`MotionIdle`](motion/transitions#keep-something-moving).
 
 The widgets of this page: [GlassSurface](glass/surface), [input regions](motion/input),

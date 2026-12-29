@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/semantics.dart';
@@ -373,7 +372,7 @@ void main() {
           expect(GlassEnvironment.of(secondary).barColumn, column);
           expect(
             BarRoom.sidesOf(secondary, inset: 16),
-            ltr ? (left: 16.0, right: 88.0) : (left: 88.0, right: 16.0),
+            ltr ? (left: 16.0, right: 84.0) : (left: 84.0, right: 16.0),
           );
         },
       );
@@ -675,7 +674,7 @@ void main() {
       ..devicePixelRatio = 1;
     final log = <String>[];
     Widget place(String name) => MotionDropTarget<String>(
-      label: name,
+      semanticLabel: name,
       onDrop: (_) => log.add(name),
       child: const SizedBox(width: 100, height: 60),
     );

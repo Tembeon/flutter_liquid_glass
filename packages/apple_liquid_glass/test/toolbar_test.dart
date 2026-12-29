@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -460,7 +459,7 @@ void main() {
     await tester.pump();
     expect(tester.getBottomLeft(find.text('Row 39')).dy, 874 - 76);
     final edges = tester
-        .widgetList<ScrollEdgeBand>(find.byType(ScrollEdgeBand))
+        .widgetList<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand))
         .map((edge) => edge.details.edge);
     expect(edges, isNot(contains(AxisDirection.down)));
   });
@@ -575,7 +574,8 @@ void main() {
     await tester.pump();
     final band = find.byWidgetPredicate(
       (widget) =>
-          widget is ScrollEdgeBand && widget.details.edge == AxisDirection.down,
+          widget is GlassScrollEdgeBand &&
+          widget.details.edge == AxisDirection.down,
     );
     expect(band, findsOneWidget);
     final box = tester.getRect(
@@ -598,6 +598,86 @@ void main() {
       ScrollEdgeTuning.hardBlurOf(150 - 62),
       moreOrLessEquals(2.386, epsilon: 0.001),
     );
+  });
+
+  testWidgets('a toolbar with something on no glass has a hard edge under it, '
+      'one of glass alone none', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final icon = GlassBarItem(
+      icon: const SizedBox.square(dimension: 22),
+      semanticLabel: 'Share',
+      onPressed: () {},
+    );
+    const view = SizedBox(width: 80, height: 22);
+    final band = find.byWidgetPredicate(
+      (widget) =>
+          widget is GlassScrollEdgeBand &&
+          widget.details.edge == AxisDirection.down,
+    );
+    Future<(double top, bool hard)?> bandOf(
+      List<GlassBarEntry> items, {
+      GlassScrollEdgeEffect bottom = GlassScrollEdgeEffect.automatic,
+      double bar = 0,
+    }) async {
+      final rows = GlassContentScroll(
+        edgeEffects: GlassScrollEdgeEffects(bottom: bottom),
+        child: ListView(
+          children: [
+            for (var i = 0; i < 40; i++)
+              SizedBox(height: 50, child: Text('Row $i')),
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            toolbar: GlassToolbar(items: items),
+            child: bar == 0
+                ? rows
+                : GlassSafeAreaBar(
+                    edge: AxisDirection.down,
+                    bar: SizedBox(height: bar),
+                    child: rows,
+                  ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      if (band.evaluate().isEmpty) return null;
+      final box = tester.getRect(
+        find.descendant(of: band, matching: find.byType(SizedBox)).first,
+      );
+      expect(box.bottom, 874);
+      final details = tester.widget<GlassScrollEdgeBand>(band).details;
+      return (box.top, details.hard);
+    }
+
+    final text = GlassBarItem(
+      label: const Text('12 notes'),
+      sharesBackground: false,
+      onPressed: () {},
+    );
+    expect(await bandOf([icon]), isNull);
+    expect(
+      await bandOf([icon, const GlassBarItem.custom(child: view)]),
+      isNull,
+    );
+    expect(await bandOf([icon, text]), (788, true));
+    expect(
+      await bandOf([
+        const GlassBarItem.custom(sharesBackground: false, child: view),
+      ]),
+      (788, true),
+    );
+    expect(
+      await bandOf([text], bottom: GlassScrollEdgeEffect.hidden),
+      isNull,
+    );
+    expect(
+      (await bandOf([text], bottom: GlassScrollEdgeEffect.soft))!.$2,
+      isFalse,
+    );
+    expect(await bandOf([text], bar: 44), (798 - 44, true));
   });
 
   testWidgets('a hard edge effect over a custom bottom bar is as tall as '
@@ -627,7 +707,8 @@ void main() {
     await tester.pump();
     final band = find.byWidgetPredicate(
       (widget) =>
-          widget is ScrollEdgeBand && widget.details.edge == AxisDirection.down,
+          widget is GlassScrollEdgeBand &&
+          widget.details.edge == AxisDirection.down,
     );
     final box = tester.getRect(
       find.descendant(of: band, matching: find.byType(SizedBox)).first,
@@ -1896,6 +1977,67 @@ void main() {
         await tester.pump(glassPumpStep);
         if (find.byType(GlassSearchField).evaluate().isEmpty) continue;
         expect(bar().bottom, lessThan(874 - 300), reason: '$i');
+      }
+      expect(bar(), rectMoreOrLessEquals(open, epsilon: 0.5));
+    });
+
+    testWidgets('an open search whose toolbar comes back in the frame a page '
+        'over it is gone stands over the keyboard from its first frame', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final controller = GlassSearchController();
+      final shown = ValueNotifier(true);
+      addTearDown(controller.dispose);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: shown,
+          builder: (_, shown, _) => routed(
+            GlassPageScaffold(
+              toolbar: shown
+                  ? GlassToolbar(
+                      items: [GlassBarSearchItem(controller: controller)],
+                    )
+                  : null,
+              child: const SizedBox.expand(),
+            ),
+            navigator: navigator,
+          ),
+        ),
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+      controller.openView();
+      await tester.settleMotion();
+      Rect bar() => tester.getRect(find.byType(GlassSearchField));
+      final open = bar();
+      expect(open.bottom, lessThan(874 - 336));
+      shown.value = false;
+      await tester.settleMotion();
+      final over = GlassPageRoute<void>(
+        builder: (_) => GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem(label: const Text('Reply'), onPressed: () {}),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+      unawaited(navigator.currentState!.push(over));
+      await tester.settleMotion();
+      over.animation!.addStatusListener((status) {
+        if (status.isDismissed) shown.value = true;
+      });
+      navigator.currentState!.pop();
+      while (!shown.value) {
+        await tester.pump(glassPumpStep);
+      }
+      for (var i = 0; i <= 60; i++) {
+        expect(tester.takeException(), isNull, reason: '$i');
+        expect(bar().bottom, lessThan(874 - 336), reason: '$i');
+        await tester.pump(glassPumpStep);
       }
       expect(bar(), rectMoreOrLessEquals(open, epsilon: 0.5));
     });

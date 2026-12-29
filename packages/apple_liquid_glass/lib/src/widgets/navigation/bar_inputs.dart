@@ -11,15 +11,42 @@ final class _ItemInput(final Object id) {
   /// Opens the item's menu from the keyboard and assistive technology.
   final menu = GlassMenuController();
 
+  /// Which page the menu opens from, one after another: a touch that was about
+  /// to open it stays behind with the last one ([_Bar.dropMenus]).
+  int menuPlace = 0;
+
   /// Drives the item's island: a touch on the item lifts its capsule's body.
   final island = GlassIslandController();
 
+  /// Brings up the large content of the item, and of those the finger slides on
+  /// to, on the stage of the band that shows the item.
+  final largeContent = LargeContentPress<Object>();
+
+  /// What a disabled item hears, whose zone takes no touch: the same.
+  late final List<Interaction> disabledPress = [_disabledContent];
+  final _disabledContent = LargeContentPress<Object>();
+
+  /// Shows the item's large content on [stage].
+  void showLargeContentOn(LargeContentStage<Object> stage) {
+    largeContent.stage = stage;
+    _disabledContent.stage = stage;
+  }
+
+  /// Shows it on [stage] no more.
+  void leaveLargeContent(LargeContentStage<Object> stage) {
+    for (final press in [largeContent, _disabledContent]) {
+      if (identical(press.stage, stage)) press.stage = null;
+    }
+  }
+
   late final List<Interaction> press = [
+    largeContent,
     PressInteraction(onTap: (_) => onPressed?.call()),
     FollowInteraction(island.press),
   ];
 
   late final List<Interaction> menuSource = [
+    largeContent,
     CommandInteraction(onActivate: (_) => (onPressed ?? menu.open)()),
     FollowInteraction(island.press),
   ];

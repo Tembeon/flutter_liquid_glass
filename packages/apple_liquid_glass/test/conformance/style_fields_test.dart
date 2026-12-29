@@ -411,6 +411,31 @@ final List<_Subject<_Style>> _subjects = [
       },
     },
   ),
+  _Subject<GlassTabSidebarStyle>(
+    (probe, style, {required enabled}) => GlassTabSidebar(
+      selectedIndex: 0,
+      onDestinationSelected: _ignore,
+      onCollapsedGroupsChanged: _ignore,
+      style: style,
+      destinations: const [
+        GlassTabDestination(icon: _icon, label: Text('Home')),
+        GlassTabDestination(
+          icon: _icon,
+          label: Text('Books'),
+          group: GlassTabGroup(id: 'library', label: Text('Library')),
+        ),
+      ],
+    ),
+    width: 280,
+    height: 400,
+    {
+      _At.rest: {
+        'groupTextStyle': (c, n) =>
+            GlassTabSidebarStyle(groupTextStyle: _text(n)),
+        'groupSpacing': (c, n) => GlassTabSidebarStyle(groupSpacing: n),
+      },
+    },
+  ),
   _Subject<GlassSearchFieldStyle>(
     (probe, style, {required enabled}) =>
         GlassSearchField(style: style, enabled: enabled),
@@ -506,8 +531,9 @@ final List<_Subject<_Style>> _subjects = [
       },
       _At.focus: {'focusColor': (c, n) => GlassTextViewStyle(focusColor: c)},
       _At.typed: {
-        'textStyle': (c, n) =>
-            GlassTextViewStyle(textStyle: _all(_text(n).copyWith(color: c))),
+        'foregroundColor': (c, n) =>
+            GlassTextViewStyle(foregroundColor: _all(c)),
+        'textStyle': (c, n) => GlassTextViewStyle(textStyle: _all(_text(n))),
         'cursorColor': (c, n) => GlassTextViewStyle(cursorColor: _all(c)),
         'padding': (c, n) => GlassTextViewStyle(padding: EdgeInsets.all(n)),
       },
@@ -909,7 +935,11 @@ final List<_Subject<_Style>> _subjects = [
         message: const Text('Message'),
         actions: const [
           GlassAlertAction(value: 'Cancel', child: Text('Cancel')),
-          GlassAlertAction.destructive(value: 'Delete', child: Text('Delete')),
+          GlassAlertAction(
+            value: 'Delete',
+            destructive: true,
+            child: Text('Delete'),
+          ),
           GlassAlertAction(
             value: 'Main',
             isDefaultAction: true,

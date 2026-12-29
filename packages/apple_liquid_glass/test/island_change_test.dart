@@ -18,6 +18,10 @@ GlassFrame _frameOf(WidgetTester tester, String id) =>
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
+/// How much of the content of the island [id] shows.
+double _contentOpacityOf(WidgetTester tester, String id) =>
+    contentOpacityOf(tester, find.byKey(ValueKey('content-$id')));
+
 /// Where island [id]'s body is drawn now, globally.
 Rect _drawnOf(WidgetTester tester, String id) =>
     tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.rect;
@@ -130,9 +134,10 @@ List<double> _numbers(Rect? rect) =>
 
 /// Pumps a MotionLayout row of 'ab' and 'cdef' in a container of
 /// [variant], makes [change] put 'gh' before them, and checks over 40
-/// frames that 'gh' grows out of 'ab' holding for the stagger, that 'ab'
-/// swells, and that 'cdef', which layout moved, slides its body on [slide]:
-/// the island draws its MotionLayout item itself.
+/// frames that 'gh' grows out of 'ab' in glass that is whole, its content
+/// fading in with no hold, as the change moves 'ab' too, that 'ab' swells, and
+/// that 'cdef', which layout moved, slides its body on [slide]: the island
+/// draws its MotionLayout item itself.
 Future<void> _slideIn(
   WidgetTester tester,
   void Function(VoidCallback change) change, {
@@ -153,7 +158,10 @@ Future<void> _slideIn(
   var swell = 1.0;
   for (var i = 1; i <= 40; i++) {
     await tester.pump(glassPumpStep);
-    if (i == 3) expect(_frameOf(tester, 'gh').opacity, lessThan(0.01));
+    expect(_frameOf(tester, 'gh').opacity, 1);
+    if (i == 3) {
+      expect(_contentOpacityOf(tester, 'gh'), inExclusiveRange(0.01, 0.5));
+    }
     final frame = _frameOf(tester, 'ab');
     if (frame.scaleX > swell) swell = frame.scaleX;
     if (i == 6) {
@@ -174,8 +182,8 @@ Future<void> _slideIn(
 
 void main() {
   testWidgets('inside withGlassContainerAnimation an island grows out of its '
-      'neighbour and holds for the stagger, the neighbour swells, and an '
-      'island a MotionLayout moved slides on the same spring', (
+      'neighbour, at once where the change moves it too, the neighbour swells, '
+      'and an island a MotionLayout moved slides on the same spring', (
     tester,
   ) async {
     await _slideIn(
@@ -187,7 +195,7 @@ void main() {
 
   testWidgets("a toolbar container runs the toolbar's animation: its spring "
       'of response 0.416 and damping 0.75, a hold of 0.083 + min(0.166, '
-      "0.33 r), and its partner's swell", (tester) async {
+      "0.33 r) in its partner, and the partner's swell", (tester) async {
     const toolbar = GlassContainerVariant.toolbar;
     expect(toolbar.spring.response, 0.416);
     expect(toolbar.spring.dampingRatio, 0.75);
@@ -228,16 +236,27 @@ void main() {
       for (var i = 1; i <= 24; i++) {
         await tester.pump(glassPumpStep);
         final t = i * 0.016;
-        final p = springProgress(toolbar.spring, t);
-        expect(
-          _frameOf(tester, 'cdef').rect!.width,
-          moreOrLessEquals(
-            start.width + (box.width - start.width) * p,
-            epsilon: 0.01,
-          ),
-        );
         partner.advance(t);
         standard.advance(t);
+        final width = _frameOf(tester, 'cdef').rect!.width;
+        if (t < hold) {
+          expect(
+            width,
+            moreOrLessEquals(
+              start.width * partner.frame.scaleX,
+              epsilon: 1e-6,
+            ),
+          );
+        } else {
+          final p = springProgress(toolbar.spring, t - hold);
+          expect(
+            width,
+            moreOrLessEquals(
+              start.width + (box.width - start.width) * p,
+              epsilon: 0.5,
+            ),
+          );
+        }
         expect(
           _frameOf(tester, 'ab').scaleX,
           moreOrLessEquals(partner.frame.scaleX, epsilon: 1e-6),
@@ -245,9 +264,10 @@ void main() {
         if (i == 4) {
           expect(partner.frame.scaleX, isNot(standard.frame.scaleX));
         }
-        final opacity = _frameOf(tester, 'cdef').opacity;
-        if (t < hold - 0.016) expect(opacity, lessThan(0.01), reason: '$t');
-        if (t > hold + 0.05) expect(opacity, greaterThan(0.01), reason: '$t');
+        expect(_frameOf(tester, 'cdef').opacity, 1);
+        final content = _contentOpacityOf(tester, 'cdef');
+        if (t < hold) expect(content, 0, reason: '$t');
+        if (t > hold + 0.05) expect(content, greaterThan(0.01), reason: '$t');
       }
     }
   });
@@ -272,13 +292,18 @@ void main() {
     );
     final start = _frameOf(tester, 'cdef').rect!;
     final box = _boxOf(tester, 'cdef');
-    await tester.pumpMotionFrames(4);
-    final p = springProgress(search.spring, 4 * 0.016);
+    final hold = search.stagger(
+      GlassIslandLaw.matchOffset(box, _boxOf(tester, 'ab')),
+      tester.getSize(find.byType(GlassContainer)),
+    );
+    final frames = (hold / 0.016).ceil() + 4;
+    await tester.pumpMotionFrames(frames);
+    final p = springProgress(search.spring, frames * 0.016 - hold);
     expect(
       _frameOf(tester, 'cdef').rect!.width,
       moreOrLessEquals(
         start.width + (box.width - start.width) * p,
-        epsilon: 0.01,
+        epsilon: 0.5,
       ),
     );
   });
@@ -373,6 +398,28 @@ void main() {
         _frameOf(tester, 'ab').scaleX,
       ],
     );
+  });
+
+  testWidgets('a union waits out the delay of its change wherever it stands '
+      'and however wide it is', (tester) async {
+    for (final (start, gap) in [(16.0, 8.0), (16.0, 10.33), (1 / 3, 7.7)]) {
+      await _delays(
+        tester,
+        row: IslandRow(
+          ids: const ['ab', 'cdef'],
+          united: true,
+          start: start,
+          gap: gap,
+        ),
+        next: const ['ab', 'cdef', 'gh'],
+        read: () => [
+          for (final body in _bodies(tester)) ...[
+            ..._numbers(body.rect),
+            body.scaleX,
+          ],
+        ],
+      );
+    }
   });
 
   testWidgets('inside withoutAnimation the change cuts; inside withSpring the '

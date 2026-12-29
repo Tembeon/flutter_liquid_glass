@@ -61,7 +61,7 @@ class _PlacesState() extends State<Places> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -120,6 +120,8 @@ GlassPageControl(
 ),
 ```
 
+The whole demo: [`page_control/many.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_control/many.dart).
+
 ## Turn pages on a timer
 
 A `GlassPageControlTimer` turns the pages by itself. The current dot stretches into a capsule that
@@ -154,6 +156,8 @@ Widget _control() => GlassPageControl(
   semanticLabel: 'Stories',
 );
 ```
+
+The whole demo: [`page_control/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_control/timer.dart).
 
 A timer starts paused, so call `resume`, and dispose it with your state. `pause` keeps how far the
 page has come. A page you set yourself, or one a finger picks, starts empty. A finger on the control
@@ -212,6 +216,8 @@ Widget _dots() => GlassPageControl(
 );
 ```
 
+The whole demo: [`page_control/vertical.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_control/vertical.dart).
+
 Left null it follows the reading direction, so in Arabic or Hebrew the first page is on the right.
 
 ## Choose when the platter shows
@@ -219,6 +225,8 @@ Left null it follows the reading direction, so in Arabic or Hebrew the first pag
 The platter is the capsule behind the dots. `backgroundStyle` says when it is there:
 
 *Recording: Three controls over sand dunes: two with bare dots, and in the middle one with a light capsule behind them.*
+
+Values of `GlassPageControlBackground`:
 
 - `automatic`: Only while the user interacts with the control.
 - `prominent`: Always.
@@ -261,6 +269,8 @@ Widget build(BuildContext context) => GlassPageControl(
   ),
 );
 ```
+
+The whole demo: [`page_control/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_control/style.dart).
 
 `GlassPageControl.styleFrom` builds a `GlassPageControlStyle` from plain colors:
 
@@ -351,6 +361,8 @@ Widget build(BuildContext context) => RawGlassPageControl(
 `RawGlassPageControl` has none to begin with. Both call the same `GlassPageControlBuilder` with a
 `GlassPageControlDetails`:
 
+Fields of `GlassPageControlDetails`:
+
 - `pose`: `MotionSelection<GlassPageControlPose>`. Where the indicators sit and how they show, as the control moves.
 - `progress`: `double?`. How far the current page has progressed, 0 to 1, or null for plain dots.
 - `states`: `Set<WidgetState>`. The states the control is in: [`WidgetState.disabled`](https://api.flutter.dev/flutter/widgets/WidgetState.html#disabled) while it ignores input, and what its input region writes (pressed, dragged while a finger scrubs, hovered, focused).
@@ -363,6 +375,8 @@ anything else a `GlassHighlightPaint` does.
 
 `GlassPageControlDetails.pose` changes as the dots move and a timer fills, and the builder does not run for
 it. Hand it to a painter as its `repaint`, then read a `GlassPageControlPose` when you paint:
+
+Fields of `GlassPageControlPose`:
 
 - `indicators`: `List<Rect>`. Each page's indicator box, a dot across and as long as the indicator along `direction`, in which a look draws a capsule.
 - `fills`: `List<double>`. How far each indicator's fill shows, 0 to 1: 1 on the current page, fading on the page just left, 0 elsewhere.
@@ -417,9 +431,11 @@ It fails with a message of its own when `page` doesn't follow `onChanged`.
 
 ## Reference
 
-- `count`: `int`. The number of pages.
-- `page`: `int`. The current page.
-- `onChanged`: `ValueChanged<int>?`. Called with the page the user picks; null disables the control.
+Parameters of `GlassPageControl`:
+
+- `count`: `int`, required. The number of pages.
+- `page`: `int`, required. The current page.
+- `onChanged`: `ValueChanged<int>?`, required. Called with the page the user picks; null disables the control.
 - `progress`: `double?`. How far the current page has progressed, 0 to 1, or null for plain dots.
 - `timer`: `GlassPageControlTimer?`. Turns the pages on a timer and shows its progress, which wins over `progress` where both are given; null for no timer.
 - `backgroundStyle`: `GlassPageControlBackground`, by default `GlassPageControlBackground.automatic`. When the platter shows.
@@ -435,7 +451,9 @@ It fails with a message of its own when `page` doesn't follow `onChanged`.
 
 What a timer takes:
 
-- `duration`: `Duration`. How long a page lasts; a page that starts takes it, the one running keeps its own.
+Parameters of `GlassPageControlTimer`:
+
+- `duration`: `Duration`, required. How long a page lasts; a page that starts takes it, the one running keeps its own.
 - `resetsToInitialPageAfterEnd`: `bool`, by default `false`. Whether the timer goes on from the first page after the last.
 - `shouldAdvanceToPage`: `bool Function(int page)?`. Asked with the next page as the current one ends; false stops the timer on the current page, full.
 

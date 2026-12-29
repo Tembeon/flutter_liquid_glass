@@ -405,7 +405,7 @@ class const Names(final Track track, {final bool large = false, super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its pictures: `Photo` holds this site's, so give
 `Track.art` an `ImageProvider` of your own. Open `MusicApp` as a page of an app that has a
@@ -420,7 +420,7 @@ A `GlassZoomSource` marks the widget a page comes from, and a `GlassPageRoute` w
 `MotionSource` zooms out of it. The way back comes with it: a drag down, a drag from the leading edge
 or a pinch shrinks the page under the finger.
 
-`website/demos/lib/demos/apps/now_playing.dart`
+[`apps/now_playing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/now_playing.dart)
 
 ```dart
 class const MiniPlayer(final Player player, {super.key})
@@ -479,7 +479,7 @@ under it and the last row ends clear of it.
 The play button is never told its color. A `GlassButton.prominent` fills its glass with the theme's
 `primaryColor`, and a `TweenAnimationBuilder` moves that one when the track changes:
 
-`website/demos/lib/demos/apps/now_playing.dart`
+[`apps/now_playing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/now_playing.dart)
 
 ```dart
 @override
@@ -511,7 +511,7 @@ darkened artwork behind them.
 The small buttons are `GlassButton.clear`, which shows the picture under it and bends it at the rim.
 Clear glass adds little contrast of its own, so a gradient darkens the picture under the labels:
 
-`website/demos/lib/demos/apps/now_playing.dart`
+[`apps/now_playing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/now_playing.dart)
 
 ```dart
 ColoredBox(
@@ -544,7 +544,7 @@ both are see-through.
 clock and the scrubber write only that, so the artwork and the buttons stay as they are while the
 position moves:
 
-`website/demos/lib/demos/apps/now_playing.dart`
+[`apps/now_playing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/now_playing.dart)
 
 ```dart
 class const Scrubber(final Player player, {super.key}) extends StatelessWidget {

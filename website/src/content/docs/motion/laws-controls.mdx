@@ -212,7 +212,8 @@ Draw the lens around `center`, `size` large, scaled by `scaleX` and `scaleY`, an
 
 `SelectorLayout` works out the slots. It is what [`RawGlassSelector`](/widgets/raw/) takes to look like one
 control or the other: `SegmentedSelectorLayout` shares the width equally, by content or by fixed widths, in the
-sizes of `GlassSegmentedControlMetrics`, and `TabBarSelectorLayout` lays out a floating bar. Call `geometry` with the
+sizes of `GlassSegmentedControlMetrics`, `TabBarSelectorLayout` lays out a floating bar, and
+`TabColumnSelectorLayout` its tabs one under another, as an iPhone Duo has them at its side. Call `geometry` with the
 width there is and the natural width of each item to get a `SelectorGeometry` for a drawing of your own.
 
 `SegmentHighlightMotion` dims the label under the finger to 20 %, over 0.47 seconds, and brings it back in
@@ -303,7 +304,7 @@ about its middle, and its label is never cut.
 | | |
 | --- | --- |
 | The row starts to move after | 25 points |
-| It follows the finger | on a spring of 0.18 s, so a little behind it |
+| It follows the finger | on a spring of 0.15 s, so a little behind it |
 | A button scales in | from 40 points into its place to 20 past it, and shows from a scale of 0.3 on |
 | A release goes by its direction above | 50 points a second, and by half the strip below |
 | A full swipe commits at | 52.5 % of the row, and at least 20 points past the buttons |
@@ -384,6 +385,9 @@ It is 115 x 85 points, stands 75 above the line and magnifies 1.25 times. The bo
 motion by 0.084 seconds, and comes no closer than 8 points to the left side of its bounds or 16 to the right.
 It follows the finger along the line and takes its height from the caret, so it works over a waveform or a
 timeline as well as over text.
+
+Where a scroll or the keyboard moves the text under a finger at rest, call `carry` with how far it went: the
+loupe goes with it as it is, in the middle of a slide too.
 
 ## Everything on this page
 

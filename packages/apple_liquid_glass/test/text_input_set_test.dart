@@ -50,8 +50,7 @@ const _textOnly = {
 };
 
 /// What one field's look names that the other's has no slot for: the text
-/// field's label, notes, side views and clear button mode and the hint its
-/// core reads the placeholder by, and the search field's clear label.
+/// field's label, notes, side views and clear button mode.
 const _lookOnly = {
   'labelText',
   'helperText',
@@ -59,8 +58,6 @@ const _lookOnly = {
   'prefix',
   'suffix',
   'clearButtonMode',
-  'semanticHint',
-  'clearSemanticLabel',
 };
 
 /// What only the text field takes to be a field of a `Form`, whose answers a
@@ -139,9 +136,12 @@ void main() {
     );
   });
 
-  test('each field forwards its core but the builder its look replaces, and '
-      'what the text field says from its placeholder and its error', () {
-    expect(rawText.difference(text), {'builder', 'semanticHint', 'states'});
-    expect(rawSearch.difference(search), {'builder'});
-  });
+  test(
+    'each field forwards its core but the builder its look replaces, and '
+    'what they say from their placeholder and the text field from its error',
+    () {
+      expect(rawText.difference(text), {'builder', 'semanticHint', 'states'});
+      expect(rawSearch.difference(search), {'builder', 'semanticHint'});
+    },
+  );
 }

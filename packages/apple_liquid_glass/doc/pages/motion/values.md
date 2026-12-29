@@ -32,6 +32,8 @@ void _release(DragInteractionDetails details) {
 }
 ```
 
+The whole demo: [`values/stack.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/values/stack.dart).
+
 Every card above has two values, a `place` and a `depth`. While a finger drags, the place of the
 first card follows it. When it lets go, that place and the depths of all four get new targets inside
 one `withSpring`, and the thrown card keeps the speed of the hand on its way to the back.
@@ -105,6 +107,8 @@ void _show(String week) {
   }
 }
 ```
+
+The whole demo: [`values/week.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/values/week.dart).
 
 `onComplete` runs when everything changed in the call has come to rest, and gets `true`. If a later
 change takes one of the values over, it runs right then with `false`:
@@ -192,7 +196,9 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`values/print.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/values/print.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The template holds widgets that make one render object with one child, such as `Padding`,
 `DecoratedBox`, `ClipRRect` or `SizedBox`. A `Container` is built from several and throws. While the
@@ -223,6 +229,8 @@ Widget _water(double level) => MotionValueBuilder<double>(
   child: const ColoredBox(color: Color(0xFF32ADE6)),
 );
 ```
+
+The whole demo: [`values/readings.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/values/readings.dart).
 
 `builder` gets the moving value itself, not a number as a `TweenAnimationBuilder` gives it, and runs only
 when the widget is built. Hand the value to something that listens: a `MotionTransition`, a `MotionDriven`, a
@@ -426,7 +434,9 @@ listens with `addRenderListener` in place of `addListener`. `RenderListening` ad
 
 ### MotionValue
 
-- `value`: `T`. What is on screen at the clock's time: the presentation.
+Parameters of `MotionValue`:
+
+- `value`: `T`, required. What is on screen at the clock's time: the presentation.
 - `converter`: `MotionConverter<T>?`. Maps the value to the components the animation moves.
 - `restDistance`: `ValueGetter<double>?`. How far a component may still swing before it counts as at rest: the rest given at construction, asked now, else the converter's for the largest swing since the value last rested (`MotionConverter.restFor`).
 - `clock`: `MotionClock?`. The clock of the ambient `target`, `value` and `velocity`, which also steps the value and publishes it to its listeners: the clock given at construction, else the owning motion's clock, else `MotionClock.instance`.
@@ -434,8 +444,10 @@ listens with `addRenderListener` in place of `addListener`. `RenderListening` ad
 
 ### MotionValueBuilder
 
-- `value`: `T`. Where the value heads.
-- `builder`: `MotionValueWidgetBuilder<T>`. Builds what shows the moving value.
+Parameters of `MotionValueBuilder`:
+
+- `value`: `T`, required. Where the value heads.
+- `builder`: `MotionValueWidgetBuilder<T>`, required. Builds what shows the moving value.
 - `from`: `T?`. Where the value starts, or null for one that starts at `value`.
 - `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
 - `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the first one included.

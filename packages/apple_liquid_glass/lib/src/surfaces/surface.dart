@@ -117,15 +117,18 @@ class GlassSurface extends StatefulWidget {
   /// Creates a body that follows [frame]: moved, scaled, lifted, tinted and lit
   /// frame by frame without a rebuild.
   ///
-  /// Pass a selection of the motion that moves the body (`Motion.select`): the
-  /// renderer hears it in the frame's publish phase, before build, or in its
-  /// resolve phase after a layout commanded the motion, so the glass shows each
-  /// step in the frame the motion takes it.
+  /// Pass a [MotionSelection] of the motion that moves the body
+  /// (`Motion.select`): the renderer hears it in the frame's publish phase,
+  /// before build, or in its resolve phase after a layout commanded the motion,
+  /// so the glass shows each step in the frame the motion takes it. Where no
+  /// selection can read the frame, as that of a bar's capsule, known only once
+  /// its items are laid out, its owner writes it into a listenable of its own
+  /// in the resolve phase.
   ///
   /// [child] keeps the size of the surface's box and is drawn centered on the
   /// body ([GlassFrame.rect]), scaled with it and clipped to it.
   const GlassSurface.live({
-    required MotionSelection<GlassFrame> this.frame,
+    required ValueListenable<GlassFrame> this.frame,
     required this.child,
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
@@ -136,25 +139,6 @@ class GlassSurface extends StatefulWidget {
     this.lensContent,
     super.key,
   }) : _shape = null,
-       outline = null,
-       interactive = false;
-
-  /// Creates a body that follows frames its owner writes in the frame's
-  /// resolve phase: a bar writes its capsules' frames after its items are
-  /// laid out, and an overlay the frames of a platter placed in its layout,
-  /// from what no selection can read.
-  const GlassSurface.written({
-    required ValueListenable<GlassFrame> this.frame,
-    required this.child,
-    this.role = GlassRole.control,
-    this.glass = const Glass.regular(),
-    super.key,
-  }) : _shape = null,
-       lens = const GlassLens.selection(),
-       statesListenable = null,
-       focusColor = null,
-       hoverColor = null,
-       lensContent = null,
        outline = null,
        interactive = false;
 
@@ -179,7 +163,7 @@ class GlassSurface extends StatefulWidget {
   /// Whether a touch lifts the body ([GlassSurface.interactive]).
   final bool interactive;
 
-  /// The frames of a live surface, or null for a still one.
+  /// The frames a [GlassSurface.live] draws; null in the other surfaces.
   final ValueListenable<GlassFrame>? frame;
 
   /// The glass family of the surface.

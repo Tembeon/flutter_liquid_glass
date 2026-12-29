@@ -186,6 +186,8 @@ const large = GlassAccessibilitySetting(
 );
 ```
 
+Fields of `GlassAccessibilitySetting`:
+
 - `name`: `String`. What a test calls the setting, such as `AX5` or `Bold Text`.
 - `textScale`: `double`. The scale of text: the body text's size at this setting over its size at Large, the default; 1 is Large.
 - `direction`: `TextDirection`. The reading direction.
@@ -196,21 +198,35 @@ scale, a `Directionality`, a `GlassTraitsOverride` with the traits. Under a plai
 into `WidgetsApp.builder` the same way. A test about one trait can give it to the `traits` of
 `GlassTestApp` instead.
 
+To test your own app, wrap all of it. The toasts of a `GlassApp` stand above its `builder`, so a
+setting laid there doesn't reach them:
+
+```dart
+for (final setting in GlassAccessibilitySettings.all) {
+  testWidgets('the app in ${setting.name}', (tester) async {
+    await tester.pumpWidget(setting.wrap(const GardenApp()));
+    await tester.settleMotion();
+
+    expect(find.byType(BedsPage), findsOneWidget);
+  });
+}
+```
+
+The reading direction is the one thing the app still sets itself, by its language.
+
 ## Windows
 
 `GlassTestWindow.apply` sizes the test's view, sets its safe areas and its fold, and puts everything
 back when the test ends. `GlassTestWindows.all` is the list to loop over:
 
 ```dart {9,12}
-const withSideColumn = [
-  GlassTestWindows.duoCover,
-  GlassTestWindows.duoCoverLandscapeCameraLeft,
-  GlassTestWindows.duoInner,
-  GlassTestWindows.duoInnerHalfOpen,
+const withoutColumn = [
+  GlassTestWindows.duoCoverClassic,
+  GlassTestWindows.duoInnerClassic,
 ];
 
 for (final window in GlassTestWindows.all) {
-  if (withSideColumn.contains(window)) continue;
+  if (withoutColumn.contains(window)) continue;
   testWidgets(
     'the garden on ${window.name}',
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
@@ -226,11 +242,11 @@ for (final window in GlassTestWindows.all) {
 }
 ```
 
-The loop leaves out four windows of the iPhone Duo, Apple's folding iPhone. In those the status bar
-stands in a column at the side, which an app gets only when it
-[asks for the column](guide/scope#the-side-column-of-an-iphone-duo). An app that asks for it tests
-those four, and leaves out `duoCoverClassic` and `duoInnerClassic`. The window alone decides here: a
-test has no iOS for `GlassScope.barColumnBehavior` to ask.
+The loop leaves out two windows of the iPhone Duo, Apple's folding iPhone. In those the status bar is on
+top, which an app gets only when it
+[turns the side column off](guide/scope#the-side-column-of-an-iphone-duo). An app that does tests those
+two, and leaves out `duoCover`, `duoCoverLandscapeCameraLeft`, `duoInner` and `duoInnerHalfOpen`. The
+window alone decides here: a test has no iOS for `GlassScope.barColumnBehavior` to ask.
 
 The variant matters for the column. flutter_test runs as Android, where the widgets look for none.
 
@@ -260,11 +276,14 @@ testWidgets('the garden fits its smallest window', (tester) async {
 });
 ```
 
+Fields of `GlassTestWindow`:
+
 - `name`: `String`. What a test calls the window, such as `iPhone portrait`.
 - `size`: `Size`. The window's size, in points.
 - `padding`: `EdgeInsets`. The window's safe area, in points, which `apply` sets as both the view's padding and its view padding.
 - `devicePixelRatio`: `double`. The device pixels of a point.
 - `displayFeatures`: `List<DisplayFeature>`. The view's display features, in points, such as a fold.
+- `occlusions`: `List<Rect>`. What covers the window, in points, such as an iPhone Duo's camera and the time over its bar column (`GlassEnvironment.occlusions`).
 - `display`: `Size`. The size of the display the window lies on, in points.
 
 ## The keyboard
@@ -292,6 +311,9 @@ testWidgets('the note field rides the keyboard', (tester) async {
   expect(bottom(), atRest);
 });
 ```
+
+`GlassApp` has no such parameter. For a test of your whole app, put a `GlassScope` with the
+`keyboardReader` around it.
 
 The window is 874 points tall and the keyboard covers 336 of them. Halfway through, a finger drags
 the keyboard down to 200 and holds it there, and the field has to come down with it.

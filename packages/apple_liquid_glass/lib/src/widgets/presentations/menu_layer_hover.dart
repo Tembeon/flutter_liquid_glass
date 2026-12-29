@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_keys.dart';
@@ -105,7 +107,14 @@ class MenuLayerHover(
     if (_row == id) _leaveRow();
     if (!_layer.current) return;
     if (keys.zones.focusedZone != id) return;
-    _layer.menuFocus.requestFocus();
+    // After what else asks for the focus now: the row the mouse went on to, or
+    // a page or an alert that took the row from under it.
+    scheduleMicrotask(() {
+      if (!_layer.mounted) return;
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (keys.zones.focusedZone != id) return;
+      _layer.menuFocus.requestFocus();
+    });
   }
 
   /// The mouse moved to [position] in the overlay: one that leaves an open

@@ -80,6 +80,9 @@ reports every frame in debug and profile builds:
 - `LiquidGlassFrameReports.addListener` gets each `LiquidGlassFrameReport`
   with the frame's `passes`, `reads` and `work`.
 - `debugPrintLiquidGlassFrameReports = true` prints the reports.
+- `LiquidGlassFrameReports.asOnDevice(action)` in a widget test returns the
+  reports of the frames `action` drew, planned as a device plans them. A test
+  on its own reads the screen for each glass.
 - `debugWarnLiquidGlassBackdropReads`, on by default in debug builds, names
   glass that keeps reading the backdrop for a cause the app controls, once for
   each glass.
@@ -93,7 +96,9 @@ reports every frame in debug and profile builds:
 Install the composer:
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,6 +111,7 @@ Future<void> main() async {
 Log the reads that took the backdrop, and why:
 
 ```dart
+import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
 void logBackdropReads() {

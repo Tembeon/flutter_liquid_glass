@@ -125,6 +125,16 @@ List<SheetStance> sheetStances(Rect frame) => [
   ),
 ];
 
+SheetStance cardStance(Size window) => SheetStance.of(
+  window: window,
+  padding: EdgeInsets.zero,
+  viewPadding: EdgeInsets.zero,
+  regularWidth: true,
+  regularHeight: true,
+  phone: false,
+  card: const Size(540, 620),
+);
+
 Rect formCard(Size window) => SheetStance.formFrame(
   window,
   EdgeInsets.zero,
@@ -177,6 +187,9 @@ GlassMenuMetrics menuMetrics() => GlassMenuMetrics.ios;
 Widget surface(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
     GlassSurface.live(frame: frame, statesListenable: states, child: const SizedBox());
 
+Widget written(ValueListenable<GlassFrame> frame) =>
+    GlassSurface.live(frame: frame, child: const SizedBox());
+
 Object? surfaceStates(GlassSurface surface) => surface.statesListenable;
 
 Widget island(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
@@ -195,3 +208,10 @@ GlassSurfaceDetails unfocused(GlassSurfaceDetails details) =>
 Object swipeStates(GlassSwipeActionDetails details) => details.statesListenable;
 
 Object rowStates(GlassTabSidebarRowDetails details) => details.statesListenable;
+
+Widget fused() => const GlassGroup(
+  spacing: 16,
+  child: SizedBox(),
+);
+
+Widget apart() => const GlassGroup(child: SizedBox());

@@ -63,7 +63,7 @@ class _PhotoViewerState() extends State<PhotoViewer> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -121,8 +121,10 @@ void _fail(BuildContext context) => showGlassToast(
 );
 ```
 
+The whole demo: [`toast/stays.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toast/stays.dart).
+
 The time stops while a mouse rests on the toast or a finger holds it, and starts from the beginning
-once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
+once the last of them leaves. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
 16 points or ends faster than 300 points a second. A shorter drag springs back, and a drag down resists.
 
 Other code takes a toast back through the entry `showGlassToast` returned. `dismiss` is safe to
@@ -181,10 +183,25 @@ class _DeliveryState() extends State<Delivery> {
 
 New toasts land on top and move the others down. The toaster shows three at most, and a fourth sends
 one away: the oldest that would have left on its own. If none of the three would, the oldest goes,
-though its `duration` is null.
+though its `duration` is null. A toast under a finger or the mouse is passed over, so an Undo doesn't
+leave as it's pressed.
 
 `GlassToaster.maxShown` changes the number and `alignment` the place. At the bottom of the screen a
 toast stands above the keyboard but still leaves upward, so keep it near the top.
+
+## Keep the bars in reach
+
+Toasts stand under the navigation bar of the page in sight, so its buttons work while a toast is up.
+They move along when a page with another bar comes in, or a sheet with one:
+
+- a navigation bar counts with its row: a large title is content, and a toast lies over it,
+- a `GlassSafeAreaBar` under the row counts too,
+- at the bottom it is the toolbar, the tab bar and a `GlassKeyboardBar`.
+
+A bar of your own counts when a `GlassPageScaffold`, a `GlassSafeAreaBar` or a `GlassFloatingTabBar`
+holds it. The toaster doesn't know of a bar you place another way, such as the `AppBar` of a Material
+page: put a `GlassToaster` of its own around the content under that bar, and toasts shown from there
+land on it.
 
 ## Change its colors and shape
 
@@ -220,8 +237,12 @@ Widget build(BuildContext context) => GlassToast(
 );
 ```
 
+The whole demo: [`toast/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toast/style.dart).
+
 `backgroundColor` tints the glass, so a color with some transparency keeps the photo behind it
 visible. A null field falls through to the theme, then to the default.
+
+Parameters of `GlassToastStyle`:
 
 - `backgroundColor`: `Color?`. The tint of the toast's glass, or null for untinted glass, the default.
 - `foregroundColor`: `Color?`. The icon and the title; the label of `GlassTheme.colorsOf` by default. A color in `titleTextStyle` wins over it for the title.
@@ -234,6 +255,8 @@ visible. A null field falls through to the theme, then to the default.
 `cornerRadius` is half the least height of a toast. That makes one line of text a capsule, and a toast
 that wraps a rounded card.
 
+Fields of `GlassToastMetrics`:
+
 - `cornerRadius`: `double`. The radius of the body's corners, 22 by default: half the least height of a toast, so a toast of one line is a capsule.
 - `iconSize`: `double`. The size of the icon at the default text size, 20 by default; it grows with the text size setting as the title does.
 - `iconGap`: `double`. The space between the icon and the text, 10 by default.
@@ -243,7 +266,7 @@ that wraps a rounded card.
 - `verticalInset`: `double`. The space above and below the text of a toast without an action, 12 by default.
 - `actionInset`: `double`. The space above, after and below the content of a toast with an action, 4 by default.
 - `trailingInset`: `double`. The space after the text of a toast without an action, 20 by default.
-- `margin`: `double`. The space between the safe area's edges and the stack, 8 by default.
+- `margin`: `double`. The space between the safe area's edges, or the bars there, and the stack, 8 by default.
 - `gap`: `double`. The space between two toasts of the stack, 8 by default.
 - `maxWidth`: `double`. The widest a toast of the stack grows, 400 by default.
 
@@ -326,6 +349,8 @@ class const UnsendToast({required final Duration within, super.key})
   );
 }
 ```
+
+The whole demo: [`toast/countdown.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toast/countdown.dart).
 
 Three things are yours to do:
 
@@ -468,13 +493,17 @@ iOS has no toast for apps to use. This one follows the glass capsules the system
 notices in, and its sizes, springs and times are the package's. In Flutter the same job is done by
 `ScaffoldMessenger` and its `SnackBar`.
 
-- `title`: `Widget`. What the toast says, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
+Parameters of `GlassToast`:
+
+- `title`: `Widget`, required. What the toast says, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
 - `icon`: `Widget?`. What stands before the text, such as a symbol, or null for nothing.
 - `subtitle`: `Widget?`. What the toast adds under its title, or null for nothing.
 - `action`: `Widget?`. The toast's action, such as an undo, usually a `GlassToastAction`, or null for none.
 - `style`: `GlassToastStyle?`. The look, over the theme's and the toast's defaults.
 
-- `child`: `Widget`. The app under the toasts.
+Parameters of `GlassToaster`:
+
+- `child`: `Widget`, required. The app under the toasts.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where the toast stack aligns inside the padded area.
 - `maxShown`: `int`, by default `3`. The most toasts shown at once; 3 by default.
 

@@ -17,7 +17,7 @@ description: >-
 
 Its actions and finders are extensions on `WidgetTester` and `find`. Don't guess
 their names. Print them once from the installed docs, in the app's root (the
-first run takes up to half a minute, later ones a second):
+first run takes up to a minute, later ones a second):
 
 ```sh
 dart run apple_liquid_glass:docs api GlassTester GlassFinders
@@ -71,7 +71,7 @@ void main() {
   `pumpMotionFrames(n)` stops part of the way. Neither `settleMotion` nor the
   actions wait for a spinner or a `MotionIdle`, nor for the work behind one:
   pump that time.
-- **Finders.** `find.glassBarItem(keyOrTitle)`, `find.glassTab(tab)`,
+- **Finders.** `find.glassBarItem(keyOrTitle)`, `find.glassTab(idOrTitle)`,
   `find.glassListRow(row)` and `find.semantics.glassMenuItem(title)` find what is
   drawn. The same text can stand on the page twice: a large title and the title
   folded into the bar.
@@ -132,8 +132,8 @@ void main() {
 ## Goldens and real glass
 
 - `setUpGlassGoldens(window: GlassTestWindows.iPhone)` at the top of `main`
-  loads the app's fonts and the glass, resets the clock and takes the debug
-  banner off.
+  loads the app's fonts and the glass, resets the clock, has each test draw
+  liquid glass alike whatever ran before it, and takes the debug banner off.
 - Take a golden with `await tester.expectGlassGolden(finder, 'goldens/x.png')`.
   `matchesGoldenFile` captures a widget without the page under it, so it shows
   glass over nothing.

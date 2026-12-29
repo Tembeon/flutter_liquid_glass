@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 
@@ -38,10 +39,14 @@ List<LiquidGlassSettings> presets() => [
 LiquidGlassColorModel face() =>
     LiquidGlassColorModel.ios27Regular();
 
-List<LiquidShape> shapes(LiquidRoundedRectangle box) => [
+List<LiquidShape> shapes(
+  LiquidRoundedRectangle box,
+  LiquidRoundedSuperellipse round,
+) => [
   LiquidRoundedSuperellipse(radius: 20),
   LiquidRoundedRectangle(radius: 8),
   box.copyWith(radius: 4),
+  round.copyWith(topLeft: 4, topRight: 4, bottomLeft: 4, bottomRight: 4),
 ];
 
 Future<void> warm() async {
@@ -95,3 +100,20 @@ List<LiquidGlassSettings> lenses(double lift) => [
 ];
 
 const pill = LiquidShape.capsule;
+
+List<Object> ofOtherLibraries(
+  LiquidGlassBackdropEffect effect,
+  LiquidGlassBackdropCause cause,
+  LiquidGlassPassKind kind,
+  LiquidGlassPassWork work,
+) => [
+  effect is LiquidGlassFrostBand,
+  cause == LiquidGlassBackdropCause.fades,
+  kind == LiquidGlassPassKind.glass,
+  work + const LiquidGlassPassWork(passes: 1),
+  const LiquidGlassContentBend(amount: 4, depth: 8),
+  LiquidGlassContentBend.shownDepthThrough,
+  LiquidGlassOutlineRings(const Size(40, 40), 8),
+  LiquidGlassFrostFill.none,
+  LiquidGlassFrostTaper.followsMask,
+];

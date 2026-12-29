@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../paint_probe.dart';
 import '../support/capturing_view.dart';
 import '../support/windows.dart';
 
@@ -91,6 +92,17 @@ base class Probe() {
     }
   }
 }
+
+/// The [Entry.bounded] of a subject that fills its page: nothing lies around
+/// it.
+const pageBounds = {
+  Axis.horizontal:
+      "a page fills its route, as Flutter's Scaffold needs bounded "
+      "constraints",
+  Axis.vertical:
+      "a page fills its route, as Flutter's Scaffold needs bounded "
+      "constraints",
+};
 
 /// One public interactive widget under the conformance checks.
 final class const Entry(
@@ -193,6 +205,9 @@ final class const Entry(
   /// Whether the subject has a disabled form.
   bool get canDisable => noDisabledForm == null;
 
+  /// Whether the subject fills its page.
+  bool get fillsPage => identical(bounded, pageBounds);
+
   /// Whether the subject presents an overlay.
   bool get presents => kind == Kind.overlay || kind == Kind.opener;
 
@@ -273,6 +288,10 @@ const phone = iPhoneWithoutSafeArea;
 /// setting's, wraps the navigator under the root. The subject takes the
 /// entry's width and height, or [box]; with [unbounded] it takes neither and
 /// lies in a row or a column that leaves it unbounded along that axis.
+/// [rebuild] builds the subject again each time it notifies, and
+/// [onGroundPaint] hears each paint of the layer around the subject.
+/// [around] is the text style of an app and a page of another library, set
+/// above the root and on the home page.
 Widget app(
   Entry entry,
   Probe probe, {
@@ -286,8 +305,16 @@ Widget app(
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
+  Listenable? rebuild,
+  VoidCallback? onGroundPaint,
+  TextStyle? around,
 }) {
-  final built = entry.build(probe, enabled: enabled);
+  final built = rebuild == null
+      ? entry.build(probe, enabled: enabled)
+      : ListenableBuilder(
+          listenable: rebuild,
+          builder: (context, child) => entry.build(probe, enabled: enabled),
+        );
   final body = KeyedSubtree(
     key: subjectKey,
     child: unbounded != null || (entry.width == null && entry.height == null)
@@ -299,10 +326,13 @@ Widget app(
     Axis.horizontal => Row(mainAxisSize: MainAxisSize.min, children: [body]),
     Axis.vertical => Column(mainAxisSize: MainAxisSize.min, children: [body]),
   };
+  Widget onPage(Widget child) =>
+      around == null ? child : DefaultTextStyle(style: around, child: child);
   return RepaintBoundary(
     key: _screenKey,
     child: WidgetsApp(
       color: const Color(0xFF000000),
+      textStyle: around,
       shortcuts: shortcuts,
       pageRouteBuilder: entry.glassRoutes
           ? <T>(settings, builder) =>
@@ -324,21 +354,32 @@ Widget app(
           ),
         ),
       ),
-      home: _Background(
-        key: homeKey,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              child: Semantics(
-                label: behindLabel,
-                container: true,
-                child: const SizedBox(width: 4, height: 4),
+      home: onPage(
+        _Background(
+          key: homeKey,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                child: Semantics(
+                  label: behindLabel,
+                  container: true,
+                  child: const SizedBox(width: 4, height: 4),
+                ),
               ),
-            ),
-            Positioned.fill(child: Center(child: placed)),
-          ],
+              Positioned.fill(
+                child: Center(
+                  child: onGroundPaint == null
+                      ? placed
+                      : CustomPaint(
+                          painter: PaintProbe(onGroundPaint),
+                          child: placed,
+                        ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -410,6 +451,7 @@ Future<Probe> pumpEntry(
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
   Axis? unbounded,
+  TextStyle? around,
 }) async {
   phone.apply(tester);
   final probe = Probe();
@@ -426,6 +468,7 @@ Future<Probe> pumpEntry(
       renderer: renderer,
       wrap: wrap,
       unbounded: unbounded,
+      around: around,
     ),
   );
   await tester.pumpMotionFrames(entryFrames);
@@ -573,7 +616,7 @@ Future<Uint8List> screenshot(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_screenKey),
   );
-  final image = await imageNextTask(tester, boundary.toImage);
+  final image = await boundaryImage(tester, boundary);
   final data = await tester.runAsync(image.toByteData);
   image.dispose();
   return data!.buffer.asUint8List();

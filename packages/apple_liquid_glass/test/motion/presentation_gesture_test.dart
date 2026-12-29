@@ -165,6 +165,32 @@ void main() {
     expect(find.text('below'), findsOneWidget);
   });
 
+  for (final (name, lifts) in [
+    ('under the finger', false),
+    ('on its way back', true),
+  ]) {
+    testWidgets('a page that another replaces $name shows what is below until '
+        'that one covers it', (tester) async {
+      await _open(tester);
+      final finger = await _pull(tester, 200);
+      if (lifts) await finger.up();
+      final next = _FoldRoute();
+      unawaited(_navigator.pushReplacement(next));
+      var frames = 0;
+      while (true) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (next.motion.presence == PresenceStatus.shown) break;
+        frames++;
+        expect(find.text('below'), findsOneWidget);
+      }
+      expect(frames, greaterThan(4));
+      await _rest(tester);
+      expect(find.text('below'), findsNothing);
+      expect(_navigator.userGestureInProgress, isFalse);
+      if (!lifts) await finger.up();
+    });
+  }
+
   testWidgets('a page removed under the finger ends the gesture', (
     tester,
   ) async {

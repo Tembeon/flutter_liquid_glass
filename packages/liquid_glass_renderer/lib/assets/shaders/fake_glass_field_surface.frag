@@ -18,11 +18,15 @@ layout(location = 0) out vec4 fragColor;
 void main() {
   vec2 node = (FlutterFragCoord().xy - uGrid.xy) / uGrid.z;
   vec4 texel = texture(uField, (node + 0.5) / uNodes);
+  float share =
+      (texel.a * 255.0 - kFakeFieldShareFloor) / (255.0 - kFakeFieldShareFloor);
+  texel.rgb /= texel.a;
   float distance = mix(-kFakeFieldInside, kFakeFieldOutside, texel.r);
   vec2 normal = normalize(texel.gb * 2.0 - 1.0 + vec2(0.00001));
   float coveredByLayerClip = 1.0;
   // A field's normal turns smoothly across its middle, and a field has no
   // one shorter side: no wall across darkens it.
   float noWallAcross = 1.0e4;
-  fragColor = fakeGlassLit(distance, normal, coveredByLayerClip, noWallAcross);
+  fragColor =
+      fakeGlassLit(distance, normal, coveredByLayerClip, noWallAcross) * share;
 }

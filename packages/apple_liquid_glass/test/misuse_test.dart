@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
@@ -69,6 +70,34 @@ void main() {
       ),
       throwsA(asserts('got 1 ids for an itemCount of 2')),
     );
+  });
+
+  test('a layout given a motion and a planner says the planner is the '
+      "motion's", () {
+    const planner = LayoutPlanner.flip();
+    final motion = LayoutMotion(clock: ManualMotionClock());
+    for (final both in <Object Function()>[
+      () => MotionLayout(
+        planner: planner,
+        motion: motion,
+        layoutBuilder: (context, children) => Column(children: children),
+        children: const [],
+      ),
+      () => SliverMotionList(
+        ids: const <String>[],
+        itemBuilder: (_, _) => const SizedBox(),
+        planner: planner,
+        motion: motion,
+      ),
+      () => SliverMotionDragList(
+        items: const <String>[],
+        itemBuilder: (_, _) => const SizedBox(),
+        planner: planner,
+        motion: motion,
+      ),
+    ]) {
+      expect(both, throwsA(asserts('give the planner to the motion')));
+    }
   });
 
   group('showing', () {
@@ -634,6 +663,33 @@ void main() {
       );
     });
 
+    testWidgets('one padding in another counts with it', (tester) async {
+      expect(
+        await openPage(
+          tester,
+          GlassContentScroll(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.only(top: 20),
+                    sliver: SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Container(height: 2000),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        [contains('EdgeInsets.fromLTRB(16.0, 20.0, 16.0, 0.0)')],
+      );
+    });
+
     testWidgets('content clear of the bar, or meant to run under it, is not', (
       tester,
     ) async {
@@ -650,6 +706,49 @@ void main() {
         CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: Container(height: 2000)),
+          ],
+        ),
+        CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              top: false,
+              minimum: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: Builder(
+                builder: (context) => SliverPadding(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top,
+                  ),
+                  sliver: SliverToBoxAdapter(child: Container(height: 2000)),
+                ),
+              ),
+            ),
+          ],
+        ),
+        CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverOpacity(
+                    opacity: 0.5,
+                    sliver: SliverSafeArea(
+                      sliver: SliverToBoxAdapter(
+                        child: Container(height: 2000),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          children: [
+            RepaintBoundary(
+              child: SafeArea(child: Container(height: 2000)),
+            ),
           ],
         ),
       ]) {
@@ -787,6 +886,86 @@ void main() {
     expect(await show(rows, selectable: const []), isEmpty);
   });
 
+  testWidgets('a toaster above the app says where it goes', (tester) async {
+    await tester.pumpWidget(
+      GlassToaster(
+        child: WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, child) => _none,
+        ),
+      ),
+    );
+    const line =
+        'builder: (context, child) => '
+        'GlassScope(child: GlassToaster(child: child!))';
+    expect(
+      tester.takeException(),
+      says(['GlassToaster found no Directionality', line, 'GlassToaster']),
+    );
+  });
+
+  testWidgets('the check of its reading direction builds no toaster again', (
+    tester,
+  ) async {
+    const toaster = GlassToaster(child: _none);
+    Widget app(TextDirection direction) =>
+        Directionality(textDirection: direction, child: toaster);
+    await tester.pumpWidget(app(TextDirection.ltr));
+    final built = <Widget>[];
+    debugOnRebuildDirtyWidget = (element, _) => built.add(element.widget);
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    await tester.pumpWidget(app(TextDirection.rtl));
+    debugOnRebuildDirtyWidget = null;
+    expect(built, isNotEmpty);
+    expect(built, isNot(contains(toaster)));
+  });
+
+  testWidgets('a scope above an app that has none of its own is named once', (
+    tester,
+  ) async {
+    Widget app({bool scoped = false}) => WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      builder: scoped ? (context, child) => GlassScope(child: child!) : null,
+      home: _none,
+    );
+    Future<List<String>> show(Widget app) => printedIn(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app);
+      await tester.pump();
+    });
+    addTearDown(() => debugTellsScopesInTests = false);
+    debugForgetScopes();
+    expect(
+      await show(GlassScope(child: app())),
+      isEmpty,
+      reason: 'tests put a scope above an app on purpose',
+    );
+    debugTellsScopesInTests = true;
+    expect(await show(app(scoped: true)), isEmpty);
+    expect(await show(GlassScope(child: app(scoped: true))), isEmpty);
+    expect(await show(const GlassScope(child: GlassApp(home: _none))), isEmpty);
+    expect(await show(const GlassScope(child: _none)), isEmpty);
+    expect(
+      await printedIn(() async {
+        for (var i = 0; i < 2; i++) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(GlassScope(child: app()));
+          await tester.pump();
+        }
+      }),
+      [
+        stringContainsInOrder([
+          'GlassScope stands above the app',
+          'builder: (context, child) => GlassScope(child: child!)',
+        ]),
+      ],
+    );
+  });
+
   testWidgets('glass without a scope is named once, with where it is', (
     tester,
   ) async {
@@ -794,14 +973,14 @@ void main() {
       textDirection: TextDirection.ltr,
       child: PlayerCard(),
     );
-    addTearDown(() => debugTellsNoScopeInTests = false);
-    debugForgetNoScope();
+    addTearDown(() => debugTellsScopesInTests = false);
+    debugForgetScopes();
     expect(
       await printedIn(() => tester.pumpWidget(bare())),
       isEmpty,
       reason: 'tests draw glass without a scope on purpose',
     );
-    debugTellsNoScopeInTests = true;
+    debugTellsScopesInTests = true;
     await tester.pumpWidget(const SizedBox());
     expect(
       await printedIn(() async {

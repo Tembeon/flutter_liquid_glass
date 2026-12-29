@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
@@ -386,14 +387,17 @@ class const GlassDatePicker({
 /// )
 /// ```
 ///
+/// The AM/PM wheel stands first where the language of the app says so:
+/// [GlassLocalizations.dayPeriodComesFirst].
+///
 /// They have one size, in the middle of a wider place and drawn smaller in a
 /// narrower one (not measured).
 ///
 /// Fidelity. Measured on iOS 27: the 232 by 204 wheels (date picker passport,
-/// "Spec - overlay"). Not measured: the order right to left, where the wheel
-/// of AM and PM stands on the left and the hours stay left of the minutes.
-/// NEAR: how far a fling carries a wheel, less far than on the other pickers'
-/// wheels; only a slow drag of these was measured.
+/// "Spec - overlay"), and the order of the wheels in Korean and right to left,
+/// where the wheel of AM and PM stands on the left and the hours stay left of
+/// the minutes. NEAR: how far a fling carries a wheel, less far than on the
+/// other pickers' wheels; only a slow drag of these was measured.
 ///
 /// See also:
 ///
@@ -406,7 +410,8 @@ class const GlassTimePicker({
   required final DateTime value,
 
   /// Called with the new time when a wheel comes to rest on a new row;
-  /// null disables the wheels.
+  /// null disables the wheels, but for a turn under way: it ends under the
+  /// finger, and the callback the picker had hears it.
   ///
   /// Set the value first, then save it: a picker goes back to the old value
   /// if the app has not set the new one by the next frame.
@@ -432,7 +437,7 @@ class const GlassTimePicker({
   final DateTime? maximumDate,
 
   /// The picker's focus node, which has focus while any of its wheels does;
-  /// focusing it focuses the first wheel, the hours'. Null makes one.
+  /// focusing it focuses the first wheel. Null makes one.
   final FocusNode? focusNode,
 
   /// Whether the first wheel takes focus when the picker is first built.

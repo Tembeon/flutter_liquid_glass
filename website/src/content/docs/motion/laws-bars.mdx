@@ -66,6 +66,10 @@ height goes first, and the width 0.13 seconds after it. `morph` starts either wa
 to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
+`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `morph` sends it along where the
+sidebar is to stand `beside` the content, on a spring of 0.338 seconds with no overshoot, and it sets off with the
+width of the glass: at once as the sidebar comes, 0.13 seconds late as it goes.
+
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
 
@@ -205,21 +209,24 @@ An island is one piece of glass in a [`GlassContainer`](/glass/containers/). Whe
 | `GlassIslandCut` | Is there at once |
 
 The neighbor is the nearest island within the container's `spacing`. One with a third of the area or less does not
-count, so a large panel never grows out of a small dot. An island without an id has no neighbor: it always
-materializes. You choose between the last three with a `GlassIslandTransition`.
+count, so a large panel never grows out of a small dot. A `GlassContainer` takes one that an earlier change still moves
+where it is drawn in that frame, wherever it heads. An island without an id has no neighbor: it always materializes.
+You choose between the last three with a `GlassIslandTransition`.
 
 The timing is a `GlassContainerVariant`:
 
-| Variant | Spring | A new island waits to show |
+| Variant | Spring | A new island waits in its neighbor |
 | --- | --- | --- |
 | `GlassContainerVariant.standard` | 0.5 s, damping 0.7 | 0.1 to 0.3 s, longer the farther it goes |
 | `GlassContainerVariant.toolbar` | 0.416 s, damping 0.75 | 0.083 to 0.249 s |
 | `GlassContainerVariant.search` | 0.25 s, damping 0.9 | 0.1 to 0.3 s |
 
-Only an island that grows out of a neighbor waits. Its shape already moves meanwhile, so the two bodies are seen as
-one that stretches. The neighbor reacts: it swells by about a fifth, 16 points at most, and is pushed toward the
-newcomer by a sixth of the distance between their centers. `GlassPartnerMotionStyle` holds
-that reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
+Only an island that grows out of a neighbor waits. Where the same change moves or resizes the neighbor too, or the
+island's place touches the neighbor, it sets off at once. The neighbor reacts: it swells by about a fifth, 16 points at
+most, and is pushed toward a newcomer that does not touch it by a sixth of the distance between their centers. The
+newcomer rides that while it waits, and whatever way an earlier change still has the neighbor on, then grows out, its
+glass whole all the way and its content fading in. `GlassPartnerMotionStyle` holds
+the reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
 size. Pass your own to a container:
 
 ```dart
@@ -293,7 +300,8 @@ library has two. `PageSlideMotion` slides the page in from the side, follows a f
 `release`, and turns into a cross-fade, a `PageFadeOpacity`, where the system asks for one. It takes Android's back
 gesture as a `PredictiveBack`; a page that zooms does not. `ZoomPageMotion` grows the page out of a thumbnail. Its
 height runs on a slower spring than its center and width, and `contentPlacement` is the `ZoomPlacement` that keeps your
-content in proportion inside it.
+content in proportion inside it. Draw the source's look at `lookOpacity` under your content, which comes in over it at
+`fade`, or over the content where `isLookOnTop` says so.
 
 [`GlassPageRoute`](/widgets/page-route/) runs them for you: the zoom where you give it a `source`, the slide
 everywhere else. In a route of your own mind that they start in two steps. `open` puts the page at its beginning, and

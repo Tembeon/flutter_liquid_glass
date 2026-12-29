@@ -8,7 +8,9 @@ import 'package:apple_liquid_glass/src/raw/caret_fade.dart';
 import 'package:apple_liquid_glass/src/raw/caret_press.dart';
 import 'package:apple_liquid_glass/src/raw/caret_room.dart';
 import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
+import 'package:apple_liquid_glass/src/raw/tap_caret.dart';
 import 'package:apple_liquid_glass/src/raw/text_history.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe_stage.dart';
@@ -37,13 +39,15 @@ typedef GlassEditableTextOf = Widget Function({
 /// the loupe its long press and handle drags raise, and the region around it
 /// ([fieldRegion]).
 mixin GlassEditable<T extends StatefulWidget>
-    on State<T>, RestorationMixin<T>, ControlStates<T>, RowActionsClaim<T>
+    on
+        State<T>,
+        RestorationMixin<T>,
+        ControlStates<T>,
+        ControlFocus<T>,
+        RowActionsClaim<T>
     implements TextSelectionGestureDetectorBuilderDelegate {
   /// The text the widget gives, or null for the state's own.
   TextEditingController? get givenController;
-
-  /// The focus node the widget gives, or null for the state's own.
-  FocusNode? get givenFocusNode;
 
   /// Whether the field takes input.
   bool get editable;
@@ -70,8 +74,6 @@ mixin GlassEditable<T extends StatefulWidget>
   );
   RestorableTextEditingController? _ownController;
   TextEditingController? _lastGiven;
-  FocusNode? _ownFocus;
-  FocusNode? _listened;
   bool _handles = false;
   bool _mouseDown = false;
 
@@ -82,6 +84,7 @@ mixin GlassEditable<T extends StatefulWidget>
 
   late final TextLoupeStage _loupe = TextLoupeStage(
     this,
+    text: () => _caret.render,
     // The field's own press says when the finger dropped its loupe.
     pressed: () => _caret.isHeld,
     onMoved: () => setState(() {}),
@@ -139,6 +142,25 @@ mixin GlassEditable<T extends StatefulWidget>
   // Takes the focus, or shows a keyboard the user put away while the focus
   // stayed.
   void _requestKeyboard() => _editableKey.currentState?.requestKeyboard();
+
+  /// Puts the caret where a tap of [touch] puts it in a text that has the
+  /// focus, or by the text nearest to it, and lets go of what was selected: for
+  /// a tap that gives the field the focus and that the text's own gestures do
+  /// not take. A field that has the focus keeps its caret.
+  ///
+  /// With the focus the text would show what was selected before, which UIKit's
+  /// fields let go of (measured on the iOS 27.3 simulator).
+  @protected
+  void placeCaret(PointerDownInput touch) {
+    final text = _caret.render;
+    if (text == null || !selects || focusNode.hasFocus) return;
+    final at = touch.globalPosition;
+    controller.selection = TextSelection.fromPosition(
+      tapsWords(touch.kind)
+          ? text.wordEdgeAt(at)
+          : text.getPositionForPoint(at),
+    );
+  }
 
   // What the keyboard's Next and Previous do by default. Flutter's stop at
   // whatever takes the focus: at the clear button of the field they leave or
@@ -267,10 +289,6 @@ mixin GlassEditable<T extends StatefulWidget>
     }
   }
 
-  /// The field's focus node.
-  FocusNode get focusNode =>
-      givenFocusNode ?? (_ownFocus ??= FocusNode(debugLabel: '$T'));
-
   @override
   GlobalKey<EditableTextState> get editableTextKey => _editableKey;
 
@@ -291,7 +309,6 @@ mixin GlassEditable<T extends StatefulWidget>
   void didUpdateWidget(T oldWidget) {
     super.didUpdateWidget(oldWidget);
     _followController();
-    _listen();
     if (!editable && focusNode.hasFocus) focusNode.unfocus();
   }
 
@@ -314,19 +331,23 @@ mixin GlassEditable<T extends StatefulWidget>
   }
 
   void _listen() {
-    final focus = focusNode;
-    final last = _listened;
-    if (identical(focus, last)) return;
-    last
-      ?..removeListener(_focusChanged)
-      ..removeListener(focusChanged)
-      ..removeListener(_caretFade.check);
-    _listened = focus
+    final focus = focusNode
       ..addListener(_focusChanged)
       ..addListener(focusChanged)
       ..addListener(_caretFade.check);
     if (focus.hasFocus) _history.hearSystem(focus);
-    if (last != null && last.hasFocus) _handFocus(last);
+  }
+
+  void _stopListening(FocusNode focus) => focus
+    ..removeListener(_focusChanged)
+    ..removeListener(focusChanged)
+    ..removeListener(_caretFade.check);
+
+  @override
+  void focusNodeChanged(FocusNode last) {
+    _stopListening(last);
+    _listen();
+    if (last.hasFocus) _handFocus(last);
   }
 
   void _focusChanged() {
@@ -367,13 +388,9 @@ mixin GlassEditable<T extends StatefulWidget>
     _heardText?.removeListener(_textChanged);
     _loupe.dispose();
     _history.dispose();
-    _listened
-      ?..removeListener(_focusChanged)
-      ..removeListener(focusChanged)
-      ..removeListener(_caretFade.check);
+    _stopListening(focusNode);
     _caretFade.dispose();
     _ownController?.dispose();
-    _ownFocus?.dispose();
     _regionFocus.dispose();
     super.dispose();
   }
@@ -506,7 +523,8 @@ mixin GlassEditable<T extends StatefulWidget>
         selects &&
         !readOnly &&
         defaultTargetPlatform == TargetPlatform.iOS;
-    if (!editable || readOnly) _caret.drop();
+    // The space bar moves the caret of a text no finger selects too.
+    if (!editable || readOnly || (!selects && _caret.isHeld)) _caret.drop();
     if (pressesCaret && !_pressesCaret) {
       // Flutter's long press leaves the gestures of a read-only text that
       // takes input again, under the finger too, and never tells its end.
@@ -532,13 +550,14 @@ mixin GlassEditable<T extends StatefulWidget>
     _caretFade
       ..color = cursorColor
       ..check();
-    final controls = !editable || !overlay
+    final controls = !editable || !selects || !overlay
         ? null
         : selectionControls ??
               (touch
                   ? LollipopControls(
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
+                      text: _editableKey,
                       textDirection: Directionality.of(context),
                       run: _handleRun,
                     )
@@ -644,8 +663,11 @@ mixin GlassEditable<T extends StatefulWidget>
     final aligned = CaretRoom(
       textAlign: textAlign,
       cursorWidth: cursorWidth,
+      focusNode: focusNode,
       onLaidOut: _drawCaretFade,
-      child: text,
+      // The room asks for a place clear of the bars, and the scroll view of a
+      // text that scrolls by itself not once more.
+      child: RevealInsets(insets: EdgeInsets.zero, child: text),
     );
     // The gestures under a finger go on where the caret press comes or goes.
     final gestures = _gestures.buildGestureDetector(
@@ -718,6 +740,24 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
   void onSecondaryTapDown(TapDownDetails details) {
     _owner._mouseDown = details.kind == PointerDeviceKind.mouse;
     super.onSecondaryTapDown(details);
+  }
+
+  // Flutter's tap reads where the press landed, and selects a misspelled word
+  // that is there.
+  @override
+  void onSingleTapUp(TapDragUpDetails details) {
+    final at = details.globalPosition;
+    if (delegate.selectionEnabled &&
+        tapsWords(details.kind) &&
+        editableText.findSuggestionSpanAtCursorIndex(
+              renderEditable.getPositionForPoint(at).offset,
+            ) ==
+            null) {
+      renderEditable.handleTapDown(
+        TapDownDetails(globalPosition: renderEditable.aimAtWordEdge(at)),
+      );
+    }
+    super.onSingleTapUp(details);
   }
 
   // A desktop's menu opens with the items it has at the click, before the
@@ -871,16 +911,19 @@ final class _RenderOneFinger(final FingersDown _fingers)
 }
 
 /// A tap on the field around its text, which the text's gestures do not
-/// see: it asks for the keyboard as one on the text does, and tells the
-/// field's `onTap`. It never holds the touch, so a button in the field, such
-/// as its clear button, takes the press instead.
+/// see: it asks for the keyboard and places the caret as one on the text does,
+/// and tells the field's `onTap`. It never holds the touch, so a button in the
+/// field, such as its clear button, takes the press instead.
 final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
     extends Interaction {
   this : super(role: InteractionRole.content);
 
+  late PointerDownInput _touch;
   late final _tap = TapInteraction(
-    onTap: (t) {
-      _owner._requestKeyboard();
+    onTap: (_, _) {
+      _owner
+        ..placeCaret(_touch)
+        .._requestKeyboard();
       tellApp(() => _owner.onTap?.call());
     },
   );
@@ -894,6 +937,9 @@ final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
     switch (input) {
       case PointerDownInput() when !accepts(input):
         break;
+      case PointerDownInput():
+        _touch = input;
+        _tap.handle(input);
       default:
         _tap.handle(input);
     }

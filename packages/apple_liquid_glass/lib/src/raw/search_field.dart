@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -248,6 +249,10 @@ class const RawGlassSearchField({
   /// null.
   final String? semanticLabel,
 
+  /// What accessibility reads after the field's value, such as its
+  /// placeholder, or null for nothing.
+  final String? semanticHint,
+
   /// Restores the field's own text and selection, with no [controller], under
   /// this id, as a `TextField`'s; null restores nothing.
   ///
@@ -477,6 +482,7 @@ class const RawGlassSearchField({
         ),
       )
       ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(StringProperty('semanticHint', semanticHint, defaultValue: null))
       ..add(StringProperty('restorationId', restorationId, defaultValue: null))
       ..add(
         DiagnosticsProperty<WidgetStatesController>(
@@ -550,6 +556,7 @@ class _RawGlassSearchFieldState()
     extends State<RawGlassSearchField>
     with
         ControlStates<RawGlassSearchField>,
+        ControlFocus<RawGlassSearchField>,
         RestorationMixin<RawGlassSearchField>,
         RowActionsClaim<RawGlassSearchField>,
         GlassEditable<RawGlassSearchField> {
@@ -593,6 +600,12 @@ class _RawGlassSearchFieldState()
   @override
   bool get selectionEnabled =>
       super.selectionEnabled && (focusNode.hasFocus || pressedByMouse);
+
+  // A mouse's press on the text places its own caret.
+  void _takeFocus(PointerDownInput touch) {
+    if (touch.kind != PointerDeviceKind.mouse) placeCaret(touch);
+    focusNode.requestFocus();
+  }
 
   @override
   WidgetStatesController? get statesController => widget.statesController;
@@ -656,6 +669,7 @@ class _RawGlassSearchFieldState()
     handleColor: handleColor,
     semanticLabel:
         widget.semanticLabel ?? GlassLocalizations.of(context).searchLabel,
+    semanticHint: widget.semanticHint,
     keyboardType: widget.keyboardType,
     textInputAction: widget.textInputAction,
     textCapitalization: widget.textCapitalization,
@@ -722,8 +736,9 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
   this : super(role: InteractionRole.content);
 
   bool _touching = false;
+  late PointerDownInput _touch;
   late final _unclaimingTap = TapInteraction(
-    onTap: (t) => _owner.focusNode.requestFocus(),
+    onTap: (_, _) => _owner._takeFocus(_touch),
   );
 
   // What the touch lifts: the host's capsule where it gives one, else the
@@ -742,6 +757,7 @@ final class _LiftInput(final _RawGlassSearchFieldState _owner)
     switch (input) {
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _touch = input;
         _lifted =
             GlassSearchFieldHost.maybeOf(_owner.context)?.press ??
             _owner._press;

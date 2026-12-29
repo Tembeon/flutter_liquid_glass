@@ -1,6 +1,6 @@
 ---
 title: Blending
-names: LiquidGlassBlendGroup
+names: LiquidGlassBlendGroup, LiquidGlassFusion, LiquidGlassPlacedShape
 ---
 
 # Blending
@@ -35,6 +35,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
   ),
 );
 ```
+
+The whole demo: [`blending/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blending/basic.dart).
 
 Wrap the shapes in a `LiquidGlassBlendGroup` below their `LiquidGlassLayer`. The group lays nothing
 out: its child is any widget, and every `LiquidGlass` in it, however deep, joins in. You move the
@@ -96,6 +98,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`blending/expand.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blending/expand.dart).
+
 The three drops stay in the tree while they are under the button. If a shape grows or shrinks instead, lay it
 out at its full size and draw it smaller with a [live frame](renderer/live). The group sizes its lens by the
 smallest box its shapes are laid out in, so one laid out tiny would flatten the bend of all the others. Where the
@@ -131,9 +135,70 @@ Moving one shape against the others draws the outline of the group again, in tha
 whole group, as a scroll does, only moves the finished outline. So keep a group to the shapes that
 meet, and put glass that never touches it outside.
 
+## Paint the joined body yourself
+
+A widget that draws a plain fill in place of glass can join its bodies the same way.
+`LiquidGlassFusion.of`, from `rendering.dart`, takes the shapes where they lie and gives back each body
+that some of them run together into: which shapes it is of, its outline and, for each color you hand it,
+the part of the body that is in it. A shape that stands clear of the others is in none of them.
+
+```dart
+import 'package:liquid_glass_renderer/rendering.dart';
+
+class JoinedDots extends CustomPainter {
+  const JoinedDots(this.left);
+
+  final double left;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const dot = LiquidOval();
+    final bodies = LiquidGlassFusion.of([
+      LiquidGlassPlacedShape(
+        dot,
+        size: const Size.square(60),
+        transform: Matrix4.identity(),
+      ),
+      LiquidGlassPlacedShape(
+        dot,
+        size: const Size.square(60),
+        transform: Matrix4.translationValues(left, 0, 0),
+      ),
+    ], blend: 32);
+    for (final body in bodies) {
+      canvas
+        ..save()
+        ..clipPath(body.outline);
+      body.paintColors(canvas, const [Color(0xFF2F6FED), Color(0xFFED8A2F)]);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(JoinedDots oldDelegate) => oldDelegate.left != left;
+}
+```
+
+The two colors cross over in the neck as two tints do. Finding the bodies takes little time and tracing
+an outline up to about a millisecond in a debug build, so keep a fusion for as long as its shapes only move together.
+
 ## Reference
 
-- `child`: `Widget`. The child widget containing liquid glass shapes.
+### `LiquidGlassBlendGroup`
+
+Parameters of `LiquidGlassBlendGroup`:
+
+- `child`: `Widget`, required. The child widget containing liquid glass shapes.
 - `blend`: `double`, by default `20`. How far apart, in logical pixels, two shapes of the group start to blend, as the spacing of a UIKit glass container does: edges facing each other closer than `blend` bulge toward each other, and closer than half of it they join; edges that run side by side stay straight.
 
+### `LiquidGlassPlacedShape`
+
+Parameters of `LiquidGlassPlacedShape`:
+
+- `shape`: `LiquidShape`, required. The shape.
+- `size`: `Size`, required. The size it fills.
+- `transform`: `Matrix4`, required. Where it lies.
+
 - LiquidGlassBlendGroup: A widget that groups multiple liquid glass shapes for blending.
+- LiquidGlassFusion: The body several shapes run together into, as glass of a `LiquidGlassBlendGroup` draws them: its outline, and how much of it is each shape's.
+- LiquidGlassPlacedShape: A `shape` at `size`, its top left corner at the origin of coordinates that `transform` takes to those of the shapes around it.

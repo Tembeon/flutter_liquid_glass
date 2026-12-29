@@ -29,9 +29,11 @@ part of 'list.dart';
 ///
 /// The [title] reads 17 points in the label color with an optional 15 point
 /// [subtitle] below it; a [detail] in the secondary color sits at the trailing
-/// edge when the text and the detail fit side by side on one line each, and 4
+/// edge when the title and the detail fit side by side on one line each, and 4
 /// points under the text, from its start, when they do not and at the
-/// accessibility text sizes, as UIKit's value cell stacks them; a [leading]
+/// accessibility text sizes, as UIKit's value cell stacks them; a subtitle too
+/// long for a line there wraps beside the detail where that leaves it half of
+/// the row, and else has the detail under it (NEAR: not captured); a [leading]
 /// symbol takes a 24 point slot where the text would start and moves the text
 /// and the separator 40 points further in; a leading image wider than the
 /// slot widens it and moves the text and separator along. A custom
@@ -65,11 +67,12 @@ part of 'list.dart';
 /// [enabled] ignores touches and dims its text and leading symbol as
 /// UIKit's content configuration does: the title and the symbol take the
 /// tertiary label of [GlassTheme.colorsOf], the subtitle and detail its
-/// quaternary label; its control, accessory and fill keep their look. A
-/// row without [onPressed] is not disabled and keeps its colors. Inside a
-/// section the row draws the separator below itself, except on the
-/// section's last row (a plain section's last row draws one unless a footer
-/// follows). Right-to-left text mirrors the row and the chevron.
+/// quaternary label, where the style gives its text no color of the app's
+/// ([GlassListSection.styleFrom]); its control, accessory and fill keep their
+/// look. A row without [onPressed] is not disabled and keeps its colors. Inside
+/// a section the row draws the separator below itself, except on the section's
+/// last row (a plain section's last row draws one unless a footer follows).
+/// Right-to-left text mirrors the row and the chevron.
 ///
 /// Below a [GlassListEditing] that is editing, a row listing
 /// [GlassListAccessory.delete] or [GlassListAccessory.insert] or, where the
@@ -101,7 +104,10 @@ part of 'list.dart';
 ///  * [GlassSwipeActions], which gives it swipe actions.
 ///  * `CupertinoListTile`, Flutter's iOS row.
 class const GlassListRow({
-  /// The primary text, usually a [Text].
+  /// The primary text, usually a [Text], or a text field where the row shows
+  /// a [detail], a [subtitle] or [accessories] with it.
+  ///
+  /// A field alone goes into a [GlassTextFieldRow].
   final Widget? title,
 
   /// The secondary line below [title].
@@ -560,6 +566,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final glyphs = _Metrics.marksAt(
       GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
     );
+    final strings = GlassLocalizations.of(context);
     final turn = outline ? _outlineTurn : null;
     _syncEdit(edit: edit, grip: grip);
     final menus = id == null ? null : _MenuScope.maybeOf(context)?.menu;
@@ -624,11 +631,13 @@ class _GlassListRowState() extends State<GlassListRow> {
       infoFocusNode: button?.focusNode,
       infoSemanticLabel:
           button?.semanticLabel ??
-          (outline
-              ? (widget.expanded
-                    ? GlassLocalizations.of(context).collapseLabel
-                    : GlassLocalizations.of(context).expandLabel)
-              : null),
+          _named(
+            !outline
+                ? strings.moreInfoLabel
+                : widget.expanded
+                ? strings.collapseLabel
+                : strings.expandLabel,
+          ),
       infoCenterInset: button == null
           ? 0
           : _trailingInset(
@@ -680,9 +689,10 @@ class _GlassListRowState() extends State<GlassListRow> {
         ? row
         : _withMenu(context, menus, row, editing: editing, id: id, pick: pick);
     if (selection != null && selection.opens && widget.enabled) {
-      final open = GlassLocalizations.of(context).openLabel;
       held = RowActions(
-        actions: {CustomSemanticsAction(label: open): _openFromReader},
+        actions: {
+          CustomSemanticsAction(label: strings.openLabel): _openFromReader,
+        },
         child: held,
       );
     }
@@ -693,7 +703,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       trailing: [
         if (edit == _EditKind.delete)
           GlassSwipeAction(
-            title: GlassLocalizations.of(context).deleteLabel,
+            title: strings.deleteLabel,
             destructive: true,
             onPressed: delete.onPressed!,
             confirm: delete.confirm,
@@ -702,6 +712,11 @@ class _GlassListRowState() extends State<GlassListRow> {
       child: held,
     );
   }
+
+  // A reader who moves from control to control does not hear which row each
+  // one stands in.
+  String _named(String control) => GlassLocalizations.of(context)
+      .rowControlLabel(control, glassLabelTextOf(widget.title ?? widget.child));
 
   void _openFromReader() {
     if (_pickedId case final id?) _selection?.opened(id);
@@ -774,6 +789,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     required bool acts,
   }) {
     final states = details.states;
+    final strings = GlassLocalizations.of(context);
     final edits = switch (edit) {
       _EditKind.delete => _listed(_AccessoryKind.delete),
       _EditKind.insert => _listed(_AccessoryKind.insert),
@@ -789,9 +805,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final body = GlassTextRole.body.sizeFor(scale.scaler);
     final glyphs = _Metrics.marksAt(body);
     final titleRole = widget.header ? _Metrics.header : _Metrics.body;
-    final titleScale = GlassTextScale.of(context, role: titleRole);
-    final bodyScale = GlassTextScale.of(context, role: _Metrics.body);
-    final subtitleScale = GlassTextScale.of(context, role: _Metrics.subtitle);
+    final titleScale = scale.forRole(titleRole);
     final titleStyle = titleScale.resolve(
       GlassTheme.textStyleOf(context, titleRole)
           .merge(look.titleTextStyle)
@@ -801,18 +815,19 @@ class _GlassListRowState() extends State<GlassListRow> {
                 (widget.header ? secondary : color(look.foregroundColor)),
           ),
     );
-    final detailStyle = bodyScale.resolve(
-      GlassTheme.textStyleOf(
-        context,
-        _Metrics.body,
-      ).merge(look.detailTextStyle).copyWith(color: secondary),
-    );
-    final subtitleStyle = subtitleScale.resolve(
-      GlassTheme.textStyleOf(
-        context,
-        _Metrics.subtitle,
-      ).merge(look.subtitleTextStyle).copyWith(color: secondary),
-    );
+    Widget label(Widget child, GlassTextRole role, TextStyle? own) {
+      final scaled = scale.forRole(role);
+      return DefaultTextStyle(
+        style: scaled.resolve(
+          GlassTheme.textStyleOf(
+            context,
+            role,
+          ).merge(own).copyWith(color: secondary),
+        ),
+        child: scaled.apply(_LabelHeight(child: child)),
+      );
+    }
+
     final inset = place?.layout.contentInset ?? GlassListSection._contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
     final level = _levelIn(context);
@@ -836,7 +851,10 @@ class _GlassListRowState() extends State<GlassListRow> {
     };
     final leading = widget.leading;
     final subtitle = widget.subtitle;
-    final detail = widget.detail;
+    final detail = switch (widget.detail) {
+      null => null,
+      final detail => label(detail, _Metrics.body, look.detailTextStyle),
+    };
     final restEnd = shown.isEmpty
         ? end
         : _trailingInset(
@@ -855,6 +873,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     // and one that has just gone out of the list still fades.
     final highlights =
         acts ||
+        states.contains(WidgetState.focused) ||
         widget.onPressed != null ||
         widget.isSelected ||
         details.highlight.value > 0;
@@ -870,10 +889,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               if (widget.title case final title?)
                 titleScale.apply(_LabelHeight(child: title)),
               if (subtitle != null)
-                DefaultTextStyle(
-                  style: subtitleStyle,
-                  child: subtitleScale.apply(_LabelHeight(child: subtitle)),
-                ),
+                label(subtitle, _Metrics.subtitle, look.subtitleTextStyle),
             ],
           ),
     );
@@ -908,10 +924,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 final detail => _ValueRow(
                   stacked: scale.isAccessibilitySize,
                   text: titles,
-                  detail: DefaultTextStyle(
-                    style: detailStyle,
-                    child: bodyScale.apply(_LabelHeight(child: detail)),
-                  ),
+                  detail: detail,
                 ),
               },
               child: titles,
@@ -920,52 +933,48 @@ class _GlassListRowState() extends State<GlassListRow> {
         ],
       ),
     );
-    final row = ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: widget.header
-            ? _Metrics.headerRowHeight
-            : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+    final row = _AccessoryRow(
+      minHeight: widget.header
+          ? _Metrics.headerRowHeight
+          : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+      insets: _EditInsets(
+        progress: _progress,
+        editing: _editing ?? false,
+        start: start,
+        end: restEnd,
+        editStart: editStart,
+        editEnd: editEnd,
       ),
-      child: _AccessoryRow(
-        insets: _EditInsets(
-          progress: _progress,
-          editing: _editing ?? false,
-          start: start,
-          end: restEnd,
-          editStart: editStart,
-          editEnd: editEnd,
-        ),
-        leading: leading == null
-            ? 0
-            : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
-        textSize: body,
-        children: [
-          text,
-          for (final accessory in shown)
-            switch (accessory._kind) {
-              _AccessoryKind.custom => GlassSolidBackdrop(
-                color: card,
-                child: accessory.child!,
-              ),
-              _AccessoryKind.checkmark => _Glyph.checkmark(
-                look.iconColor!.resolve(_enabledLook(states))!,
-                size: glyphs.checkmark,
-              ),
-              _AccessoryKind.detail => const SizedBox.square(
-                dimension: _Metrics.infoSize,
-              ),
-              _AccessoryKind.outlineDisclosure => const SizedBox.square(
-                dimension: _Metrics.outlineSize,
-              ),
-              _ => _Chevron(
-                color: color(look.disclosureColor),
-                size: glyphs.chevron,
-              ),
-            },
-        ],
-      ),
+      leading: leading == null
+          ? 0
+          : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
+      textSize: body,
+      children: [
+        text,
+        for (final accessory in shown)
+          switch (accessory._kind) {
+            _AccessoryKind.custom => GlassSolidBackdrop(
+              color: card,
+              child: accessory.child!,
+            ),
+            _AccessoryKind.checkmark => _Glyph.checkmark(
+              look.iconColor!.resolve(_enabledLook(states))!,
+              size: glyphs.checkmark,
+            ),
+            _AccessoryKind.detail => const SizedBox.square(
+              dimension: _Metrics.infoSize,
+            ),
+            _AccessoryKind.outlineDisclosure => const SizedBox.square(
+              dimension: _Metrics.outlineSize,
+            ),
+            _ => _Chevron(
+              color: color(look.disclosureColor),
+              size: glyphs.chevron,
+            ),
+          },
+      ],
     );
-    final lift = MotionDragSource.liftOf(context);
+    final lift = HeldLift.maybeOf(context) ?? MotionDragSource.liftOf(context);
     final separated =
         place != null &&
         (!place.last || place.endSeparator) &&
@@ -990,7 +999,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final shownEdit = _shownEdit;
     final rtl = context.isRightToLeft;
     final slide = _Metrics.editingInset - start;
-    final marked = Stack(
+    final marked = _RowStack(
       children: [
         surface,
         if (shownEdit != null)
@@ -1012,6 +1021,12 @@ class _GlassListRowState() extends State<GlassListRow> {
                 child: _EditMark(
                   kind: shownEdit,
                   picked: picked,
+                  label: switch (shownEdit) {
+                    _EditKind.delete => _named(strings.deleteLabel),
+                    _EditKind.insert => _named(strings.insertLabel),
+                    _EditKind.select => null,
+                  },
+                  focusColor: look.focusColor,
                   onPressed: switch (edit) {
                     _EditKind.delete => _swipe.open,
                     _EditKind.insert => edits?.onPressed,
@@ -1031,11 +1046,11 @@ class _GlassListRowState() extends State<GlassListRow> {
             bottom: 0,
             child: MotionTransition(
               opacity: _editProgress,
-              child: RawGlassReorderHandle(
+              child: _Grip(
                 enabled: grip,
-                child: _Grip(
-                  color: GlassTheme.colorsOf(context).tertiaryLabel,
-                ),
+                semanticLabel: _named(strings.reorderLabel),
+                color: GlassTheme.colorsOf(context).tertiaryLabel,
+                focusColor: look.focusColor,
               ),
             ),
           ),
@@ -1122,7 +1137,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
     final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
-    final corners = _RowCorners.of(context);
+    final corners = HeldGround.cornersOf(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
       statesListenable: details.statesListenable,
@@ -1240,7 +1255,7 @@ class _SectionLabel extends StatelessWidget {
       child: Semantics(
         container: true,
         header: _header,
-        child: DefaultTextStyle.merge(
+        child: GlassTextOfRole(
           style: style,
           child: scale.apply(_LabelHeight(child: label)),
         ),

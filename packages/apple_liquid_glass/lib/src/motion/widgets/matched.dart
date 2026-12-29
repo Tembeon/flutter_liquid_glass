@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/last_presented.dart';
@@ -134,6 +135,7 @@ class const Matched({
           clock: MotionClockScope.of(context),
         )
         ..zoom = MatchedZoomScope.maybeOf(context)
+        ..isCopy = MotionCopy.of(context)
         ..hitPolicy = hitPolicy
         ..semanticsPolicy = semanticsPolicy;
 
@@ -156,6 +158,7 @@ class const Matched({
       ..traits = MotionTraitsOverride.of(context)
       ..clock = MotionClockScope.of(context)
       ..zoom = MatchedZoomScope.maybeOf(context)
+      ..isCopy = MotionCopy.of(context)
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
   }
@@ -307,14 +310,24 @@ class RenderMatched({
       _zoom = value;
       return;
     }
-    if (attached) {
-      _leave();
-      _zoom = value;
-      _join();
-      scheduleResolve();
-    } else {
-      _zoom = value;
-    }
+    _rejoin(() => _zoom = value);
+  }
+
+  bool _isCopy = false;
+
+  /// Whether the participant is in a [MotionCopy], where it takes no identity.
+  bool get isCopy => _isCopy;
+  set isCopy(bool value) {
+    if (value == _isCopy) return;
+    _rejoin(() => _isCopy = value);
+  }
+
+  void _rejoin(VoidCallback change) {
+    if (!attached) return change();
+    _leave();
+    change();
+    _join();
+    scheduleResolve();
   }
 
   /// The part of its zoom the participant is in, or null outside one.
@@ -322,10 +335,6 @@ class RenderMatched({
 
   // Whether the zoom has the participant at its pair's place.
   bool _paired = false;
-
-  // The look of a zoom is a copy of the source, whose own participant holds
-  // the identity.
-  bool get _copies => zoomPart == MatchedZoomPart.look;
 
   bool get _displaced {
     final membership = _membership;
@@ -394,7 +403,7 @@ class RenderMatched({
   (MotionNamespace, Object) get identity => _identity;
   set identity((MotionNamespace, Object) value) {
     if (value == _identity) return;
-    final joined = _membership != null || (_copies && attached);
+    final joined = _membership != null || (_isCopy && attached);
     if (joined) _leave();
     _identity = value;
     if (joined) {
@@ -437,7 +446,7 @@ class RenderMatched({
   @visibleForTesting
   SourceGeometry? get debugPresented {
     final membership = _membership;
-    if (membership == null && !_copies || absent || !hasSize) return null;
+    if (membership == null && !_isCopy || absent || !hasSize) return null;
     final drawn = _drawn;
     if (drawn == null) return null;
     return SourceGeometry(
@@ -455,7 +464,7 @@ class RenderMatched({
   void _join() {
     if (_participant._away) return;
     _zoom?.zoom?.join(this);
-    if (_copies) return;
+    if (_isCopy) return;
     _membership = MatchMembership.join(owner!, _participant);
   }
 
@@ -556,7 +565,7 @@ class RenderMatched({
     }(), 'counts resolves in debug only');
     if (!hasSize) return;
     final membership = _membership;
-    if (membership == null && !_copies) return;
+    if (membership == null && !_isCopy) return;
     capturePresented();
     membership?.decide();
     final paired = _zoom?.zoom?.placeOf(this);
@@ -616,7 +625,28 @@ class RenderMatched({
   SourceGeometry? _lastPresented() {
     final rect = lastPresented();
     if (rect == null) return null;
-    return SourceGeometry(rect: rect, borderRadius: _borderRadius);
+    return _standing(SourceGeometry(rect: rect, borderRadius: _borderRadius));
+  }
+
+  // Where the participant stands ([MatchedParticipant.standsAt]) in the box
+  // that is at [place].
+  SourceGeometry _standing(SourceGeometry place) {
+    final own = _participant.standsAt;
+    if (own == null || size.isEmpty) return place;
+    final SourceGeometry(:rect, :borderRadius) = place;
+    final SourceGeometry(rect: shown, :velocity) = own.transformed(
+      Matrix4.translationValues(rect.left, rect.top, 0)..scaleByDouble(
+        rect.width / size.width,
+        rect.height / size.height,
+        1,
+        1,
+      ),
+    );
+    return SourceGeometry(
+      rect: shown,
+      borderRadius: borderRadius,
+      velocity: velocity,
+    );
   }
 
   double get _opacity => _participant._away
@@ -750,6 +780,12 @@ base class MatchedParticipant() extends MatchParticipant {
   /// moves there; null at the box's own place.
   void presentedChanged(SourceGeometry? local) {}
 
+  /// Where it has the identity in its box, in the box's coordinates, with how
+  /// fast it moves there, while no flight does: as one that brings the
+  /// identity in by a motion of its own, from which a flight to another
+  /// participant goes on. Null at the box's own place.
+  SourceGeometry? get standsAt => null;
+
   /// Whether it stands aside while its box stays built: it gives the
   /// identity up as though the box had left the tree, and the box draws
   /// nothing, takes no touch and is not read. Back again, it comes in as a
@@ -825,6 +861,11 @@ base class MatchedParticipant() extends MatchParticipant {
   @nonVirtual
   @override
   SourceGeometry restGeometry() => _taking.restGeometry();
+
+  @nonVirtual
+  @override
+  SourceGeometry standingGeometry() =>
+      _taking._standing(_taking.restGeometry());
 
   @nonVirtual
   @override

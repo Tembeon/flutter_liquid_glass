@@ -1,7 +1,7 @@
 ---
 title: Tooltip
 words: hint, Tooltip, help tag
-names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawTooltipClaim, RawTooltipScope
+names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawGlassTooltipClaim, RawGlassTooltipScope
 ---
 
 # Tooltip
@@ -105,6 +105,8 @@ Widget build(BuildContext context) => GlassTooltip(
 );
 ```
 
+The whole demo: [`tooltip/regions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/regions.dart).
+
 Moving to another region hides the hint and starts the wait again. Two answers are the same region
 when their `message` and `rect` are equal, so return the rect of the bar and not one around the mouse:
 a rect that follows the mouse starts the wait over with every move. The position and the rect always
@@ -164,8 +166,12 @@ Widget build(BuildContext context) => GlassTooltip(
 );
 ```
 
+The whole demo: [`tooltip/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/style.dart).
+
 `GlassTooltipStyle` belongs in the theme more often than on one tooltip, so that every hint of an app
 looks and waits the same.
+
+Parameters of `GlassTooltipStyle`:
 
 - `backgroundColor`: `Color?`. The tint of the panel's glass, or null for untinted glass, the default.
 - `textStyle`: `TextStyle?`. The panel's text, the message and the shortcut, over the theme's footnote style, 13 points regular; its color is the message's.
@@ -173,6 +179,8 @@ looks and waits the same.
 - `waitDuration`: `Duration?`. How long a mouse is over the child, moving or still, before the hint shows, half a second by default.
 - `metrics`: `GlassTooltipMetrics?`. The geometry of the panel and of its place; null leaves it to the theme, then the defaults of `GlassTooltipMetrics`.
 - `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
+
+Fields of `GlassTooltipMetrics`:
 
 - `cornerRadius`: `double`. The radius of the panel's corners, 10 by default.
 - `padding`: `EdgeInsetsGeometry`. The space around the panel's text, 10 across and 6 down by default.
@@ -313,6 +321,8 @@ class const KeycapHint({
 
 The builder gets a `GlassTooltipDetails`:
 
+Fields of `GlassTooltipDetails`:
+
 - `message`: `String`. What the hint says: the message of the region the mouse rests on (`GlassTooltipConfiguration.message`), or the tooltip's own.
 - `metrics`: `GlassTooltipMetrics`. The tooltip's geometry: the tooltip places the panel by its `GlassTooltipMetrics.gap`, `GlassTooltipMetrics.margin` and `GlassTooltipMetrics.maxWidth`, and the panel draws by the rest.
 - `shortcut`: `Widget?`. What follows `message`, such as the keys of the command, or null for none (`GlassTooltip.shortcut`).
@@ -326,7 +336,7 @@ an arrow that points up, as in the yellow bubble, needs a child with room below.
 
 If you want a hint that behaves in a different way, you can still name controls the way this one
 does. A glass button makes a semantics node of its own, so a label on a widget around it lands on a
-node that nobody visits. `RawTooltipScope` hands the message down, and the control under it puts it
+node that nobody visits. `RawGlassTooltipScope` hands the message down, and the control under it puts it
 on its own node:
 
 ```dart
@@ -354,7 +364,7 @@ class _HintState extends State<Hint> {
     valueListenable: _claims,
     builder: (context, claims, child) =>
         Semantics(tooltip: claims == 0 ? widget.message : null, child: child),
-    child: RawTooltipScope(
+    child: RawGlassTooltipScope(
       message: widget.message,
       claims: _claims,
       child: widget.child,
@@ -368,10 +378,10 @@ itself, or the name would be read twice.
 
 `RawGlassButton`, `RawGlassListRow`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and
 `GlassMenuAnchor` take the message. A control of yours with its own semantics node does it too, once its state mixes in
-`RawTooltipClaim`:
+`RawGlassTooltipClaim`:
 
 ```dart
-class _DialState extends State<Dial> with RawTooltipClaim {
+class _DialState extends State<Dial> with RawGlassTooltipClaim {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
@@ -416,8 +426,10 @@ Pass `at` for a point in the child, as `configurationAt` gets it.
 UIKit calls this `UIToolTipInteraction`, SwiftUI `help(_:)` and Flutter `Tooltip`. The wait, the
 sizes and the place are the package's: nothing here is measured on iOS.
 
-- `message`: `String`. What the hint says, and what screen readers read as the tooltip of `child`.
-- `child`: `Widget`. What the hint names.
+Parameters of `GlassTooltip`:
+
+- `message`: `String`, required. What the hint says, and what screen readers read as the tooltip of `child`.
+- `child`: `Widget`, required. What the hint names.
 - `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives without a shortcut of its own.
 - `enabled`: `bool`, by default `true`. Whether a resting mouse shows the hint; screen readers read `message` either way.
 - `style`: `GlassTooltipStyle?`. The look, over the theme's and the tooltip's defaults.
@@ -429,5 +441,5 @@ sizes and the place are the package's: nothing here is measured on iOS.
 - GlassTooltipDetails: What a `GlassTooltip` gives the builder of its panel.
 - GlassTooltipMetrics: The geometry of a `GlassTooltip`: its panel and where the panel stands.
 - GlassTooltipStyle: The look of a `GlassTooltip`; a null field leaves it to the theme's style, then the default.
-- RawTooltipClaim: Takes the message of the `RawTooltipScope` around a control as its own, counted while it stands there.
-- RawTooltipScope: The message a tooltip names its child with, for a control under it that reads it as its own tooltip: a glass button's semantics node is its own, and a tooltip around it would name a node the screen reader passes by.
+- RawGlassTooltipClaim: Takes the message of the `RawGlassTooltipScope` around a control as its own, counted while it stands there.
+- RawGlassTooltipScope: The message a tooltip names its child with, for a control under it that reads it as its own tooltip: a glass button's semantics node is its own, and a tooltip around it would name a node the screen reader passes by.

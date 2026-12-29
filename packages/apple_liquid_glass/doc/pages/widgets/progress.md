@@ -122,6 +122,8 @@ Expanded(
 ),
 ```
 
+The whole demo: [`progress/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/progress/timer.dart).
+
 It empties, as time left does. Set `countsDown` to false and it fills instead. Show it once `start`
 has come. A bar built earlier doesn't wait: it begins to move at once, slower, and still arrives at
 `end`. After that it stands still. It calls nothing when the time is over, so keep a `Timer` of your own
@@ -145,8 +147,12 @@ const Expanded(
 ),
 ```
 
-- `standard`: A capsule 4 points tall over a gray track (`UIProgressView.Style.default`).
-- `bar`: A line 2.67 points tall with no track, as in a toolbar (`UIProgressView.Style.bar`).
+The whole demo: [`progress/kinds.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/progress/kinds.dart).
+
+Values of `GlassProgressViewKind`:
+
+- `standard`: by default `(4, minimumFill: 8)`. A capsule 4 points tall over a gray track (`UIProgressView.Style.default`).
+- `bar`: by default `(2.67, minimumFill: 5.33)`. A line 2.67 points tall with no track, as in a toolbar (`UIProgressView.Style.bar`).
 
 ## When the end is unknown
 
@@ -167,6 +173,8 @@ Widget build(BuildContext context) => const Row(
   ],
 );
 ```
+
+The whole demo: [`progress/activity.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/progress/activity.dart).
 
 `GlassActivityIndicator` turns once in 0.8 seconds. It comes in three sizes, the values of
 `GlassActivityIndicatorSize`: `small` is 14 points, `medium` 20 and `large` 37. Use `large` in the
@@ -200,6 +208,8 @@ GlassListRow(
 ),
 ```
 
+The whole demo: [`progress/in_row.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/progress/in_row.dart).
+
 A stopped indicator draws nothing but keeps its room, so the row doesn't jump. It comes and goes at
 once, without a fade. With `hidesWhenStopped` set to false it stays and stands still. Its labels
 don't hide with it.
@@ -220,6 +230,8 @@ Widget build(BuildContext context) => GlassProgressView(
   currentValueLabel: const Text('32 GB left of 128'),
 );
 ```
+
+The whole demo: [`progress/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/progress/style.dart).
 
 The fill takes the theme's `primaryColor`, and the system blue without one. `trackColor` colors what
 is not done yet. The spokes have one color, the gray of secondary text:
@@ -342,6 +354,8 @@ GlassProgressView(
 
 The builder gets a `GlassProgressViewDetails`:
 
+Fields of `GlassProgressViewDetails`:
+
 - `fraction`: `ValueListenable<double>`. The share of the bar the fill covers, 0 to 1, as it moves (`ProgressMotion.fraction`).
 - `opacity`: `ValueListenable<double>`. How strongly the fill shows, 0 to 1, as it fades in from 0 and out to it (`ProgressMotion.opacity`).
 - `kind`: `GlassProgressViewKind`. The kind of bar the view asks for.
@@ -400,6 +414,8 @@ Widget build(BuildContext context) => GlassActivityIndicator(
 );
 ```
 
+The whole demo: [`progress/dots.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/progress/dots.dart).
+
 Its `GlassActivityIndicatorDetails` holds an `image`, the step of the turn, from 0 to 15. It changes 20
 times a second, and your painter listens to it as it does to a bar's `fraction`. Count with
 `ActivityMotion.images` from `motion_laws.dart` instead of writing 16.
@@ -454,7 +470,9 @@ testWidgets('a backup ends', (tester) async {
 
 ### GlassProgressView
 
-- `value`: `double`. How far the task has come, from 0 to `total`.
+Parameters of `GlassProgressView`:
+
+- `value`: `double`, required. How far the task has come, from 0 to `total`.
 - `total`: `double`, by default `1`. The value of a finished task.
 - `kind`: `GlassProgressViewKind`, by default `GlassProgressViewKind.standard`. The kind of bar it draws.
 - `animated`: `bool`, by default `true`. Whether a change of `value` moves there or jumps.
@@ -465,8 +483,10 @@ testWidgets('a backup ends', (tester) async {
 
 ### GlassProgressView.timer
 
-- `start`: `DateTime`. Where a `GlassProgressView.timer` starts; null in a view of `value`.
-- `end`: `DateTime`. Where a `GlassProgressView.timer` ends; null in a view of `value`.
+Parameters of `GlassProgressView.timer`:
+
+- `start`: `DateTime`, required. Where a `GlassProgressView.timer` starts; null in a view of `value`.
+- `end`: `DateTime`, required. Where a `GlassProgressView.timer` ends; null in a view of `value`.
 - `countsDown`: `bool`, by default `true`. Whether a `GlassProgressView.timer` empties as its time passes.
 - `kind`: `GlassProgressViewKind`, by default `GlassProgressViewKind.standard`. The kind of bar it draws.
 - `style`: `GlassProgressViewStyle?`. The look, over the theme's and the view's defaults.
@@ -475,6 +495,8 @@ testWidgets('a backup ends', (tester) async {
 - `currentValueLabel`: `Widget?`. The progress in words, shown under the bar, as SwiftUI's `currentValueLabel`.
 
 ### GlassActivityIndicator
+
+Parameters of `GlassActivityIndicator`:
 
 - `animating`: `bool`, by default `true`. Whether it turns.
 - `size`: `GlassActivityIndicatorSize`, by default `GlassActivityIndicatorSize.medium`. How large it is.

@@ -238,6 +238,8 @@ base class PinchInteraction({
   @override
   bool get dragged => _started;
 
+  // One finger alone moves nothing, and takes nothing from a control, unless it
+  // moves what is held.
   @override
   Set<Axis> get dragAxes => movesWithOneFinger == null
       ? const {}

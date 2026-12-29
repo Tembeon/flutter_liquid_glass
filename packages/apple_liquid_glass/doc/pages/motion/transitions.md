@@ -1,7 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
-names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVeil, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -47,6 +47,8 @@ void _toggle() {
 }
 ```
 
+The whole demo: [`transitions/reactions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/reactions.dart).
+
 `MotionTransition` draws its child with an offset, a scale, a rotation, an opacity and a blur, each
 from a listenable you give it. While they move, it updates the layer the child is painted in and
 nothing else. The child isn't built, laid out or painted again, so a card full of text moves as
@@ -88,7 +90,9 @@ Widget _cover(Photo photo) => GestureDetector(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`transitions/picked.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/picked.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 There is no value to keep and nothing to start. The state changes in a plain `setState`, or in a parent
 that hands down something new, a stream's latest reading for one. A change in the middle goes on from
@@ -97,6 +101,9 @@ where the child is, at the speed it has, which `AnimatedScale` and its kin don't
 - `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
 - `delay` holds a change back, for the second and third of a few that enter together. For the children of
   a list, let [the layout](motion/layout#bring-the-first-ones-in-one-after-another) do it.
+- `onEnd` says that the child has come to rest in its pose, the entrance included. Take what has faded
+  out of the tree there: `onEnd: () => setState(() => _there = _shown)`. A change turned around on the
+  way has no end of its own, so what comes back in the middle of its fade stays.
 - A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
 - Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
   chevron that turned still points down.
@@ -148,8 +155,11 @@ Widget _shoppingBag() => MotionReaction.keyframes(
 );
 ```
 
+The whole demo: [`transitions/bag.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/bag.dart).
+
 - `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
-  `RotateSymbolEffect`, on any widget, not only an icon.
+  `RotateSymbolEffect`, on any widget, not only an icon. The effects that last, such as a
+  `PulseSymbolEffect`, are for a [`MotionSymbol`](motion/text-and-symbols).
 - `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
   `MotionPose.identity`, and a debug build tells you when it doesn't.
 - `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
@@ -192,6 +202,8 @@ Widget _card() => MotionContentTransition(
         ),
 );
 ```
+
+The whole demo: [`transitions/loading.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/loading.dart).
 
 The cycle has to lead back to its start. Give the first and the last stop the same pose, or set
 `autoreverses`, or end in a rotation of `2 * pi`; a debug build tells you when the child would jump.
@@ -323,6 +335,8 @@ Reduce Motion both give way to their calmer alternatives, if they have one: see
 
 `status` names the state:
 
+Values of `PresenceStatus`:
+
 - `hidden`: At rest at 0.
 - `opening`: Heading to 1.
 - `shown`: At rest at 1.
@@ -388,6 +402,8 @@ Widget build(BuildContext context) => Column(
 );
 ```
 
+The whole demo: [`transitions/boarding_pass.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/transitions/boarding_pass.dart).
+
 A `MotionValue` knows where it is going, so the child is laid out once, at that size, and clipped to
 the size the value has now, with `borderRadius` for the corners of the clip. Any other listenable
 only knows its present value, and the child is laid out at it in every frame.
@@ -402,6 +418,8 @@ whole layout use a [MotionLayout](motion/layout), and for a child whose size you
 ## Touches and screen readers
 
 While it moves, the child takes touches where it is drawn. `hitPolicy` changes that:
+
+Values of `MotionHitPolicy`:
 
 - `drawn`: Where it is drawn, as `RenderTransform` hits its child: a press lands on what is under the finger.
 - `model`: Where its values head: the place and look it rests at once they arrive, as UIKit hit-tests a view's model layer while it animates. A value with no target of its own, such as a selection, counts where it is drawn.
@@ -442,23 +460,35 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
 
+A render object that fades, blurs or clips a child with layers of its own says so by `MotionVeil`:
+`MotionVeil.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where, and
+`MotionVeil.blursOrClips` whether anything else comes between. What grew out of a source in that child
+then goes back into it as faint as the child is, and flat glass that fuses with its neighbors draws the
+common body in there. The library's own transitions and pages answer it, and Flutter's `Opacity`,
+`FadeTransition` and their slivers are known without it.
+
 ## Reference
 
 ### MotionPosed
 
-- `pose`: `MotionPose`. How `child` looks once it has come to rest.
+Parameters of `MotionPosed`:
+
+- `pose`: `MotionPose`, required. How `child` looks once it has come to rest.
 - `from`: `MotionPose?`. The look the child enters from, or null for one that is there from the start.
 - `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
 - `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the entrance included.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
+- `onEnd`: `VoidCallback?`. Called each time `child` has come to rest in `pose`, the entrance included, at the end of that frame.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionReaction
 
-- `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+Parameters of `MotionReaction`:
+
+- `trigger`: `T`, required. What the movement answers to: another value, compared by `==`, plays it.
+- `effect`: `DiscreteSymbolEffect`, required. The ready movement played; null in a `MotionReaction.keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
@@ -466,12 +496,16 @@ transform, for a flight that starts in one coordinate space and ends in another.
 
 ### MotionIdle
 
-- `keyframes`: `MotionKeyframes<MotionPose>`. One cycle of the movement.
+Parameters of `MotionIdle`:
+
+- `keyframes`: `MotionKeyframes<MotionPose>`, required. One cycle of the movement.
 - `active`: `bool`, by default `true`. Whether the child moves, or rests.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionTransition
+
+Parameters of `MotionTransition`:
 
 - `offset`: `ValueListenable<Offset>?`. The translation of the child.
 - `translateX`: `ValueListenable<double>?`. A horizontal translation added to `offset`.
@@ -493,6 +527,8 @@ transform, for a flight that starts in one coordinate space and ends in another.
 
 ### MotionPose
 
+Fields of `MotionPose`:
+
 - `offset`: `Offset`. A move, in logical pixels.
 - `offsetFraction`: `Offset`. A move in fractions of the content's own size, added to `offset`: `Offset(0, -1)` moves content up by its height.
 - `scale`: `double`. A uniform scale about the pivot.
@@ -509,6 +545,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - MotionSemanticsPolicy: When accessibility reads content that moves.
 - MotionTransition: Moves, scales, rotates, fades, blurs, clips and sizes its child from listenable values without building, laying out or repainting the child.
 - MotionTransitionLayer: The composited layer of a box that draws its child where a motion puts it: one layer that adds a transform, a clip, an opacity and a blur to the scene, each only while it is not identity, and keeps each engine layer for retained rendering.
+- MotionVeil: A render object that draws a child through a fade, a blur or a clip of its own.
 - MotionVisibility: Shows or hides [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) as a listenable value changes, without building.
 - Presence: A progress from 0 (hidden) to 1 (shown) on an open animation and a leave animation, turning from where it stands, a spring with its velocity.
 - PresenceStatus: Where a `Presence` stands.

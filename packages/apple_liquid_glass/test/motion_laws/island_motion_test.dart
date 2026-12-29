@@ -323,8 +323,9 @@ void main() {
   });
 
   test('an island growing out of a partner under the default container '
-      "animation holds its appearance 0.1 + min(0.2, 0.4 r): not beside a "
+      "animation waits in it for 0.1 + min(0.2, 0.4 r): not beside a "
       'partner that changes too, not under Reduce Motion (iOS 27.2 '
+      'simulator), not where its place touches the partner (iOS 27.3 '
       'simulator)', () {
     const screen = Size(402, 874);
     expect(
@@ -390,7 +391,12 @@ void main() {
     );
     const over = Rect.fromLTWH(130, 400, 60, 40);
     expect(GlassIslandLaw.matchOffset(over, big), Offset.zero);
-    expect(offsetDelay(over, big), 0.1);
+    expect(offsetDelay(over, big), 0);
+    expect(offsetDelay(const Rect.fromLTWH(150, 417, 60, 40), big), 0);
+    expect(
+      offsetDelay(const Rect.fromLTWH(154, 417, 60, 40), big),
+      greaterThan(0.1),
+    );
     expect(
       delay(
         traits: const MotionTraits(reduceMotion: true, prefersCrossFade: false),
@@ -399,17 +405,20 @@ void main() {
     );
   });
 
-  test('every container variant keeps its response, critically damped, '
-      'under Reduce Motion: the default 0.5 / 0.7, the toolbar 0.416 / 0.75, '
-      'the search 0.25 / 0.9 (measured)', () {
-    for (final (spring, response, damping) in [
-      (GlassContainerTuning.standard, 0.5, 0.7),
-      (GlassContainerTuning.toolbar, 0.416, 0.75),
-      (GlassContainerTuning.search, 0.25, 0.9),
+  test('every container variant keeps its response under Reduce Motion, the '
+      'default 0.5 / 0.7 and the search 0.25 / 0.9 critically damped, the '
+      'toolbar 0.416 / 0.75 as it is (measured)', () {
+    for (final (spring, response, damping, reduced) in [
+      (GlassContainerTuning.standard, 0.5, 0.7, 1.0),
+      (GlassContainerTuning.toolbar, 0.416, 0.75, 0.75),
+      (GlassContainerTuning.search, 0.25, 0.9, 1.0),
     ]) {
       expect(spring.response, response);
       expect(spring.dampingRatio, damping);
-      expect(spring.resolve(reduceMotion: true), Spring.response(response));
+      expect(
+        spring.resolve(reduceMotion: true),
+        Spring.response(response, dampingRatio: reduced),
+      );
     }
     expect(SearchTuning.transitionSpring, GlassContainerTuning.search);
   });
@@ -668,38 +677,45 @@ void main() {
     expect(width(), moreOrLessEquals(flown));
   });
 
-  test('a body still growing out of a neighbour that leaves with none to '
-      'shrink into goes from how present, large and sharp it is', () {
-    const appearance = GlassIslandAppearance.standard;
-    const box = Rect.fromLTWH(0, 0, 60, 48);
-    const animation = RectAnimation.all(Spring.smooth);
-    final motion = GlassIslandMotion(shape: LiquidShape.capsule)
-      ..size = box.size
-      ..fadeIn(0, animation.center)
-      ..advance(0.15);
-    final body = motion.frame;
-    final content = motion.bodyContent;
-    expect(body.opacity, inExclusiveRange(0.2, 0.8));
-    motion.leave(
-      0.15,
-      from: box,
-      plan: const GlassIslandMaterializes(),
-      animation: animation,
-      appearance: appearance,
-      momentum: motion.momentumAt(0.15),
-    );
-    expect(motion.frame.opacity, moreOrLessEquals(body.opacity));
-    expect(motion.frame.scaleX, moreOrLessEquals(1));
-    expect(motion.frame.blur, moreOrLessEquals(0));
-    expect(motion.bodyContent.scaleX, moreOrLessEquals(content.scaleX));
-    expect(
-      motion.bodyContent.contentBlur,
-      moreOrLessEquals(content.contentBlur),
-    );
-    motion.advance(0.45);
-    expect(motion.frame.opacity, lessThan(body.opacity / 2));
-    expect(motion.frame.scaleX, greaterThan(1));
-  });
+  for (final whole in [true, false]) {
+    test('a body still growing out of a neighbour in glass that '
+        '${whole ? 'is whole' : 'fades in'} that leaves with none '
+        'to shrink into goes from how present, large and sharp it is', () {
+      const appearance = GlassIslandAppearance.standard;
+      const box = Rect.fromLTWH(0, 0, 60, 48);
+      const animation = RectAnimation.all(Spring.smooth);
+      final motion = GlassIslandMotion(shape: LiquidShape.capsule)
+        ..size = box.size
+        ..fadeIn(0, animation.center, whole: whole)
+        ..advance(0.15);
+      final body = motion.frame;
+      final content = motion.bodyContent;
+      double shown() => motion.frame.opacity * motion.bodyContent.opacity;
+      final seen = shown();
+      expect(body.opacity, whole ? 1 : inExclusiveRange(0.2, 0.8));
+      expect(seen, inExclusiveRange(0.2, 0.8));
+      motion.leave(
+        0.15,
+        from: box,
+        plan: const GlassIslandMaterializes(),
+        animation: animation,
+        appearance: appearance,
+        momentum: motion.momentumAt(0.15),
+      );
+      expect(motion.frame.opacity, moreOrLessEquals(body.opacity));
+      expect(motion.frame.scaleX, moreOrLessEquals(1));
+      expect(motion.frame.blur, moreOrLessEquals(0));
+      expect(shown(), moreOrLessEquals(seen));
+      expect(motion.bodyContent.scaleX, moreOrLessEquals(content.scaleX));
+      expect(
+        motion.bodyContent.contentBlur,
+        moreOrLessEquals(content.contentBlur),
+      );
+      motion.advance(0.45);
+      expect(motion.frame.opacity, lessThan(body.opacity / 2));
+      expect(motion.frame.scaleX, greaterThan(1));
+    });
+  }
 
   test('a partner swells about the edge away from the island, by up to '
       'min(1 + 16 / extent, 1.2) with its spring overshooting, settles back '
@@ -1033,6 +1049,68 @@ void main() {
     expect(leaving.apart, isFalse);
     expect(leaving.blur, 0);
     expect(leaving.opacity, lessThan(1));
+  });
+
+  group("a union's body that grows out of a neighbour", () {
+    const shape = LiquidShape.capsule;
+    const bounds = Rect.fromLTWH(0, 0, 120, 40);
+    const animation = RectAnimation.all(Spring(duration: 0.3, bounce: 0.25));
+    const appearance = GlassIslandAppearance.standard;
+    const plan = GlassIslandMatches(
+      Rect.fromLTWH(140, 16, 20, 8),
+      delay: 0.05,
+    );
+    GlassUnionMotion born() => GlassUnionMotion()
+      ..appear(
+        0,
+        bounds,
+        plan: plan,
+        animation: animation,
+        appearance: appearance,
+      );
+    void leave(GlassUnionMotion motion, double t) => motion.leave(
+      t,
+      plan: plan,
+      animation: animation,
+      appearance: appearance,
+    );
+
+    test('shows no more once it has shrunk back into it, whatever its spring '
+        'does after', () {
+      for (final at in [0.02, 0.05, 0.06, 0.08, 0.1, 0.2, 3.0]) {
+        final motion = born();
+        expect(motion.frameAt(at, shape).opacity, 1);
+        leave(motion, at);
+        final shown = <double>[];
+        for (var t = at; motion.leaves; t += 1 / 60) {
+          shown.add(motion.frameAt(t, shape).opacity);
+        }
+        expect(
+          shown.skipWhile((opacity) => opacity > 0),
+          everyElement(lessThanOrEqualTo(0)),
+          reason: 'left at $at',
+        );
+      }
+    });
+
+    test('leaves as any other once it is there, though it turned back on its '
+        'way in', () {
+      final straight = born();
+      final turned = born();
+      leave(turned, 0.02);
+      turned.comeBack(0.04, appearance: appearance, animation: animation);
+      for (final motion in [straight, turned]) {
+        expect(motion.frameAt(3, shape).opacity, 1);
+        leave(motion, 3);
+      }
+      for (var t = 3.0; straight.leaves; t += 1 / 60) {
+        expect(
+          turned.frameAt(t, shape).opacity,
+          moreOrLessEquals(straight.frameAt(t, shape).opacity, epsilon: 1e-3),
+          reason: 'at $t',
+        );
+      }
+    });
   });
 
   test("an app's own variant is a value: its spring, hold and partner run "

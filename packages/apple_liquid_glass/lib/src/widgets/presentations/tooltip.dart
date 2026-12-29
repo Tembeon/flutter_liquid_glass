@@ -4,6 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart'
     show AnchoredPlacement;
@@ -120,26 +122,9 @@ final class const GlassTooltipMetrics({
   /// The least space between the panel and the edges of the safe area, 8
   /// by default.
   final double margin = 8,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassTooltipMetrics {
   /// Describes a tooltip's geometry; a field left out takes its default.
   this;
-
-  /// These metrics with the given fields replaced.
-  GlassTooltipMetrics copyWith({
-    double? cornerRadius,
-    EdgeInsetsGeometry? padding,
-    double? shortcutGap,
-    double? maxWidth,
-    double? gap,
-    double? margin,
-  }) => GlassTooltipMetrics(
-    cornerRadius: cornerRadius ?? this.cornerRadius,
-    padding: padding ?? this.padding,
-    shortcutGap: shortcutGap ?? this.shortcutGap,
-    maxWidth: maxWidth ?? this.maxWidth,
-    gap: gap ?? this.gap,
-    margin: margin ?? this.margin,
-  );
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
@@ -147,44 +132,7 @@ final class const GlassTooltipMetrics({
     GlassTooltipMetrics? a,
     GlassTooltipMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassTooltipMetrics(
-      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
-      padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t)!,
-      shortcutGap: lerpDouble(a.shortcutGap, b.shortcutGap, t)!,
-      maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
-      gap: lerpDouble(a.gap, b.gap, t)!,
-      margin: lerpDouble(a.margin, b.margin, t)!,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassTooltipMetrics &&
-      other.cornerRadius == cornerRadius &&
-      other.padding == padding &&
-      other.shortcutGap == shortcutGap &&
-      other.maxWidth == maxWidth &&
-      other.gap == gap &&
-      other.margin == margin;
-
-  @override
-  int get hashCode =>
-      Object.hash(cornerRadius, padding, shortcutGap, maxWidth, gap, margin);
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('cornerRadius', cornerRadius))
-      ..add(DiagnosticsProperty<EdgeInsetsGeometry>('padding', padding))
-      ..add(DoubleProperty('shortcutGap', shortcutGap))
-      ..add(DoubleProperty('maxWidth', maxWidth))
-      ..add(DoubleProperty('gap', gap))
-      ..add(DoubleProperty('margin', margin));
-  }
+  ) => _$lerpGlassTooltipMetrics(a, b, t);
 }
 
 /// The look of a [GlassTooltip]; a null field leaves it to the theme's
@@ -381,7 +329,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   Widget build(BuildContext context) => _TooltipSemantics(
     message: widget.message,
     claims: _claims,
-    child: RawTooltipScope(
+    child: RawGlassTooltipScope(
       message: widget.message,
       claims: _claims,
       child: GlassTooltipArea(
@@ -480,8 +428,7 @@ class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
     if (at == null) return;
     _at = at;
     final clock = MotionClockScope.of(context);
-    final wait =
-        _look.waitDuration!.inMicroseconds / Duration.microsecondsPerSecond;
+    final wait = _look.waitDuration!.inClockSeconds;
     _cancelWait = clock.schedule(clock.now + wait, (_) {
       _cancelWait = null;
       if (mounted && widget.enabled) _show();
@@ -682,7 +629,7 @@ class _RenderTipPlace(var _TipPlace _place)
     final box = _place.childBox();
     if (box == null || !hasSize || !_place.overlay.mounted) return _placed;
     final anchor = MatrixUtils.transformRect(
-      box.getTransformTo(this),
+      transformBetween(box, this),
       _place.region ?? Offset.zero & box.size,
     );
     return (

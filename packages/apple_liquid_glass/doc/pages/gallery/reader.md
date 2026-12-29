@@ -10,7 +10,6 @@ A book page whose glass at the foot is a bar, a pill, a panel of text settings o
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -406,7 +405,7 @@ const chapter = [
 ];
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its picture: `Photo` holds this site's, so give the cover one of your
 own. Open `ReaderPage` as a page of an app that has a `GlassScope` above its navigator, as in
@@ -419,7 +418,7 @@ own. Open `ReaderPage` as a page of an app that has a `GlassScope` above its nav
 What the glass at the foot of the page shows is one enum. Scrolling, a button and a tap on the text
 each only pick a value of it:
 
-`website/demos/lib/demos/apps/reader.dart`
+[`apps/reader.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/reader.dart)
 
 ```dart
 void _show(Tools tools, {String? sentence}) => setState(() {
@@ -457,7 +456,7 @@ the two round buttons, so they fade out where they stand.
 The container stands in a `GlassSafeAreaBar`, so the text softens under the glass and the last line
 ends clear of it:
 
-`website/demos/lib/demos/apps/reader.dart`
+[`apps/reader.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/reader.dart)
 
 ```dart
 Widget _glass(Paper paper) => MediaQuery.withClampedTextScaling(
@@ -524,7 +523,7 @@ Every sentence is a `TextSpan` with a recognizer of its own, and a mark is its `
 The text size is a `ValueNotifier` that only the paragraphs and the size slider listen to, so a drag
 of that slider rebuilds nothing else:
 
-`website/demos/lib/demos/apps/reader.dart`
+[`apps/reader.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/reader.dart)
 
 ```dart
 Widget _paragraph(List<String> sentences, Paper paper) => Padding(

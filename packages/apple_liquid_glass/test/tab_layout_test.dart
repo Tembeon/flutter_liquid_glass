@@ -12,8 +12,13 @@ const _regular = GlassSizeClass.regular;
 
 GlassEnvironment _environment(
   GlassFormFactor formFactor,
-  GlassSizeClass horizontal,
-) => GlassEnvironment(formFactor: formFactor, horizontalSizeClass: horizontal);
+  GlassSizeClass horizontal, {
+  GlassBarColumn column = GlassBarColumn.none,
+}) => GlassEnvironment(
+  formFactor: formFactor,
+  horizontalSizeClass: horizontal,
+  barColumn: column,
+);
 
 // Where the tabs go, whether the sidebar stands beside, and the list.
 typedef _Row = (GlassTabPlacement, bool, GlassSplitViewMode);
@@ -22,10 +27,16 @@ _Row _rowOf(GlassTabLayout layout) =>
     (layout.placement, layout.sidebarBeside, layout.list);
 
 const _bottom = GlassTabPlacement.bottom;
+const _column = GlassTabPlacement.column;
 const _sidebar = GlassTabPlacement.sidebar;
 const _stacked = GlassSplitViewMode.stacked;
 const _secondaryOnly = GlassSplitViewMode.secondaryOnly;
 const _beside = GlassSplitViewMode.beside;
+
+const _duoColumn = GlassBarColumn(
+  side: GlassBarColumnSide.right,
+  reservedWidth: 84,
+);
 
 void main() {
   test('a fraction range starts at its share of the width, within its '
@@ -86,6 +97,31 @@ void main() {
         _environment(_phone, _regular),
         const Size(669, 951),
         (_bottom, false, _beside),
+      ),
+      (
+        'Duo cover with the column',
+        _environment(_phone, _compact, column: _duoColumn),
+        const Size(466, 678),
+        (_column, false, _stacked),
+      ),
+      (
+        'Duo inner with the column',
+        _environment(_phone, _regular, column: _duoColumn),
+        const Size(951, 669),
+        (_column, false, _beside),
+      ),
+      (
+        'Duo with a column it reserved no room for',
+        _environment(
+          _phone,
+          _compact,
+          column: const GlassBarColumn(
+            side: GlassBarColumnSide.left,
+            reservedWidth: 0,
+          ),
+        ),
+        const Size(469, 669),
+        (_bottom, false, _stacked),
       ),
       (
         'iPad window, compact',
@@ -217,6 +253,26 @@ void main() {
     expect(layout.railWidth, 56);
   });
 
+  test('desktop stands the tabs in the column where no sidebar fits', () {
+    const policy = GlassTabLayoutPolicy.desktop();
+    expect(
+      policy.resolve(
+        _environment(_phone, _compact, column: _duoColumn),
+        const Size(466, 678),
+      ),
+      const GlassTabLayout.column(),
+    );
+    expect(
+      policy
+          .resolve(
+            _environment(_phone, _regular, column: _duoColumn),
+            const Size(951, 669),
+          )
+          .placement,
+      _sidebar,
+    );
+  });
+
   test('custom gives what its function gives', () {
     final policy = GlassTabLayoutPolicy.custom(
       (environment, size) => size.width < 500
@@ -239,13 +295,14 @@ void main() {
   test('a layout state goes through JSON and back, and reading leaves out '
       'what it does not recognize', () {
     const state = GlassTabLayoutState(
-      sidebarShown: false,
+      showsSidebar: false,
       sidebarWidth: 340,
-      sidebarRail: true,
+      showsSidebarAsRail: true,
       lists: {
         'mail': GlassSplitViewState(primaryWidth: 360, showsPrimary: false),
         'notes': GlassSplitViewState(showsPrimary: true),
       },
+      collapsedGroups: {'library', 'shared'},
     );
     final json = jsonDecode(jsonEncode(state.toJson())) as Map<String, Object?>;
     expect(GlassTabLayoutState.fromJson(json), state);
@@ -263,11 +320,17 @@ void main() {
           'mail': {'primaryWidth': 'wide', 'showsPrimary': true, 'extra': 1},
           'notes': {'primaryWidth': -1},
         },
+        'collapsedGroups': ['library', 4, null],
         'unknown': true,
       }),
       const GlassTabLayoutState(
         lists: {'mail': GlassSplitViewState(showsPrimary: true)},
+        collapsedGroups: {'library'},
       ),
+    );
+    expect(
+      GlassTabLayoutState.fromJson(const {'collapsedGroups': 'library'}),
+      const GlassTabLayoutState(),
     );
   });
 
@@ -278,14 +341,16 @@ void main() {
     var heard = 0;
     controller.addListener(() => heard++);
     controller.layoutState = const GlassTabLayoutState(
-      sidebarShown: false,
+      showsSidebar: false,
       sidebarWidth: 340,
       lists: {
         'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
       },
+      collapsedGroups: {'library'},
     );
     expect(heard, 1);
-    expect(controller.sidebarShown, isFalse);
+    expect(controller.collapsedGroups, {'library'});
+    expect(controller.showsSidebar, isFalse);
     expect(controller.sidebarWidth, 340);
     expect(controller.splitOf('mail').primaryWidth, 300);
     expect(controller.splitOf('mail').showsPrimary, isFalse);
@@ -296,6 +361,7 @@ void main() {
         lists: {
           'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
         },
+        collapsedGroups: {'library'},
       ),
     );
 
@@ -304,5 +370,15 @@ void main() {
     expect(controller.splitOf('mail').primaryWidth, isNull);
     expect(controller.splitOf('mail').showsPrimary, isNull);
     expect(controller.layoutState, const GlassTabLayoutState());
+    expect(controller.collapsedGroups, isEmpty);
+
+    controller.collapsedGroups = {'library'};
+    expect(heard, 3);
+    controller.collapsedGroups = {'library'};
+    expect(heard, 3);
+    expect(
+      () => controller.collapsedGroups.add('shared'),
+      throwsUnsupportedError,
+    );
   });
 }

@@ -24,6 +24,8 @@ Widget build(BuildContext context) => const LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`refraction/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/refraction/basic.dart).
+
 Glass here is a flat plate with a rounded bevel along its edge. Through the flat part you see the
 page in place. The bevel is what bends it, and two numbers of `LiquidGlassSettings.custom` say how.
 
@@ -73,7 +75,7 @@ glass, falling to nothing `pullDepth` further in. The middle keeps its place and
 
 `shrink` stops at 0.75 and has no negative side. Enlarging what the glass read would only show its
 pixels. A magnifier draws the page a second time, larger, and puts the glass over it: the
-[example loupe](https://github.com/whynotmake-it/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
+[example loupe](https://github.com/Tembeon/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
 is one file to copy.
 
 All glass of a layer shrinks and pulls about one middle, and `pull` takes it for one capsule: on a
@@ -174,8 +176,11 @@ class _RenderBentUnder(
 }
 ```
 
+The whole demo: [`refraction/content.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/refraction/content.dart).
+
 `LiquidGlassBentContent` is not a widget. A render object keeps one per lens, calls `paint` with its
-own painting as `content`, and disposes it at the end. It is in `rendering.dart`:
+own painting as `content`, and disposes it at the end. It is in `rendering.dart`, with the bends and the
+rings below:
 
 ```dart
 import 'package:liquid_glass_renderer/rendering.dart';
@@ -189,8 +194,8 @@ does.
 - `bends` is a list of `LiquidGlassContentBend`, the one nearest to the eye first. Each moves the
   content by `amount` at the edge, falling along a quarter circle to nothing `depth` further in.
 - `parting` is a lens whose `aberration` also parts the colors of the content, so words on the glass
-  match the page under it. The colors part once the shader for it has loaded, which `precacheLiquidGlass` does up
-  front, and only through two bends at most.
+  match the page under it. They part through two bends at most, and on the web once the shader for it has
+  loaded, which `precacheLiquidGlass` does up front.
 - `shape` takes a `LiquidPathShape` in place of `radius` and `clip`. Through one no colors part.
 
 With no bends and no parting the content is painted as it is. Otherwise each paint costs one
@@ -207,6 +212,8 @@ rings at fixed depths inside a box with circular corners, with no blur and no of
 
 ### LiquidGlassLens
 
+Parameters of `LiquidGlassLens`:
+
 - `pull`: `double`, by default `0`. How far outside itself the glass reads what lies under it at its edge: the edge pulls its surroundings in, so the glass shows more of what is around it, as a lifted iOS lens does.
 - `pullDepth`: `double`, by default `0`. How deep `pull` reaches from the edge; 0 pulls nothing.
 - `shrink`: `double`, by default `0`. How much smaller the glass shows all of what lies under it, about the middle of its layer's glass: 0 keeps its size, 0.08 shows it at 92 %.
@@ -216,26 +223,32 @@ rings at fixed depths inside a box with circular corners, with no blur and no of
 
 ### LiquidGlassContentBend
 
-- `amount`: `double`. How far from its place the rim shows the content, in logical pixels.
-- `depth`: `double`. How deep from the rim the bend reaches, in logical pixels.
+Parameters of `LiquidGlassContentBend`:
+
+- `amount`: `double`, required. How far from its place the rim shows the content, in logical pixels.
+- `depth`: `double`, required. How deep from the rim the bend reaches, in logical pixels.
 
 ### LiquidGlassBentContent.paint
 
-- `context`: `PaintingContext`
-- `offset`: `Offset`
-- `rect`: `Rect`
-- `radius`: `double`
-- `bends`: `List<LiquidGlassContentBend>`
-- `devicePixelRatio`: `double`
-- `content`: `PaintingContextCallback`
-- `clip`: `Path?`
-- `parting`: `LiquidGlassLens?`
-- `shape`: `LiquidPathShape?`
+Parameters of `LiquidGlassBentContent.paint`:
+
+- `context`: `PaintingContext`, required
+- `offset`: `Offset`, required. `rect` and `clip` are in the coordinates `content` paints in when it is given `offset`, and `content` is drawn at `devicePixelRatio`.
+- `rect`: `Rect`, required. Paints what `content` paints as a shape that fills `rect` with corners of `radius` shows it through `bends`, applied in order from the one nearest the eye.
+- `radius`: `double`, required. Paints what `content` paints as a shape that fills `rect` with corners of `radius` shows it through `bends`, applied in order from the one nearest the eye.
+- `bends`: `List<LiquidGlassContentBend>`, required. Paints what `content` paints as a shape that fills `rect` with corners of `radius` shows it through `bends`, applied in order from the one nearest the eye.
+- `devicePixelRatio`: `double`, required. `rect` and `clip` are in the coordinates `content` paints in when it is given `offset`, and `content` is drawn at `devicePixelRatio`.
+- `content`: `PaintingContextCallback`, required. Paints what `content` paints as a shape that fills `rect` with corners of `radius` shows it through `bends`, applied in order from the one nearest the eye.
+- `clip`: `Path?`. A shape with another outline, a superellipse's, gives it as `clip`, and the content is clipped to that instead.
+- `parting`: `LiquidGlassLens?`. The colors of what the bends show part at the rim as glass with the lens `parting` parts what lies under it (`LiquidGlassLens.aberration` over `LiquidGlassLens.aberrationDepth`).
+- `shape`: `LiquidPathShape?`. A shape of any outline gives itself as `shape`, which stands in for `radius` and `clip`: the bends follow the outline it has in `rect`.
 
 ### liquidGlassLensOf
 
-- `settings`: `LiquidGlassSettings`
-- `shortSide`: `double`
+Parameters of `liquidGlassLensOf`:
+
+- `settings`: `LiquidGlassSettings`, required. The lens glass of `settings` draws where its shorter side is `shortSide` logical pixels: custom glass's own, and a lifted lens's (`LiquidGlassSettings.ios27Lens`) at that size and lift, which parts colors at its rim, and the loupe's (`LiquidGlassSettings.ios27Loupe`) as far open.
+- `shortSide`: `double`, required. The lens glass of `settings` draws where its shorter side is `shortSide` logical pixels: custom glass's own, and a lifted lens's (`LiquidGlassSettings.ios27Lens`) at that size and lift, which parts colors at its rim, and the loupe's (`LiquidGlassSettings.ios27Loupe`) as far open.
 
 - LiquidGlassBentContent: Paints content over a glass shape the way the shape shows it at its rim: every point shows what lies deeper under the rim by the shape's bends, its colors parted the way the glass parts what lies under it, and from where both end everything shows in place.
 - LiquidGlassContentBend: One way a glass shape moves what is drawn over it away from its rim: by `amount` at the rim, falling along a quarter circle to nothing `depth` deep, as a lifted iOS lens does with what it selects.

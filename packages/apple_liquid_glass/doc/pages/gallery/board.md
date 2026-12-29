@@ -11,7 +11,6 @@ A board of columns whose cards are carried from one into the other, and into a g
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart' show MotionNumericText;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -106,7 +105,7 @@ class _BoardPageState() extends State<BoardPage> {
             child: CustomScrollView(
               slivers: [
                 SliverMotionDragList<Chore>(
-                  label: column.name,
+                  semanticLabel: column.name,
                   items: column.chores,
                   margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                   borderRadius: BorderRadius.circular(18),
@@ -141,7 +140,7 @@ class _BoardPageState() extends State<BoardPage> {
 
   /// Glass that swells while a card is held over it.
   Widget _bin() => MotionDropTarget<Chore>(
-    label: 'Compost',
+    semanticLabel: 'Compost',
     reach: const EdgeInsets.all(16),
     onDrop: (drop) => _drop(drop, null),
     builder: (context, phase, child) => MotionPosed(
@@ -223,7 +222,7 @@ class const _BedLabel(final Bed bed) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `Chore` is the part to replace, with `ChoreCard` that draws one. The page keeps a list of columns, each with a
 list of chores.
@@ -232,7 +231,7 @@ list of chores.
 
 ### A column
 
-`website/demos/lib/demos/blocks/board.dart`
+[`blocks/board.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/board.dart)
 
 ```dart
 Widget _column(BoardColumn column) => DecoratedBox(
@@ -252,7 +251,7 @@ Widget _column(BoardColumn column) => DecoratedBox(
           child: CustomScrollView(
             slivers: [
               SliverMotionDragList<Chore>(
-                label: column.name,
+                semanticLabel: column.name,
                 items: column.chores,
                 margin: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                 borderRadius: BorderRadius.circular(18),
@@ -276,7 +275,7 @@ Widget _column(BoardColumn column) => DecoratedBox(
 
 ### One change
 
-`website/demos/lib/demos/blocks/board.dart`
+[`blocks/board.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/board.dart)
 
 ```dart
 /// The one place a drop changes the board. A null column is the compost.
@@ -297,12 +296,12 @@ nothing changes, so an undo has one step to take back.
 
 ### The compost
 
-`website/demos/lib/demos/blocks/board.dart`
+[`blocks/board.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/board.dart)
 
 ```dart
 /// Glass that swells while a card is held over it.
 Widget _bin() => MotionDropTarget<Chore>(
-  label: 'Compost',
+  semanticLabel: 'Compost',
   reach: const EdgeInsets.all(16),
   onDrop: (drop) => _drop(drop, null),
   builder: (context, phase, child) => MotionPosed(

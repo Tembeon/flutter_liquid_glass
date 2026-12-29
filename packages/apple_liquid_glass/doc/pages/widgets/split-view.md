@@ -97,7 +97,7 @@ class const PlacePage(final String place, final Photo photo, {super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -150,7 +150,8 @@ A stack that forms opens on the secondary column. Set `topColumnWhenCollapsed` t
 ## Navigate inside a column
 
 Give the secondary column a `Navigator` and pages pushed there share a bar over that column, with a
-back button. This is the way when each page opens the next:
+back button. Collapsed, its first page has one too, back to the primary column, beside the page's own
+`leading`. This is the way when each page opens the next:
 
 ```dart
 GlassSplitView(
@@ -210,6 +211,8 @@ Widget _columns() => GlassSplitView(
 );
 ```
 
+The whole demo: [`split_view/pages.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/pages.dart).
+
 The first page is replaced in place, so choosing another album swaps the column without a slide.
 Further pages slide in. In a narrow window all of them stand on the sidebar in one stack.
 
@@ -236,6 +239,8 @@ Widget build(BuildContext context) => const GlassSplitView(
   secondary: NotePage(),
 );
 ```
+
+The whole demo: [`split_view/resize.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/resize.dart).
 
 - The sidebar stops at its `min`. Pull 50 points further and it folds away. Come back in the same
   drag and it returns at the width it had. Without a sidebar button it stops at the minimum and
@@ -274,11 +279,11 @@ sense only without the list.
 
 ## Three columns
 
-A split view has two. For a third, put another one in the `secondary`. It reads the size class of
-its own column, so the inner pair becomes a stack while the outer one still stands side by side:
+A split view has two. For a third, put another one in the `secondary`:
 
-```dart {5}
+```dart {2,5}
 const GlassSplitView(
+  minSecondaryWidth: GlassEnvironment.regularWidthFrom,
   primary: Mailboxes(),
   secondary: GlassSplitView(
     showsSidebarButton: false,
@@ -288,6 +293,14 @@ const GlassSplitView(
   ),
 )
 ```
+
+The inner view reads the size class of its own column, and under `GlassEnvironment.regularWidthFrom`,
+668 points, it is one stack. `minSecondaryWidth` keeps that much for it. So on an upright iPad, 834
+points wide, the letters and the mail stand side by side and the mailboxes wait behind the sidebar
+button. From 948 all three stand.
+
+Without it the outer view keeps only 448. The mailboxes then stand beside a stack in views between 728
+and 988 points wide, and an open mail covers the letters.
 
 The empty `shortcuts` leave the sidebar key to the outer view. For an inspector at the trailing side,
 which has a fixed width and no button, use an [arrangement](widgets/arrangement).
@@ -324,11 +337,19 @@ Widget build(BuildContext context) => MediaQuery(
 );
 ```
 
-`TravelGuide` is in a file beside this one.
+The whole demo: [`split_view/hinge.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/hinge.dart).
+
+[`TravelGuide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/basic.dart#L7) is in a file beside this one.
 
 The view reads the fold from `MediaQuery.displayFeatures`. On a device `GlassScope` puts it there, so
 you write nothing; the demo sets one to show it here. A fold that crosses the view from side to
 side, as when the phone stands like a laptop, splits nothing.
+
+The buttons of the content stand in [the bar column](guide/environment#the-iphone-duos-bar-column).
+Those of the list stay in a row at the top of the list. With the list hidden the sidebar button starts
+the row of the content, before its title. The column keeps to its side of the screen in every language:
+right to left the list runs on under it and keeps its rows clear of it. On the folded phone the view is
+one stack, and the page on top has the column.
 
 ## Make it yours
 
@@ -357,11 +378,17 @@ Widget build(BuildContext context) => const GlassSplitView(
 );
 ```
 
-`NotesPage` and `NotePage` are in a file beside this one.
+The whole demo: [`split_view/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/style.dart).
+
+[`NotesPage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/resize.dart#L18) and [`NotePage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/resize.dart#L48) are in a file beside this one.
+
+Fields of `GlassSplitViewStyle`:
 
 - `primaryBackgroundColor`: `Color?`. The background of the primary column's pages; by default a blue gray, 0xEAEFF2 in light and 0x181D20 in dark, on which a grouped list draws its cells 0xDBE0E3 and 0x272C2F.
 - `sidebarButtonStyle`: `GlassBarItemStyle?`. The look of the sidebar button over the bar's items' style: its glyph takes `GlassBarItemStyle.foregroundColor` (the button always has an action); null leaves it to the bar's.
 - `dividerStyle`: `GlassColumnDividerStyle?`. The look of the divider between the columns over the theme's `GlassColumnDividerStyle`.
+
+Fields of `GlassColumnDividerStyle`:
 
 - `grabberColor`: `WidgetStateProperty<Color?>?`. The color of the grabber a mouse over the divider shows, resolved for [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered); `GlassColors.tertiaryLabel` by default, and a transparent color shows none.
 - `grabberSize`: `Size?`. The size of the grabber: 5 points wide and 36 long by default, the package's own.
@@ -385,6 +412,8 @@ GlassSplitViewStyle(
 ```
 
 Put a `GlassColumnDividerStyle` in the theme and the edge of a tab scaffold's sidebar takes it too.
+
+Fields of `GlassColumnDividerDetails`:
 
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The divider's states as they change: hovered, dragged, and focused while focus shows.
 - `child`: `Widget`. The grabber the divider draws by default, in the middle of the zone.
@@ -413,7 +442,11 @@ Widget build(BuildContext context) => GlassSplitView(
 );
 ```
 
-`NotesPage` and `NotePage` are in a file beside this one.
+The whole demo: [`split_view/parts.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/parts.dart).
+
+[`NotesPage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/resize.dart#L18) and [`NotePage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/split_view/resize.dart#L48) are in a file beside this one.
+
+Fields of `GlassSidebarButtonDetails`:
 
 - `shown`: `bool`. Whether the primary column shows side by side, so the button hides it.
 - `toggle`: `VoidCallback`. Shows the primary column where it is hidden and hides it where it shows, as the default button does.
@@ -469,15 +502,17 @@ worth five.
 The line is `GlassColumnDivider.width` wide to a hand, 16 points, and draws nothing until a mouse is
 over it or the keyboard's focus is on it.
 
-- `range`: `AdjustRange`. The column's width and its limits, as a screen reader's slider.
-- `value`: `String`. What a screen reader reads as the slider's value, and what it reads after a step up and down.
-- `increasedValue`: `String`. What a screen reader reads after a step up.
-- `decreasedValue`: `String`. What a screen reader reads after a step down.
-- `onDragStart`: `VoidCallback`. Called when a hand starts dragging the divider.
-- `onDragUpdate`: `ValueChanged<double>`. Called with the hand's travel since the start, toward the trailing side.
-- `onDragEnd`: `VoidCallback`. Called when the hand lets go or the drag is cancelled.
-- `onStep`: `ValueChanged<ValueCommand>`. Called with a step of the keyboard or a screen reader.
-- `onReset`: `VoidCallback`. Called on a double tap: the column returns to its preferred width.
+Parameters of `GlassColumnDivider`:
+
+- `range`: `AdjustRange`, required. The column's width and its limits, as a screen reader's slider.
+- `value`: `String`, required. What a screen reader reads as the slider's value, and what it reads after a step up and down.
+- `increasedValue`: `String`, required. What a screen reader reads after a step up.
+- `decreasedValue`: `String`, required. What a screen reader reads after a step down.
+- `onDragStart`: `VoidCallback`, required. Called when a hand starts dragging the divider.
+- `onDragUpdate`: `ValueChanged<double>`, required. Called with the hand's travel since the start, toward the trailing side.
+- `onDragEnd`: `VoidCallback`, required. Called when the hand lets go or the drag is cancelled.
+- `onStep`: `ValueChanged<ValueCommand>`, required. Called with a step of the keyboard or a screen reader.
+- `onReset`: `VoidCallback`, required. Called on a double tap: the column returns to its preferred width.
 - `style`: `GlassColumnDividerStyle?`. The divider's look over the theme's (`GlassColumnDividerStyle`), or null for the theme's, then the default.
 - `statesController`: `WidgetStatesController?`. Where the divider publishes its states (hovered, focused, dragged), or null for its own.
 - `focusNode`: `FocusNode?`. The divider's focus node, or null for its own.
@@ -487,6 +522,7 @@ over it or the keyboard's focus is on it.
 - **Keys.** Control-Command-S shows and hides the sidebar on iOS and macOS while the focus is in the
   view. Other platforms have no key for it. `shortcuts` replaces them: map your own keys to
   `GlassToggleSidebarIntent`. `GlassToggleSidebarIntent.defaultShortcutsFor` gives a platform's own.
+  Pressed with the keyboard, the sidebar's button takes the focus along to the bar it moves to.
 - **Divider.** It is a Tab stop. Left and Right move it a twentieth of the view, Page Up and Page
   Down five times that, and Home and End go to its limits. One more step down from the least width
   hides the sidebar. A screen reader reads it as a slider; `semanticFormatterCallback` words its
@@ -511,8 +547,10 @@ testWidgets('the sidebar makes room', (tester) async {
 
 ## Reference
 
-- `primary`: `Widget`. The sidebar at the leading side.
-- `secondary`: `Widget`. The content beside the sidebar; with `secondaryPages`, what the secondary column shows while there are none, as UIKit's split shows a placeholder before a list's first selection.
+Parameters of `GlassSplitView`:
+
+- `primary`: `Widget`, required. The sidebar at the leading side.
+- `secondary`: `Widget`, required. The content beside the sidebar; with `secondaryPages`, what the secondary column shows while there are none, as UIKit's split shows a placeholder before a list's first selection.
 - `secondaryPages`: `List<GlassPage<Object?>>?`. The pages of the secondary column, bottom first, which the app owns, or null for `secondary` alone.
 - `onDidRemoveSecondaryPage`: `ValueChanged<GlassPage<Object?>>?`. Called with each page of `secondaryPages` the user or the `controller` takes off, top first: back, the back button, an edge swipe, and a pop to the primary column. The app removes the page from its list. A change of the list by the app itself calls nothing, as with [`Navigator.onDidRemovePage`](https://api.flutter.dev/flutter/widgets/Navigator/onDidRemovePage.html).
 - `restorationScopeId`: `String?`. The restoration scope of the view's navigators, or null to restore none: stacked the stack's, side by side `<id>:primary` and `<id>:secondary` for the navigators of a view with `secondaryPages`. The primary column's page restores under `primary`.
@@ -528,6 +566,8 @@ testWidgets('the sidebar makes room', (tester) async {
 - `topColumnWhenCollapsed`: `GlassSplitViewColumn`, by default `GlassSplitViewColumn.secondary`. The column on top of the stack each time the view collapses (UIKit `topColumnForCollapsingToProposedTopColumn`, which proposes the secondary).
 - `leadingInset`: `double`, by default `0`. How much of the view's leading side something drawn over it covers, such as a tab sidebar standing beside the content; 0 by default.
 - `shortcuts`: `Map<ShortcutActivator, Intent>?`. The keys the view binds while the focus is in it, or null for the platform's (`GlassToggleSidebarIntent.defaultShortcutsFor` `defaultTargetPlatform`): control-command-S to `GlassToggleSidebarIntent` on iOS and macOS, none elsewhere.
+
+Values of `GlassSplitViewMode`:
 
 - `stacked`: One stack of glass pages: the primary column at the bottom and the secondary pushed on it.
 - `secondaryOnly`: Side by side, the primary column hidden until the sidebar button shows it.

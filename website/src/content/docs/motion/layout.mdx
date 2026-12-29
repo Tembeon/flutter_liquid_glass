@@ -173,6 +173,34 @@ from rest there.
 `alignment` is the edge the content is held at while the two sizes differ, the top unless you say so. A
 box that is anchored at the bottom, such as a message field, wants `Alignment.bottomCenter`.
 
+With a `MotionLayout` inside, leave it at the top, also in a box at the bottom of the page. The layout
+moves its children from where they stood itself, and a box that holds the new content by its bottom edge
+moves them once more, all at once. Give both the same `animation`, and what stands at the bottom keeps
+still while the box grows over it:
+
+```dart
+MotionSize(
+  animation: Spring.snappy,
+  child: MotionLayout(
+    planner: const LayoutPlanner.flip(animation: Spring.snappy),
+    layoutBuilder: (context, children) =>
+        Column(mainAxisSize: MainAxisSize.min, children: children),
+    children: [
+      if (open) KeyedSubtree(key: const ValueKey('details'), child: details),
+      KeyedSubtree(key: const ValueKey('title'), child: title),
+    ],
+  ),
+)
+```
+
+What you put in may move its size by itself, on a spring of its own: another `MotionSize`, a
+`MotionTransition` with a `height`, an `AnimatedContainer`. The box then goes along with it and doesn't
+travel after it on a second spring. It takes a few frames to pick the speed up and is some points behind for
+those, since nothing tells the first steps of such content from changes you make one after another.
+
+For something of your own that a layout moves, `LayoutCarry` has that rule: how far to go along with a step
+of the layout at once. The rest you slide.
+
 A new size that comes from outside, as when the phone is turned and the text wraps in other places, is
 there at once.
 
@@ -200,8 +228,8 @@ tile in a `MotionItemSize`, and it has every size on the way:
 - The tile is laid out in each frame of the change, so its text wraps and its corners stay round. The layout
   around it is not, and nothing is built. A tile that keeps its size costs nothing more.
 - Its content has to fit every size between the two. A bouncy spring goes a little past them.
-- Inside its own `setState` a tile has the new size at the end of a change that is under way. Change the size
-  from the widget that builds the layout.
+- Rows are as wide as their list whatever they show. Give them the `axis` along which their size changes, and
+  they have the other one at once.
 
 A glass surface that turns from one shape into another takes its frame itself: see
 [Draw a child yourself](#draw-a-child-yourself).
@@ -210,9 +238,8 @@ A glass surface that turns from one shape into another takes its frame itself: s
 
 A `MotionLayout` builds all its children, and its `layoutBuilder` can't put them into a `ListView` or
 another scroll view. For a long list there is `SliverMotionList`, which goes into a
-`CustomScrollView`. It comes with `package:apple_liquid_glass/motion.dart`. It wants the ids of the whole
-data in order, and builds a row from its id. An id can be the thing itself, if it has a good `==`, and `itemBuilder`
-gets it in its own type:
+`CustomScrollView`. It wants the ids of the whole data in order, and builds a row from its id. An id can
+be the thing itself, if it has a good `==`, and `itemBuilder` gets it in its own type:
 
 <Demo
   id="motion_layout/inbox"
@@ -331,8 +358,8 @@ The layout knows its children by their keys. `item` is a child as it is drawn no
 will end up, `bounds` the box around all that are there to stay, and `isLeaving` and `presence` tell of
 those that come and go. For a row under a finger, `holdItem` draws a child at the rect you say, whatever
 the layout does meanwhile, and `releaseItem` sends it to its place on the `animation` you give, or at
-once without one. `placeItem` puts a child somewhere for it to spring back, and `shiftItem` moves one
-along with something that moves in every frame.
+once without one. `placeItem` puts a child somewhere for it to spring back. `shiftItem` moves one
+along with something that moves in every frame, and `refitItem` with something that changes its size.
 
 `LayoutMotion` needs no widgets. Call `layout` with a time and a map of rects, and it is a layout
 animation for a render object or a test.

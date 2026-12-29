@@ -14,13 +14,13 @@ The gestures an input region runs, from a tap to a drag that starts on a button,
 late final List<Interaction> _interactions = [
   TapInteraction(
     count: 2,
-    onTap: (t) => _heart
+    onTap: (t, _) => _heart
       ..open(t)
       ..leave(t, delay: 0.9),
   ).exclusively(
     TapInteraction(
       // It waited for a second tap: `t` is 0.3 s ago.
-      onTap: (_) {
+      onTap: (_, _) {
         _captioned = !_captioned;
         _caption.turn(_caption.clock.now, shown: _captioned);
       },
@@ -28,6 +28,8 @@ late final List<Interaction> _interactions = [
   ),
 ];
 ```
+
+The whole demo: [`motion_gestures/photo.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_gestures/photo.dart).
 
 Each gesture is an `Interaction` that you put in the list of an [`InputRegion`](motion/input). Its
 callbacks get `t`, the time of the input in seconds, so a motion can start when the finger did it and
@@ -66,6 +68,8 @@ It claims the touch at contact, so what lies around it can't take the finger aft
 that [asks for it](#drag). In a scroll view it first waits 0.15 s for a scroll to begin. Pass
 `role: InteractionRole.content` for a list row, which a scroll may still take after it lit up.
 
+Parameters of `PressInteraction`:
+
 - `role`: `InteractionRole`, by default `InteractionRole.control`. How the interaction takes part in a touch that may also scroll.
 - `onHighlightChanged`: `void Function(double t, {required bool highlighted})?`. Called when the highlight turns on or off, with the input's time.
 - `onTap`: `void Function(double t)?`. Called on a release inside, or an activation input, with its time.
@@ -75,6 +79,9 @@ that [asks for it](#drag). In a scroll view it first waits 0.15 s for a scroll t
 A `TapInteraction` shows nothing while the finger is down, and claims nothing until it has lifted. It
 fails once the finger strays more than the touch slop, 18 points by default.
 
+`onTap` hears where the finger lifted, in the region's coordinates, so a double tap can enlarge what is
+under it. Space, Enter and a screen reader have no finger: theirs is the center of the region.
+
 With `count: 2` the second tap has 0.3 s to land, and has to land within the same slop of the first.
 A region that wants both a single and a double tap joins them with `Interaction.exclusively`, as the
 photo above does. The single tap then waits out the 0.3 s, and its `t` is still when the finger left:
@@ -82,11 +89,13 @@ start what it moves at the motion's `clock.now`, or it sets out a third of a sec
 double tap away where the single one should feel instant, or where keys and screen readers matter: a
 key can't tap twice, and Space [runs the double tap](motion/input#make-one-gesture-wait-for-another).
 
+Parameters of `TapInteraction`:
+
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `count`: `int`, by default `1`. How many taps make the gesture.
 - `slop`: `TravelLimit`, by default `TravelLimit.touchSlop`. How far a finger may stray from where the first tap landed: while it taps, and where a later tap lands.
 - `interval`: `double?`. The longest pause between taps, in seconds.
-- `onTap`: `void Function(double t)?`. Called when the taps complete, or on an activation input, with the time.
+- `onTap`: `void Function(double t, Offset position)?`. Called when the taps complete, or on an activation input, with the time and where the last tap lifted, in the region's coordinates: the centre of the region for a key or a screen reader's tap.
 
 ## Drag
 
@@ -107,6 +116,8 @@ void _home(Offset velocity) {
   withSpring(Spring.bouncy, () => _offset.target = Offset.zero);
 }
 ```
+
+The whole demo: [`motion_gestures/puck.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_gestures/puck.dart).
 
 A `DragInteraction` starts after 10 points of travel, measured. That stretch is taken out of
 `DragInteractionDetails.translation`, so the thing you move does not jump when the drag starts. Give it
@@ -145,9 +156,32 @@ Two fingers on a trackpad drag as one finger on the screen does, from where the 
 keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
 `trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
 
+A drag follows the finger that lands first and hears no other. With `severalFingers` it follows them all, by
+the middle between them, as the swipe of a list row does. A finger that joins moves nothing. One that lifts takes
+the travel along to the fingers that stay, so draw the thing on a spring there, as a row is. The drag ends with the
+last of them.
+
+A mouse that drags over text it can select, as in a field, selects it, and the region stays where it is. A
+finger drags the region by its text too. An interaction of your own that says its `dragAxes` leaves the text to
+the mouse as well.
+
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
-The button still shows its press and still takes a short tap.
+The button still shows its press and still takes a short tap. A switch keeps a finger that drags it along an
+axis the card doesn't go, and a slider one that goes from its thumb whichever way.
+
+A drag that goes one way alone says so in `canStart`. It is asked as the finger passes the slop, and a drag that
+may not start is out for that touch, so what lies around it, such as the page's swipe back, takes the finger:
+
+```dart
+DragInteraction(
+  axis: Axis.horizontal,
+  canStart: (drag) => drag.translation.dx < 0,
+  onUpdate: (drag) => debugPrint('left by ${-drag.translation.dx}'),
+)
+```
+
+Parameters of `DragInteraction`:
 
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `axis`: `Axis?`. The axis the drag follows, or null for any direction.
@@ -156,6 +190,8 @@ The button still shows its press and still takes a short tap.
 - `global`: `bool`, by default `false`. Whether the drag measures the finger in global coordinates (`PointerDownInput.globalPosition`) instead of its region's: for a region drawn scaled, whose scale at the touch would scale the travel.
 - `followsTextDirection`: `bool`, by default `false`. Whether the travel follows the reading direction: the drag hears its touch through the touch's `PointerDownInput.readingMirror`, region positions only.
 - `trackpadPans`: `bool`, by default `true`. Whether a two-finger pan of a trackpad drags too (`InputKind.trackpadPan`), as it moves a sheet or swipes a row. A thumb, a knob or a handle, which the mouse grabs, takes none.
+- `severalFingers`: `bool`, by default `false`. Whether every finger on the region drags (`InputKind.fingers`): the travel is that of the middle between them, and the drag ends as the last lifts.
+- `canStart`: `bool Function(DragInteractionDetails details)?`. Whether the drag starts, asked on the move that takes the finger past the `slop`, with that move's details; always when null.
 - `onStart`: `ValueChanged<DragInteractionDetails>?`. Called when the drag starts.
 - `onUpdate`: `ValueChanged<DragInteractionDetails>?`. Called on every move of a started drag.
 - `onEnd`: `ValueChanged<DragInteractionDetails>?`. Called on the release of a started drag.
@@ -163,12 +199,14 @@ The button still shows its press and still takes a short tap.
 
 Every callback but `onCancel` gets the same details:
 
+Fields of `DragInteractionDetails`:
+
 - `time`: `double`. The input's motion time.
 - `translation`: `Offset`. The travel since the slop, along the drag's axis when it has one.
 - `velocity`: `Offset`. The finger's velocity at the release, in logical pixels per second; zero before it.
 - `heldStill`: `bool`. Whether the finger stayed still before the release (`PointerUpInput.heldStill`); false before it.
 - `startPosition`: `Offset`. Where the finger touched, before the slop, in the coordinates the drag measures in: the region's, or global ones (`DragInteraction.global`), mirrored where the travel is (`DragInteraction.followsTextDirection`).
-- `position`: `Offset`. Where the finger is, in the coordinates of `startPosition`: off the drag's axis too.
+- `position`: `Offset`. Where the finger is, in the coordinates of `startPosition`: off the drag's axis too. The middle of them where several drag (`DragInteraction.severalFingers`).
 
 `startPosition` says which part of the thing the finger took: a card held by its lower edge leans the other
 way as it is dragged.
@@ -211,11 +249,13 @@ void _run(double perSecond) {
 }
 ```
 
+The whole demo: [`motion_gestures/dial.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_gestures/dial.dart).
+
 A finger on a dial goes around, and a `DragInteraction` measures along a line. `TurnInteraction` counts the angle
 about the middle of its region, in radians and clockwise: through as many turns as the finger makes, with no jump
 where an angle starts over.
 
-- It takes the finger at contact, as a slider's thumb does. In a scroll view the scroll has 0.15 s to begin first.
+- It takes the finger at contact. In a scroll view the scroll has 0.15 s to begin first, as over a switch.
 - `TurnInteractionDetails.velocity` is the speed around the middle. A finger that leaves outward has none. Give it to
   the value and [glide to a stop](motion/follow#glide-to-a-stop), and the dial runs out like a wheel with a
   weight. `pointsPerUnit` is what the rim travels for one unit of your value.
@@ -225,6 +265,8 @@ where an angle starts over.
 Keys don't turn: the dial above has a [`CommandInteraction`](#keys-and-screen-readers-alone) beside it. To see how
 such a gesture is written, or for one that listens for more, go through [Build a control](motion/own-control).
 
+Parameters of `TurnInteraction`:
+
 - `role`: `InteractionRole`, by default `InteractionRole.control`. How the interaction takes part in a touch that may also scroll.
 - `center`: `Alignment`, by default `Alignment.center`. What the finger turns about, in the region's box.
 - `innerRadius`: `double`, by default `16`. How near the middle a finger turns nothing, in logical pixels.
@@ -232,6 +274,8 @@ such a gesture is written, or for one that listens for more, go through [Build a
 - `onUpdate`: `ValueChanged<TurnInteractionDetails>?`. Called on every move of the finger.
 - `onEnd`: `ValueChanged<TurnInteractionDetails>?`. Called on the release, with the speed of the turn.
 - `onCancel`: `void Function(double t)?`. Called when the turn ends without a release, with the time.
+
+Fields of `TurnInteractionDetails`:
 
 - `time`: `double`. The input's motion time.
 - `rotation`: `double`. How far the finger has turned since it landed, in radians, clockwise when positive; past a whole turn too.
@@ -286,6 +330,8 @@ void _home() => withSpring(Spring.bouncy, () {
   _turn.target = 0;
 });
 ```
+
+The whole demo: [`motion_gestures/pinch.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_gestures/pinch.dart).
 
 A `PinchInteraction` starts once two fingers have moved 10 points against each other: apart, together or
 around. `PinchInteractionDetails.scale` counts from 1 there and `PinchInteractionDetails.rotation` from 0, so
@@ -376,6 +422,8 @@ void _throw(PinchInteractionDetails pinch) {
 A finger that lands during the glide catches it. In `onStart` set each target to its value, outside of a
 `withSpring`, or the thing jumps to where it was going.
 
+Parameters of `PinchInteraction`:
+
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `slop`: `double`, by default `InteractionSession.panHysteresis`. How far the fingers move against each other before the pinch starts, in logical pixels: apart, together or around.
 - `movesWithOneFinger`: `ValueGetter<bool>?`. Asked once a finger alone has travelled `slop`, or two have side by side: whether they move what is held, as a drag does. Never, when null.
@@ -387,6 +435,8 @@ A finger that lands during the glide catches it. In `onStart` set each target to
 - `onUpdate`: `ValueChanged<PinchInteractionDetails>?`. Called on every move of a finger of a started pinch.
 - `onEnd`: `ValueChanged<PinchInteractionDetails>?`. Called as the last finger of a started pinch lifts.
 - `onCancel`: `void Function(double t)?`. Called when a started pinch ends without a release, with the time.
+
+Fields of `PinchInteractionDetails`:
 
 - `time`: `double`. The input's motion time.
 - `focalPoint`: `Offset`. The middle of the fingers, in the coordinates the pinch measures in: the region's, or global ones (`PinchInteraction.global`).
@@ -442,6 +492,8 @@ void _leave() {
 }
 ```
 
+The whole demo: [`blocks/year_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/year_chart.dart).
+
 A finger that rests on a chart wants to know what is there. `PointInteraction` starts after 0.2 s of rest, holds the
 finger from then on and says where it goes. A second finger makes the place a span:
 `PointInteractionDetails.other` is where it is, and null while one finger points alone.
@@ -456,6 +508,8 @@ A chart that should answer at the touch, and that nobody zooms, is served by a
 [`FollowInteraction`](motion/follow#hear-where-the-finger-is). Give either one a `CommandInteraction` for the arrow
 keys and a screen reader.
 
+Parameters of `PointInteraction`:
+
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `duration`: `double`, by default `0.2`. How long a finger rests before it points, in seconds.
 - `slop`: `double`, by default `InteractionSession.panHysteresis`. How far a finger may stray while it rests, in logical pixels.
@@ -464,6 +518,8 @@ keys and a screen reader.
 - `onUpdate`: `ValueChanged<PointInteractionDetails>?`. Called when a place that is pointed at moves, and when a second one comes.
 - `onEnd`: `ValueChanged<PointInteractionDetails>?`. Called when a finger lifts, or the mouse leaves, with what was pointed at last.
 - `onCancel`: `void Function(double t)?`. Called when the pointing ends without a release, with the time.
+
+Fields of `PointInteractionDetails`:
 
 - `time`: `double`. The input's motion time.
 - `position`: `Offset`. Where the first finger is, or the mouse, in the region's coordinates.
@@ -492,6 +548,8 @@ late final List<Interaction> _interactions = [
 ];
 ```
 
+The whole demo: [`motion_gestures/stages.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_gestures/stages.dart).
+
 A `LongPressInteraction` recognizes after 0.5 s and fails if the finger travels more than 10 points
 before then. Both numbers are measured. The time counts from contact and not from the frame that ran
 it, so a slow frame does not make the hold longer.
@@ -511,11 +569,13 @@ hold. Leave it out and a release before the end fails.
 A screen reader's long press calls `onStart` and `onCommit` at once and skips `onArmed`. The keyboard has
 no long press, so offer what the hold does a second way.
 
+Parameters of `LongPressInteraction`:
+
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `duration`: `double`, by default `0.5`. How long the press is held, from contact, in seconds.
 - `allowableMovement`: `TravelLimit`, by default `const TravelLimit.distance(10)`. How far the finger may travel from where it touched down before the press fails.
 - `armAfter`: `double?`. When the press arms, in seconds from contact, or null for a press without that stage.
-- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims do not hold a touch below it, so the press holds it once it arms or is recognized, unless a control recognizes its gesture first.
+- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims wait below it, so the press holds the touch once it arms or is recognized, unless a control recognizes its gesture first, the finger drags the control, or it travels beyond `allowableMovement`.
 - `onArmed`: `void Function(double t)?`. Called when the press arms, at its due time: `armAfter` after contact.
 - `onStart`: `void Function(double t)?`. Called when the press is recognized: at its due time, `duration` after contact, or at the release of an armed press.
 - `onCommit`: `void Function(double t)?`. Called on the release after the press was recognized, also when the release recognized it.
@@ -564,7 +624,8 @@ A `SecondaryClickInteraction` reports the press of the secondary button as it ha
 position, since that is when a context menu opens on a desktop. The other gestures take primary presses
 only, so it can share a region with any of them. The context menu key and Shift+F10 reach it too, at the
 region's center, while the region or something inside it has the focus. A right click alone doesn't make
-the region a Tab stop.
+the region a Tab stop. Of two regions inside each other, the inner one has the click. On text that can be
+selected the click is the text's, which has a menu of its own.
 
 ```dart
 SecondaryClickInteraction(onClick: (t, position) => _openMenu(position))
@@ -580,18 +641,20 @@ CommandInteraction(
   onActivate: (input) => _toggle(),
   onAdjust: (input) => _step(input.command),
   onDismiss: (input) => _close(),
+  onContextMenu: (input) => _openMenu(input.position),
 )
 ```
 
 `onAdjust` gets a `ValueCommand`, such as `ValueCommand.increase` or `ValueCommand.toMinimum`, in `input.command`.
 `onActivate` hears Space, Enter and a screen reader's tap, `onAdjust` the
 [keys that change a value](motion/keyboard#keys-that-change-a-value) and a screen reader's swipe up or
-down. `onDismiss` answers a screen reader's dismiss gesture alone, not the Escape key. A region that
+down. `onDismiss` answers a screen reader's dismiss gesture alone, not the Escape key. `onContextMenu` hears
+Shift+F10 and the context menu key, for a menu that a pointer opens another way. A region that
 holds nothing else lets every touch through to what lies below.
 
 ## All names
 
-- CommandInteraction: An interaction that the keyboard and accessibility reach and no touch does: Space, Enter and the accessibility tap call `onActivate`, the value keys and the accessibility increase and decrease call `onAdjust`, the accessibility dismiss calls `onDismiss`.
+- CommandInteraction: An interaction that the keyboard and accessibility reach and no touch does: Space, Enter and the accessibility tap call `onActivate`, the value keys and the accessibility increase and decrease call `onAdjust`, the accessibility dismiss calls `onDismiss`, and Shift+F10 and the context menu key call `onContextMenu`.
 - DragInteraction: A finger dragging past a slop.
 - DragInteractionDetails: Details of a drag at one input.
 - DwellInteraction: A pointer resting over the region for `duration`: how a submenu opens under a finger that slid onto its row, or under the mouse.

@@ -61,6 +61,7 @@ final class const GlassSheetDragHandleDetails({
   required super.shown,
   required super.detent,
   required super.detents,
+  required super.statesListenable,
 
   /// The look the sheet draws with: its own style over the theme's and the
   /// defaults, the background and drag handle colors set.
@@ -107,23 +108,16 @@ class const GlassSheetBackground({
       style ?? details.style,
     ).backgroundColor!;
     final fill = details.fill;
-    final frame = details.frame;
     return Stack(
       fit: StackFit.expand,
       children: [
         MotionVisibility(
           visible: _FillGate(fill, _FillGate.glass),
-          child: frame is MotionSelection<GlassFrame>
-              ? GlassSurface.live(
-                  frame: frame,
-                  role: GlassRole.panel,
-                  child: const SizedBox.expand(),
-                )
-              : GlassSurface.written(
-                  frame: frame,
-                  role: GlassRole.panel,
-                  child: const SizedBox.expand(),
-                ),
+          child: GlassSurface.live(
+            frame: details.frame,
+            role: GlassRole.panel,
+            child: const SizedBox.expand(),
+          ),
         ),
         MotionVisibility(
           visible: _FillGate(fill, _FillGate.opaque),
@@ -152,7 +146,8 @@ class const GlassSheetBackground({
 /// A glass sheet's drag handle, the default one and a part a
 /// [GlassSheetStyle.dragHandleBuilder] may keep: a 60 by 4 point stadium in the
 /// drag handle color, or nothing where the sheet has no drag handle
-/// ([GlassSheetDragHandleDetails.shown]).
+/// ([GlassSheetDragHandleDetails.shown]), in the ring of [GlassHighlights]
+/// while the keyboard steps the detents there.
 ///
 /// Measured: 60 by 4 points, its top 6 below the sheet's (sheets passport,
 /// "Spec - laws").
@@ -174,19 +169,22 @@ class const GlassSheetDragHandle({
   this;
 
   @override
-  Widget build(BuildContext context) {
-    if (!details.shown) return const SizedBox.shrink();
-    return DecoratedBox(
+  Widget build(BuildContext context) => GlassHighlightPaint(
+    statesListenable: details.statesListenable,
+    hoverColor: GlassHighlightsInternal.noHover,
+    child: DecoratedBox(
       decoration: ShapeDecoration(
-        color: GlassSheetStyleInternal.resolve(
-          context,
-          style ?? details.style,
-        ).dragHandleColor,
+        color: details.shown
+            ? GlassSheetStyleInternal.resolve(
+                context,
+                style ?? details.style,
+              ).dragHandleColor
+            : null,
         shape: const StadiumBorder(),
       ),
       child: SizedBox.fromSize(size: glassSheetDragHandleSize),
-    );
-  }
+    ),
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {

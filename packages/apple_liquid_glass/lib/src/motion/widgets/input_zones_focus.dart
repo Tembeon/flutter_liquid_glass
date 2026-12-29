@@ -11,7 +11,7 @@ class _ZonesTraversal<T extends Object>(final _InputZonesState<T> host)
   ) {
     final sorted = super.sortDescendants(descendants, currentNode);
     if (host.widget.stops == InputZoneStops.each) return sorted;
-    final zones = {for (final zone in host._zones.values) zone.node};
+    final zones = {for (final zone in host._zones.values) zone.focusNode};
     final entry = host._entry();
     return [
       for (final node in sorted)
@@ -31,20 +31,21 @@ extension _ZonesFocus<T extends Object> on _InputZonesState<T> {
     for (final zone in widget.zones) {
       final state = _zones[zone.id];
       if (state == null || !_traversable(state)) continue;
-      if (zone.id == widget.current) return state.node;
+      if (zone.id == widget.current) return state.focusNode;
       first ??= state;
       if (zone.id == _lastFocused) last = state;
     }
-    return (last ?? first)?.node;
+    return (last ?? first)?.focusNode;
   }
 
   // What can take focus for the keys, whether or not Tab visits it.
   bool _traversable(_ZoneState<T> zone) =>
-      zone.node.canRequestFocus && zone.target.acts;
+      zone.focusNode.canRequestFocus && zone.target.acts;
 
   void _moveTo(_ZoneState<T> zone) {
-    zone.node.requestFocus();
+    zone.focusNode.requestFocus();
     if (widget.activatesOnMove &&
+        zone.zone.activatesOnMove &&
         zone.target.takes.contains(InputKind.activation)) {
       zone.target.activate(InputSource.keyboard);
     }
@@ -61,7 +62,7 @@ extension _ZonesFocus<T extends Object> on _InputZonesState<T> {
       return;
     }
     if (widget.onEdge?.call(from.id, direction) ?? false) return;
-    from.node.focusInDirection(direction);
+    from.focusNode.focusInDirection(direction);
   }
 
   _ZoneState<T>? _along(
@@ -142,7 +143,7 @@ extension _ZonesFocus<T extends Object> on _InputZonesState<T> {
   }
 
   void _hostFocused(bool focused) {
-    if (!focused || !(widget.focusNode?.hasPrimaryFocus ?? false)) return;
+    if (!focused || !focusNode.hasPrimaryFocus) return;
     _entry()?.requestFocus();
   }
 }

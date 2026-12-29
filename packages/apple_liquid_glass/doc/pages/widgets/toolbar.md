@@ -91,7 +91,7 @@ class _PhotoPageState() extends State<PhotoPage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -107,9 +107,19 @@ moves instead of fading.
 Give an item a `key` when its icon changes but it stays the same button, like the heart.
 
 The toolbar floats over the content, 28 points from the sides and the bottom of an upright phone. In a
-window short in height, such as a phone on its side, it stands 24 points from the bottom, and it moves
-up where the system keeps a strip for itself, as Android's navigation buttons do. The scaffold keeps
-the last row clear of it. When the keyboard comes up, it covers the toolbar.
+window short in height, such as a phone on its side, it stands 24 points from the bottom, and on an
+iPhone Duo 24 from the bottom and 20 from the sides. It moves up where the system keeps a strip for
+itself, as Android's navigation buttons do. The scaffold keeps the last row clear of it. When the
+keyboard comes up, it covers the toolbar.
+
+A floating [tab bar](widgets/tab-bar) stands at the same place and draws over the toolbar. On a page under
+tabs, choose one of three:
+
+- Set [`hidesTabBar`](widgets/page-scaffold#hide-the-tab-bar) on a page the toolbar belongs to, such as an
+  opened photo or a list that is selecting.
+- Put the buttons in a [`GlassSafeAreaBar`](widgets/safe-area-bar), which stands above the tabs.
+- Give what is there under every tab, such as a player, to the
+  [`bottomAccessory`](widgets/tab-bar#keep-a-player-above-it) of the tab bar.
 
 Pages pushed as a [`GlassPageRoute`](widgets/page-route) share one toolbar, as they share one
 [navigation bar](widgets/navigation-bar#move-between-pages): its capsules turn into the next page's
@@ -151,6 +161,8 @@ List<GlassBarEntry> get _items => switch (_spread) {
 };
 ```
 
+The whole demo: [`toolbar/spacers.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toolbar/spacers.dart).
+
 Icons next to each other share a capsule, and a text button has one of its own. A `GlassBarSpacer`
 between two icons splits theirs:
 
@@ -163,6 +175,13 @@ A row too long for the screen loses its middle first: the items between the firs
 flexible spacer go into a menu behind an ellipsis at the end of the bar, then the trailing ones, then
 the leading ones. Within each of the three, an item's `visibilityPriority` decides who goes first, as
 in a [navigation bar](widgets/bar-items#when-the-room-runs-out). A search field never goes.
+
+On an iPhone Duo [with its column](guide/environment#the-iphone-duos-bar-column) the icons stand in it,
+up from the tabs. They share a capsule there as they do in the row, and any `GlassBarSpacer` between two
+of them starts another. The buttons of the navigation bar have their room first. Of the toolbar's, as many
+stay as fit under them, and the rest go into the menu behind an ellipsis: that bar's, or one of their own
+where its `trailing` is empty. Labels, controls of your own and the search field stay at the bottom of the
+page.
 
 ## Switch to selecting
 
@@ -219,6 +238,8 @@ void _toggle() => setState(() {
 });
 ```
 
+The whole demo: [`toolbar/select.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toolbar/select.dart).
+
 Keep one flag in the page's state and build both bars from it. An item with `onPressed` null is
 disabled and dimmed, which suits Share and Delete while nothing is picked. If the page also has a tab
 bar, set `hidesTabBar` on the [scaffold](widgets/page-scaffold#hide-the-tab-bar) with the same flag.
@@ -271,6 +292,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`toolbar/search.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toolbar/search.dart).
 
 `GlassBarItem.search` puts a search field in the row, on a capsule of its own. It fills the room
 between its neighbors. When it takes focus it widens and rises to 10 points above the keyboard, the
@@ -381,8 +404,8 @@ static Widget _captioned(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _captioned,
     style: GlassToolbar.styleFrom(
+      itemBuilder: _captioned,
       metrics: GlassBarMetrics.toolbar.copyWith(
         capsuleHeight: 64,
         buttonHeight: 54,
@@ -411,6 +434,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 `GlassToolbar.styleFrom` builds a `GlassToolbarStyle` from plain colors. A `tint` on its `glass` fills
 every capsule but the prominent ones, which keep their own.
 
+Fields of `GlassToolbarStyle`:
+
 - `brightness`: `Brightness?`. Whether the toolbar draws as it does in light or in dark, whatever its page does: its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
 - `itemStyle`: `GlassBarItemStyle?`. The look of the toolbar's items and of its search's close button.
 - `metrics`: `GlassBarMetrics?`. The geometry of the toolbar's capsules and buttons; null for iOS's, `GlassBarMetrics.toolbar`, or `GlassBarMetrics.compactToolbar` in a window compact in height (`GlassToolbar.metricsOf`).
@@ -419,8 +444,9 @@ every capsule but the prominent ones, which keep their own.
 `brightness` draws the whole toolbar, its menus and its search field in light or dark, whatever the
 page is. Use it over a photo or a map that doesn't follow the theme.
 
-`itemBuilder` draws the inside of each button and leaves the capsule, the touch and the morph to the
-bar. The captions in the third panel are one builder for all the items.
+The `builder` of the `itemStyle`, or `itemBuilder` in `GlassToolbar.styleFrom`, draws the inside of each
+button and leaves the capsule, the touch and the morph to the bar. The captions in the third panel are
+one builder for all the items.
 
 ### Sizes
 
@@ -441,7 +467,8 @@ Positioned(
 
 To draw something like a toolbar yourself, ask for its measures: `GlassToolbar.heightOf`,
 `GlassToolbar.bottomInsetOf`, `GlassToolbar.sideInsetOf` and `GlassToolbar.metricsOf`. They come from
-the theme or from the window. A style you gave to one toolbar isn't in them.
+the theme or from the window. A style you gave to one toolbar isn't in them: hand it to
+`GlassToolbar.metricsOf`.
 
 ## Accessibility
 
@@ -450,6 +477,9 @@ the theme or from the window. A style you gave to one toolbar isn't in them.
 - **Keys.** Tab stops at each item and the arrow keys move between neighbors. Space and Enter press
   it.
 - **Leaving items.** An item that is on its way out takes no touch and isn't read.
+- **Large text.** At the accessibility sizes a held item [shows large](guide/accessibility#what-stays-small) in
+  the middle of the window, and the finger can slide on to another. The menu of an item then opens after a
+  hold of 1.5 seconds.
 - **Right to left.** The first item stands at the right.
 
 ## Test it
@@ -469,9 +499,10 @@ you look for one.
 
 ## Reference
 
-- `items`: `List<GlassBarEntry>`. The capsules' items, leading to trailing.
+Parameters of `GlassToolbar`:
+
+- `items`: `List<GlassBarEntry>`, required. The capsules' items, leading to trailing.
 - `style`: `GlassToolbarStyle?`. The look of this toolbar, over the theme's `GlassToolbarStyle`.
-- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 - `closeSemanticLabel`: `String?`. What accessibility reads for the search's close button; the localized "Close" when null.
 
 - GlassToolbar: An iOS 27 toolbar: glass capsules floating over the bottom of the screen.

@@ -120,7 +120,7 @@ class _LakePageState() extends State<LakePage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The page in the recording is a hundred lines of ordinary widgets, none of them about shaders or animation.
 
@@ -146,8 +146,8 @@ want, you go one layer down and keep everything else.
 | **Renderer** | `LiquidGlassLayer`, `LiquidGlass` and their settings | You want the material and no part of iOS. [Renderer](renderer/overview) |
 
 One import, `package:apple_liquid_glass/apple_liquid_glass.dart`, has what an app needs from all of
-them. The raw cores come from `raw.dart` beside it, the gestures and overlays from `motion.dart`. None of its names clash with Material, Cupertino or go_router, so it can stand beside any of
-them in one file.
+them. The raw cores come from `raw.dart` beside it, the gestures and overlays from `motion.dart`. None of
+its names clash with Material, Cupertino or go_router, so it can stand beside any of them in one file.
 
 Before you go down a layer, look at [Four levels of customization](guide/customization): most
 changes of look are a style.

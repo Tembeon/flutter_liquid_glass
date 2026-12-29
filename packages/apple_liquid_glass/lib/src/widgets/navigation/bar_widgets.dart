@@ -83,11 +83,57 @@ class const _PressIntent(final GlassBarButton button) extends Intent;
 
 class const _LinkScope({
   required final GlassPageBarLink? link,
+  required final GlassBarRow? row,
+  required final int turn,
   required super.child,
 }) extends InheritedWidget {
   @override
   bool updateShouldNotify(_LinkScope oldWidget) =>
-      !identical(link, oldWidget.link);
+      !identical(link, oldWidget.link) ||
+      !identical(row, oldWidget.row) ||
+      turn != oldWidget.turn;
+}
+
+/// Gives the bars under it the page's [link], or null for bars of their own,
+/// and a row for them and those of the parts of what [child] shows; or, where
+/// it is not [own], both of what is around it.
+class const _BarScope({
+  required final Widget child,
+  final GlassPageBarLink? link,
+  final bool own = true,
+}) extends StatefulWidget {
+  @override
+  State<_BarScope> createState() => _BarScopeState();
+}
+
+class _BarScopeState() extends State<_BarScope> {
+  late final _row = GlassBarRow(
+    schedule: (callback) => _clock.schedulePublish(callback),
+    onTurned: () {
+      if (mounted) setState(() {});
+    },
+  );
+  late final MotionClock _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = MotionClockScope.of(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final around = widget.own
+        ? null
+        : context.dependOnInheritedWidgetOfExactType<_LinkScope>();
+    final row = widget.own ? _row : around?.row;
+    return _LinkScope(
+      link: widget.own ? widget.link : around?.link,
+      row: row,
+      turn: row?.turn ?? 0,
+      child: widget.child,
+    );
+  }
 }
 
 /// Gives the bars under it bars of their own, which draw in their own box
@@ -111,12 +157,7 @@ class const GlassOwnBars({
   this;
 
   @override
-  Widget build(BuildContext context) => _LinkScope(
-    link: own
-        ? null
-        : context.dependOnInheritedWidgetOfExactType<_LinkScope>()?.link,
-    child: child,
-  );
+  Widget build(BuildContext context) => _BarScope(own: own, child: child);
 }
 
 /// The z-slot a glass page route gives its navigator's bars: two
@@ -133,6 +174,9 @@ class const GlassOwnBars({
 /// child of its portal's node, by where it stands: the navigation bar's
 /// stands over the bar's band alone, so it is read before the page beside
 /// it, and the toolbar's is read inside the page's node, after the page.
+/// The column of an iPhone Duo comes with the toolbar, so after the page on
+/// either side of it (device recordings, iOS 27.2 simulator: the order of the
+/// accessibility tree). NEAR: Tab goes the same way.
 @internal
 class const GlassBarSlot({
   /// The page's link.
@@ -206,8 +250,14 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
     // Made here and not in the portals' builders, which run again with any
     // change of the media query, as each frame of a keyboard's rise is: the
     // bars hear what they read of it themselves.
-    final navigationBar = bar(GlassBarKind.navigation, host.viewKey);
-    final toolbar = bar(GlassBarKind.toolbar, host.toolbarViewKey);
+    final navigationBar = TabbedPart(
+      order: 0,
+      child: bar(GlassBarKind.navigation, host.viewKey),
+    );
+    final toolbar = TabbedPart(
+      order: 2,
+      child: bar(GlassBarKind.toolbar, host.toolbarViewKey),
+    );
     // A portal reads its overlay child as a child of its own child's node,
     // ordered by where they stand, and each overlay child covers the whole
     // screen: the page's node starts at the bar's row, under the status bar,
@@ -219,22 +269,104 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
       shortcuts: {_backKeyFor(defaultTargetPlatform): const _BackIntent()},
       actions: {_BackIntent: _back},
       answersInText: false,
-      child: _LinkScope(
+      child: _BarScope(
         link: link,
-        child: OverlayPortal(
-          controller: _portal,
-          overlayChildBuilder: (_) => navigationBar,
-          child: _PageSemantics(
-            top: math.max(1, BarRoom.rowTopOf(context)),
-            child: OverlayPortal(
-              controller: _toolbarPortal,
-              overlayChildBuilder: (_) => toolbar,
-              child: _PageSemantics(end: 1, child: widget.child),
+        child: TabbedParts(
+          child: OverlayPortal(
+            controller: _portal,
+            overlayChildBuilder: (_) => navigationBar,
+            child: _PageSemantics(
+              top: math.max(1, BarRoom.rowTopOf(context)),
+              child: OverlayPortal(
+                controller: _toolbarPortal,
+                overlayChildBuilder: (_) => toolbar,
+                child: _PageSemantics(
+                  end: 1,
+                  child: TabbedPart(order: 1, child: widget.child),
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Builds [bar] in the layout of the frame a page changes it in, once
+/// ([_RenderBarBuild.buildAfter]).
+class const _BarBuild({
+  required final _Bar bar,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderBarBuild createRenderObject(BuildContext context) =>
+      _RenderBarBuild(bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBarBuild renderObject) =>
+      renderObject.bar = bar;
+}
+
+class _RenderBarBuild(var _Bar _bar)
+    extends RenderProxyBox
+    with RenderObjectWithLayoutCallbackMixin {
+  _Bar get bar => _bar;
+  set bar(_Bar value) {
+    if (identical(value, _bar)) return;
+    if (attached) _leave();
+    _bar = value;
+    if (attached) value.build = this;
+  }
+
+  void _leave() {
+    if (identical(_bar.build, this)) _bar.build = null;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _bar.build = this;
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
+  }
+
+  /// Has each frame's layout reach the bar after [other]: the page, which may
+  /// build in that layout, as in a [LayoutBuilder] or a lazy list, and stands
+  /// elsewhere in the tree, or another bar.
+  ///
+  /// The bar is laid out after its page as an overlay child is after its
+  /// [OverlayPortal]: by its depth, and with the page for what it is laid out
+  /// from ([debugLayoutParent]).
+  void standAfter(RenderObject other) {
+    if (identical(other.owner, owner)) other.redepthChild(this);
+  }
+
+  // The page that changes the bar, while it does.
+  RenderObject? _page;
+
+  /// Has the bar build in this frame's layout, which [page] has changed.
+  void buildAfter(RenderObject page) {
+    _page = page;
+    scheduleLayoutCallback();
+    _page = null;
+  }
+
+  @override
+  RenderObject? get debugLayoutParent => _page ?? super.debugLayoutParent;
+
+  @override
+  void layoutCallback() => _bar.buildInLayout();
+
+  @override
+  void performLayout() {
+    runLayoutCallback();
+    super.performLayout();
   }
 }
 
@@ -289,83 +421,136 @@ class _RenderPageSemantics(var EdgeInsets _insets) extends RenderProxyBox {
   }
 }
 
-/// The bars of [host]: the navigation bar's row under the status bar and
-/// the toolbar's row 28 points above the screen's bottom (24 in a window
-/// compact in height), under a keyboard as a [GlassToolbar] stands, each
-/// with its capsules and their buttons; with [only], that bar alone,
-/// filling the box it is given.
+// Where a bar's row stands across its box: the [sides] its outer items stand
+// at, [inset] in from what the row's glass and items lie in, and the [bottom]
+// under a toolbar's.
+typedef _BarRow = ({BarSides sides, double inset, double bottom});
+
+// The row of [bar] in the window of [context]. With the column beside it a
+// toolbar's stands as high above the window's bottom as the column's groups
+// end.
+//
+// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+// controllers").
+_BarRow _rowOf(BuildContext context, _Bar bar) {
+  final beside = bar.host._beside;
+  final inset = glassBarSideInsetOf(context, bar.kind);
+  return switch (bar.kind) {
+    GlassBarKind.navigation => (
+      sides: BarRoom.navigationRowOf(context).sides,
+      inset: inset,
+      bottom: 0,
+    ),
+    GlassBarKind.toolbar => (
+      sides: BarRoom.itemSidesOf(context, inset: inset),
+      inset: inset,
+      bottom:
+          beside?.foot ??
+          BarRoom.bottomOf(
+            context,
+            inset: GlassToolbar.bottomInsetOf(context),
+          ),
+    ),
+    GlassBarKind.column => (
+      sides: (left: 0, right: 0),
+      inset: 0,
+      bottom: 0,
+    ),
+  };
+}
+
+/// A bar of [host]: the navigation bar's row under the status bar or the
+/// toolbar's row above the screen's bottom ([GlassToolbar.bottomInsetOf]),
+/// under a keyboard as a [GlassToolbar] stands, with its capsules and
+/// their buttons; with [sides], filling the box it is given. With the toolbar
+/// comes what the two bars give iPhone Duo's column.
 ///
-/// Each bar builds in a [LayoutBuilder], so a page that declares while it
-/// builds reaches it in the same frame.
+/// It builds in a layout, so a page that declares while it builds reaches it in
+/// the same frame.
 @internal
 class const GlassBarView({
   /// The bars.
   required final GlassBarHost host,
 
-  /// The one bar to draw in the given box, or null for both in their
-  /// places on the screen.
-  final GlassBarKind? only,
+  /// The one to draw.
+  required final GlassBarKind kind,
 
-  /// Where [only]'s items stand from the box's sides ([BarRoom.sidesOf]).
+  /// Where its items stand from the sides of the box it is given
+  /// ([BarRoom.sidesOf]), or null in its place on the screen.
   final BarSides? sides,
 
-  /// The one bar to draw in its place on the screen, or null for both.
-  final GlassBarKind? kind,
-
-  /// The space between a toolbar drawn alone ([only]) and the bottom of its
-  /// box.
+  /// The space between a toolbar drawn in a box and the bottom of that box.
   final double bottom = 0,
   super.key,
 }) extends StatelessWidget {
-  /// Creates the view of [host].
-  this : assert(only == null || sides != null, 'One bar needs its sides');
+  /// Creates the view of [host]'s bar of [kind].
+  this
+    : assert(kind != GlassBarKind.column, 'The column comes with the toolbar');
 
   @override
   Widget build(BuildContext context) {
-    final only = this.only;
-    if (only != null) {
-      final bar = host._bars[only]!;
-      final sides = this.sides!;
-      final inset = glassBarSideInsetOf(context, bar.kind);
-      return Padding(
-        padding: EdgeInsets.only(
-          left: sides.left - inset,
-          right: sides.right - inset,
+    final bar = host._bars[kind]!;
+    return _BarBuild(
+      bar: bar,
+      child: switch (sides) {
+        final sides? => _Band(
+          bar: bar,
+          row: (
+            sides: sides,
+            inset: glassBarSideInsetOf(context, kind),
+            bottom: bottom,
+          ),
         ),
-        child: _Band(bar: bar, bottom: this.bottom),
-      );
-    }
-    final navigation = host._bars[GlassBarKind.navigation]!;
-    final toolbar = host._bars[GlassBarKind.toolbar]!;
-    final (:top, sides: row) = BarRoom.navigationRowOf(context);
-    final inset = glassBarSideInsetOf(context, toolbar.kind);
-    final bottom = BarRoom.sidesOf(context, inset: inset);
-    final kind = this.kind;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (kind != GlassBarKind.toolbar)
+        null => _placed(context, bar),
+      },
+    );
+  }
+
+  Widget _placed(BuildContext context, _Bar bar) {
+    if (kind == GlassBarKind.navigation) {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
           Positioned(
-            top: top,
-            left: row.left - BarRoom.navigationInsetOf(context),
-            right: row.right - BarRoom.navigationInsetOf(context),
+            top: BarRoom.rowTopOf(context),
+            left: 0,
+            right: 0,
             height: GlassNavigationBar.heightOf(context),
             child: _Aside(
               shift: host._stand.shift,
-              child: _Band(bar: navigation),
+              child: _Band(bar: bar),
             ),
           ),
-        if (kind != GlassBarKind.navigation)
+        ],
+      );
+    }
+    final GlassBarColumn(
+      :side,
+      :reservedWidth,
+      :hasRoom,
+    ) = GlassBarColumnScope.maybeOf(context)?.owner == null
+        ? GlassEnvironment.of(context).barColumn
+        : GlassBarColumn.none;
+    final column = host._bars[GlassBarKind.column]!;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: _Band(bar: bar),
+        ),
+        if (hasRoom)
           Positioned(
+            top: 0,
             bottom: 0,
-            left: bottom.left - inset,
-            right: bottom.right - inset,
-            child: _Band(
-              bar: toolbar,
-              bottom: BarRoom.bottomOf(
-                context,
-                inset: GlassToolbar.bottomInsetOf(context),
-              ),
+            left: side == GlassBarColumnSide.left ? 0 : null,
+            right: side == GlassBarColumnSide.right ? 0 : null,
+            width: reservedWidth,
+            child: _BarBuild(
+              bar: column,
+              child: _Band(bar: column),
             ),
           ),
       ],
@@ -387,17 +572,44 @@ class const BelowTop() extends CustomClipper<Rect> {
   bool shouldReclip(BelowTop oldClipper) => false;
 }
 
-// One bar's row: its glass and its buttons, rebuilt during its layout. It
-// owns the zones of the bar's items while it shows them. A toolbar's stands
-// [bottom] above the bottom of its box.
-class const _Band({required final _Bar bar, final double bottom = 0})
+// One bar's glass and its buttons, rebuilt during its layout. It owns the
+// zones of the bar's items while it shows them. The bar stands in [row], or
+// where the window has it ([_rowOf]) as its pages declared it by then.
+class const _Band({required final _Bar bar, final _BarRow? row})
     extends StatefulWidget {
   @override
   State<_Band> createState() => _BandState();
 }
 
+// [child] in the traits, the theme and the renderer of a page that wears
+// [look], or in those at [context], which is another place than the one it is
+// drawn at.
+Widget _asAtPage(BuildContext context, GlassBarLook? look, Widget child) {
+  final renderer = look?.renderer ?? GlassRendererScope.maybeOf(context);
+  return GlassTraitsPlace(
+    traits: look?.traits ?? GlassTraits.of(context),
+    child: GlassThemePlace(
+      theme: look?.theme ?? GlassTheme.maybeOf(context),
+      child: renderer == null
+          ? child
+          : GlassRendererScope(renderer: renderer, child: child),
+    ),
+  );
+}
+
 class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   final _zones = InputZonesController<Object>();
+  late final _largeContent = LargeContentStage<Object>(
+    this,
+    itemAt: _itemUnder,
+    contentOf: _largeContentOf,
+    lift: _lift,
+    isEnabled: _isEnabled,
+  );
+  // The band keeps its state as a renderer comes around it or goes.
+  final _band = GlobalKey();
+  Map<Object, _Button> _roster = const {};
+  late _Contents _contents = _Contents(bar);
 
   _Bar get bar => widget.bar;
 
@@ -411,8 +623,9 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   void didUpdateWidget(_Band oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.bar, bar)) return;
-    oldWidget.bar.letGo(_zones, leaves: false);
+    oldWidget.bar.letGo(_zones, _largeContent, leaves: false);
     bar.zones = _zones;
+    _contents = _Contents(bar);
     _islands = _islandsOf(bar);
   }
 
@@ -430,12 +643,66 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
 
   @override
   void dispose() {
-    bar.letGo(_zones);
+    bar.letGo(_zones, _largeContent);
     _zones.dispose();
+    _largeContent.dispose();
     super.dispose();
   }
 
-  InputZone<Object> _zoneOf(BuildContext context, Object id, _Button button) {
+  // The items of the page the bar shows, a list for each run, as the band last
+  // built them.
+  GlassPageBarLink? _page;
+  List<List<Object>> _runs = const [];
+
+  /// The item that takes the focus from one its page has replaced, as Done does
+  /// from Edit: null where no item goes with the focus, or none takes its
+  /// place.
+  Object? _takesFocus() {
+    final page = bar.host._shown;
+    final before = identical(page, _page) ? _runs : const <List<Object>>[];
+    final after = [
+      if (page != null)
+        for (final run in bar._made(page).runs)
+          [
+            for (final capsule in run)
+              for (final (id, _) in capsule) id,
+          ],
+    ];
+    _page = page;
+    _runs = after;
+    final focused = _zones.focusedZone;
+    if (focused == null || after.any((run) => run.contains(focused))) {
+      return null;
+    }
+    final at = before.indexWhere((run) => run.contains(focused));
+    if (at < 0 || after.isEmpty) return null;
+    // Runs count from the end they stand at.
+    final trailing = at > 0 && at == before.length - 1;
+    final run = trailing
+        ? after.last
+        : at < after.length
+        ? after[at]
+        : const <Object>[];
+    final was = before[at];
+    final place = was.indexOf(focused);
+    final previous = was.take(place).where(run.contains).lastOrNull;
+    final next = was.skip(place + 1).where(run.contains).firstOrNull;
+    final between = [
+      for (final id
+          in run
+              .take(next == null ? run.length : run.indexOf(next))
+              .skip(previous == null ? 0 : run.indexOf(previous) + 1))
+        if (!was.contains(id)) id,
+    ];
+    return trailing ? between.lastOrNull : between.firstOrNull;
+  }
+
+  InputZone<Object> _zoneOf(
+    BuildContext context,
+    Object id,
+    _Button button, {
+    required bool takesFocus,
+  }) {
     final input = bar.inputOf(id);
     final item = button.item;
     final action = _actionOf(button);
@@ -450,22 +717,21 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       selected: selected,
     );
     input.zoomFrom(bar, item is GlassBarButton ? item.zoomSource : null);
+    input.showLargeContentOn(_largeContent);
     return InputZone<Object>(
       id: id,
       interactions: menu ? input.menuSource : input.press,
       enabled: action.enabled,
       states: {if (selected) WidgetState.selected},
       focusNode: item is GlassBarButton ? item.focusNode : null,
+      autofocus: takesFocus,
       reach: glassButtonReach,
       semantics: SemanticsProperties(
         label: switch (button.back) {
           final back? => back.labelIn(context),
           null => _labelOf(item!),
         },
-        tooltip: switch (item) {
-          GlassBarButton(:final tooltip) => tooltip,
-          _ => null,
-        },
+        tooltip: button.tooltip,
         value: switch (item) {
           GlassBarButton(:final badge) => badgeValueOf(badge, context),
           _ => null,
@@ -475,7 +741,8 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           _ => null,
         },
         button: true,
-        expanded: menu ? bar.menuShows(id) : null,
+        // An open menu is read alone.
+        expanded: menu ? false : null,
         onLongPress: hold ? input.menu.open : onRowLongPress,
         customSemanticsActions: rowActions,
       ),
@@ -498,6 +765,67 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     GlassBarCustomItem() || GlassBarSearchItem() => null,
   };
 
+  Object? _itemUnder(LargeContentTouch touch) {
+    final items = bar.items;
+    if (items == null) return null;
+    final position = items.globalToLocal(touch.globalPosition);
+    final id = _zones.zoneAt(position) ?? _disabledAt(position);
+    return id == null || bar.menuShows(id) ? null : id;
+  }
+
+  Object? _disabledAt(Offset position) {
+    for (final id in _roster.keys) {
+      if (_isEnabled(id) || !bar.reachableIds.contains(id)) continue;
+      final frame = bar.zoneFrameOf(id);
+      if (frame == null || !frame.live) continue;
+      if (glassButtonReach.hitRect(frame.rect).contains(position)) return id;
+    }
+    return null;
+  }
+
+  bool _isEnabled(Object id) => switch (_roster[id]) {
+    _Button(item: GlassBarButton() || null) && final button => _actionOf(
+      button,
+    ).enabled,
+    _ => true,
+  };
+
+  Widget? _largeContentOf(BuildContext context, Object id) =>
+      switch (_roster[id]) {
+        _Button(:final back?) => LargeContentCard(
+          title: back.labelIn(context),
+          icon: const GlassBackChevron(),
+          enabled: _isEnabled(id),
+        ),
+        _Button(item: final GlassBarButton item) => switch (item.icon) {
+          final icon? => LargeContentCard(
+            title: _labelOf(item),
+            icon: icon,
+            enabled: _isEnabled(id),
+          ),
+          null => LargeContentCard.of(
+            item.label,
+            title: _labelOf(item),
+            enabled: _isEnabled(id),
+          ),
+        },
+        _ => null,
+      };
+
+  void _lift(Object id) {
+    final input = bar.inputOf(id);
+    tellApp(input.onPressed ?? input.menu.open);
+  }
+
+  // What the hint of [button] says, or null for no hint.
+  static String? _hintOf(_Button button) => switch (button) {
+    _Button(:final tooltip?) => tooltip,
+    _Button(:final GlassBarButton item) when item.shortcut != null => _labelOf(
+      item,
+    ),
+    _ => null,
+  };
+
   // The hint of the button at [position]; none over one whose menu is open.
   GlassTooltipConfiguration? _hintAt(
     Offset position,
@@ -505,28 +833,41 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   ) {
     final id = _zones.zoneAt(position);
     if (id == null || bar.menuShows(id)) return null;
-    final item = roster[id]?.item;
-    if (item is! GlassBarButton) return null;
-    final GlassBarButton(:tooltip, :shortcut) = item;
-    final message = tooltip ?? (shortcut == null ? null : _labelOf(item));
+    final button = roster[id];
+    final message = button == null ? null : _hintOf(button);
     return message == null
         ? null
         : GlassTooltipConfiguration(
             message,
             rect: bar.zoneFrameOf(id)?.rect,
-            shortcut: shortcut == null ? null : Text(shortcut.label),
+            shortcut: switch (button?.item) {
+              GlassBarButton(:final shortcut?) => Text(shortcut.label),
+              _ => null,
+            },
           );
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      bar.view = context as Element;
+      bar
+        ..view = context as Element
+        ..window.read(context);
       final localizations = GlassLocalizations.of(context);
       bar.moreLabel = localizations.moreLabel;
       bar.closeLabel = localizations.closeButtonLabel;
-      final roster = bar.roster();
+      final roster = _roster = bar.roster();
       bar.keepInputs(roster.keys);
+      _largeContent.follow(context);
+      _contents.follow(roster);
+      var taking = _takesFocus();
+      if (roster[taking] case final button? when _actionOf(button).enabled) {
+        // The focus rests in the scope around the bar until the item shows.
+        FocusManager.instance.primaryFocus?.unfocus();
+      } else {
+        taking = null;
+      }
+      final (:sides, :inset, :bottom) = widget.row ?? _rowOf(context, bar);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
         // which also keeps a hidden zone's stale semantics out of a bar
@@ -536,16 +877,20 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           for (final MapEntry(key: id, value: button) in roster.entries)
             if (button.item case GlassBarButton() || null
                 when bar.reachableIds.contains(id))
-              _zoneOf(context, id, button),
+              _zoneOf(context, id, button, takesFocus: id == taking),
         ],
         frameOf: bar.zoneFrameOf,
         frames: bar.frames,
         controller: _zones,
         excludeChildSemantics: false,
+        arrows: bar.kind == GlassBarKind.column
+            ? InputZoneArrows.vertical
+            : InputZoneArrows.horizontal,
         child: _BarItems(
           bar: bar,
           zones: _zones,
-          bottomInset: widget.bottom,
+          sideInset: inset,
+          bottomInset: bottom,
           children: [
             for (final MapEntry(key: id, value: button) in roster.entries)
               _BarItem(
@@ -554,6 +899,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
                 zones: _zones,
                 id: id,
                 button: button,
+                content: _contents[id],
               ),
           ],
         ),
@@ -564,13 +910,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
         children: [
           _islands,
           items,
-          if (roster.values.any(
-            (button) => switch (button.item) {
-              GlassBarButton(:final tooltip, :final shortcut) =>
-                tooltip != null || shortcut != null,
-              _ => false,
-            },
-          ))
+          if (roster.values.any((button) => _hintOf(button) != null))
             _HintPlace(
               shows: (position) => _hintAt(position, roster) != null,
               child: GlassTooltipArea(
@@ -578,25 +918,38 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
                 child: const SizedBox.expand(),
               ),
             ),
+          _largeContent.over(null),
           // The bar builds again as another page's slot takes it.
           if (bar.host.painter.value case final page?
               when bar.kind == GlassBarKind.navigation)
             _TitlePlace(page),
+          if (_contents.covered case final covered when covered.isNotEmpty)
+            _CoveredContents(covered),
         ],
       );
-      final view = GlassTraitsPlace(
-        traits: bar.look?.traits ?? GlassTraits.of(context),
-        child: MotionScope(
-          motion: bar.motion,
-          child: RepaintBoundary(
-            child: switch (bar.fade) {
-              final fade? => MotionTransition(opacity: fade, child: band),
-              null => band,
-            },
+      final view = _asAtPage(
+        context,
+        bar.look,
+        KeyedSubtree(
+          key: _band,
+          child: MotionScope(
+            motion: bar.motion,
+            child: RepaintBoundary(
+              child: switch (bar.fade) {
+                final fade? => MotionTransition(opacity: fade, child: band),
+                null => band,
+              },
+            ),
           ),
         ),
       );
-      if (bar.kind != GlassBarKind.toolbar) return view;
+      final across = EdgeInsets.only(
+        left: sides.left - inset,
+        right: sides.right - inset,
+      );
+      if (bar.kind != GlassBarKind.toolbar) {
+        return Padding(padding: across, child: view);
+      }
       final reach = MediaQuery.sizeOf(context).height;
       if (reach != bar.reach) {
         bar.reach = reach;
@@ -606,9 +959,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       // which a page's new look changes with no build of the view, and
       // reaches as far as its search stands away ([_Bar.raise]).
       return Padding(
-        padding: EdgeInsets.only(
-          bottom: math.max(0, widget.bottom - bar.sink),
-        ),
+        padding: across.copyWith(bottom: math.max(0, bottom - bar.sink)),
         child: SizedBox(
           height: bar.raise + bar.metrics.capsuleHeight + bar.sink,
           child: view,
@@ -740,15 +1091,10 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
   GlassPageBarLink get link => _link;
   set link(GlassPageBarLink value) {
     if (identical(value, _link)) return;
-    if (attached) _leave();
+    if (attached) _link.inlineTitle._leave(this);
     _link = value;
     if (attached) value.inlineTitle._node = this;
     markNeedsSemanticsUpdate();
-  }
-
-  void _leave() {
-    final title = _link.inlineTitle;
-    if (identical(title._node, this)) title._node = null;
   }
 
   @override
@@ -762,7 +1108,7 @@ class _RenderTitleNode(var GlassPageBarLink _link) extends RenderProxyBox {
 
   @override
   void detach() {
-    _leave();
+    _link.inlineTitle._leave(this);
     super.detach();
   }
 
@@ -914,17 +1260,26 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     bar.carryWidened();
     final placed = [
       for (final capsule in bar.islandLayout)
-        if (!bar.bare.contains(capsule.id))
-          for (final (item, slice) in _slicesOf(capsule))
-            if (!bar.inHeldCapsule(item))
-              (
-                capsule,
-                (bar.epochOf(item), capsule.segment, item),
-                item,
-                slice,
-                bar.islandIdentityOf(capsule, item),
-              ),
+        for (final (item, slice) in bar.slicesOf(capsule))
+          if (bar.hasGlass(item))
+            (
+              capsule,
+              (bar.epochOf(item), capsule.segment, item),
+              item,
+              slice,
+              bar.islandIdentityOf(capsule, item),
+            ),
     ];
+    _CapsuleUnion unionOf(GlassBarCapsuleLayout capsule, Object item) =>
+        _CapsuleUnion(
+          bar.epochIn(capsule),
+          bar.motion.capsuleOf(item)?.id ?? capsule.id,
+          capsule.segment,
+        );
+    bar.islands.hiddenUnions = {
+      for (final (capsule, _, item, _, _) in placed)
+        if (bar.inHeldCapsule(item)) unionOf(capsule, item),
+    };
     return IgnorePointer(
       child: GlassContainer(
         spacing: _fusion,
@@ -950,12 +1305,8 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                   child: GlassIsland(
                     id: identity,
                     namespace: namespace,
-                    union: _CapsuleUnion(
-                      bar.epochIn(capsule),
-                      bar.motion.capsuleOf(item)?.id ?? capsule.id,
-                      capsule.segment,
-                    ),
-                    glass: bar.glassOf(context, capsule.id, item),
+                    union: unionOf(capsule, item),
+                    glass: bar.glassOf(context, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -985,30 +1336,6 @@ class const _CapsuleUnion(
 
   @override
   int get hashCode => Object.hash(epoch, id);
-}
-
-/// Each item's box in [capsule]: the capsule cut halfway between its items,
-/// so the boxes together are the capsule.
-List<(Object, Rect)> _slicesOf(GlassBarCapsuleLayout capsule) {
-  final items = [...capsule.items]
-    ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
-  final rect = capsule.rect;
-  return [
-    for (var k = 0; k < items.length; k++)
-      (
-        items[k].id,
-        Rect.fromLTRB(
-          k == 0
-              ? rect.left
-              : (items[k - 1].rect.right + items[k].rect.left) / 2,
-          rect.top,
-          k == items.length - 1
-              ? rect.right
-              : (items[k].rect.right + items[k + 1].rect.left) / 2,
-          rect.bottom,
-        ),
-      ),
-  ];
 }
 
 // Leans an island with its capsule while a finger drags its page
@@ -1104,6 +1431,9 @@ class const _BarItem({
   required final InputZonesController<Object> zones,
   required final Object id,
   required final _Button button,
+
+  // What a custom item shows.
+  final _Content? content,
   super.key,
 }) extends StatelessWidget {
   // The item's zone in the bar's InputZones takes its input and speaks for
@@ -1111,71 +1441,111 @@ class const _BarItem({
   @override
   Widget build(BuildContext context) {
     switch (button.item) {
-      case GlassBarCustomItem(:final child):
-        return _ItemBox(id: id, child: child);
+      case GlassBarCustomItem():
+        return _ItemBox(
+          bar: bar,
+          id: id,
+          page: button.page,
+          child: content?.subtree,
+        );
       case final GlassBarSearchItem item:
         return _FieldBox(
           bar: bar,
           id: id,
-          child: _SearchSlot(bar: bar, id: id, item: item),
+          child: _SearchSlot(bar: bar, id: id, page: button.page, item: item),
         );
       case _:
     }
     final item = button.item;
-    // A filling capsule lays its item out as wide as it stands; the glyph
-    // stands in its middle, as the menu's copy of the capsule draws it.
+    // A filling capsule lays its item out as wide as it stands, or as its glyph
+    // where it is fitted; the glyph stands in its middle, as the menu's copy of
+    // the capsule draws it.
     final own = _glyphOf(context, id, button);
+    final filled = button.fills
+        ? Center(widthFactor: button.fitted ? 1 : null, child: own)
+        : own;
+    final action = _actionOf(button);
+    final showsLarge = GlassTextScale.of(context).isAccessibilitySize;
     final drawn = ExcludeSemantics(
-      child: button.fills ? Center(child: own) : own,
+      child: showsLarge
+          ? InputRegion(
+              interactions: bar.inputOf(id).disabledPress,
+              enabled: !action.enabled,
+              reach: glassButtonReach,
+              child: filled,
+            )
+          : filled,
     );
     // Keyed as Flutter's back buttons are, so `find.backButton()` finds the
-    // bar's own and one an app or a split view makes of the chevron.
+    // bar's own and one an app makes of the chevron.
     final isBack =
         button.back != null ||
         item is GlassBarButton && item.icon is GlassBackChevron;
     final glyph = isBack
         ? KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn)
         : drawn;
-    if (item case GlassBarButton(zoomSource: final zoom?)) {
+    // With what its own page puts beside it: the page over that one has its
+    // items in the bar meanwhile, and there the button only goes out.
+    if ((item, bar.pageItemsOf(id)) case (
+      GlassBarButton(zoomSource: final zoom?),
+      final beside?,
+    )) {
       giveZoomLook(
         zoom,
-        GlassTraitsPlace(
-          traits: GlassTraits.of(context),
-          child: _capsuleLook(
+        _asAtPage(
+          context,
+          null,
+          _capsuleLook(
             context,
             id,
-            glass: bar.capsuleGlassOf(context, id),
+            of: beside,
+            glass: bar.glassOf(context, id),
           ),
         ),
         by: id,
       );
     }
-    final action = _actionOf(button);
     final menu = action.menu;
-    if (menu == null) return _ItemBox(id: id, child: glyph);
+    final controller = bar.inputOf(id).menu;
+    // A menu that goes with its page closes into the item, which may have none
+    // on the next.
+    if (menu == null && !controller.goesWithPage) {
+      return _ItemBox(bar: bar, id: id, page: button.page, child: glyph);
+    }
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
     // menu lies in its semantics, so they are read while it shows.
     return _ItemBox(
+      bar: bar,
       id: id,
+      page: button.page,
       child: _OpenMenuSemantics(
         bar: bar,
         id: id,
         child: ExcludeFocusTraversal(
           child: MenuControlRead(
-            controller: bar.inputOf(id).menu,
-            child: GlassMenuAnchor(
-              menuChildren: menu,
-              menuOrder: action.order,
-              semanticLabel: _BandState._labelOf(item!),
-              controller: bar.inputOf(id).menu,
-              scalesOnTouch: false,
-              sourceOf: (overlay) => bar.menuSource(id, overlay),
-              heldSource: zones.sourceOf(id),
-              sourceLook: _capsuleLook(context, id),
-              child: _ItemSource(
-                onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
-                child: glyph,
+            controller: controller,
+            child: LargeContentScope(
+              press: bar.inputOf(id).largeContent,
+              shows: showsLarge,
+              child: GlassMenuAnchor(
+                key: ValueKey(bar.inputOf(id).menuPlace),
+                menuChildren: menu ?? const [],
+                menuOrder: action.order,
+                enabled: menu != null,
+                onClose: menu == null ? bar.rebuild : null,
+                semanticLabel: item == null ? null : _BandState._labelOf(item),
+                controller: controller,
+                scalesOnTouch: false,
+                sourceOf: (overlay) => bar.menuSource(id, overlay),
+                heldSource: zones.sourceOf(id),
+                sourceLook: _capsuleLook(context, id),
+                child: menu == null
+                    ? glyph
+                    : _ItemSource(
+                        onPressed: action.onPressed ?? controller.open,
+                        child: glyph,
+                      ),
               ),
             ),
           ),
@@ -1185,22 +1555,28 @@ class const _BarItem({
   }
 
   // The capsule [id] stands in, as a presentation that holds it draws it in
-  // the bar's place: its items' glyphs, over its [glass] where the
-  // presentation draws no glass of its own.
-  Widget _capsuleLook(BuildContext context, Object id, {Glass? glass}) =>
-      _CapsuleLook(
-        bar: bar,
-        item: id,
-        glass: glass,
-        glyphs: {
-          for (final MapEntry(key: id, value: button) in bar.buttons.entries)
-            if (button.item case GlassBarButton() || null)
-              id: _glyphOf(context, id, button),
-        },
-      );
+  // the bar's place: the glyphs of its items, those [of] the ones given where
+  // any are, over its [glass] where the presentation draws no glass of its own.
+  Widget _capsuleLook(
+    BuildContext context,
+    Object id, {
+    Set<Object>? of,
+    Glass? glass,
+  }) => _CapsuleLook(
+    bar: bar,
+    item: id,
+    glass: glass,
+    glyphs: {
+      for (final MapEntry(key: id, value: button) in bar.buttons.entries)
+        if (of?.contains(id) ?? true)
+          if (button.item case GlassBarButton() || null)
+            id: _glyphOf(context, id, button),
+    },
+  );
 
   Widget _glyphOf(BuildContext context, Object id, _Button button) {
-    final look = bar.look?.itemStyle;
+    final barLook = bar._lookIn(id);
+    final look = barLook?.itemStyle;
     final item = button.item;
     final enabled = _actionOf(button).enabled;
     final prominent = item is GlassBarButton && item.prominent;
@@ -1208,7 +1584,7 @@ class const _BarItem({
         ? look?.prominentForegroundColor ??
               (enabled
                   ? GlassTheme.contentColorOf(context)(
-                      bar.prominentTintOf(context, item) ??
+                      bar.prominentTintOf(context, id) ??
                           GlassTheme.tintOf(context),
                     )
                   : _disabledIconColor)
@@ -1228,11 +1604,7 @@ class const _BarItem({
                     : _disabledIconColor),
             context,
           );
-    final scale = GlassTextScale.of(
-      context,
-      max: glassBarMaxTextScale,
-      role: GlassTextRole.body,
-    ).inRow;
+    final scale = glassBarTextScaleOf(context, GlassTextRole.body).inRow;
     final text = scale.resolve(
       barLabelStyleOf(context)
           .copyWith(fontWeight: prominent ? FontWeight.w600 : null)
@@ -1279,7 +1651,7 @@ class const _BarItem({
               child: ClipRect(
                 child: Text(
                   title,
-                  style: text,
+                  style: text.alone,
                   textScaler: scale.scaler,
                   maxLines: 1,
                   softWrap: false,
@@ -1292,12 +1664,13 @@ class const _BarItem({
             SizedBox(width: metrics.backChevronInset),
         ],
       );
-      final builder = bar.look?.itemBuilder;
+      final builder = barLook?.itemStyle?.builder;
       if (builder == null) return drawn;
       final item = GlassBarButton(
         icon: const GlassBackChevron(),
         label: shown == null ? null : Text(shown),
         semanticLabel: back.labelIn(context),
+        tooltip: back.tooltip,
         onPressed: back.onPressed,
       );
       return _built(
@@ -1336,7 +1709,7 @@ class const _BarItem({
             tint: tint,
             selected: selected,
           );
-    final builder = bar.look?.itemBuilder;
+    final builder = barLook?.itemStyle?.builder;
     if (builder == null || item is! GlassBarButton) return drawn;
     return _built(
       id,
@@ -1456,7 +1829,18 @@ class const _CapsuleLook({
   final Glass? glass,
 }) extends StatelessWidget implements MenuFadingLook {
   @override
-  ValueListenable<double>? get fade => bar.fade;
+  double get presence => switch (bar._capsuleOf(item)) {
+    null => 0,
+    BarCapsuleFrame(leaving: false) => 1,
+    BarCapsuleFrame(apart: true, :final opacity) => opacity,
+    // One that rides into another of its bar stays whole to its end there, as
+    // the items in it fade.
+    BarCapsuleFrame() => bar.itemFrames[item]?.presence ?? 0,
+  };
+
+  @override
+  double get glassPresence =>
+      bar.menuGlassPresence(item) * (bar.fade?.value ?? 1);
 
   @override
   Widget build(BuildContext context) {
@@ -1476,9 +1860,22 @@ class const _CapsuleLook({
             ),
           Positioned.fill(
             child: Flow.unwrapped(
-              delegate: _CapsuleItems(bar, item, items, zooms: glass != null),
+              delegate: _CapsuleItems(
+                bar,
+                item,
+                items,
+                source: MenuLookScope.maybeOf(context),
+              ),
               clipBehavior: Clip.none,
-              children: [for (final id in items) glyphs[id]!],
+              children: [
+                for (final id in items)
+                  KeyedSubtree(
+                    key: ValueKey(id),
+                    child: glass == null
+                        ? _ItemCopy(bar: bar, id: id, child: glyphs[id])
+                        : glyphs[id]!,
+                  ),
+              ],
             ),
           ),
         ],
@@ -1499,19 +1896,21 @@ class _CapsuleItems(
   /// The item each child draws.
   final List<Object> ids, {
 
-  /// Whether a page or a sheet draws the look, as it grows out of the capsule
-  /// and lands in it: with the items it had and will have, whole, however far
-  /// the bars are on their way from one page to the other.
-  required final bool zooms,
+  /// What the menu that draws the look has of the capsule. Null where a page or
+  /// a sheet draws it, as it grows out of the capsule and lands in it: with the
+  /// items it had and will have, whole, however far the bars are on their way
+  /// from one page to the other.
+  required final ValueListenable<MenuSource>? source,
 }) extends FlowDelegate {
-  this : super(repaint: bar.frames.inFrame);
+  this : super(repaint: Listenable.merge([bar.frames.inFrame, source]));
 
+  // As wide as the bar lays it out: a column's button is narrower than the
+  // chevron with the space around it.
   @override
   BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
-      switch (bar.itemFrames[ids[i]]) {
-        final frame? => BoxConstraints.loose(frame.size),
-        null => constraints.loosen(),
-      };
+      BoxConstraints(
+        maxHeight: bar.itemFrames[ids[i]]?.size.height ?? constraints.maxHeight,
+      );
 
   @override
   void paintChildren(FlowPaintingContext context) {
@@ -1519,9 +1918,11 @@ class _CapsuleItems(
     if (capsule == null) return;
     final corner =
         context.size.center(Offset.zero) -
-        (zooms
-            ? capsule.rect.size.center(Offset.zero)
-            : bar.menuLookMiddle(item, capsule));
+        switch (source) {
+          final source? => bar.menuLookMiddle(item, capsule, source.value),
+          null => capsule.rect.size.center(Offset.zero),
+        };
+    final zooms = source == null;
     final leaves = bar.itemFrames[item]?.leaving ?? false;
     for (final (id, center) in bar.lookItems(item)) {
       final child = ids.indexOf(id);

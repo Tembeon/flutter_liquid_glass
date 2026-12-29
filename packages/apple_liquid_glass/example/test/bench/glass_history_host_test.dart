@@ -1,13 +1,15 @@
 // A frame at rest is the same however the app got there: resized and back,
 // its metrics fired unchanged, its pixel ratio changed and restored, a tab
-// switched away and back. The test holds one testWidgets on purpose: each
-// test file is a fresh process, and a picture kept wrong from a process's
-// first frames shows only in its first test. Glass reads its copies, as it
-// does in an app and not by default under flutter test: the pictures that
-// can be kept wrong are drawn from them.
+// switched away and back. The test holds one testWidgets on purpose, and has
+// a process of its own: a picture kept wrong from a process's first frames
+// shows only in its first test. Glass reads its copies, as it does in an app
+// and not by default under flutter test: the pictures that can be kept wrong
+// are drawn from them.
 //
 // flutter test --enable-impeller --enable-flutter-gpu \
 //   test/bench/glass_history_host_test.dart
+@Tags(['alone'])
+library;
 
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -16,9 +18,8 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/composer.dart'
-    show debugLiquidGlassReadsCopies;
 
+import '../support/as_on_device.dart';
 import '../support/steady_glass.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -118,8 +119,7 @@ void main() {
         bottom: 34 * _dpr,
       );
       addTearDown(tester.view.reset);
-      debugLiquidGlassReadsCopies = true;
-      addTearDown(() => debugLiquidGlassReadsCopies = false);
+      countGlassAsOnDevice();
       await tester.pumpWidget(const GalleryApp(home: StandHome()));
       await _rest(tester, 40);
       await tester.tap(find.text('Controls').last);

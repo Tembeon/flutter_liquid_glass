@@ -327,7 +327,7 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   bool get needsFullFrameRate => true;
 
   /// How far the page has come in, 0 hidden to 1 shown: a slide's
-  /// progress, a zoom's reach.
+  /// progress, a zoom's reach and what a finger that drags it leaves of that.
   double get progress;
 
   /// The page's opacity and the opacity of the page below it while the page
@@ -351,6 +351,15 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
 
   void Function(double t)? _onDeferredLeave;
 
+  // Whether something in the page's place has yet to go before the page has.
+  ValueListenable<bool>? _staysFor;
+
+  void _stayFor(ValueListenable<bool>? value) {
+    _staysFor?.removeListener(changed);
+    _staysFor = value?..addListener(changed);
+    changed();
+  }
+
   /// Starts at [t] a leave that waited for the push: the motion's [leave]
   /// from rest, and what the route that shows the page leaves with it, as
   /// the bar's change. A page motion whose push [awaitsStart] calls it once
@@ -367,15 +376,13 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   /// period before that frame, so a slow first frame delays the motion and
   /// skips none of it.
   ///
-  /// Without a frame period yet, the call.
-  ///
   /// Measured on an iPhone 16 Pro (navigation-pages passport, "Spec - a
   /// push whose first frame is slow").
   static double transitionOrigin({
     required double call,
     required double firstFrame,
-    required double? framePeriod,
-  }) => framePeriod == null ? call : math.max(call, firstFrame - framePeriod);
+    required double framePeriod,
+  }) => math.max(call, firstFrame - framePeriod);
 
   /// Starts at [t] the open that [open] committed: the first frame after
   /// the push picks [t] ([transitionOrigin]).
@@ -393,11 +400,36 @@ extension PageMotionInternal on PageMotion {
   /// ([PageMotion.leaveAfterPush]); the route that shows the page sets it.
   set onDeferredLeave(void Function(double t)? value) =>
       _onDeferredLeave = value;
+
+  /// Has a page that is all the way out stay there while [value] is true: what
+  /// goes on a way of its own in its place, as its bars do, has yet to go. The
+  /// route that shows the page sets it as the page leaves, and null as it has
+  /// gone.
+  set staysFor(ValueListenable<bool>? value) => _stayFor(value);
+
+  /// Where a page that is [shown], or leaves, stands by whether its own motion
+  /// has [settled]: one that leaves is hidden once nothing keeps it there
+  /// either ([staysFor]).
+  PresenceStatus presenceOf({required bool shown, required bool settled}) =>
+      followed(
+        PresenceStatus.of(
+          shown: shown,
+          settled: settled && (shown || !(_staysFor?.value ?? false)),
+        ),
+      );
 }
 
 /// Package-internal members of [PageSlideMotion].
 @internal
 extension PageSlideMotionInternal on PageSlideMotion {
+  /// Whether the page below was still on its way in as this one was pushed over
+  /// it; the route that shows the page says it with the push.
+  set comesOverOneComing(bool value) => _overOneComing = value;
+
+  /// Whether the page is all the way out: it shows no more, though it may stay
+  /// ([PageMotionInternal.staysFor]).
+  bool get isOut => followed(!_shown && _arrived);
+
   /// The page comes back at [t] from where [leaving], the slide it went off by,
   /// has it: that one is out at once, and this one, opened but not started,
   /// goes on from its place as a pop turned round does. A cross-fade it takes
@@ -490,6 +522,7 @@ final class PageSlideMotion({
   late final _fade = own(MotionValue<double>(0));
   bool _fades = false;
   double? _fadeNext;
+  bool _overOneComing = false;
 
   // When the cross-fade under way began, and from where.
   double _fadeAt = 0;
@@ -510,13 +543,16 @@ final class PageSlideMotion({
   // one. On a pop that is the page below, so the page, drawn over it,
   // shows as if under it: p squared of the page over 1 / (1 + p) of the
   // page below composites as 1 - p of the page below over p of the page.
+  // Under a page that comes in, one still on its way in itself stays whole:
+  // what that one comes in over shows through two that fade, and would go in
+  // one step as it arrives.
   @override
   PageFadeOpacity? get crossFade {
     final _ = now;
     if (!_fades) return null;
     final p = _fade.valueAt(now).clamp(0.0, 1.0);
     return _fade.target >= 1
-        ? PageFadeOpacity(page: p, below: 1 - p)
+        ? PageFadeOpacity(page: p, below: _overOneComing ? 1 : 1 - p)
         : PageFadeOpacity(page: p * p, below: 1 / (1 + p));
   }
 
@@ -540,8 +576,7 @@ final class PageSlideMotion({
   bool get awaitsStart => followed(!_started && (_shown || _leavesAfterPush));
 
   @override
-  PresenceStatus get presence =>
-      followed(PresenceStatus.of(shown: _shown, settled: _arrived));
+  PresenceStatus get presence => presenceOf(shown: _shown, settled: _arrived);
 
   // A slide ends where it first reaches its end, as the interactive
   // spring's overshoot does, or where it rests.
@@ -732,5 +767,7 @@ final class PageSlideMotion({
   @override
   void didAdvance(double t) {
     if (_fadeNext case final to? when _fade.restsAt(t)) _crossFadeTo(t, to);
+    // It ended as it first got there: one that stays swings no further.
+    if (_staysFor != null && !_shown && !_fades && _arrived) _slide.snap(t, 0);
   }
 }

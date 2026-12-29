@@ -82,6 +82,9 @@ The page goes on the app's outermost navigator, so glass on it needs a `GlassSco
 [above that navigator](guide/scope#put-it-above-the-navigator). `level: PresentationLevel.page` puts it on
 the nearest navigator instead, which leaves the bars and tabs around that one in view.
 
+On an iPhone Duo the page has [a column](guide/environment#the-iphone-duos-bar-column) of its own for the
+buttons of its bars.
+
 ## Grow it out of a photo
 
 Give it the `MotionSource` of a `GlassZoomSource` and the page zooms out of that widget. It also gets a way
@@ -118,17 +121,21 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`full_screen/zoom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/full_screen/zoom.dart).
+
 Match `GlassZoomSource.borderRadius` to the corners you draw, so the page starts from the same shape.
 Clip the photo outside the `GlassZoomSource`, as the demo does: the zoom stretches the source's child,
 and corners cut inside it would stretch along. The page below dims by 15 percent black, or by your
 `zoomDimmingColor`. The source is hidden meanwhile, and the page returns to wherever it is by then. A
 source that isn't on screen as the page opens leaves it to the `transition` below.
 
-A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. The list
-has to be the page's primary scroll view for that: one without a `controller`, and on a desktop with
-`primary: true`. Any other list keeps every drag along its axis. To hold the gesture back in other
-cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked as each one
-starts:
+`GlassZoomTarget` marks the photo on the page, so that a single photo grows out of the grid and goes back.
+[Keep the photo in its place](widgets/page-route#keep-the-photo-in-its-place) says where it goes.
+
+A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. A row of
+photos turns page by page, and a swipe back from the first one moves the page too. To hold the gesture
+back in other cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked
+as each one starts:
 
 ```dart
 showGlassFullScreen<void>(
@@ -181,6 +188,8 @@ class const _Hole(final ValueListenable<double> open)
 }
 ```
 
+The whole demo: [`full_screen/transition.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/full_screen/transition.dart).
+
 `GlassFullScreenTransition.build` runs when the page builds, so hand the motion to something that
 listens, such as a clipper's `reclip`, a `MotionTransition` or a painter. `select` turns it into a value of
 its own. `GlassFullScreenTransition.animation` is the spring it runs on, and the sheet's when you leave
@@ -196,10 +205,11 @@ const GlassFullScreenTransition.content(
 )
 ```
 
-`select` needs one more import, `package:apple_liquid_glass/motion.dart`. With a `source` on screen the page
-zooms, and the transition is for when there is none.
+With a `source` on screen the page zooms, and the transition is for when there is none.
 
-- `coverVertical`: UIKit's `coverVertical`: the page slides up from below the screen, and back down when it closes, on the sheet's critically damped spring of response 0.344.
+Values of `GlassFullScreenTransition`:
+
+- `coverVertical`: `GlassFullScreenTransition`. UIKit's `coverVertical`: the page slides up from below the screen, and back down when it closes, on the sheet's critically damped spring of response 0.344.
 
 ## Let the page below show
 
@@ -223,6 +233,8 @@ Widget build(BuildContext context) => Align(
   ),
 );
 ```
+
+The whole demo: [`full_screen/overlay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/full_screen/overlay.dart).
 
 ## Ask before it closes
 
@@ -269,19 +281,21 @@ testWidgets('the boarding pass closes', (tester) async {
 
 ## Reference
 
-- `context`: `BuildContext`
-- `builder`: `WidgetBuilder`
-- `semanticLabel`: `String?`
-- `isDismissible`: `bool`, by default `true`
-- `opaque`: `bool`, by default `true`
-- `transition`: `GlassFullScreenTransition`, by default `GlassFullScreenTransition.coverVertical`
-- `source`: `MotionSource?`
-- `zoomDismissShouldBegin`: `ValueGetter<bool>?`
-- `zoomDimmingColor`: `Color?`
-- `onDismissAttempt`: `VoidCallback?`
-- `onDismissed`: `VoidCallback?`
-- `routeSettings`: `RouteSettings?`
-- `level`: `PresentationLevel`, by default `PresentationLevel.window`
+Parameters of `showGlassFullScreen`:
+
+- `context`: `BuildContext`, required. The `context` needs a [`Navigator`](https://api.flutter.dev/flutter/widgets/Navigator-class.html) above it.
+- `builder`: `WidgetBuilder`, required. `builder` builds the page, on the background of `GlassTheme.colorsOf` (systemBackground) unless it paints its own, its text 17 points in the label color unless it sets its own.
+- `semanticLabel`: `String?`. Screen readers hear it as a route named `semanticLabel`, its route named by `routeSettings` as `showDialog`'s is.
+- `isDismissible`: `bool`, by default `true`. No touch closes it: Back and `Navigator.pop` do, and so do Escape and a screen reader's dismiss unless `isDismissible` is false, as UIKit's `isModalInPresentation` keeps a presentation up.
+- `opaque`: `bool`, by default `true`. UIKit: `present(_:animated:)` with `.fullScreen` (`.overFullScreen` where `opaque` is false) and a `modalTransitionStyle` (`transition`).
+- `transition`: `GlassFullScreenTransition`, by default `GlassFullScreenTransition.coverVertical`. UIKit: `present(_:animated:)` with `.fullScreen` (`.overFullScreen` where `opaque` is false) and a `modalTransitionStyle` (`transition`).
+- `source`: `MotionSource?`. With a `source`, shown by a `GlassZoomSource`, the page zooms out of it instead of `transition`, as UIKit's `preferredTransition = .zoom` takes over a presentation's: it grows from the source and zooms back into it as the page of a `GlassPageRoute` with a source does, over the screen below dimmed under `zoomDimmingColor` (null for the theme's `GlassColorScheme.dimming`, else black at 15 percent).
+- `zoomDismissShouldBegin`: `ValueGetter<bool>?`. A finger then closes it too, unless `isDismissible` is false or `zoomDismissShouldBegin` answers false: a drag down, a pan from the leading edge or a pinch shrinks the page and lets it go into the source past UIKit's thresholds, and so does a swipe down that begins with a scroll view of the page at its top.
+- `zoomDimmingColor`: `Color?`. With a `source`, shown by a `GlassZoomSource`, the page zooms out of it instead of `transition`, as UIKit's `preferredTransition = .zoom` takes over a presentation's: it grows from the source and zooms back into it as the page of a `GlassPageRoute` with a source does, over the screen below dimmed under `zoomDimmingColor` (null for the theme's `GlassColorScheme.dimming`, else black at 15 percent).
+- `onDismissAttempt`: `VoidCallback?`. A `PopScope` in it that vetoes Back or Escape calls `onDismissAttempt`, as `presentationControllerDidAttemptToDismiss` reports a refused dismissal.
+- `onDismissed`: `VoidCallback?`. `onDismissed` runs once the page has gone, as SwiftUI's `fullScreenCover(onDismiss:)` does.
+- `routeSettings`: `RouteSettings?`. Screen readers hear it as a route named `semanticLabel`, its route named by `routeSettings` as `showDialog`'s is.
+- `level`: `PresentationLevel`, by default `PresentationLevel.window`. With `level` at its default the page covers the whole app, bars and tabs included.
 
 `glassFullScreenRoute` gives the same page as a route, for a router or for `Navigator.push`.
 

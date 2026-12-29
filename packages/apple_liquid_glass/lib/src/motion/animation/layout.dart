@@ -41,10 +41,11 @@ final class LayoutMotion({
   final Map<Object, _Slot> _slots = {};
   bool _laidOut = false;
 
-  // How far from the end of the layout its end is drawn, as the center of a
-  // rect that moves as the items' do, and whether it waits for the next
-  // [layout] to say how it goes there.
-  MotionRect? _end;
+  // How far from the end of the layout its end is drawn, and how far the scroll
+  // over the items stands from where it goes, each as the center of a rect that
+  // moves as theirs do. Held, they wait for the next [layout] to say how they
+  // go there.
+  ({MotionRect drawn, MotionRect scrolled})? _end;
   bool _endHeld = false;
 
   int _dropped = 0;
@@ -179,6 +180,24 @@ final class LayoutMotion({
     final at = slot.frame.valueAt(t);
     slot.frame.shift(at, at.shift(offset));
     slot.model = slot.model?.shift(offset);
+    changed();
+  }
+
+  /// Puts [id] at [rect] in the layout at [t], its whole course with it, sizes
+  /// included, keeping its velocity and the time its motion has left: for an
+  /// item whose box follows one that changes its size frame after frame, as a
+  /// field in a column that gets narrower, or that its host moved by itself.
+  /// One that rests stands at [rect] at once.
+  ///
+  /// The next [layout] moves the item from there, also as it leaves or comes
+  /// back. Does nothing for an [id] the layout does not have.
+  void refitItem(double t, Object id, Rect rect) {
+    final slot = _slots[id];
+    final from = slot?.model;
+    if (slot == null || from == null || rect == from) return;
+    advance(t);
+    slot.frame.shift(from, rect);
+    slot.model = rect;
     changed();
   }
 
@@ -348,7 +367,16 @@ final class LayoutMotion({
       final plan = scrolledIn || still.contains(id)
           ? const LayoutPlan()
           : plans[id] ?? LayoutPlan(animation: moving);
-      _place(id, entry, plan, t, jumps: jumps, carry: carry, wait: delay);
+      _place(
+        id,
+        entry,
+        plan,
+        t,
+        jumps: jumps,
+        carry: carry,
+        wait: delay,
+        cornerOf: (id) => (rects[id] ?? _slots[id]?.model)?.topLeft,
+      );
       if (plan.animation == null) continue;
       // The end goes with the last item that is there, the furthest from
       // where the layout starts, or with those that leave where none is.
@@ -387,8 +415,20 @@ final class LayoutMotion({
 
   void _holdEnd(double t, Offset by) {
     advance(t);
-    (_end ??= own(MotionRect(Rect.zero))).shift(Rect.zero, Rect.zero.shift(by));
+    final (:drawn, scrolled: _) = _end ??= (
+      drawn: own(MotionRect(Rect.zero)),
+      scrolled: own(MotionRect(Rect.zero)),
+    );
+    drawn.shift(Rect.zero, Rect.zero.shift(by));
     _endHeld = true;
+  }
+
+  void _aimScroll(double t, Offset by) {
+    advance(t);
+    final scrolled = _end?.scrolled;
+    if (scrolled == null) return;
+    scrolled.shift(Rect.zero, Rect.zero.shift(by));
+    if (!_endHeld) scrolled.aim(t, Rect.zero);
   }
 
   void _endTo(
@@ -400,16 +440,18 @@ final class LayoutMotion({
     final end = _end;
     if (end == null || !_endHeld) return;
     _endHeld = false;
-    if (animation == null) {
-      end.snap(t, Rect.zero);
-      return;
+    for (final lag in [end.drawn, end.scrolled]) {
+      if (animation == null) {
+        lag.snap(t, Rect.zero);
+        continue;
+      }
+      lag.retarget(
+        t,
+        Rect.zero,
+        animation: rectAnimation ?? RectAnimation.all(animation),
+        delay: delay,
+      );
     }
-    end.retarget(
-      t,
-      Rect.zero,
-      animation: rectAnimation ?? RectAnimation.all(animation),
-      delay: delay,
-    );
   }
 
   // Whether the items of the next layout come into an empty one and the
@@ -436,6 +478,7 @@ final class LayoutMotion({
     required bool jumps,
     required bool carry,
     required double wait,
+    required Offset? Function(Object id) cornerOf,
   }) {
     final animation = jumps ? null : plan.animation;
     final moves = animation != null;
@@ -452,6 +495,19 @@ final class LayoutMotion({
       animation: animation!,
       delay: delay,
     );
+    void maskOf(_Slot slot) {
+      final LayoutPlan(:mask, :maskAlong) = plan;
+      if (!moves || mask == null) {
+        slot.mask = null;
+        return;
+      }
+      final corner = maskAlong == null ? null : cornerOf(maskAlong);
+      slot.mask = _Mask(
+        mask,
+        along: corner == null ? null : (id: maskAlong!, from: corner),
+      );
+    }
+
     switch (entry) {
       case LayoutEntering(:final to):
         final existing = _slots[id];
@@ -463,7 +519,7 @@ final class LayoutMotion({
           ..restDistance = plan.restDistance
           ..model = to;
         slot.absent = plan.absent.wornUnder(traits);
-        slot.mask = moves ? plan.mask : null;
+        maskOf(slot);
         if (!moves) {
           slot.frame.snap(t, to);
           slot.presence.snap(t, 1);
@@ -480,16 +536,18 @@ final class LayoutMotion({
         // What hides the rest of it on its way in goes along to its new place,
         // and shows it at the old one until it has left that; one that has come
         // to rest has none left.
-        final mask = slot.frame.settledAt(t) ? null : slot.mask;
+        final mask = _masked(slot, t) ? slot.mask : null;
         slot.mask = moves
-            ? mask?.expandToInclude(mask.shift(to.topLeft - from.topLeft))
+            ? mask?.movedOn(to.topLeft - from.topLeft, cornerOf)
             : null;
-        if (from == to && !slot.placed) return;
+        final origin = plan.origin ?? from;
+        if (from == to && origin == from && !slot.placed) return;
         slot
           ..placed = false
           ..model = to;
         if (slot.held) return;
         if (moves) {
+          slot.frame.shift(from, origin);
           frameTo(slot, to);
         } else if (!carry || slot.frame.settledAt(t)) {
           slot.frame.snap(t, to);
@@ -503,7 +561,7 @@ final class LayoutMotion({
           ..leave = moves ? (animation: animation, delay: delay) : null;
         slot.restDistance = plan.restDistance;
         slot.absent = plan.absent.wornUnder(traits);
-        slot.mask = moves ? plan.mask : null;
+        maskOf(slot);
         final destination = plan.destination;
         if (!moves) {
           slot.presence.snap(t, 0);
@@ -523,6 +581,16 @@ final class LayoutMotion({
     return slot;
   }
 
+  // Whether [slot] still hides under its mask at [t]: while it is on its way,
+  // or what the mask goes along with is.
+  bool _masked(_Slot slot, double t) {
+    final mask = slot.mask;
+    if (mask == null) return false;
+    if (!slot.frame.settledAt(t)) return true;
+    final along = _slots[mask.along?.id];
+    return along != null && !along.frame.settledAt(t);
+  }
+
   void _endHeldLeave(Object id) {
     if (!(_slots[id]?.leaving ?? false)) return;
     _drop(id);
@@ -539,6 +607,10 @@ final class LayoutMotion({
 
   @override
   void didAdvance(double t) {
+    // What took the mask along may move again, with nothing left to hide.
+    for (final slot in _slots.values) {
+      if (slot.mask != null && !_masked(slot, t)) slot.mask = null;
+    }
     final gone = [
       for (final MapEntry(:key, :value) in _slots.entries)
         if (value.leaving &&
@@ -566,7 +638,7 @@ final class _Slot(Rect rect) {
     converter: MotionConverter.opacity,
   );
   MotionPose absent = MotionPose.identity;
-  Rect? mask;
+  _Mask? mask;
   Rect? model;
   ValueGetter<double>? restDistance;
   bool leaving = false;
@@ -576,6 +648,41 @@ final class _Slot(Rect rect) {
   /// Whether the frame rests where [LayoutMotion.placeItem] put it, for the
   /// next layout to move on, also one that has the item where it was.
   bool placed = false;
+}
+
+// Where an item shows while it is on its way, and the item that takes this
+// [along], with the corner layout put that one at then.
+final class const _Mask(
+  final Rect rect, {
+  required final ({Object id, Offset from})? along,
+}) {
+  _Mask shift(Offset by) => _Mask(
+    rect.shift(by),
+    along: switch (along) {
+      null => null,
+      (:final id, :final from) => (id: id, from: from + by),
+    },
+  );
+
+  // The mask of an item that layout sends [by] on: it shows at its old place
+  // until it has left that. What takes the mask along may go another way.
+  _Mask movedOn(Offset by, Offset? Function(Object id) cornerOf) {
+    final along = this.along;
+    final corner = along == null ? null : cornerOf(along.id);
+    if (along == null || corner == null) {
+      return _Mask(rect.expandToInclude(rect.shift(by)), along: null);
+    }
+    final gone = corner - along.from;
+    return _Mask(
+      rect.shift(gone).expandToInclude(rect.shift(by)),
+      along: (id: along.id, from: corner),
+    );
+  }
+
+  Rect at(Offset? Function(Object id) drawnCornerOf) => switch (along) {
+    null => rect,
+    (:final id, :final from) => rect.shift((drawnCornerOf(id) ?? from) - from),
+  };
 }
 
 /// What a layout host asks its motion: whether an item that left stays
@@ -605,7 +712,14 @@ extension LayoutMotionHosting on LayoutMotion {
   /// host whose length follows its items adds to it.
   Offset get endLag {
     final _ = now;
-    return _end?.valueAt(now).center ?? Offset.zero;
+    return _end?.drawn.valueAt(now).center ?? Offset.zero;
+  }
+
+  /// How far the scroll over the items stands from where it goes, since they
+  /// have become too few for it to stay: their host scrolls back by it.
+  Offset get scrollLag {
+    final _ = now;
+    return _end?.scrolled.valueAt(now).center ?? Offset.zero;
   }
 
   /// The end of the items stands [by] further from where it was drawn at
@@ -618,10 +732,15 @@ extension LayoutMotionHosting on LayoutMotion {
   /// it moves on.
   void aimEnd(double t, Offset by) {
     advance(t);
-    _end
+    _end?.drawn
       ?..shift(Rect.zero, Rect.zero.shift(by))
       ..aim(t, Rect.zero);
   }
+
+  /// The scroll over the items goes [by] further back from where it stands at
+  /// [t], with their end: held as [holdEnd] holds that, or on the springs it
+  /// moves on.
+  void aimScroll(double t, Offset by) => _aimScroll(t, by);
 
   /// Moves every item by [by] at [t], where layout put it and its whole
   /// course with it, as [LayoutMotion.shiftItem] moves one: for a host whose
@@ -637,37 +756,25 @@ extension LayoutMotionHosting on LayoutMotion {
     }
   }
 
-  /// [id] stands at [rect] in the last layout from [t] on: for a host that took
-  /// another size, which moves nothing by itself. Its whole course goes along,
-  /// and the next [LayoutMotion.layout] moves it from there, also as it leaves
-  /// or comes back.
-  void refit(double t, Object id, Rect rect) {
-    final slot = _slots[id];
-    final from = slot?.model;
-    if (slot == null || from == null || rect == from) return;
-    advance(t);
-    slot.frame.shift(from, rect);
-    slot.model = rect;
-  }
-
   /// [id], which the last layout had no place for, stood at [rect] in it: for a
   /// host that lays out only what shows, as an item comes into view that was
   /// there all along. The next [LayoutMotion.layout] moves it from there as one
   /// that stayed. With [beside], an item that moves, it is on its way as that
-  /// one is, and keeps to [edge] of it.
+  /// one is, and keeps to [edge] of it, or has only a [share] of its way to go.
   void stood(
     double t,
     Object id,
     Rect rect, {
     Object? beside,
     Alignment edge = Alignment.center,
+    double share = 1,
   }) {
     advance(t);
     final slot = _own(id, rect)..model = rect;
     final other = _slots[beside];
-    if (other == null || other.frame.settledAt(t)) return;
+    if (other == null || share == 0 || other.frame.settledAt(t)) return;
     slot.restDistance = other.restDistance;
-    slot.frame.goAlong(t, other.frame, to: rect, edge: edge);
+    slot.frame.goAlong(t, other.frame, to: rect, edge: edge, share: share);
   }
 
   /// [id] turns to [rect] at [t] on the springs it moves on, as one whose place
@@ -702,8 +809,8 @@ extension LayoutMotionHosting on LayoutMotion {
     final slot = _asked(id);
     if (slot == null) return const LayoutItem(rect: Rect.zero);
     final rect = slot.frame.valueAt(now);
-    final mask = slot.mask != null && !slot.frame.settledAt(now)
-        ? slot.mask
+    final mask = _masked(slot, now)
+        ? slot.mask!.at((id) => _slots[id]?.frame.valueAt(now).topLeft)
         : null;
     final absent = slot.absent;
     final p = absent.isIdentity
@@ -956,6 +1063,11 @@ final class const LayoutPlan({
   final double delay = 0,
 
   /// Where an entering item starts, instead of where layout puts it.
+  ///
+  /// For an item that stays, where its place before the change is now,
+  /// instead of [LayoutStaying.from]: the item goes along there at once, with
+  /// the course it is on, and moves to its new place from there. Give it
+  /// where what holds the items took them along in the frame of the change.
   final Rect? origin,
 
   /// Where a leaving item goes while it leaves, instead of staying where
@@ -977,6 +1089,12 @@ final class const LayoutPlan({
   /// it rests: what lies outside is hidden, as UIKit's hiding mask reveals
   /// rows sliding out from under a row; null shows it all.
   final Rect? mask,
+
+  /// The id of an item that takes the [mask] along: until both rest, the mask
+  /// stands as far from its place as that item is drawn from where layout puts
+  /// it. So a row slides out from under one that moves itself. Null keeps the
+  /// mask in its place.
+  final Object? maskAlong,
 }) {
   /// Describes how an item animates.
   this;

@@ -18,6 +18,8 @@ Widget build(BuildContext context) => GlassTraitsOverride(
   ),
 ```
 
+The whole demo: [`traits/appearance.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/traits/appearance.dart).
+
 ## Read them
 
 Traits are the facts about the person and the device that a widget draws by: dark or light, more
@@ -35,6 +37,8 @@ Widget build(BuildContext context) {
 A widget that asks builds again when one of them changes, and only then: a keyboard that slides in or
 a window that moves its insets costs it nothing. Nothing above the widget has to be there. Without a
 `GlassScope` you get what `MediaQuery` knows, and the defaults for the rest.
+
+Fields of `GlassTraits`:
 
 - `brightness`: `Brightness`. Light or dark.
 - `interfaceLevel`: `GlassInterfaceLevel`. Whether the content is presented over other content.
@@ -92,7 +96,9 @@ GlassTraitsOverride(
 ),
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`traits/part.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/traits/part.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 Overrides nest, field by field: the nearest one that sets a field decides it, and a field no override
 sets comes from the system. In code you can do the same with `GlassTraitsOverrideData.merge`, which
@@ -155,6 +161,8 @@ The slider then reads 0 unless you set it.
 
 A sheet in dark mode is a shade lighter than the page under it, so its edge shows. iOS calls that the
 elevated level, and `GlassTraits.interfaceLevel` says which one a widget stands on.
+
+Values of `GlassInterfaceLevel`:
 
 - `base`: The app's own pages.
 - `elevated`: Content presented over them.

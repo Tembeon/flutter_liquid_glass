@@ -10,7 +10,7 @@ extension _MenuContentMotion on MenuMotion {
   double _contentOpacityAt(double t) {
     if (_fading || _attachment != null) {
       final shown = _progress.valueAt(t).clamp(0.0, 1.0);
-      return _fading ? shown : shown * shown;
+      return _fading && !_comesIn ? shown : shown * shown;
     }
     if (_phase == _Phase.idle) {
       return Ramp.fraction(
@@ -74,6 +74,8 @@ extension _MenuContentMotion on MenuMotion {
     final width = frame.width * scale;
     final height = frame.height * scale;
     final shape = menu.rect;
+    // The left edge in a right-to-left layout too, as on iOS, which cuts the
+    // rows on the right in either (measured on the iOS 27.3 simulator).
     if (_fillsShape) return shape.topLeft & Size(width, height);
     return Rect.fromLTWH(
       shape.center.dx - width / 2,

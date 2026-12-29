@@ -26,6 +26,12 @@ import 'package:flutter/widgets.dart';
 /// [animation] outside one, so a bare `setState` is enough. One that comes on
 /// the way carries on from the size shown, at the speed it has.
 ///
+/// A [child] whose size moves by itself, on a spring of its own or under a
+/// finger, takes this widget along, which does not travel after it on a second
+/// spring. The first steps of such a child may as well be changes one after
+/// another, so this widget picks its speed up over a few frames, as
+/// [LayoutCarry] says, and slides the little it is behind.
+///
 /// The size is there at once where nothing in the app changed it: in the
 /// first layout, when the constraints change, as on a turned phone, and
 /// under a muted `TickerMode`. Under Reduce Motion the size moves on the
@@ -41,6 +47,7 @@ import 'package:flutter/widgets.dart';
 ///  * `MotionContentTransition`, whose size slides as it changes one child
 ///    for another.
 ///  * `MotionTransition.height`, for a size with a value of its own.
+///  * [LayoutCarry], to go along with a layout yourself.
 class const MotionSize({
   /// The [MotionAnimation] a change made outside a transaction runs on.
   final MotionAnimation animation = Spring.smooth,
@@ -169,22 +176,52 @@ class _RenderMotionSize({
 
   static double _atLeastZero(double extent) => extent < 0 ? 0 : extent;
 
+  // How the child's size takes the box along. A frame may lay the child out
+  // more than once, and the box goes along with the whole of its way: so also
+  // the size the last frame began at, and how much of the way since then the
+  // box went along at once.
+  LayoutCarry _carry = const LayoutCarry();
+  Size _began = Size.zero;
+  Offset _gone = Offset.zero;
+
   @override
   void resolve() {
     final to = _childSize;
+    final from = _size.target;
     final jumps = _placedUnder != constraints || !following;
     _placedUnder = constraints;
-    if (to == _size.target) return;
+    if (to == from) return;
     final t = motion.clock.now;
     if (jumps) {
       _size.snap(t, to);
+      _carry = const LayoutCarry();
+      markNeedsLayout();
+      return;
+    }
+    if (t != _carry.at) {
+      _began = from;
+      _gone = Offset.zero;
+    }
+    final way = Offset(to.width - _began.width, to.height - _began.height);
+    final layoutAnimation = MotionTransaction.layoutAnimation;
+    final far = way.distance;
+    final carry = _carry.went(-_gone.distance, t);
+    final along = layoutAnimation == null ? carry.along(far, t) : 0.0;
+    _carry = layoutAnimation == null ? carry.went(along, t) : carry.past(t);
+    if (along == far && far > 0) {
+      _size.shift(from, to);
+      _gone = way;
     } else {
-      _size.animate(
-        t,
-        to,
-        animation: MotionTransaction.layoutAnimation ?? animation,
-        delay: MotionTransaction.layoutWait(motion.clock),
-      );
+      final goes = far == 0 ? way : way * (along / far);
+      _size
+        ..shift(Size(_gone.dx, _gone.dy), Size(goes.dx, goes.dy))
+        ..animate(
+          t,
+          to,
+          animation: layoutAnimation ?? animation,
+          delay: MotionTransaction.layoutWait(motion.clock),
+        );
+      _gone = goes;
     }
     markNeedsLayout();
   }

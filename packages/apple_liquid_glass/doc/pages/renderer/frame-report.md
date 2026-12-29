@@ -1,6 +1,6 @@
 ---
 title: Frame reports
-names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports
+names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports, debugResetLiquidGlass
 ---
 
 # Frame reports
@@ -212,6 +212,8 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 
 `LiquidGlassReadReport.backdropCause` says why a read took the screen:
 
+Values of `LiquidGlassBackdropCause`:
+
 - `turned`: Its layer is rotated, skewed, mirrored or seen in perspective.
 - `scaled`: Its layer is scaled in a way its effect does not follow from a copy: more than a quarter further along one axis than along the other, or at all for an image filter that is neither a frost nor a color filter, and for an app's shader.
 - `blendMode`: It is an app's shader composited otherwise than over what lies under it.
@@ -222,6 +224,8 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 - `copiesOff`: The composer reads no copies in this build or test.
 
 `LiquidGlassReadReport.source` is where any read got its pixels:
+
+Values of `LiquidGlassReadSource`:
 
 - `scene`: Layers under the glass, added again to the scene this frame.
 - `image`: An image drawn this frame.
@@ -259,16 +263,20 @@ to 2 ms.
 
 The kinds of pass, as `work` counts them:
 
+Values of `LiquidGlassPassKind`:
+
 - `copy`: The layers under glass drawn again into a copy, or into an image.
 - `levels`: The blur and fill levels a copy carries beside it: up to three passes, one that averages the copy into its finer levels, one into the coarser levels and the fill levels, and one between for fill levels read as rows.
 - `frost`: A frost drawn into a copy at its own pixels.
 - `blur`: Impeller's blur of a copy that has no room for its levels, or of an image.
 - `halving`: A layer that halves a copy into a coarser one.
 - `glass`: The glass shader, or a filter's own pass, drawing what a read holds: a copy, an image or the backdrop.
-- `finished`: Glass that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
+- `finished`: Glass, a scroll edge's band or a frost that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
 - `backdrop`: A read of the backdrop: Impeller ends the pass the glass draws into and starts it again over what it drew, once for each backdrop the reads of a frame share. Counted over the view.
 
 Each kind maps to a `LiquidGlassPassWork`, and two of those add up with `+`:
+
+Fields of `LiquidGlassPassWork`:
 
 - `passes`: `int`. How many passes, each an offscreen target.
 - `pixels`: `int`. The pixels they wrote, in the pixels of the targets they drew into.
@@ -276,23 +284,20 @@ Each kind maps to a `LiquidGlassPassWork`, and two of those add up with `+`:
 
 ## Hold it in a test
 
-Once a screen is cheap, a test can keep it so. `flutter test` reads the screen by default, so the test asks for
-copies first:
+Once a screen is cheap, a test can keep it so. `LiquidGlassFrameReports.asOnDevice` runs a part of the test and
+returns the reports of its frames, with the glass planned as a device plans it. `flutter test` on its own reads
+the screen for each glass, and draws some images twice:
 
 ```dart
 testWidgets('the list scrolls under one read', (tester) async {
-  debugLiquidGlassReadsCopies = true;
-  addTearDown(() => debugLiquidGlassReadsCopies = false);
   installLiquidGlassComposer();
   await tester.runAsync(precacheLiquidGlass);
-
-  final reports = <LiquidGlassFrameReport>[];
-  LiquidGlassFrameReports.addListener(reports.add);
-  addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
-
   await tester.pumpWidget(const MyApp());
-  await tester.drag(find.byType(ListView), const Offset(0, -200));
-  await tester.pump();
+
+  final reports = await LiquidGlassFrameReports.asOnDevice(() async {
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pump();
+  });
 
   expect(reports.last.reads, hasLength(1));
   expect(reports.last.backdropReads, 0);
@@ -302,13 +307,17 @@ testWidgets('the list scrolls under one read', (tester) async {
 
 To look at the pixels too, take a `toImage` of the whole view at its own pixel ratio, and set
 `debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
-`GlassTester.expectGlassGolden` does so by itself.
+`GlassTester.expectGlassGolden` does so by itself. Call `debugResetLiquidGlass`, from the same library,
+in a `setUp`: the textures that hold the shapes of glass keep the size earlier tests grew them to, and
+with it a color here and there comes out a level apart.
 
 Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/overview#test-it).
 
 ## Reference
 
 ### `LiquidGlassFrameReport`
+
+Fields of `LiquidGlassFrameReport`:
 
 - `viewId`: `int`. The id of the view the report is of (`FlutterView.viewId`).
 - `frame`: `int`. The composer's frame count for its view.
@@ -332,6 +341,8 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 
 ### `LiquidGlassReadReport`
 
+Fields of `LiquidGlassReadReport`:
+
 - `source`: `LiquidGlassReadSource`. Where its backdrop came from.
 - `backdropCause`: `LiquidGlassBackdropCause?`. Why it reads the screen behind its glass, where its `source` is `LiquidGlassReadSource.backdrop`, else null.
 - `nesting`: `int`. How deep it nests reads: zero over pictures alone, else one more than the deepest read it nests.
@@ -352,3 +363,4 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - LiquidGlassReportOverlay: Shows the last `LiquidGlassFrameReport` over `child`, in debug and profile builds.
 - debugPlansImagesAsFrames: Has an image of the whole view, at its own pixel ratio, draw glass as the frame does, from the copies in it, and says nothing of glass that reads its own backdrop there: for a test that looks at a frame through `toImage`. Any other image draws such glass elsewhere.
 - debugPrintLiquidGlassFrameReports: Whether every frame with glass prints its `LiquidGlassFrameReport`, in debug and profile builds.
+- debugResetLiquidGlass: Has the glass a test draws from here on be the same to the bit whatever the tests before it drew.

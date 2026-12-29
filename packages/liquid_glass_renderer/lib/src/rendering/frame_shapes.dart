@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_body.dart';
@@ -10,8 +11,11 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
+import 'package:liquid_glass_renderer/src/painting/squircle_corners.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
 /// What a glass layer's last painted frame committed to the retained layer
 /// tree.
@@ -28,15 +32,10 @@ enum GlassFrameState {
   active,
 }
 
-/// How a shape's own axes map into its layer: the images of its unit axes
-/// and their determinant.
-@internal
-typedef ShapeBasis = ({Offset axisX, Offset axisY, double determinant});
-
 /// One shape a layer's committed frame draws.
 @internal
 final class FrameShape {
-  FrameShape._(this.committed, this.shape, this.basis);
+  FrameShape._(this.committed, this.shape, this.basis, this._within);
 
   /// The geometry that holds [shape], built by the glass itself or by the
   /// blend group it joins.
@@ -47,6 +46,46 @@ final class FrameShape {
 
   /// How the shape's axes map into the layer, invertibly.
   final ShapeBasis basis;
+
+  /// How much larger the layer draws the shape than its own coordinates have
+  /// it, the mean of its two axes.
+  double get scale => sqrt(basis.determinant.abs());
+
+  // What the clips around the shape, and not around every shape of its layer,
+  // leave to draw in, in the layer's coordinates; null where there are none.
+  final RRect? _within;
+
+  /// The box the clips around the shape, and not around every shape of its
+  /// layer, cut it to, in the layer's coordinates; null where they take nothing
+  /// of its silhouette.
+  ///
+  /// The clips around every shape are layers around the glass
+  /// (`RetainedGlassClip`). These cut the shape as it is drawn.
+  late final RRect? cut = switch (_within) {
+    final within?
+        when !shapeCutHolds(
+          within,
+          mapShapeCut(
+            toLayer,
+            shape.shape.roundBoxIn(shape.renderObject.drawnBounds),
+          ),
+        ) =>
+      within,
+    _ => null,
+  };
+
+  /// Whether its own clips [cut] it.
+  bool get isCut => cut != null;
+
+  /// [silhouette], this shape's in the layer, without what the [cut] takes.
+  Path cutTo(Path silhouette) => switch (cut) {
+    final cut? => Path.combine(
+      PathOperation.intersect,
+      silhouette,
+      Path()..addRRect(cut),
+    ),
+    null => silhouette,
+  };
 
   /// The outline of a [LiquidPathShape] at the size it draws, or null for any
   /// other shape.
@@ -64,6 +103,18 @@ final class FrameShape {
     committed.source.isContainer ? committed.cache.blend : 0,
   );
 
+  /// The quadrants of a squircle whose left corners differ from its right ones,
+  /// or null for any other shape.
+  SquircleCorners? get corners => switch (shape.shape) {
+    LiquidRoundedSuperellipse(:final borderRadius)
+        when shape.shape.isLopsided =>
+      SquircleCorners.of(
+        borderRadius,
+        steadySize(shape.renderObject.paintSize),
+      ),
+    _ => null,
+  };
+
   /// How the shape's body maps into the layer as laid out: [basis] without
   /// the scale its live frame draws it at, where its geometry is a container
   /// ([RenderLiquidGlassGeometry.isContainer]), [basis] elsewhere.
@@ -74,6 +125,9 @@ final class FrameShape {
   /// container as one of them animates. Glass on its own scales whole, as a
   /// view under a transform does.
   late final ShapeBasis restingBasis = _restingBasis();
+
+  /// [scale] as laid out.
+  double get restingScale => sqrt(restingBasis.determinant.abs());
 
   /// The size of the shape's body as laid out, in its own coordinates: the
   /// size it rests at in a container ([ShapeGeometry.restingSize]), as drawn
@@ -126,6 +180,13 @@ final class FrameShape {
       final toGeometry? => committed.toLayer.multiplied(toGeometry),
       null => committed.toLayer.clone(),
     }.storage.asUnmodifiableView(),
+  );
+
+  /// The box in the layer that holds what the shape draws, a path past its own
+  /// box too.
+  late final Rect boundsInLayer = MatrixUtils.transformRect(
+    toLayer,
+    shape.renderObject.drawnBounds,
   );
 
   /// The shape's glow where it draws.
@@ -192,7 +253,7 @@ List<Rect> fusedParts(Iterable<Rect> shapes, double blend) {
 }
 
 /// The shapes a glass layer's frame committed, and the ones it draws: those
-/// that show ([DrawnAppearance.shows]) through a transform that keeps them a
+/// that show ([ShapeGeometry.shows]) through a transform that keeps them a
 /// shape, a [LiquidPathShape] where its path encloses anything.
 @internal
 final class FrameShapes {
@@ -210,8 +271,9 @@ final class FrameShapes {
   /// The committed shapes the layer draws, in paint order.
   late final List<FrameShape> drawn = UnmodifiableListView(_drawn);
 
-  /// Whether it draws a [LiquidPathShape].
-  bool get drawsPaths => _drawn.any((drawn) => drawn.body != null);
+  /// Whether it draws a shape that the geometry pass reads from a texture.
+  bool get drawsTexels =>
+      _drawn.any((drawn) => drawn.shape.shape.rawType.isTexture);
 
   /// What the layer's shapes cover, in its coordinates: the [fusedParts] of
   /// each of its geometries, as the group's own bounds are.
@@ -252,8 +314,12 @@ final class FrameShapes {
     return encodesGeometry ? GlassFrameState.idle : GlassFrameState.empty;
   }
 
-  /// Takes [geometries] as the committed frame.
-  void commit(List<CommittedGeometry> geometries) {
+  /// Takes [geometries] as the committed frame, each shape cut to what
+  /// [cutOf] gives ([FrameShape.cut]).
+  void commit(
+    List<CommittedGeometry> geometries, {
+    RRect? Function(RenderBox shape)? cutOf,
+  }) {
     _geometries
       ..clear()
       ..addAll(geometries);
@@ -262,10 +328,15 @@ final class FrameShapes {
     _parts = null;
     for (final committed in geometries) {
       for (final shape in committed.cache.shapes) {
-        if (!shape.appearance.shows) continue;
+        if (!shape.shows) continue;
         final basis = _basis(shape, committed.toLayer);
         if (basis == null) continue;
-        final drawn = FrameShape._(committed, shape, basis);
+        final drawn = FrameShape._(
+          committed,
+          shape,
+          basis,
+          cutOf?.call(shape.renderObject),
+        );
         if (drawn.body != null && drawn.field == null) continue;
         _drawn.add(drawn);
         final side = steadySide(drawn.restingShortSide);
@@ -277,17 +348,13 @@ final class FrameShapes {
 
   static ShapeBasis? _basis(ShapeGeometry shape, Matrix4 geometryToLayer) {
     final shapeToGeometry = shape.shapeToGeometry;
-    Offset toLayer(Offset point) => MatrixUtils.transformPoint(
-      geometryToLayer,
-      shapeToGeometry == null
-          ? point
-          : MatrixUtils.transformPoint(shapeToGeometry, point),
+    return shapeBasisOf(
+      (point) => MatrixUtils.transformPoint(
+        geometryToLayer,
+        shapeToGeometry == null
+            ? point
+            : MatrixUtils.transformPoint(shapeToGeometry, point),
+      ),
     );
-    final origin = toLayer(Offset.zero);
-    final axisX = toLayer(const Offset(1, 0)) - origin;
-    final axisY = toLayer(const Offset(0, 1)) - origin;
-    final determinant = axisX.dx * axisY.dy - axisY.dx * axisX.dy;
-    if (!determinant.isFinite || determinant.abs() < 1e-8) return null;
-    return (axisX: axisX, axisY: axisY, determinant: determinant);
   }
 }

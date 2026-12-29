@@ -3,7 +3,13 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/painting.dart'
-    show Axis, AxisDirection, axisDirectionToAxis;
+    show
+        Alignment,
+        Axis,
+        AxisDirection,
+        BoxFit,
+        applyBoxFit,
+        axisDirectionToAxis;
 import 'package:meta/meta.dart';
 
 /// The springs of UIKit's zoom transition (`preferredTransition = .zoom`),
@@ -33,16 +39,19 @@ abstract final class ZoomTuning() {
     dampingRatio: 0.8,
   );
 
-  /// The spring a presentation's content and the source's look crossfade on,
-  /// both ways.
+  /// The spring the container's corners turn into the source's on after a drag
+  /// let it go, and what lies below comes back on: from rest, whatever the
+  /// finger's speed.
   ///
-  /// Fitted to device films (sheets passport, "Spec - zoom from a source").
-  static const Spring crossfade = Spring.response(0.154);
+  /// Measured.
+  static const Spring interactiveReach = Spring.response(0.4);
 
-  /// How long after a zoom in starts its crossfade starts, in seconds.
+  /// The share of its way on which a zoom has faded in what it goes to: a
+  /// presentation's content over the source's look on the way out, and the look
+  /// over the content on the way back. What it leaves stays whole under that.
   ///
-  /// Fitted to device films (sheets passport, "Spec - zoom from a source").
-  static const double crossfadeDelay = 0.045;
+  /// Measured on iOS.
+  static const double crossfade = 0.65;
 
   /// The share of the zoomed frame's height (its width, sideways) a drag
   /// travels to shrink it to [dragMinimumScale]; past it the frame resists
@@ -164,53 +173,55 @@ abstract final class LiquidZoomTuning() {
   static const Spring crossfade = Spring.response(0.207, dampingRatio: 0.98);
 }
 
-/// The frame law of a zoom out of a source: how far the container has come
-/// from the source toward what it zooms into, and how its corners and its
-/// content follow it there.
+/// The frame law of a zoom out of a source: how its container's corners and its
+/// content follow it on its way to what it zooms into and back, at a reach of 0
+/// on the source and of 1 there.
+///
+/// The reach is the zoom's own course, on a spring as its frame is, rather than
+/// read from the frame: a finger that holds the zoom small has not brought it
+/// back, and a source about as large as what it opens leaves the frame's size
+/// nothing to tell.
 @internal
 abstract final class ZoomFrame() {
-  /// How far [frame] has come from [source] toward [target]: the mean of its
-  /// width's and its height's share, 0 at the source and 1 at the target.
-  static double reach(Rect frame, Size source, Size target) {
-    double share(double v, double a, double b) =>
-        (b - a).abs() < 1e-6 ? 1 : ((v - a) / (b - a)).clamp(0.0, 1.0);
-    return (share(frame.width, source.width, target.width) +
-            share(frame.height, source.height, target.height)) /
-        2;
+  /// The radius of a container's corners at [reach], from the source's [from]
+  /// to [to], on its way out and under a finger and from there back.
+  ///
+  /// The corners are those of what the container zooms into, which it shows at
+  /// [scale], and turn into the source's at [sourceScale], its scale there. So
+  /// one that a finger holds small has them as much smaller, and out of a round
+  /// source they are rounder on the way than at either end.
+  ///
+  /// One that goes back by itself turns them as they are drawn, on the spring
+  /// of its frame.
+  ///
+  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are
+  /// about 10 points rounder here, and out of a card up to 2.
+  static double radius(
+    double from,
+    double to,
+    double reach, {
+    required double scale,
+    required double sourceScale,
+  }) => sourceScale > 0
+      ? lerpDouble(from / sourceScale, to, reach)! * scale
+      : lerpDouble(from, to, reach)!;
+
+  /// How fast the [radius] changes as the reach goes at [reachVelocity] and the
+  /// scale at [scaleVelocity].
+  static double radiusVelocity(
+    double from,
+    double to,
+    double reach, {
+    required double scale,
+    required double sourceScale,
+    required double reachVelocity,
+    required double scaleVelocity,
+  }) {
+    if (sourceScale <= 0) return (to - from) * reachVelocity;
+    final start = from / sourceScale;
+    return (to - start) * reachVelocity * scale +
+        lerpDouble(start, to, reach)! * scaleVelocity;
   }
-
-  /// How far a frame closing into a source that has moved from [from] to
-  /// [source] since the close began is drawn moved along with it, at
-  /// [frame], coming from [far]: the source's move as far as the frame has
-  /// shrunk into it, so that from the source's size on the frame rides the
-  /// source as one, as a menu closing into a moving source does.
-  static Offset carried(Rect frame, Rect from, Rect source, Size far) =>
-      (source.center - from.center) * (1 - reach(frame, source.size, far));
-
-  /// How fast [carried] moves a frame whose size changes by [growth] a second,
-  /// with the source where it is.
-  static Offset carriedVelocity(
-    Rect frame,
-    Size growth,
-    Rect from,
-    Rect source,
-    Size far,
-  ) {
-    const step = 1e-4;
-    final next = Rect.fromCenter(
-      center: frame.center,
-      width: frame.width + growth.width * step,
-      height: frame.height + growth.height * step,
-    );
-    return (carried(next, from, source, far) -
-            carried(frame, from, source, far)) /
-        step;
-  }
-
-  /// The container's corner radius at [reach], from the source's [from] to
-  /// [to].
-  static double radius(double from, double to, double reach) =>
-      lerpDouble(from, to, reach)!;
 
   /// Where a body that no press moves is drawn, in parts of the place it rests
   /// in ([pressed]): all of it.
@@ -301,11 +312,143 @@ abstract final class ZoomFrame() {
 
   /// Where content of [size] is drawn in [frame], as a uniform scale and the
   /// shift of its top left: laid out at its own size and scaled by the
-  /// frame's width over its own, from the frame's top.
-  static ZoomPlacement placement(Rect frame, Size size) =>
-      size.width <= 0 || size.height <= 0
-      ? const ZoomPlacement(scale: 1, shift: Offset.zero)
-      : ZoomPlacement(scale: frame.width / size.width, shift: Offset.zero);
+  /// frame's width over its own, from the frame's top; or centered, where it
+  /// [fills] all of the frame.
+  static ZoomPlacement placement(Rect frame, Size size, {bool fills = false}) {
+    if (size.width <= 0 || size.height <= 0) {
+      return const ZoomPlacement(scale: 1, shift: Offset.zero);
+    }
+    final across = frame.width / size.width;
+    if (!fills) return ZoomPlacement(scale: across, shift: Offset.zero);
+    final scale = math.max(across, frame.height / size.height);
+    return ZoomPlacement(
+      scale: scale,
+      shift: Offset(
+        (frame.width - size.width * scale) / 2,
+        (frame.height - size.height * scale) / 2,
+      ),
+    );
+  }
+
+  /// The part of a [page] that a source's look of size [look] lies over, in the
+  /// page's coordinates: the largest of the look's proportions in the middle of
+  /// [target], the thing on the page that the source shows too.
+  ///
+  /// So a square card that shows the middle of a photo lies over that middle of
+  /// the photo on the page, also where the photo goes past the page's edges.
+  /// With [lined] under 1 it is on its way there from where a look lies on a
+  /// page with no such thing: from side to side at its top.
+  ///
+  /// NEAR: iOS lets the app name the rectangle; what it does with one of other
+  /// proportions than the source was not measured.
+  static Rect partUnder(
+    Size look, {
+    required Size page,
+    required Rect target,
+    required double lined,
+  }) {
+    final top = Offset.zero & Size(page.width, page.width / look.aspectRatio);
+    if (target.isEmpty) return top;
+    final fitted = applyBoxFit(BoxFit.contain, look, target.size).destination;
+    return Rect.lerp(top, Alignment.center.inscribe(fitted, target), lined)!;
+  }
+
+  /// What a container of size [frame] shows of a [page] whose [part]
+  /// ([partUnder]) fills it from side to side at the source, in the page's
+  /// coordinates: the rest of the page comes in around it with [reach].
+  ///
+  /// The container's sides go on springs of their own: what it is taller by
+  /// than the page has come in, it shows above and below the part in the
+  /// proportions the page has there. A part that is larger than the page, as
+  /// the middle of a photo that fills the page from edge to edge, ends where
+  /// the page goes on or the other way around: the container shows no more
+  /// than one of them fills, and by as much of the look as is drawn, [look],
+  /// from 0 to 1.
+  static Rect shownAround(
+    Rect part, {
+    required Size page,
+    required Size frame,
+    required double reach,
+    required double look,
+  }) {
+    final whole = Offset.zero & page;
+    final even = Rect.lerp(part, whole, reach)!;
+    final shape = frame.width / frame.height;
+    double filled(Rect rect) => math.min(rect.width, rect.height * shape);
+    final alone = filled(whole);
+    final both = math.max(alone, filled(part));
+    final width = math.min(even.width, lerpDouble(alone, both, look)!);
+    final height = width / shape;
+    double before(double start, double rest) =>
+        rest == 0 ? 0.5 : (start / rest).clamp(0.0, 1.0);
+    return Rect.fromLTWH(
+      even.left +
+          (even.width - width) * before(part.left, page.width - part.width),
+      even.top +
+          (even.height - height) * before(part.top, page.height - part.height),
+      width,
+      height,
+    );
+  }
+}
+
+/// What a zoom fades in over what it leaves, or out from over what it goes to,
+/// on its way ([ZoomTuning.crossfade]).
+@internal
+extension ZoomCrossfade on MotionValue<double> {
+  /// Fades in from [t], or out where it is not to [show], on the [spring] the
+  /// zoom goes on: whole, or gone, before that is there.
+  void crossfade(double t, {required bool show, required Spring spring}) {
+    final opacity = valueAt(t);
+    if (opacity < 0 || opacity > 1) snap(t, opacity.clamp(0.0, 1.0));
+    const all = 1 / ZoomTuning.crossfade;
+    retarget(t, show ? all : 1 - all, spring: spring);
+  }
+}
+
+/// The size a zoom lays its source's look out at: the source's own
+/// ([SourceGeometry.laidOutSize]), which it may change while the look is drawn,
+/// as one that its list builds anew in a window that has turned.
+///
+/// The look stays as it is under what comes over it, and goes to the source's
+/// size beside the container that goes back into the source, so that what it
+/// shows keeps the size it is drawn at. Another look that comes in its place,
+/// as the card's own where the preview of its context menu goes, has the
+/// source's size from the first: what draws the two keeps the one that goes at
+/// its own.
+///
+/// NEAR: not captured on iOS.
+@internal
+final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
+  final MotionValue<Size> _size = own(
+    MotionValue<Size>(Size.zero, converter: MotionConverter.size),
+  );
+  Object? _look;
+
+  /// The size at time [t].
+  Size valueAt(double t) {
+    final Size(:width, :height) = _size.valueAt(t);
+    return Size(math.max(0, width), math.max(0, height));
+  }
+
+  /// The source is laid out at [source] at time [t], as its [look], one for as
+  /// long as it is the same, is [drawn] or not; what goes back into the source
+  /// has its size on [back].
+  void follow(
+    double t,
+    Size source, {
+    required Object? look,
+    required bool drawn,
+    MotionAnimation? back,
+  }) {
+    final another = look != _look;
+    _look = look;
+    if (!drawn || another) {
+      _size.snap(t, source);
+    } else if (back != null && _size.target != source) {
+      _size.animate(t, source, animation: back);
+    }
+  }
 }
 
 /// Where content is drawn in a zoom's container: laid out at its own size,

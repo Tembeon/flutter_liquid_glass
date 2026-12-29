@@ -39,10 +39,9 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 | use the exact motion of a switch, sheet or menu | `motion/laws` |
 | test it | `testing/motion` |
 
-The main import has the part most apps need. `TimingCurve`, `InputRegion`, the
-interactions, `Motion`, `Presentation`, `Matched`, `MotionDriven`,
-`SliverMotionList`, `MotionContentTransition`, `MotionNumericText` and
-`ScrollHandoffController` come from `package:apple_liquid_glass/motion.dart`,
+The main import has the values and the widgets that move what a page shows.
+`InputRegion`, the interactions, `Motion`, `Presentation`, `MotionSymbol` and
+`ScrollHandoffRegion` come from `package:apple_liquid_glass/motion.dart`,
 the `Raw*` cores from `package:apple_liquid_glass/raw.dart`, the test clock from
 `package:apple_liquid_glass/motion/testing.dart`.
 
@@ -53,7 +52,7 @@ their speed when it changes on the way, and build nothing per frame:
 
 | What happens | Widget |
 | --- | --- |
-| a state changes how something looks | `MotionPosed(pose: ...)`, with `from` to enter |
+| a state changes how something looks | `MotionPosed(pose: ...)`, with `from` to enter and `onEnd` to leave the tree once faded |
 | a number, color or size from a parent or stream moves | `MotionValueBuilder(value: ...)` |
 | something happened: a shake, a bounce, a haptic | `MotionReaction(trigger: ..., effect: ...)` |
 | something goes on: loading, playing | `MotionIdle(active: ..., keyframes: ...)` |
@@ -63,13 +62,13 @@ their speed when it changes on the way, and build nothing per frame:
 | children come, go and change places | `MotionLayout`, `SliverMotionList` |
 | a list comes in one row after another | the same, with `LayoutPlanner.flip(appears: true, stagger: 0.05)` |
 | an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |
-| a drag of a list moves the card, player or page around it | `ScrollHandoffController.drag(drag)` as the list's controller |
+| a drag of a list moves the card, player or page around it | `ScrollHandoffRegion(handoff: ScrollHandoff.drag(drag))` around it |
 | one thing goes from one place to another | `Matched` |
 | a cheer or a coin flies from a button to a count, the button stays | `showMotionFlight(context, from: ..., to: ..., child: ...)` |
 | a person carries things between lists | `SliverMotionDragList(items: ..., onDrop: ...)`, `MotionDragLayout` for a grid |
 | a person carries rows between sections of a glass list | `GlassSliverListSection(ids: ..., drag: GlassListDrag<T>(onDrop: ...))` |
 | a held thing opens the tab, segment or row it rests on | `MotionSpringLoading<T>` around them; `GlassTab(drop: GlassTabDrop(...))` takes it |
-| a person puts a thing into a folder, onto a tab | `MotionDragSource(item: ...)` onto `MotionDropTarget(label: ..., onDrop: ...)` |
+| a person puts a thing into a folder, onto a tab | `MotionDragSource(item: ...)` onto `MotionDropTarget(semanticLabel: ..., onDrop: ...)` |
 
 `MotionValueBuilder` and `MotionSize` grow calm by the `reduced` spring you give
 them, the others by themselves. Take a `MotionValue` when a finger drives it or

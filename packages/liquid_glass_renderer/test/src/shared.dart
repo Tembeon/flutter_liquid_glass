@@ -7,14 +7,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
@@ -42,7 +45,7 @@ bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
 /// before it puts Flutter's debug variables back fails alone: left on, they
 /// fail every test after it.
 void startTestsFresh() {
-  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  setUp(debugResetLiquidGlass);
   setUp(() {
     final print = debugPrint;
     final platform = debugDefaultTargetPlatformOverride;
@@ -117,19 +120,82 @@ final class RgbaImage {
 /// image taken in the task that pumped a frame so lacks the geometry of the
 /// frame's glass, which the frame itself, a later task, shows.
 ///
-/// A task handles the first message that waits, so a timer that fired while
-/// the frame's task still ran is handled by whatever task was posted before
-/// the passes. This waits for the frame's task to end, and then for the tasks
-/// behind it.
+/// A timer does not wait for them: a task handles the first message that
+/// waits, so one that fired while the frame's task still ran is handled by
+/// whatever task was posted before the passes. The answer to a platform message
+/// nobody hears is a task like theirs, posted behind them.
 Future<T> afterTasks<T>(FutureOr<T> Function() run) => Zone.root.run(() async {
-  await Future<void>(() {});
-  return Future.delayed(const Duration(milliseconds: 1), run);
+  final answered = Completer<void>();
+  ui.PlatformDispatcher.instance.sendPlatformMessage(
+    'liquid_glass_renderer/nobody',
+    null,
+    (_) => answered.complete(),
+  );
+  await answered.future;
+  return run();
 });
 
-/// What the scene of [root] showed when it was built, for an image taken once
-/// that scene is disposed; the caller disposes it.
-ui.Scene sceneAgain(ui.EngineLayer root) =>
-    (ui.SceneBuilder()..addRetained(root)).build();
+/// Whether the last frame took an image that lacks the geometry of its glass,
+/// which was submitted in the frame itself ([afterTasks]): the composer has
+/// asked for another frame, which draws the image again.
+bool get frameLacksGlass =>
+    (FlutterGpuGeometryRenderer.debugPassesWait ?? false) &&
+    SchedulerBinding.instance.hasScheduledFrame &&
+    glassFrames().any(
+      (frames) => switch (frames.debugPlanner) {
+        final GlassComposer composer =>
+          composer.readsCopies && composer.debugPlan == null,
+        _ => false,
+      },
+    );
+
+/// What the scene of [root] showed when it was built, under [transform], for
+/// an image taken once that scene is disposed; the caller disposes it.
+///
+/// The scene ends on a read of one pixel, which it draws back as it is. The
+/// engine draws a scene that reads its backdrop into a texture, and goes over
+/// to the image itself at the last read, if that lies in no other's pass. If it
+/// does, the engine copies the texture into the image once the scene is drawn,
+/// on Vulkan by a draw tested against a depth buffer nobody cleared: images
+/// `flutter_tester` took lacked other parts each time it ran
+/// (https://github.com/flutter/flutter/issues/199338).
+ui.Scene sceneAgain(ui.EngineLayer root, {Matrix4? transform}) =>
+    (ui.SceneBuilder()
+          ..pushTransform((transform ?? Matrix4.identity()).storage)
+          ..addRetained(root)
+          ..pop()
+          ..pushClipRect(const Rect.fromLTWH(0, 0, 1, 1))
+          ..pushBackdropFilter(passSeedFilter, blendMode: BlendMode.src))
+        .build();
+
+/// An image of what [layer] draws inside [bounds], as [OffsetLayer.toImage]
+/// takes one, but whole ([sceneAgain]).
+Future<ui.Image> layerImage(
+  OffsetLayer layer,
+  Rect bounds, {
+  double pixelRatio = 1,
+}) async {
+  final transform = Matrix4.diagonal3Values(pixelRatio, pixelRatio, 1)
+    ..translateByDouble(
+      -(bounds.left + layer.offset.dx),
+      -(bounds.top + layer.offset.dy),
+      0,
+      1,
+    );
+  final built = layer.buildScene(
+    ui.SceneBuilder()..pushTransform(transform.storage),
+  );
+  final scene = sceneAgain(layer.engineLayer!, transform: transform);
+  built.dispose();
+  try {
+    return await scene.toImage(
+      (pixelRatio * bounds.width).ceil(),
+      (pixelRatio * bounds.height).ceil(),
+    );
+  } finally {
+    scene.dispose();
+  }
+}
 
 /// The pixels of [image], which stays the caller's to dispose.
 Future<RgbaImage> rgbaImageOf(WidgetTester tester, ui.Image image) async {
@@ -150,7 +216,13 @@ Future<RgbaImage> boundaryImage(
 }) async {
   final render = tester.renderObject<RenderRepaintBoundary>(boundary);
   final image = (await tester.runAsync(
-    () => afterTasks(() => render.toImage(pixelRatio: pixelRatio)),
+    () => afterTasks(
+      () => layerImage(
+        render.debugLayer! as OffsetLayer,
+        Offset.zero & render.size,
+        pixelRatio: pixelRatio,
+      ),
+    ),
   ))!;
   final pixels = await rgbaImageOf(tester, image);
   image.dispose();
@@ -165,7 +237,7 @@ Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   final image = (await tester.runAsync(
     () => afterTasks(
-      () => layer.toImage(Offset.zero & tester.view.physicalSize),
+      () => layerImage(layer, Offset.zero & tester.view.physicalSize),
     ),
   ))!;
   final pixels = await rgbaImageOf(tester, image);
@@ -333,6 +405,38 @@ final class _RenderSeededMasked extends RenderProxyBox {
     super.dispose();
   }
 }
+
+/// Filters that change nothing, by name. The engine drops them, and draws what
+/// a layer of one holds straight into the pass around it.
+final droppedFilters = <String, ui.ImageFilter>{
+  'a tint of no color': const ColorFilter.mode(
+    Color(0x00FF0000),
+    BlendMode.srcATop,
+  ),
+  'a tint that keeps what it lies on': const ColorFilter.mode(
+    Color(0xFFFF0000),
+    BlendMode.dst,
+  ),
+  'a mask of a whole color': const ColorFilter.mode(
+    Color(0xFFFF0000),
+    BlendMode.dstIn,
+  ),
+  'a blur of nothing': ui.ImageFilter.blur(),
+  'a blur too narrow to draw': ui.ImageFilter.blur(sigmaX: 1e-5, sigmaY: 1e-5),
+  'a matrix that moves nothing': ui.ImageFilter.matrix(
+    Matrix4.identity().storage,
+  ),
+  'a dilation of nothing': ui.ImageFilter.dilate(),
+  'two filters of nothing': ui.ImageFilter.compose(
+    outer: const ColorFilter.mode(Color(0x00000000), BlendMode.srcOver),
+    inner: ui.ImageFilter.blur(),
+  ),
+};
+
+/// [child] in the layer that filters it by [filter].
+Widget filteredBy(ui.ImageFilter filter, Widget child) => filter is ColorFilter
+    ? ColorFiltered(colorFilter: filter, child: child)
+    : ImageFiltered(imageFilter: filter, child: child);
 
 /// Its child in a layer of an app's own that moves, clips, fades and blurs what
 /// it holds, of a type [registerAppLayer] teaches the renderer.
@@ -586,4 +690,13 @@ class _RenderGround(Color color) extends RenderProxyBox {
     context.addLayer(LiquidGlassGroundLayer(offset & size, color: _color));
     super.paint(context, offset);
   }
+}
+
+/// A clip that keeps [rect].
+class const KeepsRect(final Rect rect) extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => rect;
+
+  @override
+  bool shouldReclip(KeepsRect oldClipper) => oldClipper.rect != rect;
 }

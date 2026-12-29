@@ -430,14 +430,14 @@ void main() {
       expect(rect.left, closeTo(rest.left, 1e-6));
       slides.add((rect.top - rest.top) * toward);
       opacities.add(frame.opacity);
-      expect(slides.last, closeTo(23.4 * (1 - frame.opacity), 1e-6));
+      expect(slides.last, closeTo(16 * (1 - frame.opacity), 1e-6));
     }
     expect(menuPanels(tester).firstOrNull, isNull);
     expect(slides.length, greaterThan(10));
     for (var i = 1; i < opacities.length; i++) {
       expect(opacities[i], lessThanOrEqualTo(opacities[i - 1]));
     }
-    expect(slides.last, greaterThan(20));
+    expect(slides.last, greaterThan(14));
   });
 
   testWidgets('a menu that closes as a scroll moves its view lands its '
@@ -1193,6 +1193,33 @@ void main() {
     await tester.settleMotion();
     expect(log, ['Share']);
     expect(find.text('Copy'), findsNothing);
+  });
+
+  testWidgets("a secondary click after a hold with the app's own preview opens "
+      'the menu at the pointer, as the first one does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        log: [],
+        previewBuilder: (_) => const SizedBox(width: 240, height: 160),
+      ),
+    );
+    final click = tester.getCenter(find.byKey(_held));
+    Future<Rect> clicked() async {
+      await _secondaryClick(tester, click);
+      await tester.settleMotion();
+      final menu = menuPanels(tester).single.rect!;
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      return menu;
+    }
+
+    final first = await clicked();
+    expect(first.top, closeTo(click.dy + 16, 0.5));
+    await tester.openGlassContextMenu(find.byKey(_held));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(await clicked(), first);
   });
 
   testWidgets('a menu over a list that keeps the focus out of its rows has the '

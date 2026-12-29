@@ -85,16 +85,10 @@ final class const PointerDownInput({
   final Set<Axis> scrollAxes = const {},
 
   final ValueGetter<Set<Axis>>? _innerScrollAxes,
+  final ValueGetter<Set<AxisDirection>>? _innerScrollDirections,
+  final ValueGetter<bool>? _selectsText,
 
-  /// Whether an interaction around the region takes touches from the controls
-  /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
-  /// claims of a control then do not hold the touch, so the pan takes it once
-  /// the finger travels far enough, and a release before that still activates
-  /// the control.
-  ///
-  /// A control that recognizes its gesture first, as a slider's pan along its
-  /// track does, holds the touch all the same.
-  final bool contested = false,
+  final ValueGetter<Set<Axis>?>? _contestedAxes,
   final ValueGetter<bool>? _waitsForGestureAround,
 
   /// The device's gesture settings where the region sits, or null where
@@ -112,9 +106,52 @@ final class const PointerDownInput({
   /// The axes of the scroll views inside the region, under the pointer, that
   /// scroll with its [kind]; none when the input did not say.
   ///
-  /// An input host looks for them each time this is read, so an interaction
-  /// that wants them reads them once, as it hears the down.
+  /// An input host looks for them as they are first read, so an interaction
+  /// that wants them reads them as it hears the down.
   Set<Axis> get innerScrollAxes => _innerScrollAxes?.call() ?? const {};
+
+  /// The ways the pointer can go and scroll one of the scroll views of
+  /// [innerScrollAxes] from where it stands: not down over a list at its top,
+  /// which has nothing above to bring on.
+  ///
+  /// A scroll view whose drags something else inside the region has, a
+  /// `ScrollHandoffRegion` around it or its own `ScrollHandoffController`, goes
+  /// both ways along its axis wherever it stands. None when the input did not
+  /// say.
+  ///
+  /// It says where they stand as it is read.
+  Set<AxisDirection> get innerScrollDirections =>
+      _innerScrollDirections?.call() ?? const {};
+
+  /// Whether a mouse pressed text inside the region that it selects as it
+  /// drags, as in a text field, a `SelectableText` or a `SelectionArea`; false
+  /// for any other [kind], which scrolls and swipes over text, and when the
+  /// input did not say.
+  ///
+  /// The drag is the text's, whichever way it goes: an interaction of the
+  /// region that a drag brings the touch ([Interaction.dragAxes]) does not hear
+  /// the press, as a sheet does not move by its text and a row does not swipe.
+  /// So is a secondary click, for the text's own menu.
+  bool get selectsText =>
+      kind == PointerDeviceKind.mouse && (_selectsText?.call() ?? false);
+
+  /// The axes along which interactions around the region may still take this
+  /// touch from the controls inside it ([Interaction.contendsWithControls]): a
+  /// sheet's pan along its own, a context menu's hold along none, which is the
+  /// empty set. Null where nothing contends for the touch, or nothing does any
+  /// more, and when the input did not say.
+  ///
+  /// The claim of a control waits while this is not null, so the pan takes the
+  /// touch once the finger travels far enough and the hold once it is due, and
+  /// a release before that still activates the control. It holds the touch from
+  /// the move on that leaves nothing to contend, as one that strays from a
+  /// hold, or that drags along one of the control's [Interaction.dragAxes]
+  /// which is not among these. A control that recognizes its gesture first, as
+  /// a slider does once the finger goes from its thumb, holds the touch at
+  /// once.
+  ///
+  /// It is asked anew each time this is read.
+  Set<Axis>? get contestedAxes => _contestedAxes?.call();
 
   /// Whether a gesture around the region goes before its drags in this touch
   /// for now ([Interaction.goesBeforeDrags]), as a page's swipe back does for a
@@ -314,7 +351,8 @@ final class const PointerUpInput({
 ///
 /// Flutter: `GestureArenaMember.acceptGesture`. An input host sends it when
 /// the region is alone in the arena at the touch, when every other gesture
-/// gave the touch up, or when the region's own claim took it.
+/// gave the touch up, or when the region's own claim took it, and with the
+/// touch where no arena holds it, as an `InputCapture` hears it.
 ///
 /// See also:
 ///
@@ -382,8 +420,8 @@ final class const PointerHoverInput({
 /// reports its scrolls as a wheel's, as the web does.
 ///
 /// It reaches a region's interactions only when one of them
-/// takes [InputKind.wheel]; the region then keeps the scroll from the
-/// scroll views around it.
+/// takes [InputKind.wheel] and accepts it ([Interaction.acceptsScroll]); the
+/// region then keeps the scroll from the scroll views around it.
 ///
 /// See also:
 ///
@@ -405,6 +443,12 @@ final class const PointerScrollInput({
 }) extends InteractionInput {
   /// Creates a scroll input.
   this;
+
+  /// The seconds between two steps of one scroll at most.
+  ///
+  /// NEAR: longer than the frames between those of a trackpad and shorter than
+  /// the time between two notches turned one by one.
+  static const double oneScroll = 0.1;
 
   /// Where the pointer is, in global coordinates; [position] when the input
   /// did not say.
@@ -475,14 +519,22 @@ final class const PointerScaleInput({
 final class const ActivateInput({
   required super.time,
 
+  /// Where a touch would have been, in the region's coordinates: the centre
+  /// of the region an input host was asked through.
+  required final Offset position,
+
   /// Where it came from.
   @override final InputSource source = InputSource.keyboard,
 }) extends InteractionInput {
-  /// Creates an activation.
+  /// Creates an activation at [position].
   this;
 
   @override
-  InteractionInput _shifted(Offset offset) => this;
+  InteractionInput _shifted(Offset offset) => ActivateInput(
+    time: time,
+    position: position + offset,
+    source: source,
+  );
 }
 
 /// The region's value was asked to step without a touch: by a key or an
@@ -649,7 +701,9 @@ extension PointerDownInputInternal on PointerDownInput {
     buttons: buttons,
     scrollAxes: scrollAxes ?? this.scrollAxes,
     innerScrollAxes: _innerScrollAxes,
-    contested: contested,
+    innerScrollDirections: _innerScrollDirections,
+    selectsText: _selectsText,
+    contestedAxes: _contestedAxes,
     waitsForGestureAround: _waitsForGestureAround,
     gestureSettings: gestureSettings,
     textDirection: textDirection,

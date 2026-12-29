@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/plan/compile.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
@@ -45,6 +46,10 @@ final class GlassComposer implements GlassPlanner {
   final _direct = DirectReads();
 
   GlassPlan? _last;
+
+  // Whether the frame before held one. The engine moves its raster only as it
+  // draws that frame, and may be asked for the next one before it does.
+  bool _hadPlatformView = false;
 
   /// The plan of the last frame it planned, if any.
   @visibleForTesting
@@ -120,8 +125,12 @@ final class GlassComposer implements GlassPlanner {
       debugWarnBackdropReads(_last!, form);
     }
     final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
+    final platformView = form.mayHoldPlatformView;
+    if (platformView || _hadPlatformView) {
+      FlutterGpuGeometryRenderer.rasterMayMove();
+    }
+    _hadPlatformView = platformView;
     if (!inImage) _settle(form, _last!);
-    form.seedMasks();
     for (final node in form.siteNodes) {
       node.frameSite.endFrame();
     }
@@ -156,29 +165,39 @@ final class GlassComposer implements GlassPlanner {
   int _asked = 0;
   Duration _askedFrom = Duration.zero;
 
+  // The frame in which the glass of a view last asked for the next one, which
+  // every view draws.
+  static Duration? _askedIn;
+
   // Asks for the frames the glass of [plan] settles in while a texture shows.
   // The engine draws the last scene again for each frame of a video or a
   // camera, and tells the app of none: glass that waits for its image as the
   // app comes to rest would be read and shaded in all of them. Each rest after
   // the app's own motion may take [PlanPolicy.settleFrames], and so may each
-  // [PlanPolicy.settleWindow] of changes one by one.
+  // [PlanPolicy.settleWindow] of changes one by one. The glass of several views
+  // settles in the same frames.
   void _settle(GlassForm form, GlassPlan plan) {
     final scheduler = SchedulerBinding.instance;
-    if (scheduler.hasScheduledFrame) {
+    final now = scheduler.currentSystemFrameTimeStamp;
+    if (scheduler.hasScheduledFrame && _askedIn != now) {
       _asked = 0;
       return;
     }
     if (!(plan.settles || _emit.settles(_clock)) || !form.showsTexture) return;
-    final now = scheduler.currentSystemFrameTimeStamp;
     if (now - _askedFrom >= PlanPolicy.settleWindow) _asked = 0;
     if (_asked == PlanPolicy.settleFrames) return;
     if (_asked == 0) _askedFrom = now;
     _asked++;
+    _askedIn = now;
     scheduler.scheduleFrame();
   }
 
   @override
-  void dispose() => _emit.dispose();
+  void dispose() {
+    _emit.dispose();
+    // A platform view may come and go before the view has a planner again.
+    FlutterGpuGeometryRenderer.rasterMayMove();
+  }
 }
 
 // Where the page of [view] lies on what it draws into, in logical pixels: its

@@ -30,6 +30,8 @@ void _release() => withSpring(const Spring(duration: 0.8, bounce: 0.6), () {
 });
 ```
 
+The whole demo: [`clock/field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/clock/field.dart).
+
 Each of the 275 dots is a `MotionValue` with a spring of its own, and one `MotionClock` moves them
 all. Every frame it steps them to the same time and calls their listeners once, so the painter
 draws one consistent picture. When the last dot is back, the clock stops asking for frames.
@@ -79,7 +81,7 @@ void onPointerUp(PointerUpEvent event) => clock.input(
 
 `MotionClock.frameRate` is the refresh rate the display reports, or
 `MotionClock.assumedFrameRate`, 120, where it reports none. `MotionClock.framePeriod` is the time
-between frames as the clock sees them come. It is null until they come steadily.
+between frames as the clock sees them come, and that of `frameRate` until three have come steadily.
 
 To do something later, ask the clock and keep what it returns; calling that cancels:
 
@@ -151,6 +153,8 @@ Widget _box(int i) => _DigitBox(
 );
 ```
 
+The whole demo: [`clock/code_field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/clock/code_field.dart).
+
 The caret starts hidden unless you pass `visible: true`. `show` and `hide` follow the focus, and
 `reset` at every key holds the caret solid while someone types. All three take the time, `clock.now`.
 Hold the motion in a `MotionScope` and give its `opacityListenable` to a transition.
@@ -209,16 +213,26 @@ paint. There you may read where anything is, set targets and mark yourself for p
 once more. Answer `resolvesEveryFrame` with true while you follow something that moves without
 laying you out, such as a box under a scroll view.
 
+What resolves after you can still move you: a deeper render object, or a second round of layout. If you
+keep where something stands for your next frame, or draw by where others stand, read it in
+`didResolve`. It runs when the frame's last round is over, also on a page that another one covers and
+that paints nothing. There you may mark yourself for paint and nothing more.
+
 Some parents take what they hold along by themselves: a child of a `MotionLayout`, an island of a
 `GlassContainer`. A render object that makes up for its own way under one of those would go it twice.
 Such a parent is a `MotionCarrier`, so look for the nearest one among your ancestors and measure your
 place from its `carriedCenter`.
 
+One that draws what it holds see-through, blurred or clipped part of the way is a
+[`MotionVeil`](motion/transitions#drive-more-than-a-layer).
+
 ## Reference
 
 ### CaretBlinkMotion
 
-- `visible`: `bool`, by default `false`
+Parameters of `CaretBlinkMotion`:
+
+- `visible`: `bool`, by default `false`. Creates a caret blink motion starting `visible` (hidden by default).
 - `clock`: `MotionClock?`. The clock that steps the root on screen; the ambient forms of its values read it too.
 
 - CaretBlinkMotion: The blink of the iOS text cursor.

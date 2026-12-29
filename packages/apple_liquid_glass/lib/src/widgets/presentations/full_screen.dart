@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/full_screen_motion.dart'
     show FullScreenMotionInternal;
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart'
+    show GlassBarColumnScope, GlassSharedBars;
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
@@ -53,8 +55,8 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// A finger then closes it too, unless `isDismissible` is false or
 /// [zoomDismissShouldBegin] answers false: a drag down, a pan from the
 /// leading edge or a pinch shrinks the page and lets it go into the source
-/// past UIKit's thresholds, and over the page's primary scroll view a swipe
-/// down that begins at its top. Back zooms it back without following Android's
+/// past UIKit's thresholds, and so does a swipe down that begins with a scroll
+/// view of the page at its top. Back zooms it back without following Android's
 /// predictive gesture. A source that shows nowhere when the page is pushed
 /// leaves it to [transition]; under Reduce Motion it fades in and out in
 /// place.
@@ -70,7 +72,9 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// [semanticLabel], its route named by `routeSettings` as `showDialog`'s
 /// is. The [context] needs a [Navigator] above it; with
 /// `level` at its default the page covers the whole app, bars and tabs
-/// included. [glassFullScreenRoute] is the route it pushes.
+/// included. Where the window has iPhone Duo's column of bars, the page has a
+/// column of its own, which the bars of a `GlassPageScaffold` in it stand in.
+/// [glassFullScreenRoute] is the route it pushes.
 ///
 /// ```dart
 /// Future<void> showPlayer(BuildContext context) =>
@@ -394,7 +398,10 @@ class const _FullScreenPage({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final page = Builder(builder: builder);
+    final page = GlassSharedBars(
+      box: GlassBarColumnScope.boxOf(context),
+      child: Builder(builder: builder),
+    );
     return filled
         ? GlassGround(
             color: GlassTheme.colorsOf(context).background,

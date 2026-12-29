@@ -12,7 +12,8 @@ import 'package:flutter/rendering.dart' show ClipPathLayer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'presentations/support.dart' show isShown, sheetContentKey, sheetMotion;
+import 'presentations/support.dart'
+    show isShown, sheetContentKey, sheetMotion, sheetRect;
 
 /// A 44 point glass button in a bottom toolbar of an iPhone 17 Pro.
 const _button = Rect.fromLTWH(320, 790, 44, 44);
@@ -188,14 +189,20 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
-  testWidgets("a sheet's fusion with its button is computed ahead though the "
-      'tap that opened it still lifts the button', (tester) async {
+  testWidgets("a sheet's fusion with its button is computed ahead from the "
+      "app's first sheet on, though the tap that opened it still lifts the "
+      'button', (tester) async {
     MenuFusion.debugPrefetch = true;
+    MenuFusion.debugReset();
     addTearDown(() {
       MenuFusion.debugPrefetch = null;
+      MenuFusion.debugReset();
       FusionWorker.reset();
+      tester.view.display.resetRefreshRate();
     });
     GlassTestWindows.iPhone.apply(tester);
+    tester.view.display.refreshRate = 60;
+    const frame = Duration(microseconds: 16667);
     // The frames a sheet opened by [open] fuses with its button, those served
     // from a fusion computed ahead and those that had to wait for theirs.
     Future<({int served, int here})> fusions(
@@ -217,10 +224,12 @@ void _cases() {
       final here = MenuFusion.debugFusedHere;
       await open(page, link);
       for (var i = 0; i < 40; i++) {
-        await tester.pump(glassPumpStep);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
+        await tester.pump(frame);
+        await tester.runAsync(() async {
+          while (!FusionWorker.debugIsIdle) {
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+          }
+        });
       }
       return (
         served: MenuFusion.debugServedAhead - served,
@@ -231,19 +240,26 @@ void _cases() {
     final still = await fusions((page, link) async {
       _show(page, link);
     });
-    final tapped = await fusions((page, link) async {
-      final finger = await tester.startGesture(_button.center);
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
-      await finger.up();
-    });
+    expect(still.here, 0, reason: '$still');
     expect(still.served, greaterThan(20), reason: '$still');
-    expect(
-      tapped.served,
-      greaterThanOrEqualTo(still.served - 4),
-      reason: '$tapped after a tap, $still without one',
-    );
+    for (final (held, roll) in const [
+      (0, Offset.zero),
+      (1, Offset.zero),
+      (3, Offset(1.5, -1)),
+      (12, Offset.zero),
+      (12, Offset(-2, 1)),
+    ]) {
+      final tapped = await fusions((page, link) async {
+        final finger = await tester.startGesture(_button.center);
+        for (var i = 0; i < held; i++) {
+          await tester.pump(frame);
+        }
+        await finger.moveBy(roll);
+        await finger.up();
+      });
+      expect(tapped.here, 0, reason: '$tapped after $held frames and $roll');
+      expect(tapped.served, greaterThan(20), reason: '$tapped');
+    }
   });
 
   testWidgets('a sheet dragged down from its large detent shrinks into the '
@@ -336,7 +352,7 @@ void _cases() {
           .outline!;
       final edge = clip()!.clipPath!;
       expect(edge.getBounds(), glass.bounds, reason: '$i');
-      final radius = liquid.radiusFor(motion.bottomRadius);
+      final radius = liquid.radiusFor(motion.borderRadius.bottomLeft.x);
       final corner =
           liquid.rect.bottomLeft +
           Offset(radius, -radius) * (1 - math.sqrt1_2) +
@@ -345,6 +361,37 @@ void _cases() {
       if (!edge.contains(corner)) rounder++;
     }
     expect(rounder, greaterThan(0));
+    await tester.settleMotion();
+  });
+
+  testWidgets("on iPhone Duo's cover display the fused glass comes to the four "
+      "corners of the sheet's own", (tester) async {
+    GlassTestWindows.duoCoverClassic.apply(tester);
+    final link = MotionSource();
+    const button = Rect.fromLTWH(380, 600, 44, 44);
+    await tester.pumpWidget(
+      _app((context) => _glassButton(context, link), at: button),
+    );
+    await tester.tapAt(button.center);
+    await tester.pump();
+    final motion = sheetMotion(tester);
+    late Path fused;
+    while (motion.liquid != null) {
+      fused = motion.liquid!.outline(motion.borderRadius).path;
+      await tester.pump(glassPumpStep);
+    }
+    final sheet = sheetRect(tester);
+    final rest = sheet.shift(Offset(-sheet.left, 0));
+    for (final (corner, inward, radius) in [
+      (rest.topLeft, const Offset(1, 1), 40.0),
+      (rest.topRight, const Offset(-1, 1), 40.0),
+      (rest.bottomLeft, const Offset(1, -1), 8.0),
+      (rest.bottomRight, const Offset(-1, -1), 51.0),
+    ]) {
+      final edge = corner + inward * (radius * (1 - math.sqrt1_2));
+      expect(fused.contains(edge + inward * 0.5), isTrue, reason: '$corner');
+      expect(fused.contains(edge - inward * 0.5), isFalse, reason: '$corner');
+    }
     await tester.settleMotion();
   });
 
@@ -397,8 +444,15 @@ void _cases() {
     await tester.settleMotion();
     Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     await tester.pump();
-    expect(sheetMotion(tester).liquid, isNull);
-    expect(sheetMotion(tester).zoom!.sourceRadius, 22);
+    final motion = sheetMotion(tester);
+    expect(motion.liquid, isNull);
+    late SheetZoom last;
+    while (!motion.isDismissed) {
+      last = motion.zoom!;
+      await tester.pump(glassPumpStep);
+    }
+    expect(last.borderRadius.topLeft.x, closeTo(22, 1));
+    expect(last.borderRadius.bottomLeft.x, closeTo(22, 1));
     await tester.settleMotion();
   });
 

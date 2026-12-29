@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -363,6 +364,45 @@ void main() {
     }
   });
 
+  testWidgets('what scrolls along the pull in the source keeps its swipes', (
+    tester,
+  ) async {
+    for (final (what, build) in <(String, Widget Function(ScrollController))>[
+      (
+        'a list',
+        (scroll) => ListView(
+          controller: scroll,
+          children: [for (var i = 0; i < 20; i++) Text('Line $i')],
+        ),
+      ),
+      (
+        'one box',
+        (scroll) => SingleChildScrollView(
+          controller: scroll,
+          child: Column(
+            children: [for (var i = 0; i < 20; i++) Text('Line $i')],
+          ),
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await _show(tester, child: build(scroll));
+      final at = tester.getCenter(_miniBar);
+      final finger = await _Finger.down(tester, at);
+      await finger.drag(const Offset(0, -100));
+      expect(find.byKey(_page), findsNothing, reason: what);
+      expect(scroll.offset, greaterThan(50), reason: what);
+      await finger.up();
+      await tester.settleMotion();
+      scroll.jumpTo(0);
+      await trackpadPan(tester, at, const Offset(0, -100));
+      expect(find.byKey(_page), findsNothing, reason: '$what, a trackpad');
+      expect(scroll.offset, greaterThan(50), reason: '$what, a trackpad');
+    }
+  });
+
   testWidgets('a pull toward the side, right to left', (tester) async {
     await _show(
       tester,
@@ -413,6 +453,41 @@ void main() {
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
   });
+
+  testWidgets(
+    'with Reduce Motion the page below stands still as a finger opens '
+    'a page over it and as that one fades out',
+    (tester) async {
+      final (source: _, :navigator) = await _show(tester, reduceMotion: true);
+      final mini = tester.getRect(_miniBar);
+      // The frames that show the page below, until a page covers it or is gone.
+      Future<int> frames() async {
+        var frames = 0;
+        await tester.pumpMotionFrames(1);
+        while (_miniBar.evaluate().isNotEmpty &&
+            find.byKey(_page).evaluate().isNotEmpty) {
+          expect(tester.getRect(_miniBar), mini, reason: 'frame $frames');
+          await tester.pumpMotionFrames(1);
+          frames++;
+          expect(frames, lessThan(200));
+        }
+        return frames;
+      }
+
+      final finger = await _Finger.down(tester, mini.center);
+      for (var pulled = 0; pulled < 300; pulled += 30) {
+        await finger.drag(const Offset(0, -30));
+        expect(tester.getRect(_miniBar), mini, reason: 'pulled $pulled');
+      }
+      await finger.up();
+      expect(await frames(), greaterThan(10));
+      await tester.settleMotion();
+      expect(_pageRect(tester), _screen);
+      navigator.currentState!.pop();
+      expect(await frames(), greaterThan(10));
+      expect(tester.getRect(_miniBar), mini);
+    },
+  );
 
   testWidgets('Back, a pop and a removal under the finger take the page back, '
       'and the finger moves nothing any more', (tester) async {
@@ -725,5 +800,47 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Now Playing'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
+  });
+
+  testWidgets('a source that no finger pulls leaves a button in it the touch, '
+      'and a drag around it that takes no control none', (tester) async {
+    final source = MotionSource();
+    const button = Key('button');
+    var dragged = false;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: InputRegion(
+            interactions: [
+              DragInteraction(
+                axis: Axis.horizontal,
+                onStart: (_) => dragged = true,
+              ),
+            ],
+            child: GlassZoomSource(
+              source: source,
+              openRoute: () => _player(source),
+              child: Align(
+                heightFactor: 1,
+                child: GlassButton(
+                  key: button,
+                  onPressed: () {},
+                  child: const SizedBox(width: 200, child: Text('Play')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final finger = await _Finger.down(
+      tester,
+      tester.getCenter(find.byKey(button)),
+    );
+    await finger.drag(const Offset(-90, 0));
+    expect(dragged, isFalse);
+    await finger.up();
+    await tester.settleMotion();
   });
 }

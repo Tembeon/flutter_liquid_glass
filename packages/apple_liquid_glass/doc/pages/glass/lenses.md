@@ -1,7 +1,7 @@
 ---
 title: Lenses and magnifiers
 words: magnifier, loupe, zoom lens, RawMagnifier
-names: FlatMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidLensContent
+names: FlatGlassMagnifier, GlassLensContentLaw, GlassLensShadowLaw, GlassLensShadows, GlassLoupe, GlassMagnifier, GlassMagnifierDetails, LiquidGlassLensContent
 ---
 
 # Lenses and magnifiers
@@ -34,11 +34,16 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
-A lens is a glass body with two states. At rest it is an opaque platter, like the white thumb of a
-switch. Lifted, it is clear glass that bends what lies under it. `GlassFrame.lift` takes it from one
-to the other: 0 rests, 1 is lifted, and a spring may run past either end. Only the loupe has no rest:
-keep its `lift` at 1, because at 0 it is a white platter over your text, and open it with
+The whole demo: [`lenses/reading_glass.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/reading_glass.dart).
+
+A lens is a glass body with two states. At rest it is a platter, like the white thumb of a switch.
+Lifted, it is clear glass that bends what lies under it. `GlassFrame.lift` takes it from one to the
+other: 0 rests, 1 is lifted, and a spring may run past either end. Only the loupe has no rest: keep
+its `lift` at 1, because at 0 it is a white platter over your text, and open it with
 `GlassFrame.opacity`.
+
+The platter takes the tint of its glass. Without one it is white, and that of a selection is a
+translucent gray in dark, as in UIKit.
 
 Bending takes liquid glass. Fake glass draws a lifted lens clear and lit, and flat glass as a
 see-through platter with a rim, so a lens has to make sense by its place alone.
@@ -77,8 +82,12 @@ Widget _sample(String name, GlassLens lens, Size size) => Column(
 );
 ```
 
+The whole demo: [`lenses/kinds.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/kinds.dart).
+
 Give a surface `role: GlassRole.lens` and a `GlassLens`. Each one is measured from the control it is
 named after:
+
+Values of `GlassLensKind`:
 
 - `selection`: The selection lens UIKit lifts out of a held tab bar or segmented control: lifted, it bends what lies under it, pulls in its surroundings and parts colors at its rim.
 - `switchThumb`: A held switch's thumb: its glass bends and frosts what lies under it strongly as it starts to lift and is clear once lifted, pulling in its surroundings as a selection does.
@@ -147,7 +156,9 @@ Widget build(BuildContext context) => SizedBox(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`lenses/film_strip.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/film_strip.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 `RawGlassSelector` owns the part that is hard to get right: where the lens is, how it lifts, stretches
 and lands, and which item it picked. You bring the items and the glass. A strip of photos, a row of
@@ -197,6 +208,8 @@ Widget build(BuildContext context) => InputRegion(
 );
 ```
 
+The whole demo: [`lenses/loupe.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/loupe.dart).
+
 `GlassLoupe` lays a loupe over a chart, a map or a photo. `at` is the spot, in the content's own coordinates,
 and `open` goes from 0 to 1 as it grows out of the spot. Both are listenables, so nothing is built while a
 finger moves, and at 0 there is no loupe at all.
@@ -232,10 +245,10 @@ Text fields have theirs built in: `GlassTextLoupe`, on the same two pieces. See
 
 A [renderer of your own](glass/custom-renderer) can keep the package's lens or part of it.
 
-- `LiquidLensContent` goes around whatever you build for a lens. It reports the bend for the
+- `LiquidGlassLensContent` goes around whatever you build for a lens. It reports the bend for the
   selected content, and costs one offscreen pass the size of the lens while it is lifted.
 - `GlassLensShadows` goes on top. It draws the shadows of a lifted lens and nothing at rest.
-- `FlatMagnifier` draws a `GlassMagnifierDetails` with a plain `BackdropFilter`. For another one, the
+- `FlatGlassMagnifier` draws a `GlassMagnifierDetails` with a plain `BackdropFilter`. For another one, the
   details have the `filter`, the `clipper` that follows the body, and `reach`, how far outside the
   body the filter reads.
 
@@ -271,9 +284,11 @@ and a weak inner shadow falls in from above:
 
 ### GlassLoupe
 
-- `at`: `ValueListenable<Offset>`. The spot it enlarges, in `child`'s coordinates.
-- `open`: `ValueListenable<double>`. How far it is open: 0 gone, 1 open.
-- `child`: `Widget`. The content the spot is in.
+Parameters of `GlassLoupe`:
+
+- `at`: `ValueListenable<Offset>`, required. The spot it enlarges, in `child`'s coordinates.
+- `open`: `ValueListenable<double>`, required. How far it is open: 0 gone, 1 open.
+- `child`: `Widget`, required. The content the spot is in.
 - `zoom`: `double`, by default `1.8`. How many times larger it shows the spot.
 - `size`: `Size`, by default `TextLoupeMotion.size`. The size of the open loupe.
 - `lift`: `double`, by default `TextLoupeMotion.lift`. How far above the spot the middle of the open loupe stands; 0 lays it over the spot, as a reading glass.
@@ -281,11 +296,15 @@ and a weak inner shadow falls in from above:
 
 ### GlassMagnifier
 
-- `frame`: `MotionSelection<GlassFrame>`. The frames of the body.
-- `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the page goes where it shows in the magnifier.
+Parameters of `GlassMagnifier`:
+
+- `frame`: `MotionSelection<GlassFrame>`, required. The frames of the body.
+- `lens`: `MotionSelection<Matrix4>`, required. The magnification, in the coordinates of the view: a point of the page goes where it shows in the magnifier.
 - `origin`: `Offset`, by default `Offset.zero`. Where the box `frame`'s frames are laid out in lies in the view, which `lens` counts.
 
 ### GlassMagnifierDetails
+
+Fields of `GlassMagnifierDetails`:
 
 - `frame`: `MotionSelection<GlassFrame>`. The frames of the body the magnifier fills.
 - `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the screen goes where it shows in the magnifier.
@@ -294,11 +313,11 @@ and a weak inner shadow falls in from above:
 - `reach`: `double`. How far past the body as drawn, in logical pixels, `filter` reads what lies under it now: the distance from the body to where `lens` takes its pixels from, both in the view, and the 2 pixels around each of them it samples.
 - `clipper`: `CustomClipper<Path>`. Clips to the body of `frame`, following it.
 
-- FlatMagnifier: The flat renderer's magnifier: a backdrop filter of its own, whose magnification counts from the view's corner wherever it stands, in a row of a list too.
+- FlatGlassMagnifier: The flat renderer's magnifier: a backdrop filter of its own, whose magnification counts from the view's corner wherever it stands, in a row of a list too.
 - GlassLensContentLaw: How a lifted lens shows what it selects, as iOS 27 does.
 - GlassLensShadowLaw: The shadows iOS 27 gives a lifted lens: a ring shadow and a weak inner shadow, and no drop shadow.
 - GlassLensShadows: Draws the shadows of the lifted lens `details` describes over its glass (`GlassLensShadowLaw`), in the brightness of the `GlassTraits` where it builds. It paints nothing at rest.
 - GlassLoupe: A loupe over content of an app's own: a chart, a map, a photo, a line of small print. It shows the spot `at` in `child` enlarged, under the loupe's glass and clear of the finger.
 - GlassMagnifier: What lies under `frame`'s body magnified as `lens` maps it, drawn by the renderer above (`GlassRenderer.buildMagnifier`).
 - GlassMagnifierDetails: What a renderer needs to draw a magnifier: what lies under the body of `frame` at the place `lens` maps there, clipped to the body and faded with its `GlassFrame.drawnOpacity`.
-- LiquidLensContent: Bends what a control selects over the lifted lens `details` describes (`GlassLensContentLaw`) wherever liquid glass draws, and builds `child` as it is.
+- LiquidGlassLensContent: Bends what a control selects over the lifted lens `details` describes (`GlassLensContentLaw`) wherever liquid glass draws, and builds `child` as it is.

@@ -30,8 +30,12 @@ A tab is built when it is first selected. After that it stays: scroll positions,
 there when the user comes back. While it is out of sight its animations are paused.
 
 The [tab bar](/widgets/tab-bar/) of the scaffold is set up by parameters of the same names:
-`minimizeBehavior`, `bottomAccessory`, `accessoryBuilder` and `style`. The circle beside the tabs is
-`search` or `action`, one of the two.
+`minimizeBehavior`, `bottomAccessory` and `accessoryBuilder`. Its look is `tabBarStyle`, and what else
+is the bar's alone starts with `tabBar` too. The circle beside the tabs is `search` or `action`, one of
+the two.
+
+A floating tab bar covers the toolbar of a page.
+[Toolbar](/widgets/toolbar/#use-it) says where the buttons of such a page can go.
 
 ## Open pages inside a tab
 
@@ -133,6 +137,7 @@ policies are ready to use, `GlassTabLayoutPolicy.automatic` and `GlassTabLayoutP
 | --- | --- | --- |
 | Under 668 points wide | bar at the bottom | bar at the bottom |
 | A phone held sideways | bar at the bottom | sidebar beside the content |
+| An iPhone Duo with its [column](#in-the-column-of-an-iphone-duo) | in the column | in the column, unfolded a sidebar beside the content |
 | 668 points and wider | wide bar at the bottom | sidebar beside the content |
 | 1024 and wider, and not taller than wide | sidebar beside the content | sidebar beside the content |
 
@@ -143,9 +148,9 @@ The two also treat the sidebar differently:
 - Under `GlassTabLayoutPolicy.desktop` it folds into a rail of icons, and a saved layout keeps the
   choice.
 
-`GlassTabLayoutPolicy.automatic` is the default and follows iOS and iPadOS, except in two places.
-Where iPadOS moves the tabs to the top of the window, and where an iPhone Duo stands them at its
-side, they stay at the bottom. Take `GlassTabLayoutPolicy.desktop` for an app that lives in windows.
+`GlassTabLayoutPolicy.automatic` is the default and follows iOS and iPadOS, except where iPadOS moves
+the tabs to the top of the window: there they stay at the bottom. Take `GlassTabLayoutPolicy.desktop`
+for an app that lives in windows.
 
 `GlassTabLayoutPolicy.custom` takes a function that returns a `GlassTabLayout`:
 
@@ -161,9 +166,9 @@ GlassTabScaffold(
 )
 ```
 
-`GlassTabLayout.bottom` is the bar. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or
-over it. Over the content it dims what it covers, and a tap there hides it. The rest are sizes and
-what a hand may do:
+`GlassTabLayout.bottom` is the bar. `GlassTabLayout.column` is the column of an iPhone Duo, and the bar
+in a window without one. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or over it. Over
+the content it dims what it covers, and a tap there hides it. The rest are sizes and what a hand may do:
 
 <Fields of="GlassTabLayout" />
 
@@ -174,6 +179,25 @@ what a hand may do:
 A page that wants to know reads `GlassTabScaffold.maybeLayoutOf`. For a policy of your own that is
 constant or compares by value, extend `GlassTabLayoutPolicy` and override
 `GlassTabLayoutPolicy.resolve`.
+
+### In the column of an iPhone Duo
+
+The tabs stand one under another at the foot of
+[the column](/guide/environment/#the-iphone-duos-bar-column), below the buttons of the page. They show
+their icons alone, and a screen reader reads their labels. Rest a finger on the tabs, or slide it along
+them, and they open: they grow, their labels come in, and the tab under the finger is selected as it
+lifts.
+
+- A `prominent` tab stands in a circle of its own under the others, and so do the search tab and the
+  `action`.
+- A tap on the search tab opens the page of `searchBuilder` with the keyboard and the field above it. On
+  the outer display the close button goes back to the tab you came from. On the inner display it puts
+  the keyboard away, and the field waits at the bottom of the page until you tap another tab.
+- The `bottomAccessory` lies at the bottom of the content, in the middle beside the column. Its glass is
+  as wide as what you put on it: give it an `Expanded`, or another widget that takes all the room, for a
+  strip across the page.
+- `minimizeBehavior` does nothing: the tabs take no height from the content.
+- A page with `hidesTabBar` gives their place to its toolbar.
 
 ### Keep rows clear of the sidebar
 
@@ -191,6 +215,10 @@ CustomScrollView(
 ```
 
 It also keeps them clear of the bars at the top and the bottom.
+
+While the sidebar shows or hides, or a hand moves its edge, the padding changes in every frame. The photo
+under the glass stands still, and only what reads the padding builds again, so read it low in the tree, as
+`SafeArea` does.
 
 ## Let the user size the sidebar
 
@@ -214,12 +242,12 @@ controller.addListener(() => store(controller.layoutState.toJson()));
 ```
 
 `GlassTabLayoutState` holds only what the user chose: the width of the sidebar, whether it is a rail,
-the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
+which groups are collapsed, the list column of each tab and, under a policy that remembers the sidebar, whether it shows. What
 they left alone still follows the layout.
 
-The same choices are on the controller as `GlassTabController.sidebarShown`,
-`GlassTabController.sidebarWidth` and `GlassTabController.sidebarRail`. Set them to move the sidebar
-from code.
+The same choices are on the controller as `GlassTabController.showsSidebar`,
+`GlassTabController.sidebarWidth` and `GlassTabController.showsSidebarAsRail`. Set them to move the
+sidebar from code.
 
 <Aside type="note" title="State restoration">
 With a `restorationId` the scaffold restores the selected tab and, by each tab's `id`, what the tab's
@@ -227,6 +255,34 @@ first page restores. Pages you pushed don't come back: to restore those too, kee
 state and pass them as [`pages`](#keep-the-pages-in-your-own-state). If you pass a controller,
 restoring the selected tab is up to you as well.
 </Aside>
+
+## Group the rows
+
+<Demo
+  id="tab_scaffold/groups"
+  region="look"
+  alt="A tap on the header Albums slides its three rows under it, another tap brings them back. A hold on the row Lakes lifts it out of the sidebar over a menu with Move to the Top and Delete."
+/>
+
+Give the tabs that belong together one `GlassTabGroup` as their `group`. In the sidebar they stand under
+its header, below the tabs without a group. A tap on the header hides the rows and shows them again.
+With `collapsible` off the header is a heading alone.
+
+The bar and iPhone Duo's column know no groups: they show every tab, in the order of `tabs`. So put the
+tabs in the order a bar should have. If a tab is selected while its row is hidden, its page shows and
+the group stays collapsed.
+
+`GlassTabController.collapsedGroups` is the set of groups that are collapsed, by their ids. Set it to
+collapse or open them from code; the rows move as they do under a tap. The
+[saved layout](#let-the-user-size-the-sidebar) keeps it too. A `GlassTabSidebar` without the scaffold
+has `collapsedGroups` and `onCollapsedGroupsChanged` in place of the controller.
+
+### Give a row a menu
+
+`menuChildren` of a tab or a group are the entries of a [context menu](/widgets/context-menu/) on its row
+or header. A hold opens it, as does a right click, and Shift+F10 or the context menu key on the focused
+row. A screen reader finds the items as actions of the row. A bar shows no menu, so give what the menu
+does a place on the tab's page as well.
 
 ## Stand the sidebar on something else
 
@@ -282,6 +338,8 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 
 `open` goes from 0 on the rail to 1, so fade and shrink by it what the rail has no room for. The
 stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or stack something over it.
+A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
+has the group in `group`, `isCollapsed` and no `index` either.
 
 ### A sidebar without the scaffold
 
@@ -327,16 +385,20 @@ GlassTabScaffold(
 )
 ```
 
-- **Rows.** The sidebar's rows are one Tab stop. The up and down arrows, Home and End select.
+- **Rows.** The sidebar's rows are one Tab stop. The up and down arrows, Home and End select. A group's
+  header is a stop on their way that selects nothing: Space, Enter and the arrows across hide and show its
+  rows.
 - **The edge.** The sidebar's edge takes the focus, and the arrows step its width.
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
-- **Text size.** The rows of the sidebar grow with the text size setting. The bar does not.
+- **Text size.** The rows of the sidebar grow with the text size setting, and a title too wide for its row
+  shrinks to fit. The bar does not grow: at the accessibility sizes a held tab
+  [shows large](/guide/accessibility/#what-stays-small) in the middle of the window.
 
 ## Test it
 
-`selectGlassTab` finds a tab in the bar and in the sidebar, and opens a hidden sidebar first. So one
-test can cover both layouts. `GlassTestWindows` has the windows to run it in, and its `apply` gives
+`selectGlassTab` finds a tab in the bar, in the sidebar and in iPhone Duo's column, and opens a
+hidden sidebar first. So one test can cover every layout. `GlassTestWindows` has the windows to run it in, and its `apply` gives
 the test the size and the insets of one. Without it a test lays out in Flutter's 800 by 600:
 
 ```dart
@@ -356,7 +418,9 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 }
 ```
 
-`toggleGlassSidebar` presses the sidebar's button.
+`toggleGlassSidebar` presses the sidebar's button, and `toggleGlassTabGroup` the header of a group.
+`selectGlassTab` opens a collapsed group that hides its tab first. `openGlassContextMenu` with
+`find.glassTab` or `find.glassTabGroup` opens the menu of a row.
 
 ## Reference
 
@@ -365,6 +429,10 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 ### GlassTab
 
 <Params of="GlassTab" />
+
+### GlassTabGroup
+
+<Params of="GlassTabGroup" />
 
 ### GlassTabController
 

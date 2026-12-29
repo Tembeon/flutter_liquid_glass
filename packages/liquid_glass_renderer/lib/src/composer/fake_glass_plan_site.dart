@@ -34,15 +34,16 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   SiteAsk askAttached(ViewPixels view) => _rig.ask(view);
 
   @override
-  void beginAttached(SiteFate fate) {
+  bool beginAttached(SiteFate fate) {
     if (fate is HiddenFate && glass.sharedRig.hasSlot) _rig.hide();
+    return false;
   }
 
   @override
   void showAttached(GlassRead read, ReadPixels pixels) {
     switch (pixels) {
-      case ImagePixels(:final copy):
-        _rig.showImage(read, copy);
+      case final ImagePixels pixels:
+        _rig.showImage(read, pixels);
       case BackdropPixels(:final group):
         if (glass.sharedRig.hasSlot) {
           _rig.showBackdrop(group, work: _rig.backdropWork);
@@ -62,6 +63,12 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   @override
   Map<LiquidGlassPassKind, LiquidGlassPassWork> get standingWork =>
       _rig.standingWork;
+
+  @override
+  void leftScene() {
+    super.leftScene();
+    if (glass.sharedRig.hasSlot) _rig.leaveScene();
+  }
 
   @override
   void dispose() => _rig.dispose();

@@ -1,5 +1,6 @@
 /// What a widget library builds on beside the widgets: a backdrop filter
-/// layer and its render object, bent content and the geometry debug flag.
+/// layer and its render object, bent content, the body close shapes form and
+/// the geometry debug flag.
 ///
 /// `LiquidGlassBackdropFilterLayer` is a
 /// backdrop filter that a frame's composer (`composer.dart`) can draw from a
@@ -10,10 +11,17 @@
 /// do, and keeps the fill of what reads the backdrop inside it.
 /// `LiquidGlassGroundLayer` fills a page, a sheet or a card with an opaque
 /// color, and tells the composer that nothing below it shows there, so glass
-/// over it moves along with it as it was drawn.
+/// over it moves along with it as it was drawn. `LiquidGlassFusion` is the
+/// body that shapes close to each other run together into, for what paints it
+/// with no glass.
 /// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
-/// and `debugPlansImagesAsFrames` has a test's image of the whole view draw
-/// glass as the frame does.
+/// `debugPlansImagesAsFrames` has a test's image of the whole view draw
+/// glass as the frame does, and `debugResetLiquidGlass` has its glass draw the
+/// same whatever tests ran before it.
+///
+/// It shows the values that only these take, which the main import leaves out:
+/// the bands of a scroll edge (`LiquidGlassFrostBand`) and the bends of content
+/// at a rim (`LiquidGlassContentBend`).
 ///
 /// Where no composer is installed, every glass and every backdrop filter
 /// layer reads its own backdrop, as a `BackdropFilter` does. The backdrop
@@ -21,10 +29,25 @@
 library;
 
 export 'src/rendering/backdrop_filter_layer.dart'
-    show LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer;
-export 'src/rendering/bent_content.dart' show LiquidGlassBentContent;
+    show
+        LiquidGlassBackdropEffect,
+        LiquidGlassBackdropFilterHost,
+        LiquidGlassBackdropFilterLayer,
+        LiquidGlassFrostBand,
+        LiquidGlassFrostFill,
+        LiquidGlassFrostTaper,
+        LiquidGlassHardFrostBand,
+        LiquidGlassSoftFrostBand;
+export 'src/rendering/bent_content.dart'
+    show
+        LiquidGlassBentContent,
+        LiquidGlassContentBend,
+        LiquidGlassOutlineRings;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
-export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
+export 'src/rendering/glass_frames.dart'
+    show debugPlansImagesAsFrames, debugResetLiquidGlass;
+export 'src/rendering/glass_joins.dart'
+    show LiquidGlassFusion, LiquidGlassPlacedShape;
 export 'src/rendering/ground_layer.dart' show LiquidGlassGroundLayer;
 export 'src/rendering/render_backdrop_filter.dart'
     show RenderLiquidGlassBackdropFilter;

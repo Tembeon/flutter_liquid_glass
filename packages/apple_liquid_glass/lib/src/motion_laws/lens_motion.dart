@@ -52,9 +52,7 @@ final class LensMotion._({
   required List<LensSlot> slots,
   required int selected,
 
-  /// The resting height of the lens; a control laid out again by other
-  /// metrics sets it again.
-  required var double height,
+  required double height,
   Size chromeSize = Size.zero,
   double? startDelay,
 
@@ -81,6 +79,13 @@ final class LensMotion._({
     _width = own(
       MotionValue<double>(
         slot.width,
+        spring: _tuning.liftSpring,
+        converter: MotionConverter.length,
+      ),
+    );
+    _height = own(
+      MotionValue<double>(
+        height,
         spring: _tuning.liftSpring,
         converter: MotionConverter.length,
       ),
@@ -199,7 +204,7 @@ final class LensMotion._({
   void _travelTo(double t, LensSlot slot) {
     if (_slides) {
       _travel.retarget(t, slot.center, spring: _tuning.travelSpring);
-      _width.retarget(t, slot.width);
+      _width.retarget(t, slot.width, spring: _tuning.liftSpring);
     } else {
       _travel.snap(t, slot.center);
       _width.snap(t, slot.width);
@@ -218,6 +223,7 @@ final class LensMotion._({
   int _selected;
   late final MotionValue<double> _travel;
   late final MotionValue<double> _width;
+  late final MotionValue<double> _height;
   late final MotionValue<double> _lift;
   late final GlassPressMotion _chrome;
   _Pointer? _chromePointer;
@@ -229,6 +235,10 @@ final class LensMotion._({
   bool _flag = false;
 
   _Pointer? _pointer;
+
+  // The press or the tap that lifted the lens last, which alone lands it: one
+  // that comes before the lens has landed from another keeps it up.
+  Object? _lifter;
 
   /// Whether the slot at an index can be selected; null makes every slot
   /// selectable.
@@ -375,6 +385,12 @@ final class LensMotion._({
       ..retarget(t, target);
   }
 
+  /// The resting height of the lens; a control laid out again by other
+  /// metrics sets it again.
+  double get height => _height.valueAt(now);
+
+  set height(double value) => _height.snap(now, value);
+
   /// The center the travel spring carries, before the deformation drift.
   double get travelCenter => _travel.valueAt(now);
 
@@ -473,12 +489,12 @@ final class LensMotion._({
     _pointer = pointer;
     _pressChrome(t, pointer, Offset(x, y));
     if (onSelected) {
+      if (!_tuning.liftsOnTouch) return;
       _flagOn(t);
       final liftAt = t + _tuning.pressDelay;
       pointer.unliftNotBefore = t + _tuning.pressHang;
-      at(liftAt, (s) {
-        if (!pointer.cancelled) _raise(s);
-      });
+      _lifter = pointer;
+      at(liftAt, (s) => _raise(s, pointer));
     } else if (_tuning.selectsOnPointerDown) {
       pointer.pressedSelected = true;
       pointer.fromSelected = true;
@@ -501,9 +517,8 @@ final class LensMotion._({
     _pressChrome(t, pointer, Offset(x, y));
     _flagOn(t);
     pointer.unliftNotBefore = t + _tuning.pressHang;
-    at(t + _tuning.pressDelay, (s) {
-      if (!pointer.cancelled) _raise(s);
-    });
+    _lifter = pointer;
+    at(t + _tuning.pressDelay, (s) => _raise(s, pointer));
     _loop.wake(t);
   }
 
@@ -515,8 +530,9 @@ final class LensMotion._({
       _chrome.pointerMove(t, Offset(x, y));
     }
     if (pointer == null || !pointer.pressedSelected) return;
+    if (!_tuning.liftsOnTouch && !pointer.grips) return;
     pointer.dragging = true;
-    pointer.x = x;
+    pointer.x = x + pointer.moved;
     pointer.unfollowed = true;
     _loop.wake(t);
   }
@@ -539,7 +555,7 @@ final class LensMotion._({
       lag: lands ? _tuning.chromeLandingLag : _tuning.chromeReleaseLag,
     );
     if (pointer.inert) return;
-    final under = slotAt(x);
+    final under = slotAt(x + pointer.moved);
     final (low, high) = _reachableSlots();
     final reached = !pointer.fromSelected || (under >= low && under <= high);
     final index = _selectable(under) && reached ? under : _selected;
@@ -552,8 +568,7 @@ final class LensMotion._({
         t + _tuning.releaseDelay,
         pointer.unliftNotBefore,
       );
-      at(unliftAt - _tuning.flagLead, (s) => _flag = false);
-      at(unliftAt, (s) => _lift.retarget(s, 0));
+      _landAt(unliftAt, pointer);
     } else {
       _selectWithLift(t, index);
     }
@@ -565,9 +580,9 @@ final class LensMotion._({
     final pointer = _pointer;
     _pointer = null;
     if (pointer == null) return;
-    pointer.cancelled = true;
     _releaseChrome(t, pointer, lag: _tuning.chromeReleaseLag);
     if (!pointer.pressedSelected) return;
+    _lifter = null;
     final slot = _slots[_selected];
     _travelTo(t, slot);
     _restWidth = slot.width;
@@ -646,6 +661,7 @@ final class LensMotion._({
 
   void _retargetFlex(double t) {
     final width = _restWidth;
+    final height = _height.target;
     if (width <= 0 && !_reduced) return;
     _deformation.retarget(
       t,
@@ -677,7 +693,7 @@ final class LensMotion._({
     _travel.retarget(t, target, spring: _tuning.followSpring);
     final under = slotAt(_travel.valueAt(t)).clamp(low, high);
     if (_slots[under].width != _width.target) {
-      _width.retarget(t, _slots[under].width);
+      _width.retarget(t, _slots[under].width, spring: _tuning.liftSpring);
       _restWidth = _slots[under].width;
     }
   }
@@ -686,7 +702,12 @@ final class LensMotion._({
     final from = _slots[_selected].center;
     if (index != _selected) _setSelected(index);
     final slot = _slots[index];
-    _flagOn(t);
+    final lifts = _tuning.liftsOnTouch;
+    if (lifts) {
+      _flagOn(t);
+    } else {
+      _deformation.prime(_previousVisible ?? center);
+    }
     final start = t + startDelay;
     final distance = (slot.center - from).abs();
     final hang =
@@ -694,16 +715,16 @@ final class LensMotion._({
         _tuning.hangTimePerPixel *
             math.max(0, distance - _tuning.hangReferenceDistance);
     _restWidth = slot.width;
+    final lifter = _lifter = holder ?? Object();
     at(start, (s) {
       _travelTo(s, _slot);
-      if (holder == null || !holder.cancelled) _raise(s);
+      if (lifts) _raise(s, lifter);
     });
     final landing = (_tuning.hangFromTouch ? t : start) + hang;
     if (holder != null) {
       holder.unliftNotBefore = landing;
     } else {
-      at(landing - _tuning.flagLead, (s) => _flag = false);
-      at(landing, (s) => _lift.retarget(s, 0));
+      _landAt(landing, lifter);
     }
   }
 
@@ -726,7 +747,18 @@ final class LensMotion._({
     });
   }
 
-  void _raise(double t) => _lift.retarget(t, _reduced ? 0 : 1);
+  void _raise(double t, Object lifter) {
+    if (identical(_lifter, lifter)) _lift.retarget(t, _reduced ? 0 : 1);
+  }
+
+  void _landAt(double t, Object lifter) {
+    at(t - _tuning.flagLead, (_) {
+      if (identical(_lifter, lifter)) _flag = false;
+    });
+    at(t, (s) {
+      if (identical(_lifter, lifter)) _lift.retarget(s, 0);
+    });
+  }
 
   void _setSelected(int index) {
     _selected = index;
@@ -761,6 +793,58 @@ extension LensMotionInternal on LensMotion {
 
   /// The measured behavior this lens reproduces.
   LensTuning get tuning => _tuning;
+
+  /// The finger on the control lifts the lens at time [t], where its touch did
+  /// not ([LensTuning.liftsOnTouch]).
+  void grip(double t) {
+    advance(t);
+    final pointer = _pointer;
+    if (pointer == null || pointer.inert) return;
+    pointer.grips = true;
+    pointer.unliftNotBefore = t;
+    if (!_deformation.primed) _deformation.prime(_previousVisible ?? center);
+    _flag = true;
+    _lifter = pointer;
+    _raise(t, pointer);
+    _loop.wake(t);
+  }
+
+  /// Moves the slots to [slots], as many as there were, and the lens with its
+  /// own to [height] on [animation] at time [t], under a finger too: a finger
+  /// that is down stays on the slot it was on, as far along it as before
+  /// ([fingerMoved]). The whole control is [chromeSize] large from here on.
+  void spread(
+    double t,
+    List<LensSlot> slots, {
+    required double height,
+    required Size chromeSize,
+    required MotionAnimation animation,
+  }) {
+    advance(t);
+    if (_tuning.chromeFlexes) _chrome.resize(t, chromeSize);
+    if (_pointer case final pointer?) {
+      final under = slotAt(pointer.x);
+      final from = _slots[under];
+      final to = slots[under];
+      final wider = to.width / from.width;
+      final x = to.center + (pointer.x - from.center) * wider;
+      pointer.moved += x - pointer.x;
+      pointer.x = x;
+      pointer.offset *= wider;
+      pointer.unfollowed = pointer.dragging;
+    }
+    _slots = List.unmodifiable(slots);
+    final slot = _slot;
+    _restWidth = slot.width;
+    if (!isDragging) _travel.animate(t, slot.center, animation: animation);
+    _width.animate(t, slot.width, animation: animation);
+    _height.animate(t, height, animation: animation);
+    _loop.wake(t);
+  }
+
+  /// How far along the track the finger that is down counts from where it is,
+  /// since the slots moved under it ([spread]).
+  double get fingerMoved => followed(_pointer?.moved ?? 0);
 }
 
 class _Pointer({
@@ -772,10 +856,15 @@ class _Pointer({
   // or, where the lens never lifts, stands for.
   bool fromSelected = false;
   bool dragging = false;
-  bool cancelled = false;
   bool inert = false;
   double unliftNotBefore = 0;
   double swellsAt = 0;
+
+  // Whether the finger lifted a lens that no touch lifts.
+  bool grips = false;
+
+  // How far [x] is from where the finger is.
+  double moved = 0;
 
   // A move the lens has not followed yet: the next frame follows it.
   bool unfollowed = false;

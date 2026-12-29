@@ -103,6 +103,15 @@ final class const GlassSelectorItemDetails({
   ///     );
   /// ```
   final ValueListenable<double> lensShare = const AlwaysStoppedAnimation(0),
+
+  /// How far a finger has opened the tabs of iPhone Duo's column
+  /// (`SelectorMotion.isOpen`), 0 at rest and 1 open, past both as the spring
+  /// overshoots; 0 in every other selector.
+  ///
+  /// An open item's box is 64 points square where it was 44 by 58: one that
+  /// shows its glyph alone has the room to show its title. It changes frame by
+  /// frame and never builds the item, as [lensShare] does.
+  final ValueListenable<double> opening = const AlwaysStoppedAnimation(0),
 }) {
   /// Describes item [index] in [states].
   this;

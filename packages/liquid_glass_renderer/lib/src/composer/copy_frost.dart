@@ -25,7 +25,7 @@ import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 /// The need of a copy `backdrop_frost.frag` frosts by [sigma] logical
 /// pixels, or null where it cannot: shader frost is off, the renderer is not
 /// Impeller (its program is built for Impeller alone), the frost is too wide
-/// for it, or the program is not loaded yet.
+/// for it, or the program did not load.
 @internal
 CopyNeed? frostNeed(double sigma, {required double devicePixelRatio}) {
   if (!glassPolicy.shaderBlurs || !FullGlass.shaderFilters) {
@@ -44,10 +44,10 @@ CopyNeed? frostNeed(double sigma, {required double devicePixelRatio}) {
 
 /// Whether a band draws its law, the blur its mask narrows and its fill:
 /// from the levels beside a copy ([bandNeed]) or from reads of its backdrop.
-/// Not where shader frost is off, the renderer is not Impeller or the
-/// programs are not loaded yet: there every read of a band, a copy Impeller
-/// filtered or its backdrop, frosts by the mask's alpha over one blur, so a
-/// band looks the same in a frame whichever way it reads.
+/// Not where shader frost is off, the renderer is not Impeller or a program
+/// did not load: there every read of a band, a copy Impeller filtered or its
+/// backdrop, frosts by the mask's alpha over one blur, so a band looks the
+/// same in a frame whichever way it reads.
 @internal
 bool get bandLawDrawn =>
     glassPolicy.shaderBlurs &&
@@ -64,11 +64,8 @@ bool get bandLawDrawn =>
 /// iOS 27's scroll edge does, the blur and the fill read nothing past the
 /// band's edges and weigh what they read inside them as a whole.
 ///
-/// NEAR: a band shown before the programs load, which the warm-up loads,
-/// frosts as the baked filter does for those frames, by the mask's alpha
-/// over one blur with no fill, and from its levels after. The policy and
-/// the platform do not change while it shows, so that is the one change of
-/// look it has.
+/// A band keeps its look as long as it shows: the policy and the platform do
+/// not change, and its programs load as it is first drawn.
 @internal
 CopyNeed? bandNeed(
   LiquidGlassFrostBand band, {
@@ -404,8 +401,8 @@ ui.ImageFilter frostFilter(
 final class CopyFrost extends PinnedPasses {
   const CopyFrost._(super.filters, this.program, {required this.reads});
 
-  /// What frosts a layer as [sampling] says, or null before its program is
-  /// loaded: one pass of nine reads, a pass an axis over every pixel of the
+  /// What frosts a layer as [sampling] says, or null where its program did not
+  /// load: one pass of nine reads, a pass an axis over every pixel of the
   /// copy the frost reaches, or sparse taps for a frost too wide for eight
   /// pairs of them ([frostLatticeOf]).
   static CopyFrost? of(FrostSampling sampling) {
@@ -419,15 +416,11 @@ final class CopyFrost extends PinnedPasses {
     if (lattice != null) return _inPlaceFilters[sampling] = lattice;
     _setFrost(shader, sampling, null);
     // The one shader holds other uniforms by the time a scene takes this.
-    final sparse = CopyFrost._(
+    return _inPlaceFilters[sampling] = CopyFrost._(
       [inputShaderFilterNow(shader)],
       ShaderProgram.backdropFrost.key,
       reads: _sparseTaps,
     );
-    // Sparse taps that stand in until the lattice's program loads are not
-    // kept.
-    final standsIn = frostLatticeOf(sampling.frost) != null;
-    return standsIn ? sparse : _inPlaceFilters[sampling] = sparse;
   }
 
   /// The asset key of the program that draws the frost.
@@ -456,8 +449,8 @@ typedef InPlaceFrost = ({CopyFrost? filter, double sigma});
 /// copy then holds.
 ///
 /// The one place a copy comes to hold a frost: that frost where a filter
-/// draws it, none where there is none to hold or the frost's program is not
-/// loaded yet, and the glass over the copy frosts it fragment by fragment.
+/// draws it, none where there is none to hold or the frost's program did not
+/// load, and the glass over the copy frosts it fragment by fragment.
 @internal
 InPlaceFrost frostInPlace(CopyPlace place) {
   final sigma = place.baked;
@@ -551,7 +544,7 @@ final _tapsOf = <double, ({List<double> offsets, List<double> weights})>{};
 
 // The frost of [sampling] over every pixel of the copy it reaches, or null
 // where the sparse taps draw it: a frost too wide for eight pairs of the
-// copy's pixels, and before the program is loaded.
+// copy's pixels, or a program that did not load.
 //
 // A frost of three pairs is one pass of nine reads. A wider one is a pass
 // along x and one along y over what it left: its weights are a product of

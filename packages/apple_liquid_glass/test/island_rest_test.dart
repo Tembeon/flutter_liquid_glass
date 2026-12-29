@@ -8,6 +8,8 @@
 // idle frame too, whether the container records after every frame or only
 // after one that marked a change.
 
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart'
@@ -451,6 +453,56 @@ void main() {
     expect(tester.getTopLeft(find.byType(GlassIsland)), const Offset(40, 0));
   });
 
+  testWidgets('a tab bar that a page covers while a finger has it stretched '
+      'yet, and that is built again under the page, is found where it stands', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: GlassTabScaffold(
+          tabs: [
+            for (var i = 0; i < 3; i++)
+              GlassTab(
+                id: 'Tab $i',
+                icon: const SizedBox.square(dimension: 20),
+                label: Text('Tab $i'),
+                builder: (_) => const SizedBox.expand(),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final bar = find.byType(GlassTabBar);
+    final stood = tester.getRect(bar);
+    final finger = await tester.startGesture(tester.getCenter(bar));
+    for (var i = 0; i < 14; i++) {
+      await finger.moveBy(const Offset(0, 5));
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up();
+    await tester.pumpMotionFrames(4);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
+      ),
+    );
+    await tester.pumpMotionFrames(80);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await tester.pumpMotionFrames(80);
+    expect(tester.takeException(), isNull);
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+    expect(tester.getRect(bar), rectMoreOrLessEquals(stood));
+  });
+
   for (final checks in [true, false]) {
     group(checks ? 'after every frame' : 'after marked frames', () {
       setUp(() => debugCheckIslandRecords = checks);
@@ -477,12 +529,16 @@ void main() {
 
       testWidgets('an island that comes in beside a list inside the '
           'container grows out of where its neighbour in the list stood, as '
-          'it does where the same change leaves that neighbour in place', (
+          'it does with no hold where the change leaves that neighbour in '
+          'place', (
         tester,
       ) async {
         // The body of island y, below the list, in the frames after it comes
-        // in with [change] to the list.
-        Future<List<Rect>> run(List<String> change) async {
+        // in with [change] to the list, by [animate].
+        Future<List<Rect>> run(
+          List<String> change,
+          void Function(VoidCallback) animate,
+        ) async {
           MotionClock.debugReset();
           final state = ValueNotifier((ids: ['a', 'b'], below: false));
           addTearDown(state.dispose);
@@ -497,9 +553,7 @@ void main() {
             ),
           );
           await tester.pump();
-          withGlassContainerAnimation(
-            () => state.value = (ids: change, below: true),
-          );
+          animate(() => state.value = (ids: change, below: true));
           await tester.pump();
           final drawn = <Rect>[];
           for (var i = 0; i < 6; i++) {
@@ -509,8 +563,11 @@ void main() {
           return drawn;
         }
 
-        final stays = await run(['a', 'b']);
-        final moves = await run(['-x', 'a', 'b']);
+        final stays = await run(
+          ['a', 'b'],
+          (change) => withSpring(GlassContainerVariant.standard.spring, change),
+        );
+        final moves = await run(['-x', 'a', 'b'], withGlassContainerAnimation);
         expect(_boxOf(tester, 'a').left, 48);
         for (var i = 0; i < stays.length; i++) {
           expect(
@@ -673,6 +730,60 @@ void main() {
               );
             }
           }
+        },
+      );
+
+      testWidgets(
+        'an island that a resolve below the container moves under a '
+        'page that covers it stands there once the page goes, with no slide',
+        (
+          tester,
+        ) async {
+          final shift = ValueNotifier<double>(0);
+          addTearDown(shift.dispose);
+          final navigator = GlobalKey<NavigatorState>();
+          const container = Key('container');
+          await tester.pumpWidget(
+            GlassTestApp(
+              navigatorKey: navigator,
+              home: Align(
+                alignment: Alignment.topLeft,
+                child: GlassContainer(
+                  key: container,
+                  spacing: 12,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _island('a', width: 44),
+                      const SizedBox(width: 8),
+                      _LateShift(shift: shift, child: _island('b', width: 44)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          unawaited(
+            navigator.currentState!.push(
+              GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
+            ),
+          );
+          await tester.settleMotion();
+          await tester.pump(glassPumpStep);
+          shift.value = 40;
+          tester.binding.scheduleFrame();
+          await tester.pump(glassPumpStep);
+          expect(tester.takeException(), isNull);
+          navigator.currentState!.pop();
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(glassPumpStep);
+            final island = tester
+                .probeGlassContainer(find.byKey(container))
+                .island(find.byKey(const ValueKey('b')));
+            expect(island!.frame.rect, isNull, reason: 'frame $i');
+          }
+          expect(_boxOf(tester, 'b').left, 52 + 40);
         },
       );
 

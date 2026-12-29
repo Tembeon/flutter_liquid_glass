@@ -86,6 +86,19 @@ class const MenuTuning({
   /// where it lands").
   final double capsuleHoldLanding = 8,
 
+  /// How far past the end of a capsule in iPhone Duo's column holding one item
+  /// its menu lands that opens upward; one that opens downward starts at the
+  /// capsule's top, and both end at its side.
+  ///
+  /// Measured on the iOS 27.3 simulator. NEAR: a hold's menu.
+  final double columnAloneLanding = 1.7,
+
+  /// [columnAloneLanding] of a capsule holding several items.
+  ///
+  /// Measured on the iOS 27.3 simulator, on its last item. NEAR: the menu of
+  /// another item, which stands beside that item.
+  final double columnSharedLanding = 1.3,
+
   /// The blur radius of the button's look per unit of progress.
   final double crossfadeBlur = 4,
 
@@ -438,8 +451,14 @@ class const MenuTuning({
   /// The opacity of the rows of a card under an open card.
   final double parentRowOpacity = 0.5,
 
-  /// The width a card starts at, centered on its row.
-  final double cardStartWidth = 230,
+  /// How far in from each side of its row a card starts, as the row's
+  /// highlight stands.
+  ///
+  /// Measured on the device in the menu of 250 points, whose cards start 230
+  /// wide (menu-api passport, "Measured"). NEAR: menus of another width, as
+  /// the accessibility text sizes and a narrow window make them, are not
+  /// measured.
+  final double cardStartInset = 10,
 
   /// How far above its row's center an open card's top sits: the header
   /// centers 5 pt above the row.
@@ -589,6 +608,8 @@ class const MenuTuning({
     capsuleAloneLanding: capsuleAloneLanding,
     capsuleSharedLanding: capsuleSharedLanding,
     capsuleHoldLanding: capsuleHoldLanding,
+    columnAloneLanding: columnAloneLanding,
+    columnSharedLanding: columnSharedLanding,
     crossfadeBlur: crossfadeBlur,
     fadeLead: fadeLead,
     lookFadeStart: lookFadeStart,
@@ -646,7 +667,7 @@ class const MenuTuning({
     keptActionDelay: keptActionDelay,
     parentScale: parentScale,
     parentRowOpacity: parentRowOpacity,
-    cardStartWidth: cardStartWidth,
+    cardStartInset: cardStartInset,
     cardLead: cardLead,
     cardRowsFadeIn: cardRowsFadeIn,
     cardRowsFadeOut: cardRowsFadeOut,
@@ -727,6 +748,12 @@ class const MenuTuning({
   /// Measured on the iOS 27 simulator: a 390 point card in a 402 point
   /// window fits to 370 (context-menu passport, "Viewport fitting").
   static const double contextMargin = 16;
+
+  /// The space UIKit leaves between an open context preview and its menu, in
+  /// points.
+  ///
+  /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
+  static const double contextGap = 16;
 
   /// How far, in points, a finger on a context menu's preview moves before it
   /// pulls the preview.

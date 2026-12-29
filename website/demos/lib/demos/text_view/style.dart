@@ -34,8 +34,8 @@ class _LyricSheetState() extends State<LyricSheet> {
       child: GlassTextView(
         controller: _lyrics,
         style: GlassTextView.styleFrom(
+          foregroundColor: const Color(0xFFFFC7E3),
           textStyle: const TextStyle(
-            color: Color(0xFFFFC7E3),
             fontSize: 22,
             fontWeight: FontWeight.w600,
             height: 1.5,

@@ -54,6 +54,21 @@ const _upright = {'raw/deck', 'raw/paper', 'raw/transit'};
 /// camera; the text of a page stands no closer.
 const _sideways = 38;
 
+/// What the clips around [box] leave to see of [part] of it, on the screen.
+Rect _shownOf(RenderObject box, Rect part) {
+  var shown = MatrixUtils.transformRect(box.getTransformTo(null), part);
+  var child = box;
+  for (var over = box.parent; over != null; over = over.parent) {
+    if (over.describeApproximatePaintClip(child) case final clip?) {
+      shown = shown.intersect(
+        MatrixUtils.transformRect(over.getTransformTo(null), clip),
+      );
+    }
+    child = over;
+  }
+  return shown;
+}
+
 /// The text on the screen of [tester] is clear of a sideways phone's sides,
 /// but for what scrolls past them.
 void _expectTextInside(WidgetTester tester, String id) {
@@ -66,15 +81,13 @@ void _expectTextInside(WidgetTester tester, String id) {
       TextSelection(baseOffset: 0, extentOffset: words.length),
     );
     if (words.trim().isEmpty || lines.isEmpty) continue;
-    // A search field folded into its button leaves its text no room.
-    if (text.size.isEmpty) continue;
-    final place = MatrixUtils.transformRect(
-      text.getTransformTo(null),
+    final place = _shownOf(
+      text,
       lines
           .map((line) => line.toRect())
           .reduce((all, line) => all.expandToInclude(line)),
     );
-    if (!place.overlaps(screen)) continue;
+    if (place.isEmpty || !place.overlaps(screen)) continue;
     expect(
       place.left,
       greaterThanOrEqualTo(_sideways - 0.5),
@@ -216,7 +229,9 @@ void main() {
       });
     }
     for (final brightness in Brightness.values) {
-      testWidgets('$id plays in ${brightness.name}', (tester) async {
+      testWidgets('$id plays in ${brightness.name}', tags: brightness.name, (
+        tester,
+      ) async {
         final script = scripts[id] ?? const Script(seconds: 0);
         final player = await stageDemo(
           tester,

@@ -86,6 +86,14 @@ points sideways, so a scroll that starts on it selects nothing.
 without lifting it, and one that arrives while a finger is on the control shows when it leaves. The
 control plays no haptic.
 
+### Inside a swiped row
+
+A finger that goes along the control is the control's, so [swipe actions](widgets/swipe-actions) don't
+come out from under it. Where the segments fill the row, that leaves little to swipe.
+`allowsContinuousInteraction: false` leaves only the taps: the lens stays put under a finger, the release
+selects the segment under it, and a swipe of the row may begin anywhere on the control. So it may on a
+`GlassSegmentedControl.momentary`, which has called `onChanged` by then.
+
 ## Show icons
 
 A label is any widget. An icon needs a `semanticLabel` for a screen reader; from a `Text` it is read
@@ -124,7 +132,9 @@ Widget _picker() => GlassSegmentedControl<Photo>(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`segmented_control/icons.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/icons.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Give a long label its room
 
@@ -141,6 +151,8 @@ GlassSegmentedControl<String>(
   onChanged: _pick,
 ),
 ```
+
+The whole demo: [`segmented_control/proportional.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/proportional.dart).
 
 Where the width is left open, each segment is then exactly as wide as its label needs, and at least
 as wide as the control is tall. A label stays on one line and ends in dots where it doesn't fit.
@@ -168,6 +180,8 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
 );
 ```
 
+The whole demo: [`segmented_control/days.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/days.dart).
+
 `enabled: false` turns off a single segment. Its label turns gray, or its icon to half its opacity.
 The lens stops at its edge, and a drag that ends on it or beyond it selects nothing. A tap still
 reaches the segments beyond, and the arrow keys step over it.
@@ -176,7 +190,8 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `value` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows. A segment whose
+own value is null, such as System in a `GlassSegmentedControl<Brightness?>`, is what null selects.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -213,6 +228,8 @@ GlassSegmentedControl<int>.momentary(
 ),
 ```
 
+The whole demo: [`segmented_control/momentary.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/momentary.dart).
+
 To count up or down while a finger stays, use a [stepper](widgets/stepper).
 
 ## Add and remove segments
@@ -233,14 +250,18 @@ void _toggleBalcony() => withSpring(Spring.snappy, () {
 });
 ```
 
+The whole demo: [`segmented_control/insert.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/insert.dart).
+
 The change takes 0.25 seconds, measured on iOS, whatever spring you pass. Outside `withSpring` it
 jumps.
 
 ## Make it larger
 
 Labels keep their 13 points at every text size and under Bold Text. That is what iOS does, measured
-up to the largest accessibility size. Where the choice has to be easy to read or to hit, set the
-text styles and the metrics together:
+up to the largest accessibility size. At the accessibility sizes a finger that holds the control for
+0.57 seconds opens a bubble with the segments [one under the other](guide/accessibility#what-stays-small)
+in large text, in the control's own colors, and a tap on a row selects it. Where the choice has to be easy to
+read or to hit without that, set the text styles and the metrics together:
 
 *Recording: A tall control with the numbers 1, 2, 4 and 6 in large type. The lens is dragged from 2 to 4.*
 
@@ -267,6 +288,8 @@ Widget build(BuildContext context) => GlassSegmentedControl<int>(
   ),
 );
 ```
+
+The whole demo: [`segmented_control/larger.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/larger.dart).
 
 `GlassSegmentedControlMetrics.height` is the control's height, `GlassSegmentedControlMetrics.inset` the gap around
 the resting lens, and `GlassSegmentedControlMetrics.padding` the room beside a label where the label sets
@@ -299,6 +322,8 @@ Widget build(BuildContext context) => GlassSegmentedControl<String>(
   ),
 );
 ```
+
+The whole demo: [`segmented_control/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/segmented_control/style.dart).
 
 `backgroundColor` and `thumbColor` answer to the control's states. `foregroundColor` and `textStyle`
 answer to each segment's: `selected` is the label inside the lens, `disabled` one that is off. So one
@@ -448,6 +473,8 @@ labels and their styles stay, and so does everything a finger can do. The half o
 control belongs to the stock look, so draw that from `details.states`. `RawGlassSelector` also asks
 you for the items, by index. Both call a `GlassSelectorBuilder` with a `GlassSelectorDetails`:
 
+Fields of `GlassSelectorDetails`:
+
 - `body`: `MotionSelection<GlassFrame>`. The frames of the track or bar, which fills the selector: the glow a finger raises on a tab bar.
 - `lens`: `MotionSelection<GlassFrame>`. The frames of the lens in the selector's box: where it sits, how it stretches, and how far a finger has lifted it into glass.
 - `selectedIndex`: `int?`. The selected item, or null when none is and the lens is hidden.
@@ -463,9 +490,10 @@ The stock look is two parts, and your builder may keep either:
 
 - `GlassSelectorBody` is the track, glass of the role you give it, tinted with `color`.
 - `GlassSelectorLens` is the lens, a platter at rest and clear glass under a finger. Without a `color`
-  the platter is white in dark too, so give it `GlassSegmentedControl.defaultThumbColor` to keep the
-  stock one. A builder that draws its own should hand `details.lensContent` to `GlassSurface.live`,
-  so the copy inside bends as the glass does.
+  it is the stock one, `GlassSegmentedControl.defaultThumbColor`: white in light, which needs a track
+  or a picture under it. On a plain white page give it `GlassColors.tertiarySystemFill`. A builder
+  that draws its own should hand `details.lensContent` to `GlassSurface.live`, so the copy inside
+  bends as the glass does.
 
 `details.lens` moves in every frame, and the builder does not run for it. The
 [day track](gallery/day-track) paints a sky that follows it, and the
@@ -515,8 +543,8 @@ off. `itemKeys` tell items apart when the list changes. `selectionFollowsFocus: 
 keys move the focus alone, and leaves the selection to Space and Enter.
 
 `layout` decides how it moves. `SegmentedSelectorLayout` is this control, with its metrics, fixed or
-proportional widths and the momentary mode. `TabBarSelectorLayout` is the [tab bar](widgets/tab-bar),
-which is built on the same core. Only that one takes a `collapse`: a `GlassSelectorCollapse` turns
+proportional widths, the momentary mode and `allowsContinuousInteraction`. `TabBarSelectorLayout` is the
+[tab bar](widgets/tab-bar), which is built on the same core. Only that one takes a `collapse`: a `GlassSelectorCollapse` turns
 the bar into a circle and back as a page scrolls.
 
 ## Accessibility
@@ -554,11 +582,14 @@ A raw selector has no values, so `selectGlassSelectorItem` takes an index.
 
 ## Reference
 
-- `segments`: `List<GlassSegment<T>>`. The segments, in reading order.
-- `value`: `T?`. The value of the selected segment, or null for none (`UISegmentedControl.noSegment`); see `RawGlassSelector.selectedIndex`.
-- `onChanged`: `ValueChanged<T>?`. Called with the value of the segment the user selects; with `onReselected` null too, the control is disabled.
+Parameters of `GlassSegmentedControl`:
+
+- `segments`: `List<GlassSegment<T>>`, required. The segments, in reading order.
+- `value`: `T?`, required. The value of the selected segment, or null for none (`UISegmentedControl.noSegment`); see `RawGlassSelector.selectedIndex`.
+- `onChanged`: `ValueChanged<T>?`, required. Called with the value of the segment the user selects; with `onReselected` null too, the control is disabled.
 - `onReselected`: `ValueChanged<T>?`. Called with the selected segment's value when the user selects it again: to deselect it, set `value` to null.
 - `proportionalWidth`: `bool`, by default `false`. Whether segments are as wide as their labels rather than equal (UIKit `apportionsSegmentWidthsByContent`).
+- `allowsContinuousInteraction`: `bool`, by default `true`. Whether a finger that drags carries the lens; without, it only taps, and a swipe of the row the control fills may begin on it.
 - `style`: `GlassSegmentedControlStyle?`. The look, over the theme's and the control's defaults.
 - `statesController`: `WidgetStatesController?`. Where the control writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The control's focus node, or null for its own.
@@ -566,6 +597,8 @@ A raw selector has no values, so `selectGlassSelectorItem` takes an index.
 - `semanticLabel`: `String?`. What accessibility reads for the control as a whole.
 
 What a segment carries:
+
+Fields of `GlassSegment`:
 
 - `value`: `T`. The value the segment stands for.
 - `label`: `Widget`. What the segment shows, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) or an icon.

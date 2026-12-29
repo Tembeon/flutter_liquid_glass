@@ -30,7 +30,11 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         merge: GlassStyle.mergeTextStyles,
       ),
       iconSize: self.iconSize ?? other.iconSize,
+      groupTextStyle:
+          other.groupTextStyle?.merge(self.groupTextStyle) ??
+          self.groupTextStyle,
       rowHeight: self.rowHeight ?? other.rowHeight,
+      groupSpacing: self.groupSpacing ?? other.groupSpacing,
       padding: self.padding ?? other.padding,
     );
   }
@@ -46,7 +50,9 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
     WidgetStateProperty<Color?>? overlayColor,
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
+    TextStyle? groupTextStyle,
     double? rowHeight,
+    double? groupSpacing,
     EdgeInsetsGeometry? padding,
   }) {
     final self = _self;
@@ -60,7 +66,9 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
       overlayColor: overlayColor ?? self.overlayColor,
       textStyle: textStyle ?? self.textStyle,
       iconSize: iconSize ?? self.iconSize,
+      groupTextStyle: groupTextStyle ?? self.groupTextStyle,
       rowHeight: rowHeight ?? self.rowHeight,
+      groupSpacing: groupSpacing ?? self.groupSpacing,
       padding: padding ?? self.padding,
     );
   }
@@ -119,9 +127,19 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         other.iconSize,
         t,
       ),
+      groupTextStyle: GlassStyle.lerpTextStyle(
+        self.groupTextStyle,
+        other.groupTextStyle,
+        t,
+      ),
       rowHeight: GlassStyle.lerpNullable(lerpDouble)(
         self.rowHeight,
         other.rowHeight,
+        t,
+      ),
+      groupSpacing: GlassStyle.lerpNullable(lerpDouble)(
+        self.groupSpacing,
+        other.groupSpacing,
         t,
       ),
       padding: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
@@ -146,7 +164,9 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         other.overlayColor == self.overlayColor &&
         other.textStyle == self.textStyle &&
         other.iconSize == self.iconSize &&
+        other.groupTextStyle == self.groupTextStyle &&
         other.rowHeight == self.rowHeight &&
+        other.groupSpacing == self.groupSpacing &&
         other.padding == self.padding;
   }
 
@@ -163,7 +183,9 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
       self.overlayColor,
       self.textStyle,
       self.iconSize,
+      self.groupTextStyle,
       self.rowHeight,
+      self.groupSpacing,
       self.padding,
     );
   }
@@ -232,7 +254,17 @@ base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
       DoubleProperty('iconSize', self.iconSize, defaultValue: null),
     );
     properties.add(
+      DiagnosticsProperty<TextStyle>(
+        'groupTextStyle',
+        self.groupTextStyle,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
       DoubleProperty('rowHeight', self.rowHeight, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty('groupSpacing', self.groupSpacing, defaultValue: null),
     );
     properties.add(
       DiagnosticsProperty<EdgeInsetsGeometry>(

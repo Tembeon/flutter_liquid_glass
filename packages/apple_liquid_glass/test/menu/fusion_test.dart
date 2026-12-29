@@ -325,11 +325,17 @@ void main() {
     }
   });
 
-  test('a body whose top corners are rounder or less round than its bottom '
-      'ones fuses each half with its own radius', () {
+  test('a body with a radius of its own at each corner fuses each quarter '
+      'with its own', () {
     double box(RRect s, double x, double y) {
       final half = math.min(s.width, s.height) / 2;
-      final r = math.min(y < s.center.dy ? s.tlRadiusX : s.blRadiusX, half);
+      final right = x >= s.center.dx;
+      final r = math.min(
+        y < s.center.dy
+            ? (right ? s.trRadiusX : s.tlRadiusX)
+            : (right ? s.brRadiusX : s.blRadiusX),
+        half,
+      );
       final qx = (x - s.center.dx).abs() - (s.width / 2 - r);
       final qy = (y - s.center.dy).abs() - (s.height / 2 - r);
       final ox = math.max(qx, 0);
@@ -345,17 +351,16 @@ void main() {
       final reach = MenuFusion.reachOf(radius);
       final width = 160 + random.nextDouble() * 160;
       final height = 200 + random.nextDouble() * 300;
-      final upper = Radius.circular(random.nextDouble() * 60);
-      final lower = Radius.circular(random.nextDouble() * 60);
+      Radius corner() => Radius.circular(random.nextDouble() * 60);
       final g = RRect.fromLTRBAndCorners(
         70,
         300,
         70 + width,
         300 + height,
-        topLeft: upper,
-        topRight: upper,
-        bottomLeft: lower,
-        bottomRight: lower,
+        topLeft: corner(),
+        topRight: corner(),
+        bottomLeft: corner(),
+        bottomRight: corner(),
       );
       final d = 12 + random.nextDouble() * 30;
       final cx = 70 + random.nextDouble() * width;
@@ -408,9 +413,8 @@ void main() {
             for (final (dx, dy) in [(f, 0.0), (-f, 0.0), (0.0, f), (0.0, -f)])
               math.min(box(g, x + dx, y + dy), box(s, x + dx, y + dy)),
           ];
-          if (around.any((d) => d <= band && d >= -math.max(band, 24))) {
-            continue;
-          }
+          final blurs = -math.max(band, 24) - 1e-9;
+          if (around.any((d) => d <= band && d >= blurs)) continue;
           final gx = (around[0] - around[1]) / (2 * f);
           final gy = (around[2] - around[3]) / (2 * f);
           boxes.opticalTurn(0, x, y, turn, 0);
@@ -480,9 +484,13 @@ void main() {
   });
 
   group('the fusion computed ahead', () {
-    setUp(() => MenuFusion.debugPrefetch = true);
+    setUp(() {
+      MenuFusion.debugPrefetch = true;
+      MenuFusion.debugReset();
+    });
     tearDown(() {
       MenuFusion.debugPrefetch = null;
+      MenuFusion.debugReset();
       FusionWorker.reset();
     });
 
@@ -502,10 +510,18 @@ void main() {
       const Radius.circular(24),
     );
 
+    // A renderer that only fills the body draws the first two frames of all.
+    void fillTwoFrames() {
+      final flat = MenuFusion();
+      flat
+        ..outline(menu, button, 6)
+        ..outline(menu, button, 7);
+      expect(flat.shades, isFalse);
+    }
+
     test('is the fusion of its inputs, bit for bit', () async {
       final fusion = MenuFusion();
-      fusion.shades = true;
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final ahead = FusionWorker.take(
         MenuFusion.encode(
@@ -527,18 +543,47 @@ void main() {
       expect(ahead.loops, here.loops);
     });
 
-    test('of a body rounder below than above is its fusion too', () async {
-      const upper = Radius.circular(38);
-      const lower = Radius.circular(54);
+    test('stays for its frame where the one of a frame before arrives after '
+        'it, and goes with a later one', () async {
+      OutlineParts? taken(double radius) => FusionWorker.take(
+        MenuFusion.encode(
+          menu,
+          button,
+          radius,
+          Float64List(MenuFusion.inputCount),
+          withField: false,
+        ),
+        0,
+      );
+      Future<void> fused(double radius, {required double at}) async {
+        MenuFusion().prefetch(menu, button, radius, at: at);
+        while (!FusionWorker.debugIsIdle) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+      }
+
+      await fused(7, at: 2 / 60);
+      await fused(6.5, at: 1 / 60);
+      expect(taken(6.5), isNotNull);
+      expect(taken(7), isNotNull);
+
+      await fused(6.5, at: 1 / 60);
+      await fused(7, at: 2 / 60);
+      expect(taken(7), isNotNull);
+      expect(FusionWorker.debugHasReady, isFalse);
+    });
+
+    test('of a body with a radius of its own at each corner is its fusion '
+        'too', () async {
       final sheet = RRect.fromLTRBAndCorners(
         20,
         300,
         380,
         820,
-        topLeft: upper,
-        topRight: upper,
-        bottomLeft: lower,
-        bottomRight: lower,
+        topLeft: const Radius.circular(38),
+        topRight: const Radius.circular(51),
+        bottomLeft: const Radius.circular(8),
+        bottomRight: const Radius.circular(54),
       );
       final drop = RRect.fromLTRBR(
         180,
@@ -548,8 +593,7 @@ void main() {
         const Radius.circular(22),
       );
       final fusion = MenuFusion();
-      fusion.shades = true;
-      fusion.prefetch(sheet, drop, 9);
+      fusion.prefetch(sheet, drop, 9, at: 0);
       await ready();
       final ahead = FusionWorker.take(
         MenuFusion.encode(sheet, drop, 9, Float64List(MenuFusion.inputCount)),
@@ -600,7 +644,8 @@ void main() {
 
     test('fuses the edge alone for a flat body, and serves only a flat '
         'frame with it', () async {
-      MenuFusion().prefetch(menu, button, 6.5);
+      fillTwoFrames();
+      MenuFusion().prefetch(menu, button, 6.5, at: 0);
       await ready();
       Float64List inputs({required bool withField}) => MenuFusion.encode(
         menu,
@@ -624,33 +669,61 @@ void main() {
 
     test('a field fusion serves a flat frame too', () async {
       final shading = MenuFusion();
-      shading.shades = true;
-      shading.prefetch(menu, button, 6.5);
+      shading.prefetch(menu, button, 6.5, at: 0);
       await ready();
+      fillTwoFrames();
+      final here = MenuFusion.debugFusedHere;
       final fusion = MenuFusion();
       final outline = fusion.outline(menu, button, 6.5)!;
       expect(FusionWorker.debugHasReady, isFalse);
       expect(outline.field, isNotNull);
-      expect(fusion.shades, isFalse, reason: 'the field came with the edge');
+      expect(
+        MenuFusion.debugFusedHere,
+        here,
+        reason: 'the field came with the edge',
+      );
       expect(fusion.outline(menu, button, 6.5), same(outline));
     });
 
+    test('the first outline of all carries its field, which costs a renderer '
+        'that only fills the body that one frame', () {
+      final fusion = MenuFusion();
+      final here = MenuFusion.debugFusedHere;
+      expect(fusion.shades, isTrue);
+      final read = fusion.outline(menu, button, 6)!;
+      expect(read.field, isNotNull);
+      expect(MenuFusion.debugFusedHere, here + 1);
+      fusion.outline(menu, button, 6.5);
+      expect(fusion.shades, isTrue);
+
+      MenuFusion.debugReset();
+      final flat = MenuFusion();
+      flat.outline(menu, button, 6);
+      expect(MenuFusion().shades, isTrue);
+      flat.outline(menu, button, 6.5);
+      expect(flat.shades, isFalse);
+      expect(MenuFusion().shades, isFalse);
+    });
+
     test('reading the field of an edge makes the fusion shade', () {
+      fillTwoFrames();
       final fusion = MenuFusion();
       final outline = fusion.outline(menu, button, 6.5)!;
       expect(fusion.shades, isFalse);
+      expect(MenuFusion().shades, isFalse);
       final field = outline.field!;
       expect(fusion.shades, isTrue);
+      expect(MenuFusion().shades, isTrue, reason: 'read as this one is');
       final shaded = menuSilhouetteParts(menu, button, 6.5);
       expect(field.samples, shaded.grid!.samples);
     });
 
     test('settling drops the fusions still on their way', () async {
       final fusion = MenuFusion();
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       FusionWorker.reset();
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       fusion.settle();
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(FusionWorker.debugHasReady, isFalse);
@@ -659,10 +732,10 @@ void main() {
     test("settling one fusion keeps another fusion's prefetch", () async {
       FusionWorker.reset();
       final other = MenuFusion();
-      other.prefetch(menu, button, 6.5);
+      other.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final settling = MenuFusion();
-      settling.prefetch(menu, button, 9);
+      settling.prefetch(menu, button, 9, at: 0);
       settling.settle();
       expect(FusionWorker.debugHasReady, isTrue);
       other.settle();
@@ -670,6 +743,7 @@ void main() {
     });
 
     test('a motion that comes to rest leaves no fusion behind', () async {
+      final clock = ManualMotionClock(frameRate: 60);
       final motion = MenuMotion(
         source: MenuSource(
           Rect.fromCenter(
@@ -681,14 +755,17 @@ void main() {
         itemCount: 10,
         bounds: const Size(402, 874),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
+        clock: clock,
       );
       motion.open(0, sourceScale: 1);
       for (var frame = 1; frame < 20; frame++) {
+        clock.advanceTo(frame / 60);
         motion.advance(frame / 60);
         expect(motion.silhouette, isNotNull);
       }
       motion.close(20 / 60);
       for (var frame = 21; motion.isPresented && frame < 600; frame++) {
+        clock.advanceTo(frame / 60);
         motion.advance(frame / 60);
         if (motion.isPresented) motion.silhouette;
       }
@@ -699,8 +776,7 @@ void main() {
 
     test('serves a frame within the tolerance and no other', () async {
       final fusion = MenuFusion();
-      fusion.shades = true;
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final far = menu.shift(const Offset(0, 0.05));
       final fused = fusion.outline(far, button, 6.5)!;

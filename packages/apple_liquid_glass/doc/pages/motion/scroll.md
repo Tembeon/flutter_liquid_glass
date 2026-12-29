@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: snap to item, mouse wheel, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollHandoffRegion, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -44,6 +44,8 @@ Widget build(BuildContext context) => MotionScope(
   ),
 );
 ```
+
+The whole demo: [`motion_scroll/header.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/header.dart).
 
 The height of the photo, its blur and the size of the title all come from one number: how far the
 page is scrolled. `MotionScroll` gives you the scroll as a motion. Anything you can say about it is a
@@ -90,6 +92,8 @@ The selections run in the frame the content moves in, before it paints. A header
 
 `phase` says what the content is doing:
 
+Values of `MotionScrollPhase`:
+
 - `idle`: At rest.
 - `dragging`: A finger drags the content, or holds it after a drag.
 - `decelerating`: The content glides on after a finger let go of it.
@@ -124,6 +128,8 @@ Widget build(BuildContext context) => PageView.builder(
   ),
 );
 ```
+
+The whole demo: [`motion_scroll/carousel.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/carousel.dart).
 
 It needs no controller, no listener around the list and no width to multiply an index by. Items can differ in
 size, be built lazily, and move because a row above them grew. The snapping is `PageView`'s own.
@@ -180,7 +186,9 @@ Widget build(BuildContext context) => ListView.separated(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`motion_scroll/parallax.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/parallax.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 Under Reduce Motion an item wears the opacity of its pose and nothing else.
 
@@ -191,7 +199,8 @@ the flight there, and take the offset away again when you paint. `Matched` does 
 flights.
 
 To scroll a part of the content into view yourself, such as the row the arrow keys reach, jump to
-`revealOffsetOf`: the nearest offset at which it shows clear of the bars over the list.
+`revealOffsetOf`: the nearest offset at which it shows clear of the bars over the list. Its `rect` picks a
+part of a tall box, such as one line of a text.
 
 ## Let a list pull what holds it
 
@@ -199,8 +208,8 @@ A card with a list in it, a player with its lyrics, a page that a pull past its 
 finger scrolls the content, and at the content's start it goes on to move what lies around. A scroll view takes
 every drag along its axis that lands on it, so a `DragInteraction` around it hears nothing.
 
-`ScrollHandoffController.drag` hands those drags on. Give it the drag that already moves the card by its header,
-and the controller to the list:
+A `ScrollHandoffRegion` around the card hands those drags on. Give it the drag that already moves the card by its
+header:
 
 ```dart
 class const PulledCard({
@@ -226,29 +235,24 @@ class _PulledCardState() extends State<PulledCard> {
       withSpring(Spring.snappy, () => _down.target = 0);
     },
   );
-  late final _scroll = ScrollHandoffController.drag(
+  late final _handoff = ScrollHandoff.drag(
     _pull,
     isAway: () => _down.value > 0,
   );
 
   @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => MotionTransition(
     translateY: _down,
-    child: InputRegion(
-      interactions: [_pull],
-      child: Column(
-        children: [
-          widget.header,
-          Expanded(
-            child: ListView(controller: _scroll, children: widget.rows),
-          ),
-        ],
+    child: ScrollHandoffRegion(
+      handoff: _handoff,
+      child: InputRegion(
+        interactions: [_pull],
+        child: Column(
+          children: [
+            widget.header,
+            Expanded(child: ListView(children: widget.rows)),
+          ],
+        ),
       ),
     ),
   );
@@ -264,9 +268,14 @@ class _PulledCardState() extends State<PulledCard> {
 - The drag's callbacks get the travel and the velocity along the scroll's axis, in the finger's own directions, and
   no positions.
 
-A sheet and a zoomed page of the package move by the same controller. For rules of your own, such as a card that
-grows before its content scrolls up, extend `ScrollHandoff`, which is asked at every move, and pass it to the
-plain constructor.
+It makes no difference which `controller` a scroll view has, or how deep in the card it lies. The nearest region
+along its axis has its drags, so a region with `ScrollHandoff.none` around one list leaves that list its own, as a
+refresh indicator in it needs. Where one list alone pulls, a `ScrollHandoffController.drag` as its `controller`
+does the same with no region.
+
+A sheet of the package moves by the same region. For rules of your own, such as a card that grows before its
+content scrolls up, extend `ScrollHandoff`. At every move it answers how much of it the container takes, and the
+content scrolls by the rest: a fast finger brings a list to its start in the middle of a move.
 
 ## Paint from a motion
 
@@ -428,6 +437,8 @@ Widget build(BuildContext context) => SizedBox(
 );
 ```
 
+The whole demo: [`motion_scroll/week.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/week.dart).
+
 `SnapScrollPhysics` takes the distance from one item to the next. The throw goes as far as it would without it, give
 or take half an item. The offset at rest is a whole number of extents, so the padding decides where an item stands: in
 the middle of the view here, at its start with none. `MotionScroll.glideTarget` knows the item from the glide's second
@@ -435,8 +446,9 @@ step.
 
 - It answers a throw. The way past an end and back is still that of the physics it stands over, the platform's own
   unless you give a `parent`.
-- A mouse wheel goes to the next item with a step of any length, and steps that come while it is on its way there add
-  nothing. Physics of your own that rest on something get this from `WheelScrollPhysics`.
+- A mouse wheel goes to the next item with a step of any length. Steps close after each other, as two fingers on a
+  trackpad make on the web, go to the item nearest to where they add up to. Physics of your own that rest on something
+  get this from `WheelScrollPhysics`.
 
 ## Scroll by whole pixels
 
@@ -465,12 +477,16 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 
 ### MotionScrollPosed
 
-- `poseAt`: `MotionPose Function(MotionScrollPlace place)`. How the child looks at a place.
+Parameters of `MotionScrollPosed`:
+
+- `poseAt`: `MotionPose Function(MotionScrollPlace place)`, required. How the child looks at a place.
 - `axis`: `Axis?`. The axis of the scroll view it follows, the nearest one's when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionScroll
+
+Parameters of `MotionScroll`:
 
 - `predicate`: `ScrollNotificationPredicate`, by default `defaultScrollNotificationPredicate`. Which scroll notifications the motion follows.
 - `clock`: `MotionClock?`. The clock that steps the root on screen; the ambient forms of its values read it too.
@@ -486,6 +502,7 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - ScrollGlide: A throw that comes to rest on the stop it is sent to: it leaves at the speed the value has and slows down as a scroll view does, at the rate that ends it there.
 - ScrollHandoff: What a drag of a scroll view asks of the container around it, which it moves in place of the content: a sheet that comes down once its list is at the top, a player that a flick of its lyrics puts away.
 - ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
+- ScrollHandoffRegion: Hands the drags of the scroll views in `child` to the container around them, whatever controller each has: one of its own, that of a route in a nested navigator, or a coordinator's, as in a `NestedScrollView`.
 - ScrollStep: Result of a single `ScrollDeceleration.step`.
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
 - SliverJumpList: A [`SliverList`](https://api.flutter.dev/flutter/widgets/SliverList-class.html) that a jump across thousands of rows does not lay out all of.

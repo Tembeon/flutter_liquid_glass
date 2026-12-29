@@ -22,27 +22,24 @@ class const ContactsPage(final Map<String, List<String>> contacts, {super.key})
     navigationBar: const GlassNavigationBar(title: Text('Contacts')),
     child: GlassSectionIndex(
       titles: [...contacts.keys],
-      child: GlassContentScroll(
-        edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  for (final MapEntry(key: letter, value: names)
-                      in contacts.entries)
-                    GlassSliverListSection(
-                      layout: GlassListLayout.plain,
-                      header: Text(letter),
-                      itemCount: names.length,
-                      itemBuilder: (context, i) =>
-                          GlassListRow(title: Text(names[i])),
-                    ),
-                ],
-              ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                for (final MapEntry(key: letter, value: names)
+                    in contacts.entries)
+                  GlassSliverListSection(
+                    layout: GlassListLayout.plain,
+                    header: Text(letter),
+                    itemCount: names.length,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text(names[i])),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
@@ -70,6 +67,7 @@ the demo does, or the first of them starts behind the bar.
 A touch on the strip picks the title under it at once. A slide picks each title it passes with a
 selection haptic, and lifting the finger picks nothing more. In the space above the titles a finger
 keeps the first, and below them the last. Past the strip's ends it picks nothing until it comes back.
+A mouse wheel and two fingers on a trackpad over the strip pick nothing: they scroll the list.
 
 A jump has no animation. The section's header lands right under the bars, and a section too close to
 the end of the list stops where the list ends. Give the navigation bar a `title` and not a
@@ -110,23 +108,10 @@ child: GlassSectionIndex(
 ),
 ```
 
-## Keep the headers readable
+The whole demo: [`section_index/cards.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/section_index/cards.dart).
 
-In the `plain` layout a section's header pins under the navigation bar while its rows scroll by. The
-bar's [edge effect](widgets/scroll-edge) lies over the header too, and the hard one that comes with
-a navigation bar all but hides the letter. A soft edge leaves it readable, so the first demo asks for
-one:
-
-```dart
-GlassContentScroll(
-  edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-  child: contactList,
-)
-```
-
-The header has no background, so a row shows behind the letter as it passes. To cover it, draw the
-header yourself, as [Jump to slivers of your own](#jump-to-slivers-of-your-own) shows. The headers of
-the other layouts don't pin and need nothing.
+In the `plain` layout a section's header pins under the navigation bar while its rows scroll by, as in
+the first demo. The headers of the other layouts scroll away with their rows.
 
 ## Titles that are not sections
 
@@ -179,7 +164,7 @@ CustomScrollView(
 `offset` is how far below the sliver's start the jump stops. Use it to skip a gap above the header.
 
 A [`GlassPinnedSection`](widgets/page-scaffold#pin-section-headers) in a target gives a section a
-pinned header of your own, such as a letter on the page's color that the rows go under:
+pinned header of your own:
 
 ```dart
 GlassSectionIndexTarget(
@@ -209,6 +194,8 @@ style: GlassSectionIndex.styleFrom(
 ),
 ```
 
+The whole demo: [`section_index/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/section_index/style.dart).
+
 - `foregroundColor` and `textStyle` are the titles'. The text style is merged over the stock 11
   point semibold.
 - `backgroundColor` is a `WidgetStateProperty` for the strip. It gets `pressed` while a finger is on
@@ -235,27 +222,24 @@ As iOS draws it:
 ```dart
 child: GlassSectionIndex(
   titles: [...contacts.keys],
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: letter, value: names)
-                  in contacts.entries)
-                GlassSliverListSection(
-                  layout: GlassListLayout.plain,
-                  header: Text(letter),
-                  itemCount: names.length,
-                  itemBuilder: (context, i) =>
-                      GlassListRow(title: Text(names[i])),
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: letter, value: names)
+                in contacts.entries)
+              GlassSliverListSection(
+                layout: GlassListLayout.plain,
+                header: Text(letter),
+                itemCount: names.length,
+                itemBuilder: (context, i) =>
+                    GlassListRow(title: Text(names[i])),
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 ),
 ```
@@ -310,6 +294,8 @@ draw:
   With 0 the content runs under the strip, which suits photos.
 - `metrics` sizes the strip:
 
+Fields of `GlassSectionIndexMetrics`:
+
 - `width`: `double`. The strip's width.
 - `titlePitch`: `double`. The distance between two titles' centers.
 - `touchPitch`: `double`. The distance between two titles' touch bands.
@@ -344,8 +330,10 @@ testWidgets('M jumps to Maja', (tester) async {
 
 ### GlassSectionIndex
 
-- `titles`: `List<String>`. The titles, one per section, in the list's order.
-- `child`: `Widget`. The list.
+Parameters of `GlassSectionIndex`:
+
+- `titles`: `List<String>`, required. The titles, one per section, in the list's order.
+- `child`: `Widget`, required. The list.
 - `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
 - `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index.
 - `layout`: `GlassListLayout?`. The layout of the list's sections, which sets the strip's width and how far the sections end from the list's trailing edge; null for the one the `GlassListSection`s and `GlassSliverListSection`s in `child` have.
@@ -356,13 +344,17 @@ testWidgets('M jumps to Maja', (tester) async {
 
 ### GlassSectionIndexTarget
 
-- `sliver`: `Widget`. The section.
+Parameters of `GlassSectionIndexTarget`:
+
+- `sliver`: `Widget`, required. The section.
 - `offset`: `double`, by default `0`. How far below the start of `sliver` a jump lands at the strip's top, such as the space a plain section keeps above its header.
 
 ### RawGlassSectionIndex
 
-- `titles`: `List<String>`. The titles, one per section, in the list's order.
-- `child`: `Widget`. The list.
+Parameters of `RawGlassSectionIndex`:
+
+- `titles`: `List<String>`, required. The titles, one per section, in the list's order.
+- `child`: `Widget`, required. The list.
 - `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
 - `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index, as UIKit's default does.
 - `titleBuilder`: `GlassSectionIndexTitleBuilder?`. Builds a title, or null for its text in the ambient text style at its own size whatever the text size setting.

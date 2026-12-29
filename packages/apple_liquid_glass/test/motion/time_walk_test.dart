@@ -4,11 +4,12 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
+
 const int _vsync = 16667;
 const int _touch = 8000;
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 
 /// A device of 60 Hz under the test's clock, which the engine clock follows:
 /// frames that come late or not at all, a finger heard at each vsync, and the
@@ -90,7 +91,7 @@ void main() {
       });
       MotionClock.debugEngineNow = engineNow;
       MotionClock.debugPointerClockOffset = () => Duration.zero;
-      for (var seed = _from; seed < _from + _seeds; seed++) {
+      for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
         MotionClock.debugReset();
         timeDilation = 1;
         final random = math.Random(seed);
@@ -128,7 +129,10 @@ void main() {
           if (vsync < math.max(busyUntil, device.now)) continue;
           final speed = device.hear();
           if (speed != null && device.app - epoch > 0.15) {
-            expect(speed, closeTo(1, 0.02), reason: reason);
+            // The frame grid moves a frame's time by up to a millisecond, a
+            // larger share of a time that passes slower.
+            final off = 0.02 * math.max(1.0, timeDilation);
+            expect(speed, closeTo(1, off), reason: reason);
           }
           final late = random.nextInt(4) == 0 ? 9000 : 500;
           await device.goTo(vsync + random.nextInt(late));
@@ -165,6 +169,10 @@ void main() {
           if (epoch.isInfinite && epoch > 0) epoch = device.app;
         }
         value.snap(clock.now, 0);
+        // It stands there from now on, which only a frame after now can show.
+        await device.goTo(device.now + _vsync);
+        if (tester.binding.hasScheduledFrame) await device.frame(device.now);
+        expect(clock.isIdle, isTrue, reason: '$name, seed $seed, at rest');
       }
     });
   }

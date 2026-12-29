@@ -123,6 +123,13 @@ class GlassClearButton extends StatefulWidget {
   }
 }
 
+/// What the search field lays its row out by; the package's library does not
+/// export it.
+extension GlassClearButtonInternal on GlassClearButton {
+  /// The search field's glyph across.
+  static const double searchBox = 20;
+}
+
 class _GlassClearButtonState()
     extends State<GlassClearButton>
     with ControlStates<GlassClearButton> {
@@ -138,10 +145,12 @@ class _GlassClearButtonState()
     final fontSize = widget._fontSize;
     final glyph = fontSize == null
         ? SizedBox.square(
-            dimension: _searchBox,
+            dimension: GlassClearButtonInternal.searchBox,
             child: Padding(
               padding: const EdgeInsets.all(
-                (_searchBox - GlassCloseIconInternal.ink) / 2,
+                (GlassClearButtonInternal.searchBox -
+                        GlassCloseIconInternal.ink) /
+                    2,
               ),
               child: _washed(
                 _PaintedCross(
@@ -205,9 +214,6 @@ const double _textFieldImage = 19.67;
 const double _textFieldDisc = 17;
 const double _textFieldCross = 7;
 const double _textFieldFont = 17;
-
-/// The search field's glyph across.
-const double _searchBox = 20;
 
 /// The stroke of either cross, as a share of its disc's radius.
 const double _strokeOfRadius = 0.2;

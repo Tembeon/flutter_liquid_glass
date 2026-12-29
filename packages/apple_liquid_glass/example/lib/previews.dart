@@ -388,7 +388,7 @@ Widget alertPreview() => Center(
     message: const Text('Its watering history goes with it.'),
     actions: const [
       GlassAlertCancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(value: true, child: Text('Delete')),
+      GlassAlertAction(value: true, destructive: true, child: Text('Delete')),
     ],
     onChosen: (action) {},
   ),

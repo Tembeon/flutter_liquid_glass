@@ -23,16 +23,13 @@ void main() {
 /// scenes (see [SubmittedSceneCapture]).
 void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = 240
-    ..captureHeight = 160;
+    ..captureEachAt(240, 160);
   for (final grouped in [false, true]) {
     for (final change in _Change.values) {
       testWidgets(
         '${change.label} draws what the same glass built anew draws '
         '(grouped=$grouped)',
         (tester) async {
-          // Until their programs load, copies blur without levels
-          // or fill; the frames compared here have to draw alike.
           await tester.runAsync(precacheLiquidGlass);
           useView(tester, const Size(240, 160));
           final progress = ValueNotifier<double>(1);

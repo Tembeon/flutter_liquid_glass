@@ -50,6 +50,12 @@ class _RowsState() extends State<_Rows> {
   );
 }
 
+class const _Alignment({required super.notifier, required super.child})
+    extends InheritedNotifier<ValueNotifier<Alignment>> {
+  static Alignment of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Alignment>()!.notifier!.value;
+}
+
 // What the next resolve phase runs once.
 VoidCallback? _inResolve;
 
@@ -229,6 +235,147 @@ void main() {
     await tester.pumpAndSettle();
     expect(_top(tester, 'c'), 20);
     expect(find.byKey(const ValueKey('b')), findsNothing);
+  });
+
+  testWidgets('children moved by what the layout wraps them in slide, though '
+      'none of them is laid out again', (tester) async {
+    final alignment = ValueNotifier<Alignment>(Alignment.topLeft);
+    addTearDown(alignment.dispose);
+    Widget layout(EdgeInsets padding) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: _Alignment(
+        notifier: alignment,
+        child: MotionLayout(
+          layoutBuilder: (context, children) => Padding(
+            padding: padding,
+            child: Align(
+              alignment: _Alignment.of(context),
+              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            ),
+          ),
+          children: [_row('a'), _row('b')],
+        ),
+      ),
+    );
+    await tester.pumpWidget(layout(EdgeInsets.zero));
+    final last = _top(tester, 'b');
+
+    // The layout is built again, and what it gives is another wrapping.
+    withSpring(_spring, () {});
+    await tester.pumpWidget(layout(const EdgeInsets.only(top: 100)));
+    expect(_top(tester, 'b'), moreOrLessEquals(last, epsilon: 1));
+    await tester.pump(frame * 3);
+    expect(_top(tester, 'b'), inExclusiveRange(last + 5, last + 95));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), last + 100);
+
+    // What the wrapping reads changes, and only the wrapping is built again.
+    withSpring(_spring, () => alignment.value = Alignment.bottomLeft);
+    await tester.pump();
+    expect(_top(tester, 'b'), moreOrLessEquals(last + 100, epsilon: 1));
+    await tester.pump(frame * 3);
+    expect(_top(tester, 'b'), inExclusiveRange(last + 105, 575));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), 580);
+  });
+
+  for (final (what, after) in [
+    ('they trade places', ['b', 'a']),
+    ('one leaves', ['b']),
+    ('one comes before them', ['c', 'a', 'b']),
+  ]) {
+    for (final frames in [6, 20]) {
+      testWidgets('children go on from where their layout has moved them by '
+          'itself as $what, $frames frames after it set out', (tester) async {
+        var ids = ['a', 'b'];
+        var alignment = Alignment.topLeft;
+        late StateSetter set;
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                set = setState;
+                return SizedBox.expand(
+                  child: MotionLayout(
+                    layoutBuilder: (context, children) => AnimatedAlign(
+                      alignment: alignment,
+                      duration: frame * 12,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: children,
+                      ),
+                    ),
+                    children: [for (final id in ids) _row(id)],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        List<Offset> tops() => [
+          for (final id in const ['a', 'b'])
+            tester.getTopLeft(find.byKey(ValueKey(id))),
+        ];
+        set(() => alignment = Alignment.bottomRight);
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+        }
+        final last = tops();
+        expect(last.first.dx, greaterThan(100));
+
+        withSpring(_spring, () => set(() => ids = after));
+        await tester.pump();
+        expect(tops(), [
+          for (final at in last) offsetMoreOrLessEquals(at, epsilon: 0.01),
+        ]);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getBottomRight(find.byKey(ValueKey(ids.last))),
+          const Offset(800, 600),
+        );
+      });
+    }
+  }
+
+  testWidgets('a child their layout has moved by itself keeps to its side as '
+      'it leaves in a layout that changes its size', (tester) async {
+    Widget layout(double width, Alignment alignment, List<String> ids) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              height: 600,
+              child: MotionLayout(
+                layoutBuilder: (context, children) => AnimatedAlign(
+                  alignment: alignment,
+                  duration: frame * 12,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                ),
+                children: [for (final id in ids) _row(id)],
+              ),
+            ),
+          ),
+        );
+    Offset right(String id) => tester.getBottomRight(find.byKey(ValueKey(id)));
+
+    await tester.pumpWidget(layout(800, Alignment.topLeft, ['a', 'b']));
+    await tester.pumpWidget(layout(800, Alignment.bottomRight, ['a', 'b']));
+    await tester.pumpAndSettle();
+    expect(right('a'), const Offset(800, 580));
+
+    withSpring(_spring, () {});
+    for (final width in [700.0, 600.0, 500.0]) {
+      await tester.pumpWidget(layout(width, Alignment.bottomRight, ['b']));
+      expect(right('a'), Offset(width, 580));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('a')), findsNothing);
   });
 
   testWidgets('withoutAnimation stops a slide in flight', (tester) async {
@@ -1149,6 +1296,61 @@ void main() {
     await tester.pump();
     inPlace('gone in the frame of the change');
   });
+
+  testWidgets('a child settles as it comes to rest, whatever still moves '
+      'around it', (tester) async {
+    final items = <String, MotionSelection<LayoutItem>>{};
+    Widget rows(List<String> ids) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        planner: const _Each({
+          'quick': Spring.response(0.1),
+          'slow': Spring.response(2),
+        }),
+        layoutBuilder: (context, children) => Column(children: children),
+        children: [
+          for (final id in ids)
+            Builder(
+              key: ValueKey(id),
+              builder: (context) {
+                items[id] =
+                    MotionLayout.maybeItemOf(context)!
+                        as MotionSelection<LayoutItem>;
+                return const SizedBox(width: 100, height: 20);
+              },
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(rows(['quick', 'slow']));
+    expect(items['quick']!.isSettled, isTrue);
+
+    await tester.pumpWidget(rows(['new', 'quick', 'slow']));
+    expect(items['quick']!.isSettled, isFalse);
+    expect(items['slow']!.isSettled, isFalse);
+    await pumpFrames(tester, 40);
+    expect(items['quick']!.isSettled, isTrue);
+    expect(items['slow']!.isSettled, isFalse);
+    await untilRest(tester);
+    expect(items['slow']!.isSettled, isTrue);
+  });
+}
+
+final class const _Each(final Map<Object, Spring> springs)
+    extends LayoutPlanner {
+  @override
+  MotionAnimation? get animation => const Spring.response(0.1);
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) => {
+    for (final key in change.entries.keys)
+      key: LayoutPlan(
+        animation: springs[(key as ValueKey<String>).value] ?? animation,
+      ),
+  };
+
+  @override
+  String toString() => '_Each($springs)';
 }
 
 class const _LabeledRows({

@@ -14,7 +14,7 @@ A brand often has a shape of its own: a cut corner, a leaf, a shard of its logo.
 two pairs of corners cut, drawn once as a path. The mark is six of them around a hexagon. When they lie
 in its heart the glass is one body, and what looks like a drawn logo is only where they stopped.
 
-`website/demos/lib/demos/moves/brand_blossom.dart`
+[`moves/brand_blossom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/moves/brand_blossom.dart)
 
 ```dart
 /// The one shape of the brand, a gem with its corners cut, that points away
@@ -49,12 +49,12 @@ Path _heart(Size size) => Path()
 ## Worth taking
 
 **Draw the shape, not the logo.** Nobody drew the blossom, its necks or the way the colors run into each
-other. The petals are `GlassSurface.live`s in one `GlassGroup`, and `GlassMerge.spacing` says how near is
-near enough. A `LiquidPathShape` fuses like any circle:
+other. The petals are `GlassSurface.live`s in one `GlassGroup`, whose `spacing` says how near is near
+enough. A `LiquidPathShape` fuses like any circle:
 
 ```dart
 GlassGroup(
-  merge: const GlassMerge.spacing(28),
+  spacing: 28,
   child: Stack(
     children: [
       for (final petal in petals)
@@ -85,10 +85,7 @@ withSpring(
 );
 ```
 
-Fusing needs real liquid glass. On fake or flat glass the petals overlap in the heart as separate
-bodies, and the menu works the same.
-
-`website/demos/lib/demos/moves/brand_blossom.dart`
+[`moves/brand_blossom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/moves/brand_blossom.dart)
 
 ```dart
 import 'dart:math' as math;
@@ -226,7 +223,7 @@ class _BrandBlossomState() extends State<BrandBlossom> {
       child: SizedBox.fromSize(
         size: _size,
         child: GlassGroup(
-          merge: const GlassMerge.spacing(28),
+          spacing: 28,
           child: Stack(
             children: [
               const Center(

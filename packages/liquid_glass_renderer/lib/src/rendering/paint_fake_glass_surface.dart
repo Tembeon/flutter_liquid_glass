@@ -3,15 +3,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/drawn_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:meta/meta.dart';
 
@@ -27,25 +28,37 @@ double _bandReach(FakeGlassLook look, WornAppearance appearance) =>
 
 final _noSuperellipse = List<double>.filled(SquircleLane.values.length, 0);
 
-/// The tint fake glass in [appearance] lays over its backdrop, faded by
-/// its visibility.
-Color fakeGlassSurfaceTint(WornAppearance appearance) {
-  final tint = appearance.colorModel.approximateSurfaceTint(appearance.tint);
+/// The tint fake glass in [look] and [appearance] lays over its backdrop,
+/// faded by its visibility.
+Color fakeGlassSurfaceTint(FakeGlassLook look, WornAppearance appearance) {
+  final tint = fakeGlassTint(look, appearance.colorModel, appearance.tint);
   return tint.withValues(
     alpha: tint.a * appearance.visibility,
   );
 }
 
-// Fake glass before its surface program loads: the tint it lays over its
-// backdrop, inside [outline], so its first frame already shows its color.
-void _paintTint(Canvas canvas, Path outline, WornAppearance appearance) {
-  final tint = fakeGlassSurfaceTint(appearance);
+// Fake glass without its surface program, as on the web until it has loaded:
+// the tint it lays over its backdrop, inside [outline], so its first frame
+// already shows its color.
+void _paintTint(
+  Canvas canvas,
+  Path outline,
+  FakeGlassLook look,
+  WornAppearance appearance, {
+  LeftOut leftOut = const [],
+}) {
+  final tint = fakeGlassSurfaceTint(look, appearance);
   if (tint.a == 0) return;
   canvas
     ..save()
-    ..clipPath(outline)
-    ..drawPaint(Paint()..color = tint)
-    ..restore();
+    ..clipPath(outline);
+  _drawQuad(
+    canvas,
+    outline.getBounds().inflate(1),
+    Paint()..color = tint,
+    leftOut: leftOut,
+  );
+  canvas.restore();
 }
 
 /// The channels of [color] as the shader's vec4 takes them, each rounded to
@@ -55,8 +68,11 @@ List<double> _color8(Color color) => [
     (channel * 255).round().clamp(0, 255) / 255,
 ];
 
+/// The outlines, in a surface's coordinates, of what others draw of it.
+typedef LeftOut = List<List<Offset>>;
+
 /// Paints a fake glass surface's body and, when the glass lights its rim, its
-/// light on top, each with the next of [shaders].
+/// light on top, each with the next of [shaders], but for what is [leftOut].
 void paintFakeGlassSurfaceWithLight(
   Canvas canvas, {
   required RecordingShaders shaders,
@@ -65,9 +81,16 @@ void paintFakeGlassSurfaceWithLight(
   required FakeGlassLook look,
   required WornAppearance appearance,
   required double devicePixelRatio,
+  LeftOut leftOut = const [],
 }) {
   if (!shaders.ready()) {
-    _paintTint(canvas, shape.getOuterPath(Offset.zero & size), appearance);
+    _paintTint(
+      canvas,
+      shape.getOuterPath(Offset.zero & size),
+      look,
+      appearance,
+      leftOut: leftOut,
+    );
     return;
   }
   paintFakeGlassSurface(
@@ -78,6 +101,7 @@ void paintFakeGlassSurfaceWithLight(
     look: look,
     appearance: appearance,
     devicePixelRatio: devicePixelRatio,
+    leftOut: leftOut,
   );
   if (_drawsLight(look, appearance)) {
     paintFakeGlassSurface(
@@ -89,6 +113,7 @@ void paintFakeGlassSurfaceWithLight(
       appearance: appearance,
       devicePixelRatio: devicePixelRatio,
       pass: FakeSurfacePass.light,
+      leftOut: leftOut,
     );
   }
 }
@@ -120,6 +145,7 @@ void paintFakeGlassSurface(
   required WornAppearance appearance,
   required double devicePixelRatio,
   FakeSurfacePass pass = FakeSurfacePass.body,
+  LeftOut leftOut = const [],
 }) {
   final pair = shape.isPair
       ? roundedSuperellipsePairParameters(
@@ -152,21 +178,124 @@ void paintFakeGlassSurface(
     ],
   ]);
   final contourOutset = fakeGlassSurfaceOutset(look, appearance.colorModel);
-  canvas.drawRect(
-    shaderQuad(
-      (Offset.zero & size).inflate(
-        pass == FakeSurfacePass.light ? 0 : contourOutset,
-      ),
-      canvas,
+  final quad = shaderQuad(
+    (Offset.zero & size).inflate(
+      pass == FakeSurfacePass.light ? 0 : contourOutset,
     ),
-    _surfacePaint(shader, pass),
+    canvas,
   );
+  final paint = _surfacePaint(shader, pass);
+  final middle = leftOut.isEmpty && shape.rawType != RawShapeType.ellipse
+      ? _middleOf(
+          size,
+          corner: pair == null
+              ? math.min(cornerRadius, size.shortestSide / 2)
+              : math.max(pair.topRadius, pair.bottomRadius),
+          depth: _edgeDepth(look, appearance, pass) + 1 / devicePixelRatio,
+        )
+      : Rect.zero;
+  if (middle.width * middle.height * devicePixelRatio * devicePixelRatio <
+      _leastMiddle) {
+    _drawQuad(canvas, quad, paint, leftOut: leftOut);
+    return;
+  }
+  canvas
+    ..save()
+    ..clipRect(middle, clipOp: ui.ClipOp.difference, doAntiAlias: false);
+  _drawQuad(canvas, quad, paint, leftOut: const []);
+  canvas.restore();
+  if (pass == FakeSurfacePass.light) return;
+  final tint = fakeGlassSurfaceTint(look, appearance);
+  if (tint.a == 0) return;
+  final [r, g, b, a] = _color8(tint);
+  canvas.drawRect(
+    middle,
+    Paint()
+      ..color = Color.from(alpha: a, red: r, green: g, blue: b)
+      ..isAntiAlias = false,
+  );
+}
+
+// The fewest device pixels in the middle of a surface it is worth a clip and
+// a rect to keep its shader off.
+//
+// NEAR: a guess, a control of 44 points as wide as three such.
+const _leastMiddle = 16384;
+
+// How deep inside fake glass all that [pass] draws but the tint ends, in
+// logical pixels.
+double _edgeDepth(
+  FakeGlassLook look,
+  WornAppearance appearance,
+  FakeSurfacePass pass,
+) {
+  final (:light, :shade) = switch (appearance.colorModel) {
+    WornDirect() => (
+      light: GlassRim.glintWidth * GlassGlint.bleedReach,
+      shade: GlassRim.bevelShadowDepth + GlassRim.bevelShadowOffset,
+    ),
+    WornRecipe(look: final worn) => switch (recipeReach(
+      recipeOf(worn, look.system),
+    )) {
+      (:final light, :final shade, outward: _) => (light: light, shade: shade),
+    },
+  };
+  return math.max(pass == FakeSurfacePass.light ? light : shade, fakeBoxDepth);
+}
+
+// The largest of three rects whose points lie at least [depth] inside a box of
+// [size] with corners rounded by [corner], or an empty one: as near the sides
+// as they may be, the top and the bottom, or all four alike.
+Rect _middleOf(Size size, {required double corner, required double depth}) {
+  final room = math.max(corner - depth, 0);
+  var largest = Rect.zero;
+  for (final (double x, double y) in const <(double, double)>[
+    (1, 0),
+    (0, 1),
+    (math.sqrt1_2, math.sqrt1_2),
+  ]) {
+    final dx = math.max(corner - room * x, depth);
+    final dy = math.max(corner - room * y, depth);
+    if (2 * dx >= size.width || 2 * dy >= size.height) continue;
+    final rect = Rect.fromLTRB(dx, dy, size.width - dx, size.height - dy);
+    if (rect.width * rect.height > largest.width * largest.height) {
+      largest = rect;
+    }
+  }
+  return largest;
+}
+
+// Draws [quad] with [paint], but for what is [leftOut]. What covers that
+// draws the pixels, or the samples of one, whose centers lie in it, and this
+// the rest: antialiased, both would cover a pixel their border crosses in
+// part, and leave a line along it.
+void _drawQuad(
+  Canvas canvas,
+  Rect quad,
+  Paint paint, {
+  required LeftOut leftOut,
+}) {
+  if (leftOut.isEmpty) {
+    canvas.drawRect(quad, paint);
+    return;
+  }
+  final path = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(quad);
+  for (final outline in leftOut) {
+    path.addPolygon(outline, true);
+  }
+  canvas
+    ..save()
+    ..clipRect(quad, doAntiAlias: false)
+    ..drawPath(path, paint..isAntiAlias = false)
+    ..restore();
 }
 
 /// Paints the fake glass body [field] describes, shaded from [nodes], its
 /// FakeGlassFieldImage, in the field's coordinates: its surface and
 /// glint inside the field's edge and its contour outside it,
-/// each with the next of [shaders].
+/// each with the next of [shaders], but for what is [leftOut].
 void paintFakeGlassFieldBody(
   Canvas canvas, {
   required RecordingShaders shaders,
@@ -175,10 +304,16 @@ void paintFakeGlassFieldBody(
   required FakeGlassLook look,
   required WornAppearance appearance,
   required double devicePixelRatio,
+  LeftOut leftOut = const [],
 }) {
-  void paint(FakeSurfacePass pass) => _paintFakeGlassFieldSurface(
-    canvas,
-    shader: shaders.next(),
+  final edge = field.edge;
+  if (!shaders.ready()) {
+    _paintTint(canvas, edge, look, appearance, leftOut: leftOut);
+    return;
+  }
+  final bounds = edge.getBounds();
+  Paint paintOf(FakeSurfacePass pass) => _fieldPaint(
+    shaders.next(),
     nodes: nodes,
     field: field,
     look: look,
@@ -186,33 +321,110 @@ void paintFakeGlassFieldBody(
     devicePixelRatio: devicePixelRatio,
     pass: pass,
   );
+  void draw(FakeSurfacePass pass, double outset) => _drawQuad(
+    canvas,
+    bounds.inflate(outset),
+    paintOf(pass),
+    leftOut: leftOut,
+  );
 
-  final edge = field.edge;
-  if (!shaders.ready()) {
-    _paintTint(canvas, edge, appearance);
-    return;
-  }
   canvas
     ..save()
     ..clipPath(edge);
-  paint(FakeSurfacePass.body);
-  if (_drawsLight(look, appearance)) paint(FakeSurfacePass.light);
+  draw(FakeSurfacePass.body, 1);
+  if (_drawsLight(look, appearance)) draw(FakeSurfacePass.light, 1);
   canvas.restore();
   if (!fakeGlassDrawsOuterBand(look, appearance)) return;
+  final reach = fakeGlassSurfaceOutset(look, appearance.colorModel);
   canvas
     ..save()
     ..clipPath(
       LiquidGlassSilhouette.path(
         edge,
-      ).outside(edge.getBounds().inflate(_bandReach(look, appearance))),
+      ).outside(bounds.inflate(_bandReach(look, appearance))),
     );
-  paint(FakeSurfacePass.outerBand);
+  if (leftOut.isEmpty) {
+    canvas.drawPath(
+      edge,
+      paintOf(FakeSurfacePass.outerBand)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2 * reach,
+    );
+  } else {
+    draw(FakeSurfacePass.outerBand, reach);
+  }
   canvas.restore();
 }
 
-void _paintFakeGlassFieldSurface(
+/// A look [paintFakeGlassJoin] mixes into a body by the share its node images
+/// hold: `face` for what it lays over the backdrop, `edges` for the light it
+/// adds and the band around it.
+typedef FakeJoinLook = ({
+  WornAppearance appearance,
+  ui.Image face,
+  ui.Image edges,
+});
+
+/// Paints what lies in [quad] of the fake glass body [field] describes, which
+/// wears [looks] by the share each has of it, in the field's coordinates.
+void paintFakeGlassJoin(
   Canvas canvas, {
-  required ui.FragmentShader shader,
+  required RecordingShaders shaders,
+  required LiquidGlassField field,
+  required Rect quad,
+  required List<FakeJoinLook> looks,
+  required FakeGlassLook look,
+  required double devicePixelRatio,
+}) {
+  if (!shaders.ready()) {
+    canvas
+      ..save()
+      ..clipRect(quad, doAntiAlias: false);
+    _paintTint(canvas, field.edge, look, looks.first.appearance);
+    canvas.restore();
+    return;
+  }
+  void draw(FakeJoinLook worn, FakeSurfacePass pass) => canvas.drawRect(
+    quad,
+    _fieldPaint(
+      shaders.next(),
+      nodes: pass == FakeSurfacePass.body ? worn.face : worn.edges,
+      field: field,
+      look: look,
+      appearance: worn.appearance,
+      devicePixelRatio: devicePixelRatio,
+      pass: pass,
+    )..isAntiAlias = false,
+  );
+
+  canvas
+    ..save()
+    ..clipPath(field.edge);
+  for (final worn in looks) {
+    draw(worn, FakeSurfacePass.body);
+  }
+  for (final worn in looks) {
+    if (_drawsLight(look, worn.appearance)) draw(worn, FakeSurfacePass.light);
+  }
+  canvas.restore();
+  final banded = [
+    for (final worn in looks)
+      if (fakeGlassDrawsOuterBand(look, worn.appearance)) worn,
+  ];
+  if (banded.isEmpty) return;
+  canvas
+    ..save()
+    ..clipPath(
+      LiquidGlassSilhouette.path(field.edge).outside(quad.inflate(1)),
+    );
+  for (final worn in banded) {
+    draw(worn, FakeSurfacePass.outerBand);
+  }
+  canvas.restore();
+}
+
+Paint _fieldPaint(
+  ui.FragmentShader shader, {
   required ui.Image nodes,
   required LiquidGlassField field,
   required FakeGlassLook look,
@@ -237,17 +449,7 @@ void _paintFakeGlassFieldSurface(
   });
   putFloats(shader, at, [field.origin.dx, field.origin.dy, field.step, 0]);
   shader.setImageSampler(0, nodes, filterQuality: FilterQuality.low);
-  final paint = _surfacePaint(shader, pass);
-  if (pass == FakeSurfacePass.outerBand) {
-    canvas.drawPath(
-      field.edge,
-      paint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2 * fakeGlassSurfaceOutset(look, appearance.colorModel),
-    );
-    return;
-  }
-  canvas.drawRect(field.edge.getBounds().inflate(1), paint);
+  return _surfacePaint(shader, pass);
 }
 
 Paint _surfacePaint(ui.FragmentShader shader, FakeSurfacePass pass) {
@@ -321,7 +523,7 @@ Map<FakeSurfaceLane, List<double>> _litLanes(
   }
 
   return {
-    FakeSurfaceLane.tint: _color8(fakeGlassSurfaceTint(appearance)),
+    FakeSurfaceLane.tint: _color8(fakeGlassSurfaceTint(look, appearance)),
     FakeSurfaceLane.glintStrength: [rim.glintStrength * directVisibility],
     FakeSurfaceLane.contourStrength: [rim.contourStrength * directVisibility],
     FakeSurfaceLane.contourWidth: [rim.contourWidth],

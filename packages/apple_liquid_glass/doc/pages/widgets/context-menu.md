@@ -1,7 +1,7 @@
 ---
 title: Context menu
 words: CupertinoContextMenu, long press menu, right click, ContextMenuAction, CupertinoContextMenuAction
-names: GlassContextMenu, GlassMenuOrder
+names: GlassContextMenu, GlassMenuAccessoryAlignment, GlassMenuOrder
 ---
 
 # Context menu
@@ -101,7 +101,7 @@ class const PhotoCard(
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -144,7 +144,8 @@ such state outside the child, or draw the copy yourself with `previewBuilder`.
 
 What `previewBuilder` returns fades in as the view lifts: the same photo with its caption, or the first
 lines of a message. It keeps the size it takes by itself, 300 by 200 points say, centered on the child and shrunk only
-where the window is too small. Its corners are rounded by 32 points.
+where the window is too small. Its corners are rounded by 32 points, and
+come from those of the child, which `borderRadius` gives.
 
 A widget that takes all the room it gets, such as a whole page, fills the width of the window and shrinks with it: 370 by
 528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
@@ -173,6 +174,64 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
+The whole demo: [`context_menu/preview.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/preview.dart).
+
+## Put reactions above it
+
+`accessoryBuilder` puts a widget of yours above the lifted view, such as a row of reactions to a message:
+
+*Recording: A message is held. It lifts, a glass capsule of four reactions grows out of its corner above it, and the menu opens below. A tap on the heart closes both, and the heart stays on the message.*
+
+```dart
+Widget build(BuildContext context) => GlassContextMenu(
+  controller: _menu,
+  accessoryBuilder: (context) => GlassSurface(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (name, icon, color) in _reactions)
+          GlassButton.plain(
+            semanticLabel: name,
+            onPressed: () {
+              setState(() => _reaction = (icon, color));
+              _menu.close();
+            },
+            child: Icon(icon, color: color),
+          ),
+      ],
+    ),
+  ),
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Reply',
+      icon: const Icon(CupertinoIcons.arrowshape_turn_up_left),
+      onPressed: () {},
+    ),
+    GlassMenuItem(
+      title: 'Copy',
+      icon: const Icon(CupertinoIcons.doc_on_doc),
+      onPressed: () {},
+    ),
+  ],
+  child: MessageBubble('See you at the lake at six?', reaction: _reaction),
+);
+```
+
+The whole demo: [`context_menu/accessory.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/accessory.dart).
+
+It keeps its own size while the view under it scales, 16 points above the view, and comes and goes with the
+menu. `accessoryAlignment` picks the edge of the view it shares: `start`, `center` or `end`. Where that takes
+it off the screen, it moves in. It gets the width of the safe area at most, and half of its height.
+
+With an accessory the menu always stands below the view. Low on the screen all three move up together,
+where a menu without one opens above. A right click lifts the view and shows the accessory too.
+
+Its controls take their own touches, and a tap on it leaves the menu open. The finger that held the menu
+open can slide onto a row, but not onto the accessory: lift it first. To close the menu from there, call
+`close()` on the `GlassMenuController` you gave it, as the demo does.
+
+The distance and the way it comes in are this package's own, not a measurement of iOS.
+
 ## Open the preview
 
 Give `onPreviewPressed`, and a tap on the lifted view opens what it stands for. Pass the `preview` it
@@ -181,7 +240,11 @@ hands you to a `GlassPageRoute` as its `source`:
 *Recording: On a phone, a photo in a grid is held and its menu opens. A tap on the photo makes it grow into a full page. The back button sends the page back into its place in the grid.*
 
 ```dart
+static const _corners = BorderRadius.all(Radius.circular(22));
+
+@override
 Widget build(BuildContext context) => GlassContextMenu(
+  borderRadius: _corners,
   onPreviewPressed: (preview) => Navigator.of(context).push(
     GlassPageRoute<void>(
       source: preview,
@@ -201,7 +264,7 @@ Widget build(BuildContext context) => GlassContextMenu(
     ),
   ],
   child: ClipRSuperellipse(
-    borderRadius: BorderRadius.circular(22),
+    borderRadius: _corners,
     child: Image(
       image: photo.image,
       semanticLabel: photo.name,
@@ -211,10 +274,40 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`context_menu/commit.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/commit.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
+
+Give the corners of the child as `borderRadius`, or the page goes back into it with square ones. The focus ring and the
+hover have them too. Where the page shows the same photo as the child, mark it there with a
+[`GlassZoomTarget`](widgets/page-route#keep-the-photo-in-its-place), so that a single photo goes back.
+
+### Open a page from an item
+
+An item can open a page or a sheet that grows out of the same view. Put a `GlassZoomSource` in the child and hand its
+`source` to the route:
+
+```dart
+GlassContextMenu(
+  previewBuilder: (context) => const LakePreview(),
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Show Lake',
+      onPressed: () => Navigator.of(context).push(
+        GlassPageRoute<void>(source: source, builder: (_) => const LakePage()),
+      ),
+    ),
+  ],
+  child: GlassZoomSource(source: source, child: const LakeRow()),
+)
+```
+
+As on iOS, the page grows out of the child in its place on the page, while the lifted view or the preview goes back
+there under it. For one that grows out of the preview, put a `GlassZoomSource` with the same `source` around what
+`previewBuilder` returns too.
 
 ## Give a whole list one menu
 
@@ -236,9 +329,9 @@ GlassListContextMenu<String>(
 
 The rows' menus take the theme's `GlassMenuStyle`, or the `style` you give here.
 
-A held row lifts without the card behind it, so by itself it is plain text over a dimmed list. Draw the
-card's color in the `builder` of the section's style, as the demo on the
-[list](widgets/list#give-every-row-a-menu) page does.
+A held row lifts with its piece of the card. So does a row that has a `GlassContextMenu` of its own, as
+long as the menu is around the whole row. A menu around a part of the row, such as a photo in it, lifts
+that part alone.
 
 ## Order of the items
 
@@ -249,7 +342,8 @@ By default the items keep the order you give, below the view or above it. With
 
 A right click opens the menu at once, without lifting the view or dimming the page. The menu stands 16
 points below the pointer, or above it where there is no room below. That distance is this package's
-own, not a measurement of iPadOS. A click beside the open menu closes it, with either button.
+own, not a measurement of iPadOS. A click beside the open menu closes it, with either button. A menu with
+an `accessoryBuilder` lifts the view instead, as a hold does.
 
 *Recording: A right click on a photo of a coast opens a small menu at the pointer. A click elsewhere closes it, and a second right click opens it there.*
 
@@ -277,7 +371,9 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`context_menu/secondary_click.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/context_menu/secondary_click.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 From the keyboard, the context menu key or Shift+F10 opens the menu of the focused view. A view with
 no control inside gets a Tab stop of its own. If there is a control inside, its stop is the only one,
@@ -320,9 +416,14 @@ testWidgets('a held photo can be deleted', (tester) async {
 
 ## Reference
 
-- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
-- `child`: `Widget`. What is held.
+Parameters of `GlassContextMenu`:
+
+- `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries.
+- `child`: `Widget`, required. What is held.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of `child`, as `GlassZoomSource.borderRadius` gives a source's: a page that `onPreviewPressed` opens grows out of them and goes back into them, an app's own preview (`previewBuilder`) turns its corners from them, and the ring of the keyboard focus and the hover's wash have them.
 - `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
+- `accessoryBuilder`: `WidgetBuilder?`. Builds a view shown above the open preview while the menu is, such as a row of reactions to a message, or null for none.
+- `accessoryAlignment`: `GlassMenuAccessoryAlignment`, by default `GlassMenuAccessoryAlignment.start`. Which edge of the open preview the accessory stands on.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.

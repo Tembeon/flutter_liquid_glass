@@ -1,5 +1,21 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 
+// What Tab from the field reaches in results that hold nothing to focus, as a
+// tab's page does.
+class _ResultsFocus() extends FocusNode {
+  this : super(debugLabel: 'GlassTabScaffold search page');
+
+  @override
+  bool get skipTraversal =>
+      super.skipTraversal ||
+      descendants.any(
+        (node) =>
+            node is! FocusScopeNode &&
+            node.canRequestFocus &&
+            !node.skipTraversal,
+      );
+}
+
 // The focus scope of a tab or of the search. Tab goes on from its last
 // control to the sidebar and the bars, as it does from a nested route's.
 // A navigator asks its scope for the focus as it adds a page, whatever
@@ -40,16 +56,9 @@ class _TabFocus(
   // page put over it in this frame has asked for the focus, and hears of it
   // after the frame.
   static bool _movesOn(FocusNode held) {
-    var node = held;
-    var moves = false;
-    while (node is! _TabFocus) {
-      final scope = node.enclosingScope;
-      // Outside the tabs, as a sidebar's row is.
-      if (scope == null) return false;
-      moves = moves || !identical(scope.focusedChild, node);
-      node = scope;
-    }
-    return moves;
+    // None outside the tabs, as around a sidebar's row.
+    final tab = held.ancestors.whereType<_TabFocus>().firstOrNull;
+    return tab != null && !scopesLeadTo(held, upTo: tab);
   }
 
   // The control outside this scope that holds the focus.
@@ -72,6 +81,19 @@ class _TabFocus(
   }
 
   void take() => super.requestFocus();
+
+  // What lets go of the focus in a tab leaves it there, as it does in a page,
+  // whose scope hands it on to the page: a second `unfocus` would take it out
+  // to the page around the tabs, where Tab starts over from the sidebar.
+  @override
+  void unfocus({UnfocusDisposition disposition = UnfocusDisposition.scope}) {
+    if (hasPrimaryFocus &&
+        canRequestFocus &&
+        disposition == UnfocusDisposition.scope) {
+      return;
+    }
+    super.unfocus(disposition: disposition);
+  }
 
   // The tab [shows], or is hidden. A hidden one takes no focus and Tab passes
   // over it: its pages put themselves first in the scopes over them as they
@@ -116,12 +138,12 @@ class _SelectTab(final _GlassTabScaffoldState _state)
 ///  * [GlassToggleSidebarIntent], which shows and hides the sidebar.
 ///  * [GlassTabController], which holds the selected tab.
 final class const GlassSelectTabIntent._({
-  /// The id of the tab to select ([GlassTab.id]), or null for the tab at
-  /// [position].
+  /// The id ([GlassTab.id]) of the tab a [GlassSelectTabIntent.new] selects;
+  /// null in a [GlassSelectTabIntent.at].
   final String? tab,
 
-  /// The position of the tab to select in [GlassTabScaffold.tabs], or null
-  /// for the tab [tab].
+  /// The position in [GlassTabScaffold.tabs] of the tab a
+  /// [GlassSelectTabIntent.at] selects; null in a [GlassSelectTabIntent.new].
   final int? position,
 }) extends Intent {
   /// Creates the intent of selecting the tab [tab].

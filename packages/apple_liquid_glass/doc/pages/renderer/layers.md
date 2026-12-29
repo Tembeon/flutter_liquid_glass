@@ -37,6 +37,8 @@ const LiquidGlassLayer(
 ),
 ```
 
+The whole demo: [`layers/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/layers/basic.dart).
+
 Two widgets draw glass:
 
 - `LiquidGlassLayer` is one kind of glass. It holds the settings and reads what lies under it, once,
@@ -57,9 +59,10 @@ shapes lay out as they always do.
 
 `LiquidShape` is a closed set of four:
 
-- `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`, or
+- `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`,
   `LiquidRoundedSuperellipse.vertical` with a radius for the top pair and another for the bottom
-  pair. `LiquidShape.capsule` is as round as its box allows.
+  pair, or `LiquidRoundedSuperellipse.only` with one for each corner. `LiquidShape.capsule` is as
+  round as its box allows.
 - `LiquidRoundedRectangle` has circular corners of one radius.
 - `LiquidOval` fills its box with an ellipse.
 - `LiquidPathShape` takes any path: see [A shape from a path](renderer/path-shapes).
@@ -152,6 +155,8 @@ child: Stack(
 ),
 ```
 
+The whole demo: [`layers/on_glass.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/layers/on_glass.dart).
+
 Shapes on one layer never see each other, since the layer reads the page once.
 
 A `LiquidGlass` in the child of another one gets a layer of its own, with the settings of the layer
@@ -193,6 +198,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`layers/place.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/layers/place.dart).
+
 `LiquidGlassPlace.maybeOf` is null with no layer above it, and inside the child of another
 `LiquidGlass`. Wrap only what lies below the spot where you took the place.
 
@@ -218,8 +225,14 @@ are shared where they can be.
 
 **Clips and transforms of your own** Glass follows any transform a widget applies, and the clips of Flutter's own widgets. A render object
 of yours that clips has to report it in `describeApproximatePaintClip`, as `RenderClipRect` does.
-Otherwise the glass can show the page shifted by the inset of the clip. A `Flow` moves its children
-at paint time without telling them, so don't put shapes in one.
+Otherwise a shape in it is drawn past the clip, and the glass can show the page shifted by the inset
+of the clip. A `Flow` moves its children at paint time without telling them, so don't put shapes in
+one.
+
+A clip around some shapes of a layer and not around the others, such as a list's next to a bar over
+it, cuts their glass along whole pixels and as a box with round corners. A `ClipPath` then cuts it to
+the box around the path. Give the shapes in such a clip a layer of their own and it cuts them to the
+path.
 
 To fade glass, use `LiquidGlassVisibility`. An `Opacity` between a layer and its shapes fades the
 content and leaves the glass.
@@ -234,7 +247,9 @@ both answer with the frame it last built with.
 
 ### LiquidGlassLayer
 
-- `child`: `Widget`. The layer's content, among it the `LiquidGlass` shapes it draws.
+Parameters of `LiquidGlassLayer`:
+
+- `child`: `Widget`, required. The layer's content, among it the `LiquidGlass` shapes it draws.
 - `settings`: `LiquidGlassSettings`, by default `const LiquidGlassSettings.ios27Regular()`. The glass the layer's shapes draw; a live layer takes its frame's.
 - `field`: `LiquidGlassField?`. The distance field of the one body the layer's shapes form, which the layer shades in place of their own outlines (menus, popovers). Its shapes still give their clips, bounds and tints, and the first of them that casts a shadow casts the body's. A live layer takes its frame's.
 - `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
@@ -242,31 +257,39 @@ both answer with the frame it last built with.
 `LiquidGlassLayer.live` takes the settings and the field from a listenable, and writes each frame
 without a build. [Glass that moves](renderer/live) covers it.
 
-- `frame`: `ValueListenable<LiquidGlassLayerFrame>`. The frames of a live layer.
-- `child`: `Widget`. The layer's content, among it the `LiquidGlass` shapes it draws.
-- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
+Parameters of `LiquidGlassLayer.live`:
+
+- `frame`: `ValueListenable<LiquidGlassLayerFrame>`, required. The frames of a live layer.
 
 ### LiquidGlass
 
-- `child`: `Widget`. What the glass lies behind.
-- `shape`: `LiquidShape`. The outline of the glass; a live shape takes its frame's.
+Parameters of `LiquidGlass`:
+
+- `child`: `Widget`, required. What the glass lies behind.
+- `shape`: `LiquidShape`, required. The outline of the glass; a live shape takes its frame's.
 - `tint`: `Color?`. The color the glass is tinted with, its alpha how strongly, or null for none; a live shape takes its frame's. A grey and a colored tint are different looks among a layer's three.
 - `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How the child is clipped to the shape.
 
-- `frame`: `ValueListenable<LiquidGlassShapeFrame>`. The frames of a live shape.
-- `child`: `Widget`. What the glass lies behind.
-- `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How the child is clipped to the shape.
+Parameters of `LiquidGlass.live`:
+
+- `frame`: `ValueListenable<LiquidGlassShapeFrame>`, required. The frames of a live shape.
 
 ### LiquidShape
 
-- `radius`: `double`
+Parameters of `LiquidRoundedSuperellipse`:
+
+- `radius`: `double`, required. Creates a new `LiquidRoundedSuperellipse` with four corners of `radius`.
 - `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
 
-- `top`: `double`
-- `bottom`: `double`
+Parameters of `LiquidRoundedSuperellipse.vertical`:
+
+- `top`: `double`, required. Creates a new `LiquidRoundedSuperellipse` whose two top corners have the radius `top` and whose two bottom corners the radius `bottom`, as [`BorderRadius.vertical`](https://api.flutter.dev/flutter/painting/BorderRadius/BorderRadius.vertical.html) does.
+- `bottom`: `double`, required. Creates a new `LiquidRoundedSuperellipse` whose two top corners have the radius `top` and whose two bottom corners the radius `bottom`, as [`BorderRadius.vertical`](https://api.flutter.dev/flutter/painting/BorderRadius/BorderRadius.vertical.html) does.
 - `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
 
-- `radius`: `double`. The radius of the corners.
+Parameters of `LiquidRoundedRectangle`:
+
+- `radius`: `double`, required. The radius of the corners.
 - `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
 
 `borderRadius` of the two rounded shapes is the same outline as a `BorderRadius`, for Flutter's clips.

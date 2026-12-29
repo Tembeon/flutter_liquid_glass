@@ -24,7 +24,8 @@ sealed class LiquidGlassBackdropEffect {
 /// A [LiquidGlassBackdropEffect] that filters what lies under its clip and
 /// adds nothing over it, as `LiquidGlassBackdropFilter` and
 /// `RenderLiquidGlassBackdropFilter` draw it: any image filter
-/// ([LiquidGlassFilterEffect.image]), a blur and a color matrix the
+/// ([LiquidGlassFilterEffect.image]), a color matrix
+/// ([LiquidGlassFilterEffect.colorMatrix]), a blur and a color matrix the
 /// renderer can draw with a shader of its own
 /// ([LiquidGlassFilterEffect.frost]), or a fragment shader of the app's
 /// ([LiquidGlassFilterEffect.shader]).
@@ -43,6 +44,12 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect {
     required double reach,
   }) = LiquidGlassImageFilterEffect._;
 
+  /// The color [matrix], as [ui.ColorFilter.matrix] takes it. One that adds
+  /// as much to red, green and blue is drawn with no read of the backdrop
+  /// wherever that gives the same ([LiquidGlassColorMatrixFilterEffect]).
+  const factory LiquidGlassFilterEffect.colorMatrix(List<double> matrix) =
+      LiquidGlassColorMatrixFilterEffect._;
+
   /// A Gaussian blur by [sigma] logical pixels along both axes, then
   /// [colorMatrix] as [ui.ColorFilter.matrix] takes it, or none.
   const factory LiquidGlassFilterEffect.frost({
@@ -53,12 +60,12 @@ sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect {
   /// The fragment shader of [program], written as [ui.ImageFilter.shader]
   /// takes one, which reads at most [reach] logical pixels past the
   /// filter's rect: see [LiquidGlassShaderFilterEffect] for the uniforms it
-  /// declares. [floats] fill its uniforms from float index 6 on, and
-  /// [images] its samplers from the second on.
+  /// declares. [uniforms] fill those of its own by their names, and [images]
+  /// its samplers from the second on.
   const factory LiquidGlassFilterEffect.shader(
     ui.FragmentProgram program, {
     required double reach,
-    List<double> floats,
+    Map<String, List<double>> uniforms,
     List<ui.Image> images,
   }) = LiquidGlassShaderFilterEffect._;
 }
@@ -98,6 +105,36 @@ final class LiquidGlassImageFilterEffect extends LiquidGlassFilterEffect {
 
   @override
   String toString() => 'LiquidGlassFilterEffect.image($filter, reach: $reach)';
+}
+
+/// A color matrix ([LiquidGlassFilterEffect.colorMatrix]): what
+/// [LiquidGlassFilterEffect.image] draws of a [ui.ColorFilter.matrix], but the
+/// renderer can tell what the matrix does.
+///
+/// A matrix that keeps every channel and adds the same to red, green and blue
+/// lightens what lies under it, which a paint does with no read of the
+/// backdrop: composited with [ui.BlendMode.srcOver] such a filter adds its
+/// color to the frame in place ([ui.BlendMode.plus]), and glass over it shows
+/// it in its copy as it does a picture. It takes what lies under it for
+/// opaque, as a page is. Under a layer that draws what it holds in a pass of
+/// its own, as an opacity does, there is nothing to add to, and it reads
+/// the backdrop as any other matrix does.
+final class LiquidGlassColorMatrixFilterEffect extends LiquidGlassFilterEffect {
+  const LiquidGlassColorMatrixFilterEffect._(this.matrix) : super._();
+
+  /// The color matrix, row by row.
+  final List<double> matrix;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidGlassColorMatrixFilterEffect &&
+      listEquals(other.matrix, matrix);
+
+  @override
+  int get hashCode => Object.hashAll(matrix);
+
+  @override
+  String toString() => 'LiquidGlassFilterEffect.colorMatrix($matrix)';
 }
 
 /// A Gaussian blur followed by a color matrix
@@ -152,15 +189,19 @@ final class LiquidGlassFrostFilterEffect extends LiquidGlassFilterEffect {
 /// A fragment shader of the app's ([LiquidGlassFilterEffect.shader]).
 ///
 /// The shader is written as [ui.ImageFilter.shader] takes one, and declares
-/// one uniform more after the size:
+/// one uniform more, `uRect`:
 ///
 /// ```glsl
 /// uniform vec2 uSize;       // the size of the input, set by the engine
 /// uniform vec4 uRect;       // the filter's rect, set by the renderer
-/// uniform float uStrength;  // the app's own uniforms, from float index 6
+/// uniform float uStrength;  // the app's own, in any order
+/// uniform vec4 uColor;
 ///
 /// uniform sampler2D uInput; // what lies under the filter, set by the engine
 /// ```
+///
+/// [uniforms] name the app's own and give each all of its floats:
+/// `{'uStrength': [0.5], 'uColor': [1, 0, 0, 1]}`. One that is left out is 0.
 ///
 /// The input lies where the fragments do: the shader reads what lies under
 /// a fragment at `FlutterFragCoord().xy / uSize`, and its neighbours as far
@@ -183,14 +224,14 @@ final class LiquidGlassFrostFilterEffect extends LiquidGlassFilterEffect {
 /// (`installLiquidGlassComposer`, from `composer.dart`), a shader composited
 /// with [ui.BlendMode.srcOver] filters a copy of what lies under it: in the
 /// frame while what lies there moves, and from an image filtered once while
-/// it rests and [floats] and [images] hold. Composited any other way, it
+/// it rests and [uniforms] and [images] hold. Composited any other way, it
 /// filters the backdrop. Where the engine has no shader filters (Impeller
 /// is off), the layer draws its children alone.
 final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect {
   const LiquidGlassShaderFilterEffect._(
     this.program, {
     required this.reach,
-    this.floats = const [],
+    this.uniforms = const {},
     this.images = const [],
   }) : assert(reach >= 0, 'A shader reads no less than its own fragment.'),
        super._();
@@ -201,8 +242,8 @@ final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect {
   /// How far past the filter's rect, in logical pixels, the shader reads.
   final double reach;
 
-  /// The shader's uniforms after `uSize` and `uRect`, from float index 6.
-  final List<double> floats;
+  /// The floats of the shader's own uniforms, by the names it declares.
+  final Map<String, List<double>> uniforms;
 
   /// The shader's samplers after the input, from the second.
   final List<ui.Image> images;
@@ -212,8 +253,15 @@ final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect {
       other is LiquidGlassShaderFilterEffect &&
       identical(other.program, program) &&
       other.reach == reach &&
-      listEquals(other.floats, floats) &&
+      _sameUniforms(other.uniforms, uniforms) &&
       _sameImages(other.images, images);
+
+  static bool _sameUniforms(
+    Map<String, List<double>> a,
+    Map<String, List<double>> b,
+  ) =>
+      a.length == b.length &&
+      a.entries.every((entry) => listEquals(b[entry.key], entry.value));
 
   static bool _sameImages(List<ui.Image> a, List<ui.Image> b) {
     if (a.length != b.length) return false;
@@ -227,14 +275,17 @@ final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect {
   int get hashCode => Object.hash(
     identityHashCode(program),
     reach,
-    Object.hashAll(floats),
+    Object.hashAllUnordered([
+      for (final MapEntry(key: name, value: floats) in uniforms.entries)
+        Object.hash(name, Object.hashAll(floats)),
+    ]),
     Object.hashAll(images.map(identityHashCode)),
   );
 
   @override
   String toString() =>
       'LiquidGlassFilterEffect.shader(${describeIdentity(program)}, '
-      'reach: $reach, floats: $floats, images: ${images.length})';
+      'reach: $reach, uniforms: $uniforms, images: ${images.length})';
 }
 
 /// What an image filter, a frost or a band comes to: the image filter that
@@ -283,6 +334,9 @@ ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
         color: filter is ui.ColorFilter ? filter : null,
         reach: reach,
       ),
+      LiquidGlassColorMatrixFilterEffect(:final matrix) => resolveFilterEffect(
+        LiquidGlassFilterEffect.image(ui.ColorFilter.matrix(matrix), reach: 0),
+      ),
       final LiquidGlassFrostFilterEffect frost => (
         filter: _frostFilter(frost),
         frost: frost,
@@ -291,6 +345,25 @@ ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
       ),
       LiquidGlassShaderFilterEffect() => null,
     };
+
+/// How far [effect] lightens red, green and blue of what is opaque, all three
+/// by as many levels of 255, or null where it is no color matrix or one that
+/// does anything else.
+@internal
+double? colorShiftOf(LiquidGlassBackdropEffect effect) => switch (effect) {
+  LiquidGlassColorMatrixFilterEffect(
+    matrix: [_, _, _, _, final added, ...] && final matrix,
+  )
+      when added > 0 &&
+          listEquals(matrix, <double>[
+            1, 0, 0, 0, added, //
+            0, 1, 0, 0, added, //
+            0, 0, 1, 0, added, //
+            0, 0, 0, 1, 0, //
+          ]) =>
+    added,
+  _ => null,
+};
 
 /// The frost a shader may draw for [effect] on a screen of
 /// [devicePixelRatio]: a frost itself, a band's at half resolution, and
@@ -402,13 +475,26 @@ ResolvedBackdropFilter? resolveBackdropEffect(
 };
 
 /// Whether [effect], composited with [ui.BlendMode.srcOver], leaves what
-/// lies under it as it was: a band that does not blur and whose color
-/// matrix only fades it, as a scroll edge under Reduce Transparency is.
+/// lies under it as it was: a color matrix that only fades it, as that of a
+/// fill at none of its strength is, or a band that does not blur and has one,
+/// as a scroll edge under Reduce Transparency is.
 @internal
 bool backdropEffectLeavesBackdrop(LiquidGlassBackdropEffect effect) =>
     switch (effect) {
       final LiquidGlassFrostBand band =>
         !band.blurs && _onlyFades(band.colorMatrix ?? identityColorMatrix),
+      LiquidGlassColorMatrixFilterEffect(:final matrix) => _onlyFades(matrix),
+      _ => false,
+    };
+
+/// Whether [effect] draws what is opaque opaque: a color matrix whose alpha
+/// takes nothing of the colors and does not fade.
+@internal
+bool backdropEffectKeepsOpaque(LiquidGlassBackdropEffect effect) =>
+    switch (effect) {
+      LiquidGlassColorMatrixFilterEffect(:final matrix) =>
+        listEquals(matrix.sublist(15, 18), const <double>[0, 0, 0]) &&
+            matrix[18] * 255 + matrix[19] >= 255,
       _ => false,
     };
 

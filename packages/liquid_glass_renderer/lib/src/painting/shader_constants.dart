@@ -35,11 +35,20 @@ enum RawShapeType {
 
   /// The outline of a path, read from its field: its row beside [ShapeLane]'s
   /// holds [PathLane]s.
-  path(5);
+  path(5),
+
+  /// A squircle whose left corners differ from its right ones: its row beside
+  /// [ShapeLane]'s holds [PathLane]s, which say where its four quadrants lie
+  /// (`SquircleCorners.texels`).
+  squircleCorners(6);
 
   const RawShapeType(this.shaderIndex);
 
   final double shaderIndex;
+
+  /// Whether the geometry pass reads the shape from a texture, where the
+  /// others are a few numbers of a row.
+  bool get isTexture => this == path || this == squircleCorners;
 
   String get _macro => 'SHAPE_${_screaming(name)}';
 }
@@ -138,6 +147,21 @@ enum SquircleLane {
   rightAxis,
   topRadius,
   rightRadius,
+}
+
+/// The floats of a quadrant's row of texels (`SquircleCorners.texels`) after
+/// its [SquircleLane]s, in one vec4.
+@internal
+enum QuadrantLane {
+  /// The center of its squircle, from the center of the shape's box.
+  centerX,
+  centerY,
+
+  /// The radius of its corner, fitted.
+  radius,
+
+  /// 1, or 0 for a quadrant that holds nothing.
+  drawn,
 }
 
 /// The floats of a path's row where any other shape has its [SquircleLane]s,
@@ -305,6 +329,11 @@ final double frostTapReach = [
     sqrt(x * x + y * y),
 ].reduce(max);
 
+/// How deep inside fake glass, in logical pixels, a superellipse takes its
+/// depth from its rounded box.
+@internal
+const double fakeBoxDepth = 6;
+
 /// How deep inside and how far outside its edge fake glass reads the
 /// distance of a field body, in logical pixels: the range its 8-bit node
 /// image holds, an eighth of a point a level. The bevel reaches about 22
@@ -315,6 +344,12 @@ const double fakeFieldInside = 24;
 /// See [fakeFieldInside].
 @internal
 const double fakeFieldOutside = 8;
+
+/// The least alpha level of a join's nodes, where fake glass draws none of the
+/// join: the share it draws runs from there to 255, and the other channels,
+/// which the alpha multiplies, keep their precision.
+@internal
+const double fakeFieldShareFloor = 128;
 
 /// How strong each light of a recipe's rim highlight is, its key and fill
 /// amounts, the same on every glass: the line lights in proportion to its
@@ -440,6 +475,10 @@ const lumaWeights = (0.2126, 0.7152, 0.0722);
 /// as it rolls the colour's luma off: `1 + faceChromaLift * (1 - kept)`.
 @internal
 const double faceChromaLift = 0.3;
+
+/// The brightest a recipe lets a channel of its tint or rim highlight get.
+@internal
+const double recipeHeadroom = 1.2;
 
 /// The mirror that turns an edge's outward normal into the way glass parts
 /// colors along, as the rows (x, y) and (y, z): the reflection across the
@@ -1257,6 +1296,7 @@ ${[for (final type in RawShapeType.values) '#define ${type._macro} ${_float(type
 ${_rows('SHAPE', ShapeLane.values, ['PRIMITIVE', 'INVERSE_BASIS', 'PLACEMENT'])}
 ${_rows('SQUIRCLE', SquircleLane.values, ['DEGREES_AND_SPANS', 'CIRCLE_CENTERS', 'AXES_AND_RADII'])}
 ${_rows('PATH', PathLane.values, ['GRID', 'NODES', 'BODY'])}
+#define QUADRANT_PLACE ${SquircleLane.values.length ~/ 4}
 const float kOpticalCornerRadiusScale = ${_float(opticalCornerRadiusScale)};
 const float kRimLineBias = ${_float(1 / rimLightAmount - 2)};
 const float kSmoothUnionDepth = ${_float(smoothUnionDepth)};
@@ -1276,8 +1316,10 @@ const float kFrostEightMost = ${_float(frostEightMost)};
 #define LATTICE_SQUARE_PAIRS $latticeSquarePairs
 #define FROST_EIGHT_TAPS(TAP) ${_taps(frostEightTaps)}
 #define FROST_SIXTEEN_TAPS(TAP) ${_taps(frostSixteenTaps)}
+const float kFakeBoxDepth = ${_float(fakeBoxDepth)};
 const float kFakeFieldInside = ${_float(fakeFieldInside)};
 const float kFakeFieldOutside = ${_float(fakeFieldOutside)};
+const float kFakeFieldShareFloor = ${_float(fakeFieldShareFloor)};
 #define LEVEL_MOST_PAIRS $levelMostPairs
 #define LEVEL_MOST_DEEP $levelMostDeep
 const float kBilinearTapVariance = ${_float(bilinearTapVariance)};
@@ -1293,6 +1335,7 @@ const vec3 kFrostEase = ${_vec3(frostEase)};
 const float kBandFadeMask = ${_float(bandFadeMask)};
 const vec3 LUMA_WEIGHTS = ${_vec3(lumaWeights)};
 const float kFaceChromaLift = ${_float(faceChromaLift)};
+const float kRecipeHeadroom = ${_float(recipeHeadroom)};
 const vec3 kPartingMirror = ${_vec3(partingMirror)};
 const vec3 kPartingSide = ${_vec3(partingSideWeights)};
 const vec3 kPartingMiddle = ${_vec3(partingMiddleWeights)};

@@ -167,12 +167,20 @@ class _RenderZones<T extends Object>(
     final zone = state._zoneAt(position);
     if (zone == null) {
       if (content == null || !size.contains(position)) return false;
-      final hit = content.hitTest(result, position: position);
-      if (!state._base.takes.contains(InputKind.pointer)) return hit;
+      if (!state._base.takes.contains(InputKind.pointer)) {
+        return content.hitTest(result, position: position);
+      }
+      final sight = _look(result);
+      final from = result.path.length;
+      content.hitTest(result, position: position);
       // The host's own interactions hear a touch between the zones.
-      result.add(BoxHitTestEntry(this, position));
+      result.add(
+        LineHitTestEntry(this, position, result, from: from, sight: sight),
+      );
       return true;
     }
+    final sight = _look(result);
+    final from = result.path.length;
     // The content is hit where the zone is nearest, as a region's child is.
     final at = switch (zone.frame) {
       final frame? => zone.zone.reach.hitPoint(frame.rect, position),
@@ -181,14 +189,22 @@ class _RenderZones<T extends Object>(
     content?.hitTest(result, position: at ?? position);
     // In the host's coordinates: the zone's events are read in them.
     if (zone._anchor case final anchor? when anchor.attached) {
-      result.add(BoxHitTestEntry(anchor, position));
+      result.add(
+        LineHitTestEntry(anchor, position, result, from: from, sight: sight),
+      );
     }
     return true;
   }
 
+  ScrollSight _look(BoxHitTestResult result) {
+    final sight = ScrollSight(state.context);
+    result.add(HitTestEntry(sight));
+    return sight;
+  }
+
   @override
-  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
-    if (state.mounted) state._pointer(event);
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
+    if (state.mounted) state._pointer(event, entry);
   }
 
   @override
@@ -256,7 +272,6 @@ class _RenderZoneAnchor<T extends Object>(
   /// Hears that the control has given its zone anew.
   void zoneGiven() {
     properties = zone.zone.semantics ?? const SemanticsProperties();
-    markNeedsLayout();
     markNeedsSemanticsUpdate();
     cursorChanged();
   }
@@ -291,10 +306,12 @@ class _RenderZoneAnchor<T extends Object>(
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
 
-  // The host adds the anchor to a hit at the host's coordinates.
+  // The host adds the anchor to a hit at the host's coordinates, and follows a
+  // touch that landed on the zone to its end, though the zone may go before.
   @override
-  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
-    if (zone.mounted) zone.host._pointer(event);
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
+    final host = zone.host;
+    if (host.mounted) host._pointer(event, entry);
   }
 
   @override

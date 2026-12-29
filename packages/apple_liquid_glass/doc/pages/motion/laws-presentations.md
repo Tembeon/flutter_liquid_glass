@@ -1,6 +1,6 @@
 ---
 title: Menus, sheets and alerts
-names: AlertMotion, ContextHoldMotion, EdgeAttachedSheetStance, FloatingSheetStance, FormSheetStance, FullScreenMotion, FullScreenSheetStance, MenuActivated, MenuArea, MenuAttachment, MenuBlob, MenuBody, MenuCapsuleSource, MenuCard, MenuDividerSpec, MenuEvent, MenuFlexShape, MenuHighlightChanged, MenuLayout, MenuLoadingSpec, MenuMotion, MenuPlaced, MenuPlacedKind, MenuPlacement, MenuRowSpec, MenuSectionSpec, MenuSource, MenuSpec, MenuSpecSize, MenuTarget, MenuTargetKind, MenuWidgetSpec, PopoverMotion, PopoverPlacement, PopoverShape, SheetDetentChanged, SheetDetentHeights, SheetDismissRefused, SheetDismissed, SheetEvent, SheetLayout, SheetMotion, SheetRecede, SheetStance, SheetZoom, ToastMotion, placePopover
+names: AlertMotion, ContextHoldMotion, EdgeAttachedSheetStance, FloatingSheetStance, FormSheetStance, FullScreenMotion, FullScreenSheetStance, InsetSheetStance, MenuActivated, MenuArea, MenuAttachment, MenuBlob, MenuBody, MenuCapsuleSource, MenuCard, MenuDividerSpec, MenuEvent, MenuFlexShape, MenuHighlightChanged, MenuLayout, MenuLoadingSpec, MenuMotion, MenuPlaced, MenuPlacedKind, MenuPlacement, MenuRowSpec, MenuSectionSpec, MenuSource, MenuSpec, MenuSpecSize, MenuTarget, MenuTargetKind, MenuTextPart, MenuWidgetSpec, PopoverMotion, PopoverPlacement, PopoverShape, SheetDetentChanged, SheetDetentHeights, SheetDismissRefused, SheetDismissed, SheetEvent, SheetLayout, SheetMotion, SheetRecede, SheetStance, SheetZoom, ToastMotion, placePopover
 ---
 
 # Menus, sheets and alerts
@@ -164,9 +164,9 @@ class _MenuDemoState() extends State<MenuDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one presentation as a class, without the widget. For a menu, a sheet or an alert as iOS
 has it, take [`GlassMenuAnchor`](widgets/menu), [`showGlassSheet`](widgets/sheet) or
@@ -195,7 +195,8 @@ popover only fade.
 `ToastMotion` has no counterpart on iOS, so its numbers are the library's own. It is a set of static values and no
 motion: `ToastMotion.planner` moves the stack in a [`MotionLayout`](motion/layout), `ToastMotion.drag` is the
 resistance to a finger that pulls the wrong way, and `ToastMotion.dismisses` says whether a swipe up was enough: 16
-points, or 300 points a second.
+points, or 300 points a second. Then `ToastMotion.leave` lets the toast run out from the speed of the finger, and
+`ToastMotion.settle` takes it back to its place.
 
 ## Follow a finger and pick a height
 
@@ -234,7 +235,7 @@ class _BareSheetState() extends State<BareSheet> {
   late final _glass = widget.motion.select(
     (sheet) => GlassFrame(
       shape: LiquidRoundedSuperellipse(
-        radius: sheet.topRadiusFor(28) * sheet.scale,
+        radius: sheet.borderRadius.topLeft.x * sheet.scale,
       ),
       rect: sheet.visibleRect(_height),
     ),
@@ -320,7 +321,7 @@ class const SheetDemo({super.key}) extends StatefulWidget {
 }
 
 class _SheetDemoState() extends State<SheetDemo> {
-  final _motion = SheetMotion.presented();
+  final _motion = SheetMotion.presented()..preferredRadius = 28;
 
   @override
   Widget build(BuildContext context) => LawStage(
@@ -342,9 +343,9 @@ class _SheetDemoState() extends State<SheetDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A detent is a height a sheet rests at. `SheetLayout` turns the ones you name into points. Give it the size of the page
 and the detents, and `SheetMotion.layout` takes the result whenever either changes. Until the first one the sheet has
@@ -356,13 +357,13 @@ points a second on, the motion looks 0.099 seconds ahead of the finger and takes
 such a flick only. A sheet that still floats at its largest detent stretches by up to 100 points when it is pulled
 over it. Then draw what the motion says:
 
-`website/demos/lib/demos/laws/sheet.dart`
+[`laws/sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/sheet.dart)
 
 ```dart
 late final _glass = widget.motion.select(
   (sheet) => GlassFrame(
     shape: LiquidRoundedSuperellipse(
-      radius: sheet.topRadiusFor(28) * sheet.scale,
+      radius: sheet.borderRadius.topLeft.x * sheet.scale,
     ),
     rect: sheet.visibleRect(_height),
   ),
@@ -381,7 +382,7 @@ late final _top = widget.motion.select(
 | `dimming` | The shade on the page behind, 0 to 1, to multiply with the opacity of your color |
 | `recede` | How far a docked sheet beneath steps back |
 | `scale` | How much smaller than the page it is drawn while it floats, with the swell under a finger |
-| `bottomRadius`, `topRadiusFor` | Its corners at full size, so multiply them by `scale` |
+| `borderRadius` | Its four corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
 the top back to the smallest. `onEvent` tells you what happened:
@@ -392,17 +393,18 @@ the top back to the smallest. `onEvent` tells you what happened:
 | `SheetDismissed` | A drag closed it. A form sheet only asks to: you close it |
 | `SheetDismissRefused` | A sheet that must not close came down more than 50 points under a finger, and springs back. Ask about unsaved changes here |
 
-A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, how far it has come from
-the button and how much of the button still shows.
+A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, its corners as they are drawn, how far
+it has come from the button and how much of the button still shows.
 
 ### Where a sheet stands
 
 A window decides the form of a sheet, and `SheetStance.of` says which. It gives a card only when you ask for one with
-`form: true`:
+`card`, the size it has:
 
 | Stance | How the sheet stands |
 | --- | --- |
 | `EdgeAttachedSheetStance` | On the bottom edge and as wide as the window: a phone held upright, a narrow tablet window |
+| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
 | `FloatingSheetStance` | Clear of the edges at every height, all corners 32 points: a wide tablet window |
 | `FormSheetStance` | A card in the middle that stays put under a finger. It leaves when the drag ends 450 points down or faster than 1000 a second |
 | `FullScreenSheetStance` | Over everything: a window too low for more, such as a phone on its side |
@@ -419,7 +421,7 @@ neck in the demo.
 `rootBody` is what to draw. It is a `MenuBody`: a rounded rect as `shape`, or an `outline` while the two are one. A
 `GlassFrame` takes either:
 
-`website/demos/lib/demos/laws/menu.dart`
+[`laws/menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/menu.dart)
 
 ```dart
 late final _glass = MotionSelect(widget.motion).select((menu) {
@@ -450,7 +452,7 @@ that knows the size it was scaled from.
 | Rows that appear while it is open | Grow it on 0.565 s, damping 0.84 |
 
 Reduce Motion fades a button's menu in and out at its place, with no neck. `fadesInPlace` tells you so. A context menu
-still opens by its morph and only fades on the way out.
+still opens by its morph and only fades on the way out, sliding over the space to the view it was opened for.
 
 ### Its rows
 
@@ -482,14 +484,17 @@ final menu = MenuMotion(
 ```
 
 It is `reversed` for a menu that opens upward, so that the first row stays next to the button. `MenuLayout.build`
-measures no text: each title gets one line unless you give it `titleLines`. A row with a `submenu` opens nothing until
-you set `submenuLayout` on the motion.
+measures no text: each title, each subtitle and the title in a card's `header` gets one line unless you give it
+`measure`, which answers how many lines a `MenuTextPart` takes and how tall they are. A row with a `submenu` opens
+nothing until you set `submenuLayout` on the motion.
 
+Subtypes of `MenuSpec`:
+
+- MenuRowSpec: An item or a submenu: a row, or a cell in a group of cells.
+- MenuWidgetSpec: A free-form row of the presenter's own.
 - MenuDividerSpec: The line between two groups of a list.
 - MenuLoadingSpec: A row that stands for a group still loading.
-- MenuRowSpec: An item or a submenu: a row, or a cell in a group of cells.
 - MenuSectionSpec: A group of its own, with an optional header.
-- MenuWidgetSpec: A free-form row of the presenter's own.
 
 A `MenuSpecSize` turns the first rows of a section into cells beside each other: four with `MenuSpecSize.small`, three
 with `MenuSpecSize.medium`, and the rest stay rows below them. `MenuSpecSize.palette` makes a strip of all.
@@ -507,6 +512,8 @@ and `pointerUp`; the menu stretches after it and `touchGlow` lights the spot. Th
 `rowAt` finds as the finger moves, and `select` it at the lift. Both count in the menu's targets, which leave out
 disabled rows. `areaAt` returns a `MenuArea`:
 
+Values of `MenuArea`:
+
 - `list`: The top card's list: its rows, its headers and the gaps between its sections, which a finger slides over.
 - `widgetRow`: A free-form row of the top card, whose own content takes the touch.
 - `beside`: The list showing beside the top submenu card.
@@ -517,7 +524,8 @@ What you act on goes to `onEvent` as a `MenuEvent`. `MenuHighlightChanged` is th
 `dismissOnSelect` says otherwise.
 
 An open submenu is a `MenuCard` in `cards`, on top of the list it came from. `cardGlow` and `cardFlex`, a `MenuFlexShape`,
-are the touch on it.
+are the touch on it. `cardBlur` is how blurred it is: as the row it lies on when it comes and goes, and sharp once it
+stands open.
 
 ### Its source
 
@@ -619,7 +627,7 @@ class _PinnedNoteState() extends State<PinnedNote> {
                   place.anchor.dx / room.width,
                   place.anchor.dy / room.height,
                 ),
-                child: GlassSurface.written(
+                child: GlassSurface.live(
                   role: GlassRole.panel,
                   frame: AlwaysStoppedAnimation(
                     GlassFrame(outline: shape.outline),
@@ -661,7 +669,7 @@ class _PinnedNoteState() extends State<PinnedNote> {
 `placePopover` finds the side of the source where a box fits. It tries above, trailing, below and leading, and the
 side where the window cuts off least of the box wins. `PopoverShape` then draws box and arrow as one outline:
 
-`website/demos/lib/demos/laws/popover.dart`
+[`laws/popover.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/popover.dart)
 
 ```dart
 final place = placePopover(
@@ -684,6 +692,8 @@ of the safe area you pass as `padding`, and at least 10 points from the sides of
 
 `permittedArrowDirections` limits the sides it tries, as a set of `GlassPopoverArrowDirection`:
 
+Values of `GlassPopoverArrowDirection`:
+
 - `down`: The popover sits above its source; the arrow points down.
 - `up`: The popover sits below its source; the arrow points up.
 - `left`: The popover sits to the right of its source; the arrow points left.
@@ -696,11 +706,12 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 
 - AlertMotion: The motion of an iOS 27 alert: the dimming, the alert's opacity and its scale.
 - ContextHoldMotion: A finger resting on a context menu's view before its menu opens, as UIKit's `UIContextMenuInteraction` runs it: the view grows by `growthAfter` while the finger rests, and keeps its size under Reduce Motion, as UIKit does.
-- EdgeAttachedSheetStance: A sheet that hangs from the window's bottom edge across it, as every sheet on a phone in portrait does (UIKit's edge-attached sheet).
+- EdgeAttachedSheetStance: A sheet that hangs from the window's bottom edge across it, as an iPhone's does in portrait (UIKit's edge-attached sheet).
 - FloatingSheetStance: A sheet with detents that stands clear of the window's edges at `frame`, every corner `SheetLayout.detachedRadius`, as a page sheet does in a tablet's wide window and a form sheet with detents in a regular one.
 - FormSheetStance: A form sheet's card at `frame` (`SheetStance.formFrame`): it stands clear of the window's edges, never follows a finger and leaves on `SheetLayout.formReleaseDismisses`.
 - FullScreenMotion: A full-screen presentation's slide: `progress` runs from 0, the page below the screen, to 1, the page covering it.
 - FullScreenSheetStance: A sheet that covers the window at every detent, as UIKit's sheet does where the window is compact in height (a phone in landscape).
+- InsetSheetStance: A sheet that hangs from the window's bottom edge as an `EdgeAttachedSheetStance`'s does, at its detents and docked at the large one, short of the window's sides, as every sheet on iPhone Duo does.
 - MenuActivated: The action of `target` runs, before the menu starts closing.
 - MenuArea: Where a point lies on an open menu, as a touch that lands there finds it (`MenuMotion.areaAt`).
 - MenuAttachment: Where a context menu stands and what it grows out of: UIKit's context menu attaches to the lifted preview of the held view and grows out of the held view's center, on glass of its own.
@@ -725,6 +736,7 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 - MenuSpecSize: How the elements of a group of a menu are laid out.
 - MenuTarget: A place in a menu that reacts to a touch.
 - MenuTargetKind: What choosing a `MenuTarget` does.
+- MenuTextPart: A text of a menu whose size `MenuLayout.build` asks for.
 - MenuWidgetSpec: A free-form row of the presenter's own.
 - PopoverMotion: The motion of an iOS 27 popover: one progress that scales the popover about its arrow tip from a hundredth of its size and fades it in on a spring of response 0.345 s and damping 0.8, and shrinks and fades it back on one of 0.373 s and 0.85.
 - PopoverPlacement: Where a popover sits relative to its source, as UIKit places an action sheet presented from a source view on iOS 27.

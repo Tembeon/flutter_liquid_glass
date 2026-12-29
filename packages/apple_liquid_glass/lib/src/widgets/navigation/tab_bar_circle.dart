@@ -7,7 +7,7 @@ part of 'tab_bar.dart';
 class const _SearchCircle({
   required final ValueListenable<double> q,
   required final ValueListenable<double> placeholder,
-  required final ValueListenable<double> placeholderScale,
+  required final _SearchRoom room,
   required final Color glyph,
   // The field the circle turns into, or null for a plain one. A tab bar without
   // a search compiles this too: a field made here would put the text input in
@@ -19,14 +19,12 @@ class const _SearchCircle({
   required final FocusNode? focusNode,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    label: GlassLocalizations.of(context).searchLabel,
-    onTap: onTap,
-    excludeSemantics: true,
+  Widget build(BuildContext context) => GlassLargeContentViewer(
+    title: GlassLocalizations.of(context).searchLabel,
+    icon: const GlassSearchIcon(),
     child: RawGlassButton(
       onPressed: onTap,
+      semanticLabel: GlassLocalizations.of(context).searchLabel,
       statesController: statesController,
       focusNode: focusNode,
       builder: (context, details) => GlassIsland.live(
@@ -34,10 +32,14 @@ class const _SearchCircle({
         role: GlassRole.bar,
         frame: details.body,
         statesListenable: details.statesListenable,
-        child: details.label,
+        child: TabContentShown.around(context, details.label),
       ),
       child: CustomMultiChildLayout(
-        delegate: _CircleLayout(q: q, rtl: rtl),
+        delegate: _CircleLayout(
+          q: q,
+          room: room,
+          rtl: rtl,
+        ),
         children: [
           LayoutId(
             id: 0,
@@ -47,8 +49,6 @@ class const _SearchCircle({
             id: 1,
             child: MotionTransition(
               opacity: placeholder,
-              scale: placeholderScale,
-              alignment: rtl ? Alignment.centerRight : Alignment.centerLeft,
               child: ClipRect(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -59,13 +59,12 @@ class const _SearchCircle({
                         field?.style,
                       ),
                       states: const {},
-                      scale: GlassTextScale.of(
+                      scale: glassBarTextScaleOf(
                         context,
-                        min: _restingTextScale.min,
-                        max: _restingTextScale.max,
-                        role: GlassTextRole.body,
+                        GlassTextRole.body,
                       ).inRow,
                       text: field?.placeholder,
+                      growth: room.ofCircle,
                     ),
                   ),
                 ),
@@ -78,8 +77,29 @@ class const _SearchCircle({
   );
 }
 
+/// The room of the search field's text while the bar turns into the field, as
+/// the layout of the bar's parts finds it, before it lays the parts out.
+final class _SearchRoom() {
+  // The widths the field comes to rest at and is laid out at.
+  double _rest = 0;
+  double _field = 0;
+  double _circle = 0;
+
+  /// How much wider the field comes to rest than it is laid out.
+  double ofField() => _rest - _field;
+
+  /// How much wider the text in the circle would stand in the field at rest
+  /// than in the room it is laid out with.
+  double ofCircle() =>
+      _rest -
+      SearchFieldTuning.textInset -
+      SearchFieldTuning.endInset -
+      _circle;
+}
+
 class _CircleLayout({
   required final ValueListenable<double> q,
+  required final _SearchRoom room,
   required final bool rtl,
 }) extends MultiChildLayoutDelegate {
   this : super(relayout: q.inFrame);
@@ -99,38 +119,26 @@ class _CircleLayout({
     final center = Offset.lerp(size.center(Offset.zero), start, t)!;
     layoutChild(0, BoxConstraints.tight(box));
     positionChild(0, center - Offset(box.width / 2, box.height / 2));
-    final text = Rect.fromLTRB(
-      rtl ? 8 : SearchFieldTuning.textInset,
+    final width = math.max<double>(
       0,
-      rtl ? size.width - SearchFieldTuning.textInset : size.width - 8,
-      size.height,
+      size.width - SearchFieldTuning.textInset - SearchFieldTuning.endInset,
     );
-    layoutChild(
+    room._circle = width;
+    layoutChild(1, BoxConstraints.tight(Size(width, size.height)));
+    positionChild(
       1,
-      BoxConstraints.tight(
-        Size(math.max(0, text.width), math.max(0, text.height)),
+      Offset(
+        rtl
+            ? size.width - SearchFieldTuning.textInset - width
+            : SearchFieldTuning.textInset,
+        0,
       ),
     );
-    positionChild(1, text.topLeft);
   }
 
   @override
   bool shouldRelayout(_CircleLayout oldDelegate) =>
-      rtl != oldDelegate.rtl || !identical(q, oldDelegate.q);
-}
-
-/// The text sizes the search circle's field keeps while it has no focus:
-/// Large to Extra Extra Large, as the field UIKit hosts in the tab bar.
-const _restingTextScale = (min: 1.0, max: 21 / 17);
-
-/// How much larger the open field's text is at [context] than the circle's.
-double _fieldTextOver(BuildContext context) {
-  double at({required double max, double? min}) => GlassTextScale.of(
-    context,
-    min: min,
-    max: max,
-    role: GlassTextRole.body,
-  ).inRow.scaler.scale(GlassTextRole.body.size);
-  return at(max: SearchFieldTuning.maxTextScale) /
-      at(min: _restingTextScale.min, max: _restingTextScale.max);
+      rtl != oldDelegate.rtl ||
+      !identical(q, oldDelegate.q) ||
+      !identical(room, oldDelegate.room);
 }

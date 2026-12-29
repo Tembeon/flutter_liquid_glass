@@ -12,8 +12,11 @@ class _TimeWheelsState()
   int get _hourCount => _twentyFour ? 24 : 12;
   int get _step => widget.minuteInterval;
   int get _minuteCount => 60 ~/ _step;
-  bool get _enabled => widget.onChanged != null;
+  bool get _enabled => _takes(widget);
   bool get _pm => _hour >= 12;
+
+  @override
+  bool _takes(GlassTimePicker widget) => widget.onChanged != null;
 
   int _rounded(int minute) => minute - minute % _step;
 
@@ -24,8 +27,7 @@ class _TimeWheelsState()
         widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval ||
         widget.minimumDate != oldWidget.minimumDate ||
-        widget.maximumDate != oldWidget.maximumDate ||
-        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
+        widget.maximumDate != oldWidget.maximumDate) {
       _sync();
     }
   }
@@ -60,7 +62,7 @@ class _TimeWheelsState()
     if (_hour == shown.hour && _minute == _rounded(shown.minute)) return;
     final v = widget.value;
     _ask(
-      () => widget.onChanged?.call(
+      () => _answering.onChanged?.call(
         _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
       ),
     );
@@ -87,14 +89,17 @@ class _TimeWheelsState()
     setState(() => _hour = _hour % 12 + (pm ? 12 : 0));
   }
 
-  Widget _column(_WheelColumn column, Widget wheel, {double shift = 0}) =>
-      Positioned(
-        left: column.left + shift - _WheelMetrics.inset,
-        width: column.width,
-        top: 0,
-        bottom: 0,
-        child: wheel,
-      );
+  Widget _column(
+    _WheelColumn column,
+    Widget wheel, {
+    double shift = 0,
+  }) => Positioned(
+    left: column.left + shift - _WheelMetrics.inset,
+    width: column.width,
+    top: 0,
+    bottom: 0,
+    child: wheel,
+  );
 
   @override
   Widget _buildWheels(BuildContext context) {
@@ -104,12 +109,23 @@ class _TimeWheelsState()
     final hour = twelve ? _WheelMetrics.hour12 : _WheelMetrics.hour24;
     final minute = twelve ? _WheelMetrics.minute12 : _WheelMetrics.minute24;
     final rtl = twelve && Directionality.of(context) == TextDirection.rtl;
-    final shift = rtl ? _WheelMetrics.meridiemWheel : 0.0;
-    const meridiem = _WheelMetrics.meridiem;
+    final periodFirst = twelve && loc.dayPeriodComesFirst;
+    final (shift, meridiem) = switch ((rtl: rtl, periodFirst: periodFirst)) {
+      (rtl: true, periodFirst: false) => (
+        _WheelMetrics.meridiemWheel,
+        _WheelMetrics.mirroredMeridiem,
+      ),
+      (rtl: false, periodFirst: true) => (
+        _WheelMetrics.afterLeadingMeridiem,
+        _WheelMetrics.leadingMeridiem,
+      ),
+      _ => (0.0, _WheelMetrics.meridiem),
+    };
     const geometry = _WheelMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final wheels = _WheelGroup(
       wheels: twelve ? 3 : 2,
+      first: periodFirst ? 2 : 0,
       onTurnEnd: _rested,
       enabled: _enabled,
       focusNode: widget.focusNode,
@@ -168,15 +184,7 @@ class _TimeWheelsState()
               ),
               if (twelve)
                 _column(
-                  rtl
-                      ? (
-                          left:
-                              DatePickerMotion.timeSize.width -
-                              meridiem.left -
-                              meridiem.width,
-                          width: meridiem.width,
-                        )
-                      : meridiem,
+                  meridiem,
                   _wheel(
                     geometry: geometry,
                     look: wheelLook,
@@ -188,11 +196,15 @@ class _TimeWheelsState()
                         : loc.postMeridiemAbbreviation,
                     value: _pm ? 1 : 0,
                     label: loc.dayPeriodLabel,
-                    alignment: AlignmentDirectional.centerStart,
-                    padding: const EdgeInsetsDirectional.only(
-                      start: _WheelMetrics.meridiemStart,
-                    ),
-                    highlightInset: _WheelMetrics.meridiemHighlightInset,
+                    alignment: periodFirst
+                        ? Alignment.center
+                        : AlignmentDirectional.centerStart,
+                    padding: periodFirst
+                        ? EdgeInsets.zero
+                        : const EdgeInsetsDirectional.only(
+                            start: _WheelMetrics.meridiemStart,
+                          ),
+                    highlightPadding: _WheelMetrics.meridiemHighlight,
                     enabled: _enabled,
                     onRowChanged: _meridiemArrived,
                     part: parts[2],

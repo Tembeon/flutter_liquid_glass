@@ -48,11 +48,14 @@ typedef MotionLayoutBuilder = Widget Function(
 /// slide. The children move in the layout's own box: a box that moves, as
 /// a layout that shrinks around its children under an `Align` does, takes
 /// the children that slide and leave with it, so align the children inside
-/// [layoutBuilder] instead. No scroll view may sit between the layout and a
-/// child, as a `ListView` inside [layoutBuilder] would: a list that scrolls
-/// is a `SliverMotionList`. A descendant may draw its child's item itself
-/// ([adoptItemOf]), its leave included while [leavingOf] says the child
-/// left, and hold that leave until its own ends ([holdLeaveOf]).
+/// [layoutBuilder] instead. What moves the children inside [layoutBuilder]
+/// by itself, as an `AnimatedAlign` there does, takes them along at once,
+/// and the next change moves them on from there. No scroll view may sit
+/// between the layout and a child, as a `ListView` inside [layoutBuilder]
+/// would: a list that scrolls is a `SliverMotionList`. A descendant may
+/// draw its child's item itself ([adoptItemOf]), its leave included while
+/// [leavingOf] says the child left, and hold that leave until its own ends
+/// ([holdLeaveOf]).
 ///
 /// See also:
 ///
@@ -273,9 +276,11 @@ class _MotionLayoutState()
 
   @override
   Widget build(BuildContext context) {
+    // Before a child on its way out is taken from where it stood.
+    (context.findRenderObject() as _RenderHost?)?.scheduleChange();
     final ids = _idsOf(widget.children);
     assert(_debugCheckRaised(ids), 'the check throws what is wrong');
-    updateGhosts(_ids, ids.toSet());
+    updateGhosts(_ids, ids.toSet().contains);
     _ids = ids;
     final children = <Widget>[
       for (var i = 0; i < ids.length; i++)
@@ -304,7 +309,14 @@ class _MotionLayoutState()
         children: [
           ...leaving,
           Builder(
-            builder: (context) => widget.layoutBuilder(context, children),
+            builder: (context) {
+              // What the layout wraps its children in may move them and lay
+              // out neither them nor the host, as an Align in a tight box does.
+              context
+                  .findAncestorRenderObjectOfType<_RenderHost>()!
+                  .scheduleChange();
+              return widget.layoutBuilder(context, children);
+            },
           ),
         ],
       ),
@@ -349,6 +361,9 @@ class const _Host({
   }
 }
 
+// A child, by the motion that has it, and where its layout stands with it now.
+typedef _CarriedChild = ({LayoutMotion motion, Object id, Rect rect});
+
 class _HostParentData() extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderHost(var _MotionLayoutState state, var Object? _raised)
@@ -391,6 +406,8 @@ class _RenderHost(var _MotionLayoutState state, var Object? _raised)
       size = constraints.smallest;
       return;
     }
+    scheduleChange();
+    _carry();
     main.layout(constraints, parentUsesSize: true);
     final was = hasSize ? size : null;
     size = main.size;
@@ -414,7 +431,6 @@ class _RenderHost(var _MotionLayoutState state, var Object? _raised)
       final data = ghost.parentData! as _HostParentData;
       data.offset = state.motion.hostLaidOut(ghost.id)?.topLeft ?? Offset.zero;
     }
-    scheduleResolve();
   }
 
   // The constraints of the last layout.
@@ -441,14 +457,43 @@ class _RenderHost(var _MotionLayoutState state, var Object? _raised)
       math.max(0, width),
       math.max(0, height),
     );
-    motion.refit(motion.clock.now, ghost.id, fitted);
+    motion.refitItem(motion.clock.now, ghost.id, fitted);
     if (fitted.size != rect.size) {
       ghost.lastConstraints = BoxConstraints.tight(fitted.size);
     }
   }
 
+  // Where the layout stood, before this frame's changes, with the children it
+  // had moved by itself since they were placed: an `AnimatedAlign` in it moves
+  // them and lays out neither them nor the host. None once the motion has them.
+  List<_CarriedChild>? _carried;
+
+  void _carry() {
+    for (final (:motion, :id, :rect) in _carried ?? const <_CarriedChild>[]) {
+      motion.refitItem(motion.clock.now, id, rect);
+    }
+    _carried = const [];
+  }
+
+  /// Asks for [resolve] in this frame: call it before anything of the layout
+  /// changes, as a change moves the children from where they are drawn.
+  void scheduleChange() {
+    _carried ??= [
+      for (final probe in probes)
+        if (!probe.ghost)
+          if (probe.motion.hostLaidOut(probe.id) case final placed?)
+            if (probe.layoutRect case final rect when rect != placed)
+              (motion: probe.motion, id: probe.id, rect: rect),
+    ];
+    scheduleResolve();
+  }
+
   @override
-  void resolve() => state._resolve(this);
+  void resolve() {
+    _carry();
+    _carried = null;
+    state._resolve(this);
+  }
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -550,10 +595,13 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
 
   @override
   void layout(Constraints constraints, {bool parentUsesSize = false}) {
+    host?.scheduleChange();
     super.layout(constraints, parentUsesSize: parentUsesSize);
     lastConstraints = this.constraints;
-    host?.scheduleResolve();
   }
+
+  @override
+  _RenderHost? get host => super.host as _RenderHost?;
 
   @override
   Rect? get placed => motion.hostLaidOut(id);
@@ -585,7 +633,7 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
       if (data is BoxParentData) offset += data.offset;
       node = node.parent!;
     }
-    return offset & size;
+    return offset & laidOutSize;
   }
 
   // The child's parent data (Expanded, Positioned, LayoutId) belongs to the

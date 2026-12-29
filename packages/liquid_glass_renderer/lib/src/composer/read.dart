@@ -204,7 +204,14 @@ final class _Replay {
           }
           out.mark();
           site.enter(out, rect);
-          if (site.site.outputsInPlace) {
+          if (site.facts.ask case SiteAsk(
+            kind: SiteAskKind.paintsOver,
+            :final drawn,
+          )) {
+            if (meets(drawn, rect) && !read.leavesOut(drawn)) {
+              site.site.addOutput(out, at);
+            }
+          } else if (site.site.outputsInPlace) {
             copy._addRetainedSite(site.site, out, at);
           }
           final through = site.site.drawsChildren
@@ -434,6 +441,16 @@ final class _ImageCopies {
     }
     own?.image.dispose();
     _held[id] = copy.clone();
+  }
+
+  /// Gives [read] the image the read it is the heir of had
+  /// ([GlassRead.heirOf]).
+  void inherit(GlassRead read) {
+    if (_held[read.heirOf] case final copy?) {
+      final id = read.lead.id;
+      _held[id]?.image.dispose();
+      _held[id] = copy.clone();
+    }
   }
 
   // Draws [tiles], which hold no glass one of them reads from an image not yet
@@ -707,7 +724,7 @@ final class GlassEmit {
   /// nests is drawn by then.
   ///
   /// Whether each image drawn holds the geometry of its glass. Where one lacks
-  /// what was submitted in this frame, [ledger] lets go of it: the next plan
+  /// what was drawn for it in this frame, [ledger] lets go of it: the next plan
   /// reads the scene or draws it again.
   bool emit(
     GlassPlan plan,
@@ -720,14 +737,18 @@ final class GlassEmit {
     var mostNesting = 0;
     final keep = Set<Object>.identity();
     for (final read in reads) {
-      if (read.source is ImageRead) keep.add(read.lead.id);
+      if (read.source is ImageRead) {
+        keep.add(read.lead.id);
+        _imageCopies.inherit(read);
+      }
       mostNesting = max(mostNesting, read.nesting);
     }
     _imageCopies.retain(keep);
-    for (var i = 0; i < plan.fates.length; i++) {
-      form.siteNodes[i].site.beginFate(plan.fates[i]);
-    }
-    final submitted = FlutterGpuGeometryRenderer.flush();
+    final drawnFor = <int>{
+      for (var i = 0; i < plan.fates.length; i++)
+        if (form.siteNodes[i].site.beginFate(plan.fates[i])) i,
+    };
+    FlutterGpuGeometryRenderer.flush();
     final lacking = <GlassRead>[];
     for (var nesting = 0; nesting <= mostNesting; nesting++) {
       final tiles = <_Tile>[];
@@ -746,12 +767,16 @@ final class GlassEmit {
       }
       if (tiles.isNotEmpty) {
         _imageCopies.draw(tiles);
-        if (submitted &&
-            nesting > 0 &&
+        final fresh = [
+          if (drawnFor.isNotEmpty)
+            for (final tile in tiles)
+              if (_holdsAny(tile.copy.read, drawnFor)) tile.copy.read,
+        ];
+        if (fresh.isNotEmpty &&
             FlutterGpuGeometryRenderer.lacksPasses(
-              _imageCopies.held(tiles.first.copy.read)!.image,
+              _imageCopies.held(fresh.first)!.image,
             )) {
-          lacking.addAll(tiles.map((tile) => tile.copy.read));
+          lacking.addAll(fresh);
         }
       }
       for (final read in reads) {
@@ -788,6 +813,16 @@ final class GlassEmit {
     return false;
   }
 
+  // Whether the copy of [read] holds glass of one of [sites], however deep.
+  static bool _holdsAny(GlassRead read, Set<int> sites) => read.nested.any(
+    (inner) =>
+        inner.members.any((site) => sites.contains(site.index)) ||
+        _holdsAny(inner, sites),
+  );
+
   /// Lets go of what the frame's reads hold.
-  void dispose() => _imageCopies.dispose();
+  void dispose() {
+    _imageCopies.dispose();
+    _finisher.dispose();
+  }
 }

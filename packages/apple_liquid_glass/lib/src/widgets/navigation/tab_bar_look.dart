@@ -9,6 +9,9 @@ class const _TabContent({
   /// Whether this is the copy that travels to the minimized bar's circle.
   required final bool circled,
   required final MotionSelection<double>? morph,
+
+  /// See [_TabItem.opening].
+  final ValueListenable<double>? opening,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -19,6 +22,7 @@ class const _TabContent({
     final content = scale.apply(
       _TabItem(
         morph: morph,
+        opening: opening,
         titleGoneAt: circled ? TabBarMinimizeMotion.lensGoneAt : null,
         circleBadge: circled,
         metrics: metrics,
@@ -27,7 +31,7 @@ class const _TabContent({
             data: IconThemeData(color: color, size: metrics.glyphSize),
             child: destination.glyphOf(selected: selected),
           ),
-          DefaultTextStyle.merge(
+          GlassTextOfRole(
             style: scale.resolve(
               look.textStyle!.resolve(states)!.copyWith(color: color),
             ),

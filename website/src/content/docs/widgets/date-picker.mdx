@@ -31,7 +31,8 @@ picking the date is what the page is for.
 Each one shows the `value` you pass and hands the new one to `onChanged`. Store it there with
 `setState`. Set the value first, then save it: a picker goes back to the old value if the app has not
 set the new one by the next frame. To refuse a value, leave yours as it is. Without `onChanged` a
-picker is disabled.
+picker is disabled, but a wheel that a finger turns at that moment is turned to the end, and the
+`onChanged` the picker had gets its value.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.
@@ -47,11 +48,13 @@ above.
 The overlay grows out of the label the finger tapped. It hangs below, or above where there is no room
 below, and follows the label when the page moves. `onChanged` runs for every day tapped and each time
 a wheel comes to rest, and the overlay stays open. A tap outside or Escape closes it. With two
-labels, a tap on the other one turns the open overlay into that label's picker.
+labels, a tap on the other one turns the open overlay into that label's picker. When the picker goes, with
+its page, its tab or on its own, the overlay fades out with it.
 
 The overlay goes on the app's outermost navigator, and without a `Navigator` above the picker a tap
 throws. Its glass comes from a `GlassScope` [above that navigator](/guide/scope/#put-it-above-the-navigator);
-with none there it draws flat.
+with none there it draws flat. The language and the reading direction are those of the label, also where
+that navigator has others.
 
 Pass a `semanticLabel` that says what the date is for. The text beside the label is not part of it,
 and a screen reader would read the bare date.
@@ -69,8 +72,8 @@ capsule.
 />
 
 The calendar has the same size for every month, so nothing below it moves. Months turn with the
-arrows or a swipe. The title opens wheels for the month and the year, and `onChanged` runs when one
-rests: the picked day moves to that month, to its last day if the month is shorter.
+arrows, a swipe or a sideways scroll. The title opens wheels for the month and the year, and `onChanged`
+runs when one rests: the picked day moves to that month, to its last day if the month is shorter.
 
 `today` is the day drawn in the accent color, the current one unless you give another. Give it in a
 test or a golden, where the current day would change the picture.
@@ -221,7 +224,8 @@ times and the digits, as in [Localization](/guide/localization/#dates-times-and-
 | `anteMeridiemAbbreviation`, `postMeridiemAbbreviation` | the AM/PM wheel, 12-hour labels |
 | `formatDigits` | the numbers of the days, hours and minutes |
 | `yearName` | the wheel of years |
-| `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration |
+| `yearComesFirst`, `dayPeriodComesFirst` | the order of the wheels: years before months, AM/PM before hours |
+| `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration; the hours' has room for `hourLabel` too, as `Std.` has for `Stunde` |
 | `dayLabel`, `compactDatePickerLabel`, `compactDatePickerHint` | what a screen reader says for a day and a label |
 | `previousMonthLabel`, `nextMonthLabel`, `showYearPickerLabel`, `hideYearPickerLabel` | the arrows and the title |
 | `hourLabel`, `minuteLabel`, `dayPeriodLabel`, `monthLabel`, `yearLabel` | the wheels |
@@ -336,7 +340,8 @@ The wheel pickers have one core below their style, `RawGlassWheel`, on the
   whether it is open. Its overlay is a dialog that takes the focus and gives it back.
 - **Keys.** The title, each arrow and the days are Tab stops, the days one stop together. Arrow keys
   move by a day or a week, past the days that can't be picked and into the next month. Space or Enter
-  picks. Wheels take the keys of a [picker](/widgets/picker/#accessibility).
+  picks. Wheels take the keys of a [picker](/widgets/picker/#accessibility). A compact label opens on the
+  picked day or on the hours.
 - **Focus and states.** A picker has one `focusNode` and one `statesController` for all its parts.
   Focusing the node lands on the picked day, the first wheel or the first label. The controller has
   `focused` while any part has the focus, `hovered` while the pointer is over one, `disabled` without

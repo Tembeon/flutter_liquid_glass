@@ -32,6 +32,9 @@ How it is drawn is up to the renderer that the [`GlassScope`](/guide/scope/) at 
 app sets: liquid glass, fake glass or a flat fill ([Renderers](/guide/renderers/)). With no scope
 above it, a surface is flat. When the renderer changes, the child keeps its state.
 
+The glass's edge cuts a list on a surface, as it does on iOS: what a bar in the panel adds to that is
+in [Scroll edge](/widgets/scroll-edge/#in-a-floating-panel).
+
 ## Pick the glass
 
 <Demo
@@ -103,9 +106,8 @@ same thing.
 - **A tint in a frame is a plain color.** Resolve a dynamic one with `GlassDynamicColor.resolve`
   first. The `tint` of a `Glass` resolves by itself.
 
-`GlassSurface.written` takes any `ValueListenable` of frames. It is for an owner that knows the frame
-only after layout, as a bar knows its capsules once its items are placed. If a motion value can tell
-you, use `live`.
+`frame` takes any `ValueListenable`. One you write yourself is for a frame that is known only after layout,
+as a bar knows its capsules once its items are placed. If a motion value can tell you, take the selection.
 
 ## Draw along with it
 
@@ -140,7 +142,7 @@ is the transform the child rides on, and null while it is drawn where it was lai
 is the form a shadow is cast from.
 
 A shape can ask for more radius than its box has room for. `glassCornerRadii` gives the radii that
-are really drawn, as a `GlassCornerRadii` with `top` and `bottom`.
+are really drawn, as a `BorderRadius`.
 
 ## Lay something over it
 

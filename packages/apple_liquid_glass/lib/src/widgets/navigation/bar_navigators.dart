@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/foundation/focus_scopes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -82,32 +83,115 @@ class const GlassNestedNavigator({
 
   /// How changed pages come and go.
   final TransitionDelegate<Object?> transitionDelegate =
-      const DefaultTransitionDelegate<Object?>(),
+      const GlassStackTransitions(),
 
   /// Whether the back goes to the stack while its tab shows.
   final bool active = true,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Shows [pages] in a navigator of their own.
   this;
+
+  @override
+  State<GlassNestedNavigator> createState() => _GlassNestedNavigatorState();
+}
+
+class _GlassNestedNavigatorState() extends State<GlassNestedNavigator> {
+  @override
+  void initState() {
+    super.initState();
+    if (FocusManager.instance.primaryFocus case final held?) {
+      // After the frame: what this stack shows has moved into it by then, and
+      // the focus manager has not yet given the focus to the page it is built
+      // with, empty until that move.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepFocus(held));
+    }
+  }
+
+  // What [held] the focus and moved into the page on top of this stack as the
+  // window changed its layout goes on holding it, unless something else was
+  // asked to take it: a field keeps its keyboard.
+  void _keepFocus(FocusNode held) {
+    final stack = widget.navigator.currentState?.focusNode;
+    if (stack == null || !held.ancestors.contains(stack)) return;
+    if (scopesLeadTo(held)) held.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
     final around = Navigator.maybeOf(context)?.widget;
     return GlassNestedPop(
-      navigator: navigator,
-      active: active,
+      navigator: widget.navigator,
+      active: widget.active,
       child: Navigator(
-        key: navigator,
-        restorationScopeId: restorationScopeId,
+        key: widget.navigator,
+        restorationScopeId: widget.restorationScopeId,
         onGenerateRoute: around?.onGenerateRoute,
         onUnknownRoute: around?.onUnknownRoute,
-        pages: pages,
-        transitionDelegate: transitionDelegate,
-        onDidRemovePage: onDidRemovePage,
+        pages: widget.pages,
+        transitionDelegate: widget.transitionDelegate,
+        onDidRemovePage: widget.onDidRemovePage,
       ),
     );
   }
+}
+
+/// How changed pages of a stack come and go: each page the window shows moves,
+/// and those that a page at rest covers change unseen.
+///
+/// Pages put on the top come in as one, as with [Navigator.push] for each, so
+/// that the last of them, taken off before it has come in, leaves the one
+/// below it on its way too. Of those taken off the top, each that still shows
+/// goes out, as with [Navigator.pop] for each, over the page that stays.
+///
+/// [DefaultTransitionDelegate] moves the topmost page alone, whatever shows
+/// around it: a page under one that comes in, is held by a finger or is on its
+/// way out is gone in one frame, or stands where it is and is then gone
+/// (flutter/flutter#111137).
+@internal
+class const GlassStackTransitions() extends DefaultTransitionDelegate<Object?> {
+  @override
+  Iterable<RouteTransitionRecord> resolve({
+    required List<RouteTransitionRecord> newPageRouteHistory,
+    required Map<RouteTransitionRecord?, RouteTransitionRecord>
+    locationToExitingPageRoute,
+    required Map<RouteTransitionRecord?, List<RouteTransitionRecord>>
+    pageRouteToPagelessRoutes,
+  }) {
+    for (final page in newPageRouteHistory.reversed) {
+      if (!page.isWaitingForEnteringDecision ||
+          locationToExitingPageRoute.containsKey(page)) {
+        break;
+      }
+      page.markForPush();
+    }
+    final gone = <RouteTransitionRecord>[];
+    var page = locationToExitingPageRoute[newPageRouteHistory.lastOrNull];
+    while (page != null) {
+      gone.addAll([page, ...?pageRouteToPagelessRoutes[page]]);
+      page = locationToExitingPageRoute[page];
+    }
+    for (final record in gone.reversed) {
+      // One put under a page that comes in waits for that to be in, and has not
+      // come itself: there is nothing to pop.
+      if (record.isWaitingForExitingDecision &&
+          record.route.navigator != null) {
+        record.markForPop(record.route.currentResult);
+      }
+      if (_covers(record.route)) break;
+    }
+    return super.resolve(
+      newPageRouteHistory: newPageRouteHistory,
+      locationToExitingPageRoute: locationToExitingPageRoute,
+      pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,
+    );
+  }
+
+  // Whether nothing under [route] shows.
+  static bool _covers(Route<Object?> route) =>
+      route is TransitionRoute<Object?> &&
+      route.opaque &&
+      (route.animation?.isCompleted ?? false);
 }
 
 /// What each route of a stack has by the place of its page, such as how deep it

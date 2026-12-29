@@ -56,7 +56,7 @@ that it worked shouldn't:
 />
 
 The time stops while a mouse rests on the toast or a finger holds it, and starts from the beginning
-once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
+once the last of them leaves. A swipe up, by a finger or by two on a trackpad, sends a toast away early if it moves the toast
 16 points or ends faster than 300 points a second. A shorter drag springs back, and a drag down resists.
 
 Other code takes a toast back through the entry `showGlassToast` returned. `dismiss` is safe to
@@ -84,10 +84,25 @@ and draws in the next frame.
 
 New toasts land on top and move the others down. The toaster shows three at most, and a fourth sends
 one away: the oldest that would have left on its own. If none of the three would, the oldest goes,
-though its `duration` is null.
+though its `duration` is null. A toast under a finger or the mouse is passed over, so an Undo doesn't
+leave as it's pressed.
 
 `GlassToaster.maxShown` changes the number and `alignment` the place. At the bottom of the screen a
 toast stands above the keyboard but still leaves upward, so keep it near the top.
+
+## Keep the bars in reach
+
+Toasts stand under the navigation bar of the page in sight, so its buttons work while a toast is up.
+They move along when a page with another bar comes in, or a sheet with one:
+
+- a navigation bar counts with its row: a large title is content, and a toast lies over it,
+- a `GlassSafeAreaBar` under the row counts too,
+- at the bottom it is the toolbar, the tab bar and a `GlassKeyboardBar`.
+
+A bar of your own counts when a `GlassPageScaffold`, a `GlassSafeAreaBar` or a `GlassFloatingTabBar`
+holds it. The toaster doesn't know of a bar you place another way, such as the `AppBar` of a Material
+page: put a `GlassToaster` of its own around the content under that bar, and toasts shown from there
+land on it.
 
 ## Change its colors and shape
 

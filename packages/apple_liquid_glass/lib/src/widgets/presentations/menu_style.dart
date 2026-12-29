@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
@@ -242,7 +243,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       open: motion.open,
       close: motion.close,
       holdDuration: switch (motion.holdDelay) {
-        final delay? => delay.inMicroseconds / Duration.microsecondsPerSecond,
+        final delay? => delay.inClockSeconds,
         null => null,
       },
       submenu: motion.submenu,
@@ -266,6 +267,14 @@ abstract final class MenuLook() {
   /// The text role of a row's subtitle and of a section header: footnote,
   /// 13 points at the default text size.
   static const subtitleRole = GlassTextRole.footnote;
+
+  /// The text role of the title in the header of a submenu's card: headline,
+  /// 17 points at the default text size.
+  static const headerRole = GlassTextRole.headline;
+
+  /// The style of that title where rows draw theirs in [row].
+  static TextStyle headerStyle(TextStyle row) =>
+      row.copyWith(fontWeight: headerRole.weight);
 
   /// The color of row titles: the label at 96 percent.
   static const titleColor = GlassDynamicColor.withBrightness(
@@ -304,27 +313,11 @@ abstract final class MenuLook() {
   /// Measured on the view tree of an iOS 27 menu.
   static const double rowIconSize = 20;
 
-  /// The gap below a row title.
-  ///
-  /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
-  static const double subtitleGap = 2.67;
-
   /// The room between a row's title and its keys. Not measured.
   static const double shortcutGap = 16;
 
-  /// The checkmark bounds.
-  static const Size checkSize = Size(13.33, 12.33);
-
-  /// The mixed-state dash bounds.
+  /// The mixed-state dash bounds, beside a checkmark of 13.33 by 12.33.
   static const Size mixedSize = Size(12.67, 3.67);
-
-  /// The submenu chevron bounds.
-  ///
-  /// Measured on the iOS 27.2 simulator (menu API passport, "Recheck").
-  static const Size chevronSize = Size(9.33, 12.67);
-
-  /// The selection glyph slot; a layout default, not measured.
-  static const double markSlot = 16;
 
   /// The row image slot; a layout default, not measured.
   static const double imageSlot = 30;

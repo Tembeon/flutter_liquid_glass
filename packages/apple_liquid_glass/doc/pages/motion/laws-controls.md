@@ -1,6 +1,6 @@
 ---
 title: Controls and lenses
-names: ActivityMotion, DatePickerCalendarMotion, DatePickerLabelMotion, DatePickerMotion, DatePickerPlacement, FlexLaw, FlexValues, GlassPickerCylinder, GlassPressContent, GlassPressMotion, GlassPressing, GlassSwipeSide, HoldRepeat, LensEvent, LensMotion, LensSelected, LensSlot, ListEditMotion, ListReorder, ListReorderPlacement, ListRowHighlightMotion, ListRowPlanner, OutlineDisclosureMotion, PageControlEvent, PageControlMotion, PageControlPicked, ProgressMotion, RefreshMotion, ScrollIndicatorMotion, SegmentHighlightMotion, SegmentedSelectorLayout, SelectorGeometry, SelectorLayout, SliderChangeEnded, SliderChanged, SliderEvent, SliderFelt, SliderMotion, SliderTrackEnds, SmallLensMotion, SwipeActionsMotion, SwipeButtonPlacement, SwipeRelease, SwipeReleaseResult, SwitchChanged, SwitchEvent, SwitchMotion, SwitchShown, TabBarSelectorLayout, TextLoupeMotion, TouchGlowMotion, placeDatePicker
+names: ActivityMotion, DatePickerCalendarMotion, DatePickerLabelMotion, DatePickerMotion, DatePickerPlacement, FlexLaw, FlexValues, GlassPickerCylinder, GlassPressContent, GlassPressMotion, GlassPressing, GlassSwipeSide, HoldRepeat, LensEvent, LensMotion, LensSelected, LensSlot, ListEditMotion, ListReorder, ListReorderPlacement, ListRowHighlightMotion, ListRowPlanner, OutlineDisclosureMotion, PageControlEvent, PageControlMotion, PageControlPicked, ProgressMotion, RefreshMotion, ScrollIndicatorMotion, SegmentHighlightMotion, SegmentedSelectorLayout, SelectorGeometry, SelectorLayout, SliderChangeEnded, SliderChanged, SliderEvent, SliderFelt, SliderMotion, SliderTrackEnds, SmallLensMotion, SwipeActionsMotion, SwipeButtonPlacement, SwipeRelease, SwipeReleaseResult, SwitchChanged, SwitchEvent, SwitchMotion, SwitchShown, TabBarSelectorLayout, TabColumnSelectorLayout, TextLoupeMotion, TouchGlowMotion, placeDatePicker
 ---
 
 # Controls and lenses
@@ -79,9 +79,9 @@ class _PressDemoState() extends State<PressDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one control as a class, without the widget. Each one here drives a control of the
 library, so take the control if it does what you need, and the law when you build one that iOS does not have.
@@ -145,7 +145,7 @@ It is no motion and moves nothing by itself. Start it at the touch, reset it at 
 every step whether a repeat fires. With `fires: false`, for a finger that slid off or a value at its end,
 the repeat is skipped and the pace drops back to the slow one.
 
-`website/demos/lib/demos/laws/repeat.dart`
+[`laws/repeat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/repeat.dart)
 
 ```dart
 final class CopiesMotion() extends Motion {
@@ -371,9 +371,9 @@ class _StopsDemoState() extends State<StopsDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `SliderMotion` turns a finger on a track into a value from 0 to 1. The rail above gives it five `ticks`
 and reads two things back: `thumbCenter` for the bead, and `value` for the number. The touch goes in as a
@@ -494,7 +494,8 @@ Draw the lens around `center`, `size` large, scaled by `scaleX` and `scaleY`, an
 
 `SelectorLayout` works out the slots. It is what [`RawGlassSelector`](widgets/raw) takes to look like one
 control or the other: `SegmentedSelectorLayout` shares the width equally, by content or by fixed widths, in the
-sizes of `GlassSegmentedControlMetrics`, and `TabBarSelectorLayout` lays out a floating bar. Call `geometry` with the
+sizes of `GlassSegmentedControlMetrics`, `TabBarSelectorLayout` lays out a floating bar, and
+`TabColumnSelectorLayout` its tabs one under another, as an iPhone Duo has them at its side. Call `geometry` with the
 width there is and the natural width of each item to get a `SelectorGeometry` for a drawing of your own.
 
 `SegmentHighlightMotion` dims the label under the finger to 20 %, over 0.47 seconds, and brings it back in
@@ -672,9 +673,9 @@ class _Turn(
 }
 ```
 
-`LawStage` is in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15) is in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `ActivityMotion` is a spinner without a look. It counts through 16 images in 0.8 seconds, and
 `ActivityMotion.brightness` tells you how bright each of the 8 spokes is in one of them. The brightest is at
@@ -748,6 +749,8 @@ about its middle, and its label is never cut.
 
 `release` answers with a `SwipeReleaseResult`: the `GlassSwipeSide` it was on and a `SwipeRelease`.
 
+Values of `SwipeRelease`:
+
 - `closes`: It closes.
 - `opens`: It settles open on its actions.
 - `performs`: Its first action runs, a full swipe: a destructive trailing one sweeps the row off, any other sends it home.
@@ -755,7 +758,7 @@ about its middle, and its label is never cut.
 | | |
 | --- | --- |
 | The row starts to move after | 25 points |
-| It follows the finger | on a spring of 0.18 s, so a little behind it |
+| It follows the finger | on a spring of 0.15 s, so a little behind it |
 | A button scales in | from 40 points into its place to 20 past it, and shows from a scale of 0.3 on |
 | A release goes by its direction above | 50 points a second, and by half the strip below |
 | A full swipe commits at | 52.5 % of the row, and at least 20 points past the buttons |
@@ -837,6 +840,9 @@ motion by 0.084 seconds, and comes no closer than 8 points to the left side of i
 It follows the finger along the line and takes its height from the caret, so it works over a waveform or a
 timeline as well as over text.
 
+Where a scroll or the keyboard moves the text under a finger at rest, call `carry` with how far it went: the
+loupe goes with it as it is, in the middle of a slide too.
+
 ## Everything on this page
 
 - ActivityMotion: UIKit's activity indicator turning: `images` images a `turn` of 0.8 s, each a step of half a spoke for the brightest one, so it stands on a spoke and between two in turn.
@@ -871,7 +877,7 @@ timeline as well as over text.
 - SegmentHighlightMotion: The dimming of a segmented control's labels under the finger (UIKit `UISegmentedControl`'s segment labels).
 - SegmentedSelectorLayout: A segmented control's layout: a `fixed` width keeps a segment at that width; with `proportional` the rest is shared by what each item claims.
 - SelectorGeometry: The layout of a selector's row: its size, where each item's slot lies, where the lens rests at each item and where the track or bar is drawn, for a `GlassSelectorMotion` in the room it is given.
-- SelectorLayout: How a selector lays out its items: as a segmented control (`SegmentedSelectorLayout`) or as a tab bar (`TabBarSelectorLayout`), each with what only it reads.
+- SelectorLayout: How a selector lays out its items: as a segmented control (`SegmentedSelectorLayout`), as a tab bar (`TabBarSelectorLayout`) or as the tabs of iPhone Duo's column (`TabColumnSelectorLayout`), each with what only it reads.
 - SliderChangeEnded: A drag, and the glide after it, ended on `value`, 0 to 1; so does a cancelled drag.
 - SliderChanged: The user changed the value to `value`, 0 to 1.
 - SliderEvent: What a `SliderMotion` tells its host.
@@ -888,6 +894,7 @@ timeline as well as over text.
 - SwitchMotion: The motion of an iOS 27 switch: thumb, track color and thumb lens.
 - SwitchShown: A touch changed the state the switch shows to `on`: a drag committing or uncommitting, or a release that toggles.
 - TabBarSelectorLayout: A tab bar's layout by `metrics`: with `spans` its box fills the room while the bar draws in it, centered unless `host` stands it at the leading side, and `host` lays the bar out as a host of other chrome.
+- TabColumnSelectorLayout: The tabs of iPhone Duo's column: a tab bar on end, `width` wide, its tabs one under another in buttons 44 by 58 points, 50 apart.
 - TextLoupeMotion: The text loupe of iOS 27: the magnifying glass a long press, a caret grab or a handle drag raises over a text field's caret, as UIKit draws it.
 - TouchGlowMotion: The touch glow of a pressed glass surface as a function of time: the glows of the glass press iOS gives, on iOS 27's tab bar and open menu, which share the law and differ in `diameter`, `riseLag` and their peaks.
 - placeDatePicker: Places the overlay of a compact date picker of `size` for a `label` in `screen`, as UIKit does on iOS 27.

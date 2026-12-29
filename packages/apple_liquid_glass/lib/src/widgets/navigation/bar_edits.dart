@@ -15,36 +15,36 @@ enum _Edit() {
   // does a new width.
   glass,
 
+  // The room its column leaves it: the toolbar's groups stand there at once.
+  room,
+
   // Which items it has: the bar changes to them.
   items,
 }
 
-// What [declaration] changes in a navigation bar that had [previous], whose
-// title's menu stands in the overflow menu where it [titleFolds].
+// What [declaration] changes in a navigation bar's row that had [previous],
+// whose title's menu stands in the overflow menu where it [titleFolds].
 _Edit _editOf(
   GlassBarDeclaration? previous,
   GlassBarDeclaration declaration, {
   required bool titleFolds,
 }) {
-  if (previous == null ||
-      previous.automaticallyImplyLeading !=
-          declaration.automaticallyImplyLeading ||
-      previous.leadingSupplementsBack != declaration.leadingSupplementsBack ||
-      previous.previousPageTitle != declaration.previousPageTitle ||
-      previous.backButtonDisplayMode != declaration.backButtonDisplayMode ||
-      previous.title != declaration.title ||
+  if (previous == null) return _Edit.items;
+  if ((previous.column == null) != (declaration.column == null)) {
+    return _Edit.glass;
+  }
+  if (previous.title != declaration.title ||
       previous.titled != declaration.titled ||
+      previous.titleItemWidth != declaration.titleItemWidth ||
       (previous.titleMenu == null) != (declaration.titleMenu == null) ||
-      previous.back != declaration.back) {
+      declaration.column == null && _backDiffers(previous, declaration)) {
     return _Edit.items;
   }
   final edit = _editOfItems(
     [
       ([?previous.beforeBack], [?declaration.beforeBack]),
       ([?previous.titleItem], [?declaration.titleItem]),
-      ([?previous.leadingSupplement], [?declaration.leadingSupplement]),
-      (previous.leading, declaration.leading),
-      (previous.trailing, declaration.trailing),
+      ..._itemsOf(previous, declaration, inColumn: false),
     ],
     previous.look,
     declaration.look,
@@ -54,12 +54,137 @@ _Edit _editOf(
     // A window of another width class lays the bar out anew at once, as one of
     // another width does.
     _ when previous.regularWidth != declaration.regularWidth => _Edit.glass,
+    // The items make room for a search field as they do for one another.
+    _ when previous.searchRoom != declaration.searchRoom => _Edit.items,
     _Edit.none || _Edit.callbacks
-        when titleFolds &&
-            !identical(previous.titleMenu, declaration.titleMenu) =>
+        when previous.backButtonTooltip != declaration.backButtonTooltip ||
+            titleFolds &&
+                !identical(previous.titleMenu, declaration.titleMenu) =>
       _Edit.drawing,
     _ => edit,
   };
+}
+
+// What [declaration] changes in the window's column, which had what [previous]
+// gave it.
+_Edit _columnEditOf(
+  GlassBarDeclaration? previous,
+  GlassBarDeclaration declaration,
+) {
+  if (previous == null) return _Edit.items;
+  final place = _placeEditOf(previous.column, declaration.column);
+  if (place != _Edit.none) return place;
+  if (_backDiffers(previous, declaration)) return _Edit.items;
+  return _editOfItems(
+    _itemsOf(previous, declaration, inColumn: true),
+    previous.column?.look,
+    declaration.column!.look,
+  );
+}
+
+// What it changes in the column's groups that it stands [now] where it [was]:
+// another window has them all at once, and what comes and goes at the column's
+// foot the toolbar's.
+_Edit _placeEditOf(GlassBarColumnPart? was, GlassBarColumnPart? now) =>
+    switch ((was?.place, now?.place)) {
+      (final a, final b) when a == b => _Edit.none,
+      (
+        (:final side, :final width, :final height, room: _, foot: _),
+        final now?,
+      )
+          when side == now.side && width == now.width && height == now.height =>
+        _Edit.room,
+      _ => _Edit.glass,
+    };
+
+// Whether [declaration] may have another back button than [previous].
+bool _backDiffers(
+  GlassBarDeclaration previous,
+  GlassBarDeclaration declaration,
+) =>
+    previous.automaticallyImplyLeading !=
+        declaration.automaticallyImplyLeading ||
+    previous.leadingSupplementsBack != declaration.leadingSupplementsBack ||
+    previous.previousPageTitle != declaration.previousPageTitle ||
+    previous.backButtonDisplayMode != declaration.backButtonDisplayMode ||
+    previous.back != declaration.back ||
+    previous.leading.isEmpty != declaration.leading.isEmpty;
+
+// The items of [previous] and of [declaration] in the row or [inColumn].
+List<(List<GlassBarEntry>, List<GlassBarEntry>)> _itemsOf(
+  GlassBarDeclaration previous,
+  GlassBarDeclaration declaration, {
+  required bool inColumn,
+}) {
+  List<GlassBarEntry> of(
+    GlassBarDeclaration declaration,
+    List<GlassBarEntry> entries,
+  ) => _entriesIn(declaration.column, entries, inColumn: inColumn);
+  return [
+    (of(previous, previous.leading), of(declaration, declaration.leading)),
+    (of(previous, previous.trailing), of(declaration, declaration.trailing)),
+  ];
+}
+
+// What a page's toolbar is, as its last declaration said.
+typedef _Toolbar = ({
+  List<GlassBarEntry>? items,
+  GlassBarLook? look,
+  GlassBarColumnPart? column,
+});
+
+// What a toolbar that had [was] changes in its row or [inColumn] as it has
+// [now].
+_Edit _toolbarEditOf(_Toolbar was, _Toolbar now, {required bool inColumn}) {
+  if (was.items == null || now.items == null) {
+    return identical(was.items, now.items) ? _Edit.none : _Edit.items;
+  }
+  if ((was.column == null) != (now.column == null)) return _Edit.glass;
+  if (inColumn) {
+    final place = _placeEditOf(was.column, now.column);
+    if (place != _Edit.none) return place;
+  }
+  List<GlassBarEntry> of(_Toolbar toolbar) =>
+      _entriesIn(toolbar.column, toolbar.items!, inColumn: inColumn);
+  return _editOfItems([(of(was), of(now))], was.look, now.look!);
+}
+
+// Those of [entries] that stand in the window's [column]
+// ([glassBarEntryGoesInColumn]) or in the bar's row; without a column all of
+// them are in the row. Where items between two of them went elsewhere, one
+// space parts the two if any stood there, one that stretches before one that
+// does not.
+List<GlassBarEntry> _entriesIn(
+  GlassBarColumnPart? column,
+  List<GlassBarEntry> entries, {
+  required bool inColumn,
+}) {
+  if (column == null) return inColumn ? const [] : entries;
+  final out = <GlassBarEntry>[];
+  var spaces = <GlassBarSpacer>[];
+  var went = false;
+  for (final entry in entries) {
+    if (entry is GlassBarSpacer) {
+      spaces.add(entry);
+    } else if (glassBarEntryGoesInColumn(entry) == inColumn) {
+      out
+        ..addAll(
+          !went
+              ? spaces
+              : [
+                  if (out.isNotEmpty)
+                    ?spaces.where((space) => space.flexible).firstOrNull ??
+                        spaces.firstOrNull,
+                ],
+        )
+        ..add(entry);
+      spaces = [];
+      went = false;
+    } else {
+      went = true;
+    }
+  }
+  return out;
 }
 
 // What changes from each of [groups]' first items to its second, null for a bar
@@ -74,7 +199,8 @@ _Edit _editOfItems(
     final before when _movesGlass(before, after) => _Edit.glass,
     final before
         when before.itemStyle != after.itemStyle ||
-            !identical(before.itemBuilder, after.itemBuilder) =>
+            before.theme != after.theme ||
+            before.renderer != after.renderer =>
       _Edit.drawing,
     _ => _Edit.none,
   };

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -60,15 +61,29 @@ final class const GlassToolbarStyle({
 /// The [items] stand in capsules 48 points tall, adjacent icons sharing one, a
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
-/// sides and the bottom of the screen; in a window compact in height, a phone
-/// in landscape, the capsules are 44 tall and 24 points above the bottom, and
-/// the largest text changes neither. A keyboard covers them: they stay at the
+/// sides and the bottom of the screen; on iPhone Duo 20 and 24 points from
+/// them, and in a window compact in height, a phone in landscape, the capsules
+/// are 44 tall and 24 points above the bottom, and the largest text changes
+/// none of it. A keyboard covers them: they stay at the
 /// bottom under it, as UIKit's navigation controller toolbar does. Put it in a
 /// [GlassPageScaffold]'s toolbar. The glass pages of a navigator share one
 /// toolbar, as UIKit's navigation controller does: when a page's items change,
 /// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
 /// changes them. It draws in its page's traits, light or dark among them, or in
-/// the [GlassToolbarStyle.brightness] of its own.
+/// the [GlassToolbarStyle.brightness] of its own, and in its page's theme and
+/// renderer. The page's content runs on under it as it is; under one with an
+/// item that stands on no glass ([GlassBarItem.sharesBackground]) it wears the
+/// film it has under a navigation bar ([GlassBarScrollEdge.floatingBare]).
+///
+/// Where the window has iPhone Duo's column of bars, which
+/// `GlassScope.barColumnBehavior` turns off, the items with an icon stand down
+/// it in their capsules, up from the tabs at its foot or from 24 points above
+/// the window's bottom. The navigation bar's have their room first: those that
+/// find none under them, the last ones first, go into the menu of the ellipsis
+/// that ends that bar's group, or that stands under them where it has no
+/// trailing one. The menu of an item there opens over the column. Items with
+/// text, an app's own and the search field stay at the bottom, beside the
+/// column.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
@@ -98,11 +113,14 @@ final class const GlassToolbarStyle({
 /// for the first tenth of a second of a fast rise the field sits under it.
 ///
 /// Fidelity. Measured: the capsules' sizes and places (bars passport, "Metrics"
-/// and "Container spacing"; toolbar passport, "Which height when"). Fitted to
-/// iPhone 16 Pro frames: the change of the items (bars passport, "Per-segment
+/// and "Container spacing"; toolbar passport, "Which height when"); the items
+/// in the Duo's column (fold passport, "The vertical bar column"); the bottom
+/// search's spring (search passport, "Bottom search toolbar"). Fitted to iPhone
+/// 16 Pro frames: the change of the items (bars passport, "Per-segment
 /// transitions") and the delays of the bottom search (search passport, "Bottom
-/// search toolbar"). Measured: the bottom search's spring (search passport,
-/// "Bottom search toolbar").
+/// search toolbar"). Measured on the iOS 27.3 simulator: which items stay in
+/// the Duo's column, and where their menus open. NEAR: a `visibilityPriority`
+/// deciding which of them stay.
 ///
 /// See also:
 ///
@@ -116,14 +134,6 @@ class const GlassToolbar({
 
   /// The look of this toolbar, over the theme's [GlassToolbarStyle].
   final GlassToolbarStyle? style,
-
-  /// Builds each button's content in place of the glyph or label the bar
-  /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null leaves it to the style's
-  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
-  ///
-  /// A custom item does not go through it.
-  final GlassBarItemBuilder? itemBuilder,
 
   /// What accessibility reads for the search's close button; the localized
   /// "Close" when null.
@@ -142,7 +152,7 @@ class const GlassToolbar({
     Color? disabledForegroundColor,
     Color? prominentColor,
     Color? prominentForegroundColor,
-    TextStyle? textStyle,
+    TextStyle? itemTextStyle,
     GlassBarItemBuilder? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
@@ -154,7 +164,7 @@ class const GlassToolbar({
       disabledForegroundColor: disabledForegroundColor,
       prominentColor: prominentColor,
       prominentForegroundColor: prominentForegroundColor,
-      textStyle: textStyle,
+      textStyle: itemTextStyle,
       builder: itemBuilder,
       transition: itemTransition,
     ),
@@ -165,8 +175,20 @@ class const GlassToolbar({
   // Measured (bars passport, "Metrics"), the bottom search's rest inset.
   static const double _inset = SearchTuning.restInset;
 
-  // Measured (toolbar passport, "Which height when").
-  static const double _compactBottomInset = 24;
+  // Measured (toolbar passport, "Which height when"), and on iPhone Duo's
+  // displays on the iOS 27.3 simulator.
+  static const double _lowInset = 24;
+
+  // iPhone Duo's toolbar, on either display and in every posture: lone icons in
+  // round capsules, whatever their glyphs.
+  //
+  // Measured on the iOS 27.3 simulator. NEAR: in a sheet, and on the cover
+  // turned on its side.
+  static bool _isDuo(BuildContext context) =>
+      BarRoom.navigationSizeOf(context).isTall;
+  static final _duoMetrics = GlassBarMetrics.toolbar.copyWith(
+    loneIconHugsGlyph: true,
+  );
 
   /// The height of the items of a toolbar at [context]: its capsules'
   /// ([metricsOf]), 48 in a window regular in height and 44 in one compact
@@ -176,31 +198,42 @@ class const GlassToolbar({
 
   /// The space between the screen's bottom and the items of a toolbar at
   /// [context], past what the system takes ([BarRoom.bottomOf]): 28, or 24
-  /// in a window compact in height ([GlassEnvironment.verticalSizeClass]).
+  /// on iPhone Duo and in a window compact in height
+  /// ([GlassEnvironment.verticalSizeClass]).
   ///
   /// Measured (bars passport, "Metrics"; toolbar passport, "Which height
   /// when").
   static double bottomInsetOf(BuildContext context) =>
-      GlassEnvironment.of(context).isRegularHeight
+      GlassEnvironment.of(context).isRegularHeight && !_isDuo(context)
       ? _inset
-      : _compactBottomInset;
+      : _lowInset;
 
   /// The space between the screen's sides and the outer items of a toolbar
-  /// at [context]: 28 in every window.
+  /// at [context]: 28, or on iPhone Duo its navigation bar's 20.
   ///
-  /// Measured (bars passport, "Metrics").
-  static double sideInsetOf(BuildContext context) => _inset;
+  /// Measured (bars passport, "Metrics"), and on iPhone Duo on the iOS 27.3
+  /// simulator.
+  static double sideInsetOf(BuildContext context) =>
+      _isDuo(context) ? BarRoom.navigationInsetOf(context) : _inset;
 
-  /// The geometry of the capsules and buttons of a toolbar at [context]:
-  /// the theme's [GlassToolbarStyle.metrics], else iOS's,
+  /// The geometry of the capsules and buttons of a toolbar at [context] in
+  /// [style]: its [GlassToolbarStyle.metrics], else the theme's, else iOS's,
   /// [GlassBarMetrics.toolbar] in a window regular in height and
-  /// [GlassBarMetrics.compactToolbar] in one compact in height.
-  static GlassBarMetrics metricsOf(BuildContext context) =>
+  /// [GlassBarMetrics.compactToolbar] in one compact in height; on iPhone Duo
+  /// the first of them with a lone icon that hugs its glyph
+  /// ([GlassBarMetrics.loneIconHugsGlyph]).
+  static GlassBarMetrics metricsOf(
+    BuildContext context, {
+    GlassToolbarStyle? style,
+  }) =>
+      style?.metrics ??
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       _windowMetricsOf(context);
 
   static GlassBarMetrics _windowMetricsOf(BuildContext context) =>
-      GlassEnvironment.of(context).isRegularHeight
+      _isDuo(context)
+      ? _duoMetrics
+      : GlassEnvironment.of(context).isRegularHeight
       ? GlassBarMetrics.toolbar
       : GlassBarMetrics.compactToolbar;
 
@@ -220,14 +253,19 @@ class const GlassToolbar({
   /// The height of the items at [context], their [style]'s metrics over the
   /// theme's ([heightOf] without a style), above their inset from the
   /// screen's bottom ([bottomInsetOf]), or above what the system takes there
-  /// where that is more.
+  /// where that is more. Beside iPhone Duo's column of bars, which has the
+  /// buttons with an icon, it is 0, or 58 points with any item left.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+  /// controllers"), the column's.
   @override
   double extentOf(BuildContext context) =>
-      BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
-      _lookAt(context).metrics!.capsuleHeight;
+      extentBeside(context, GlassPageBarLink.columnOf(context));
 
+  /// [GlassBarScrollEdge.floating], or with an item that stands on no glass
+  /// ([GlassBarItem.sharesBackground]) [GlassBarScrollEdge.floatingBare].
   @override
-  GlassBarEdge get edge => GlassBarEdge.floating;
+  GlassBarScrollEdge get scrollEdge => scrollEdgeBeside(null);
 
   /// 0: a toolbar scrolls nothing away.
   @override
@@ -249,15 +287,58 @@ class const GlassToolbar({
         ),
       )
       ..add(
-        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
-      )
-      ..add(
         StringProperty(
           'closeSemanticLabel',
           closeSemanticLabel,
           defaultValue: null,
         ),
       );
+  }
+}
+
+/// What iPhone Duo's column of bars takes of a toolbar.
+@internal
+extension GlassToolbarInternal on GlassToolbar {
+  /// The geometry of the capsules and buttons in the column at [context], a
+  /// navigation bar's and a toolbar's alike: the theme's
+  /// [GlassToolbarStyle.metrics], else [GlassBarMetrics.toolbar] in either
+  /// height of the window.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
+  /// column" and "Rotation").
+  static GlassBarMetrics columnMetricsOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
+      GlassBarMetrics.toolbar;
+
+  /// [GlassToolbar.scrollEdge] of a page that has [column], whose items are
+  /// none of the bar's at the bottom.
+  GlassBarScrollEdge scrollEdgeBeside(BarColumn? column) =>
+      items.any(
+        (entry) =>
+            entry is GlassBarItem &&
+            !entry.sharesBackground &&
+            (column == null || !glassBarEntryGoesInColumn(entry)),
+      )
+      ? GlassBarScrollEdge.floatingBare
+      : GlassBarScrollEdge.floating;
+
+  /// [GlassToolbar.extentOf] of a page that has [column].
+  double extentBeside(BuildContext context, BarColumn? column) {
+    if (column == null) {
+      return BarRoom.bottomOf(
+            context,
+            inset: GlassToolbar.bottomInsetOf(context),
+          ) +
+          GlassToolbar.metricsOf(context, style: style).capsuleHeight;
+    }
+    return items.every(
+          (entry) =>
+              entry is GlassBarSpacer || glassBarEntryGoesInColumn(entry),
+        )
+        ? 0
+        : BarRoom.navigationSizeOf(context).height +
+              column.foot -
+              glassColumnInset;
   }
 }
 
@@ -303,7 +384,6 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       style.itemStyle,
       metrics,
       glass: style.glass,
-      itemBuilder: widget.itemBuilder,
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
@@ -326,25 +406,28 @@ class _GlassToolbarState() extends State<GlassToolbar> {
         link,
         items,
         look: look,
+        column: glassBarColumnPartAt(context, look),
         by: this,
         closeLabel: widget.closeSemanticLabel,
         searching: PageLift.searchingOf(context),
       );
     }
     final standalone = _bar.standalone;
-    final rest = BarRoom.bottomOf(
-      context,
-      inset: GlassToolbar.bottomInsetOf(context),
-    );
     if (standalone == null) {
-      return SizedBox(height: metrics.capsuleHeight + rest);
+      return SizedBox(height: widget.extentOf(context));
     }
     // The bar's box reaches above its row while its search stands away.
     return GlassBarView(
       host: standalone,
-      only: GlassBarKind.toolbar,
-      bottom: rest,
-      sides: BarRoom.sidesOf(context, inset: GlassToolbar.sideInsetOf(context)),
+      kind: GlassBarKind.toolbar,
+      bottom: BarRoom.bottomOf(
+        context,
+        inset: GlassToolbar.bottomInsetOf(context),
+      ),
+      sides: BarRoom.itemSidesOf(
+        context,
+        inset: GlassToolbar.sideInsetOf(context),
+      ),
     );
   }
 }

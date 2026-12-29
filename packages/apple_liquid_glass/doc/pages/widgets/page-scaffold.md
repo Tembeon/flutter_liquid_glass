@@ -113,7 +113,7 @@ class const TripCard({
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -127,9 +127,11 @@ The content fills the whole page and scrolls under both bars. The scaffold adds 
 `MediaQuery` padding, so the first row starts below the navigation bar and the last one stops above
 the toolbar.
 
-A `ListView` takes that padding by itself, unless you give it a `padding` of its own. Put your
-margins on the children instead. A `CustomScrollView` takes no padding, so wrap its slivers in a
-`SliverSafeArea`:
+A `ListView` takes the top and the bottom of that padding by itself, unless you give it a `padding` of
+its own. Put your margins on the children instead. It leaves the sides to its rows. A
+`GlassListSection` keeps clear of a notch or a tab sidebar there, and a text, a field or a segmented
+control of yours starts under it. A `CustomScrollView` takes no padding at all. A `SliverSafeArea`
+keeps its slivers clear on every side:
 
 ```dart
 GlassPageScaffold(
@@ -231,7 +233,9 @@ class const StretchingPhoto() extends SliverPersistentHeaderDelegate {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`page_scaffold/stretch.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_scaffold/stretch.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A `CustomScrollView` starts at the top of the screen, under the bar, so a photo as its first sliver runs
 from edge to edge. To have it grow with a pull, give Flutter's `SliverPersistentHeader` a delegate with a
@@ -251,51 +255,48 @@ whole list by itself.
 Widget build(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(largeTitle: Text('Diary')),
-  child: GlassContentScroll(
-    edgeEffects: const GlassScrollEdgeEffects(
-      top: GlassScrollEdgeEffect.soft,
-    ),
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: month, value: entries)
-                  in _months.entries)
-                GlassPinnedSection(
-                  header: MonthHeader(month),
-                  slivers: [
-                    SliverList.list(
-                      children: [
-                        for (final (title, note) in entries)
-                          GlassListRow(
-                            title: Text(title),
-                            subtitle: Text(note),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: month, value: entries)
+                in _months.entries)
+              GlassPinnedSection(
+                header: MonthHeader(month),
+                slivers: [
+                  SliverList.list(
+                    children: [
+                      for (final (title, note) in entries)
+                        GlassListRow(
+                          title: Text(title),
+                          subtitle: Text(note),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 );
 ```
+
+The whole demo: [`page_scaffold/pinned.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_scaffold/pinned.dart).
 
 `GlassPinnedSection` holds a `header` over its `slivers`. The header stops at the edge of the
 navigation bar, and that edge rises as the large title folds. The next section pushes the header out,
 and it fades as it goes.
 
-Two things keep a pinned header readable, and the demo does both:
+A header needs no background to stay readable. While it is pinned, the bar's
+[edge effect](widgets/scroll-edge) grows by its height and takes the rows under it, and the header
+is drawn over the effect.
 
-- Paint the page's background behind the header, because the rows pass under it.
-- Set a soft top edge in `edgeEffects`. The effect grows by the header's height while a header is
-  pinned and lies over the header too, and the hard one washes its text out.
-
-Outside a page the header pins at the top of the scroll view, with no edge effect.
+In a [floating panel](widgets/scroll-edge#in-a-floating-panel) the header pins at the rim of the glass,
+in a `GlassContentScroll` with a band behind it. Outside both it pins at the top of the scroll view, with
+no edge effect.
 
 ## Hide the tab bar
 
@@ -327,7 +328,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`page_scaffold/hides_tab_bar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_scaffold/hides_tab_bar.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 `hidesTabBar` fades a floating tab bar while this page shows. It stays away under a dialog, a menu or a
 sheet over the page, and comes back when another page covers it, unless that one hides it too. A page
@@ -384,7 +387,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`page_scaffold/keyboard.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_scaffold/keyboard.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The content ends at the top of the keyboard, and Flutter scrolls the focused field into what is
 left. The navigation bar stays. The toolbar and the tab bar stay at the bottom of the page, under
@@ -450,6 +455,8 @@ class const ReadingBar({super.key}) extends StatelessWidget {
 }
 ```
 
+The whole demo: [`page_scaffold/own_bar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_scaffold/own_bar.dart).
+
 Both slots take any `PreferredSizeWidget`. The scaffold adds its preferred height to the content's
 padding and gives the content a soft edge under it. A top bar starts below the status bar and a bottom
 one ends above the system's inset, so neither needs a `SafeArea`.
@@ -471,8 +478,9 @@ context, another edge effect, or a height that changes with the scroll.
 ## Test it
 
 `apple_liquid_glass_test` drags the content as a finger does and waits until the bars rest. A positive
-distance scrolls down, and one longer than the content stops at its end. `hitTestable` keeps only what
-a finger could reach, so a row under a toolbar button fails the test:
+distance scrolls down, and one longer than the content stops at its end. In a list with `reverse: true` the end
+is at the top, so a positive distance scrolls up there. `hitTestable` keeps only what a finger could reach, so a
+row under a toolbar button fails the test:
 
 ```dart
 testWidgets('the last trip stops above the toolbar', (tester) async {
@@ -484,14 +492,18 @@ testWidgets('the last trip stops above the toolbar', (tester) async {
 
 ## Reference
 
-- `child`: `Widget`. The page's content.
+Parameters of `GlassPageScaffold`:
+
+- `child`: `Widget`, required. The page's content.
 - `navigationBar`: `PreferredSizeWidget?`. The bar at the top, below the status bar, such as a `GlassNavigationBar`; the page asks a `GlassScaffoldBar` how far it reaches and reads any other bar's preferred size.
 - `toolbar`: `PreferredSizeWidget?`. The bar at the bottom, such as a `GlassToolbar`; a floating `GlassScaffoldBar` stands at the page's bottom edge and keeps its own inset from it, any other bar stands above the system's bottom inset.
 - `backgroundColor`: `Color?`. The page's background; by default the one the page's container gives, such as the tinted sidebar of a `GlassSplitView`'s primary column or a sheet's own `GlassSheetStyle.backgroundColor`, and `GlassColorScheme.background` of the theme elsewhere, systemBackground where the app sets none.
 - `resizeToAvoidBottomInset`: `bool`, by default `true`. Whether the content ends at the top of the on-screen keyboard, as under `CupertinoPageScaffold`, so a focused text field scrolls clear of it; true by default.
 - `hidesTabBar`: `bool`, by default `false`. Whether the floating tab bar over the page fades away while the page shows, as UIKit's `hidesBottomBarWhenPushed` and `setTabBarHidden(_:animated:)` hide it; false by default.
 
-- `child`: `Widget`. The scroll view.
+Parameters of `GlassContentScroll`:
+
+- `child`: `Widget`, required. The scroll view.
 - `edgeEffects`: `GlassScrollEdgeEffects`, by default `const GlassScrollEdgeEffects()`. The effects at its top and bottom edges.
 - `notificationPredicate`: `ScrollNotificationPredicate`, by default `defaultScrollNotificationPredicate`. Which scroll notifications come from the page's scroll view.
 - `onScrollToTop`: `VoidCallback?`. Called in place of scrolling the content to its top when the status bar is tapped, for content whose top is not a scroll offset, such as a feed laid out from estimated heights; null scrolls to the top end, the start of a list or the far end of a list that grows from the bottom, as UIKit's `scrollsToTop` does.
@@ -499,8 +511,10 @@ testWidgets('the last trip stops above the toolbar', (tester) async {
 - `showsIndicators`: `bool`, by default `true`. Whether the vertical scroll views inside show their scroll indicator, as UIKit's `showsVerticalScrollIndicator` and SwiftUI's `scrollIndicators(_:)` say; true by default.
 - `indicatorsFlashTrigger`: `Object?`. A value that flashes the scroll indicators each time it changes, as SwiftUI's `scrollIndicatorsFlash(trigger:)` does: each indicator whose content does not fit fades in, shows for a moment and fades out, as UIKit's `flashScrollIndicators()` does.
 
-- `header`: `Widget`. The header that pins at the bar, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) on the page's background.
-- `slivers`: `List<Widget>`. The slivers of the section, laid out after `header`.
+Parameters of `GlassPinnedSection`:
+
+- `header`: `Widget`, required. The header that pins at the bar, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
+- `slivers`: `List<Widget>`, required. The slivers of the section, laid out after `header`.
 
 - GlassContentScroll: Marks the scroll view the bars of its page follow, and draws its edge effects where its content passes under them.
 - GlassPageScaffold: An iOS 27 page: its content scrolls under a navigation bar at the top and a toolbar at the bottom.

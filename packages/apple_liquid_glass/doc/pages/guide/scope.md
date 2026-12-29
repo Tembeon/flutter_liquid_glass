@@ -26,6 +26,8 @@ Widget build(BuildContext context) => GlassScope(
 );
 ```
 
+The whole demo: [`scope/settings.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scope/settings.dart).
+
 Every component looks up the tree for three things: what the reader's settings are, what the app's
 theme is, and who draws the glass. A `GlassScope` answers all three. The app above changes itself by
 building its scope with other values.
@@ -95,7 +97,7 @@ inside the scope, so what you put there has the theme too. `GlassApp.router` tak
 | `GlassScope.renderer` | Who draws the glass. See [Renderers](guide/renderers) | Liquid glass where the device draws it well, fake glass elsewhere |
 | `GlassScope.traits` | System settings your app overrides, such as dark mode. See [Traits](guide/traits) | What the system says |
 | `GlassScope.themeSpring` | How a new theme arrives | `Spring.smooth` |
-| `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It doesn't |
+| `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It does |
 | `GlassScope.keyboardReader` | Where the keyboard's frames come from | The system |
 
 All but the keyboard reader can change while the app runs. The components keep their state: a slider
@@ -112,6 +114,10 @@ For one part of an app there is a smaller widget for each of the three:
 | `GlassTheme` | The theme, laid over the one above |
 | `GlassTraitsOverride` | Any of the traits |
 | `GlassRendererScope` | The renderer |
+
+Around a page they reach its bars too. The bar that the glass pages of a navigator share lies above them all,
+so it takes the theme, the traits and the renderer of the page a push or a pop leads to, as the motion
+starts. Its language and its reading direction stay the navigator's.
 
 You can nest a whole `GlassScope` too, as the recording does. Its theme is laid over the outer one
 and animates by itself. Its renderer isn't: a nested scope that names none starts again from the
@@ -181,24 +187,26 @@ Only the outermost scope reads a keyboard, and only one: pass the same reader in
 
 ## The side column of an iPhone Duo
 
-An iPhone Duo can move its status bar into a column at the side. Left to itself, iOS shows that
-column. A scope turns it off, so the Duo lays out like any iPhone, with the status bar on top. To
-have the column, say so:
+An iPhone Duo has its status bar in a column at the side, and the buttons and tabs of an app's bars
+with it. A scope can turn the column off, so the Duo lays out like any iPhone, with the status bar on
+top:
 
 ```dart
 GlassScope(
-  barColumnBehavior: GlassBarColumnBehavior.automatic,
+  barColumnBehavior: GlassBarColumnBehavior.disabled,
   child: child,
 )
 ```
 
-- `automatic`: The system decides; on the Duo the column shows.
+Values of `GlassBarColumnBehavior`:
+
+- `automatic`: The system decides: on the Duo the column shows, and the bars and tabs of this package stand in it. The default.
 - `disabled`: No column: the status bar goes back to the top, and the safe area with it.
 
 The deepest scope that says something decides, so one page can turn the column off while it is
 shown. A Swift runner with its own view controller that already answers `preferredVerticalBarBehavior`
-keeps its answer. [Windows and size classes](guide/environment#the-iphone-duos-bar-column) shows how
-to find the column and draw in it.
+keeps its answer. [Windows and size classes](guide/environment#the-iphone-duos-bar-column) shows what
+moves into the column and how to find it.
 
 ## Your own glass
 
@@ -236,7 +244,9 @@ abstract final class SavePreviews {
 
 ### GlassScope
 
-- `child`: `Widget`. The subtree the traits, theme and renderer apply to.
+Parameters of `GlassScope`:
+
+- `child`: `Widget`, required. The subtree the traits, theme and renderer apply to.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls below.
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The traits the app sets over the platform's, such as a dark appearance: a `GlassTraitsOverride` over the whole app.
 - `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. The renderer that draws the glass below.
@@ -245,6 +255,8 @@ abstract final class SavePreviews {
 - `keyboardReader`: `GlassKeyboardReader?`. Reads the software keyboard in place of the platform's; null reads UIKit's notifications, and its frames where it lets the keyboard be followed, on iOS.
 
 ### GlassApp
+
+Parameters of `GlassApp`:
 
 - `home`: `Widget?`. The first page, or null for an app that starts from `routes`, `onGenerateRoute` or `builder`.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The accent, the text and the look of the widgets (`GlassScope.theme`).

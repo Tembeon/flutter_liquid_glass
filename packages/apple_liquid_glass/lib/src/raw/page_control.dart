@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/centered.dart';
@@ -210,9 +211,6 @@ base class GlassPageControlTimer({
 }) extends ChangeNotifier {
   /// Creates a paused timer that gives each page [duration].
   this;
-
-  double get _seconds =>
-      duration.inMicroseconds / Duration.microsecondsPerSecond;
 
   _RawGlassPageControlState? _control;
   bool _running = false;
@@ -507,7 +505,7 @@ class _RawGlassPageControlState()
     }
     _motion.pauseTimer(now);
     if (timer == null) return;
-    _motion.startTimerPage(now, timer._seconds);
+    _motion.startTimerPage(now, timer.duration.inClockSeconds);
     if (timer.isRunning) _motion.resumeTimer(now);
   }
 
@@ -539,8 +537,8 @@ class _RawGlassPageControlState()
     // A wait longer than the next page, as an app that was away has, turns one
     // page: the app shows none of those between, and the next starts now.
     final now = _motion.clock.frameTime;
-    final late = now - t >= timer._seconds;
-    _motion.startTimerPage(late ? now : t, timer._seconds);
+    final late = now - t >= timer.duration.inClockSeconds;
+    _motion.startTimerPage(late ? now : t, timer.duration.inClockSeconds);
     notifyChanged(() {
       if (next != _page) tellApp(() => widget.onChanged?.call(next));
     });
@@ -589,7 +587,7 @@ class _RawGlassPageControlState()
     if (page == _motion.page) return;
     _motion.setPage(_motion.clock.now, page);
     if (_timer case final timer?) {
-      _motion.startTimerPage(_motion.clock.now, timer._seconds);
+      _motion.startTimerPage(_motion.clock.now, timer.duration.inClockSeconds);
     }
   }
 
@@ -625,7 +623,7 @@ class _RawGlassPageControlState()
       case PageControlPicked(:final page, :final scrubbed):
         if (scrubbed) _input.feel(page);
         if (_timer case final timer?) {
-          _motion.startTimerPage(_motion.now, timer._seconds);
+          _motion.startTimerPage(_motion.now, timer.duration.inClockSeconds);
         }
         notifyChanged(() {
           if (page == _page) return;
@@ -745,6 +743,13 @@ final class _PageControlInput(final _RawGlassPageControlState state)
   @override
   bool get dragged => _touching && state._motion.isScrubbing;
 
+  // A finger that has not rested on the dots yet only taps them, and a swiped
+  // row around them may take it; one that scrubs is theirs whichever way it
+  // goes, as UIKit's long press has it.
+  @override
+  Set<Axis> get dragAxes =>
+      dragged ? const {Axis.horizontal, Axis.vertical} : const {};
+
   @override
   double? get nextDue {
     if (_felt.isNotEmpty) return _felt.first.time;
@@ -795,6 +800,7 @@ final class _PageControlInput(final _RawGlassPageControlState state)
         motion.pointerDown(
           input.time,
           _x(input.position),
+          contact: input.contactTime,
           precise:
               input.kind == PointerDeviceKind.mouse ||
               input.kind == PointerDeviceKind.trackpad,

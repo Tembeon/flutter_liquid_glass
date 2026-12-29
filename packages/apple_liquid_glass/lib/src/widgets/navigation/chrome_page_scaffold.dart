@@ -3,18 +3,24 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart'
+    show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -59,6 +65,11 @@ import 'package:flutter/widgets.dart';
 /// renderers blur the content under a bar before it fades toward the
 /// background, and the flat renderer, which also draws when no
 /// `GlassScope` is above, fades it without a blur.
+///
+/// Where the window has iPhone Duo's column of bars, the items with an icon of
+/// both bars stand in it and the content keeps clear of it by its side
+/// padding: the navigation bar's items from the top, the toolbar's from the
+/// bottom, over the tabs of a `GlassTabScaffold`.
 ///
 /// The bars float over [child]; the media query padding below them grows
 /// by their extents, so a `ListView`'s content starts under the navigation
@@ -185,8 +196,9 @@ class const GlassPageScaffold({
 
 class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   final _statusBar = GlobalKey();
-  final _lift = ValueNotifier<double>(0);
+  final _lift = PageRise();
   final _searching = ValueNotifier<double>(0);
+  final _rowAway = ValueNotifier<double>(0);
   GlassTabBarHiding? _tabBar;
   // How much of the tab bar's room the page keeps, 1 to 0: it moves only when
   // the flag changes on a page already built.
@@ -241,8 +253,13 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   void didUpdateWidget(GlassPageScaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hidesTabBar != oldWidget.hidesTabBar) {
-      _askTabBar();
-      TabBarHidingMotion.hide(_barRoom, hidden: widget.hidesTabBar);
+      _askTabBar(comes: false);
+      final hidden = widget.hidesTabBar;
+      if (_tabBar case final tabBar?) {
+        tabBar.hide(_barRoom, hidden: hidden, comes: false);
+      } else {
+        TabBarHidingMotion.hide(_barRoom, hidden: hidden);
+      }
     }
   }
 
@@ -258,7 +275,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   bool _tabShown = true;
   bool _follows = true;
 
-  void _askTabBar() {
+  void _askTabBar({bool comes = true}) {
     final tabBar = GlassChrome.maybeOf(context)?.nearestTabBar;
     if (!identical(tabBar, _tabBar)) {
       _leaveTabBar();
@@ -275,13 +292,13 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       _tabShown = GlassTabShown.of(context);
       _follows = followsMotion(context);
     }
-    _askAgain();
+    _askAgain(comes: comes);
   }
 
   // A page that takes the place of a menu over this one, or comes over a
   // dialog there, leaves this page's build alone, and may come while this
   // page is out of the tree on its way to another place in it.
-  void _askAgain() {
+  void _askAgain({bool comes = true}) {
     final route = _route;
     _hidesTabBar =
         widget.hidesTabBar &&
@@ -290,7 +307,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
         (route == null ||
             identical(route.navigator, _tabBar?.navigator) ||
             !_isCovered(route));
-    _tellTabBar();
+    _tellTabBar(comes: comes);
   }
 
   // Whether a page covers the page of [route]. A dialog or a menu over it
@@ -309,9 +326,10 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   // of it before the frame it starts in.
   void _routeMoved(AnimationStatus _) => _tellTabBar();
 
-  void _tellTabBar() => _tabBar?.ask(
+  void _tellTabBar({bool comes = true}) => _tabBar?.ask(
     this,
     hidden: _hidesTabBar && !routeLeaves(_route),
+    comes: comes,
   );
 
   void _leaveTabBar() => _tabBar
@@ -325,16 +343,22 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     _barRoom.removeListener(_barRoomMoved);
     _lift.dispose();
     _searching.dispose();
+    _rowAway.dispose();
     super.dispose();
   }
 
-  static GlassBarEdge? _edge(PreferredSizeWidget? bar) => switch (bar) {
+  static GlassBarScrollEdge? _scrollEdgeOf(
+    PreferredSizeWidget? bar, [
+    BarColumn? column,
+  ]) => switch (bar) {
     null => null,
-    GlassScaffoldBar(:final edge) => edge,
-    _ => GlassBarEdge.plain,
+    GlassToolbar() => bar.scrollEdgeBeside(column),
+    GlassScaffoldBar(:final scrollEdge) => scrollEdge,
+    _ => GlassBarScrollEdge.plain,
   };
 
-  double _extent(PreferredSizeWidget bar) => switch (bar) {
+  double _extent(PreferredSizeWidget bar, BarColumn? column) => switch (bar) {
+    GlassToolbar() => bar.extentBeside(context, column),
     GlassScaffoldBar() => bar.extentOf(context),
     _ => bar.preferredSize.height,
   };
@@ -354,25 +378,31 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           );
     final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
+    final column = GlassPageBarLink.columnOf(
+      context,
+      hidesTabBar: widget.hidesTabBar,
+    );
+    final over = GlassEnvironment.of(context).barColumn.hasRoom ? column : null;
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,
-      _ => math.max(media.padding.top, rowTop + _extent(navigationBar)),
+      _ => math.max(media.padding.top, rowTop + _extent(navigationBar, column)),
     };
-    final bottomBar = _edge(toolbar);
-    final floating = bottomBar == GlassBarEdge.floating;
+    final bottomBar = _scrollEdgeOf(toolbar, column);
+    final floating = bottomBar?.floats ?? false;
     final keyboard = widget.resizeToAvoidBottomInset
         ? GlassKeyboard.heightOf(context)
         : 0.0;
+    final toolbarExtent = toolbar == null ? 0.0 : _extent(toolbar, column);
     final below = switch (toolbar) {
       null => math.max<double>(0, media.padding.bottom - keyboard),
       _ when floating => math.max<double>(
         0,
-        math.max(media.padding.bottom, _extent(toolbar)) - keyboard,
+        math.max(media.padding.bottom, toolbarExtent) - keyboard,
       ),
       _ => math.max<double>(
         0,
-        media.padding.bottom + _extent(toolbar) - keyboard,
+        media.padding.bottom + toolbarExtent - keyboard,
       ),
     };
     final background = GlassDynamicColor.resolve(
@@ -387,13 +417,16 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     // In a sheet that becomes a capsule a floating toolbar takes the
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the
-    // toolbar settles centred in it.
-    final sheet = floating ? GlassSheet.maybeCapsuleOf(context) : null;
+    // toolbar settles centred in it. One whose items all stand in the window's
+    // column leaves the capsule to the bar's title (iOS 27.3 simulator).
+    final sheet = floating && toolbarExtent > 0
+        ? GlassSheet.maybeCapsuleOf(context)
+        : null;
     final capsule = sheet == null
         ? null
         : _shiftsOf(
             sheet,
-            extent: _extent(toolbar!),
+            extent: toolbarExtent,
             room: BarRoom.bottomOf(
               context,
               inset: GlassToolbar.bottomInsetOf(context),
@@ -405,12 +438,19 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       child: PageContentScroll(child: widget.child),
     );
     final edges = ChromeEdges(
-      top: _edge(navigationBar),
+      top: _scrollEdgeOf(navigationBar),
       topExtent: top,
       topSystemExtent: media.padding.top,
-      scrolledUnderAfter: switch (navigationBar) {
-        GlassScaffoldBar() => navigationBar.scrolledUnderAfterOf(context),
-        _ => 0,
+      collapse: switch (navigationBar) {
+        GlassNavigationBar() when column != null => TopBarCollapse(
+          extent: navigationBar.scrolledUnderAfterOf(context),
+          row: GlassNavigationBar.heightOf(context),
+          rowAway: _rowAway,
+        ),
+        GlassScaffoldBar() => TopBarCollapse(
+          extent: navigationBar.scrolledUnderAfterOf(context),
+        ),
+        _ => const TopBarCollapse(),
       },
       bottom: below <= 0
           ? null
@@ -426,6 +466,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       // The flag's end, not the moving share: a page in this one that hides
       // the bar gives back only what this one keeps.
       tabBarClearance: widget.hidesTabBar ? 0 : _clearance,
+      columnTabs: widget.hidesTabBar && column != null ? 0 : null,
       child: GlassVibrantFill(
         color: background,
         child: Stack(
@@ -433,39 +474,44 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           children: [
             MotionTransition(
               translateY: _lift,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: keyboard),
-                child: GlassKeyboardInsets(
-                  data: media.copyWith(
-                    padding: media.padding.copyWith(top: top, bottom: below),
-                  ),
-                  height: widget.resizeToAvoidBottomInset
-                      ? 0
-                      : media.viewInsets.bottom,
-                  restHeight: widget.resizeToAvoidBottomInset
-                      ? 0
-                      : GlassKeyboard.of(context).restHeight,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(1),
-                    child: capsule == null
-                        ? content
-                        : MotionTransition(
-                            translateY: capsule.content,
-                            child: content,
-                          ),
+              child: LiftedRoom(
+                lift: _lift,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: GlassKeyboardInsets(
+                    data: media.copyWith(
+                      padding: media.padding.copyWith(top: top, bottom: below),
+                    ),
+                    height: widget.resizeToAvoidBottomInset
+                        ? 0
+                        : media.viewInsets.bottom,
+                    restHeight: widget.resizeToAvoidBottomInset
+                        ? 0
+                        : GlassKeyboard.of(context).restHeight,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(1),
+                      child: capsule == null
+                          ? content
+                          : MotionTransition(
+                              translateY: capsule.content,
+                              child: content,
+                            ),
+                    ),
                   ),
                 ),
               ),
             ),
             // Under the bars: a navigation row in the status row, as on the
-            // iPhone Duo, takes its own taps.
+            // iPhone Duo, takes its own taps. The Duo's column has the status
+            // bar at its top.
             Positioned(
               top: 0,
-              left: 0,
-              right: 0,
-              height: media.padding.top,
+              left: over?.side == GlassBarColumnSide.right ? null : 0,
+              right: over?.side == GlassBarColumnSide.left ? null : 0,
+              width: over?.width,
+              height: over?.room.top ?? media.padding.top,
               child: MetaData(
                 key: _statusBar,
                 behavior: HitTestBehavior.opaque,
@@ -477,19 +523,25 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                 top: rowTop,
                 left: 0,
                 right: 0,
-                child: PageLift(
-                  lift: _lift,
-                  searching: _searching,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(0),
-                    child: capsule == null
-                        ? navigationBar
-                        : MotionTransition(
-                            translateY: capsule.bar,
-                            child: navigationBar,
-                          ),
+                child: ClearOfToasts(
+                  edge: AxisDirection.up,
+                  extent:
+                      _extent(navigationBar, column) - edges.collapse.atStart,
+                  child: PageLift(
+                    lift: _lift,
+                    searching: _searching,
+                    rowAway: _rowAway,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(0),
+                      child: capsule == null
+                          ? navigationBar
+                          : MotionTransition(
+                              translateY: capsule.bar,
+                              child: navigationBar,
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -498,19 +550,23 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                 left: 0,
                 right: 0,
                 bottom: floating ? 0 : media.padding.bottom,
-                child: PageLift(
-                  lift: _lift,
-                  searching: _searching,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(2),
-                    child: capsule == null
-                        ? toolbar
-                        : MotionTransition(
-                            translateY: capsule.toolbar,
-                            child: toolbar,
-                          ),
+                child: ClearOfToasts(
+                  edge: AxisDirection.down,
+                  child: PageLift(
+                    lift: _lift,
+                    searching: _searching,
+                    rowAway: _rowAway,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(2),
+                      child: capsule == null
+                          ? toolbar
+                          : MotionTransition(
+                              translateY: capsule.toolbar,
+                              child: toolbar,
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -526,13 +582,17 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
 /// shared bar's capsules.
 @internal
 class const PageLift({
-  /// The page's offset, 0 at rest and negative while lifted.
-  required final ValueNotifier<double> lift,
+  /// How far the page is up.
+  required final PageRise lift,
 
   /// How far the toolbar's search has come into focus, 0 to 1: written by
   /// the toolbar's search, followed by the navigation bar, which rises out
   /// of the way with the page.
   required final ValueNotifier<double> searching,
+
+  /// How far the content has the navigation bar's row away, up to its height
+  /// ([TopBarCollapse.rowAway]): written by the bar.
+  required final ValueNotifier<double> rowAway,
   required super.child,
   super.key,
 }) extends InheritedWidget {
@@ -540,16 +600,22 @@ class const PageLift({
   this;
 
   /// The lift around [context], or null.
-  static ValueNotifier<double>? maybeOf(BuildContext context) =>
+  static PageRise? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<PageLift>()?.lift;
 
   /// The toolbar search's focus around [context], or null.
   static ValueNotifier<double>? searchingOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<PageLift>()?.searching;
 
+  /// What the page around [context] hears of its bar's row, or null.
+  static ValueNotifier<double>? rowAwayOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PageLift>()?.rowAway;
+
   @override
   bool updateShouldNotify(PageLift oldWidget) =>
-      lift != oldWidget.lift || searching != oldWidget.searching;
+      lift != oldWidget.lift ||
+      searching != oldWidget.searching ||
+      rowAway != oldWidget.rowAway;
 }
 
 typedef _CapsuleShifts = ({

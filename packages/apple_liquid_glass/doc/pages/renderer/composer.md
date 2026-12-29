@@ -38,6 +38,8 @@ class const RoundButton(final IconData icon, {super.key})
 }
 ```
 
+The whole demo: [`renderer_composer/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_composer/trips.dart).
+
 ## Turn it on
 
 Do it in any app with glass: a single piece that reads the screen already costs a pass over all of it.
@@ -116,7 +118,8 @@ Four more things follow from planning the whole frame at once:
   30 frames while a neighbor on the same copy stood still, the neighbor reads on its own, so that it can be
   held as an image. They share again once both change, as in a scroll.
 - **Resting glass is finished.** When neither the page nor the glass has changed for 64 milliseconds or
-  more, the glass itself is kept as an image and its shader stops running.
+  more, the glass itself is kept as an image and its shader stops running. So are a scroll edge's band and
+  a frosted backdrop filter.
 - **Glass can ride.** On [an opaque ground](renderer/performance#say-that-a-page-is-opaque) that slides,
   the glass slides along as it was drawn, and so does glass on a card that scrolls over one.
 
@@ -166,7 +169,9 @@ LiquidGlassUnderlay.registerLayer<ParallaxLayer>(
 );
 ```
 
-- `transform`: `Matrix4`. How the layer moves its children, its offset included.
+Parameters of `LiquidGlassUnderlayEffects`:
+
+- `transform`: `Matrix4`, required. How the layer moves its children, its offset included.
 - `clip`: `RRect?`. The rounded clip of the children, in the transformed coordinates, or null for none.
 - `alpha`: `int?`. The opacity of the children, 0 to 255 as [`OpacityLayer.alpha`](https://api.flutter.dev/flutter/rendering/OpacityLayer/alpha.html) takes it, or null for a layer that adds none.
 - `blurSigma`: `double`, by default `0`. The sigma of the Gaussian blur of the children, in logical pixels; zero for none.
@@ -269,9 +274,13 @@ on. A release build ignores it.
 
 ### `installLiquidGlassComposer`
 
-- `readsCopies`: `bool`, by default `true`
+Parameters of `installLiquidGlassComposer`:
+
+- `readsCopies`: `bool`, by default `true`. The first call decides `readsCopies`: false keeps the composer's planning but has every glass read its backdrop, in every build.
 
 ### `LiquidGlassBackdrop`
+
+Subtypes of `LiquidGlassBackdrop`:
 
 - LiquidGlassReadBackdrop: The `LiquidGlassBackdrop` of a layer that reads what is painted behind it (`LiquidGlassBackdrop.read`).
 - LiquidGlassSolidBackdrop: The `LiquidGlassBackdrop` of a layer over one opaque color (`LiquidGlassBackdrop.solid`).

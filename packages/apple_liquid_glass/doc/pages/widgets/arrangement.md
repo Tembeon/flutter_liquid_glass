@@ -12,7 +12,6 @@ Lays two children side by side, stacked, one alone or one over the other, by the
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/arrangement/_player.dart';
 
@@ -40,7 +39,7 @@ class const PlayerScreen({super.key}) extends StatelessWidget {
 }
 ```
 
-`NowPlaying` and `UpNext` are in a file beside this one.
+[`NowPlaying`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/_player.dart#L7) and [`UpNext`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/_player.dart#L59) are in a file beside this one.
 
 ## Use it
 
@@ -55,13 +54,6 @@ pages with a back button, or when a hand should move the line.
 window and shows only the primary in a compact one. Regular and compact are the window's [size
 class](guide/environment) across: tablet and desktop windows are regular from 668 points, a phone
 only in a wide landscape.
-
-The types that size a split, such as `GlassSplitProperties`, live in a library of their own:
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
-```
 
 ## Side by side, or stacked
 
@@ -97,6 +89,9 @@ const GlassArrangementLayout.split(
 )
 ```
 
+Of two children that show, a screen reader and Tab go through all of the primary, its bars included,
+and then through the secondary.
+
 A child can ask what became of it. `GlassArrangement.maybeStateOf` gives its `GlassArrangementState`,
 and rebuilds the child only when that changes. A player can stop drawing its animated cover while
 nobody sees it:
@@ -109,6 +104,8 @@ Builder(
   },
 )
 ```
+
+Fields of `GlassArrangementState`:
 
 - `placement`: `GlassArrangementPlacement`. Which of the two children it is.
 - `shown`: `bool`. Whether the child shows: false for the child a collapsed split hides.
@@ -136,6 +133,8 @@ Widget build(BuildContext context) => GlassArrangement(
 );
 ```
 
+The whole demo: [`arrangement/inspector.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/inspector.dart).
+
 A length is a `GlassDimension`:
 
 - `GlassDimension.fractional` is a share of the arrangement, 0.6 for 60 percent.
@@ -146,6 +145,8 @@ A length is a `GlassDimension`:
 
 The preferred length is held under the maximum first and over the minimum last, so the minimum wins
 where they disagree.
+
+Fields of `GlassSplitProperties`:
 
 - `width`: `GlassDimensionRange`. The child's width where the children stand side by side.
 - `height`: `GlassDimensionRange`. The child's height where the children stack.
@@ -166,6 +167,10 @@ there.
 
 In an overlay both children fill the page and share its one bar, so give a bar to one of them.
 
+On an iPhone Duo a child that stands at [the bar column](guide/environment#the-iphone-duos-bar-column)
+has its buttons there, and the one away from it keeps a row of its own. Stacked, both stand at it, and
+each has the part of the column beside it.
+
 ## One over the other
 
 `GlassArrangementLayout.overlay` gives both children the whole room, the primary on top. Touches the
@@ -181,6 +186,8 @@ Widget build(BuildContext context) => const GlassArrangement(
 );
 ```
 
+The whole demo: [`arrangement/overlay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/overlay.dart).
+
 A new `layout` takes effect in the frame you set it, without an animation, as iOS does it. Both
 children keep their state.
 
@@ -191,7 +198,7 @@ list in the left half pads its right side for a notch that is at the far end of 
 
 `GlassPane` tells a part which sides it reaches. In the picture the orange is what each half pads:
 
-*Recording: Two rows of two boxes. In a plain Row each box pads both its sides. In GlassPanes only the outer sides are padded and the boxes meet in the middle.*
+*Recording: Two rows of two boxes. In a plain Row each box pads both its sides. With GlassPane only the outer sides are padded and the boxes meet in the middle.*
 
 ```dart
 child: Row(
@@ -207,13 +214,23 @@ child: Row(
 ),
 ```
 
+The whole demo: [`arrangement/pane.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/pane.dart).
+
 The children of a `GlassArrangement` are panes already. Use the widget where you place the parts
 yourself. A pane places nothing; it corrects what its child reads:
 
 - the safe area of `MediaQuery`,
 - the keyboard, which a pane above the bottom edge does not see,
-- the window buttons of an iPad window and the bar column of an iPhone Duo,
+- the window buttons of an iPad window, the bar column of an iPhone Duo and what its clock and camera
+  cover,
 - where its bars start.
+
+It also keeps the part together: a screen reader and Tab go through all of it, with its bars, before
+they go on to what stands beside it.
+
+A pane that covers only a part of the page has bars of its own, so each part can be a
+`GlassPageScaffold`. The leading one along the top shows the back button of the page they are on. To
+push inside one part, give that part a `Navigator` of its own.
 
 It doesn't change `MediaQuery.sizeOf`, which gives the size of the window in the children of an
 arrangement too. Ask a `LayoutBuilder` for the size of the part.
@@ -232,7 +249,9 @@ Positioned.fromRect(
 )
 ```
 
-- `child`: `Widget`. The part of the window the pane holds.
+Parameters of `GlassPane`:
+
+- `child`: `Widget`, required. The part of the window the pane holds.
 - `left`: `bool`, by default `true`. Whether the pane reaches the left side of the box around it.
 - `top`: `bool`, by default `true`. Whether the pane reaches the top of the box around it.
 - `right`: `bool`, by default `true`. Whether the pane reaches the right side of the box around it.
@@ -263,9 +282,13 @@ widget does by itself, and `intrinsic` to answer for `GlassDimension.intrinsic`,
 
 ## Reference
 
-- `primary`: `Widget`. The child that leads, on top in an overlay.
-- `secondary`: `Widget`. The other child.
+Parameters of `GlassArrangement`:
+
+- `primary`: `Widget`, required. The child that leads, on top in an overlay.
+- `secondary`: `Widget`, required. The other child.
 - `layout`: `GlassArrangementLayout`, by default `const GlassArrangementLayout.split()`. How the children are placed.
+
+Values of `GlassArrangementPlacement`:
 
 - `primary`: The child that leads, on top in an overlay, and survives a collapse unless the secondary has the higher layout priority.
 - `secondary`: The other child.

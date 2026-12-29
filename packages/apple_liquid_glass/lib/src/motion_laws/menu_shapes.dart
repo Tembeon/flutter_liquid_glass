@@ -46,8 +46,8 @@ extension _MenuShapes on MenuMotion {
   }
 
   /// The shape of a menu that fades in place: [frame], flexed by the
-  /// finger on it, at full size, slid toward the source by
-  /// [MenuReducedMotion.closeSlide] as far as it has faded.
+  /// finger on it, at full size, slid over the space to its preview
+  /// ([MenuReducedMotion.closesGap]) as far as it has faded.
   MenuBlob _fadingBlobFor(
     _MenuFrame of,
     Rect frame, {
@@ -55,7 +55,8 @@ extension _MenuShapes on MenuMotion {
     required MenuFlexShape flex,
   }) {
     final faded = 1 - _progress.valueAt(of.time).clamp(0.0, 1.0);
-    final slide = -_side * _tuning.reduced.closeSlide * faded;
+    final gap = _tuning.reduced.closesGap ? _attachment?.gap ?? 0.0 : 0.0;
+    final slide = -_side * gap * faded;
     final rect = flexedRect(frame, flex).shift(Offset(0, slide));
     final radius =
         math.min(_metrics.cornerRadius, frame.height / 2) * parentScale;
@@ -146,41 +147,30 @@ extension _MenuShapes on MenuMotion {
   }
 
   MenuBlob _buttonBlobOf(_MenuFrame frame) {
-    if (_fading) {
-      final shape = _source.shape;
-      return MenuBlob(
-        rect: shape,
-        radius: math.min(
-          shape.shortestSide / 2,
-          _source.radius ?? double.infinity,
-        ),
-        scale: 1,
-        localSize: shape.size,
-      );
-    }
-    final p = _progress.valueAt(frame.time);
+    // The source of a menu that fades in place stays where it is, under the
+    // finger that presses it as any other.
+    final p = _fading ? 0.0 : _progress.valueAt(frame.time);
     final from = _sourceScaleAt(frame.time);
     final scale = from + (_tuning.sourceEndScale - from) * p;
     final start = _source.shape.center;
     final grows = _source.origin;
-    final end = grows + (frame.rect.center - grows) * _tuning.sourceTravel;
+    final goal = grows + (frame.rect.center - grows) * _tuning.sourceTravel;
     final center =
-        start + (end - start) * p + Offset(0, _side * frame.buttonKick);
-    final size = _source.shape.size * scale;
-    final endWidth =
+        start + (goal - start) * p + Offset(0, _side * frame.buttonKick);
+    final whole = _source.shape.size;
+    final end =
         (_source is MenuCapsuleSource
-            ? _source.shape.height
-            : _source.shape.width) *
+            ? Size.square(whole.shortestSide)
+            : whole) *
         _tuning.sourceEndScale;
-    final startWidth = _source.shape.width * from;
     return MenuBlob(
       rect: Rect.fromCenter(
         center: center,
-        width: startWidth + (endWidth - startWidth) * p,
-        height: size.height,
+        width: whole.width * from + (end.width - whole.width * from) * p,
+        height: whole.height * from + (end.height - whole.height * from) * p,
       ),
       radius: math.min(
-        math.min(size.width, size.height) / 2,
+        whole.shortestSide * scale / 2,
         (_source.radius ?? double.infinity) * scale,
       ),
       scale: scale,

@@ -19,11 +19,11 @@ part of 'flutter_gpu_geometry_renderer_native.dart';
 /// an atlas in is a spare for later flushes, up to [_maxSpares] of them: a
 /// page drawn every frame alternates between two. The spares stay while any
 /// glass holds an atlas here, and go once none has for
-/// [FlutterGpuGeometryRenderer.keepUnusedFrames] or memory runs short.
+/// [FlutterGpuGeometryRenderer.keepUnusedFrames], the app leaves the screen
+/// or memory runs short.
 final class _Pages {
   _Pages({
-    required this._pipelines,
-    required this._onePerTarget,
+    required this._passes,
     required this._offsets,
     required int uniformSize,
     required this._fieldOffsets,
@@ -35,9 +35,10 @@ final class _Pages {
   static const int _maxSpares = 3;
   static const int _shrinkAfter = 30;
 
-  final _TilePipelines _pipelines;
-
-  final List<_TilePipelines>? _onePerTarget;
+  /// What each pass over a page draws with: one pass writes every target, or
+  /// where a pass takes one color attachment, one writes each by
+  /// [AtlasTarget].
+  final List<_TilePipelines> _passes;
   final _GeometryUniformOffsets _offsets;
   final _TileFieldUniformOffsets _fieldOffsets;
   final int _lookCount;
@@ -92,7 +93,7 @@ final class _Pages {
     final quads = _quads..top = top;
     final looks = tiling.looks;
     final field = tiling.field;
-    final hasPaths = field == null && tiling.shapes.hasPaths;
+    final hasTexels = field == null && tiling.shapes.hasTexels;
     if (field != null) {
       final texture = _fieldTexture(fieldTextures, field.field, page);
       _packFieldUniforms(field, texture);
@@ -177,17 +178,25 @@ final class _Pages {
       );
     }
 
-    // The strips of the shape sets, those that reach a path or the others.
+    // The strips of the shape sets, those that read a shape from a texture or
+    // the others.
     void setStrips({_PathTexture? paths}) {
-      for (var set = 0; set < tiling.shapeSets.length; set++) {
+      // The first run of each set, and the next of its set after each run.
+      final sets = tiling.shapeSets.length;
+      final firsts = Int32List(sets)..fillRange(0, sets, -1);
+      final nexts = Int32List(runs.length);
+      for (var i = runs.length - 1; i >= 0; i--) {
+        nexts[i] = firsts[runs[i].shapes];
+        firsts[runs[i].shapes] = i;
+      }
+      for (var set = 0; set < sets; set++) {
         final members = tiling.shapeSets[set];
         final count = members.length;
         final reach = tiling.reach.outward + tiling.shapes.smoothingOf(members);
         var base = -1;
-        for (var i = 0; i < runs.length; i++) {
+        for (var i = firsts[set]; i >= 0; i = nexts[i]) {
           final run = runs[i];
-          if (run.shapes != set) continue;
-          if (hasPaths && tiling.reachesPath(run) != (paths != null)) continue;
+          if (hasTexels && tiling.readsTexels(run) != (paths != null)) continue;
           if (base < 0) {
             base = _takeRows(count);
             _packShapes(tiling, members, base, paths: paths);
@@ -213,9 +222,10 @@ final class _Pages {
       _drawWith();
     } else {
       setStrips();
-      if (hasPaths) {
+      if (hasTexels) {
+        final Tiling(:shapes) = tiling;
         pathTexture.hold(
-          tiling.shapes.fields.nonNulls,
+          [for (var i = 0; i < shapes.count; i++) ?shapes.texelsAt(i)],
           FlutterGpuGeometryRenderer._completedFrames,
           (record) => _copyAhead(page, record),
         );
@@ -416,18 +426,14 @@ final class _Pages {
       // its quads once for the geometry and once for each look, each pass
       // on a command buffer of its own as every pass here is; the first
       // carries the page's field copies, the last reports the reads.
-      final onePerTarget = _lookCount == 0 ? null : _onePerTarget;
-      final passes = onePerTarget == null ? 1 : _lookCount + 1;
-      for (var target = 0; target < passes; target++) {
-        final pipelines = onePerTarget == null
-            ? _pipelines
-            : onePerTarget[target];
+      final onePerTarget = _passes.length > 1;
+      for (final (target, pipelines) in _passes.indexed) {
         final commands =
             (target == 0 ? page.commands : null) ??
             gpu.gpuContext.createCommandBuffer();
         page.commands = null;
         final pass = commands.createRenderPass(
-          onePerTarget == null ? page.renderTarget : page.renderTargets[target],
+          onePerTarget ? page.renderTargets[target] : page.renderTarget,
         )..setPrimitiveType(gpu.PrimitiveType.triangle);
         gpu.RenderPipeline? bound;
         for (final draw in _draws) {
@@ -470,7 +476,7 @@ final class _Pages {
             )
             ..draw(6, instanceCount: draw.count);
         }
-        if (target == passes - 1) {
+        if (target == _passes.length - 1) {
           commands.submit(completionCallback: _reads.submitted());
         } else {
           commands.submit();
@@ -490,7 +496,7 @@ final class _Pages {
   }
 
   // The quads written next are drawn with [field], with the shapes among which
-  // [paths] holds the fields of the paths, or with the shapes' pipeline.
+  // [paths] holds those read from a texture, or with the shapes' pipeline.
   void _drawWith({_FieldDraw? field, gpu.Texture? paths}) {
     if (identical(field, _field) && identical(paths, _paths)) return;
     _endDraw();
@@ -507,7 +513,7 @@ final class _Pages {
       _draws.add((
         first: _drawFrom,
         count: count,
-        shapes: field == null || _pipelines.fieldShapes != null
+        shapes: field == null || _passes.first.fieldShapes != null
             ? _scratch(_uniformData)
             : null,
         field: field,
@@ -542,7 +548,7 @@ final class _Pages {
 
   // Writes [members] of the shapes of [tiling], at most
   // geometryMaxShapesPerDraw, into the block's rows from [base], with their
-  // looks if any, and where [paths] holds the fields of the paths among them.
+  // looks if any, and where [paths] holds those of them read from a texture.
   // The strips name the rows they read, so the other rows hold whatever they
   // held.
   void _packShapes(
@@ -561,14 +567,16 @@ final class _Pages {
     final near = outward + shapes.smoothingOf(members) + 2 * coarseTexel;
     final floats = _uniformFloats;
     final count = members.length;
-    final shapeFloats = ShapeSet.rowFloats;
-    final squircleFloats = ShapeSet.squircleFloats;
+    final shapeFloats = ShapeRow.shapeFloats;
+    final squircleFloats = ShapeRow.squircleFloats;
     final shapeAt = _offsets.shapeData ~/ 4 + base * shapeFloats;
     final rseAt = _offsets.rseData ~/ 4 + base * squircleFloats;
     // A pair's bottom half sits in the second half of uRseData.
     final lowerAt = rseAt + geometryMaxShapesPerDraw * squircleFloats;
     final boundsAt = _offsets.shapeBounds ~/ 4 + base * 4;
     final lensAt = _offsets.shapeLens ~/ 4 + base * 4;
+    final cutsAt = _offsets.shapeCuts ~/ 4 + base * 4;
+    final cornersAt = _offsets.shapeCutCorners ~/ 4 + base * 4;
     var before = -1;
     for (var row = 0; row < count; row++) {
       final member = members[row];
@@ -585,9 +593,9 @@ final class _Pages {
         floats[lowerAt + row * squircleFloats + i] =
             shapes.superellipsesLower[from];
       }
-      final field = paths == null ? null : shapes.fields[member];
-      if (field != null) {
-        final (x, y) = paths!.placeOf(field);
+      final texels = paths == null ? null : shapes.texelsAt(member);
+      if (texels != null) {
+        final (x, y) = paths!.placeOf(texels);
         final lanes = rseAt + row * squircleFloats;
         floats[lanes + PathLane.textureX.index] = x.toDouble();
         floats[lanes + PathLane.textureY.index] = y.toDouble();
@@ -603,6 +611,19 @@ final class _Pages {
       floats[lensAt + row * 4] = shapes.lensOf(member);
       floats[lensAt + row * 4 + 1] = shapes.turns[member];
       floats[lensAt + row * 4 + 2] = outward;
+      final cut = shapes.cuts[member];
+      floats[lensAt + row * 4 + 3] = cut == null ? 0 : 1;
+      if (cut != null) {
+        floats
+          ..[cutsAt + row * 4] = cut.left
+          ..[cutsAt + row * 4 + 1] = cut.top
+          ..[cutsAt + row * 4 + 2] = cut.right
+          ..[cutsAt + row * 4 + 3] = cut.bottom
+          ..[cornersAt + row * 4] = cut.tlRadiusX
+          ..[cornersAt + row * 4 + 1] = cut.trRadiusX
+          ..[cornersAt + row * 4 + 2] = cut.brRadiusX
+          ..[cornersAt + row * 4 + 3] = cut.blRadiusX;
+      }
       if (looks != null) _packLook(looks, looks.lookOf[member], base + row);
     }
   }

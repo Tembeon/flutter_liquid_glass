@@ -23,9 +23,12 @@ class const PlacesPage({super.key}) extends StatelessWidget {
 }
 
 class const PlaceCard(final Photo photo, {super.key}) extends StatelessWidget {
-  @override
   // #docregion look
+  static const _corners = BorderRadius.all(Radius.circular(22));
+
+  @override
   Widget build(BuildContext context) => GlassContextMenu(
+    borderRadius: _corners,
     onPreviewPressed: (preview) => Navigator.of(context).push(
       GlassPageRoute<void>(
         source: preview,
@@ -45,7 +48,7 @@ class const PlaceCard(final Photo photo, {super.key}) extends StatelessWidget {
       ),
     ],
     child: ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: _corners,
       child: Image(
         image: photo.image,
         semanticLabel: photo.name,
@@ -60,11 +63,11 @@ class const PlacePage(final Photo photo, {super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(),
-    child: SizedBox.expand(
-      child: Image(
-        image: photo.image,
-        semanticLabel: photo.name,
-        fit: BoxFit.cover,
+    child: FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.antiAlias,
+      child: GlassZoomTarget(
+        child: Image(image: photo.image, semanticLabel: photo.name),
       ),
     ),
   );

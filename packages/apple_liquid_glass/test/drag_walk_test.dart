@@ -11,6 +11,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/walk_from.dart';
+
 /// Two columns that scroll, a tray that wraps, and a trash that keeps nothing.
 class const _Places({
   /// How many things the right column starts with.
@@ -88,7 +90,7 @@ class _PlacesState() extends State<_Places> {
             itemCount: things[name]!.length,
             itemBuilder: (context, i) => _card(context, things[name]![i]),
             drag: GlassListDrag<String>(
-              label: name,
+              semanticLabel: name,
               carries: _carries,
               onDrop: (drop) => _drop(name, drop),
             ),
@@ -96,7 +98,7 @@ class _PlacesState() extends State<_Places> {
         else
           SliverMotionDragList<String>(
             items: things[name]!,
-            label: name,
+            semanticLabel: name,
             carries: _carries,
             margin: const EdgeInsets.all(4),
             borderRadius: BorderRadius.zero,
@@ -124,7 +126,7 @@ class _PlacesState() extends State<_Places> {
         width: double.infinity,
         child: MotionDragLayout<String>(
           items: things['tray']!,
-          label: 'tray',
+          semanticLabel: 'tray',
           itemBuilder: (context, item) => SizedBox(
             width: 90,
             height: 36,
@@ -139,7 +141,7 @@ class _PlacesState() extends State<_Places> {
         ),
       ),
       MotionDropTarget<String>(
-        label: 'trash',
+        semanticLabel: 'trash',
         onDrop: (drop) => setState(() {
           trash.addAll(drop.items);
           things = {
@@ -153,9 +155,8 @@ class _PlacesState() extends State<_Places> {
   );
 }
 
-// `--dart-define=DRAG_SEEDS=2000 --dart-define=DRAG_FIRST=100` walks further.
+// `--dart-define=DRAG_SEEDS=2000 --dart-define=FROM=100` walks further.
 const _seeds = int.fromEnvironment('DRAG_SEEDS', defaultValue: 50);
-const _first = int.fromEnvironment('DRAG_FIRST');
 
 void main() {
   const size = Size(400, 720);
@@ -234,9 +235,9 @@ void main() {
   }
 
   for (final seed in [
-    for (var i = 0; i < _seeds; i++) _first + i,
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
     // Found by walking further.
-    if (_first == 0) ...[1900, 30582],
+    if (walkFrom == 0) ...[1900, 30582],
   ]) {
     final rows = AxisDirection.values[const [2, 2, 0, 1, 3][seed % 5]];
     final sections = seed % 5 == 1;

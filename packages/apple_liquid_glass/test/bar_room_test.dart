@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/phone_window.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -7,17 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bar_items.dart';
-
-// The Duo's status cluster as UIKit reports it: in its column, and in the
-// top row without the column.
-const _coverColumnCluster = Rect.fromLTWH(382, 0, 84, 174);
-const _innerColumnCluster = Rect.fromLTWH(867, 0, 84, 124);
-const _coverClassicCluster = Rect.fromLTWH(266, 0, 200, 82);
-const _innerClassicCluster = Rect.fromLTWH(807, 0, 144, 82);
-const _rightColumn = GlassBarColumn(
-  side: GlassBarColumnSide.right,
-  reservedWidth: 84,
-);
+import 'support/duo_poses.dart';
 
 // An iPad window's buttons: 41 x 22 at x 21, on the first row's line.
 GlassWindowControls _iPadButtons(GlassTestWindow pose) => GlassWindowControls(
@@ -300,55 +291,56 @@ void main() {
       expect(room.toolbar, (left: 38.0, right: 38.0));
     });
 
-    testWidgets("the Duo's column: the row at 24, ending 4 before the column, "
+    testWidgets("the Duo's column: the row at 24, ending at the column, "
         'on either display', (tester) async {
       final cover = await _roomOf(
         tester,
-        GlassTestWindows.duoCover,
-        column: _rightColumn,
-        occlusions: const [_coverColumnCluster],
+        duoCover.window,
+        column: duoCover.column,
+        occlusions: [?duoCover.cluster],
       );
       expect(cover.top, 24);
-      expect(466 - cover.row.right, 378);
+      expect(466 - cover.row.right, 382);
       expect(cover.row.left, 20, reason: 'the title leads at x 20');
-      expect(466 - cover.toolbar.right, 378);
+      expect(466 - cover.toolbar.right, 382);
       final inner = await _roomOf(
         tester,
-        GlassTestWindows.duoInner,
-        column: _rightColumn,
-        occlusions: const [_innerColumnCluster],
+        duoInner.window,
+        column: duoInner.column,
+        occlusions: [?duoInner.cluster],
       );
-      expect(951 - inner.row.right, 863);
+      expect(951 - inner.row.right, 867);
       final unreported = await _roomOf(
         tester,
-        GlassTestWindows.duoCover,
-        column: _rightColumn,
+        duoCover.window,
+        column: duoCover.column,
       );
       expect(unreported.top, 24);
-      expect(466 - unreported.row.right, 378);
+      expect(466 - unreported.row.right, 382);
     });
 
     testWidgets("the Duo without its column: the row shares the status row "
-        'and ends 4 before the status cluster; the toolbar does not meet '
+        'and ends at the status cluster; the toolbar does not meet '
         'it', (tester) async {
       final cover = await _roomOf(
         tester,
-        GlassTestWindows.duoCoverClassic,
-        occlusions: const [_coverClassicCluster],
+        duoCoverClassic.window,
+        occlusions: [?duoCoverClassic.cluster],
       );
       expect(cover.top, 24);
-      expect(466 - cover.row.right, 262);
-      expect(cover.toolbar, (left: 28.0, right: 28.0));
+      expect(466 - cover.row.right, 266);
+      expect(cover.toolbar, (left: 20.0, right: 20.0));
       final inner = await _roomOf(
         tester,
-        GlassTestWindows.duoInnerClassic,
-        occlusions: const [_innerClassicCluster],
+        duoInnerClassic.window,
+        occlusions: [?duoInnerClassic.cluster],
       );
       expect(inner.top, 24);
-      expect(951 - inner.row.right, 803);
+      expect(951 - inner.row.right, 807);
       final unreported = await _roomOf(
         tester,
-        GlassTestWindows.duoCoverClassic,
+        duoCoverClassic.window,
+        occlusions: const [],
       );
       expect(unreported.top, 82);
     });
@@ -448,13 +440,16 @@ void main() {
         expect(contentTop, 86);
       });
 
-      for (final (pose, cluster) in [
-        (GlassTestWindows.duoCover, _coverColumnCluster),
-        (GlassTestWindows.duoInner, _innerColumnCluster),
+      for (final (:window, :column, :cluster) in [
+        // Shared, the bars give the column their icons: bar_column_test.dart.
+        if (!glassRoutes) ...[
+          duoCover,
+          duoInner,
+        ],
       ]) {
         testWidgets("$routes: iPhone Duo's bar is 58 tall, its capsules 48 "
-            'and 20 in from the sides, on the $pose', (tester) async {
-          pose.apply(tester);
+            'and 20 in from the sides, on the $window', (tester) async {
+          window.apply(tester);
           double? contentTop;
           await tester.pumpWidget(
             _app(
@@ -467,8 +462,8 @@ void main() {
                 ),
               ),
               glassRoutes: glassRoutes,
-              column: _rightColumn,
-              occlusions: [cluster],
+              column: column,
+              occlusions: [?cluster],
             ),
           );
           await tester.settleMotion();
@@ -481,7 +476,7 @@ void main() {
           expect(
             trail.dx,
             moreOrLessEquals(
-              pose.size.width - 84 - BarRoom.coverGap - 24,
+              window.size.width - 84 - 24,
             ),
           );
           expect(trail.dy, moreOrLessEquals(24 + 24));
@@ -521,14 +516,14 @@ void main() {
               ),
             ),
             glassRoutes: glassRoutes,
-            occlusions: const [_coverClassicCluster],
+            occlusions: [?duoCoverClassic.cluster],
           ),
         );
         await tester.settleMotion();
         final trail = tester.getCenter(find.byKey(const Key('trail')));
         // Fold passport: the classic layout's bar [0, 24, w, 58], its
-        // trailing item ending at 262, the safe area's top 82.
-        expect(trail.dx, moreOrLessEquals(262 - offset));
+        // trailing item ending at 266, the safe area's top 82.
+        expect(trail.dx, moreOrLessEquals(266 - offset));
         expect(trail.dy, moreOrLessEquals(24 + offset));
         expect(contentTop, 82);
         await tester.tap(find.byKey(const Key('trail')));
@@ -572,7 +567,7 @@ void main() {
               return const SizedBox.expand();
             },
           ),
-          occlusions: const [_coverClassicCluster],
+          occlusions: [?duoCoverClassic.cluster],
           controls: const GlassWindowControls(left: 62),
         ),
       );
@@ -580,9 +575,10 @@ void main() {
       await tester.settleMotion();
       final lead = tester.getCenter(find.byKey(const Key('lead')));
       final trail = tester.getCenter(find.byKey(const Key('trail')));
-      // Fold passport: a page or form sheet's bar on the Duo is 58 tall.
-      expect(lead.dx, moreOrLessEquals(20 + offset));
-      expect(trail.dx, moreOrLessEquals(466 - 20 - offset));
+      // Fold passport: a page or form sheet's bar on the Duo is 58 tall, and
+      // the sheet 8 in from the window's sides, its glass 16 from the sheet's.
+      expect(lead.dx, moreOrLessEquals(8 + 16 + offset));
+      expect(trail.dx, moreOrLessEquals(466 - 8 - 16 - offset));
     });
 
     testWidgets("a sheet's page on a navigator inside another page keeps "
@@ -705,10 +701,11 @@ void main() {
             secondary: _page(name: 's-'),
           ),
           glassRoutes: true,
-          occlusions: const [_innerClassicCluster],
+          occlusions: [?duoInnerClassic.cluster],
           controls: const GlassWindowControls(
             left: 62,
-            lineCenter: BarRoom.statusRowTop + GlassWindowControls.rowCenter,
+            lineCenter:
+                PhoneWindow.statusRowTop + GlassWindowControls.rowCenter,
           ),
         ),
       );
@@ -736,7 +733,7 @@ void main() {
       );
       expect(
         tester.getCenter(find.byKey(const Key('s-trail'))).dx,
-        moreOrLessEquals(807 - BarRoom.coverGap - offset),
+        moreOrLessEquals(807 - offset),
       );
     });
   });
@@ -785,7 +782,7 @@ void main() {
     testWidgets('drops the rail below the window buttons, and the pages '
         'beside it start past both', (tester) async {
       final offset = await _iconOffset(tester);
-      final controller = GlassTabController()..sidebarRail = true;
+      final controller = GlassTabController()..showsSidebarAsRail = true;
       addTearDown(controller.dispose);
       const pose = GlassTestWindows.iPadWindowShortRegular;
       await pump(

@@ -11,10 +11,9 @@ import 'package:liquid_glass_renderer/rendering.dart';
 import 'support/capturing_view.dart';
 
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: a row's
-// card and its press shift the glass under them through backdrop fills,
-// which only Impeller's compositor draws for real.
-
-const _screen = ValueKey('screen');
+// card and its press shift the glass under them, which only Impeller's
+// compositor draws for real. The pixels are the frame's own: an image of a
+// repaint boundary leaves out glass that reads what the frame drew under it.
 
 // Mid-range colours, so neither the card's shift nor a press's clamps.
 const _cells = [
@@ -94,35 +93,39 @@ Widget _list(
 /// says, and scrolls it so rows lie under its bar.
 Future<void> _show(
   WidgetTester tester,
+  CapturingView view,
   _Scene scene,
   ValueListenable<bool> band,
 ) async {
-  GlassTestWindows.iPhone.apply(tester);
   final navigator = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      navigatorKey: navigator,
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassScope(
-        renderer: const LiquidGlassRenderer(),
-        child: RepaintBoundary(key: _screen, child: child),
-      ),
-      home: switch (scene) {
-        _Scene.floatingSheet => _checker(),
-        _Scene.pageOnGlass => Stack(
-          fit: StackFit.expand,
-          children: [
-            _checker(),
-            GlassMaterialScope(
-              glass: const AlwaysStoppedAnimation<double>(1),
-              child: _list(band, background: const Color(0x00000000)),
-            ),
-          ],
+    View(
+      view: view,
+      child: WidgetsApp(
+        color: const Color(0xFF000000),
+        navigatorKey: navigator,
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) => GlassScope(
+          renderer: const LiquidGlassRenderer(),
+          child: child!,
         ),
-      },
+        home: switch (scene) {
+          _Scene.floatingSheet => _checker(),
+          _Scene.pageOnGlass => Stack(
+            fit: StackFit.expand,
+            children: [
+              _checker(),
+              GlassMaterialScope(
+                glass: const AlwaysStoppedAnimation<double>(1),
+                child: _list(band, background: const Color(0x00000000)),
+              ),
+            ],
+          ),
+        },
+      ),
     ),
+    wrapWithView: false,
   );
   if (scene == _Scene.floatingSheet) {
     unawaited(
@@ -135,8 +138,12 @@ Future<void> _show(
       ),
     );
   }
+  // From Flutter 3.52 on a frame's Flutter GPU passes run in a task of their
+  // own, and settleMotion pumps its frames in one.
   await tester.settleMotion();
+  await pacedFrame(tester);
   Scrollable.of(tester.element(find.text('Row 3'))).position.jumpTo(320);
+  await pacedFrame(tester);
   await tester.settleMotion();
 }
 
@@ -156,26 +163,22 @@ Rect _row(WidgetTester tester) {
   throw StateError('No row lies 200 points below the top of the scroll.');
 }
 
-Future<List<int>> _rgb(WidgetTester tester, Offset at) async {
-  final (:r, :g, :b, a: _) = await boundaryPixelAt(
-    tester,
-    find.byKey(_screen),
-    at,
-    pixelRatio: tester.view.devicePixelRatio,
-  );
+Future<List<int>> _rgb(CapturingView view, Offset at) async {
+  final (:r, :g, :b, a: _) = (await view.pixels()).at(at);
   return [r, g, b];
 }
 
 /// How far a press at [press] shifts the pixel at [at], channel by channel.
 Future<List<int>> _pressShift(
   WidgetTester tester,
+  CapturingView view,
   Offset at,
   Offset press,
 ) async {
-  final before = await _rgb(tester, at);
+  final before = await _rgb(view, at);
   final finger = await tester.startGesture(press);
   await tester.pumpMotionFrames(90);
-  final pressed = await _rgb(tester, at);
+  final pressed = await _rgb(view, at);
   await finger.up();
   await tester.settleMotion();
   return [for (var c = 0; c < 3; c++) pressed[c] - before[c]];
@@ -203,34 +206,46 @@ void main() {
   ]) {
     group('${scene.description}, '
         '${copies ? 'reading copies' : 'reading its backdrop'}:', () {
-      Future<ValueNotifier<bool>> show(WidgetTester tester) async {
+      Future<(CapturingView, ValueNotifier<bool>)> show(
+        WidgetTester tester,
+      ) async {
         debugLiquidGlassReadsCopies = copies;
+        const window = GlassTestWindows.iPhone;
+        window.apply(tester);
+        final view = CapturingView(
+          tester,
+          logicalSize: window.size,
+          pixelRatio: window.devicePixelRatio,
+        );
         final band = ValueNotifier(true);
         addTearDown(band.dispose);
-        await _show(tester, scene, band);
+        await _show(tester, view, scene, band);
         _expectBand(tester, shows: true);
         if (scene == _Scene.pageOnGlass) {
           expect(
-            tester.layers.whereType<LiquidGlassSeededMaskLayer>().single.seeded,
+            tester.layers
+                .whereType<LiquidGlassSeededMaskLayer>()
+                .single
+                .debugSeeded,
             !copies,
             reason: copies
                 ? 'copies serve every row, and read past the masks'
                 : 'the rows read their backdrop inside the mask',
           );
         }
-        return band;
+        return (view, band);
       }
 
       testWidgets("a row's card is the same with the top band shown and "
           'hidden', (tester) async {
-        final band = await show(tester);
+        final (view, band) = await show(tester);
         final row = _row(tester);
         final inCard = Offset(row.right - 40, row.center.dy);
-        final shown = await _rgb(tester, inCard);
+        final shown = await _rgb(view, inCard);
         band.value = false;
         await tester.settleMotion();
         _expectBand(tester, shows: false);
-        final hidden = await _rgb(tester, inCard);
+        final hidden = await _rgb(view, inCard);
         expect(
           shown,
           _within2Levels(hidden),
@@ -242,15 +257,15 @@ void main() {
 
       testWidgets("a pressed row's highlight is the same with the top band "
           'shown and hidden', (tester) async {
-        final band = await show(tester);
+        final (view, band) = await show(tester);
         final row = _row(tester);
         final inCard = Offset(row.right - 40, row.center.dy);
         final press = Offset(row.left + 40, row.center.dy);
-        final shown = await _pressShift(tester, inCard, press);
+        final shown = await _pressShift(tester, view, inCard, press);
         band.value = false;
         await tester.settleMotion();
         _expectBand(tester, shows: false);
-        final hidden = await _pressShift(tester, inCard, press);
+        final hidden = await _pressShift(tester, view, inCard, press);
         expect(
           hidden.reduce((a, b) => a + b),
           lessThan(-20),

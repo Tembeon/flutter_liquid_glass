@@ -96,6 +96,19 @@ class const MotionDragSource<T extends Object>({
   static bool lifts(BuildContext context, {required Offset at}) =>
       DragHomeState.around(context, at)?.canPickUp ?? false;
 
+  /// Leaves the hold of the finger [pointer], which lands at [at] on the thing
+  /// [context] is in, or else on the one inside of it, to a control there that
+  /// does something else for a hold, such as a menu: the thing is not picked up
+  /// as the finger rests, and the control has it picked up when it means that
+  /// ([lift]).
+  ///
+  /// Called as the finger lands. A mouse goes on lifting the thing.
+  static void leaveHold(
+    BuildContext context, {
+    required int pointer,
+    required Offset at,
+  }) => DragHomeState.around(context, at)?.heldByControl = pointer;
+
   /// Picks up the thing [context] is in, or else the one inside of it at [at],
   /// for the finger [pointer] that is there: for a control that has the finger
   /// already, such as a handle that lifts at once or a menu its hold has
@@ -231,7 +244,7 @@ class _MotionDragSourceState<T extends Object>()
 ///
 /// ```dart
 /// MotionDropTarget<Message>(
-///   label: folder.name,
+///   semanticLabel: folder.name,
 ///   onDrop: (drop) => setState(() => folder.add(drop.items)),
 ///   child: FolderRow(folder),
 /// )
@@ -261,7 +274,7 @@ class const MotionDropTarget<T extends Object>({
 
   /// Its name, such as "Done": a screen reader offers "Move to Done" on
   /// everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether it takes these things; it takes all of its type when null.
   ///
@@ -300,7 +313,7 @@ class const MotionDropTarget<T extends Object>({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(StringProperty('label', label, defaultValue: null))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
       ..add(
         ObjectFlagProperty<ValueChanged<MotionDrop<T>>>.has('onDrop', onDrop),
       )
@@ -333,7 +346,7 @@ class _MotionDropTargetState<T extends Object>()
   ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
 
   @override
-  String? get label => widget.label;
+  String? get semanticLabel => widget.semanticLabel;
 
   @override
   bool Function(List<T> items)? get accepts => widget.accepts;
@@ -386,7 +399,7 @@ class _MotionDropTargetState<T extends Object>()
   @override
   void didUpdateWidget(MotionDropTarget<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.label != widget.label) places.changed();
+    if (oldWidget.semanticLabel != widget.semanticLabel) places.changed();
   }
 
   @override

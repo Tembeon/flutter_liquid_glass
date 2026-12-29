@@ -38,6 +38,7 @@ the demo does, or the first of them starts behind the bar.
 A touch on the strip picks the title under it at once. A slide picks each title it passes with a
 selection haptic, and lifting the finger picks nothing more. In the space above the titles a finger
 keeps the first, and below them the last. Past the strip's ends it picks nothing until it comes back.
+A mouse wheel and two fingers on a trackpad over the strip pick nothing: they scroll the list.
 
 A jump has no animation. The section's header lands right under the bars, and a section too close to
 the end of the list stops where the list ends. Give the navigation bar a `title` and not a
@@ -59,23 +60,8 @@ wide, which puts the letters in the middle of the margin:
   alt="An inset grouped list of a crew on white cards, with the letters of the index in the gray margin at the right."
 />
 
-## Keep the headers readable
-
-In the `plain` layout a section's header pins under the navigation bar while its rows scroll by. The
-bar's [edge effect](/widgets/scroll-edge/) lies over the header too, and the hard one that comes with
-a navigation bar all but hides the letter. A soft edge leaves it readable, so the first demo asks for
-one:
-
-```dart
-GlassContentScroll(
-  edgeEffects: const GlassScrollEdgeEffects(top: .soft),
-  child: contactList,
-)
-```
-
-The header has no background, so a row shows behind the letter as it passes. To cover it, draw the
-header yourself, as [Jump to slivers of your own](#jump-to-slivers-of-your-own) shows. The headers of
-the other layouts don't pin and need nothing.
+In the `plain` layout a section's header pins under the navigation bar while its rows scroll by, as in
+the first demo. The headers of the other layouts scroll away with their rows.
 
 ## Titles that are not sections
 
@@ -128,7 +114,7 @@ CustomScrollView(
 `offset` is how far below the sliver's start the jump stops. Use it to skip a gap above the header.
 
 A [`GlassPinnedSection`](/widgets/page-scaffold/#pin-section-headers) in a target gives a section a
-pinned header of your own, such as a letter on the page's color that the rows go under:
+pinned header of your own:
 
 ```dart
 GlassSectionIndexTarget(

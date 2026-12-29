@@ -212,10 +212,13 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 glass reads nothing of the GPU, so the pixels are the same on every machine. Layout, motion, input
 and semantics are those of any app.
 
-- `home`: `Widget`. The first page.
+Parameters of `GlassTestApp`:
+
+- `home`: `Widget`, required. The first page.
 - `navigatorKey`: `GlobalKey<NavigatorState>?`. The key of the app's navigator, to push and pop pages from a test.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls, as an app gives it (`GlassScope.theme`).
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The settings the pages see in place of the platform's, such as Reduce Motion or another place of the Liquid Glass slider (`GlassScope.traits`).
+- `barColumnBehavior`: `GlassBarColumnBehavior`, by default `GlassBarColumnBehavior.automatic`. Whether the bars stand in iPhone Duo's column, as an app says it (`GlassScope.barColumnBehavior`). In a test the applied `GlassTestWindow` decides, which has the column or does not.
 - `keyboardReader`: `GlassKeyboardReader?`. What reads the software keyboard in place of the platform, such as a `GlassTestKeyboard` the test moves, or null for the default (`GlassScope.keyboardReader`).
 - `renderer`: `GlassRenderer`, by default `const FlatGlassRenderer()`. What draws the glass, flat by default. A `FakeGlassRenderer` or a `LiquidGlassRenderer` draws what the pages present too, but other pixels on other machines.
 - `textDirection`: `TextDirection`, by default `TextDirection.ltr`. The reading direction of the pages.
@@ -249,6 +252,11 @@ testWidgets('the app opens on its beds', (tester) async {
 ```
 
 `GardenApp` stands for your app here. It has two tabs, Beds and Plants, under a plain `GlassScope`.
+
+What the shell takes for one page, your own app gets from a scope around it. To raise a
+[keyboard](testing/accessibility#the-keyboard) under the whole app, for one, pump
+`GlassScope(keyboardReader: keyboard, child: const GardenApp())`: of nested scopes the outermost reads the
+keyboard.
 
 Under `flutter test` a `GlassScope` reads none of the machine's settings. It takes the traits you give
 it and the defaults of a fresh phone for the rest.
@@ -464,6 +472,8 @@ containers too, so name yours with a key. `GlassContainerProbing.probeGlassConta
 container the finder finds.
 `GlassContainerProbe.island` gives the body of one island, or null while a union draws it.
 
+Fields of `GlassContainerProbe`:
+
 - `bodies`: `List<GlassContainerBody>`. Every body the container draws now: islands that draw their own glass, then unions, then islands leaving, whatever their opacity.
 - `islands`: `List<GlassContainerBody>`. The bodies of the islands that draw glass of their own.
 - `unions`: `List<GlassContainerBody>`. The bodies of the unions.
@@ -471,6 +481,8 @@ container the finder finds.
 - `shownByContainer`: `List<GlassContainerBody>`. The bodies the container draws itself, the unions and the islands leaving, that show now: `GlassContainerBody.opacity` above 0. The islands' own bodies are in `islands`.
 
 Each `GlassContainerBody` says where it is and how far it has come:
+
+Fields of `GlassContainerBody`:
 
 - `kind`: `GlassContainerBodyKind`. What drew the body.
 - `frame`: `GlassFrame`. The frame the body draws, as the surface under it follows it.

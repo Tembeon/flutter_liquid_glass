@@ -19,6 +19,11 @@ class const PhotoGrid({required final List<Shot> shots, super.key})
 }
 
 class _PhotoGridState() extends State<PhotoGrid> {
+  static const _across = 3;
+  static const _gap = 3.0;
+
+  final _scroll = ScrollController();
+
   // #docregion source
   final _shown = MotionSource(debugLabel: 'the photo shown');
   final _others = <int, MotionSource>{};
@@ -42,46 +47,74 @@ class _PhotoGridState() extends State<PhotoGrid> {
       builder: (context) => PhotoViewer(
         shots: widget.shots,
         first: i,
-        onTurned: (page) => _current.value = page,
+        onTurned: _turnedTo,
         onZoomed: (value) => zoomed = value,
       ),
+    );
+  }
+
+  void _turnedTo(int i) {
+    _current.value = i;
+    _bringIn(i);
+  }
+
+  /// Scrolls the grid under the viewer no further than to where photo [i]
+  /// stands clear of the bars: a lazy grid builds no card far off the screen,
+  /// and the viewer has none to return into there.
+  void _bringIn(int i) {
+    final position = _scroll.position;
+    final bars = MediaQuery.paddingOf(context);
+    final side = (context.size!.width + _gap) / _across - _gap;
+    final top = i ~/ _across * (side + _gap);
+    final least = top + side + bars.vertical - position.viewportDimension;
+    position.jumpTo(
+      math
+          .min(math.max(position.pixels, least), top)
+          .clamp(position.minScrollExtent, position.maxScrollExtent),
     );
   }
   // #enddocregion source
 
   @override
   void dispose() {
+    _scroll.dispose();
     _current.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: _current,
-    builder: (context, current, _) => GridView.count(
-      crossAxisCount: 3,
-      mainAxisSpacing: 3,
-      crossAxisSpacing: 3,
-      children: [
-        for (final (i, shot) in widget.shots.indexed)
-          InputRegion(
-            interactions: [
-              PressInteraction(
-                role: InteractionRole.content,
-                onTap: (_) => unawaited(_open(i)),
-              ),
-            ],
-            semantics: SemanticsProperties(label: shot.name, button: true),
-            child: GlassZoomSource(
-              source: _sourceOf(i, current),
-              child: Image(
-                image: shot.image,
-                excludeFromSemantics: true,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => GridView.builder(
+    controller: _scroll,
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: _across,
+      mainAxisSpacing: _gap,
+      crossAxisSpacing: _gap,
+    ),
+    itemCount: widget.shots.length,
+    itemBuilder: (context, i) => InputRegion(
+      interactions: [
+        PressInteraction(
+          role: InteractionRole.content,
+          onTap: (_) => unawaited(_open(i)),
+        ),
       ],
+      semantics: SemanticsProperties(
+        label: widget.shots[i].name,
+        button: true,
+      ),
+      child: ValueListenableBuilder(
+        valueListenable: _current,
+        builder: (context, current, photo) => GlassZoomSource(
+          source: _sourceOf(i, current),
+          backgroundColor: const Color(0xFF000000),
+          child: photo!,
+        ),
+        child: Image(
+          image: widget.shots[i].image,
+          excludeFromSemantics: true,
+          fit: BoxFit.cover,
+        ),
+      ),
     ),
   );
 }
@@ -234,7 +267,6 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
   final _photo = GlobalKey();
 
   var _from = 1.0;
-  var _finger = Offset.zero;
 
   late final List<Interaction> _interactions = [
     PinchInteraction(
@@ -246,12 +278,8 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
     ),
     TapInteraction(
       count: 2,
-      onTap: (_) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: _finger),
-    ).exclusively(TapInteraction(onTap: (_) => widget.onTap())),
-    FollowInteraction.callbacks(
-      onMoved: (_, position) => _finger = position,
-      role: InteractionRole.observer,
-    ),
+      onTap: (_, at) => _scale.target > 1 ? _zoom(1) : _zoom(2.5, at: at),
+    ).exclusively(TapInteraction(onTap: (_, _) => widget.onTap())),
     CommandInteraction(
       onAdjust: (input) => _zoom(switch (input.command) {
         ValueCommand.increase => _scale.target * 1.5,
@@ -323,10 +351,12 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
         offset: _offset,
         scale: _scale,
         child: Center(
-          child: Image(
-            key: _photo,
-            image: widget.shot.image,
-            semanticLabel: widget.shot.name,
+          child: GlassZoomTarget(
+            child: Image(
+              key: _photo,
+              image: widget.shot.image,
+              semanticLabel: widget.shot.name,
+            ),
           ),
         ),
       ),

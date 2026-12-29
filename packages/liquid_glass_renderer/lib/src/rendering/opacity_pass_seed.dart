@@ -2,12 +2,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 
@@ -19,11 +20,13 @@ import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 /// opacity itself. The seed is such a layer around the glass, an identity
 /// backdrop filter: the engine draws it with the fade's opacity over the
 /// real backdrop, so the glass inside blurs and refracts what is actually
-/// behind it. A fade that paints more than this glass gets its pass all the
-/// same, and the glass reads that empty pass, as Flutter's `BackdropFilter`
-/// does there; the composer's copies read past it. The seed reads the
-/// backdrop the glass's rig reads ([BackdropRig.keySeed]), so the glass
-/// reads that same backdrop rather than one inside the seed's.
+/// behind it. A fade that holds more than this glass gets its pass all the
+/// same, and is seeded around all it holds ([FadeSeedLayer]).
+///
+/// The seed and the glass read a backdrop of their own each: the glass reads
+/// what the seed drew, in the pass it lies in. A backdrop shared by the two
+/// would be the page's, which Impeller lays from the corner of the glass's
+/// pass and not from the page's.
 ///
 /// Where the opacity itself starts on its backdrop ([debugSeedsOpacities])
 /// the glass finds it there, and nothing is seeded here.
@@ -31,9 +34,17 @@ import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 class OpacityPassSeed {
   final _layer = LayerHandle<OpacitySeedLayer>();
 
-  // Whether the owner paints inside a fractional opacity pass that a backdrop
-  // read needs seeded, also while [suppressed] leaves it unseeded.
+  /// The layer the owner paints in ([paint]), or null before it painted.
+  Layer? get layer => _layer.layer;
+
+  /// Whether the owner paints inside a fractional opacity, and so in a pass
+  /// that a backdrop read needs seeded, also while [suppressed] leaves it
+  /// unseeded.
+  bool get insideOpacityPass => _insideOpacityPass || _insideSeededFade;
   bool _insideOpacityPass = false;
+
+  // Whether the fade around the owner is seeded as a whole ([FadeSeedLayer]).
+  bool _insideSeededFade = false;
 
   bool get _seeds => _insideOpacityPass && !_suppressed && !debugSeedsOpacities;
 
@@ -60,44 +71,53 @@ class OpacityPassSeed {
   }
 
   /// Paints [painter] inside the seed layer, which seeds only while
-  /// [syncOpacityPass] finds a fractional opacity above, from the backdrop
-  /// [rig] reads.
+  /// [syncOpacityPass] finds a fractional opacity above.
   void paint(
     PaintingContext context,
     Offset offset,
-    PaintingContextCallback painter, {
-    required BackdropRig rig,
-  }) {
-    final layer = _layer.layer ??= OpacitySeedLayer(rig)
-      ..filter = identityColorFilter;
+    PaintingContextCallback painter,
+  ) {
+    final layer = _layer.layer ??= OpacitySeedLayer();
     context.pushLayer(layer, painter, offset);
   }
 
   /// Runs while the frame is planned, once its layers are together and before
   /// the update pass.
   ///
-  /// Seeds iff a layer between the owner's and the nearest enclosing glass or
-  /// backdrop filter of the app's has a fractional opacity and none is fully
+  /// Seeds iff a layer between the owner's and the nearest enclosing glass,
+  /// backdrop filter of the app's or fade that is seeded as a whole
+  /// ([FadeSeedLayer]) has a fractional opacity and none is fully
   /// transparent, whatever pushed it: an opacity widget, a sliver's, or a
   /// render object's own [PaintingContext.pushOpacity], or a layer of a type
   /// registered as one that fades ([layerDraws]).
   ///
   /// Where the glass reads its backdrop in a pass it does not seed, it has the
-  /// pass begin where [passOriginAt] says it does.
+  /// pass begin where [passOriginAt] says it does; where it seeds one, that the
+  /// engine opens the pass around it ([PassCorner]).
   void syncOpacityPass(double devicePixelRatio) {
     final layer = _layer.layer;
     if (layer == null) return;
     var fractional = false;
     var blocked = false;
+    var seededAround = false;
     // Glass nearby shares its path up, and a scroll polls all of it.
     final memo = FrameAncestors.current;
     List<Layer>? opaque;
     // Enclosing glass lies in a seed of its own, a backdrop filter as well.
     for (
       var above = layer.parent;
-      above != null && above is! BackdropFilterLayer;
+      above != null &&
+          (above is! BackdropFilterLayer ||
+              isIdleBackdropFilter(above) ||
+              above is FadeSeedLayer);
       above = above.parent
     ) {
+      if (above is FadeSeedLayer) {
+        if (!above.fades) continue;
+        seededAround = true;
+        opaque?.clear();
+        break;
+      }
       final LayerDraws(:alpha) = layerDraws(above);
       if (alpha < 255) {
         if (alpha == 0) {
@@ -116,14 +136,31 @@ class OpacityPassSeed {
       opaque.forEach(memo.noteOpaqueAbove);
     }
     _insideOpacityPass = fractional && !blocked;
+    _insideSeededFade = seededAround;
     layer
       ..seeded = _seeds
-      ..holdsClips = !_suppressed
-      ..passCorner = _suppressed || _insideOpacityPass
-          ? null
-          : passCornerAround(layer, devicePixelRatio)
-      ..pinPass(devicePixelRatio);
+      ..holdsClips = !_suppressed;
+    placePassCorner(devicePixelRatio);
   }
+
+  /// Has the pass the glass reads its backdrop in begin where [passOriginAt]
+  /// says it does, or leaves the pass as it is while the glass reads none.
+  ///
+  /// The frame's plan, made after [syncOpacityPass], may take the glass from
+  /// one to the other.
+  void placePassCorner(double devicePixelRatio) {
+    final layer = _layer.layer;
+    if (layer == null) return;
+    layer.placeCorner(
+      _suppressed ? null : passAround(layer),
+      devicePixelRatio,
+      countsFromPass: !_insideOpacityPass,
+    );
+  }
+
+  /// Whether the pass the glass reads its backdrop in was painted again since
+  /// [syncOpacityPass] had it begin where it says, and may begin elsewhere.
+  bool get lostCorner => _layer.layer?.lostCorner ?? false;
 
   /// Releases the retained seed layer.
   void dispose() => _layer.layer = null;
@@ -132,17 +169,16 @@ class OpacityPassSeed {
 /// The layer around a glass's layers that seeds a fractional opacity pass
 /// ([OpacityPassSeed]) and, while the glass reads its backdrop, adds the
 /// shaped clips above it again around all the glass draws ([HeldClip]): its
-/// read, and what it draws after the read restarts the pass.
+/// read, and what it draws after the read restarts the pass. A
+/// [HeldClipsLayer] does around what others draw after it.
 @internal
 class OpacitySeedLayer extends BackdropFilterLayer {
-  /// Creates a seed that reads the backdrop [rig] reads.
-  OpacitySeedLayer(this.rig);
-
-  /// The rig whose backdrop the seed reads, which the frame's plan may have
-  /// changed after paint.
-  final BackdropRig rig;
+  /// Creates a layer that seeds nothing yet.
+  OpacitySeedLayer() : super(filter: identityColorFilter);
 
   bool _seeded = false;
+
+  /// Whether what it holds is drawn in a pass that starts on the backdrop.
   bool get seeded => _seeded;
   set seeded(bool value) {
     if (value == _seeded) return;
@@ -160,62 +196,56 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     markNeedsAddToScene();
   }
 
-  /// Where the pass the glass reads its backdrop in has to begin, if in one
-  /// ([passCornerAround]).
-  Offset? get passCorner => _passCorner;
-  Offset? _passCorner;
-  set passCorner(Offset? value) {
-    if (value == _passCorner) return;
-    _passCorner = value;
-    markNeedsAddToScene();
+  final _corner = PassCorner();
+
+  /// Has the pass [around] the glass be there and, where the glass
+  /// [countsFromPass], begin where it has to ([PassCorner]). Null where it
+  /// reads no backdrop, or reads it in the screen's own pass.
+  void placeCorner(
+    PassAround? around,
+    double devicePixelRatio, {
+    required bool countsFromPass,
+  }) {
+    final changed = _corner.place(
+      around,
+      this,
+      devicePixelRatio,
+      countsFromPass: countsFromPass,
+    );
+    if (changed) markNeedsAddToScene();
   }
 
-  final _pin = PassCornerPin();
-
-  /// Has that pass begin there also where a clip inside it cuts off what this
-  /// layer draws ([PassCornerPin]).
-  void pinPass(double devicePixelRatio) =>
-      _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
+  /// Whether the pass was painted again since [placeCorner] had it begin there.
+  bool get lostCorner => _corner.isLost;
 
   @override
   void detach() {
-    _pin.release();
+    _corner.leave();
     super.detach();
   }
 
-  List<HeldClip> _held = const [];
+  final _held = HeldClips();
 
   @override
   void updateSubtreeNeedsAddToScene() {
-    final held = _holdsClips
-        ? heldClipsAround(this, parent)
-        : const <HeldClip>[];
-    if (!listEquals(held, _held)) {
-      _held = held;
-      markNeedsAddToScene();
-    }
+    if (_held.update(this, reads: _holdsClips)) markNeedsAddToScene();
     super.updateSubtreeNeedsAddToScene();
   }
 
   @override
   void addToScene(ui.SceneBuilder builder) {
-    if (_passCorner case final corner?) {
-      builder.addPicture(corner, passCornerPicture);
-    }
-    final (:pushed, :outermost) = pushHeldClips(builder, _held);
-    if (_seeded) {
-      rig.keySeed(this);
-      // The filter's add takes the engine layer as its own to update.
-      if (engineLayer is! ui.BackdropFilterEngineLayer?) engineLayer = null;
-      super.addToScene(builder);
-    } else {
-      // Drop the native pass, but keep the retained children.
-      engineLayer = null;
-      addChildrenToScene(builder);
-    }
-    for (var i = 0; i < pushed; i++) {
-      builder.pop();
-    }
+    _corner.addTo(builder);
+    final outermost = _held.addAround(builder, () {
+      if (_seeded) {
+        // The filter's add takes the engine layer as its own to update.
+        if (engineLayer is! ui.BackdropFilterEngineLayer?) engineLayer = null;
+        super.addToScene(builder);
+      } else {
+        // Drop the native pass, but keep the retained children.
+        engineLayer = null;
+        addChildrenToScene(builder);
+      }
+    });
     if (outermost != null) engineLayer = outermost;
   }
 }
@@ -256,7 +286,7 @@ final class SeededOpacityLayer extends ContainerLayer {
       if (parent == null || parent is SeededOpacityLayer || !_isPart(fade)) {
         continue;
       }
-      _standIn(parent, fade);
+      putAround(fade, SeededOpacityLayer._());
     }
   }
 
@@ -264,25 +294,6 @@ final class SeededOpacityLayer extends ContainerLayer {
     null || 0 || 255 => false,
     _ => true,
   };
-
-  static void _standIn(ContainerLayer parent, OpacityLayer fade) {
-    // A parent only appends, and a layer no handle holds goes as it is
-    // removed.
-    final moved = [
-      for (Layer? at = fade; at != null; at = at.nextSibling)
-        LayerHandle<Layer>(at),
-    ];
-    for (final handle in moved) {
-      handle.layer!.remove();
-    }
-    parent.append(SeededOpacityLayer._()..append(fade));
-    for (final handle in moved.skip(1)) {
-      parent.append(handle.layer!);
-    }
-    for (final handle in moved) {
-      handle.layer = null;
-    }
-  }
 
   // Whether something under [layer] reads its backdrop, and nothing is a
   // platform view, which only the engine's own opacity fades.

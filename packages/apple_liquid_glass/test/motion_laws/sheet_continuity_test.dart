@@ -141,6 +141,35 @@ void main() {
     expect(_shown(motion).top, closeTo(top, 12));
   });
 
+  test('a sheet leaves room above it on its spring where the keyboard moves in '
+      'that frame', () {
+    for (final (from, to) in [(62.0, 72.0), (72.0, 62.0)]) {
+      final motion = _opening([_medium, _large], selected: _large)..advance(2);
+      final still = motion.lastLayout!;
+      motion
+        ..layout(
+          2,
+          still.copyWith(
+            padding: still.padding.copyWith(top: from),
+            keyboard: 300,
+          ),
+        )
+        ..advance(4);
+      expect(_shown(motion).top, moreOrLessEquals(from, epsilon: 0.01));
+
+      motion.layout(
+        4,
+        still.copyWith(
+          padding: still.padding.copyWith(top: to),
+          keyboard: 301,
+        ),
+      );
+      expect(_shown(motion).top, moreOrLessEquals(from, epsilon: 0.01));
+      motion.advance(6);
+      expect(_shown(motion).top, moreOrLessEquals(to, epsilon: 0.01));
+    }
+  });
+
   test('a finger that catches a sheet a keyboard had taller finds it where it '
       'is and does not stretch it off', () {
     final motion = _opening([_fixed]);
@@ -274,6 +303,153 @@ void main() {
         reason: '$springs',
       );
     }
+  });
+
+  group('a window that changes its size', () {
+    const turned = Size(874, 402);
+
+    void turn(SheetMotion motion, double t) => motion.layout(
+      t,
+      SheetLayout(
+        size: turned,
+        detents: motion.lastLayout!.detents,
+        selected: motion.lastLayout!.selected,
+        padding: const EdgeInsets.only(bottom: 21),
+        stance: const FullScreenSheetStance(),
+      ),
+    );
+
+    void resize(SheetMotion motion, double t, double height) => motion.layout(
+      t,
+      SheetLayout(
+        size: Size(_screen.width, height),
+        detents: motion.lastLayout!.detents,
+        selected: motion.lastLayout!.selected,
+        padding: motion.lastLayout!.padding,
+      ),
+    );
+
+    double topOf(SheetMotion motion) =>
+        motion.visibleRect(motion.lastLayout!.size.height).top;
+
+    /// How far up its window [motion] draws the sheet, 1 at its top.
+    double share(SheetMotion motion) =>
+        1 - topOf(motion) / motion.lastLayout!.size.height;
+
+    for (final (way, start) in <(String, void Function(SheetMotion))>[
+      ('goes down to a lower detent', (motion) => motion.animateTo(2, 0)),
+      ('goes up to a higher detent', (motion) => motion.animateTo(2, 2)),
+      ('leaves', (motion) => motion.dismiss(2)),
+    ]) {
+      test('has no sheet that $way stand above it once it turned', () {
+        for (var wait = 0; wait < 40; wait++) {
+          final motion = _opening([_low, _medium, _large], selected: _medium)
+            ..advance(2);
+          start(motion);
+          var t = 2 + wait * _frame;
+          motion.advance(t);
+          turn(motion, t);
+          for (var i = 0; i < 60; i++) {
+            expect(
+              topOf(motion),
+              greaterThan(-0.5),
+              reason: 'turned after $wait frames, $i later',
+            );
+            motion.advance(t += _frame);
+          }
+        }
+      });
+    }
+
+    // Measured on the iOS 27.3 simulator, large to medium and coming in as a
+    // phone turns: the place goes over with the turn, and the sheet is as many
+    // points from it as on its way without the turn.
+    for (final (way, starts, start)
+        in <(String, double, void Function(SheetMotion))>[
+          ('comes in', 0, (motion) {}),
+          (
+            'goes down to a lower detent',
+            2,
+            (motion) => motion.animateTo(2, 0),
+          ),
+          ('goes up to a higher detent', 2, (motion) => motion.animateTo(2, 2)),
+          ('leaves', 2, (motion) => motion.dismiss(2)),
+        ]) {
+      test('has a sheet that $way go on as many points from its place', () {
+        SheetMotion sheet() {
+          final motion = _opening([_low, _medium, _large], selected: _medium);
+          if (starts > 0) motion.advance(starts);
+          start(motion);
+          return motion;
+        }
+
+        const taller = 1000.0;
+        final place = topOf(sheet()..advance(starts + 4));
+        final (rests, goes) = (sheet(), starts + 4);
+        rests.advance(goes);
+        resize(rests, goes, taller);
+        final placeThere = topOf(rests);
+        for (var wait = 1; wait < 60; wait += 3) {
+          final (left, resized) = (sheet(), sheet());
+          var t = starts + wait * _frame;
+          resized.advance(t);
+          resize(resized, t, taller);
+          for (var i = 0; i < 60; i++) {
+            left.advance(t);
+            resized.advance(t);
+            expect(
+              topOf(resized) - placeThere,
+              // The gap under a floating sheet closes over the way between two
+              // detents, which is another one there.
+              closeTo(topOf(left) - place, 3),
+              reason: 'resized after $wait frames, $i later',
+            );
+            t += _frame;
+          }
+        }
+      });
+    }
+
+    test('has no sheet that goes up stand below its smallest detent', () {
+      final rests = _opening([_medium, _large])..advance(2);
+      resize(rests, 2, _screen.height / 2);
+      for (var wait = 0; wait < 40; wait++) {
+        final motion = _opening([_medium, _large])
+          ..advance(2)
+          ..animateTo(2, 1);
+        var t = 2 + wait * _frame;
+        motion.advance(t);
+        resize(motion, t, _screen.height / 2);
+        for (var i = 0; i < 60; i++) {
+          expect(
+            topOf(motion),
+            // Its gap to the bottom goes over from the one it had.
+            lessThan(topOf(rests) + 8),
+            reason: 'resized after $wait frames, $i later',
+          );
+          motion.advance(t += _frame);
+        }
+      }
+    });
+
+    test('keeps a sheet under the finger that holds it', () {
+      final motion = _opening([_medium, _large])
+        ..advance(2)
+        ..dragStart(2, 500)
+        ..dragUpdate(2, 350);
+      var t = 2.0;
+      for (var i = 1; i <= 24; i++) {
+        final was = share(motion);
+        resize(motion, t += _frame, _screen.height - 12 * i);
+        expect(share(motion), closeTo(was, 0.012), reason: '$i');
+        final top = _shown(motion).top;
+        motion.dragUpdate(t, 350);
+        expect(_shown(motion).top, closeTo(top, 0.01), reason: '$i');
+        motion.dragUpdate(t, 349);
+        expect(_shown(motion).top, closeTo(top - 1, 0.3), reason: '$i');
+        motion.dragUpdate(t, 350);
+      }
+    });
   });
 
   test('whatever takes a sheet that slides, it goes on from where it is', () {

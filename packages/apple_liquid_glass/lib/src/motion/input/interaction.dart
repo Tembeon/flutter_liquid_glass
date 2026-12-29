@@ -24,14 +24,17 @@ enum InputKind() {
   wheel,
 
   /// Every finger on the region at once, as the inputs of several touches:
-  /// any other interaction hears one touch at a time. With it come the pinch
-  /// and the turn of a trackpad ([PointerMoveInput.scale]) and the wheel
-  /// that zooms ([PointerScaleInput]).
+  /// any other interaction hears one touch at a time.
   ///
   /// Once such an interaction recognizes its gesture, the region holds every
-  /// finger it hears, and a finger that lands later too.
+  /// finger it hears, and a finger that lands later and it recognizes too.
   ///
   /// The fingers come only to an interaction that takes [pointer] beside it.
+  fingers,
+
+  /// Every finger on the region at once, as [fingers], and with them the pinch
+  /// and the turn of a trackpad ([PointerMoveInput.scale]) and the wheel that
+  /// zooms ([PointerScaleInput]).
   pinch,
 
   /// Space, Enter and the accessibility tap, as [ActivateInput]s.
@@ -87,6 +90,15 @@ abstract base class Interaction({
       ? takes.contains(InputKind.trackpadPan)
       : takes.contains(InputKind.pointer) && down.buttons == kPrimaryButton;
 
+  /// Whether the interaction takes [scroll]: by default any when it takes
+  /// [InputKind.wheel].
+  ///
+  /// One it declines goes to the scroll views around the region, as a turn up
+  /// or down over what the wheel moves sideways. An interaction that does not
+  /// take the wheel is not asked.
+  bool acceptsScroll(PointerScrollInput scroll) =>
+      takes.contains(InputKind.wheel);
+
   /// The kinds of input that reach this interaction, the same for its
   /// life, as `ScrollBehavior.dragDevices` names the devices that drag.
   ///
@@ -103,7 +115,7 @@ abstract base class Interaction({
   /// [InputKind.pointer] too, and names the axes it follows in [dragAxes].
   ///
   /// While an interaction of a region takes [InputKind.wheel], the region
-  /// keeps the scroll wheel from the scroll views around it.
+  /// keeps the scrolls it [acceptsScroll] from the scroll views around it.
   Set<InputKind> get takes => const {InputKind.pointer};
 
   /// Whether a touch presses the region through this interaction; the
@@ -115,11 +127,35 @@ abstract base class Interaction({
   bool get dragged => false;
 
   /// Whether this interaction takes touches from the controls inside its
-  /// region: below it, a control's claims do not hold a touch
-  /// ([PointerDownInput.contested]), so this one can take the touch once the
-  /// finger travels, as a sheet's pan does from a button, unless the control
-  /// recognizes its gesture first.
+  /// region: below it, a control's claim waits
+  /// ([PointerDownInput.contestedAxes]), so this one can take the touch once
+  /// the finger travels, as a sheet's pan does from a button, or rests, as a
+  /// context menu's hold does, unless the control recognizes its gesture first
+  /// or the finger drags it along an axis that is not among [contestedAxes].
   bool get contendsWithControls => false;
+
+  /// The axes along which this interaction, where it [contendsWithControls],
+  /// takes a dragging finger from the controls inside its region: by default
+  /// its [dragAxes].
+  ///
+  /// A finger that drags a control along another axis is the control's, as a
+  /// sheet that goes up and down leaves a segmented control its lens. One that
+  /// contends along none, the empty set, leaves every control the drags it
+  /// follows ([dragAxes]): a hold, which no travel brings the touch, and the
+  /// swipe of a row, which takes the finger from a button and not from a
+  /// slider.
+  Set<Axis> get contestedAxes => dragAxes;
+
+  /// Whether this interaction still contends for the touch it follows once the
+  /// finger makes [move]; by default as long as it [contendsWithControls].
+  ///
+  /// The controls below ask before they hear the move themselves, and one that
+  /// has claimed the touch holds it from the first move on that leaves nothing
+  /// around it to contend. So an interaction that gives the touch up on a move
+  /// ([InteractionUpdate.fails]) says so here, as a `LongPressInteraction` does
+  /// of a finger that strays: a swipe around it would otherwise take the touch
+  /// on that very move.
+  bool contendsAt(PointerMoveInput move) => contendsWithControls;
 
   /// Whether this interaction, before it has recognized its gesture, goes
   /// before the drags inside its region in the touch it follows now: a
@@ -132,6 +168,19 @@ abstract base class Interaction({
   /// lose it to a map under it otherwise: the swipe begins farther along than
   /// a drag does. A control ([InteractionRole.control]) waits for nothing.
   bool get goesBeforeDrags => false;
+
+  /// Whether this interaction, before it has recognized its gesture, goes
+  /// before the scroll views inside its region that scroll along [axis], now
+  /// that a finger on them moves along it.
+  ///
+  /// It hears such a move before they do, and takes the touch where the move
+  /// completes both gestures, as the first one of a flick does. Otherwise the
+  /// scroll view takes it, as it would from a recognizer around it.
+  ///
+  /// A page that a swipe down closes does while no scroll view under the
+  /// finger can bring on more for it
+  /// ([PointerDownInput.innerScrollDirections]).
+  bool goesBeforeScrolls(Axis axis) => false;
 
   /// The axes along which the interaction follows a dragging finger from its
   /// first move, as a slider's thumb, a switch's knob or a segmented
@@ -162,6 +211,23 @@ abstract base class Interaction({
   ///
   /// A `DragInteraction` follows its axis, or both axes when it is free.
   Set<Axis> get dragAxes => const {};
+
+  /// Whether this control or content, inside a scroll view, hears a touch only
+  /// once the scroll view had its chance to take it
+  /// (`InteractionSession.scrollDelay`), as a row, a button's press and a
+  /// switch do; by default true.
+  ///
+  /// One that answers false hears the touch at contact there too, and a
+  /// control's claim then holds it against the scroll whichever way the finger
+  /// goes, as a slider's thumb does: for a handle so small that a finger on it
+  /// means it. An [InteractionRole.gesture] hears every touch at contact and is
+  /// not asked.
+  ///
+  /// Measured on the iOS 27.3 simulator, in a scroll view that scrolls up and
+  /// down: the thumb of a slider grows 17 to 32 ms after the touch, and a swipe
+  /// from it scrolls nothing; a switch and the selected segment of a segmented
+  /// control wait 152 to 166 ms, and a swipe before that scrolls.
+  bool get waitsForScrolls => true;
 
   /// Answers [input].
   ///

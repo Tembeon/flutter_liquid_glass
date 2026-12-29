@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:meta/meta.dart';
@@ -108,9 +109,7 @@ final class const ListRowPlanner({
       LayoutPlanner.flip(
         insert: rowAnimation.insert,
         remove: rowAnimation.remove ?? rowAnimation.insert,
-        stagger:
-            rowAnimation.stagger.inMicroseconds /
-            Duration.microsecondsPerSecond,
+        stagger: rowAnimation.stagger.inClockSeconds,
       ).plan(
         LayoutChange(
           time: change.time,
@@ -133,14 +132,16 @@ final class const ListRowPlanner({
     final arriving = <(Object, Rect)>[];
     final leaving = <(Object, Rect)>[];
     final staying = <(Object, Rect, Rect)>[];
+    final shown = <Object, Rect>{};
     for (final MapEntry(:key, :value) in change.entries.entries) {
       switch (value) {
         case LayoutEntering(:final to):
           arriving.add((key, to));
         case LayoutLeaving(:final from):
           leaving.add((key, from));
-        case LayoutStaying(:final from, :final to):
+        case LayoutStaying(:final from, :final to, shown: final at):
           staying.add((key, from, to));
+          shown[key] = at;
       }
     }
     final plans = <Object, LayoutPlan>{};
@@ -149,11 +150,16 @@ final class const ListRowPlanner({
       final parent = staying.where((row) => _meets(row.$3.bottom, top));
       if (!_under(parent, run, levelOf)) continue;
       final region = _region(run);
+      // The run comes out from under its row where that row shows now, and
+      // goes along with it.
+      final (row, _, stands) = parent.first;
+      final by = shown[row]!.bottom - stands.bottom;
       for (final (id, to) in run) {
         plans[id] = LayoutPlan(
           animation: ListRowPlannerInternal.listSpring,
-          origin: to.translate(0, -region.height),
+          origin: to.translate(0, by - region.height),
           mask: region,
+          maskAlong: row,
         );
       }
     }
@@ -169,6 +175,7 @@ final class const ListRowPlanner({
           animation: ListRowPlannerInternal.listSpring,
           destination: from.translate(0, shift - region.height),
           mask: region,
+          maskAlong: parent.first.$1,
         );
       }
     }

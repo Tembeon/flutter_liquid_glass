@@ -352,17 +352,34 @@ final class FlexChannels(
     driftY: _driftY.valueAt(t),
   );
 
-  /// Puts every channel where [other] has it at time [t], at its speed.
-  void startFrom(double t, FlexChannels other) {
-    for (final (own, from) in [
-      (_scaleX, other._scaleX),
-      (_scaleY, other._scaleY),
-      (_driftX, other._driftX),
-      (_driftY, other._driftY),
-    ]) {
-      own.setPresentation(t, from.valueAt(t), velocity: from.velocityAt(t));
+  /// Puts every channel at rest at time [t].
+  void snap(double t) {
+    _scaleX.snap(t, FlexInteraction.rest.scaleX);
+    _scaleY.snap(t, FlexInteraction.rest.scaleY);
+    _driftX.snap(t, FlexInteraction.rest.driftX);
+    _driftY.snap(t, FlexInteraction.rest.driftY);
+  }
+
+  /// Sends every channel the way [other]'s goes from time [t] on, on its
+  /// tracking spring when [tracking], as [other] was last chased.
+  void goAlong(double t, FlexChannels other, {required bool tracking}) {
+    holdsStill = other.holdsStill;
+    for (final (own, from) in _beside(other)) {
+      own
+        ..snap(t, from.target)
+        ..setPresentation(t, from.valueAt(t), velocity: from.velocityAt(t))
+        ..retarget(t, from.target, spring: from.spring, tracking: tracking);
     }
   }
+
+  List<(MotionValue<double>, MotionValue<double>)> _beside(
+    FlexChannels other,
+  ) => [
+    (_scaleX, other._scaleX),
+    (_scaleY, other._scaleY),
+    (_driftX, other._driftX),
+    (_driftY, other._driftY),
+  ];
 
   /// Sends every channel toward [to] at time [t] on [spring], on its
   /// tracking spring when [tracking]; toward rest while the flex

@@ -138,7 +138,7 @@ it looks a few years old, which is the reason to swap.
 | `CupertinoListSection`, `CupertinoFormSection` | `GlassListSection` | Inset and grouped from the start; the others are in `GlassListLayout`. Give it `ids` and rows slide in and out |
 | `CupertinoListTile` | `GlassListRow` | `additionalInfo` is `detail`, `onTap` is `onPressed`, and `trailing` is `accessories`, a list |
 | `CupertinoListTileChevron` | `GlassListAccessory` | Its `GlassListAccessory.disclosureIndicator` |
-| `CupertinoFormRow` | `GlassListRow`, `GlassTextFieldRow` | `prefix` is `title` or `leading` |
+| `CupertinoFormRow` | `GlassListRow`, `GlassTextFieldRow` | `prefix` is `title`, or `leading` for an icon. Beside a field a word is the field's `labelText` |
 | `CupertinoExpansionTile` | `GlassListRow` | With a `GlassListAccessory.outlineDisclosure`, whose arrow turns when the row is `expanded`. You add and remove the rows under it |
 | `CupertinoSliverRefreshControl` | `GlassSliverRefreshControl` | Same place, first in a `CustomScrollView` |
 | `CupertinoScrollbar` | None needed | A page puts an indicator on every vertical scroll view in it |
@@ -218,7 +218,7 @@ Widget page(BuildContext context) => GlassPageScaffold(
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
 | `showCupertinoDialog` with a `CupertinoAlertDialog` | `showGlassAlert` | One call takes the title, the message and the actions. An action closes the alert itself, and the future gives you the `value` of the one that was chosen |
-| `CupertinoDialogAction` | `GlassAlertAction` | `isDestructiveAction` is `GlassAlertAction.destructive`. `value` is what you popped the dialog with. The button that cancels is a `GlassAlertCancel`, and one that only acts a `GlassAlertCommand` |
+| `CupertinoDialogAction` | `GlassAlertAction` | `isDestructiveAction` is `destructive`. `value` is what you popped the dialog with. The button that cancels is a `GlassAlertCancel`, and one that only acts a `GlassAlertCommand` |
 | `showCupertinoModalPopup` with a `CupertinoActionSheet` | `showGlassActionSheet` | `cancelButton` is one more action, a `GlassAlertCancel`. Pass an `anchor`, and it opens as a popover out of that control, on a phone too |
 | `showCupertinoModalPopup` with your own widget | `showGlassSheet` | The sheet draws its own ground, so yours can go |
 | `showCupertinoSheet`, `CupertinoSheetRoute` | `showGlassSheet`, `glassSheetRoute` | Rests at the heights in `detents`. `enableDrag: false` is `isDismissible: false` |

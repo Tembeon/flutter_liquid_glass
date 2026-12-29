@@ -15,6 +15,8 @@ final class _Card({super.clock}) extends PresentedProgress {
 class _Show({
   required final bool inPortal,
   required final bool catchable,
+  final bool holdsTouches = false,
+  final bool modal = true,
 }) {
   final portal = PresentationPortalController();
   final navigator = GlobalKey<NavigatorState>();
@@ -35,12 +37,14 @@ class _Show({
   );
   late final List<Interaction> _interactions = [
     drag,
-    TapInteraction(onTap: (_) => log.add('tap')),
+    TapInteraction(onTap: (_, _) => log.add('tap')),
   ];
 
   late final presentation = Presentation<void, _Card>(
     motion: (environment) => motion = _Card(clock: environment.clock),
     catchable: catchable,
+    holdsTouchesUntilGone: holdsTouches,
+    modal: (_) => modal,
     onDismissed: (_) => log.add('dismissed'),
     builder: (context, motion) => InputRegion(
       interactions: _interactions,
@@ -128,6 +132,42 @@ void main() {
         expect(show.log, ['dismissed', 'below']);
       },
     );
+
+    for (final modal in [true, false]) {
+      testWidgets('one that holds touches in a $where '
+          '${modal ? 'keeps them from the page until it has gone' : 'lets them '
+                    'go on to the page while it is not modal'}', (
+        tester,
+      ) async {
+        final show = _Show(
+          inPortal: inPortal,
+          catchable: false,
+          holdsTouches: true,
+          modal: modal,
+        );
+        await tester.pumpWidget(show.app);
+        show.present();
+        await run(tester, 80);
+        if (inPortal) {
+          show.portal.dismiss(DismissTrigger.back);
+        } else {
+          show.navigator.currentState!.pop();
+        }
+        await run(tester, 2);
+        await tester.tapAt(const Offset(200, 300));
+        expect(show.log, [if (!modal) 'below']);
+        await run(tester, 4);
+        expect(show.motion.presence, PresenceStatus.leaving);
+        await tester.tapAt(const Offset(200, 300));
+        expect(show.log, [
+          if (!modal) ...['below', 'below'],
+        ]);
+        await run(tester, 80);
+        show.log.clear();
+        await tester.tapAt(const Offset(200, 300));
+        expect(show.log, ['below']);
+      });
+    }
 
     testWidgets('any other in a $where is dismissed as it starts to leave, and '
         'a touch goes below', (tester) async {

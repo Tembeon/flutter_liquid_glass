@@ -101,16 +101,19 @@ const _rules = LayerRules(
           'which replays it, by type, and layer_draws_test.dart holds the '
           'nodes to the table. The rest names one type for one thing of its '
           'own: where a follower lies, which glass a layer tracks, the '
-          'opacity a layer stands in for, an old layer of the same kind to '
-          'use again.',
+          'layer another stands in for, an old layer of the same kind to use '
+          'again.',
       allowedIn: {
         'lib/src/composer/backdrop_warning.dart',
         'lib/src/composer/glass_form.dart',
         'lib/src/composer/glass_form_nodes.dart',
         'lib/src/composer/glass_form_open.dart',
         'lib/src/composer/read.dart',
+        'lib/src/rendering/fade_seed_layer.dart',
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
+        'lib/src/rendering/held_clips.dart',
+        'lib/src/rendering/idle_backdrop_filter_layer.dart',
         'lib/src/rendering/layer_draws.dart',
         'lib/src/rendering/liquid_glass.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
@@ -206,8 +209,10 @@ const _rules = LayerRules(
       reason:
           'Where glass draws, beside its siblings or in a layer of its '
           "own under another glass, is the nearest GlassHost's answer, "
-          'not an ancestor walk.',
+          'not an ancestor walk. Whether a Visibility that keeps its size '
+          'hides the glass is told nowhere else, and one file walks for it.',
       bannedIn: {'lib/src/widgets/'},
+      allowedIn: {'lib/src/widgets/hidden_in_place.dart'},
     ),
     Ban(
       'uniform-write',
@@ -293,8 +298,8 @@ const _rules = LayerRules(
           'values, and a fill by LiquidShape.paintInterior; only the clip '
           "picks Flutter's clip widget for each shape.",
       allowedIn: {
+        'lib/src/painting/drawn_shape.dart',
         'lib/src/painting/liquid_shape.dart',
-        'lib/src/rendering/drawn_values.dart',
         'lib/src/widgets/optimized_clip.dart',
       },
     ),

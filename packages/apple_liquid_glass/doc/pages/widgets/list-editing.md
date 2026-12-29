@@ -81,7 +81,7 @@ class _QueuePageState() extends State<QueuePage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -110,8 +110,8 @@ A tap on the minus does not delete. It opens the row's Delete action, and `onPre
 `GlassListAccessory.delete` runs when that is tapped. Remove the row's id there, inside `withSpring`,
 and the rows below close the gap.
 
-To ask first, give the accessory a `confirm`. It returns a `Future<bool>`: the row waits, open, while
-your alert shows, and only `true` runs `onPressed`.
+To ask first, give the accessory a `confirm`. It returns a `Future<bool>`: the row waits under its Delete
+while your alert shows, and only `true` runs `onPressed`.
 
 Outside editing, the same Delete usually waits behind [a swipe](widgets/swipe-actions).
 
@@ -153,6 +153,8 @@ Widget build(BuildContext context) => GlassListEditing<String>(
         ],
       ),
 ```
+
+The whole demo: [`list_editing/insert.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list_editing/insert.dart).
 
 The plus of `GlassListAccessory.insert` runs its `onPressed` at once. Two sections that trade rows
 are two lists of ids. A row that moves between them leaves the one and arrives in the other.
@@ -256,6 +258,8 @@ Widget _list() => GlassListEditing<String>(
 );
 ```
 
+The whole demo: [`list_editing/select.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list_editing/select.dart).
+
 One `GlassListEditing` around several sections keeps one selection for all of them. The controller is
 a `ValueNotifier` of a `Set`, with a new set on each change, so bars can listen to it:
 
@@ -325,6 +329,8 @@ Widget _list() => GlassListContextMenu<String>(
   ),
 );
 ```
+
+The whole demo: [`list_editing/selection.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list_editing/selection.dart).
 
 `ids` are all the rows in the order they show, also those out of view and those of other sections. A row
 whose id is not among them can't be selected. A row in it selects when it is tapped and doesn't run its
@@ -427,6 +433,8 @@ GlassListAccessory.custom(
 `GlassListEditing.maybeOf` gives a row of your own the mode around it, as a
 `GlassListEditingDetails`:
 
+Fields of `GlassListEditingDetails`:
+
 - `editing`: `bool`. Whether the rows are in editing.
 - `selects`: `bool`. Whether editing selects rows: the editing has a selection.
 - `selection`: `Set<Object?>`. The ids of the selected rows; empty for editing that does not select.
@@ -489,7 +497,9 @@ Widget _stop(String name) => ClipRSuperellipse(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`list_editing/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list_editing/raw.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 `RawGlassList` is a sliver without a card, separators or an editing mode. Its handles work whenever it
 has an `onReorderItem`. A widget inside a row can ask the list about itself:
@@ -504,11 +514,14 @@ A `planner` changes how rows come and go. `ListRowPlanner`, the default, is what
 
 ## Accessibility
 
-- **Screen reader.** The grip reads "Reorder" and offers Move up and Move down, which move the row one
-  place, call `onReorderItem` and say where the row stands then. A selected row reads as selected.
+- **Screen reader.** The minus, the plus and the grip read with the title of their row, as "Delete, Fern".
+  The grip offers Move up and Move down, which move the row one place, call `onReorderItem` and say
+  where the row stands then. With a keyboard, Tab reaches the grip, and the up and down arrows do the same.
+  A selected row reads as selected.
 - **Keys.** The minus, the plus and each row that can be selected are Tab stops. Space or Enter
-  presses them. The rows of a `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a
-  screen reader reads each row the keys reach.
+  presses them, and the minus hands the focus to the button that confirms it. The rows of a
+  `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a screen reader reads each row the
+  keys reach.
 - **Right to left.** The controls stand at the right and the grip at the left.
 - **Reduce Motion.** Rows with `GlassListRowAnimation.left` or `GlassListRowAnimation.right` fade in
   place. The other animations stay as they are, and rows still move to their new places.
@@ -534,15 +547,19 @@ testWidgets('a song leaves the queue', (tester) async {
 
 ### GlassListEditing
 
-- `editing`: `bool`. Whether the rows are in editing.
-- `child`: `Widget`. The rows, usually in one or more list sections.
+Parameters of `GlassListEditing`:
+
+- `editing`: `bool`, required. Whether the rows are in editing.
+- `child`: `Widget`, required. The rows, usually in one or more list sections.
 - `selection`: `GlassListSelectionController<T>?`. The ids of the selected rows; editing selects while it has one, and a tap on a row in editing toggles the row's id in it. Null for editing that does not select.
 
 ### GlassListSelection
 
-- `controller`: `GlassListSelectionController<T>`. The ids of the selected rows.
-- `ids`: `List<T>`. The ids of all rows that can be selected, in the order they show, those scrolled out of view and those of every section included.
-- `child`: `Widget`. The list, with its scroll view.
+Parameters of `GlassListSelection`:
+
+- `controller`: `GlassListSelectionController<T>`, required. The ids of the selected rows.
+- `ids`: `List<T>`, required. The ids of all rows that can be selected, in the order they show, those scrolled out of view and those of every section included.
+- `child`: `Widget`, required. The list, with its scroll view.
 - `labelOf`: `String Function(T id)?`. What typed letters are matched with, usually the title of the row of an id; null for a list that does not answer letters.
 - `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with the selection on Return, on a double click and by the action "Open" of a screen reader; null leaves them alone.
 - `multiple`: `bool`, by default `true`. Whether more than one row can be selected at a time.
@@ -551,7 +568,9 @@ testWidgets('a song leaves the queue', (tester) async {
 
 ### GlassListAccessory.delete
 
-- `onPressed`: `VoidCallback`. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
+Parameters of `GlassListAccessory.delete`:
+
+- `onPressed`: `VoidCallback`, required. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
 - `confirm`: `Future<bool> Function()?`. Asked before the delete control's Delete action calls `onPressed`; an answer of false keeps the row.
 - `hidden`: `bool`, by default `false`. Whether the accessory does not show at all (UIKit's `isHidden`).
 - `statesController`: `WidgetStatesController?`. Where the button this accessory shows writes its states, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
@@ -559,15 +578,19 @@ testWidgets('a song leaves the queue', (tester) async {
 
 ### GlassListAccessory.insert
 
-- `onPressed`: `VoidCallback`. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
+Parameters of `GlassListAccessory.insert`:
+
+- `onPressed`: `VoidCallback`, required. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
 - `hidden`: `bool`, by default `false`. Whether the accessory does not show at all (UIKit's `isHidden`).
 - `statesController`: `WidgetStatesController?`. Where the button this accessory shows writes its states, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
 - `focusNode`: `FocusNode?`. The focus node of the button this accessory shows, or null for its own: the info button, the outline chevron, or the delete or insert disc while the list edits.
 
 ### RawGlassList
 
-- `ids`: `List<Object>`. What identifies each row, in order.
-- `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds the row of an id.
+Parameters of `RawGlassList`:
+
+- `ids`: `List<Object>`, required. What identifies each row, in order.
+- `itemBuilder`: `Widget Function(BuildContext context, Object id)`, required. Builds the row of an id.
 - `planner`: `LayoutPlanner`, by default `const ListRowPlanner()`. How a change of the rows animates.
 - `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a dragged row is dropped somewhere else, with the index it had and the index it takes once moved; null for a list whose rows do not reorder.
 - `drag`: `GlassListDrag<Object>?`. Lets rows be picked up and dropped into this list and others; null for rows that stay in their list.
@@ -576,6 +599,10 @@ testWidgets('a song leaves the queue', (tester) async {
 
 ### RawGlassReorderHandle
 
-- `child`: `Widget`. What shows the handle, such as the three lines of UIKit's grip.
+Parameters of `RawGlassReorderHandle`:
+
+- `child`: `Widget`, required. What shows the handle, such as the three lines of UIKit's grip.
 - `semanticLabel`: `String?`. What a screen reader reads for the handle.
 - `enabled`: `bool`, by default `true`. Whether the handle drags its row; turned off while a finger drags, the drag is cancelled and the rows go back.
+- `statesController`: `WidgetStatesController?`. Carries the handle's states, focused while the keyboard is on it, which `child` shows.
+- `focusNode`: `FocusNode?`. The handle's focus node, or null for its own.

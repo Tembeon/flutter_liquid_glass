@@ -21,6 +21,8 @@ void _show(double x) {
 }
 ```
 
+The whole demo: [`motion_haptics/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_haptics/timer.dart).
+
 The marks under the strip are what the hand would feel: a tick for each minute, and one hard knock at
 either end.
 
@@ -59,6 +61,8 @@ On iOS the first haptic can arrive late, because the hardware has to wake up. `M
 does that ahead of time. A finger that lands on a region already readies `selection` and `lightImpact`,
 so you need it for the others, such as a success at the end of a wait. On other systems, and without a
 `GlassScope`, it does nothing.
+
+Values of `MotionHaptic`:
 
 - `selection`: A selection change (UIKit `UISelectionFeedbackGenerator`), throttled to `selectionMinimumInterval`.
 - `lightImpact`: A light impact (`UIImpactFeedbackGenerator.FeedbackStyle.light`).
@@ -125,7 +129,9 @@ class HapticLog(final MotionHapticPlayer inner) implements MotionHapticPlayer {
 `player` wins over the platform's wherever the two scopes stand. `defaultPlayer` is the slot the platform
 fills. Leave it alone in an app.
 
-- `child`: `Widget`. The subtree the scope governs.
+Parameters of `MotionHapticScope`:
+
+- `child`: `Widget`, required. The subtree the scope governs.
 - `enabled`: `bool`, by default `true`. Whether the regions below play their haptics.
 - `player`: `MotionHapticPlayer?`. What plays the haptics below, or null for the enclosing scope's: an app's player or a test's recorder. It wins over every `defaultPlayer`, above it or below.
 - `defaultPlayer`: `MotionHapticPlayer?`. What plays the haptics below where no scope above names a `player`, or null for the enclosing scope's, `FlutterHapticPlayer` at the top: the platform's generators, which a platform layer such as `GlassScope` gives here.

@@ -222,33 +222,15 @@ final class CopyLevelPasses extends PinnedPasses {
   LiquidGlassPassWork workOver(Size size) =>
       levelPassesWork(_strip, size, fills: _fills, rows: _readsRows);
 
-  /// The programs the levels draw.
-  static const List<ShaderProgram> levelPrograms = [
-    ShaderProgram.copyLevels,
-    ShaderProgram.copyLevelsCover,
-    ShaderProgram.copyLevelsRows,
-    ShaderProgram.copyLevelsFillRows,
-    ShaderProgram.copyLevelsFillRowsCover,
-  ];
-
-  /// Whether the levels' programs are loaded; where they are not, starts
-  /// loading them.
-  static bool get ready {
-    if (_ready) return true;
-    var ready = true;
-    for (final program in levelPrograms) {
-      if (GlassShaderPrograms.load(program.key) == null) ready = false;
-    }
-    return _ready = ready;
-  }
-
-  // A loaded program stays loaded.
-  static bool _ready = false;
+  /// Whether levels can be drawn: whether the program every strip's first
+  /// pass draws with is there.
+  static bool get ready =>
+      GlassShaderPrograms.load(ShaderProgram.copyLevels.key) != null;
 
   /// What draws [strip] under a copy whose top left lies at [at] of the
-  /// layers, its fill levels' cells [fills] alone, or null where the program
-  /// is not loaded yet. The cells left out pass the copy on: nothing reads
-  /// them.
+  /// layers, its fill levels' cells [fills] alone, or null where a program
+  /// it takes is not there. The cells left out pass the copy on: nothing
+  /// reads them.
   static CopyLevelPasses? of(
     LevelStrip strip,
     Offset at, {
@@ -295,14 +277,13 @@ final class CopyLevelPasses extends PinnedPasses {
     final whole = debugReadsFillsWhole;
     final key = (strip, at, fills, whole);
     if (_cached[key] case final held?) return held;
+    final passes = levelPassesOf(strip, at, fills: fills, readsWhole: whole);
     final shaders = {
-      for (final program in levelPrograms)
+      for (final (:program, uniforms: _) in passes)
         program: GlassShaderPrograms.sharedShader(program.key),
     };
     if (shaders.containsValue(null)) return null;
     if (_cached.length >= _mostHeld) _cached.clear();
-
-    final passes = levelPassesOf(strip, at, fills: fills, readsWhole: whole);
     return _cached[key] = CopyLevelPasses._(
       [
         for (final (:program, :uniforms) in passes.reversed)
@@ -346,7 +327,13 @@ List<LevelPass> levelPassesOf(
 }) {
   final corner = at.translate(strip.left, strip.top);
   final grid = strip.grid;
-  final within = strip.band ?? Offset.zero & strip.copy;
+  // The tents weigh by whole and half pixels.
+  assert(
+    _isWhole(grid - at) && _isWhole(corner),
+    'Levels lie on whole pixels of their layer, not at $corner, and average '
+    "whole pixels of the screen's grid, not from ${grid - at}.",
+  );
+  final within = strip.within;
   final rowsAt = corner.dx + strip.rowsAt;
   final readsRows = (strip.fillRows || strip.bandFillRows) && !readsWhole;
   final fillCells = _cellsLanes(fills.fill);
@@ -368,6 +355,7 @@ List<LevelPass> levelPassesOf(
         strip.fillColumns.toDouble(),
         strip.fillStride.toDouble(),
       ],
+      'uStripSize': [strip.across.toDouble(), strip.down.toDouble()],
       'uBandFill': [
         strip.bandFillColumns.toDouble(),
         strip.bandFillStride.toDouble(),
@@ -464,6 +452,10 @@ List<LevelPass> levelPassesOf(
     coarse,
   ];
 }
+
+bool _isWhole(Offset offset) =>
+    offset.dx == offset.dx.roundToDouble() &&
+    offset.dy == offset.dy.roundToDouble();
 
 List<double> _edgesOf(Rect rect) => [
   rect.left,

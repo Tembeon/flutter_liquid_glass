@@ -40,6 +40,49 @@ void main() {
     });
   }
 
+  testWidgets('a region that stops acting as what it holds changes joins the '
+      'node around it, with its focus and its content kept', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final field = GlobalKey();
+    final press = PressInteraction();
+    Future<SemanticsNode> node({required bool acts}) async {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Semantics(
+            container: true,
+            child: InputRegion(
+              interactions: [if (acts) press],
+              focusNode: focus,
+              semantics: SemanticsProperties(button: acts),
+              child: StatefulBuilder(
+                key: field,
+                builder: (context, _) => Text(acts ? 'open' : 'shut'),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.getSemantics(find.text(acts ? 'open' : 'shut'));
+    }
+
+    final acting = await node(acts: true);
+    final around = acting.parent!;
+    final content = field.currentState;
+    focus.requestFocus();
+    await tester.pump();
+    final still = await node(acts: false);
+    expect(still.id, around.id);
+    expect(still.label, 'shut');
+    expect(still.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+    expect(focus.hasFocus, isTrue);
+    expect(field.currentState, same(content));
+    expect((await node(acts: true)).parent!.id, around.id);
+    semantics.dispose();
+  });
+
   final silent = <String, Widget Function(Widget child)>{
     'a region that only watches': (child) =>
         InputRegion(interactions: const [], child: child),
@@ -105,6 +148,96 @@ void main() {
         reason: name,
       );
     }
+    semantics.dispose();
+  });
+
+  testWidgets('a region described while the scopes around it take no focus '
+      'offers its own once both do again', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final outer = FocusScopeNode();
+    final inner = FocusScopeNode();
+    addTearDown(outer.dispose);
+    addTearDown(inner.dispose);
+    Future<void> pump(String label) => tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => FocusScope.withExternalFocusNode(
+          focusScopeNode: outer,
+          child: FocusScope.withExternalFocusNode(
+            focusScopeNode: inner,
+            child: Center(
+              child: InputRegion(
+                interactions: [PressInteraction()],
+                semantics: SemanticsProperties(label: label),
+                child: const SizedBox(width: 80, height: 40),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    bool offers(String label) =>
+        tester
+            .getSemantics(find.bySemanticsLabel(label))
+            .getSemanticsData()
+            .flagsCollection
+            .isFocused !=
+        Tristate.none;
+
+    await pump('one');
+    expect(offers('one'), isTrue);
+    outer.canRequestFocus = false;
+    inner.canRequestFocus = false;
+    await pump('two');
+    await tester.pump();
+    expect(offers('two'), isFalse);
+    for (final (scope, open) in [(inner, false), (outer, true)]) {
+      scope.canRequestFocus = true;
+      await tester.pump();
+      await tester.pump();
+      expect(offers('two'), open);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('a region that changes as it fades on after its scope is gone '
+      'offers no focus', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final gone = FocusScopeNode();
+    final label = ValueNotifier('one');
+    addTearDown(label.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => FocusScope.withExternalFocusNode(
+          focusScopeNode: gone,
+          child: Center(
+            child: ValueListenableBuilder(
+              valueListenable: label,
+              builder: (context, label, _) => InputRegion(
+                interactions: [PressInteraction()],
+                semantics: SemanticsProperties(label: label),
+                child: const SizedBox(width: 80, height: 40),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    gone
+      ..descendantsAreFocusable = false
+      ..dispose();
+    label.value = 'two';
+    await tester.pump();
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('two'))
+          .getSemanticsData()
+          .flagsCollection
+          .isFocused,
+      Tristate.none,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
     semantics.dispose();
   });
 

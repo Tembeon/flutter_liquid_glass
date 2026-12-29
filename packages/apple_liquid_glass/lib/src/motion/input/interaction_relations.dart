@@ -7,12 +7,51 @@ extension InteractionInternal on Interaction {
   /// takes that kind of touch and [Interaction.accepts] this one.
   bool hears(PointerDownInput down) => takesKind(down) && accepts(down);
 
-  /// Whether the interaction hears every finger on the region.
-  bool get takesSeveral => takes.contains(InputKind.pinch);
+  /// Whether the interaction hears [scroll]: it takes the wheel and
+  /// [Interaction.acceptsScroll] this turn of it.
+  bool hearsScroll(PointerScrollInput scroll) =>
+      takes.contains(InputKind.wheel) && acceptsScroll(scroll);
 
-  /// Whether [down] is no trackpad's pan, or the interaction takes those.
+  /// Whether the interaction hears every finger on the region.
+  bool get takesSeveral => takes.contains(InputKind.fingers) || takesPinch;
+
+  /// Whether the interaction hears the pinch of a trackpad and a wheel.
+  bool get takesPinch => takes.contains(InputKind.pinch);
+
+  /// Whether the interaction takes the kind of touch [down] starts: a
+  /// trackpad's pan if it takes those, and a mouse's press on text it selects
+  /// ([PointerDownInput.selectsText]) unless it wants the drag itself.
   bool takesKind(PointerDownInput down) =>
-      !down.isTrackpadPan || takes.contains(InputKind.trackpadPan);
+      (!down.isTrackpadPan || takes.contains(InputKind.trackpadPan)) &&
+      !(_drags && down.selectsText);
+
+  /// The axes along which the interaction may take the touch from the controls
+  /// inside its region, once the finger makes [move] where that is given: none
+  /// for one that only holds it back from them, and null for one that does not
+  /// contend with them, or gives the touch up on that move.
+  Set<Axis>? contests([PointerMoveInput? move]) =>
+      contendsWithControls && (move == null || contendsAt(move))
+      ? contestedAxes
+      : null;
+
+  // Whether a drag brings the interaction its touch, from the controls in the
+  // region too.
+  bool get _drags => switch (this) {
+    // Each of the two is asked for itself.
+    _Exclusive() || _Sequenced() => false,
+    _ => role == InteractionRole.gesture && dragAxes.isNotEmpty,
+  };
+}
+
+/// What several may take one touch along together, of what each of them answers
+/// ([InteractionInternal.contests]): null where none of them contends.
+@internal
+Set<Axis>? contestOfAll(Iterable<Set<Axis>?> contests) {
+  Set<Axis>? axes;
+  for (final contest in contests) {
+    if (contest != null) (axes ??= {}).addAll(contest);
+  }
+  return axes;
 }
 
 /// The earlier of two due times, either of which may be none.
@@ -32,7 +71,24 @@ final class _Exclusive(final Interaction a, final Interaction b)
       a.contendsWithControls || b.contendsWithControls;
 
   @override
+  bool contendsAt(PointerMoveInput move) =>
+      !_aFailed && a.contendsAt(move) || b.contendsAt(move);
+
+  @override
+  Set<Axis> get contestedAxes => {
+    if (!_aFailed) ...?a.contests(),
+    ...?b.contests(),
+  };
+
+  @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
+
+  @override
+  bool get waitsForScrolls => a.waitsForScrolls;
 
   @override
   Set<Axis> get dragAxes => {...a.dragAxes, ...b.dragAxes};
@@ -45,6 +101,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
 
   @override
   bool accepts(PointerDownInput down) => a.hears(down) || b.hears(down);
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) =>
+      a.hearsScroll(scroll) || b.hearsScroll(scroll);
 
   final List<InteractionInput> _waiting = [];
   bool _recognized = false;
@@ -140,6 +200,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
       _passed = false;
       _waiting.clear();
     }
+    // No turn of the wheel fails [a], so [b] would wait for it for ever.
+    if (input is PointerScrollInput) {
+      return (a.hearsScroll(input) ? a : b).handle(input);
+    }
     if (_passed && input is! TouchInput) return a.handle(input);
     if (_aFailed) return _toB(input);
     if (!_recognized && input is TouchInput) {
@@ -187,7 +251,23 @@ final class _Sequenced(final Interaction a, final Interaction b)
       a.contendsWithControls || b.contendsWithControls;
 
   @override
+  bool contendsAt(PointerMoveInput move) => _handedOn || !a.contendsWithControls
+      ? contendsWithControls
+      : a.contendsAt(move);
+
+  @override
+  Set<Axis> get contestedAxes =>
+      (_handedOn || !a.contendsWithControls ? b : a).contestedAxes;
+
+  @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
+
+  @override
+  bool get waitsForScrolls => a.waitsForScrolls;
 
   @override
   Set<Axis> get dragAxes => a.dragAxes;
@@ -200,6 +280,9 @@ final class _Sequenced(final Interaction a, final Interaction b)
 
   @override
   bool accepts(PointerDownInput down) => a.hears(down);
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) => a.hearsScroll(scroll);
 
   InteractionUpdate _fromA(InteractionUpdate update, double time) {
     final down = _down;

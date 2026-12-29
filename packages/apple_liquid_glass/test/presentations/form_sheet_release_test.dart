@@ -3,7 +3,6 @@
 // wherever a finger, a back gesture or a layout left it, on the card's own
 // spring.
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -295,8 +294,8 @@ void main() {
     List<double> look() => [
       motion.height,
       motion.offset,
-      motion.bottomRadius,
-      motion.topRadiusFor(32),
+      motion.borderRadius.bottomLeft.x,
+      motion.borderRadius.topLeft.x,
       motion.scale,
       motion.stretch,
       motion.fill,

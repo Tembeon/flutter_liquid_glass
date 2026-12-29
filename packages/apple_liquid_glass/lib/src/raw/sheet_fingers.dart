@@ -20,11 +20,13 @@ enum _SheetPull() {
 /// To add another way to drag a sheet, give it a [_SheetPull] and go through
 /// [_begin], [_drag], [_release] and [_cancel].
 final class _SheetFingers(final _SheetViewState _sheet) {
-  late final scroll = ScrollHandoffController(_SheetHandoff(this));
+  /// What the scroll views inside ask, whatever their controllers.
+  ///
+  /// Their region stands around the sheet's own, which stamps an event
+  /// ([_stamp]) before the content's pull answers it.
+  late final handoff = _SheetHandoff(this);
+  late final scroll = ScrollHandoffController(handoff);
 
-  // NEAR: over a control or a list that wants the touch too, the drag
-  // starts past the gesture arena's 18 point slop, where UIKit's pan,
-  // begun after another gesture failed, starts from where it began.
   late final _own = DragInteraction(
     axis: Axis.vertical,
     contendsWithControls: true,
@@ -70,9 +72,16 @@ final class _SheetFingers(final _SheetViewState _sheet) {
   double _scrolled = 0;
   double _scrollScale = 1;
 
+  // How far down the finger went past the pan's slop before the scroll view's
+  // first move, which leaves that out where the sheet's pan catches up with it.
+  double _missed = 0;
+
   // The stamp of the latest event of a touch on the sheet, which a drag
   // the content's scrollable hands on happens at.
   double _stamp = 0;
+
+  // The speed down of the finger whose lift is being heard, or null.
+  double? _lifted;
 
   // The first touch on the sheet, while it lasts.
   _Touch? _touch;
@@ -127,6 +136,7 @@ final class _SheetFingers(final _SheetViewState _sheet) {
 
   void _down(PointerDownInput input) {
     _stamp = input.time;
+    _lifted = null;
     final motion = _motion;
     if (motion == null || _sheet._dismissing || _touch != null) return;
     _touch = _Touch(
@@ -140,15 +150,18 @@ final class _SheetFingers(final _SheetViewState _sheet) {
 
   void _move(PointerMoveInput input) {
     _stamp = input.time;
-    if (_touch case final touch?
-        when touch.pointer == input.pointer &&
-            (input.globalPosition - touch.at).distance > _own.slop) {
-      touch.dragged = true;
-    }
+    _lifted = null;
+    final touch = _touch;
+    if (touch == null || touch.pointer != input.pointer) return;
+    touch.travel = input.globalPosition - touch.at;
+    if (touch.travel.distance > _own.slop) touch.dragged = true;
   }
 
-  void _up(int pointer, double t, {required bool lifted}) {
+  // The finger is gone, lifted at [speed] down or, with none, cancelled.
+  void _up(int pointer, double t, {required double? speed}) {
     _stamp = t;
+    _lifted = speed;
+    final lifted = speed != null;
     final touch = _touch;
     if (touch == null || touch.pointer != pointer) return;
     _touch = null;
@@ -206,6 +219,15 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     return box.localToGlobal(Offset.zero).dy;
   }
 
+  // Whether [global] is over the page beside a sheet that stands in from the
+  // window's sides.
+  bool _beside(Offset global) {
+    final box = _sheet._container.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final x = box.globalToLocal(global).dx;
+    return x < 0 || x > box.size.width;
+  }
+
   // Whether a touch at [global] lands on the page above a sheet that leaves
   // the page live: undimmed, floating, at rest under no other finger.
   bool _mayPickUpFrom(Offset global) {
@@ -214,7 +236,7 @@ final class _SheetFingers(final _SheetViewState _sheet) {
         !_sheet._spec.pageDragsMoveSheet ||
         _sheet._dismissing ||
         _sheet._fullScreen ||
-        _sheet._place.detached != null) {
+        !_sheet._stance.edgeAttached) {
       return false;
     }
     if (_touch != null || motion.isDragging) return false;
@@ -246,17 +268,31 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     if (motion == null || _sheet._dismissing) return;
     final t = math.max(_stamp, _sheet._frameTime);
     if (!motion.isDragging) {
-      _scrollScale = _sheet._frame.value.transform.entry(1, 1);
-      _scrolled = 0;
+      _scrollScale = _drawnScale;
+      _scrolled = _missed;
       _begin(_SheetPull.content, motion, t, 0, at: _grip(motion));
     }
     if (_pull != _SheetPull.content) return;
-    motion.dragUpdate(t, _scrolled = _scrolledTo(delta));
+    motion.dragUpdate(t, _scrolled += delta * _scrollScale);
   }
 
-  // How far down the content's pull has taken the sheet once it moves on by
-  // [delta].
-  double _scrolledTo(double delta) => _scrolled + delta * _scrollScale;
+  // [_missed] of a scroll view that first moves by [down], in its own points:
+  // up no more than takes the sheet to its largest detent.
+  double _missedBefore(double down) {
+    final travel = _touch?.travel.dy ?? 0;
+    if (travel * down <= 0) return 0;
+    final missed = math.max<double>(
+      0,
+      travel.abs() - _own.slop - down.abs() * _drawnScale,
+    );
+    return travel > 0 ? missed : -math.min(missed, _motion?.toLargest ?? 0);
+  }
+
+  // The content's pull ended at [speed] down as the scroll view tells it: a
+  // finger that lifts lets the sheet go at the speed of its pan, whatever it
+  // pulled the sheet by.
+  void _releaseContent(double speed) =>
+      _release(_SheetPull.content, _stamp, _lifted ?? speed);
 
   // The scroll view that pulled the sheet is gone under the finger.
   void _scrollLost() {
@@ -272,6 +308,17 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     if (motion == null) return false;
     return motion.height < motion.heights.last - 0.5;
   }
+
+  // How far up the content's pull takes the sheet to its largest detent, in the
+  // content's points.
+  double get _toLargest {
+    final left = _motion?.toLargest ?? 0;
+    return _pulledBy(_SheetPull.content)
+        ? left / _scrollScale
+        : (left + math.min(0, _missed)) / _drawnScale;
+  }
+
+  double get _drawnScale => _sheet._frame.value.transform.entry(1, 1);
 }
 
 /// A touch on the sheet.
@@ -292,6 +339,9 @@ final class _Touch({
   /// sheet's own drag or a scroll view that hands its drags to the sheet.
   bool dragged = false;
 
+  /// How far it is from where it went down, on the screen.
+  Offset travel = Offset.zero;
+
   /// Whether, lifted now, it tapped the drag handle band.
   bool get isTapOnHandle =>
       !dragged && !onControl && from.dy < SheetMotion.dragHandleHitHeight;
@@ -310,10 +360,10 @@ final class _SheetTouch(final _SheetFingers fingers) extends Interaction {
         fingers._down(input);
       case PointerMoveInput():
         fingers._move(input);
-      case PointerUpInput(:final pointer, :final time):
-        fingers._up(pointer, time, lifted: true);
+      case PointerUpInput(:final pointer, :final time, :final globalVelocity):
+        fingers._up(pointer, time, speed: globalVelocity.dy);
       case PointerCancelInput(:final pointer, :final time):
-        fingers._up(pointer, time, lifted: false);
+        fingers._up(pointer, time, speed: null);
       default:
         break;
     }
@@ -350,7 +400,10 @@ final class _ExteriorPan(final _SheetFingers fingers) extends Interaction {
           final from = _from;
           _from = globalPosition.dy;
           if (top == null || globalPosition.dy < top) break;
-          _picked = from < top && fingers._pickUp(time, top, globalPosition.dy);
+          _picked =
+              from < top &&
+              !fingers._beside(globalPosition) &&
+              fingers._pickUp(time, top, globalPosition.dy);
           if (!_picked) _pointer = null;
         } else {
           fingers._drag(_SheetPull.exterior, time, globalPosition.dy);
@@ -382,6 +435,8 @@ final class _ExteriorPan(final _SheetFingers fingers) extends Interaction {
 /// A form sheet's card does not follow a finger, through its content
 /// either: the content scrolls and bounces as in any page, and content too
 /// short to scroll leaves a swipe to the card, which it may dismiss.
+///
+/// Content that a pull refreshes keeps its drags, as on iOS.
 final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
   // 1 where a finger that goes down moves the scroll view by a positive delta,
   // and -1 over a list that grows from the bottom.
@@ -391,26 +446,33 @@ final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
   bool get takesShortContent => fingers._sheet._stance is! FormSheetStance;
 
   @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) {
-    if (fingers._sheet._stance is FormSheetStance || fingers._heldBeside) {
-      return false;
+  double takes(ScrollPosition position, double delta, {required bool begins}) {
+    if (fingers._sheet._stance is FormSheetStance ||
+        fingers._heldBeside ||
+        hasRefreshControl(position)) {
+      return 0;
     }
     _down = position.downward(1);
     final down = delta * _down;
-    return down > 0 && position.fromTop <= 0 ||
-        down < 0 &&
-            fingers._sheet._spec.scrollingExpandsSheet &&
-            fingers._canExpand;
+    fingers._missed = begins ? fingers._missedBefore(down) : 0;
+    if (down > 0) {
+      return math.max<double>(0, down - math.max(0, position.fromTop)) * _down;
+    }
+    return fingers._sheet._spec.scrollingExpandsSheet && fingers._canExpand
+        ? _up(down)
+        : 0;
   }
 
   // A finger that turns back takes the sheet up again to where its pull
   // began, at the largest detent too, before the content scrolls.
   @override
-  bool keeps(double delta) {
+  double keeps(double delta) {
+    if (fingers._heldBeside) return 0;
     final down = delta * _down;
-    return !fingers._heldBeside &&
-        (down >= 0 || fingers._scrolledTo(down) > 0 || fingers._canExpand);
+    return down < 0 ? _up(down) : delta;
   }
+
+  double _up(double down) => math.max(down, -fingers._toLargest) * _down;
 
   @override
   bool dragBy(double delta) {
@@ -419,11 +481,8 @@ final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
   }
 
   @override
-  void release(double velocity) => fingers._release(
-    _SheetPull.content,
-    fingers._stamp,
-    -velocity * _down * fingers._scrollScale,
-  );
+  void release(double velocity) =>
+      fingers._releaseContent(-velocity * _down * fingers._scrollScale);
 
   @override
   void cancel() {

@@ -35,9 +35,11 @@ lists the changes that need a hand.
   `LiquidGlass.precache()` to `precacheLiquidGlass()` (which returns a
   `LiquidGlassSupport`), `borderRadius:` to `radius:` on the rounded shapes,
   `ios27RegularLight()` and `ios27RegularDark()` to `ios27Regular()`.
-- **Libraries.** The main import holds `painting.dart` and `widgets.dart`;
-  `rendering.dart` (with `debugPaintLiquidGlassGeometry`) and `composer.dart`
-  import by name.
+- **Libraries.** The main import holds the widgets and the values they take.
+  What a layer or a frame's report alone takes comes with its library:
+  `rendering.dart` (with `debugPaintLiquidGlassGeometry`, the bands of a scroll
+  edge and content bent at a rim) and `composer.dart` (with the passes of a
+  report) import by name.
 - **Removed:** `LgrLogs` and the `logging` dependency, `Equatable` on the
   values, `toJson` and `fromJson`, `LiquidGlassColorModel(parameters)`,
   `Offset.withResistance`, `LiquidGlassLayer.existsIn` and
@@ -63,7 +65,8 @@ lists the changes that need a hand.
 - **What is missing is named.** Where Flutter GPU is off, the error and
   `LiquidGlassUnavailableSupport.reason` say so, with the line that turns it
   on for the platform the app runs on. The warnings about costly glass name
-  the widget the app wrote, such as a button.
+  the widget the app wrote, such as a button, and so does the one about a
+  `LiquidGlassTheme` between a layer and its glass, which changes nothing.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel, drawn from the same
   copies as glass.
@@ -74,10 +77,21 @@ lists the changes that need a hand.
   star, on one layer with the others, that fuses with them in a
   `LiquidGlassBlendGroup` and morphs into any other shape. An exhaustive
   `switch` over `LiquidShape` needs a case for it.
+- **Corners of their own:** `LiquidRoundedSuperellipse.vertical` takes a radius
+  for the top corners and another for the bottom ones,
+  `LiquidRoundedSuperellipse.only` one for each corner.
 - **Shapes by dot shorthand:** `shape: const .roundedSuperellipse(radius: 24)`,
   `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
   parameter takes a `LiquidShape`.
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
+- **`LiquidGlassCustomSettings` and `LiquidGlassDirectColorModel`** are the
+  types behind `LiquidGlassSettings.custom` and
+  `LiquidGlassColorModel.direct`, with their fields and a `copyWith`.
+- **Fake glass fuses** the shapes of a `LiquidGlassBlendGroup` as full glass
+  does, with the neck between them and their tints mixed across it.
+- **`LiquidGlassFusion`** (`rendering.dart`) gives the body close shapes form, as
+  a `LiquidGlassBlendGroup` draws it, to a widget library that paints it with
+  no shader: its outline and how much of it is each shape's.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.
 - **A geometry atlas on Flutter GPU:** a layer renders any number of shapes,

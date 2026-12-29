@@ -36,6 +36,8 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = false}) {
 /// While the system prefers that the app reduce its resource usage
 /// (`GlassTraits.prefersReducedResourceUsage`), the policy is fake glass
 /// everywhere: [fallback] draws, and full glass does not start loading.
+///
+/// `GlassRendererScope.pickOf` says which of the two draws at a place.
 final class const AdaptiveGlassRenderer({
   /// The renderer for a GPU that draws full glass well.
   final GlassRenderer capable = const LiquidGlassRenderer(),
@@ -47,13 +49,23 @@ final class const AdaptiveGlassRenderer({
   /// well and fake glass elsewhere.
   this;
 
-  GlassRenderer _of(LiquidGlassSupport support, LiquidGlassFallback policy) =>
-      switch (support) {
-        _ when policy == LiquidGlassFallback.always => fallback,
-        LiquidGlassPendingSupport() => capable,
-        _ when policy.drawsFullGlass(support) => capable,
-        _ => fallback,
-      };
+  @override
+  GlassRenderer pickAt(BuildContext context) {
+    final policy = _policyAt(context);
+    return switch (liquidGlassSupport.value) {
+      _ when policy == LiquidGlassFallback.always => fallback,
+      LiquidGlassPendingSupport() => capable,
+      final support when policy.drawsFullGlass(support) => capable,
+      _ => fallback,
+    };
+  }
+
+  @override
+  Listenable get picks =>
+      Listenable.merge([liquidGlassSupport, capable.picks, fallback.picks]);
+
+  static LiquidGlassFallback _policyAt(BuildContext context) =>
+      LiquidGlassTheme.of(context).effectiveFallback;
 
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
@@ -62,11 +74,10 @@ final class const AdaptiveGlassRenderer({
         builder: (context, renderer) => renderer.buildSurface(context, details),
       );
 
-  /// Whether both of its renderers darken it: which of them draws may change
-  /// at any time.
+  /// Whether the one that draws at [context] darkens it.
   @override
   bool darkensClearGlass(BuildContext context) =>
-      capable.darkensClearGlass(context) && fallback.darkensClearGlass(context);
+      pickAt(context).darkensClearGlass(context);
 
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
@@ -125,8 +136,6 @@ class const _Resolve(
 }
 
 class _ResolveState() extends State<_Resolve> {
-  late LiquidGlassFallback _policy;
-
   @override
   void initState() {
     super.initState();
@@ -136,8 +145,8 @@ class _ResolveState() extends State<_Resolve> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _policy = LiquidGlassTheme.of(context).effectiveFallback;
-    if (_policy != LiquidGlassFallback.always &&
+    final policy = AdaptiveGlassRenderer._policyAt(context);
+    if (policy != LiquidGlassFallback.always &&
         liquidGlassSupport.value is LiquidGlassPendingSupport) {
       precacheLiquidGlass().ignore();
     }
@@ -152,8 +161,6 @@ class _ResolveState() extends State<_Resolve> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    widget.adaptive._of(liquidGlassSupport.value, _policy),
-  );
+  Widget build(BuildContext context) =>
+      widget.builder(context, widget.adaptive.pickAt(context));
 }

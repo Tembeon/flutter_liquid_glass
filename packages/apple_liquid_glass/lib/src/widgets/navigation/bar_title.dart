@@ -5,6 +5,22 @@ part of 'bar.dart';
 @internal
 typedef GlassTitleRoom = ({double start, double end});
 
+// The change [on] which a title goes where its new room has it. One that only
+// [follows] a bar whose width moves by itself goes with that at once, but for
+// where it leaves the middle of the bar, comes back to it or drops out.
+typedef _TitleMove = ({BarTransition on, bool follows});
+
+// Where the line of a title starts: [at] in a bar of [width], on the side its
+// words are read [from], in the middle of the bar ([centered]) or beside its
+// items, as laid out at [frame].
+typedef _TitleStand = ({
+  double at,
+  TextDirection from,
+  bool centered,
+  double width,
+  double frame,
+});
+
 /// A page's inline title in its navigator's shared bar: the one owner of the
 /// room the bar leaves it, of its way there and of where it is read.
 ///
@@ -36,6 +52,10 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   bool get isGoing => _goes && _shown.value > 0;
   bool _goes = false;
 
+  // Whether its room took it in the last layout: what [shown] is or goes to,
+  // whichever box of the page draws the title.
+  bool _fits = true;
+
   // Whether it is to show or not from the next resolve phase on, and on which
   // change.
   ({bool shown, BarTransition? on})? _turn;
@@ -44,15 +64,16 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   /// with room to spare; null while none is attached.
   RenderBox? box;
 
-  // Where its line last started, from the side its words are read from.
-  ({double at, TextDirection from})? _line;
+  // Where its line was last laid out, and where the frame before that left it.
+  _TitleStand? _line;
+  _TitleStand? _stood;
 
   // What it says, and since when.
   ({String? text, double at})? _says;
 
   // The change that gave it its room and when: it moves the title in that
   // frame alone.
-  ({BarTransition? on, double at})? _given;
+  ({_TitleMove? move, double at})? _given;
 
   // How far it is to go on its way, and on which change.
   ({double by, BarTransition on})? _away;
@@ -64,29 +85,58 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
 
   _Bar get _bar => _link._navigationBar;
 
-  /// The title's line starts [at] in the bar's row, in its layout: its left
-  /// side, or its right where it is read [from] there, as a title cut to its
-  /// room or whole again keeps the side it starts at.
-  void stands(double at, {required TextDirection from}) {
+  /// The title's line starts [at] in the bar's row of [width], in its layout:
+  /// its left side, or its right where it is read [from] there, as a title cut
+  /// to its room or whole again keeps the side it starts at. It is [centered]
+  /// where it fits in the middle of the bar.
+  void stands(
+    double at, {
+    required TextDirection from,
+    required bool centered,
+    required double width,
+  }) {
     final now = _link.host._now;
     final was = _line;
-    _line = (at: at, from: from);
+    if (was?.frame != now) _stood = was;
+    _line = (
+      at: at,
+      from: from,
+      centered: centered,
+      width: width,
+      frame: now,
+    );
     // Its words change in a layout before the one that gives it the new room.
     final text = _link._declaration?.title;
     if (_says?.text != text) _says = (text: text, at: now);
-    final on = _given?.at == now ? _given?.on : null;
-    if (was == null || was.from != from || was.at == at || on == null) return;
+    final move = _given?.at == now ? _given?.move : null;
+    final stood = _stood;
+    if (stood == null || stood.from != from || move == null) return;
     if (_says?.at == now) return;
-    _away = (by: (_away?.by ?? 0) + was.at - at, on: on);
+    _away = null;
+    if (move.follows && stood.centered == centered) return;
+    final wider = width - stood.width;
+    final carried = switch (from) {
+      _ when stood.centered => wider / 2,
+      TextDirection.ltr => 0,
+      TextDirection.rtl => wider,
+    };
+    final by = stood.at + carried - at;
+    if (by.abs() <= precisionErrorTolerance) return;
+    // Beside the items before it, it stands in the middle just as it comes to
+    // fit there: the width alone takes it on.
+    if (move.follows && by.abs() <= wider.abs()) return;
+    _away = (by: by, on: move.on);
     _bar._items?.scheduleResolve();
   }
 
-  /// The room of the title takes it from this layout on, or no longer does.
+  /// Its layout tells whether its room takes the title.
   void fits({required bool fits}) {
+    if (fits == _fits) return;
+    _fits = fits;
     final now = _link.host._now;
     // One that says something else now was not there to go.
     final said = _says?.text == _link._declaration?.title && _says?.at != now;
-    final on = said && _given?.at == now ? _given?.on : null;
+    final on = said && _given?.at == now ? _given?.move?.on : null;
     _goes = !fits && on != null;
     _turn = (shown: fits, on: on);
     _bar._items?.scheduleResolve();
@@ -96,9 +146,9 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   /// lays the page's bar out again in this frame.
   void changed() => _link.host._titleChanged(_link);
 
-  // The bar leaves the title [room], on a change of its items or at once.
-  void _give(GlassTitleRoom room, {BarTransition? on}) {
-    _given = (on: on, at: _link.host._now);
+  // The bar leaves the title [room], to go to on [move] or at once.
+  void _give(GlassTitleRoom room, _TitleMove? move) {
+    _given = (move: move, at: _link.host._now);
     _room.value = room;
     _place?.markNeedsSemanticsUpdate();
   }
@@ -131,6 +181,14 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
         ),
         delay: on.frameDelay,
       );
+
+  // Its page draws the title no more at [node]: where it draws one again, that
+  // was not there to go anywhere.
+  void _leave(RenderObject node) {
+    if (!identical(node, _node)) return;
+    _node = null;
+    _says = null;
+  }
 
   // [place] takes the title into the bar's reading order, or lets it go with
   // null.

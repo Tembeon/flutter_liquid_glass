@@ -102,10 +102,9 @@ section's `title` stands above its rows in small text. For a line between rows w
   alt="An open menu with three cells across its top, Scan, Pin and Lock, then a section titled Recipe with Move to folder and a dimmed Print."
 />
 
-Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The title of a
-submenu row stays on one line.
-`GlassMenuIconVisibility.hidden` drops an item's icon, and its column too when no other row of the
-group has one.
+Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The header of an
+open submenu wraps as the row it came out of. A group none of whose items has an `icon` has no column
+for icons.
 
 ### Order
 
@@ -165,8 +164,9 @@ for the check even while nothing is checked. If choosing is all the menu does, u
 [pop-up button](/widgets/pop-up-button/) and get the checks for free.
 
 A button that chooses a value but shows something else, such as an icon, takes the same options: put
-`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection`. Without a
-`selection` those rows fail an assert in debug and are dimmed in release.
+`GlassPopUpItem` rows in a `GlassMenuAnchor` and give its `selection` a `GlassMenuSelection` of their
+type, such as `GlassMenuSelection<TextDirection>`. Without a `selection` those rows fail an assert in
+debug and are dimmed in release.
 
 ## Open a second card
 
@@ -409,7 +409,7 @@ bottom.
 
 `GlassMenuMetrics` holds every measure of the menu. The defaults are iOS's: 250 points wide with rows
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
-`titleEnd` and `chevronCenter` too.
+`titleEnd` and `chevronCenter` too. A title beside a chevron ends 4 points before it.
 
 <Fields of="GlassMenuMetrics" />
 
@@ -425,6 +425,7 @@ and `open` and `close` have no effect.
 
 - **Screen reader.** The control reads as a button that expands. Rows read as menu items, and those with
   a mark as checked or mixed. Focus moves into the menu as it opens and back to the control as it closes.
+  While the menu is open, nothing of the page is read.
 - **Keys.** Arrows, Home and End move between rows, Space and Enter choose. The arrow toward the
   trailing edge opens a submenu, the other one or Escape goes back, and Escape closes the menu. Typing
   the first letters of a title jumps to it, a space inside the title included. In a menu that a finger or
@@ -432,8 +433,9 @@ and `open` and `close` have no effect.
 - **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
   once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
   either button; a right click on its rows does nothing.
-- **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
-  less 16 points a side, and its rows leave out their icons to give the titles the room.
+- **Large text.** Rows, checkmarks and chevrons grow and titles wrap. At the accessibility sizes the menu
+  widens to the window, less 16 points a side, and its rows leave out their icons to give the titles the
+  room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
 - **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
   grows out of its row.

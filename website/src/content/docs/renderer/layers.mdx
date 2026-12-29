@@ -36,9 +36,10 @@ shapes lay out as they always do.
 
 `LiquidShape` is a closed set of four:
 
-- `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`, or
+- `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`,
   `LiquidRoundedSuperellipse.vertical` with a radius for the top pair and another for the bottom
-  pair. `LiquidShape.capsule` is as round as its box allows.
+  pair, or `LiquidRoundedSuperellipse.only` with one for each corner. `LiquidShape.capsule` is as
+  round as its box allows.
 - `LiquidRoundedRectangle` has circular corners of one radius.
 - `LiquidOval` fills its box with an ellipse.
 - `LiquidPathShape` takes any path: see [A shape from a path](/renderer/path-shapes/).
@@ -143,8 +144,14 @@ are shared where they can be.
 <Aside type="caution" title="Clips and transforms of your own">
 Glass follows any transform a widget applies, and the clips of Flutter's own widgets. A render object
 of yours that clips has to report it in `describeApproximatePaintClip`, as `RenderClipRect` does.
-Otherwise the glass can show the page shifted by the inset of the clip. A `Flow` moves its children
-at paint time without telling them, so don't put shapes in one.
+Otherwise a shape in it is drawn past the clip, and the glass can show the page shifted by the inset
+of the clip. A `Flow` moves its children at paint time without telling them, so don't put shapes in
+one.
+
+A clip around some shapes of a layer and not around the others, such as a list's next to a bar over
+it, cuts their glass along whole pixels and as a box with round corners. A `ClipPath` then cuts it to
+the box around the path. Give the shapes in such a clip a layer of their own and it cuts them to the
+path.
 </Aside>
 
 To fade glass, use `LiquidGlassVisibility`. An `Opacity` between a layer and its shapes fades the

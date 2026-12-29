@@ -227,6 +227,29 @@ class Card extends Object {
     );
   });
 
+  test('it reads what an export shows and hides', () {
+    expect(
+      [
+        for (final (:uri, :shown, :hidden) in exportsOf('''
+export 'all.dart';
+export 'some.dart'
+    show
+        A,
+        B;
+export 'rest.dart' hide C, D;
+export 'both.dart' show A, B hide B;
+'''))
+          (uri, shown?.join(' '), hidden.join(' ')),
+      ],
+      [
+        ('all.dart', null, ''),
+        ('some.dart', 'A B', ''),
+        ('rest.dart', null, 'C D'),
+        ('both.dart', 'A B', 'B'),
+      ],
+    );
+  });
+
   test('every page names what the packages have', () {
     expect(command.pages.all, hasLength(greaterThan(100)));
     expect([
@@ -384,7 +407,7 @@ class Card extends Object {
     );
     out.clear();
     expect(command.run(['api', '--short', 'GlassTester']), 0);
-    expect('$out', contains('selectGlassTab(Object tab);'));
+    expect('$out', contains('selectGlassTab(String tab);'));
     expect('$out', isNot(contains('async')));
     out.clear();
     expect(command.run(['api', '--short', 'GlassSwitch']), 0);

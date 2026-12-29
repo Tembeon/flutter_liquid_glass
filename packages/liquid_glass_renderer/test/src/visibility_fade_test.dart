@@ -22,8 +22,7 @@ void main() {
 /// scenes (see [SubmittedSceneCapture]).
 void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
   final binding = (testBinding as SubmittedSceneCapture)
-    ..captureWidth = _width
-    ..captureHeight = _height;
+    ..captureEachAt(_width, _height);
 
   // Saturated enough to trigger every color factor, including the direct
   // model's vivid response.
@@ -71,8 +70,6 @@ void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
           'visibility fades $name to the backdrop '
           '(fake=$fake, frost=$frost)',
           (tester) async {
-            // Until their programs load, copies blur without levels
-            // or fill; the frames compared here have to draw alike.
             await tester.runAsync(precacheLiquidGlass);
             useView(tester, Size(_width.toDouble(), _height.toDouble()));
             final visibility = ValueNotifier<double>(1);

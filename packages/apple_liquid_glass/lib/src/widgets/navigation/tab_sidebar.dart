@@ -44,13 +44,25 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// fills the band above the rows, where the sidebar's button stands. The
 /// [action] is a row after the tabs, or before them with
 /// [GlassTabBarAction.atSidebarStart], its
-/// [GlassTabBarAction.semanticLabel] for a title. With [quietSelection],
+/// [GlassTabBarAction.semanticLabel] for a title, on a pill of its tint where
+/// it is [GlassTabBarAction.prominent]. With [quietSelection],
 /// the selected row is a gray pill with its content in its own colors, as
 /// UIKit draws it while the tab shows its list beside its pages.
 ///
 /// The rows are [GlassTabSidebarRow]s unless [rowBuilder] draws them an
 /// app's own way: the sidebar keeps laying them out, folding them into the
 /// rail and taking their input, and the builder draws what stands in each.
+///
+/// Tabs of a [GlassTabGroup] ([GlassTabDestination.group]) stand under a header
+/// of their own, below the tabs without a group and the [action]. A tap on the
+/// header hides its rows or shows them again: it asks for it by
+/// [onCollapsedGroupsChanged], and the rows slide under the header or out from
+/// under it as [collapsedGroups] changes. A tab whose row is hidden stays
+/// selected.
+///
+/// A row of a tab with [GlassTabDestination.menuChildren], or a header of a
+/// group with [GlassTabGroup.menuChildren], opens them as a context menu: a
+/// hold lifts the row out of the sidebar over the dimmed app.
 ///
 /// The sidebar stands on its [panel], which fills its box: glass by
 /// default, an opaque fill with a hairline on its trailing side
@@ -60,14 +72,25 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// the shell draws under them, as the scaffold's stand on the glass that
 /// morphs from its button.
 ///
-/// The tabs' rows are one Tab stop, entered at the selected row; the up
-/// and down arrows move the focus to the row above or below and select its
-/// tab, skipping disabled ones, Home and End to the first and the last,
-/// and the focused row scrolls into view. Accessibility reads each row as
-/// a button of one choice. The [action] and the button at the top are
-/// stops of their own. UIKit's sidebar under a keyboard is not measured,
-/// nor is its selected row on a light tint, which takes the prominent glass
-/// button's rule for white or black content.
+/// The tabs' rows are one Tab stop, entered at the selected row; the up and
+/// down arrows move the focus to the row above or below and select its tab,
+/// skipping disabled ones, Home and End to the first and the last, and the
+/// focused row scrolls into view. On a group's header they select nothing:
+/// Space and Enter hide or show its rows, as the arrows across do, the one
+/// toward the end showing them. Shift+F10 and the context menu key open the
+/// menu of the focused row. Accessibility reads each row as a button of one
+/// choice, a header as one that expands, and the items of a menu as actions of
+/// its row. The [action] and the button at the top are stops of their own.
+/// UIKit's sidebar under a keyboard is not measured, nor is its selected row on
+/// a light tint, which takes the prominent glass button's rule for white or
+/// black content.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: where a group stands (tab
+/// sidebar passport), and how the rows of a list's outline come and go (lists
+/// passport, "Accessory glyphs, outline rows and expand animation"), on whose
+/// spring a group's rows do; that a row lifts as a pill with its menu under it
+/// (tab sidebar passport). NEAR: that UIKit's sidebar moves a group's rows so,
+/// and the ground of a lifted row, a list's.
 ///
 /// See also:
 ///
@@ -75,6 +98,7 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 ///  * [GlassTabBar], the same destinations in a bar.
 ///  * [GlassTabSidebarStyle], its look.
 ///  * [GlassColumnDivider], the edge a hand drags.
+///  * [GlassContextMenu], the menu a row opens.
 class const GlassTabSidebar({
   /// The tabs, each a row.
   required final List<GlassTabDestination> destinations,
@@ -109,6 +133,17 @@ class const GlassTabSidebar({
   /// does; a Flutter gesture detector sees a touch as the row does.
   final GlassTabSidebarRowBuilder? rowBuilder,
 
+  /// The ids of the groups that hide their rows ([GlassTabGroup.id]).
+  ///
+  /// A group that is not [GlassTabGroup.collapsible] shows them all the same.
+  /// The rows of a group that comes to be here, or no longer is, move on a
+  /// spring, or stand at once inside `withoutAnimation`.
+  final Set<String> collapsedGroups = const {},
+
+  /// Called with the groups that hide their rows as a header asks for its own
+  /// to hide or to show; null disables the headers.
+  final ValueChanged<Set<String>>? onCollapsedGroupsChanged,
+
   /// What stands above the rows, such as the app's name, or null.
   final Widget? header,
 
@@ -134,6 +169,9 @@ class const GlassTabSidebar({
   /// What accessibility reads for the sidebar's button; null reads Show
   /// Sidebar on the rail and Hide Sidebar elsewhere.
   final String? toggleSemanticLabel,
+
+  /// The focus node of the sidebar's button, or null for its own.
+  final FocusNode? toggleFocusNode,
 
   /// The width at which, and below which, the sidebar is a rail.
   final double railWidth = GlassTabLayout.defaultRailWidth,
@@ -176,7 +214,9 @@ class const GlassTabSidebar({
     TextStyle? textStyle,
     TextStyle? selectedTextStyle,
     double? iconSize,
+    TextStyle? groupTextStyle,
     double? rowHeight,
+    double? groupSpacing,
     EdgeInsetsGeometry? padding,
   }) {
     WidgetStateProperty<T?>? selectable<T>(T? any, T? selected) =>
@@ -198,7 +238,9 @@ class const GlassTabSidebar({
           : WidgetStateMapper<Color?>({WidgetState.pressed: overlayColor}),
       textStyle: selectable(textStyle, selectedTextStyle),
       iconSize: iconSize,
+      groupTextStyle: groupTextStyle,
       rowHeight: rowHeight,
+      groupSpacing: groupSpacing,
       padding: padding,
     );
   }
@@ -253,6 +295,19 @@ class const GlassTabSidebar({
         ),
       )
       ..add(
+        IterableProperty<String>(
+          'collapsedGroups',
+          collapsedGroups,
+          defaultValue: const <String>{},
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<Set<String>>>.has(
+          'onCollapsedGroupsChanged',
+          onCollapsedGroupsChanged,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<GlassTabBarAction>(
           'action',
           action,
@@ -264,6 +319,13 @@ class const GlassTabSidebar({
         StringProperty(
           'toggleSemanticLabel',
           toggleSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'toggleFocusNode',
+          toggleFocusNode,
           defaultValue: null,
         ),
       )
@@ -292,8 +354,98 @@ class const GlassTabSidebar({
   }
 }
 
+// What tells a row of the sidebar apart: its tab's id, or its position where it
+// has none, or the id of the group it [heads].
+typedef _RowId = ({bool heads, Object id});
+
+// A row of the sidebar that a hand or a key reaches.
+sealed class const _SideRow() {
+  this;
+
+  _RowId get id;
+
+  List<GlassMenuEntry> get menuChildren;
+
+  /// Whether a tap and the keys do something on it.
+  bool get acts => true;
+}
+
+class const _TabRow(
+  final int index,
+  final GlassTabDestination destination,
+) extends _SideRow {
+  @override
+  _RowId get id => (heads: false, id: destination.id ?? index);
+
+  @override
+  List<GlassMenuEntry> get menuChildren => destination.menuChildren;
+}
+
+class const _HeaderRow(
+  final GlassTabGroup group, {
+  required final bool collapsed,
+
+  /// Whether rows stand above it.
+  required final bool under,
+}) extends _SideRow {
+  @override
+  _RowId get id => (heads: true, id: group.id);
+
+  @override
+  List<GlassMenuEntry> get menuChildren => group.menuChildren;
+
+  @override
+  bool get acts => group.collapsible;
+}
+
+// The rows of one end of the sidebar: those without a group, then each group's
+// header with its own, in the order of the groups' first tabs.
+class const _SideRows(final List<_TabRow> alone, final List<_SideRow> grouped) {
+  static (_SideRows leads, _SideRows ends) of(
+    List<GlassTabDestination> destinations,
+    Set<String> collapsed, {
+    required bool Function({required bool atEnd}) under,
+  }) {
+    final groups = <String, List<_TabRow>>{};
+    final alone = <_TabRow>[];
+    for (final (index, destination) in destinations.indexed) {
+      final row = _TabRow(index, destination);
+      final group = destination.group;
+      (group == null ? alone : groups[group.id] ??= []).add(row);
+    }
+    _SideRows side({required bool atEnd}) {
+      final first = [
+        for (final row in alone)
+          if (row.destination.atSidebarEnd == atEnd) row,
+      ];
+      final grouped = <_SideRow>[];
+      for (final rows in groups.values) {
+        final GlassTabDestination(:atSidebarEnd, :group!) =
+            rows.first.destination;
+        if (atSidebarEnd != atEnd) continue;
+        final hides = group.collapsible && collapsed.contains(group.id);
+        grouped
+          ..add(
+            _HeaderRow(
+              group,
+              collapsed: hides,
+              under:
+                  first.isNotEmpty || grouped.isNotEmpty || under(atEnd: atEnd),
+            ),
+          )
+          ..addAll(hides ? const [] : rows);
+      }
+      return _SideRows(first, grouped);
+    }
+
+    return (side(atEnd: false), side(atEnd: true));
+  }
+
+  List<_SideRow> get all => [...alone, ...grouped];
+}
+
 class _GlassTabSidebarState() extends State<GlassTabSidebar> {
-  final _zones = InputZonesController<int>();
+  final _zones = InputZonesController<_RowId>();
   final _scroll = ScrollController();
   final _order = OrderedTraversalPolicy();
   final _layouts = ValueNotifier<int>(0);
@@ -301,19 +453,86 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _content = GlobalKey();
   late final _frames = Listenable.merge([_scroll, _layouts]);
   final _host = GlobalKey(debugLabel: 'sidebar rows');
-  final _rows = <int, GlobalKey>{};
-  final _presses = <int, List<Interaction>>{};
+  final _rows = <_RowId, GlobalKey>{};
+  final _presses = <_RowId, List<Interaction>>{};
+  final _menus = <_RowId, _SideMenu>{};
+  final _slots = <Object, GlobalKey>{};
+  // The rows that come and go under the headers.
+  late final _groups = LayoutMotion(
+    planner: ListRowPlanner(levelOf: _levelOf),
+    clock: MotionClockScope.of(context),
+  );
   // The action row's states where the action brings no controller.
   WidgetStatesController? _ownActionStates;
 
-  // A row taken away keeps no key: its element is gone before its zone
-  // last asks for its frame.
   @override
   void didUpdateWidget(GlassTabSidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final count = widget.destinations.length;
-    _rows.removeWhere((index, _) => index >= count);
-    _presses.removeWhere((index, _) => index >= count);
+    // A row taken away keeps no key: its element is gone before its zone
+    // last asks for its frame.
+    final rows = {
+      for (final (index, tab) in widget.destinations.indexed) ...{
+        _TabRow(index, tab).id,
+        if (tab.group case final group?) (heads: true, id: group.id),
+      },
+    };
+    _rows.removeWhere((id, _) => !rows.contains(id));
+    _presses.removeWhere((id, _) => !rows.contains(id));
+    _menus.removeWhere((id, _) => !rows.contains(id));
+    if (setEquals(oldWidget.collapsedGroups, widget.collapsedGroups)) return;
+    if (MotionTransaction.layoutAnimation == null) {
+      withSpring(ListRowPlannerInternal.listSpring, () {});
+    }
+    // The focus of a row that hides goes to the header it hides under.
+    if (_zones.focusedZone case (heads: false, :final id)) {
+      final group = _tabOf(id)?.$2.group;
+      if (group != null && _collapses(group)) {
+        _zones.requestFocus((heads: true, id: group.id));
+      }
+    }
+  }
+
+  // The tab whose row has [id], and its position.
+  (int, GlassTabDestination)? _tabOf(Object id) {
+    for (final (index, tab) in widget.destinations.indexed) {
+      if ((tab.id ?? index) == id) return (index, tab);
+    }
+    return null;
+  }
+
+  bool _collapses(GlassTabGroup group) =>
+      group.collapsible && widget.collapsedGroups.contains(group.id);
+
+  // A group's header is above its rows in the outline the planner reads, and
+  // the other rows are no part of it.
+  int? _levelOf(Object key) => switch (key) {
+    ValueKey<_RowId>(value: (heads: true, id: _)) => -1,
+    ValueKey<_RowId>(value: (heads: false, :final id))
+        when _tabOf(id)?.$2.group != null =>
+      0,
+    _ => null,
+  };
+
+  void _toggle(String group) {
+    final collapsed = widget.collapsedGroups;
+    final asked = collapsed.contains(group)
+        ? collapsed.difference({group})
+        : {...collapsed, group};
+    tellApp(() => widget.onCollapsedGroupsChanged?.call(asked));
+  }
+
+  // The arrows across the rows open and close the group of a header.
+  bool _across(_RowId id, TraversalDirection direction) {
+    if (!id.heads) return false;
+    final opens = switch (direction) {
+      TraversalDirection.left => context.isRightToLeft,
+      TraversalDirection.right => !context.isRightToLeft,
+      _ => null,
+    };
+    if (opens == null) return false;
+    final group = id.id as String;
+    if (widget.collapsedGroups.contains(group) == opens) _toggle(group);
+    return true;
   }
 
   @override
@@ -325,12 +544,12 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     super.dispose();
   }
 
-  GlobalKey _rowKey(int index) => _rows.putIfAbsent(index, GlobalKey.new);
+  GlobalKey _rowKey(_RowId id) => _rows.putIfAbsent(id, GlobalKey.new);
 
   // The rows' zones lie over the scroll view, not in it, so the focus and a
   // screen reader do not scroll a row into view by themselves.
-  void _reveal(int index) {
-    final row = _rows[index]?.currentContext;
+  void _reveal(_RowId id) {
+    final row = _rows[id]?.currentContext;
     if (row == null) return;
     for (final policy in const [
       ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
@@ -342,9 +561,9 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
 
   void _measured(double t, Size size) => _layouts.value++;
 
-  InputZoneFrame? _frameOf(int index) {
+  InputZoneFrame? _frameOf(_RowId id) {
     final host = _host.currentContext?.findRenderObject();
-    final row = _rows[index]?.currentContext?.findRenderObject();
+    final row = _rows[id]?.currentContext?.findRenderObject();
     if (host is! RenderBox ||
         row is! RenderBox ||
         !host.hasSize ||
@@ -354,41 +573,102 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     }
     return InputZoneFrame(
       MatrixUtils.transformRect(
-        row.getTransformTo(host),
+        transformBetween(row, host),
         Offset.zero & row.size,
-      ),
+      ).shift(_wayOf(id)),
       borderRadius: BorderRadius.circular(row.size.height / 2),
       clip: Offset.zero & host.size,
     );
   }
 
-  InputZone<int> _zone(int index) {
-    final destination = widget.destinations[index];
-    return InputZone<int>(
-      id: index,
-      interactions: _presses[index] ??= [
-        PressInteraction(
-          role: InteractionRole.content,
-          onTap: (t) => widget.onDestinationSelected?.call(index),
-        ),
-      ],
-      enabled: widget.onDestinationSelected != null && destination.enabled,
-      semantics: SemanticsProperties(
-        label: destination.reading,
-        value: destination.valueAt(context),
-        button: true,
-        selected: index == widget.selectedIndex,
-        inMutuallyExclusiveGroup: true,
-        // Read where its row stands, between the header and the footer.
-        traversalChildIdentifier: _rowKey(index),
-      ),
+  // How far a row on its way still has to go. It takes input where it will
+  // stand, as UIKit has the rows of a list that moves.
+  Offset _wayOf(_RowId id) {
+    final key = ValueKey(id);
+    if (!_groups.contains(key)) return Offset.zero;
+    final stands = _groups.laidOut(key);
+    if (stands == null) return Offset.zero;
+    return stands.center - _groups.item(key).rect.center;
+  }
+
+  // The menu of a row: one that has had entries keeps it, and with it the state
+  // of what it draws.
+  _SideMenu? _menuOf(_SideRow row) => row.menuChildren.isEmpty
+      ? _menus[row.id]
+      : _menus[row.id] ??= _SideMenu();
+
+  Widget _withMenu(_SideRow row, Widget child) {
+    final menu = _menuOf(row);
+    if (menu == null) return child;
+    return _SideRowMenu(
+      entries: row.menuChildren,
+      menu: row.acts ? menu : null,
+      row: child,
     );
+  }
+
+  List<Interaction> _pressOf(_RowId id) => _presses[id] ??= [
+    PressInteraction(
+      role: InteractionRole.content,
+      onTap: (t) {
+        if (id.heads) return _toggle(id.id as String);
+        if (_tabOf(id.id) case (final index, _)?) {
+          tellApp(() => widget.onDestinationSelected?.call(index));
+        }
+      },
+    ),
+  ];
+
+  InputZone<_RowId> _zone(_SideRow row) {
+    final _SideRow(:id, :menuChildren) = row;
+    final menu = menuChildren.isEmpty ? null : _menuOf(row);
+    final interactions = [..._pressOf(id), ?menu?.keys];
+    final actions = menu == null
+        ? null
+        : menuActions(
+            menuChildren,
+            localizations: GlassLocalizations.of(context),
+          );
+    final onLongPress = menu?.controller.open;
+    return switch (row) {
+      _TabRow(:final index, :final destination) => InputZone(
+        id: id,
+        interactions: interactions,
+        enabled: widget.onDestinationSelected != null && destination.enabled,
+        semantics: SemanticsProperties(
+          label: destination.reading,
+          value: destination.valueAt(context),
+          button: true,
+          selected: index == widget.selectedIndex,
+          inMutuallyExclusiveGroup: true,
+          customSemanticsActions: actions,
+          onLongPress: onLongPress,
+          // Read where its row stands, between the header and the footer.
+          traversalChildIdentifier: _rowKey(id),
+        ),
+      ),
+      _HeaderRow(:final group, :final collapsed) => InputZone(
+        id: id,
+        interactions: interactions,
+        enabled: widget.onCollapsedGroupsChanged != null,
+        activatesOnMove: false,
+        semantics: SemanticsProperties(
+          label: group.reading,
+          header: true,
+          button: true,
+          expanded: !collapsed,
+          customSemanticsActions: actions,
+          onLongPress: onLongPress,
+          traversalChildIdentifier: _rowKey(id),
+        ),
+      ),
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final look = _sidebarLook(context, widget.style);
-    final rows = LayoutBuilder(
+    final rows = ScopedRepaintBoundary(
       key: _content,
       builder: (context, constraints) => _build(context, constraints, look),
     );
@@ -439,24 +719,95 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     final end = _lerp(railInset, room.end, open);
     final openWidth = widths.narrowestRow(room);
     final destinations = widget.destinations;
+    assert(
+      debugCheckDistinct(
+        [for (final tab in destinations) ?tab.id],
+        owner: 'GlassTabSidebar',
+        whose: 'destinations',
+        called: 'id',
+        because: 'A row is known by the id of its tab as it moves.',
+      ),
+      'the ids of the destinations differ',
+    );
     final rowBuilder = widget.rowBuilder ?? _defaultRow;
-    Widget tab(int index) => Semantics(
-      key: _rowKey(index),
+    Widget keyed(_RowId id, Widget row) => Semantics(
+      key: _rowKey(id),
       container: true,
-      traversalParentIdentifier: _rowKey(index),
-      child: rowBuilder(
+      traversalParentIdentifier: _rowKey(id),
+      child: row,
+    );
+    Widget tab(_TabRow row) => keyed(
+      row.id,
+      _withMenu(
+        row,
+        rowBuilder(
+          context,
+          GlassTabSidebarRowDetails(
+            destination: row.destination,
+            index: row.index,
+            isSelected: row.index == widget.selectedIndex,
+            quietSelection: widget.quietSelection,
+            statesListenable: _zones.states(row.id),
+            open: open,
+            openWidth: openWidth,
+            style: look,
+          ),
+        ),
+      ),
+    );
+    Widget heading(_HeaderRow row, num order) {
+      final _HeaderRow(:id, :group, :collapsed, :under) = row;
+      final header = rowBuilder(
         context,
         GlassTabSidebarRowDetails(
-          destination: destinations[index],
-          index: index,
-          isSelected: index == widget.selectedIndex,
+          destination: GlassTabDestination(
+            icon: const SizedBox.shrink(),
+            label: group.label,
+            semanticLabel: group.semanticLabel,
+          ),
+          index: null,
+          group: group,
+          isCollapsed: collapsed,
+          isSelected: false,
           quietSelection: widget.quietSelection,
-          statesListenable: _zones.states(index),
+          statesListenable: _zones.states(id),
           open: open,
           openWidth: openWidth,
           style: look,
         ),
-      ),
+      );
+      return Padding(
+        padding: EdgeInsets.only(top: under ? look.spacing : 0),
+        child: row.acts
+            ? keyed(id, _withMenu(row, header))
+            : _tabbed(
+                order,
+                _withMenu(
+                  row,
+                  Semantics(
+                    // One node with its menu.
+                    container: row.menuChildren.isEmpty,
+                    header: true,
+                    label: group.reading,
+                    child: header,
+                  ),
+                ),
+              ),
+      );
+    }
+
+    Widget built(_SideRow row, int index) => KeyedSubtree(
+      key: ValueKey(row.id),
+      child: switch (row) {
+        _TabRow() => tab(row),
+        _HeaderRow() => heading(row, index),
+      },
+    );
+
+    // Its key keeps its state as the first group comes and the last one goes.
+    Widget stop(Object name, num order, Widget child) => KeyedSubtree(
+      key: _slots.putIfAbsent(name, GlobalKey.new),
+      child: _tabbed(order, child),
     );
 
     Widget slot(Widget child) => _SideSlot(
@@ -469,19 +820,19 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         ? null
         : action.statesController ??
               (_ownActionStates ??= WidgetStatesController());
-    final ends = [
-      for (final (index, destination) in destinations.indexed)
-        if (destination.atSidebarEnd) index,
-    ];
-    final leads = [
-      for (final (index, destination) in destinations.indexed)
-        if (!destination.atSidebarEnd) index,
-    ];
+    final (leads, ends) = _SideRows.of(
+      destinations,
+      widget.collapsedGroups,
+      under: ({required atEnd}) =>
+          !atEnd && (action != null || widget.header != null),
+    );
+    final rows = [...leads.all, ...ends.all];
     final first = action?.atSidebarStart ?? false;
     final actionRow = action == null
         ? null
-        : _tabbed(
-            first ? -1 : leads.length - 0.5,
+        : stop(
+            #action,
+            first ? -1 : leads.alone.length - 0.5,
             RawGlassButton(
               onPressed: action.onPressed,
               semanticLabel: action.semanticLabel,
@@ -494,8 +845,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                   destination: GlassTabDestination(
                     icon: action.icon,
                     label: Text(action.semanticLabel),
+                    enabled: action.onPressed != null,
                   ),
                   index: null,
+                  action: action,
                   isSelected: false,
                   quietSelection: widget.quietSelection,
                   statesListenable: actionStates!,
@@ -506,15 +859,55 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
               ),
             ),
           );
+    final current = switch (widget.selectedIndex) {
+      final index? when index >= 0 && index < destinations.length => _TabRow(
+        index,
+        destinations[index],
+      ).id,
+      _ => null,
+    };
     final header = widget.header;
     final footer = widget.footer;
     final rowsTop = top + room.top;
     final rowsBottom = padding.bottom + room.bottom;
     final onToggle = widget.onToggle;
     final strings = GlassLocalizations.of(context);
-    final list = InputZones<int>(
+    final leading = [
+      if (header != null) stop(#header, -2, slot(header)),
+      if (first) ?actionRow,
+      for (final (i, row) in leads.alone.indexed) built(row, i),
+      if (!first) ?actionRow,
+      for (final (i, row) in leads.grouped.indexed)
+        built(row, leads.alone.length + i),
+    ];
+    final ending = [
+      for (final (i, row) in ends.all.indexed) built(row, leads.all.length + i),
+      if (footer != null) stop(#footer, rows.length, slot(footer)),
+    ];
+    // The end group stands at the bottom of a sidebar tall enough for both
+    // groups.
+    Widget stood(List<Widget> parts) => Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final part in [
+          parts.sublist(0, leading.length),
+          parts.sublist(leading.length),
+        ])
+          MotionMeasure(
+            onSize: _measured,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: part,
+            ),
+          ),
+      ],
+    );
+    final parts = [...leading, ...ending];
+    final list = InputZones<_RowId>(
       zones: [
-        for (final index in [...leads, ...ends]) _zone(index),
+        for (final row in rows)
+          if (row.acts) _zone(row),
       ],
       frameOf: _frameOf,
       frames: _frames,
@@ -522,8 +915,9 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
       controller: _zones,
       arrows: InputZoneArrows.vertical,
       stops: InputZoneStops.one,
-      current: widget.selectedIndex,
+      current: current,
       activatesOnMove: true,
+      onEdge: _across,
       excludeChildSemantics: false,
       child: KeyedSubtree(
         key: _host,
@@ -549,10 +943,8 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                   end,
                   rowsBottom,
                 ),
-                // The end group stands at the bottom of a sidebar tall
-                // enough for both groups: the column is at least as tall as
-                // the room between the paddings, and asks its rows for no
-                // intrinsic height.
+                // The column is at least as tall as the room between the
+                // paddings, and asks its rows for no intrinsic height.
                 sliver: SliverToBoxAdapter(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
@@ -563,35 +955,19 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                             )
                           : 0,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        MotionMeasure(
-                          onSize: _measured,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (header != null) _tabbed(-2, slot(header)),
-                              if (first) ?actionRow,
-                              for (final index in leads) tab(index),
-                              if (!first) ?actionRow,
-                            ],
+                    child: leads.grouped.isEmpty && ends.grouped.isEmpty
+                        ? stood(parts)
+                        // Scrolled to its end, it goes along with the end as
+                        // rows come and go.
+                        : MotionSize(
+                            animation: ListRowPlannerInternal.listSpring,
+                            clipBehavior: Clip.none,
+                            child: MotionLayout(
+                              motion: _groups,
+                              layoutBuilder: (_, parts) => stood(parts),
+                              children: parts,
+                            ),
                           ),
-                        ),
-                        MotionMeasure(
-                          onSize: _measured,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final index in ends) tab(index),
-                              if (footer != null)
-                                _tabbed(destinations.length, slot(footer)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ),
@@ -645,6 +1021,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                       (open == 0
                           ? strings.showSidebarLabel
                           : strings.hideSidebarLabel),
+                  focusNode: widget.toggleFocusNode,
                   color: tint,
                   child: const GlassSidebarGlyph(),
                 ),

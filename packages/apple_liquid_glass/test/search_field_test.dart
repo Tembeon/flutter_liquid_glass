@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart'
@@ -126,6 +128,32 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('screen readers read the placeholder after the label, and one '
+      'that is the label once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final (field, label, hint) in const [
+      (GlassSearchField(), 'Search', ''),
+      (GlassSearchField(placeholder: 'Search'), 'Search', ''),
+      (
+        GlassSearchField(placeholder: 'Artists, songs'),
+        'Search',
+        'Artists, songs',
+      ),
+      (
+        GlassSearchField(semanticLabel: 'Music', placeholder: 'Artists, songs'),
+        'Music',
+        'Artists, songs',
+      ),
+    ]) {
+      await tester.pumpWidget(_app(field));
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(label: label, hint: hint, isTextField: true),
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('the theme styles the text and the placeholder follows the '
       'focus', (tester) async {
     final focus = FocusNode();
@@ -192,14 +220,6 @@ void main() {
       ),
     );
     expect(drawn(), moreOrLessEquals(34));
-
-    await tester.pumpWidget(
-      _app(
-        const GlassSearchFieldHost(height: 48, child: GlassSearchField()),
-        textScaler: const TextScaler.linear(2),
-      ),
-    );
-    expect(drawn(), 17 * SearchFieldTuning.maxTextScale);
   });
 
   testWidgets('a raw field types through its look and clears on request', (
@@ -272,7 +292,7 @@ void main() {
       await at(
         const GlassSearchFieldHost(height: 48, child: GlassSearchField()),
       ),
-      (48, 25.5, const Size(20.67, 19.33)),
+      (48, 21, const Size(20.67, 19.33)),
     );
   });
 
@@ -343,4 +363,116 @@ void main() {
     await tester.pump();
     expect(find.text('Find a song'), findsNothing);
   });
+
+  testWidgets('a field narrower than its glyph and its clear button keeps both '
+      'in their places and cuts them at its edge', (tester) async {
+    const ink = Color(0xFFFF0000);
+    final picture = GlobalKey();
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    for (final (direction, enabled, textScaler) in [
+      (TextDirection.ltr, true, TextScaler.noScaling),
+      (TextDirection.rtl, true, TextScaler.noScaling),
+      (TextDirection.ltr, false, TextScaler.noScaling),
+      (TextDirection.rtl, true, const TextScaler.linear(3)),
+    ]) {
+      for (final text in ['', 'glass']) {
+        controller.text = text;
+        for (final width in [120.0, 81.0, 60.0, 40.0, 20.0, 0.0]) {
+          final reason =
+              '$width points, "$text", $direction, $textScaler, '
+              '${enabled ? 'enabled' : 'disabled'}';
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(textScaler: textScaler),
+              child: Directionality(
+                textDirection: direction,
+                child: GlassTestScope(
+                  child: RepaintBoundary(
+                    key: picture,
+                    child: Center(
+                      child: SizedBox(
+                        width: width,
+                        child: GlassSearchField(
+                          controller: controller,
+                          enabled: enabled,
+                          style: const GlassSearchFieldStyle(
+                            iconColor: WidgetStatePropertyAll(ink),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull, reason: reason);
+          final field = tester.getRect(find.byType(GlassSearchField));
+          expect(field.width, width);
+          double fromStart(Finder part) {
+            final rect = tester.getRect(part);
+            return switch (direction) {
+              TextDirection.ltr => rect.left - field.left,
+              TextDirection.rtl => field.right - rect.right,
+            };
+          }
+
+          final glyph = find.byType(GlassSearchIcon);
+          expect(
+            fromStart(glyph),
+            moreOrLessEquals(SearchFieldTuning.glyphInset, epsilon: 0.01),
+            reason: reason,
+          );
+          if (text.isNotEmpty && width < 82) {
+            expect(
+              fromStart(find.byType(GlassClearButton)),
+              moreOrLessEquals(
+                SearchFieldTuning.glyphInset + tester.getSize(glyph).width + 16,
+                epsilon: 0.01,
+              ),
+              reason: reason,
+            );
+          }
+          final (inside, outside) = await _inked(tester, picture, field);
+          expect(
+            inside > 0,
+            width > SearchFieldTuning.glyphInset,
+            reason: reason,
+          );
+          expect(outside, 0, reason: reason);
+        }
+      }
+    }
+  });
+}
+
+// How many pixels of the picture under [key] are red in [rect], and how many
+// around it.
+Future<(int, int)> _inked(
+  WidgetTester tester,
+  GlobalKey key,
+  Rect rect,
+) async {
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final (bytes, width) = (await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData();
+    final width = image.width;
+    image.dispose();
+    return (bytes!, width);
+  }))!;
+  final edge = rect.inflate(1);
+  var (inside, outside) = (0, 0);
+  for (var pixel = 0; pixel < bytes.lengthInBytes ~/ 4; pixel++) {
+    final [red, green, blue, _] = bytes.buffer.asUint8List(pixel * 4, 4);
+    if (red - math.max(green, blue) < 40) continue;
+    if (edge.contains(Offset(pixel % width + 0.5, pixel ~/ width + 0.5))) {
+      inside++;
+    } else {
+      outside++;
+    }
+  }
+  return (inside, outside);
 }

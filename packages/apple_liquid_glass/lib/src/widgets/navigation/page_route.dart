@@ -7,8 +7,12 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart'
     show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart'
+    show GlassTraitsInternal;
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
@@ -17,9 +21,8 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart'
     show ZoomFrame;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
-    show ZoomPageMotionInternal, ZoomPageTuning;
+    show ZoomPageMotionInternal, ZoomPageTuning, ZoomTarget;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
-import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
@@ -97,29 +100,35 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// crossfades into it and the page underneath dims 15 percent under the growing
 /// card's shadow and recedes about its center, by 34.67 points of its width (to
 /// 0.8 of its size at most); popped, it shrinks back into the source on UIKit's
-/// zoom-out spring. Under Reduce Motion a push or pop without a finger fades
-/// the page in and out in place instead, and the source stays shown. A drag
-/// within 22.5 degrees of down, or toward the trailing side from level to 22.5
-/// degrees down (as on iOS 27), shrinks the page under the finger after 10
-/// points, and a release pops it into the source when its travel along the
-/// drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the pan
-/// velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as on
-/// iOS; short of that it returns. A drag from the leading edge takes the page
-/// as the interactive pop takes a sliding one, with no cones, and pops it past
-/// 200 points measured from where it began. Two fingers that pinch in shrink
-/// the page about the point between them, rubber banded under a quarter of its
-/// size and over its full size, and pop it when released under half its size or
-/// 200 points lower. Over a scroll view the scroll view takes a swipe along
-/// its axis; a swipe down that begins with a vertical one at its top
-/// shrinks the page instead, from where the scroll view took the touch (18
-/// points in, where UIKit's swipe counts from 10), as UIKit refuses the
-/// zoom's swipe only while its tracked scroll view can scroll toward its
-/// top. That scroll view is the page's primary one: one with a controller
-/// of its own keeps its swipes, as does one on a desktop platform, where a
-/// scroll view takes the primary controller only when `primary` is true.
-/// The source hides while the page shows over it; a page beside it, as a
-/// detail beside its list, leaves it alone. Without an attached source the
-/// page slides.
+/// zoom-out spring and goes along with it, whatever moves that meanwhile. Where
+/// another [GlassZoomSource] shows the source by then, as the card of the photo
+/// a viewer turned to, it goes back into that one and shows nothing more of the
+/// one it came out of. Where nothing shows the source any more it lands where
+/// that stood, and is gone.
+/// Opened again on its way back, it comes out of its source once more, and the
+/// last one is gone. Under Reduce Motion a push or pop without a finger fades
+/// the page in and out in place instead, and the source stays shown; each goes
+/// by the setting as it is then, and a pop on the way in goes back as the page
+/// came. A finger zooms the page then too, over a page below that dims and
+/// stands still. A drag within 22.5 degrees of down, or toward the trailing
+/// side from level to 22.5 degrees down (as on iOS 27), shrinks the page under
+/// the finger after 10 points, and a release pops it into the source when its
+/// travel along the drag, less UIKit's 10 point slop, plus 0.099 s of its
+/// release speed (the pan velocity: the last two moves, weighed 0.2 and 0.8)
+/// passes 150 points, as on iOS; short of that it returns. A drag from the
+/// leading edge takes the page as the interactive pop takes a sliding one, with
+/// no cones, and pops it past 200 points measured from where it began. Two
+/// fingers that pinch in shrink the page about the point between them, rubber
+/// banded under a quarter of its size and over its full size, and pop it when
+/// released under half its size or 200 points lower. Over a scroll view,
+/// whichever controller it has, the scroll view takes a swipe that scrolls it;
+/// a swipe down that begins with a vertical one at its top, or one back with a
+/// horizontal one at its leading edge, shrinks the page instead, as UIKit
+/// refuses the zoom's swipe only while a scroll view it tracks can scroll
+/// toward that edge. A scroll view in a [ScrollHandoffRegion] of the page, or
+/// with a [ScrollHandoffController], keeps its swipes. The source hides while
+/// the page shows over it; a page beside it, as a detail beside its list,
+/// leaves it alone. Without an attached source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
@@ -149,6 +158,10 @@ class GlassPageRoute<T>({
   /// The page's name: what screen readers announce as it opens, and what they
   /// read for the back button of a page above when this page's navigation bar
   /// has no text title (Flutter: `CupertinoPageRoute.title`).
+  ///
+  /// A page that others cover from the start, as below one a deep link opens,
+  /// is built and not laid out until it shows: a bar it builds in a
+  /// `LayoutBuilder` has no title to give until then, and this names the page.
   final String? title,
 
   /// The source the page zooms out of and back into, shown by a
@@ -283,13 +296,14 @@ class GlassPageRoute<T>({
       .over(this);
 
   // Which page of the navigator lies over which: its pages share the record.
-  late final PageCovers<GlassPageRoute<Object?>> _stack =
+  late final PageCovers<GlassPageRoute<Object?>, Route<Object?>> _stack =
       _stacks[navigator!] ??= PageCovers(
         isActive: (page) => page.isActive,
         isShown: (page) => page._motion.isShown,
         isInSight: (page) => page.isInSight,
       );
-  static final _stacks = Expando<PageCovers<GlassPageRoute<Object?>>>();
+  static final _stacks =
+      Expando<PageCovers<GlassPageRoute<Object?>, Route<Object?>>>();
 
   // Null until the navigator installs the route: one that it adds below a
   // page still on its way in may go before that, and is only disposed of.
@@ -297,6 +311,11 @@ class GlassPageRoute<T>({
   GlassPageBarLink get _bar => _link!;
   bool _presenting = false;
   Route<Object?>? _previous;
+
+  // Whether a sheet or another route between this page and the one below went
+  // while this one moves. That one stood in its place under them, and stays
+  // there until this one covers it: it would jump to where this one has it.
+  bool _apart = false;
 
   // The time of the finger's lift that committed a swipe's pop.
   double? _lifted;
@@ -314,8 +333,14 @@ class GlassPageRoute<T>({
           title: title,
           // A bar one of the pages lacks fades with a page that does not slide.
           slides: !_zooms && _transition == null,
+          crossFades: () => _crossFades,
         );
     super.install();
+    animation!.addStatusListener((status) {
+      if (!_apart || !status.isCompleted) return;
+      _apart = false;
+      _stack.put(this, _previous);
+    });
   }
 
   @override
@@ -333,44 +358,48 @@ class GlassPageRoute<T>({
     _presenting = true;
   }
 
-  // Another glass page below follows this page's progress itself, from the
-  // push on; any other page below gets it from the navigator, which hands
-  // it over once this page rests.
+  // A glass page below hears of the pages over it by itself; any other one asks
+  // the page over it, through the framework, for as long as that one is on its
+  // way.
   @override
-  DelegatedTransitionBuilder? get delegatedTransition => _zooms
-      ? null
-      : (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            switch ((ModalRoute.of(context), _transition)) {
-              (GlassPageRoute(), _) => null,
-              (final route, null) => _Card(
-                presence: _progress,
-                fade: _fade,
-                top: false,
-                around: route,
-                child: child,
-              ),
-              (_, final transition?) => _Posed(
-                route: this,
-                transition: transition,
-                incoming: false,
-                child: child ?? const SizedBox.shrink(),
-              ),
-            };
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (context, animation, secondaryAnimation, allowSnapshotting, child) =>
+          switch (ModalRoute.of(context)) {
+            null || GlassPageRoute() => null,
+            final route => _coveringOther(route, child),
+          };
+
+  Widget _coveringOther(ModalRoute<Object?> route, Widget? child) {
+    // A page of another kind that was popped runs its animation back.
+    final leaves = !(route.animation?.status.isForwardOrCompleted ?? true);
+    final covers = (_stack..replace(route, this, leaves: leaves)).over(route);
+    return _PosedUnder(
+      covers: covers,
+      clock: _motion.clock,
+      child: _Covered(covers: covers, around: route, child: child),
+    );
+  }
 
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
+    final under = previousRoute is PageRoute ? previousRoute : null;
+    final parted = !_presenting && (_apart || _previous is! PageRoute);
     _previous = previousRoute;
-    if (previousRoute is GlassPageRoute) {
-      if (_presenting) _comesBackOver(previousRoute);
-      _stack.put(this, previousRoute);
-    } else {
-      _stack.put(this, null);
+    if (_presenting && previousRoute is GlassPageRoute) {
+      _comesBackOver(previousRoute);
     }
+    _apart = parted && under != null && _progress.value < 1;
+    _stack.put(this, _apart ? null : under);
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
       if (_motion case ZoomPageMotion(isPulled: true)) return;
       _presenting = false;
+      if (_motion case final PageSlideMotion slide) {
+        slide.comesOverOneComing =
+            previousRoute is ModalRoute &&
+            previousRoute.animation?.isCompleted == false;
+      }
       _bar.host.presented(
         _bar,
         below: below,
@@ -421,6 +450,9 @@ class GlassPageRoute<T>({
   @override
   void didChangeNext(Route<Object?>? nextRoute) {
     super.didChangeNext(nextRoute);
+    if (nextRoute is GlassPageRoute) {
+      _stack.replace(this, nextRoute, leaves: !_motion.isShown);
+    }
     _bar.host.nextChanged(
       _bar,
       next: nextRoute,
@@ -448,6 +480,7 @@ class GlassPageRoute<T>({
 
   @override
   void didFinish(T? result) {
+    _motion.staysFor = null;
     _stack.lift(this);
     _bar.host.finished(_bar);
     super.didFinish(result);
@@ -485,17 +518,17 @@ class GlassPageRoute<T>({
     final left = super.leave(trigger);
     if (!left) return false;
     final crossFades = lifted == null && _crossFades;
+    void leaves(double t) {
+      _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.staysFor = _bar.staysForBars;
+    }
+
     if (_motion.awaitsStart) {
       // A pop before the push's first frame waits for the push to run in
       // full, and the bar's change with it.
-      _motion.onDeferredLeave = (t) =>
-          _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.onDeferredLeave = leaves;
     } else {
-      _bar.host.leaving(
-        _bar,
-        time: lifted ?? _motion.clock.now,
-        crossFades: crossFades,
-      );
+      leaves(lifted ?? _motion.clock.now);
     }
     return true;
   }
@@ -546,18 +579,21 @@ Rect navigatorRect(NavigatorState? navigator) {
 final _zoomOf = Expando<ZoomPageMotion>('ZoomPageMotion');
 
 /// The zoom of a page at [page] out of [source], a [GlassPageRoute]'s or a
-/// full-screen presentation's: one that opens as the last still zooms back goes
-/// on from it.
+/// full-screen presentation's: as one opens, the last is gone where it still
+/// zooms back.
 @internal
 ZoomPageMotion zoomOutOf(
   MotionSource source, {
   required Rect page,
   required MotionClock clock,
-}) => _zoomOf[source] = ZoomPageMotion(
-  page: page,
-  commits: zoomSourceOf(source)?.isPreview ?? false,
-  clock: clock,
-)..landing = _zoomOf[source];
+}) => _zoomOf[source] =
+    ZoomPageMotion(
+        page: page,
+        commits: zoomSourceOf(source)?.isPreview ?? false,
+        clock: clock,
+      )
+      ..landing = _zoomOf[source]
+      ..lookOf = zoomLookOf(source);
 
 /// What a page that zooms out of its source asks of the route that shows
 /// it: a [GlassPageRoute]'s, or a full-screen presentation's.
@@ -608,12 +644,39 @@ class _ShownSource() implements Listenable {
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
-  // The first control that showed it so.
-  Object? by;
+  // The look's background, as it is where [state] stands.
+  Color? background;
 
-  // The state of the GlassZoomSource that built it, null for a look a control
-  // gave ([giveZoomLook]).
+  // The control that shows it.
+  Object? _by;
+
+  // How many looks of another control have come in place of the one before.
+  int turn = 0;
+
+  // The [turn] that brought what the look is of: the last one, but for a
+  // control that came where the one before it had gone, as a row that its list
+  // builds anew once it is back, which shows the same thing.
+  int of = 0;
+
+  // Whether nothing has shown it since a frame ended.
+  bool _away = false;
+
+  // The GlassZoomSources in the tree that show it, in the order they came, as
+  // the source's views stand: the last one is where the source is
+  // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
+  final _sources = <_GlassZoomSourceState>[];
+
+  // The one of them that shows it; null for a look a control gave
+  // ([giveZoomLook]), and once none is left.
   _GlassZoomSourceState? state;
+
+  // Where it stands, looked for only as long as someone draws it; null for a
+  // look a control gave, which brings its own.
+  InheritedPlace? get place => _place ??= switch (state) {
+    final state? => InheritedPlace.of(state.context),
+    null => null,
+  };
+  InheritedPlace? _place;
 
   // What a presentation draws of it a second time, so without the key by which
   // the control keeps the state of what it shows, as a context menu does.
@@ -622,16 +685,47 @@ class _ShownSource() implements Listenable {
     final child => child,
   };
 
+  // A [source] in the tree shows it, or shows another look. One that a later
+  // one covers, as the held view under a context menu's copy of it, waits for
+  // that one to go.
+  void showIn(_GlassZoomSourceState source) {
+    if (!_sources.contains(source)) _sources.add(source);
+    if (state != null && !identical(source, _sources.last)) return;
+    _show(source.widget, source, source);
+  }
+
+  // [source] no longer shows it: the one that came before it does, and where
+  // none is left the look stays as the last one had it.
+  void leave(_GlassZoomSourceState source) {
+    _sources.remove(source);
+    if (!identical(source, state)) return;
+    state = null;
+    if (_sources.lastOrNull case final left?) return showIn(left);
+    // One that comes in this frame yet takes over from it.
+    tellApp(() => _away = _sources.isEmpty);
+  }
+
+  // A control gave [look] ([giveZoomLook]).
+  void give(GlassZoomSource look, Object by) => _show(look, by, null);
+
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
-  void show(GlassZoomSource look, Object by, [_GlassZoomSourceState? state]) {
-    final before = picture;
+  void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
+    final (before, stood, away) = (picture, _place, _away);
+    final another = _by != by;
     this
+      .._away = false
       ..look = look
-      ..state = state;
-    if (this.by == by || identical(picture, before)) return;
-    this.by = by;
-    if (_listeners.isEmpty) return;
+      ..background = state?.background
+      ..state = state
+      .._by = by
+      .._place = null;
+    final changed = !identical(picture, before);
+    if (changed && another) {
+      turn++;
+      if (!away) of = turn;
+    }
+    if (_listeners.isEmpty || !changed && place == stood) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
         if (_listeners.contains(listener)) listener();
@@ -662,24 +756,115 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
-/// The look of [source] as a presentation that zooms out of it draws it, and as
-/// it lands: where another control shows the source by then, that one's look
-/// fades in over the one the presentation grew out of.
+/// Reads what the look of [source] is of, for the zoom that lays it out
+/// ([ZoomPageMotionInternal.lookOf]).
 @internal
-class const ZoomSourceLook(final MotionSource source, {super.key})
-    extends StatelessWidget {
+ValueGetter<Object?> zoomLookOf(MotionSource source) {
+  final shown = _shownAs(source);
+  return () => shown.of;
+}
+
+// A look of a source that comes in over the last one. One of the two is whole
+// at any time, the lower one until the upper one is: two that fade across each
+// other let through a quarter of what lies under them half the way, also where
+// both show the same, as a card a lazy list builds anew does.
+//
+// NEAR: how iOS changes a look that is drawn is not captured.
+final class const _LookOverLook() extends ContentTransition {
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (2 * (incoming ? progress : 1 - progress)).clamp(0.0, 1.0),
+  );
+}
+
+/// The look of [source] as a presentation that zooms out of it draws it, and as
+/// it lands: one that changes shows as it is now, and where another control
+/// shows the source by then, the presentation goes back into that one's look
+/// and shows nothing of the one it grew out of.
+///
+/// Another control that comes while the look is drawn has its look fade in over
+/// that one, which goes as it was laid out.
+///
+/// It is a picture of the control, which may be a button: the focus is for the
+/// control itself.
+///
+/// Measured on iOS.
+@internal
+class const ZoomSourceLook(
+  final MotionSource source, {
+
+  /// Whether the presentation draws the look now.
+  required final ValueListenable<bool> shows,
+
+  /// Where the presentation draws a look of a size in its container now.
+  required final Matrix4 Function(Size size) placed,
+
+  /// Tells that looks of two sizes are [placed] otherwise by one another; null
+  /// where they never are.
+  final Listenable? moves,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<ZoomSourceLook> createState() => _ZoomSourceLookState();
+}
+
+class _ZoomSourceLookState() extends State<ZoomSourceLook> {
+  // The looks drawn since the presentation last drew none, each by its
+  // [_ShownSource.turn].
+  final _drawn = <int>{};
+  // The first of them, which comes in place of nothing one saw.
+  int _first = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.shows.addListener(_showsOrNot);
+  }
+
+  @override
+  void didUpdateWidget(ZoomSourceLook oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(widget.shows, oldWidget.shows)) return;
+    oldWidget.shows.removeListener(_showsOrNot);
+    widget.shows.addListener(_showsOrNot);
+  }
+
+  @override
+  void dispose() {
+    widget.shows.removeListener(_showsOrNot);
+    super.dispose();
+  }
+
+  void _showsOrNot() {
+    if (!widget.shows.value) _drawn.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final shown = _shownAs(source);
-    return ListenableBuilder(
-      listenable: shown,
-      builder: (context, _) => switch (shown.picture) {
-        final picture? => MotionContentTransition(
-          transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
-        ),
-        null => const SizedBox.shrink(),
-      },
+    final shown = _shownAs(widget.source);
+    return ExcludeFocus(
+      child: ListenableBuilder(
+        listenable: shown,
+        builder: (context, _) {
+          final picture = shown.picture;
+          if (picture == null) return const SizedBox.shrink();
+          if (_drawn.isEmpty) _first = shown.turn;
+          return MotionContentTransition(
+            key: ValueKey(_first),
+            transition: const _LookOverLook(),
+            child: _LookPicture(
+              shown: shown,
+              turn: shown.turn,
+              of: shown.of,
+              drawn: _drawn,
+              placed: widget.placed,
+              moves: widget.moves,
+              key: ValueKey(shown.turn),
+              child: shown.place?.wrap(picture) ?? picture,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -691,19 +876,9 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
 /// `GlassBarButton.zoomSource`. A build gives it, as a [GlassZoomSource] does.
 @internal
 void giveZoomLook(MotionSource source, Widget look, {required Object by}) =>
-    _shownAs(source).show(GlassZoomSource(source: source, child: look), by);
+    _shownAs(source).give(GlassZoomSource(source: source, child: look), by);
 
-// What the page of the [GlassZoomSource] of [source] scales it by on the
-// screen now, as a page that recedes does; 1 where none shows it.
-double _scaleOf(MotionSource source) {
-  final state = _zoomSources[source]?.state;
-  if (state == null || !state.mounted) return 1;
-  final box = state.context.findRenderObject();
-  if (box == null || !box.attached) return 1;
-  final across = box.getTransformTo(null).getColumn(0);
-  final scale = Offset(across.x, across.y).distance;
-  return scale > 0 ? scale : 1;
-}
+Color? _backgroundOf(MotionSource source) => _zoomSources[source]?.background;
 
 /// Whether [source] shows a glass control that is the source itself, as a
 /// `GlassButton` given as one is: a presentation zooming out of [source]
@@ -733,7 +908,7 @@ _GlassBody? _glassBodyOf(
 ) {
   final state = _zoomSources[source]?.state;
   final outer = source.geometry?.rect;
-  if (state == null || !state.mounted || outer == null) return null;
+  if (state == null || outer == null) return null;
   return _glassBodyIn(state._body, outer);
 }
 
@@ -815,7 +990,7 @@ class _SourcePress(final MotionSource source) {
 
   _GlassBody? _look({required bool shown}) {
     final state = _zoomSources[source]?.state;
-    if (state == null || !state.mounted) return null;
+    if (state == null) return null;
     final body = describedUnder(state._body);
     if (body == null) return null;
     if (shown == _shown &&
@@ -855,7 +1030,7 @@ class _SourcePress(final MotionSource source) {
       ),
       radius: shape == LiquidShape.capsule
           ? null
-          : glassCornerRadii(shape, inner.size).top,
+          : glassCornerRadii(shape, inner.size).topLeft.x,
       tint: description.tint,
       pressed: ({at}) => drawnPartOf(glass, at: at),
     ),
@@ -926,6 +1101,17 @@ class const GlassZoomSource({
   /// display's; a glass control as [child] gives its own in their place.
   final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
+  /// The color [child] stands on, as a card's; null for a source with none, as
+  /// glass or a photo.
+  ///
+  /// A page grows taller than the stretched [child], which the zoom draws at
+  /// its top. This color fills the rest of the growing page until the page's
+  /// own content has faded in there; without one, what lies below the zoom
+  /// shows through there meanwhile. A page that goes back fills it itself.
+  ///
+  /// UIKit: the `backgroundColor` of the source view.
+  final Color? backgroundColor,
+
   /// Whether [child] is a context menu's lifted preview, which a page
   /// pushed with [source] commits out of as UIKit commits a tapped preview:
   /// the preview fills the growing container and fades out over its first
@@ -982,6 +1168,9 @@ class const GlassZoomSource({
         ),
       )
       ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
         DiagnosticsProperty<bool>('isPreview', isPreview, defaultValue: false),
       )
       ..add(
@@ -1006,9 +1195,12 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   // Keeps the child as the source turns into a button and back.
   final _kept = GlobalKey(debugLabel: 'GlassZoomSource.child');
+
+  // [GlassZoomSource.backgroundColor] as it resolves where this stands.
+  Color? background;
   WidgetStatesController? _states;
   late final List<Interaction> _interactions = [
-    TapInteraction(onTap: (_) => _open()),
+    TapInteraction(onTap: (_, _) => _open()),
     _ZoomPull(this),
   ];
 
@@ -1044,6 +1236,19 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   }
 
   @override
+  void didUpdateWidget(GlassZoomSource old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.source, widget.source)) _shownAs(old.source).leave(this);
+  }
+
+  // One moved elsewhere by its key builds again there.
+  @override
+  void deactivate() {
+    _shownAs(widget.source).leave(this);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _states?.dispose();
     super.dispose();
@@ -1057,16 +1262,20 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
     );
     final glass = _glassBodyIn(_body, at)?.body.description;
     if (glass == null) return null;
-    final radii = glassCornerRadii(glass.shape, box.size);
-    return BorderRadius.vertical(
-      top: Radius.circular(radii.top),
-      bottom: Radius.circular(radii.bottom),
-    );
+    return glassCornerRadii(glass.shape, box.size);
   }
 
   @override
   Widget build(BuildContext context) {
-    _shownAs(widget.source).show(widget, this, this);
+    background = GlassDynamicColor.maybeResolve(
+      widget.backgroundColor,
+      context,
+    );
+    if (MotionCopy.of(context)) {
+      _shownAs(widget.source).leave(this);
+    } else {
+      _shownAs(widget.source).showIn(this);
+    }
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,
@@ -1105,6 +1314,74 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   }
 }
 
+/// The part of a page that shows what the [GlassZoomSource] it grows out of
+/// does, such as the photo in the middle of a viewer: the zoom keeps the two
+/// one over the other.
+///
+/// UIKit: the rectangle a zoom's `alignmentRectProvider` names.
+///
+/// ```dart
+/// GlassPageRoute<void>(
+///   source: _source,
+///   builder: (context) => ColoredBox(
+///     color: const Color(0xFF000000),
+///     child: Center(
+///       child: GlassZoomTarget(
+///         child: AspectRatio(
+///           aspectRatio: 3 / 2,
+///           child: Image(image: _photo, fit: BoxFit.cover),
+///         ),
+///       ),
+///     ),
+///   ),
+/// )
+/// ```
+///
+/// Without one the source lies at the top of the page, from side to side, as
+/// the cover of a page that opens under it does. Where the page shows the same
+/// thing elsewhere, one picture fades into the other beside it.
+///
+/// The source lines up with the middle of [child], as a square card that shows
+/// the middle of a photo does. All of [child] counts, also what goes past the
+/// page's edges, as on a photo that two fingers enlarged. So this widget goes
+/// inside what crops a photo to the page:
+///
+/// ```dart
+/// FittedBox(
+///   fit: BoxFit.cover,
+///   clipBehavior: Clip.antiAlias,
+///   child: GlassZoomTarget(child: Image(image: _photo)),
+/// )
+/// ```
+///
+/// The zoom goes along as [child] moves or changes its size. In a pager put
+/// one around each photo: the one that shows most of itself counts. A page
+/// that opens knows a photo that still loads by the room it is given, as from
+/// the `AspectRatio` above.
+///
+/// What the page shows beside [child] comes in around it. Give the source the
+/// color of the page's ground as its [GlassZoomSource.backgroundColor], the
+/// black of the page above, and it stands there until the page has faded in.
+///
+/// It works in a page and in a full screen cover ([GlassPageRoute.source],
+/// `glassFullScreenRoute`), and does nothing in a sheet or in a page that grows
+/// out of no source.
+final class const GlassZoomTarget({
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Marks [child] as what the page's source shows.
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderZoomTarget(isCopy: MotionCopy.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderZoomTarget).isCopy = MotionCopy.of(context);
+}
+
 /// A page of a navigator's page list: an iOS 27 page that slides in, or
 /// zooms out of a [source], as a [GlassPageRoute] does.
 ///
@@ -1132,6 +1409,10 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 /// [title], the [source], the [style] and the focus flags of the page that made
 /// it, as its transition and its name to screen readers are fixed when it is
 /// pushed.
+///
+/// While [canPop] is false the page stays: no finger moves it, and Back, Escape
+/// and the back button tell [onPopInvoked] instead of closing it, as a
+/// `PopScope` in the page would have it.
 final class const GlassPage<T>({
   /// What the page shows.
   required final Widget child,
@@ -1169,12 +1450,34 @@ final class const GlassPage<T>({
   super.name,
   super.arguments,
   super.restorationId,
+  super.canPop,
+  super.onPopInvoked,
 }) extends Page<T> {
   /// Creates a page showing [child].
   this;
 
   @override
   Route<T> createRoute(BuildContext context) => _GlassPageRoute<T>(this);
+
+  // Of the page rather than of the extension, whose T is the caller's: an
+  // onPopInvoked takes the results of its own page's type alone.
+  GlassPage<T> _keyed(LocalKey key) => GlassPage<T>(
+    key: key,
+    name: name,
+    arguments: arguments,
+    restorationId: restorationId,
+    canPop: canPop,
+    onPopInvoked: onPopInvoked,
+    title: title,
+    source: source,
+    zoomDismissShouldBegin: zoomDismissShouldBegin,
+    zoomDimmingColor: zoomDimmingColor,
+    style: style,
+    requestFocus: requestFocus,
+    traversalEdgeBehavior: traversalEdgeBehavior,
+    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
+    child: child,
+  );
 }
 
 /// The key of a [GlassPage] whose content its owner moves from route to route:
@@ -1191,21 +1494,7 @@ final class const GlassTurningPageKey(super.value) extends ValueKey<Object> {
 extension GlassPageKeyed<T> on GlassPage<T> {
   /// This page under [key]: the same page to its route, which a [Navigator]
   /// tells from this one by the key.
-  GlassPage<T> keyed(LocalKey key) => GlassPage<T>(
-    key: key,
-    name: name,
-    arguments: arguments,
-    restorationId: restorationId,
-    title: title,
-    source: source,
-    zoomDismissShouldBegin: zoomDismissShouldBegin,
-    zoomDimmingColor: zoomDimmingColor,
-    style: style,
-    requestFocus: requestFocus,
-    traversalEdgeBehavior: traversalEdgeBehavior,
-    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
-    child: child,
-  );
+  GlassPage<T> keyed(LocalKey key) => _keyed(key);
 }
 
 // The route a GlassPage makes: it reads its child, its zoom options and

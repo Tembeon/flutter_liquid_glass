@@ -18,16 +18,19 @@ import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 ///  * `GlassNavigationBar`, the bar the field is stacked under.
 final class StackedSearchMotion({
   required final MotionValue<double> _barFade,
+  final bool _presented = false,
   super.clock,
 }) extends Motion {
-  /// Creates the motion of a resting field that fades the navigation bar's
-  /// large title and items through `barFade`, 1 there to 0 gone.
+  /// Creates the motion of a field that stands `presented` or at rest and fades
+  /// the navigation bar's large title and items through `barFade`, 1 there to 0
+  /// gone.
   this {
+    final from = _presented ? 1.0 : 0.0;
     _shown = own(
-      MotionValue<double>(0, spring: SearchTuning.stackedSpring),
+      MotionValue<double>(from, spring: SearchTuning.stackedSpring),
     );
     _glass = own(
-      MotionValue<double>(0, spring: SearchTuning.stackedGlassSpring),
+      MotionValue<double>(from, spring: SearchTuning.stackedGlassSpring),
     );
   }
 

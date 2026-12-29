@@ -1,5 +1,8 @@
+import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:flutter/foundation.dart' show precisionErrorTolerance;
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 
 /// Scroll physics that rest on items or pages, and that a mouse wheel moves on
@@ -11,8 +14,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// A step of the wheel is let go as it is made, at rest. A finger that lets go
 /// there means the nearer item; a wheel, which has no way to go on, means the
-/// next one. Mix it in, tell it of each move of a finger, and ask it for the
-/// stop:
+/// next one. Steps that follow each other closely are one scroll, as a wheel
+/// that turns fast makes and, on the web, two fingers on a trackpad: it goes to
+/// the item nearest to where they add up to, the next one at least, and what it
+/// passes on the way there turns no more. Mix it in, tell it of each move of a
+/// finger, and ask it for the stop:
 ///
 /// ```dart
 /// class CardPhysics extends ScrollPhysics with WheelScrollPhysics {
@@ -38,8 +44,12 @@ import 'package:flutter/widgets.dart';
 ///     if (position.outOfRange) {
 ///       return super.createBallisticSimulation(position, velocity);
 ///     }
-///     final nearest = ((position.pixels + velocity / 4) / _card).round() * _card;
-///     final stop = stopFor(position, nearest: nearest, extent: _card);
+///     final stop = stopFor(
+///       position,
+///       nearest: (offset) =>
+///           ((offset + velocity / 4) / _card).round() * _card,
+///       extent: _card,
+///     );
 ///     return ScrollSpringSimulation(spring, position.pixels, stop, velocity);
 ///   }
 /// }
@@ -61,41 +71,81 @@ mixin WheelScrollPhysics on ScrollPhysics {
   void fingerMoves(ScrollMetrics position) =>
       _restOf(position).hasFinger = true;
 
-  /// Where [position] comes to rest: [nearest], the place these physics choose
-  /// for what a finger lets go of, or the next one where a wheel has moved it
-  /// out of the one it rests in or goes to. The places lie [extent] apart from
-  /// [origin] on.
+  // The scroll view asks right before each step of a wheel, the one word it
+  // has for its physics on where the step begins.
+  @override
+  bool shouldAcceptUserOffset(ScrollMetrics position) {
+    if (_betweenFrames) _restOf(position).stepFrom = position.pixels;
+    return super.shouldAcceptUserOffset(position);
+  }
+
+  // When a wheel turns. The layout of a frame asks too, and lets go again of
+  // what is on its way.
+  static bool get _betweenFrames =>
+      SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle;
+
+  /// Where [position] comes to rest: the place [nearest] gives for its offset,
+  /// which these physics choose for what a finger lets go of, or one a wheel
+  /// takes it to. The places lie [extent] apart from [origin] on.
   ///
   /// The ends of the content are such places too. It is to be called once for
   /// each [createBallisticSimulation] that ends in one.
   @protected
   double stopFor(
     ScrollMetrics position, {
-    required double nearest,
+    required double Function(double offset) nearest,
     required double extent,
     double origin = 0,
   }) {
     final rest = _restOf(position);
     final last = rest.stop;
-    final isWheel = !rest.hasFinger && _isStep(position);
-    rest.hasFinger = false;
-    var stop = nearest;
-    if (isWheel && last != null) {
-      final way = switch ((position as ScrollPosition).userScrollDirection) {
-        ScrollDirection.reverse => 1,
-        ScrollDirection.forward => -1,
-        ScrollDirection.idle => 0,
-      };
-      // Steps that come while it is still on its way there add nothing to it:
-      // a wheel that turns smoothly makes many.
-      if ((nearest - last) * way <= 0) {
-        // An end of the content is a place too, between two others.
-        final at = (last - origin) / extent * way;
-        stop = (position.pixels - last) * way > precisionErrorTolerance
-            ? origin +
-                  ((at + precisionErrorTolerance).floor() + 1) * way * extent
-            : last;
+    final way = rest.hasFinger ? 0 : _wayOfStep(position);
+    final stepFrom = rest.stepFrom;
+    rest
+      ..hasFinger = false
+      ..stepFrom = null;
+
+    // The place nearest to [to], but one beyond [from] once it has moved on
+    // from there, or [from] while it is still on its way there.
+    double beyond(double from, double to) {
+      final there = nearest(to);
+      if ((there - from) * way > 0) return there;
+      if ((position.pixels - from) * way <= precisionErrorTolerance) {
+        return from;
       }
+      // An end of the content is a place too, between two others.
+      final at = (from - origin) / extent * way;
+      return origin +
+          ((at + precisionErrorTolerance).floor() + 1) * way * extent;
+    }
+
+    final double stop;
+    if (way == 0 || last == null) {
+      rest.scroll = null;
+      stop = nearest(position.pixels);
+    } else if (!_betweenFrames) {
+      // New dimensions on its way: it goes on to its stop where that is still
+      // one, and an end that moved is none.
+      final at = (last - origin) / extent;
+      final stays =
+          (at - at.round()).abs() <= precisionErrorTolerance ||
+          last == position.minScrollExtent ||
+          last == position.maxScrollExtent;
+      stop = stays ? last : nearest(position.pixels);
+    } else if (stepFrom == null) {
+      stop = beyond(last, position.pixels);
+    } else {
+      var scroll = rest.scroll;
+      if (scroll == null ||
+          scroll.way != way ||
+          scroll.sinceStep.elapsedMicroseconds / 1e6 >
+              PointerScrollInput.oneScroll) {
+        scroll = rest.scroll = _WheelScroll(last, way);
+      }
+      scroll
+        ..covered += position.pixels - stepFrom
+        ..sinceStep.reset();
+      stop = beyond(scroll.from, scroll.from + scroll.covered);
     }
     return rest.stop = stop.clamp(
       position.minScrollExtent,
@@ -103,16 +153,30 @@ mixin WheelScrollPhysics on ScrollPhysics {
     );
   }
 
-  // Whether the scroll view moves with no simulation and no finger, which a
-  // jump or a new size does at rest.
-  static bool _isStep(ScrollMetrics position) =>
-      position is ScrollPosition &&
-      position.isScrollingNotifier.value &&
-      position.userScrollDirection != ScrollDirection.idle;
+  // Which way the scroll view moves with no simulation and no finger, or 0
+  // where it does not, as after a jump or a new size at rest.
+  static int _wayOfStep(ScrollMetrics position) =>
+      position is ScrollPosition && position.isScrollingNotifier.value
+      ? switch (position.userScrollDirection) {
+          ScrollDirection.reverse => 1,
+          ScrollDirection.forward => -1,
+          ScrollDirection.idle => 0,
+        }
+      : 0;
 }
 
-// Where a scroll position rests or goes, and whether a finger has it.
+// Where a scroll position rests or goes, and what moves it.
 class _Rest() {
   double? stop;
   bool hasFinger = false;
+  double? stepFrom;
+  _WheelScroll? scroll;
+}
+
+// Steps of a wheel one after another, on from where the one before them left
+// it.
+class _WheelScroll(final double from, final int way) {
+  double covered = 0;
+  final Stopwatch sinceStep = GestureBinding.instance.samplingClock.stopwatch()
+    ..start();
 }

@@ -115,6 +115,14 @@ RenderParagraph _paragraphOf(WidgetTester tester, String text) {
   return found!;
 }
 
+// What a screen reader comes by, in its order.
+List<String> _read(WidgetTester tester) => [
+  for (final node in tester.semantics.simulatedAccessibilityTraversal())
+    if (node.getSemanticsData() case SemanticsData(:final label, :final value))
+      if (label.isEmpty ? value : label case final name when name.isNotEmpty)
+        name,
+];
+
 void main() {
   testWidgets("the week starts on the locale's first weekday unless the "
       'picker sets its own', (tester) async {
@@ -329,6 +337,31 @@ void main() {
       semantics.dispose();
     });
 
+    for (final (mode, label) in const [
+      (GlassDatePickerMode.date, 'Oct 3, 2026'),
+      (GlassDatePickerMode.time, '09:41'),
+    ]) {
+      testWidgets('a screen reader finds the whole picker of a ${mode.name} '
+          'from its first frame on', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(accessibleNavigation: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final semantics = tester.ensureSemantics();
+        await pump(tester, onChanged: (_) {}, mode: mode);
+        await tester.tap(find.text(label));
+        await tester.pump();
+        final first = _read(tester);
+        await tester.pump(const Duration(milliseconds: 64));
+        final growing = _read(tester);
+        await settlePicker(tester);
+        expect(first, _read(tester));
+        expect(growing, _read(tester));
+        semantics.dispose();
+      });
+    }
+
     testWidgets('a tap on the label while it closes opens a new overlay', (
       tester,
     ) async {
@@ -480,6 +513,53 @@ void main() {
       expect(find.text('October 2026'), findsNothing);
     });
 
+    testWidgets('each label of a list row takes a finger in 44 points', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _App(
+          home: ListView(
+            children: [
+              GlassListSection(
+                children: [
+                  GlassListRow(
+                    title: const Text('Dinner'),
+                    accessories: [
+                      GlassListAccessory.custom(
+                        GlassCompactDatePicker(
+                          value: DateTime(2026, 10, 3, 9, 41),
+                          today: DateTime(2026, 10, 3),
+                          mode: GlassDatePickerMode.dateAndTime,
+                          onChanged: (_) {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final (label, opened) in [
+        ('Oct 3, 2026', find.text('October 2026')),
+        ('9:41 AM', find.byType(RawGlassWheel)),
+      ]) {
+        final node = find.semantics.byLabel(label);
+        final target = tester.getRect(find.bySemanticsLabel(label));
+        expect(node.evaluate().single.rect.height, greaterThanOrEqualTo(44));
+        await tester.tapAt(target.topCenter - const Offset(0, 3));
+        await settlePicker(tester);
+        expect(opened, findsWidgets, reason: label);
+        await tester.tapAt(const Offset(200, 860));
+        await settlePicker(tester);
+        expect(opened, findsNothing);
+      }
+      semantics.dispose();
+    });
+
     testWidgets('a frame of the open lays nothing out', (tester) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.text('Oct 3, 2026'));
@@ -495,7 +575,9 @@ void main() {
     });
 
     testWidgets('the overlay follows its label in the frame the label moves, '
-        'and stays where it was once the label leaves', (tester) async {
+        'and stays where it was as it fades once the label leaves', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(440, 956));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final shift = ValueNotifier(Offset.zero);
@@ -538,8 +620,114 @@ void main() {
       expect(tester.getRect(find.text('October 2026')), moved);
     });
 
+    group('the overlay stays where it is as a pick makes its label wider', () {
+      late ValueNotifier<double> moved;
+      late ValueNotifier<DateTime> value;
+
+      setUp(() {
+        moved = ValueNotifier(0);
+        value = ValueNotifier(DateTime(2026, 10, 3, 9, 41));
+      });
+      tearDown(() {
+        moved.dispose();
+        value.dispose();
+      });
+
+      Future<void> pumpWide(
+        WidgetTester tester, {
+        required AlignmentGeometry alignment,
+        TextDirection direction = TextDirection.ltr,
+        GlassDatePickerMode mode = GlassDatePickerMode.date,
+      }) {
+        GlassTestWindows.iPadFull.apply(tester);
+        return tester.pumpWidget(
+          _App(
+            builder: (context, child) =>
+                Directionality(textDirection: direction, child: child!),
+            home: ListenableBuilder(
+              listenable: Listenable.merge([moved, value]),
+              builder: (context, _) => Padding(
+                padding: EdgeInsets.fromLTRB(400, 200 + moved.value, 400, 0),
+                child: Align(
+                  alignment: alignment,
+                  child: GlassCompactDatePicker(
+                    value: value.value,
+                    today: DateTime(2026, 10, 3),
+                    mode: mode,
+                    use24HourFormat: false,
+                    onChanged: (next) => value.value = next,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      for (final (name, alignment) in [
+        ('trailing', AlignmentDirectional.topEnd),
+        ('centered', AlignmentDirectional.topCenter),
+        ('leading', AlignmentDirectional.topStart),
+      ]) {
+        for (final direction in TextDirection.values) {
+          testWidgets('$name, ${direction.name}, and goes on after it as it '
+              'moves', (tester) async {
+            await pumpWide(tester, alignment: alignment, direction: direction);
+            await tester.tap(find.text('Oct 3, 2026'));
+            await settlePicker(tester);
+            final (before, _) = _platter(tester);
+            final width = tester.getSize(find.text('Oct 3, 2026')).width;
+            await tester.tap(find.text('23'));
+            await settlePicker(tester);
+            final label = find.text('Oct 23, 2026');
+            expect(tester.getSize(label).width, greaterThan(width + 5));
+            expect(_platter(tester).$1, before);
+
+            moved.value = 20;
+            value.value = DateTime(2026, 10, 3, 9, 41);
+            await tester.pump();
+            expect(_platter(tester).$1, before.shift(const Offset(0, 20)));
+            await tester.tapAt(const Offset(10, 10));
+            await settlePicker(tester);
+            expect(find.text('October 2026'), findsNothing);
+          });
+        }
+      }
+
+      testWidgets('and leaves from there for the wheels of the other label', (
+        tester,
+      ) async {
+        await pumpWide(
+          tester,
+          alignment: AlignmentDirectional.topEnd,
+          mode: GlassDatePickerMode.dateAndTime,
+        );
+        await tester.tap(find.text('Oct 3, 2026'));
+        await settlePicker(tester);
+        final (before, _) = _platter(tester);
+        await tester.tap(find.text('23'));
+        await settlePicker(tester);
+        expect(_platter(tester).$1, before);
+
+        final time = tester.getCenter(find.text('9:41 AM'));
+        final date = tester.getCenter(find.text('Oct 23, 2026'));
+        await tester.tapAt(time);
+        await tester.pump();
+        expect(_platter(tester).$1.right, closeTo(before.right, 0.01));
+        expect(_platter(tester).$1.top, closeTo(before.top, 0.01));
+        await tester.pump(const Duration(milliseconds: 150));
+        final (between, _) = _platter(tester);
+        expect(between.right, greaterThan(before.right + 1));
+        await tester.tapAt(date);
+        await tester.pump();
+        expect(_platter(tester).$1.right, closeTo(between.right, 0.01));
+        await settlePicker(tester);
+        expect(_platter(tester).$1, before);
+      });
+    });
+
     testWidgets('the overlay of a label that goes in the frame it opens '
-        'stands where the label was', (tester) async {
+        'does not show', (tester) async {
       await tester.binding.setSurfaceSize(const Size(440, 956));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       Widget app({required bool shown}) => _App(
@@ -556,17 +744,12 @@ void main() {
       );
       await tester.pumpWidget(app(shown: true));
       await tester.tap(find.text('Oct 3, 2026'));
-      await settlePicker(tester);
-      final stood = _platter(tester);
-      await tester.tapAt(const Offset(220, 940));
-      await settlePicker(tester);
-      await tester.tap(find.text('Oct 3, 2026'));
       await tester.pumpWidget(app(shown: false));
+      await tester.pump(glassPumpStep);
+      expect(find.text('October 2026'), findsNothing);
       await settlePicker(tester);
       expect(find.byType(GlassCompactDatePicker), findsNothing);
-      final (drawn, opacity) = _platter(tester);
-      expect(opacity, 1);
-      expect(drawn, rectMoreOrLessEquals(stood.$1));
+      expect(find.text('October 2026'), findsNothing);
     });
 
     testWidgets('the overlay hangs below and extends to the leading side', (
@@ -1939,6 +2122,7 @@ void main() {
       WidgetStatesController? statesController,
       bool autofocus = false,
       bool enabled = true,
+      ValueChanged<DateTime>? onChanged,
     }) => _App(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -1951,7 +2135,7 @@ void main() {
           focusNode: focusNode,
           autofocus: autofocus,
           statesController: statesController,
-          onChanged: enabled ? (_) {} : null,
+          onChanged: enabled ? onChanged ?? (_) {} : null,
         ),
       ),
     );
@@ -1994,6 +2178,33 @@ void main() {
       await tester.pump();
       expect(focus.hasFocus, isFalse);
       expect(states.value, {WidgetState.error});
+    });
+
+    testWidgets('from the keyboard the time opens with its hour focused, which '
+        'the arrows turn, and closes back to its label', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final heard = <DateTime>[];
+      await tester.pumpWidget(picker(onChanged: heard.add));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      final label = FocusManager.instance.primaryFocus;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settlePicker(tester);
+      expect(
+        tester.getSemantics(
+          find.byElementPredicate(
+            (e) => identical(e, FocusManager.instance.primaryFocus!.context),
+          ),
+        ),
+        isSemantics(label: 'Hour', value: '09', isFocused: true),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await settlePicker(tester);
+      expect(heard, [DateTime(2026, 10, 3, 8, 41)]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settlePicker(tester);
+      expect(FocusManager.instance.primaryFocus, label);
+      semantics.dispose();
     });
 
     testWidgets('autofocus focuses the date', (tester) async {

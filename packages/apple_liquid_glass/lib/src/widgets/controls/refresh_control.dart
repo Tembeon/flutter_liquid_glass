@@ -9,7 +9,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassRefreshBuilder, GlassRefreshController, GlassRefreshDetails;
+    show
+        GlassRefreshBuilder,
+        GlassRefreshController,
+        GlassRefreshDetails,
+        GlassRefreshSpin;
 
 part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.dart';
 
@@ -70,7 +74,8 @@ final class const GlassRefreshControlStyle({
 /// It stands first in a `CustomScrollView`, and its pull, hold and end are
 /// [RawGlassSliverRefreshControl]'s: it keeps the content clear of the bars,
 /// so the slivers after it need no top padding of their own, and the control
-/// is 60 points tall, 81.33 with a [title].
+/// is 60 points tall, 81.33 with a [title]. In a sheet its scroll view keeps
+/// its drags, and the sheet moves by the band at its top.
 ///
 /// Pulled, its eight ticks come in one by one clockwise from 12 o'clock as the
 /// content moves down; a pull of about a fifth of the scroll view's height,

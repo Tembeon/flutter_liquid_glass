@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -77,12 +77,12 @@ class const GlassFloatingTabBar._({
   /// What the bar floats over: the selected tab's page.
   required final Widget child,
 
-  /// How tall an app's own bar is, or null for a [GlassTabBar], whose
-  /// metrics and bottom accessory give its height.
+  /// How tall the bar of a [GlassFloatingTabBar.custom] is; null for a
+  /// [GlassTabBar], whose metrics and bottom accessory give its height.
   final double? height,
 
-  /// Where an app's own bar stands, or null for the metrics a [GlassTabBar]
-  /// would take here ([GlassTabBar.metricsOf]).
+  /// Where the bar of a [GlassFloatingTabBar.custom] stands, or null for the
+  /// metrics a [GlassTabBar] would take here ([GlassTabBar.metricsOf]).
   final GlassTabBarMetrics? metrics,
 
   /// The color of the pages under the bar, which their scroll edges fade into;
@@ -152,14 +152,9 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
     floats: true,
     navigator: Navigator.maybeOf(context),
   );
-  late final _takesTouches = MotionSelection(
-    () => _hiding.shown.target == 1,
-    clock: MotionClockScope.of(context),
-  );
 
   @override
   Widget build(BuildContext context) {
-    _hiding.inFront = followsMotion(context);
     final bar = widget.bar;
     final tabBar = switch (bar) {
       final GlassTabBar bar when widget.height == null => bar,
@@ -181,21 +176,26 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
       height: group,
     );
     final sides = BarRoom.sidesOf(context, inset: metrics.sideInset);
-    Widget hiding(Widget bar) => MotionTransition(
+    // A bar with a search is as tall as the page: it stands in the same place.
+    Widget hiding(Widget bar, {double? extent}) => ClearOfToasts(
       key: _bar,
-      opacity: _hiding.turns.opacity,
-      child: MotionVisibility(
-        visible: _takesTouches,
-        maintainPaint: true,
-        child: TabBarPlace(turns: _hiding.turns, child: bar),
+      edge: AxisDirection.down,
+      extent: extent,
+      shown: _hiding.takesTouches,
+      child: MotionTransition(
+        opacity: _hiding.turns.opacity,
+        child: MotionVisibility(
+          visible: _hiding.takesTouches,
+          maintainPaint: true,
+          child: TabBarPlace(turns: _hiding.turns, child: bar),
+        ),
       ),
     );
     return ChromeHost(
       edges: ChromeEdges(
         top: null,
         topExtent: media.padding.top,
-        scrolledUnderAfter: 0,
-        bottom: GlassBarEdge.floating,
+        bottom: GlassBarScrollEdge.floating,
         bottomExtent: bottom,
         background: GlassDynamicColor.resolve(
           widget.backgroundColor ?? GlassTheme.colorsOf(context).background,
@@ -218,7 +218,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
             Positioned.fill(
               left: sides.left - metrics.sideInset,
               right: sides.right - metrics.sideInset,
-              child: hiding(bar),
+              child: hiding(bar, extent: bottom),
             )
           else
             Positioned(

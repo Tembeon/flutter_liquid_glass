@@ -32,6 +32,29 @@ Widget _page(String title, {List<GlassBarEntry> leading = const []}) =>
       child: SizedBox.expand(key: Key(title)),
     );
 
+GlassBarItem _item(String label) => GlassBarItem(
+  icon: SizedBox.square(key: Key(label), dimension: 22),
+  semanticLabel: label,
+  onPressed: () {},
+);
+
+Widget _tabs(Widget first) => GlassTabScaffold(
+  tabs: [
+    GlassTab(
+      id: 'one',
+      icon: const SizedBox.square(dimension: 24),
+      label: const Text('One'),
+      builder: (_) => first,
+    ),
+    GlassTab(
+      id: 'two',
+      icon: const SizedBox.square(dimension: 24),
+      label: const Text('Two'),
+      builder: (_) => const SizedBox.expand(),
+    ),
+  ],
+);
+
 // A primary column a hand drags down to 200, below UIKit's 280.
 const _from200 = GlassWidthRange(min: 200, preferred: 320, max: 400);
 
@@ -1461,7 +1484,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final back = find.bySemanticsLabel('Back');
+    final back = find.bySemanticsLabel('Primary');
     expect(back, findsOneWidget);
     await tester.tap(back);
     await tester.settleMotion();
@@ -1469,6 +1492,187 @@ void main() {
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 402, 874));
     semantics.dispose();
   });
+
+  group('collapsed, the first page of a navigator in the secondary column has '
+      'the back button of its bar', () {
+    late GlassSplitViewController controller;
+    final navigator = GlobalKey<NavigatorState>();
+
+    Future<void> pump(WidgetTester tester, Widget first) async {
+      _window(tester, width: 402, height: 874);
+      controller = GlassSplitViewController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: _split(
+            controller: controller,
+            secondary: Navigator(
+              key: navigator,
+              onGenerateRoute: (_) => GlassPageRoute<void>(
+                builder: (_) => first,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    Finder back() => find.backButton().hitTestable();
+
+    testWidgets('named and hinted as the page says', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pump(
+        tester,
+        const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text('Inbox'),
+            previousPageTitle: 'Boxes',
+            backButtonTooltip: 'To the boxes',
+          ),
+          child: SizedBox.expand(),
+        ),
+      );
+      expect(find.text('Boxes').hitTestable(), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Boxes')),
+        isSemantics(label: 'Boxes', tooltip: 'To the boxes', isButton: true),
+      );
+      await tester.tap(find.text('Boxes'));
+      await tester.settleMotion();
+      expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
+      semantics.dispose();
+    });
+
+    testWidgets("beside the page's own leading items", (tester) async {
+      await pump(
+        tester,
+        _page(
+          'Inbox',
+          leading: [_item('Edit')],
+        ),
+      );
+      expect(back(), findsOneWidget);
+      expect(
+        tester.getRect(back()).right,
+        lessThan(tester.getRect(find.byKey(const Key('Edit'))).left),
+      );
+      await tester.tap(back());
+      await tester.settleMotion();
+      expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
+    });
+
+    testWidgets('unless the page turns it off', (tester) async {
+      await pump(
+        tester,
+        const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text('Inbox'),
+            automaticallyImplyLeading: false,
+          ),
+          child: SizedBox.expand(),
+        ),
+      );
+      expect(back(), findsNothing);
+    });
+
+    testWidgets('which stands as a page is pushed there and popped', (
+      tester,
+    ) async {
+      await pump(tester, _page('Inbox'));
+      final button = tester.element(back());
+      final rect = tester.getRect(back());
+      Future<void> stands() async {
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(glassPumpStep);
+          expect(tester.element(find.backButton()), same(button));
+          expect(tester.getRect(find.backButton()), rect);
+        }
+        await tester.settleMotion();
+      }
+
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => _page('Mail')),
+        ),
+      );
+      await stands();
+      await tester.tap(back());
+      await stands();
+      expect(controller.isShowing(GlassSplitViewColumn.secondary), isTrue);
+      await tester.tap(back());
+      await tester.settleMotion();
+      expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
+    });
+
+    testWidgets('which gives way to the leading items of a page of tabs pushed '
+        'there, as any page of a stack has it', (tester) async {
+      await pump(tester, _page('Inbox'));
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => _tabs(
+              _page('First', leading: [_item('Edit')]),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(find.byKey(const Key('Edit')), findsOneWidget);
+      expect(back(), findsNothing);
+    });
+
+    testWidgets('and a page of tabs pushed there one that pops it', (
+      tester,
+    ) async {
+      await pump(tester, _page('Inbox'));
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => _tabs(_page('First'))),
+        ),
+      );
+      await tester.settleMotion();
+      expect(back(), findsOneWidget);
+      await tester.tap(back());
+      await tester.settleMotion();
+      expect(controller.isShowing(GlassSplitViewColumn.secondary), isTrue);
+      expect(find.byKey(const Key('First')), findsNothing);
+      expect(find.byKey(const Key('Inbox')), findsOneWidget);
+    });
+  });
+
+  for (final supplements in [false, true]) {
+    final own = supplements ? 'that supplement it' : 'that would replace it';
+    testWidgets('collapsed, tabs in the secondary column have one back button '
+        'beside leading items of a page $own', (tester) async {
+      _window(tester, width: 402, height: 874);
+      final controller = GlassSplitViewController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: _split(
+            controller: controller,
+            secondary: _tabs(
+              GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: const Text('First'),
+                  leadingSupplementsBackButton: supplements,
+                  leading: [_item('Edit')],
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(find.byKey(const Key('Edit')), findsOneWidget);
+      expect(find.backButton().hitTestable(), findsOneWidget);
+      await tester.tap(find.backButton().hitTestable());
+      await tester.settleMotion();
+      expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
+    });
+  }
 
   testWidgets('collapsed, a secondary column shown again while it still '
       'slides away takes its state along, its navigator with its key too', (
@@ -1601,6 +1805,41 @@ void main() {
     await tester.settleMotion();
     expect(controller.mode, GlassSplitViewMode.secondaryOnly);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 700, 834));
+  });
+
+  testWidgets("a tab scaffold pushed in the primary column has the way back in "
+      "its tabs' bars and not the sidebar button of the column's first page", (
+    tester,
+  ) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    final primary = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: Navigator(
+            key: primary,
+            onGenerateInitialRoutes: (_, _) => [
+              GlassPageRoute<void>(builder: (_) => _page('Primary')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final column = _column(tester, 'Primary');
+    Iterable<Element> shownIn(Finder what) =>
+        what.hitTestable().evaluate().where(
+          (element) =>
+              column.contains(tester.getCenter(find.byWidget(element.widget))),
+        );
+    expect(shownIn(_sidebarGlyph), hasLength(1));
+    primary.currentState!
+        .push(GlassPageRoute<void>(builder: (_) => _tabs(_page('Tab'))))
+        .ignore();
+    await tester.settleMotion();
+    expect(find.byKey(const Key('Tab')), findsOneWidget);
+    expect(shownIn(find.backButton()), hasLength(1));
+    expect(shownIn(_sidebarGlyph), isEmpty);
   });
 
   testWidgets('a view widened past 728 shows its primary column in that '
@@ -1872,6 +2111,43 @@ void main() {
         GlassSplitViewMode.beside,
         reason: 'reported: $reported',
       );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a pair of columns nested in the secondary stands side by side '
+      'in every regular window that keeps it a regular width, and the primary '
+      'column gives way to it', (tester) async {
+    for (final (width, outer, inner) in const [
+      (667.0, GlassSplitViewMode.stacked, GlassSplitViewMode.stacked),
+      (744.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (834.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (947.0, GlassSplitViewMode.secondaryOnly, GlassSplitViewMode.beside),
+      (948.0, GlassSplitViewMode.beside, GlassSplitViewMode.beside),
+      (1210.0, GlassSplitViewMode.beside, GlassSplitViewMode.beside),
+    ]) {
+      _window(tester, width: width, height: 834);
+      final outside = GlassSplitViewController();
+      final inside = GlassSplitViewController();
+      addTearDown(outside.dispose);
+      addTearDown(inside.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: _split(
+            controller: outside,
+            minimumSecondaryWidth: GlassEnvironment.regularWidthFrom,
+            secondary: GlassSplitView(
+              controller: inside,
+              showsSidebarButton: false,
+              shortcuts: const {},
+              primary: _page('Letters'),
+              secondary: _page('Letter'),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect((outside.mode, inside.mode), (outer, inner), reason: '$width');
       await tester.pumpWidget(const SizedBox());
     }
   });

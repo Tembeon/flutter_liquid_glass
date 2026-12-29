@@ -157,7 +157,9 @@ Widget build(BuildContext context) => RawGlassSelector(
 );
 ```
 
-`PhotoLook` and `FilteredPhoto` are in a file beside this one.
+The whole demo: [`customization/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/customization/raw.dart).
+
+[`PhotoLook`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/customization/_editor.dart#L4) and [`FilteredPhoto`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/customization/_editor.dart#L28) are in a file beside this one.
 
 ## Pick the level
 
@@ -366,8 +368,8 @@ or of the `show` function. A dash means the level isn't there.
 | --- | --- | --- |
 | `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` with a `TabBarSelectorLayout` |
 | `GlassTabSidebar`, `GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
-| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemBuilder`\* or `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
-| `GlassToolbar`, `GlassToolbarStyle` | `itemBuilder`\* or `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
+| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
+| `GlassToolbar`, `GlassToolbarStyle` | `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
 | `GlassSplitView`, `GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
 | `GlassColumnDivider`, `GlassColumnDividerStyle` | `builder` | - |
 

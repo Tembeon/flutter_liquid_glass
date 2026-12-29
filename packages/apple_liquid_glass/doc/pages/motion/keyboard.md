@@ -1,7 +1,7 @@
 ---
 title: Keys, commands and zones
 words: keyboard shortcuts, Shortcuts, FocusNode
-names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyShortcut, KeyboardUse, ScopeCommands, TypeSelectFocus
+names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlFocus, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyShortcut, KeyboardUse, ScopeCommands, TypeSelectFocus
 ---
 
 # Keys, commands and zones
@@ -53,6 +53,8 @@ Widget build(BuildContext context) => InputZones<Scene>(
 );
 ```
 
+The whole demo: [`motion_keyboard/scenes.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_keyboard/scenes.dart).
+
 ## The keys you get
 
 An [`InputRegion`](motion/input) binds keys for what its interactions can do. You name no key
@@ -75,6 +77,8 @@ held down goes on stepping. For a key of your own, `KeyboardUse.keyRepeats` says
 ### Keys that change a value
 
 `AdjustValueIntent` carries a `ValueCommand`:
+
+Values of `ValueCommand`:
 
 - `increase`: One step up.
 - `decrease`: One step down.
@@ -160,7 +164,9 @@ A screen reader follows a part that moves in every frame. Where parts only arriv
 opening menu do, set `InputZones.semanticsPolicy` to `MotionSemanticsPolicy.atRest`: they are read where
 they come to rest, and the frames on the way cost less while a screen reader is on.
 
-- `rect`: `Rect`. The zone's box as painted, in the coordinates of the `InputZones` host, which are those of its child.
+Parameters of `InputZoneFrame`:
+
+- `rect`: `Rect`, required. The zone's box as painted, in the coordinates of the `InputZones` host, which are those of its child.
 - `opacity`: `double`, by default `1`. How opaque the zone is painted, from 0 to 1.
 - `interactive`: `bool`, by default `true`. Whether the control lets the zone take input in this frame: false for a zone that is leaving, covered or not yet shown.
 - `borderRadius`: `BorderRadius`, by default `BorderRadius.zero`. The corners of the zone as painted: the shape a presentation that grows out of the zone starts from.
@@ -169,6 +175,8 @@ they come to rest, and the frames on the way cost less while a screen reader is 
 ### Move with the arrows
 
 `InputZoneArrows` says how the arrows go from part to part:
+
+Values of `InputZoneArrows`:
 
 - `horizontal`: Left and right move along the zones in their order, mirrored in right-to-left: a toolbar, a segmented control.
 - `vertical`: Up and down move along the zones in their order: a menu, a list.
@@ -181,6 +189,8 @@ An arrow with nowhere to go calls `InputZones.onEdge`. A calendar turns its mont
 Return false and Flutter moves the focus out of the control.
 
 `InputZoneStops` says where Tab stops:
+
+Values of `InputZoneStops`:
 
 - `each`: Every zone that takes a key is a stop of its own: the buttons of a dialog, the items of a toolbar.
 - `one`: The host is one stop: Tab enters at `InputZones.current` (the selected item), else at the zone focused last, else at the first, and the next Tab leaves the group; the arrows, Home and End move among the zones.
@@ -214,18 +224,21 @@ finger drags one thing across all of them, such as a lens.
 
 `InputZones.interactions` hear every touch on the host beside the parts, in the host's coordinates.
 
-- `zones`: `List<InputZone<T>>`. The zones, in their reading order.
-- `frameOf`: `InputZoneFrame? Function(T zone)`. Where a zone lies now, in the host's coordinates, or null when it is not shown.
-- `frames`: `Listenable`. Notifies when what `frameOf` answers changes: the motion the control paints with.
-- `child`: `Widget`. What paints the zones.
+Parameters of `InputZones`:
+
+- `zones`: `List<InputZone<T>>`, required. The zones, in their reading order.
+- `frameOf`: `InputZoneFrame? Function(T zone)`, required. Where a zone lies now, in the host's coordinates, or null when it is not shown.
+- `frames`: `Listenable`, required. Notifies when what `frameOf` answers changes: the motion the control paints with.
+- `child`: `Widget`, required. What paints the zones.
 - `controller`: `InputZonesController<T>?`. Where the host writes the zones' states and keeps their focus, or null for one of its own.
 - `arrows`: `InputZoneArrows`, by default `InputZoneArrows.horizontal`. How the arrow keys move focus among the zones.
 - `stops`: `InputZoneStops`, by default `InputZoneStops.each`. Whether every zone that takes a key is a Tab stop, or the host is one.
 - `current`: `T?`. The zone Tab enters a host of `InputZoneStops.one` at, such as the selected item; null, or a zone that cannot take focus now, enters at the zone focused last, else at the first.
 - `focusNode`: `FocusNode?`. A node that stands for the host as a whole, such as the control's own `focusNode`, or null.
-- `activatesOnMove`: `bool`, by default `false`. Whether the zone an arrow, Home or End moves focus to is activated too, as a keyboard activation: a selection that follows focus, as in a radio group or a segmented control.
+- `activatesOnMove`: `bool`, by default `false`. Whether the zone an arrow, Home or End moves focus to is activated too, as a keyboard activation: a selection that follows focus, as in a radio group or a segmented control, but for a zone that says it is not (`InputZone.activatesOnMove`).
 - `slides`: `bool`, by default `false`. Whether a finger moves its touch onto the zone it slides onto.
 - `slidesFrom`: `bool Function(Offset position)?`. Where a touch that lands on no zone still slides, in the host's coordinates, when `slides`; null for nowhere.
+- `takesStops`: `bool`, by default `false`. Whether a touch that stops a scroll view inside the host reaches the zone it lands on, as it does while the scroll view rests.
 - `zoneAt`: `T? Function(Offset position)?`. Which zone lies at a position in the host's coordinates, when the control answers that itself; null finds it from the zones' frames.
 - `feedback`: `MotionHaptic? Function(T zone, InteractionEvent event)?`. The haptic for an event of a zone, or null for none.
 - `onEdge`: `bool Function(T zone, TraversalDirection direction)?`. Called when an arrow finds no zone in its direction, with the focused zone; true when the control handled it (a calendar turning its month), false to let Flutter's directional focus move on.
@@ -237,7 +250,9 @@ finger drags one thing across all of them, such as a lens.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the zones on the move: where they are drawn in every frame, as a bar's buttons that change sides, or once they rest, as the rows of a menu that opens or scrolls.
 - `interactions`: `List<Interaction>`, by default `const []`. What hears the touches on the host as a whole, in the host's coordinates; when two recognize on one input, the first wins. A rebuilt list takes over as `InputRegion.interactions` says.
 
-- `id`: `T`. What the zone stands for; unique among the host's zones.
+Parameters of `InputZone`:
+
+- `id`: `T`, required. What the zone stands for; unique among the host's zones.
 - `interactions`: `List<Interaction>`, by default `const []`. The zone's interactions; when two recognize on one input, the first wins.
 - `enabled`: `bool`, by default `true`. Whether the zone takes input.
 - `states`: `Set<WidgetState>`, by default `const {}`. What the zone's control says of it, such as selected: never disabled, which is `enabled`, nor a state input keeps.
@@ -246,6 +261,7 @@ finger drags one thing across all of them, such as a lens.
 - `autofocus`: `bool`, by default `false`. Whether the zone takes focus when it first appears.
 - `focusNode`: `FocusNode?`. The focus node the zone takes focus with, or null for one of its own.
 - `focusable`: `bool`, by default `true`. Whether the zone is a focus target of its own.
+- `activatesOnMove`: `bool`, by default `true`. Whether an arrow, Home or End that moves the focus here activates the zone too, in a host that activates what the focus moves to (`InputZones.activatesOnMove`).
 - `semantics`: `SemanticsProperties?`. What accessibility reads for the zone, or null for a node with only what the zone does: Flutter's description of a rectangle that has no widget, as `CustomPainterSemantics.properties` and `Semantics`.
 - `adjustRange`: `ValueListenable<AdjustRange>?`. Which ways the value of a zone that adjusts can move now, or null when it always can; as `InputRegion.adjustRange`, followed without a rebuild.
 
@@ -275,6 +291,8 @@ Widget build(BuildContext context) => ScopeCommands(
   child: PlayerCard(song: _songs[_song], playing: _playing),
 );
 ```
+
+The whole demo: [`motion_keyboard/player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_keyboard/player.dart).
 
 `ScopeCommands` answers its keys while the focus is anywhere in the page, or nowhere in particular. That
 second part is what `Shortcuts` alone misses: a page that has just opened has focused nothing, and its
@@ -334,6 +352,8 @@ writes the keys: ⇧⌘K, or Ctrl+Shift+K. It is a `ShortcutActivator`, so it go
 well. A [menu item](widgets/menu#give-an-item-keys) and a
 [bar button](widgets/bar-items#say-its-name-and-its-keys) take one and answer it themselves.
 
+Parameters of `KeyShortcut`:
+
 - `command`: `bool`, by default `false`. Whether the platform's own shortcut key is held: Command on iOS and macOS, Control elsewhere.
 - `shift`: `bool`, by default `false`. Whether Shift is held.
 - `alt`: `bool`, by default `false`. Whether Option, or Alt, is held.
@@ -371,11 +391,34 @@ A region that leaves the tree under a finger takes its press off the controller.
 are zones, and that writes their states into controllers its app gave it, does the same as it goes
 with `ControlStates.release`.
 
+## A focus node from the app
+
+A region and a zone take a `focusNode`, and make one if they get none. A control that builds a `Focus` itself, or
+listens to its node, has the `ControlFocus` mixin for the same:
+
+```dart
+class _FanDialState extends State<FanDial> with ControlFocus<FanDial> {
+  @override
+  FocusNode? get givenFocusNode => widget.focusNode;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: focusNode,
+    child: const FanIcon(lit: false),
+  );
+}
+```
+
+`ControlFocus.focusNode` is the app's node, or the control's own. It is also the control's own in a
+[second build of the control](motion/matched#draw-something-a-second-time), as in the preview of a context menu: a
+node is in one place, and it stays with the first. Move your listeners in `ControlFocus.focusNodeChanged`.
+
 ## All names
 
 - AdjustRange: Which ways an adjustable value can move now: a value at its maximum cannot increase, one at its minimum cannot decrease.
 - AdjustValueIntent: Asks the focused region to step its value, through `defaultShortcuts` or an app's own keys, on a slider, a stepper or a page control.
 - ContextMenuIntent: Asks the focused control for its context menu, through `defaultShortcuts` or an app's own keys.
+- ControlFocus: Holds a control's focus in one node (`focusNode`): the one its widget gives (`givenFocusNode`), or one of the state's own.
 - ControlStates: Holds a control's [`WidgetState`](https://api.flutter.dev/flutter/widgets/WidgetState.html) set in one [`WidgetStatesController`](https://api.flutter.dev/flutter/widgets/WidgetStatesController-class.html) of the state's own (`widgetStates`), in step with the one the control's widget gives (`statesController`), if any.
 - InputCommands: The commands of a part of the screen while the focus is in it, such as a shell's key to show its sidebar.
 - InputZone: One interactive part of a control that paints many parts in one render object: a bar item, an alert action, a segment, a menu row, a day.

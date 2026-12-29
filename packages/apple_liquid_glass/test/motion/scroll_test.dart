@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,7 +66,59 @@ List<MotionScrollPhase> _hear(MotionScroll scroll, {List<double?>? targets}) {
   return heard;
 }
 
+// Reads the layout of [scroll]'s scroll view in the frame of it.
+class const _Reads({
+  required final MotionScroll scroll,
+  required final void Function({required bool behind}) read,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderReads(scroll, read);
+}
+
+class _RenderReads(
+  final MotionScroll _scroll,
+  final void Function({required bool behind}) _read,
+) extends RenderProxyBox with MotionResolveHost {
+  @override
+  bool get resolvesEveryFrame => true;
+
+  @override
+  void resolve() {
+    final behind = _scroll.isBehindLayout;
+    _scroll.catchUpWithLayout();
+    _read(behind: behind);
+  }
+}
+
 void main() {
+  testWidgets('knows in the frame a list grows, shrinks or gets another room '
+      'what that left past its ends', (tester) async {
+    final scroll = MotionScroll();
+    final read = <(bool, double?)>[];
+    Widget list(int count, {double height = 600}) => Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        height: height,
+        child: _Reads(
+          scroll: scroll,
+          read: ({required behind}) =>
+              read.add((behind, scroll.metrics?.maxScrollExtent)),
+          child: _list(scroll, count: count),
+        ),
+      ),
+    );
+    await tester.pumpWidget(list(5));
+    await tester.pump();
+    read.clear();
+    await tester.pumpWidget(list(50));
+    await tester.pump();
+    await tester.pumpWidget(list(50, height: 200));
+    await tester.pumpWidget(list(5));
+    expect(read, [(true, 1900), (false, 1900), (true, 2300), (true, 0)]);
+  });
+
   // A frame's stamp and a touch's count from other moments: under a test the
   // one from 1970 and the other from zero, on an iPhone they are apart by the
   // time it slept.
@@ -78,7 +131,7 @@ void main() {
       Directionality(
         textDirection: TextDirection.ltr,
         child: InputRegion(
-          interactions: [TapInteraction(onTap: (_) => shown.value = true)],
+          interactions: [TapInteraction(onTap: (_, _) => shown.value = true)],
           child: ValueListenableBuilder(
             valueListenable: shown,
             builder: (context, shown, _) => shown
@@ -528,6 +581,107 @@ void main() {
         }
         controller.dispose();
       }
+    }
+  });
+
+  testWidgets('what shows a part of a box scrolls to that part alone, clear of '
+      'the bars, whichever way the view scrolls', (tester) async {
+    for (final direction in AxisDirection.values) {
+      final axis = axisDirectionToAxis(direction);
+      final reverse = axisDirectionIsReversed(direction);
+      final controller = ScrollController();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ListView(
+            key: UniqueKey(),
+            controller: controller,
+            scrollDirection: axis,
+            reverse: reverse,
+            children: const [
+              SizedBox.square(key: Key('content'), dimension: 3000),
+            ],
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byKey(const Key('content')),
+      );
+      // From 1000 to 1040 along the scroll.
+      final start = reverse ? 3000.0 - 1040 : 1000.0;
+      final part = axis == Axis.vertical
+          ? Rect.fromLTWH(0, start, 10, 40)
+          : Rect.fromLTWH(start, 0, 40, 10);
+      const covered = EdgeInsets.fromLTRB(10, 20, 30, 40);
+      final (before, after) = switch (direction) {
+        AxisDirection.down => (20.0, 40.0),
+        AxisDirection.up => (40.0, 20.0),
+        AxisDirection.right => (10.0, 30.0),
+        AxisDirection.left => (30.0, 10.0),
+      };
+      double to(double from) => revealOffsetOf(
+        controller.position,
+        box,
+        rect: part,
+        covered: covered,
+        from: from,
+      );
+      final extent = controller.position.viewportDimension;
+      expect(to(0), 1040 - extent + after, reason: '$direction');
+      expect(to(2000), 1000 - before, reason: '$direction');
+      expect(to(900), 900, reason: '$direction');
+      controller.dispose();
+    }
+  });
+
+  testWidgets('what scrolls under a header that pins shows clear of the header '
+      'and whole at the end of the view', (tester) async {
+    for (final direction in AxisDirection.values) {
+      final controller = ScrollController();
+      final vertical = axisDirectionToAxis(direction) == Axis.vertical;
+      Widget room(double length, {Key? key}) => SizedBox(
+        key: key,
+        width: vertical ? null : length,
+        height: vertical ? length : null,
+      );
+      Widget section(List<Widget> slivers) =>
+          SliverMainAxisGroup(slivers: slivers);
+      Widget header(double length) => PinnedHeaderSliver(child: room(length));
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CustomScrollView(
+            key: UniqueKey(),
+            controller: controller,
+            scrollDirection: axisDirectionToAxis(direction),
+            reverse: axisDirectionIsReversed(direction),
+            slivers: [
+              section([header(30), SliverToBoxAdapter(child: room(470))]),
+              section([
+                header(50),
+                SliverToBoxAdapter(child: room(450)),
+                section([
+                  header(10),
+                  SliverToBoxAdapter(
+                    child: room(40, key: const Key('content')),
+                  ),
+                ]),
+                SliverToBoxAdapter(child: room(2000)),
+              ]),
+            ],
+          ),
+        ),
+      );
+      final box = tester.renderObject<RenderBox>(
+        find.byKey(const Key('content'), skipOffstage: false),
+      );
+      double to(double from) =>
+          revealOffsetOf(controller.position, box, from: from);
+      final extent = controller.position.viewportDimension;
+      expect(to(0), 1050 - extent, reason: '$direction');
+      expect(to(2000), 1010 - 60, reason: '$direction');
+      expect(to(900), 900, reason: '$direction');
+      controller.dispose();
     }
   });
 }

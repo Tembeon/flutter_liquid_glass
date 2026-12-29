@@ -161,7 +161,9 @@ final List<Entry> registry = [
         height: 80,
         child: ColoredBox(
           color: Color(0xFF3478F6),
-          child: Center(child: Text('Photo')),
+          child: Center(
+            child: Text('Photo', style: TextStyle(inherit: false)),
+          ),
         ),
       ),
     ),
@@ -863,7 +865,8 @@ final List<Entry> registry = [
     kind: Kind.pressable,
     part: find.byWidgetPredicate(
       (widget) =>
-          widget is InputRegion && widget.semantics?.label == 'More info',
+          widget is InputRegion &&
+          widget.semantics?.label == 'More info, Network',
     ),
     width: 402,
     bounded: _rowWidth,
@@ -1236,7 +1239,7 @@ final List<Entry> registry = [
     part: find.text('Edit'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: const Text('Inbox'),
@@ -1264,7 +1267,7 @@ final List<Entry> registry = [
     part: find.text('Thread'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: const Text('Inbox'),
@@ -1287,7 +1290,7 @@ final List<Entry> registry = [
     part: find.text('Edit'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       toolbar: GlassToolbar(
         items: [
@@ -1324,7 +1327,7 @@ final List<Entry> registry = [
     inside: find.text('First item'),
     width: 402,
     height: 200,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => GlassPageScaffold(
       toolbar: GlassToolbar(
         items: [
@@ -1412,7 +1415,7 @@ final List<Entry> registry = [
         'columns (resizable: false)',
     part: _divider,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => _resizableSplit(probe),
   ),
   Entry(
@@ -1425,7 +1428,7 @@ final List<Entry> registry = [
         'columns (resizable: false)',
     part: _divider,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => _resizableSplit(
       probe,
       style: const GlassSplitViewStyle(
@@ -1447,7 +1450,7 @@ final List<Entry> registry = [
         'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.beside),
   ),
@@ -1461,7 +1464,7 @@ final List<Entry> registry = [
         'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.secondaryOnly),
   ),
@@ -1471,7 +1474,7 @@ final List<Entry> registry = [
     kind: Kind.pressable,
     part: find.byKey(const Key('own sidebar button')),
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) => _splitOf(
       probe,
       mode: GlassSplitViewMode.beside,
@@ -1491,7 +1494,7 @@ final List<Entry> registry = [
         "as a navigation bar's back button has none",
     part: find.backButton(),
     height: 400,
-    bounded: _page,
+    bounded: pageBounds,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.stacked),
   ),
@@ -1641,6 +1644,14 @@ final List<Entry> registry = [
     covers: const ['GlassActivityIndicator'],
     kind: Kind.display,
     announces: 'Loading',
+    exempt: const {
+      'rests': Exemption(
+        'it draws 40 frames in 2 s at rest',
+        because:
+            'it turns for as long as it shows, a frame at each of the 20 '
+            'steps a second of its passport ("Spoke cycle") and none between',
+      ),
+    },
     build: (probe, {required enabled}) => const GlassActivityIndicator(),
   ),
   Entry(
@@ -1867,7 +1878,7 @@ const Map<String, String> nonInteractive = {
   'GlassLensShadows':
       "the shadows over a lifted lens's glass, for a renderer's own; the "
       'control that lifts the lens takes the input',
-  'LiquidLensContent':
+  'LiquidGlassLensContent':
       "bends what a lifted lens selects, for a renderer's own; the "
       "control "
       'that lifts the lens takes the input; lens_content_test holds it',
@@ -1940,7 +1951,7 @@ const Map<String, String> nonInteractive = {
       'starts the scopes of a presented subtree afresh; it takes no input',
   'GlassVibrantFill':
       'draws the glass under it shifted, or its colour; it takes no input',
-  'FlatMagnifier': 'draws what lies under it, magnified',
+  'FlatGlassMagnifier': 'draws what lies under it, magnified',
   'GlassSource': "describes a control's body to the presentation around it",
   'GlassSourceContent':
       'marks what a glass control draws on its glass, for the presentation '
@@ -1963,6 +1974,9 @@ const Map<String, String> nonInteractive = {
       'dims the tint under a presentation while it comes in; its child takes '
       'the input',
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
+  'GlassZoomTarget':
+      'marks where in a page a zoom puts its source; its child takes its own '
+      'input',
   'LensMotion': 'the lens law; a control runs it, it takes no input',
   'MenuRowSpec': 'describes a menu row to the layout law',
   'MenuMotion': 'the menu law; a menu anchor runs it',
@@ -1971,12 +1985,13 @@ const Map<String, String> nonInteractive = {
   'RawGlassReorderHandle':
       'drags its row of a reordering RawGlassList, itself nothing outside '
       'one; list_reorder_test drives it',
-  'RawTooltipScope': "gives a tooltip's message to the raw controls under it",
-  'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
-  'ScrollEdgeMasked': 'masks content under the scroll edge bands',
+  'RawGlassTooltipScope':
+      "gives a tooltip's message to the raw controls under it",
+  'GlassScrollEdgeBand': 'draws the scroll edge band of a renderer',
+  'GlassScrollEdgeMasked': 'masks content under the scroll edge bands',
   'SheetMotion': 'the sheet law; a sheet runs it',
   'SliderMotion': 'the slider law; a control runs it',
-  'SwipeGroup':
+  'RawGlassSwipeGroup':
       'keeps one swiped row of its subtree open; the rows are entries',
   'SwitchMotion': 'the switch law; a control runs it',
   'GlassFloatingTabBar':
@@ -1987,6 +2002,9 @@ const Map<String, String> nonInteractive = {
   'GlassToaster':
       'shows toasts over the app, which keeps its input; toast_test holds '
       'them',
+  'GlassLargeContentViewer':
+      'a card that shows large what a held child says; the child keeps its '
+      'touch, its focus and its node',
   'GlassTooltip':
       "a mouse's hint around a child that keeps its input; it takes no "
       'focus and no click',
@@ -2037,15 +2055,6 @@ const _fieldWidth = {
   Axis.horizontal:
       "a text field spans the width it is given, as Flutter's TextField "
       "needs a bounded width",
-};
-
-const _page = {
-  Axis.horizontal:
-      "a page fills its route, as Flutter's Scaffold needs bounded "
-      "constraints",
-  Axis.vertical:
-      "a page fills its route, as Flutter's Scaffold needs bounded "
-      "constraints",
 };
 
 const _sidebarBounds = {

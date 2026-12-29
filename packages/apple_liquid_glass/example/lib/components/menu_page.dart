@@ -85,10 +85,7 @@ class _MenuPageState() extends State<MenuPage> {
     ])
       GlassMenuItem(
         title: title,
-        icon: Icon(icon),
-        iconVisibility: _icons
-            ? GlassMenuIconVisibility.automatic
-            : GlassMenuIconVisibility.hidden,
+        icon: _icons ? Icon(icon) : null,
         onPressed: () {},
       ),
   ];
@@ -100,20 +97,14 @@ class _MenuPageState() extends State<MenuPage> {
       ..._actions(),
     GlassMenuItem(
       title: _favorite ? 'Unfavorite' : 'Favorite',
-      icon: const Icon(CupertinoIcons.heart),
-      selectedIcon: const Icon(CupertinoIcons.heart_fill),
-      iconVisibility: _icons
-          ? GlassMenuIconVisibility.automatic
-          : GlassMenuIconVisibility.hidden,
+      icon: _icons ? const Icon(CupertinoIcons.heart) : null,
+      selectedIcon: _icons ? const Icon(CupertinoIcons.heart_fill) : null,
       state: _on(_favorite),
       onPressed: () => setState(() => _favorite = !_favorite),
     ),
     GlassMenuItem(
       title: 'Compost',
-      icon: const Icon(CupertinoIcons.trash),
-      iconVisibility: _icons
-          ? GlassMenuIconVisibility.automatic
-          : GlassMenuIconVisibility.hidden,
+      icon: _icons ? const Icon(CupertinoIcons.trash) : null,
       destructive: true,
       onPressed: () {},
     ),
@@ -299,6 +290,7 @@ class _MenuPageState() extends State<MenuPage> {
               ]) ...[
                 Expanded(
                   child: GlassContextMenu(
+                    borderRadius: BorderRadius.circular(16),
                     onPreviewPressed: (preview) => Navigator.of(context).push(
                       GlassPageRoute<void>(
                         source: preview,
@@ -307,10 +299,11 @@ class _MenuPageState() extends State<MenuPage> {
                           navigationBar: GlassNavigationBar(
                             title: Text(wallpaper.title),
                           ),
-                          child: SizedBox.expand(
-                            child: Image(
-                              image: wallpaper.image,
-                              fit: BoxFit.cover,
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            clipBehavior: Clip.antiAlias,
+                            child: GlassZoomTarget(
+                              child: Image(image: wallpaper.image),
                             ),
                           ),
                         ),

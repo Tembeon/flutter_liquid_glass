@@ -44,6 +44,8 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`touch/pad.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/touch/pad.dart).
+
 The pad above is a plain `GestureDetector` and one motion value for the press. Everything you see
 answer the finger is a `GlassTouchGlow` and a scale, both in the frame of a
 [live surface](glass/surface#move-it).
@@ -62,6 +64,8 @@ Take the shortest of these that does what you need:
 A glow has two parts. The wash lifts the whole body a little toward white. The spot is a soft light
 around one point, strongest in the middle. It multiplies what shows through the glass, so bright
 parts of a photo flare under the fingertip and black stays black.
+
+Fields of `GlassTouchGlow`:
 
 - `wash`: `double`. How much every color channel rises across the whole surface, in `[0, 1]` units.
 - `center`: `Offset`. The center of the spot, in the body's own coordinates.
@@ -161,6 +165,8 @@ Widget _seat(BuildContext context, String name, Set<WidgetState> states) {
 }
 ```
 
+The whole demo: [`touch/states.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/touch/states.dart).
+
 Glass takes this from its renderer. Give a surface the `statesListenable` of its control, and it draws a ring
 around itself when the keyboard focuses it and brightens under a mouse.
 
@@ -224,7 +230,9 @@ own box, as far as the widgets around it leave room: a `Row` no taller than the 
 
 ### GlassHighlightPaint
 
-- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The part's states as they change, or null for a part that shows neither focus nor hover, and where `heldStates` are its states.
+Parameters of `GlassHighlightPaint`:
+
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`, required. The part's states as they change, or null for a part that shows neither focus nor hover, and where `heldStates` are its states.
 - `focusColor`: `Color?`. The ring's color, or null for the one derived from `tint`.
 - `hoverColor`: `Color?`. The hover's color, or null for the default described above.
 - `tint`: `Color?`. The tint of the part, which the ring derives from when `focusColor` is null; the system blue when null.

@@ -37,7 +37,7 @@ class _ListsState() extends State<_Lists> {
   final Map<String, int> builds = {};
 
   GlassListDrag<String> _drag(String name) => GlassListDrag<String>(
-    label: name,
+    semanticLabel: name,
     onDrop: (drop) => setState(() {
       lists = {
         for (final MapEntry(:key, :value) in lists.entries)
@@ -440,6 +440,61 @@ void main() {
     }
   });
 
+  testWidgets('a row that lands goes on to its place as another comes in above '
+      'it in the very frames that end its flight', (tester) async {
+    final landing = <bool>{};
+    for (var frames = 24; frames < 40; frames++) {
+      var rows = [for (var i = 0; i < 40; i++) 'a$i'];
+      late StateSetter set;
+      await show(
+        tester,
+        StatefulBuilder(
+          key: ValueKey(frames),
+          builder: (context, setState) {
+            set = setState;
+            return CustomScrollView(
+              slivers: [
+                GlassSliverListSection(
+                  ids: rows,
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) =>
+                      GlassListRow(title: Text(rows[i])),
+                  drag: GlassListDrag<String>(
+                    onDrop: (drop) => setState(() => rows = drop.into(rows)),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('a2')),
+      );
+      await tester.pumpMotionFrames(40);
+      await finger.moveBy(const Offset(0, -150));
+      await tester.pumpMotionFrames(40);
+      await finger.up();
+      await tester.pumpMotionFrames(frames);
+      landing.add(DragPlaces.of(tester.view).landing.isNotEmpty);
+
+      double middle() => tester.getCenter(find.text('a2').last).dy;
+      var last = middle();
+      withSpring(Spring.snappy, () => set(() => rows = ['new', ...rows]));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(glassPumpStep);
+        expect(
+          middle(),
+          closeTo(last, 12),
+          reason: 'frame $i of a row that comes $frames frames after the drop',
+        );
+        last = middle();
+      }
+      expect(rows.take(3), ['new', 'a2', 'a0']);
+    }
+    expect(landing, {true, false});
+  });
+
   testWidgets('a group of thousands is lifted and dropped with the rows in '
       'view alone built', (tester) async {
     var items = [for (var i = 0; i < 3000; i++) i];
@@ -453,6 +508,7 @@ void main() {
       GlassTestApp(
         home: StatefulBuilder(
           builder: (context, setState) => CustomScrollView(
+            scrollCacheExtent: const ScrollCacheExtent.pixels(250),
             slivers: [
               GlassSliverListSection(
                 ids: items,

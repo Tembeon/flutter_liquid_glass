@@ -35,7 +35,7 @@ dart run apple_liquid_glass:docs api GlassSwitch GlassSheetDetent.medium
   question about several names at once. When the analyzer says that a name does
   not exist, ask `api` or `search`. Don't try another spelling.
 - `list` names every page.
-- The first run in a project takes up to half a minute, because Dart builds the
+- The first run in a project takes up to a minute, because Dart builds the
   package's shaders. After that it takes a second.
 
 Search the package's sources only when the docs leave a question open.
@@ -48,6 +48,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | For | Use | Page |
 | --- | --- | --- |
 | an app with tabs, a sidebar on a tablet | `GlassTabScaffold` of `GlassTab`s | `widgets/tab-scaffold` |
+| groups and row menus in the sidebar | `GlassTab.group`, `GlassTab.menuChildren` | `widgets/tab-scaffold#group-the-rows` |
 | tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
 | buttons in a bar | `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
@@ -103,7 +104,6 @@ The iOS Simulator and the web draw fake glass with every step done.
 
 Dart's dot shorthands work wherever the parameter names the type:
 `detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,
-`actions: const [.destructive(value: true, child: Text('Delete'))]`,
 `state: on ? .on : .off`,
 `shape: const .roundedSuperellipse(radius: 24)`.
 Follow the style of the app's code. The docs write the names out. A color needs
@@ -145,8 +145,16 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   Ask from `onDismissAttempt`.
 - **Growing out of a control.** Give the control and `showGlassSheet` or
   `GlassPage` the same `MotionSource`: a bar item takes it as `zoomSource`,
-  anything else stands in a `GlassZoomSource`. Its `openRoute` opens the page or
-  the sheet as a button does, and `pullToOpen` lets a finger pull it open.
+  anything else stands in a `GlassZoomSource`, a card with its color as
+  `backgroundColor`. Its `openRoute` opens the page or the sheet as a button
+  does, and `pullToOpen` lets a finger pull it open.
+  Where the page shows the same photo as the source, wrap the page's in a
+  `GlassZoomTarget`, inside what crops it, or the zoom shows two photos.
+  A `GlassZoomSource`, and a `GlassContextMenu` with `onPreviewPressed`, take the
+  corners of a rounded child as `borderRadius`, or the page lands with square
+  ones.
+  A popover or an action sheet points at a bar item by that source too:
+  `anchor: GlassAnchor.source(source)`.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button
   that shows only an icon needs a `semanticLabel`.
 - **The same style at many call sites** belongs in the theme: for all buttons or

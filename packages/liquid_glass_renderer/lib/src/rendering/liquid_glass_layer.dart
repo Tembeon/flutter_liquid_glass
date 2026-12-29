@@ -49,7 +49,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     required super.link,
     super.defaultShadows,
   }) : _glass = glass,
-       finalShaders = glass.finalShaders(),
+       _shading = glass.shading(),
        _gpuGeometryRenderer = glass.geometryRenderer();
 
   @override
@@ -57,11 +57,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final FullGlassReady _glass;
 
-  /// The final shaders, one per [FinalShaderVariant.all]; each draw takes
-  /// the cheapest that shades it ([debugBackdropShader]).
-  final List<FragmentShader> finalShaders;
-
-  late final GlassShading _shading = GlassShading(finalShaders);
+  /// The final shaders; each draw takes the cheapest that shades it
+  /// ([debugBackdropShader]).
+  final GlassShading _shading;
 
   final Set<String> _debugWarnings = {};
 
@@ -146,7 +144,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   /// The shader the backdrop filter draws with.
   @visibleForTesting
   FragmentShader get debugBackdropShader =>
-      finalShaders[debugBackdropDraw.variant];
+      _shading.shaderOf(debugBackdropDraw.variant);
 
   // Whether the glass blurs what it shows anywhere.
   bool get _blurs => settings.blurBy.blursWearing(_blurModel);
@@ -322,17 +320,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   // Whether the final shader would light other glass with the glow of [lit]: it
   // fences a path's to the path's box, which other shapes, and what they fuse
-  // with it, may lie in.
+  // with it, may lie in, and one of a shape that is cut to the whole shape.
   bool _glowsOverOthers(FrameShape lit) {
-    if (lit.body == null) return false;
-    Rect boxOf(FrameShape drawn) => MatrixUtils.transformRect(
-      drawn.toLayer,
-      drawn.shape.renderObject.drawnBounds,
-    );
+    if (lit.body == null && !lit.isCut) return false;
     final CommittedGeometry(:source, :cache) = lit.committed;
-    final box = boxOf(lit).inflate(source.isContainer ? cache.blend : 0);
+    final box = lit.boundsInLayer.inflate(source.isContainer ? cache.blend : 0);
     return frameShapes.drawn.any(
-      (other) => !identical(other, lit) && meets(box, boxOf(other)),
+      (other) => !identical(other, lit) && meets(box, other.boundsInLayer),
     );
   }
 
@@ -367,7 +361,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   // Whether its geometry holds a field: its own, or a path shape's.
-  bool get _drawsFields => field != null || frameShapes.drawsPaths;
+  bool get _drawsFields => field != null || frameShapes.drawsTexels;
 
   // Whether nothing of the glass's own keeps it out of a read other glass
   // shares, as the noJoin of its plan site has it.
@@ -540,11 +534,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   Tiling? _atlasToPlace;
   int _encodes = 0;
 
-  void _placeAtlas() {
+  bool _placeAtlas() {
     final tiling = _atlasToPlace;
-    if (tiling == null) return;
+    if (tiling == null) return false;
     _atlasToPlace = null;
     _geometry = AtlasGeometry(_gpuGeometryRenderer.renderAtlas(tiling));
+    return true;
   }
 
   /// How many times the glass's geometry was encoded, as an atlas or as one
@@ -635,6 +630,12 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   void _clearGeometry() {
     clearGlassShadows();
+    _releaseGeometry();
+  }
+
+  // All but the shadows, whose joins the bounds of a frame that encodes anew
+  // were just grown by.
+  void _releaseGeometry() {
     // A page is drawn over only once nothing holds an atlas in it.
     _gpuGeometryRenderer.releaseAtlas();
     _geometry = null;
@@ -680,11 +681,11 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       paintRetainedEffect(context, offset, _keepsRetainedEffect);
       return;
     }
-    if (_geometryStale || _geometry == null) {
+    if (_geometryStale || _geometry == null || !encodedCutsMatch) {
       final marked = needsGeometryUpdate;
       _markGeometryCurrent();
       if (!_reusesGeometry(geometryBounds, marked: marked)) {
-        _clearGeometry();
+        _releaseGeometry();
         _encodeGeometry(geometryBounds);
       }
     }
@@ -693,6 +694,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
     paintRetainedEffect(context, offset, (effectContext, effectOffset) {
       if (debugPaintLiquidGlassGeometry) {
+        clearGlassShadows();
         _debugPaintGeometry(effectContext, effectOffset);
       } else if (_geometry != null) {
         _paintMaterialFilter(effectContext, effectOffset, materialPaintBounds);
@@ -854,10 +856,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final _rig = BackdropRig();
 
-  @override
-  @protected
-  BackdropRig get backdropRig => _rig;
-
   /// The backdrop filter layer it last drew through.
   @visibleForTesting
   BackdropFilterLayer? get debugBackdropFilterLayer => _rig.filterLayer;
@@ -890,8 +888,20 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   void _bindFilter() {
     _placeAtlas();
     _rig.bindFilter(_backdropFilterNow());
-    // Glass that no plan groups shares its own group's backdrop.
-    if (!plannerReadsCopies) _rig.shareBackdrop(_backdropGroup);
+    _shareGroupBackdrop();
+  }
+
+  // Glass that no plan groups shares its own group's backdrop, unless it fades
+  // apart from the group: it reads the pass its fade is drawn in then.
+  void _shareGroupBackdrop() {
+    if (plannerReadsCopies) return;
+    _rig.shareBackdrop(insideOpacityPass ? null : _backdropGroup);
+  }
+
+  @override
+  void syncOpacityPass() {
+    super.syncOpacityPass();
+    _shareGroupBackdrop();
   }
 
   ImageFilter _backdropFilterNow() {
@@ -1056,7 +1066,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   void onReadingAlone() {
     if (!_rig.hasSlot) return;
-    planned = SiteReads.backdrop;
+    readBackdropAlone();
     _placeShadows(under: false);
     if (_bindsBackdropFilter) _bindFilter();
     _rig.fillSlot(_rig.clip);
@@ -1066,11 +1076,11 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   // shape under the glass's own repaint boundary changes nothing around it.
   // Hidden glass paints nothing that clears either mark, and has nothing a
   // poll could move. Glass back in a scene that is as it was has its filter to
-  // bind.
+  // bind, and glass in a pass painted again around it has that pass to pin.
   @override
   bool get mayRest =>
       frameState == GlassFrameState.idle ||
-      (!_geometryStale && !_filterLacksAtlas);
+      (!_geometryStale && !_filterLacksAtlas && !lostPassCorner);
 
   // How far the encoded shapes moved since their encode, uniformly.
   Offset _encodedShift = Offset.zero;
@@ -1168,9 +1178,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     _rig.clear();
     _clearGeometry();
     _gpuGeometryRenderer.dispose();
-    for (final shader in finalShaders) {
-      shader.dispose();
-    }
+    _shading.dispose();
     super.dispose();
   }
 
@@ -1233,6 +1241,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       field: _drawsFields,
       looks: looks != null,
       leans: shapes.leans,
+      cut: shapes.hasCuts,
     );
     renderer.releaseAtlas();
     if (geometryKindOf([census]) is ComputedShape) {
@@ -1345,8 +1354,9 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// Where the shader takes the glass's geometry from.
   GlassGeometry? get geometry => _geometry;
 
-  /// Places the glass's atlas on its page, if it has one.
-  void placeAtlas() => _placeAtlas();
+  /// Places the glass's atlas on its page, if it has one. Whether it did: an
+  /// atlas placed stands until the geometry is encoded again.
+  bool placeAtlas() => _placeAtlas();
 
   /// Equal while the glass paints the same wherever it lies: an atlas stands
   /// as the encode that placed it, so asking draws none.

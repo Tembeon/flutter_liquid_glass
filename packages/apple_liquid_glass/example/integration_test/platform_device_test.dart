@@ -10,7 +10,8 @@
 // GLASS_EXPECT holds what the run's script read from the device's settings
 // before the run. A read that agrees only with a setting left off proves
 // nothing a quiet reader would not also give, so a run that proves the read
-// turns one on first.
+// turns one on first. What UIKit reserves in the window moves only on the
+// iPhone Duo.
 import 'dart:io' show Platform;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -35,10 +36,17 @@ typedef _Seen = ({
   MediaQueryData media,
 });
 
-Future<_Seen> _pumpScope(WidgetTester tester) async {
+Future<_Seen> _pumpScope(
+  WidgetTester tester, {
+  Key? key,
+  GlassBarColumnBehavior? barColumn,
+  Duration? settle,
+}) async {
   late _Seen seen;
   await tester.pumpWidget(
     GlassScope(
+      key: key,
+      barColumnBehavior: barColumn,
       child: Builder(
         builder: (context) {
           seen = (
@@ -51,7 +59,7 @@ Future<_Seen> _pumpScope(WidgetTester tester) async {
       ),
     ),
   );
-  await tester.pump();
+  await tester.pump(settle);
   return seen;
 }
 
@@ -101,11 +109,43 @@ void main() {
   );
 
   testWidgets(
-    'on iOS UIKit reports the window: its class, and a safe area at the top',
+    'on iOS UIKit reports the window: its class, and a safe area at the top, '
+    'or beside the page where the status stands over the side column',
     (tester) async {
       final seen = await _pumpScope(tester);
       expect(seen.environment.formFactor, isNot(GlassFormFactor.desktop));
-      expect(seen.media.padding.top, greaterThan(0));
+      final MediaQueryData(:padding) = seen.media;
+      expect(switch (seen.environment.barColumn.side) {
+        null => padding.top,
+        GlassBarColumnSide.left => padding.left,
+        GlassBarColumnSide.right => padding.right,
+      }, greaterThan(0));
+    },
+    skip: !_onDevice || !Platform.isIOS,
+  );
+
+  testWidgets(
+    'on iOS a scope that saw the side column go and come knows the window as '
+    'one that reads it anew',
+    (tester) async {
+      for (final behavior in const [
+        GlassBarColumnBehavior.disabled,
+        GlassBarColumnBehavior.automatic,
+        GlassBarColumnBehavior.disabled,
+      ]) {
+        final kept = await _pumpScope(
+          tester,
+          barColumn: behavior,
+          settle: const Duration(seconds: 2),
+        );
+        final anew = await _pumpScope(
+          tester,
+          key: UniqueKey(),
+          barColumn: behavior,
+        );
+        debugPrint('GLASS_WINDOW $behavior ${anew.environment}');
+        expect(kept.environment, anew.environment, reason: '$behavior');
+      }
     },
     skip: !_onDevice || !Platform.isIOS,
   );

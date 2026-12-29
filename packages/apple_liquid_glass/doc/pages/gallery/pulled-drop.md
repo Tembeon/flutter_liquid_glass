@@ -15,7 +15,7 @@ enough. The renderer computes one shape out of both, with one rim of light aroun
 
 ```dart
 GlassGroup(
-  merge: const GlassMerge.spacing(30),
+  spacing: 30,
   child: Stack(children: [anchored, pulled]),
 )
 ```
@@ -42,8 +42,7 @@ GlassFrame(
 brings the drop home. The value keeps its speed from one to the other, so a hard throw comes back
 harder.
 
-Fusing needs real liquid glass. With `GlassMerge.none`, and on fake or flat glass, the drops stay two
-bodies that overlap.
+Without a `spacing` the drops stay two bodies that overlap.
 
 `PhotoText` in this file is white text with a soft shadow, from the example's `widgets.dart`. Any `Text`
 does.
@@ -103,9 +102,7 @@ class _PulledDropState() extends State<PulledDrop> {
       onPanEnd: (_) => _release(),
       onPanCancel: _release,
       child: GlassGroup(
-        merge: widget.fuses
-            ? const GlassMerge.spacing(30)
-            : const GlassMerge.none(),
+        spacing: widget.fuses ? 30 : null,
         child: Stack(
           clipBehavior: Clip.none,
           children: [

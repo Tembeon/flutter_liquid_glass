@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+part 'package:apple_liquid_glass/src/foundation/slider_metrics.style.g.dart';
+
 /// The geometry of a slider: its box, its track, the thumb at rest and
 /// lifted, and its tick marks; iOS's by default.
 ///
@@ -44,7 +46,7 @@ final class const GlassSliderMetrics({
 
   /// How far below the track's center the tick centers sit.
   required final double tickOffset,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassSliderMetrics {
   /// Describes a slider's geometry.
   this;
 
@@ -96,97 +98,11 @@ final class const GlassSliderMetrics({
   double thumbCenterAt(double width, double position) =>
       thumbSize.width / 2 + position * travelIn(width);
 
-  /// These metrics with the given fields replaced.
-  GlassSliderMetrics copyWith({
-    double? height,
-    double? trackHeight,
-    double? thumblessTrackHeight,
-    double? pressedThumblessTrackHeight,
-    Size? thumbSize,
-    Size? liftedThumbSize,
-    double? tickSize,
-    double? tickOffset,
-  }) => GlassSliderMetrics(
-    height: height ?? this.height,
-    trackHeight: trackHeight ?? this.trackHeight,
-    thumblessTrackHeight: thumblessTrackHeight ?? this.thumblessTrackHeight,
-    pressedThumblessTrackHeight:
-        pressedThumblessTrackHeight ?? this.pressedThumblessTrackHeight,
-    thumbSize: thumbSize ?? this.thumbSize,
-    liftedThumbSize: liftedThumbSize ?? this.liftedThumbSize,
-    tickSize: tickSize ?? this.tickSize,
-    tickOffset: tickOffset ?? this.tickOffset,
-  );
-
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
   static GlassSliderMetrics? lerp(
     GlassSliderMetrics? a,
     GlassSliderMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassSliderMetrics(
-      height: lerpDouble(a.height, b.height, t)!,
-      trackHeight: lerpDouble(a.trackHeight, b.trackHeight, t)!,
-      thumblessTrackHeight: lerpDouble(
-        a.thumblessTrackHeight,
-        b.thumblessTrackHeight,
-        t,
-      )!,
-      pressedThumblessTrackHeight: lerpDouble(
-        a.pressedThumblessTrackHeight,
-        b.pressedThumblessTrackHeight,
-        t,
-      )!,
-      thumbSize: Size.lerp(a.thumbSize, b.thumbSize, t)!,
-      liftedThumbSize: Size.lerp(a.liftedThumbSize, b.liftedThumbSize, t)!,
-      tickSize: lerpDouble(a.tickSize, b.tickSize, t)!,
-      tickOffset: lerpDouble(a.tickOffset, b.tickOffset, t)!,
-    );
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('height', height))
-      ..add(DoubleProperty('trackHeight', trackHeight))
-      ..add(DoubleProperty('thumblessTrackHeight', thumblessTrackHeight))
-      ..add(
-        DoubleProperty(
-          'pressedThumblessTrackHeight',
-          pressedThumblessTrackHeight,
-        ),
-      )
-      ..add(DiagnosticsProperty<Size>('thumbSize', thumbSize))
-      ..add(DiagnosticsProperty<Size>('liftedThumbSize', liftedThumbSize))
-      ..add(DoubleProperty('tickSize', tickSize))
-      ..add(DoubleProperty('tickOffset', tickOffset));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassSliderMetrics &&
-      other.height == height &&
-      other.trackHeight == trackHeight &&
-      other.thumblessTrackHeight == thumblessTrackHeight &&
-      other.pressedThumblessTrackHeight == pressedThumblessTrackHeight &&
-      other.thumbSize == thumbSize &&
-      other.liftedThumbSize == liftedThumbSize &&
-      other.tickSize == tickSize &&
-      other.tickOffset == tickOffset;
-
-  @override
-  int get hashCode => Object.hash(
-    height,
-    trackHeight,
-    thumblessTrackHeight,
-    pressedThumblessTrackHeight,
-    thumbSize,
-    liftedThumbSize,
-    tickSize,
-    tickOffset,
-  );
+  ) => _$lerpGlassSliderMetrics(a, b, t);
 }

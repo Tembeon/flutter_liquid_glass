@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/foundation.dart' show GlassColors;
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
@@ -55,7 +56,13 @@ class const GlassSelectorLens({
   /// The selector, as its raw core describes it.
   required final GlassSelectorDetails details,
 
-  /// The lens's tint, resolved, or null for none.
+  /// The lens's tint, or null for UIKit's selection: white, and a translucent
+  /// gray in the dark (`GlassSegmentedControl.defaultThumbColor`).
+  ///
+  /// UIKit's stands out from the track it lies on, by its color alone: it casts
+  /// no shadow. A selector that draws no body on a white page gives its lens a
+  /// color that shows there, such as [GlassColors.tertiarySystemFill], the
+  /// color of that track.
   final Color? color,
   super.key,
 }) extends StatelessWidget {

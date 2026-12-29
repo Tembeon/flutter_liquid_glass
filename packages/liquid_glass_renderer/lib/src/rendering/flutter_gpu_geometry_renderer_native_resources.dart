@@ -1,20 +1,62 @@
 part of 'flutter_gpu_geometry_renderer_native.dart';
 
-/// The pipelines of an atlas pass that writes one set of looks, with their
+/// The pipelines of an atlas pass that writes one set of targets, with their
 /// uniform slots: one for shapes, one for shapes with paths among them, one for
-/// a field. Without looks a field pass reads no shapes, so it has no shape
-/// slot.
-typedef _TilePipelines = ({
-  gpu.RenderPipeline shapes,
-  gpu.UniformSlot shapesUniforms,
-  gpu.RenderPipeline paths,
-  gpu.UniformSlot pathsUniforms,
-  gpu.UniformSlot pathsTexture,
-  gpu.RenderPipeline field,
-  gpu.UniformSlot fieldUniforms,
-  gpu.UniformSlot fieldTexture,
-  gpu.UniformSlot? fieldShapes,
-});
+/// a field.
+///
+/// Each is made as it is first drawn with: the engine registers a pipeline's
+/// shaders as it makes it, which on Metal compiles their source while the UI
+/// thread waits. The slots compile nothing.
+final class _TilePipelines {
+  _TilePipelines(this._shaders, this._looks, {this._only});
+
+  final _AtlasShaders _shaders;
+  final AtlasLooks _looks;
+  final AtlasTarget? _only;
+
+  late final gpu.Shader _shapes = _shader(AtlasBody.shapes);
+  late final gpu.Shader _paths = _shader(AtlasBody.paths);
+  late final gpu.Shader _field = _shader(AtlasBody.field);
+
+  late final gpu.RenderPipeline shapes = _pipeline(_shapes);
+  late final gpu.UniformSlot shapesUniforms = _shapes.getUniformSlot(
+    'GeometryUniforms',
+  );
+
+  late final gpu.RenderPipeline paths = _pipeline(_paths);
+  late final gpu.UniformSlot pathsUniforms = _paths.getUniformSlot(
+    'GeometryUniforms',
+  );
+  late final gpu.UniformSlot pathsTexture = _paths.getUniformSlot(
+    'uPathFields',
+  );
+
+  late final gpu.RenderPipeline field = _pipeline(_field);
+  late final gpu.UniformSlot fieldUniforms = _field.getUniformSlot(
+    'TileFieldUniforms',
+  );
+  late final gpu.UniformSlot fieldTexture = _field.getUniformSlot('uField');
+
+  /// Null without looks, where a field pass reads no shapes.
+  late final gpu.UniformSlot? fieldShapes = _looks == AtlasLooks.none
+      ? null
+      : _field.getUniformSlot('GeometryUniforms');
+
+  gpu.Shader _shader(AtlasBody body) =>
+      _shaders.of(AtlasShader(body, _looks, only: _only));
+
+  gpu.RenderPipeline _pipeline(gpu.Shader fragment) {
+    assert(() {
+      FlutterGpuGeometryRenderer.debugPipelineCount++;
+      return true;
+    }(), 'Count the pipelines made in debug builds.');
+    return gpu.gpuContext.createRenderPipeline(
+      _shaders.shared(AtlasShader.vertex),
+      fragment,
+      vertexLayout: _tileVertexLayout,
+    );
+  }
+}
 
 /// Byte offsets of GeometryUniforms' members (geometry_uniforms.glsl).
 typedef _GeometryUniformOffsets = ({
@@ -22,60 +64,39 @@ typedef _GeometryUniformOffsets = ({
   int rseData,
   int shapeBounds,
   int shapeLens,
+  int shapeCuts,
+  int shapeCutCorners,
   int lookTints,
   int lookResponses,
 });
 
-/// The geometry shader bundle, loaded once ([load]): the pipelines and the
-/// pages every renderer on it ([FlutterGpuGeometryRenderer.new]) places its
-/// atlases in.
+/// The geometry's shaders ([AtlasBundle]), loaded once ([load]): the
+/// pipelines and the pages every renderer on them
+/// ([FlutterGpuGeometryRenderer.new]) places its atlases in.
 @internal
 final class GeometryBundle {
-  GeometryBundle._(this._pages);
+  GeometryBundle._(this._pages, this._passes);
 
-  factory GeometryBundle._compile(
-    gpu.Shader Function(String name) shader, {
+  factory GeometryBundle._of(
+    _AtlasShaders shaders, {
     required bool oneTargetPerPass,
   }) {
-    final vertex = shader(AtlasShader.vertex);
-    gpu.RenderPipeline pipeline(gpu.Shader fragment) =>
-        gpu.gpuContext.createRenderPipeline(
-          vertex,
-          fragment,
-          vertexLayout: _tileVertexLayout,
-        );
-    _TilePipelines of(AtlasLooks looks, {AtlasTarget? only}) {
-      final shapes = shader(
-        AtlasShader(AtlasBody.shapes, looks, only: only).name,
-      );
-      final paths = shader(
-        AtlasShader(AtlasBody.paths, looks, only: only).name,
-      );
-      final field = shader(
-        AtlasShader(AtlasBody.field, looks, only: only).name,
-      );
-      final hasLooks = looks != AtlasLooks.none;
-      return (
-        shapes: pipeline(shapes),
-        shapesUniforms: shapes.getUniformSlot('GeometryUniforms'),
-        paths: pipeline(paths),
-        pathsUniforms: paths.getUniformSlot('GeometryUniforms'),
-        pathsTexture: paths.getUniformSlot('uPathFields'),
-        field: pipeline(field),
-        fieldUniforms: field.getUniformSlot('TileFieldUniforms'),
-        fieldTexture: field.getUniformSlot('uField'),
-        fieldShapes: hasLooks ? field.getUniformSlot('GeometryUniforms') : null,
-      );
-    }
+    final plain = _TilePipelines(shaders, AtlasLooks.none);
+    final onePerTarget = [
+      if (oneTargetPerPass)
+        for (final target in AtlasTarget.values)
+          _TilePipelines(shaders, AtlasLooks.all, only: target),
+    ];
+    final passes = {
+      for (final looks in AtlasLooks.values)
+        looks: switch (looks) {
+          AtlasLooks.none => [plain],
+          _ when oneTargetPerPass => onePerTarget.sublist(0, 1 + looks.count),
+          _ => [_TilePipelines(shaders, looks)],
+        },
+    };
 
-    final pipelines = [for (final looks in AtlasLooks.values) of(looks)];
-    final onePerTarget = oneTargetPerPass
-        ? List<_TilePipelines>.unmodifiable([
-            for (final target in AtlasTarget.values)
-              of(AtlasLooks.all, only: target),
-          ])
-        : null;
-    final fieldSlot = pipelines.first.fieldUniforms;
+    final fieldSlot = plain.fieldUniforms;
     int tileField(String name) =>
         fieldSlot.getMemberOffsetInBytes(name) ??
         (throw StateError('The field shader has no uniform member $name.'));
@@ -85,8 +106,7 @@ final class GeometryBundle {
       gridShift: tileField('uGridShift'),
       fieldSize: tileField('uFieldSize'),
     );
-    // The pass with looks reads every member.
-    final slot = pipelines[AtlasLooks.all.index].shapesUniforms;
+    final slot = plain.shapesUniforms;
     int member(String name) =>
         slot.getMemberOffsetInBytes(name) ??
         (throw StateError('The tile shaders have no uniform member $name.'));
@@ -96,15 +116,16 @@ final class GeometryBundle {
       rseData: member('uRseData'),
       shapeBounds: member('uShapeBounds'),
       shapeLens: member('uShapeLens'),
+      shapeCuts: member('uShapeCuts'),
+      shapeCutCorners: member('uShapeCutCorners'),
       lookTints: member('uLookTints'),
       lookResponses: member('uLookResponses'),
     );
     return GeometryBundle._(
       List.unmodifiable([
-        for (final targets in AtlasLooks.values)
+        for (final MapEntry(key: looks, value: passes) in passes.entries)
           _Pages(
-            pipelines: pipelines[targets.index],
-            onePerTarget: onePerTarget,
+            passes: passes,
             offsets: offsets,
             uniformSize:
                 slot.sizeInBytes ??
@@ -113,9 +134,10 @@ final class GeometryBundle {
             fieldUniformSize:
                 fieldSlot.sizeInBytes ??
                 (throw StateError('The field shader has no uniform block.')),
-            lookCount: targets.count,
+            lookCount: looks.count,
           ),
       ]),
+      {for (final passes in passes.values) ...passes},
     );
   }
 
@@ -129,43 +151,48 @@ final class GeometryBundle {
     }
   }
 
-  /// Loads the bundle at [assetKey]; a later call for the same bundle gives
-  /// back what the first one loaded.
-  static Future<GeometryBundle> load(String assetKey) async {
-    if (_loaded[assetKey] case final bundle?) return bundle;
-    final failure = await _loading.of(assetKey, () => _load(assetKey));
-    if (failure != null) {
-      Error.throwWithStackTrace(failure.error, failure.stackTrace);
-    }
-    return _loaded[assetKey]!;
+  /// Loads the shaders of the passes without looks; those of the others load
+  /// as an atlas first has looks. A later call gives back what the first one
+  /// loaded.
+  static Future<GeometryBundle> load() async {
+    if (_loaded case final bundle?) return bundle;
+    final shaders = _AtlasShaders();
+    final backend = _GpuBackend.of(shaders.shared(AtlasShader.backend));
+    _GpuBackend.current = backend;
+    final bundle = _loaded = GeometryBundle._of(
+      shaders,
+      oneTargetPerPass: backend.oneColorAttachmentPerPass,
+    );
+    unawaited(_PassOrder.learn());
+    return bundle;
   }
 
-  static Future<AsyncError?> _load(String assetKey) async {
-    try {
-      final library = await gpu.ShaderLibrary.fromAsset(assetKey);
-      gpu.Shader shader(String name) =>
-          library?[name] ??
-          (throw StateError(
-            'LiquidGlass requires Flutter GPU. Run with Flutter 3.47 or newer '
-            'and enable Flutter GPU for the target platform.',
-          ));
-      final backend = _GpuBackend.of(shader(AtlasShader.backend));
-      _GpuBackend.current = backend;
-      _loaded[assetKey] ??= GeometryBundle._compile(
-        shader,
-        oneTargetPerPass: backend.oneColorAttachmentPerPass,
-      );
-      unawaited(_PassOrder.learn());
-      return null;
-    } on Object catch (error, stackTrace) {
-      return AsyncError(error, stackTrace);
-    }
-  }
+  static GeometryBundle? _loaded;
 
-  static final _loading = ZoneLoads<AsyncError?>();
-  static final Map<String, GeometryBundle> _loaded = {};
+  static List<_Pages> get _loadedPages => _loaded?._pages ?? const [];
 
   final List<_Pages> _pages;
+
+  // Those without looks first.
+  final Set<_TilePipelines> _passes;
+
+  /// The [pipelines] of shapes that fuse in one look, as a menu does with the
+  /// button it opens out of: the shapes and the field of a fusion.
+  Iterable<Object> get fusedPipelines sync* {
+    final plain = _passes.first;
+    yield plain.shapes;
+    yield plain.field;
+  }
+
+  /// Its pipelines, each made as it is reached if no atlas was drawn with it
+  /// yet.
+  Iterable<Object> get pipelines sync* {
+    for (final passes in _passes) {
+      yield passes.shapes;
+      yield passes.paths;
+      yield passes.field;
+    }
+  }
 
   /// The class of the GPU the Flutter GPU context runs on, by its backend
   /// ([_GpuBackend]) and, on iOS, its ASTC HDR, which starts at the A13
@@ -185,6 +212,31 @@ final class GeometryBundle {
     }
     return LiquidGlassDeviceClass.capable;
   }
+}
+
+/// The shaders of the bundles, each bundle loaded as the first of its shaders
+/// is asked for: the engine reads it whole, megabytes, on the UI thread.
+final class _AtlasShaders {
+  final Map<AtlasBundle, gpu.ShaderLibrary> _libraries = {};
+
+  gpu.ShaderLibrary _load(AtlasBundle bundle) {
+    final library = completedNow(() => gpu.ShaderLibrary.fromAsset(bundle.key));
+    return library is gpu.ShaderLibrary
+        ? library
+        : throw StateError('${bundle.key} did not load.');
+  }
+
+  /// The one of [name] that every backend's passes share.
+  gpu.Shader shared(String name) => _named(name, AtlasBundle.plain);
+
+  gpu.Shader of(AtlasShader shader) => _named(shader.name, shader.bundle);
+
+  gpu.Shader _named(String name, AtlasBundle bundle) =>
+      (_libraries[bundle] ??= _load(bundle))[name] ??
+      (throw StateError(
+        'LiquidGlass requires Flutter GPU. Run with Flutter 3.47 or newer '
+        'and enable Flutter GPU for the target platform.',
+      ));
 }
 
 /// Byte offsets of the tile field pass's uniform members.
@@ -260,7 +312,7 @@ final class _FieldTextures {
       }
       _textures.add(slot);
     }
-    _copy(field, commands, stage, slot.texture);
+    _copy(field.texels, commands, stage, slot.texture);
     slot
       ..samples = field.samples
       ..cols = field.columns
@@ -285,9 +337,9 @@ final class _FieldTextures {
     );
   }
 
-  // Copies [field] into [texture], its node (0, 0) at ([x], [y]).
+  // Copies [texels] into [texture], the first at ([x], [y]).
   static void _copy(
-    LiquidGlassField field,
+    ShapeTexels texels,
     gpu.CommandBuffer commands,
     gpu.BufferView Function(ByteData bytes) stage,
     gpu.Texture texture, {
@@ -298,7 +350,7 @@ final class _FieldTextures {
       FlutterGpuGeometryRenderer.debugFieldCopies++;
       return true;
     }(), 'Count copied fields in debug builds.');
-    final LiquidGlassField(:samples, :columns, :rows) = field;
+    final (:samples, :columns, :rows) = texels;
     commands.copyBufferToTexture(
       stage(ByteData.sublistView(samples, 0, columns * rows * 4)),
       gpu.TextureRegion(texture, x: x, y: y, width: columns, height: rows),
@@ -316,14 +368,15 @@ final class _FieldTexture {
   int frame = 0;
 }
 
-/// The one texture that holds the fields of a renderer's paths side by side,
-/// so that a draw which fuses any number of them binds one sampler.
+/// The one texture that holds the shapes a renderer's draws read from one
+/// (`ShapeSet.texelsAt`) side by side, so that a draw which fuses any number of
+/// them binds one sampler.
 ///
-/// Each field has a box of its own, a little larger than it, and stays in it
-/// while the glass draws it: a path that moves copies nothing, one whose
-/// outline changes copies its own field alone, into its own box or one no
+/// Each shape has a box of its own, a little larger than it, and stays in it
+/// while the glass draws it: a shape that moves copies nothing, one whose
+/// outline changes copies its own texels alone, into its own box or one no
 /// pass of the frame reads ([FlutterGpuGeometryRenderer.reuseAfterFrames]).
-/// Where no box is free or fits, a new texture takes every field drawn, with
+/// Where no box is free or fits, a new texture takes every shape drawn, with
 /// a second box for each that had just changed.
 final class _PathTexture {
   static const int _bucket = 16;
@@ -331,26 +384,26 @@ final class _PathTexture {
   gpu.Texture? _texture;
   final List<_PathBox> _boxes = [];
 
-  /// The texture, once [hold] placed fields in it.
+  /// The texture, once [hold] placed shapes in it.
   gpu.Texture get texture => _texture!;
 
-  /// Where node (0, 0) of [field] lies, which [hold] placed.
-  (int, int) placeOf(LiquidGlassField field) {
-    final box = _boxOf(field)!;
+  /// Where the first of [texels] lies, which [hold] placed.
+  (int, int) placeOf(ShapeTexels texels) {
+    final box = _boxOf(texels)!;
     return (box.x, box.y);
   }
 
-  _PathBox? _boxOf(LiquidGlassField field) {
+  _PathBox? _boxOf(ShapeTexels texels) {
     for (final box in _boxes) {
-      if (identical(box.field?.samples, field.samples)) return box;
+      if (identical(box.texels?.samples, texels.samples)) return box;
     }
     return null;
   }
 
-  /// Holds [fields] for a pass of [frame]. Those it does not hold yet are
+  /// Holds [shapes] for a pass of [frame]. Those it does not hold yet are
   /// copied in by [copy], called once if there are any.
   void hold(
-    Iterable<LiquidGlassField> fields,
+    Iterable<ShapeTexels> shapes,
     int frame,
     void Function(
       void Function(
@@ -361,44 +414,44 @@ final class _PathTexture {
     )
     copy,
   ) {
-    final missing = <LiquidGlassField>[];
-    final drawn = <LiquidGlassField>[];
-    for (final field in fields) {
-      if (drawn.any((other) => identical(other.samples, field.samples))) {
+    final missing = <ShapeTexels>[];
+    final drawn = <ShapeTexels>[];
+    for (final texels in shapes) {
+      if (drawn.any((other) => identical(other.samples, texels.samples))) {
         continue;
       }
-      drawn.add(field);
-      if (_boxOf(field) case final box?) {
+      drawn.add(texels);
+      if (_boxOf(texels) case final box?) {
         box.frame = frame;
       } else {
-        missing.add(field);
+        missing.add(texels);
       }
     }
     if (missing.isEmpty) return;
     var placed = missing;
-    if (!missing.every((field) => _place(field, frame))) {
+    if (!missing.every((texels) => _place(texels, frame))) {
       _grow(drawn, changed: _texture == null ? const [] : missing);
       placed = drawn;
-      for (final field in drawn) {
-        final fits = _place(field, frame);
-        assert(fits, 'A new texture has a box for every field drawn.');
+      for (final texels in drawn) {
+        final fits = _place(texels, frame);
+        assert(fits, 'A new texture has a box for every shape drawn.');
       }
     }
     copy((commands, stage) {
-      for (final field in placed) {
-        final (x, y) = placeOf(field);
-        _FieldTextures._copy(field, commands, stage, texture, x: x, y: y);
+      for (final texels in placed) {
+        final (x, y) = placeOf(texels);
+        _FieldTextures._copy(texels, commands, stage, texture, x: x, y: y);
       }
     });
   }
 
-  // Puts [field] in the smallest box free in [frame] that holds it.
-  bool _place(LiquidGlassField field, int frame) {
+  // Puts [texels] in the smallest box free in [frame] that holds them.
+  bool _place(ShapeTexels texels, int frame) {
     _PathBox? smallest;
     for (final box in _boxes) {
-      if (box.width < field.columns ||
-          box.height < field.rows ||
-          (box.field != null &&
+      if (box.width < texels.columns ||
+          box.height < texels.rows ||
+          (box.texels != null &&
               frame - box.frame <
                   FlutterGpuGeometryRenderer.reuseAfterFrames)) {
         continue;
@@ -410,7 +463,7 @@ final class _PathTexture {
     }
     if (smallest == null) return false;
     smallest
-      ..field = field
+      ..texels = texels
       ..frame = frame;
     return true;
   }
@@ -418,13 +471,13 @@ final class _PathTexture {
   // A new texture with a box for each of [drawn] and one more for each of
   // [changed], in rows of boxes, the tallest first.
   void _grow(
-    List<LiquidGlassField> drawn, {
-    required List<LiquidGlassField> changed,
+    List<ShapeTexels> drawn, {
+    required List<ShapeTexels> changed,
   }) {
-    int room(int nodes) => (nodes + _bucket - 1) ~/ _bucket * _bucket;
+    int room(int texels) => (texels + _bucket - 1) ~/ _bucket * _bucket;
     final sizes = [
-      for (final field in drawn.followedBy(changed))
-        (room(field.columns), room(field.rows)),
+      for (final (samples: _, :columns, :rows) in drawn.followedBy(changed))
+        (room(columns), room(rows)),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     var area = 0;
     var width = 0;
@@ -456,7 +509,7 @@ final class _PathTexture {
   }
 }
 
-/// A part of a [_PathTexture] and the field it holds, if any, last read by a
+/// A part of a [_PathTexture] and the texels it holds, if any, last read by a
 /// pass of [frame].
 final class _PathBox {
   _PathBox(this.x, this.y, this.width, this.height);
@@ -465,6 +518,6 @@ final class _PathBox {
   final int y;
   final int width;
   final int height;
-  LiquidGlassField? field;
+  ShapeTexels? texels;
   int frame = 0;
 }

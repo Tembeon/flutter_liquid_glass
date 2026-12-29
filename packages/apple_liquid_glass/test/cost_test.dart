@@ -12,7 +12,6 @@ library;
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -441,16 +440,16 @@ void main() {
 
       tester.view.physicalSize = const Size(1180, 820) * 2;
       tester.view.devicePixelRatio = 2;
-      tabs.sidebarShown = false;
+      tabs.showsSidebar = false;
       await tester.pumpWidget(
         _sceneApp(navigator, _tabPage(scroll, controller: tabs)),
       );
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
-      tabs.sidebarShown = true;
+      tabs.showsSidebar = true;
       await tester.pumpMotionFrames(entryFrames);
       _table['scene.tab sidebar open'] = worst.take();
-      tabs.sidebarRail = true;
+      tabs.showsSidebarAsRail = true;
       await tester.pumpMotionFrames(entryFrames);
       _table['scene.tab sidebar rail'] = worst.take();
     } finally {
@@ -1572,7 +1571,7 @@ Widget _islandScene({required bool islands, bool empty = false}) {
         child: Center(
           child: islands || empty
               ? GlassContainer(spacing: 12, child: row)
-              : GlassGroup(merge: const GlassMerge.spacing(12), child: row),
+              : GlassGroup(spacing: 12, child: row),
         ),
       ),
     ),

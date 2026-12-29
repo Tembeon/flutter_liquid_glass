@@ -13,10 +13,7 @@ class const _Zoom({
 class _ZoomState() extends State<_Zoom> {
   late final _input = _ZoomDrag(this);
   late final _pinch = _ZoomPinch(this);
-  final _finger = _ZoomFinger();
-  late final List<Interaction> _interactions = [_input, _pinch, _finger];
-  late final _handoff = _ZoomHandoff(this);
-  late final _scroll = ScrollHandoffController(_handoff);
+  late final List<Interaction> _interactions = [_input, _pinch];
   bool _phone = true;
   double _portraitWidth = 402;
   late final _press = _SourcePress(host.source);
@@ -31,14 +28,18 @@ class _ZoomState() extends State<_Zoom> {
       radius: at.radius,
       fade: m.fade,
       look: m.lookOpacity,
+      lookOnTop: m.isLookOnTop,
+      background: _backgroundOf(host.source),
       content: at.content,
       lookAt: at.look,
       dimming: m.dimming,
+      opacity: rests ? 1.0 : m.opacity,
       covers: m.coversBackdrop,
       rests: rests,
     );
   });
-  late final _lookSize = motion.select((m) => m.source.size);
+  late final _lookSize = motion.select((m) => m.lookSize);
+  late final _lookShows = motion.select((m) => m.lookOpacity > 0);
   late final _shared = MatchedZoom(progress: motion.select((m) => m.reach));
 
   bool _begun = false;
@@ -66,7 +67,6 @@ class _ZoomState() extends State<_Zoom> {
   void dispose() {
     _cancelStart?.call();
     motion.pageGone();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -79,8 +79,8 @@ class _ZoomState() extends State<_Zoom> {
       motion.takesDrag && route.canDismiss(DismissTrigger.interaction);
 
   void _dragStarted(double t, Offset from) {
-    route.beginInteraction();
     motion.dragStart(t, from);
+    route.beginInteraction();
   }
 
   void _edgePanStarted(
@@ -89,13 +89,13 @@ class _ZoomState() extends State<_Zoom> {
     required Offset from,
     required TextDirection textDirection,
   }) {
-    route.beginInteraction();
     motion.edgePanStart(t, position, from: from, textDirection: textDirection);
+    route.beginInteraction();
   }
 
   void _pinchStarted(double t, Offset focal) {
-    route.beginInteraction();
     motion.pinchStart(t, focal);
+    route.beginInteraction();
   }
 
   // The finger lifted moving at [velocity], or a pinch ended with none.
@@ -117,6 +117,9 @@ class _ZoomState() extends State<_Zoom> {
     route.endInteraction();
   }
 
+  Matrix4 _placeLook(Size size) =>
+      _placed(Rect.zero, motion.placeLook(size, _pose.value.rect));
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -128,8 +131,8 @@ class _ZoomState() extends State<_Zoom> {
       child: _ZoomBox(
         pose: _pose,
         lookSize: _lookSize,
-        source: host.source,
         page: size,
+        pixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
         dimColor:
             GlassDynamicColor.maybeResolve(
               host.dimmingColor() ?? GlassTheme.colorSchemeOf(context)?.dimming,
@@ -139,8 +142,8 @@ class _ZoomState() extends State<_Zoom> {
         coverColor: GlassTheme.colorsOf(context).background,
         children: [
           SlotPage(
-            child: PrimaryScrollController(
-              controller: _scroll,
+            child: _ZoomTargets(
+              motion: motion,
               child: MatchedZoomScope(
                 source: host.source,
                 part: MatchedZoomPart.page,
@@ -155,12 +158,142 @@ class _ZoomState() extends State<_Zoom> {
                 source: host.source,
                 part: MatchedZoomPart.look,
                 zoom: _shared,
-                child: ZoomSourceLook(host.source),
+                child: ZoomSourceLook(
+                  host.source,
+                  shows: _lookShows,
+                  moves: _pose,
+                  placed: _placeLook,
+                ),
               ),
             ),
         ],
       ),
     );
+  }
+}
+
+/// Tells [motion] where the [GlassZoomTarget] in its page is: of several, as
+/// the photos of a pager between two, the one that shows most of itself.
+class const _ZoomTargets({
+  required final ZoomPageMotion motion,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderZoomTargets createRenderObject(BuildContext context) =>
+      _RenderZoomTargets(motion);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderZoomTargets renderObject,
+  ) => renderObject.motion = motion;
+}
+
+class _RenderZoomTargets(var ZoomPageMotion _motion)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  this {
+    _motion.target = _shown;
+  }
+
+  final _targets = <_RenderZoomTarget>{};
+
+  ZoomPageMotion get motion => _motion;
+  set motion(ZoomPageMotion value) {
+    if (identical(value, _motion)) return;
+    _motion.target = null;
+    _motion = value..target = _shown;
+  }
+
+  @override
+  bool get resolvesEveryFrame => _targets.isNotEmpty && _motion.followsTarget;
+
+  @override
+  void resolve() => _motion.followTarget(_motion.clock.now);
+
+  ZoomTarget? _shown() {
+    _RenderZoomTarget? shown;
+    var most = 0.0;
+    for (final target in _targets) {
+      if (!target.hasSize) continue;
+      final seen = _seenOf(target);
+      if (seen > most) (shown, most) = (target, seen);
+    }
+    if (shown == null) return null;
+    return (
+      of: shown,
+      rect: MatrixUtils.transformRect(
+        transformBetween(shown, this),
+        Offset.zero & shown.size,
+      ),
+    );
+  }
+
+  // How much of [target] the page shows, in square points of the page.
+  double _seenOf(_RenderZoomTarget target) {
+    var seen = Offset.zero & target.size;
+    RenderObject child = target;
+    while (!identical(child, this)) {
+      final parent = child.parent!;
+      if (!parent.paintsChild(child)) return 0;
+      final way = Matrix4.identity();
+      parent.applyPaintTransform(child, way);
+      seen = MatrixUtils.transformRect(way, seen);
+      if (parent.describeApproximatePaintClip(child) case final clip?) {
+        seen = seen.intersect(clip);
+      }
+      if (seen.isEmpty) return 0;
+      child = parent;
+    }
+    seen = seen.intersect(Offset.zero & size);
+    return seen.isEmpty ? 0 : seen.width * seen.height;
+  }
+
+  @override
+  void dispose() {
+    _motion.target = null;
+    super.dispose();
+  }
+}
+
+/// The render object of a [GlassZoomTarget], known to the zoomed page it
+/// stands in, if any.
+class _RenderZoomTarget({required var bool _isCopy}) extends RenderProxyBox {
+  _RenderZoomTargets? _page;
+
+  /// Whether this is a second build of the page's content.
+  bool get isCopy => _isCopy;
+  set isCopy(bool value) {
+    if (value == _isCopy) return;
+    _leave();
+    _isCopy = value;
+    if (attached) _join();
+  }
+
+  void _join() {
+    if (_isCopy) return;
+    var at = parent;
+    while (at != null && at is! _RenderZoomTargets) {
+      at = at.parent;
+    }
+    _page = (at as _RenderZoomTargets?)?.._targets.add(this);
+  }
+
+  void _leave() {
+    _page?._targets.remove(this);
+    _page = null;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _join();
+  }
+
+  @override
+  void detach() {
+    _leave();
+    super.detach();
   }
 }
 
@@ -171,21 +304,24 @@ typedef _ZoomPose = ({
   double radius,
   double fade,
   double look,
+  bool lookOnTop,
+  Color? background,
   ZoomPlacement content,
   ZoomPlacement lookAt,
   double dimming,
+  double opacity,
   bool covers,
   bool rests,
 });
 
-/// The zoom's container over the page underneath: the page, and the source's
-/// look over it, placed, clipped and faded by the [pose], with the dimming
-/// or the commit's cover and the container's shadow under them.
+/// The zoom's container over the page underneath: the source's look and the
+/// page, placed, clipped and faded by the [pose], with the dimming or the
+/// commit's cover and the container's shadow under them.
 class const _ZoomBox({
   required final ValueListenable<_ZoomPose> pose,
   required final ValueListenable<Size> lookSize,
-  required final MotionSource source,
   required final Size page,
+  required final double pixelRatio,
   required final Color dimColor,
   required final Color coverColor,
   super.children,
@@ -194,8 +330,8 @@ class const _ZoomBox({
   _RenderZoom createRenderObject(BuildContext context) => _RenderZoom(
     pose: pose,
     lookSize: lookSize,
-    source: source,
     page: page,
+    pixelRatio: pixelRatio,
     dimColor: dimColor,
     coverColor: coverColor,
   )..following = followsMotion(context);
@@ -203,13 +339,22 @@ class const _ZoomBox({
   @override
   void updateRenderObject(BuildContext context, _RenderZoom renderObject) {
     renderObject.pose = pose;
-    renderObject.source = source;
     renderObject.lookSize = lookSize;
     renderObject.page = page;
+    renderObject.pixelRatio = pixelRatio;
     renderObject.dimColor = dimColor;
     renderObject.coverColor = coverColor;
     renderObject.following = followsMotion(context);
   }
+}
+
+// Where [placement] draws what is in the container at [rect].
+Matrix4 _placed(Rect rect, ZoomPlacement placement) {
+  final ZoomPlacement(:scale, :shift) = placement;
+  final at = rect.topLeft + shift;
+  final transform = Matrix4.translationValues(at.dx, at.dy, 0);
+  transform.scaleByDouble(scale, scale, 1, 1);
+  return transform;
 }
 
 class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
@@ -221,20 +366,22 @@ class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderZoom({
   required var ValueListenable<_ZoomPose> _pose,
   required var ValueListenable<Size> _lookSize,
-  required var MotionSource source,
   required var Size _page,
+  required var double _pixelRatio,
   required var Color _dimColor,
   required var Color _coverColor,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ZoomParentData>,
-        RenderMotionFollowMixin {
+        RenderMotionFollowMixin
+    implements MotionVeil {
   this {
     _hear();
-    _readSource();
   }
 
+  final _zoomFade = LayerHandle<OpacityLayer>();
   final _clip = LayerHandle<ClipRRectLayer>();
+  final _contentClip = LayerHandle<ClipRectLayer>();
   final _contentFade = LayerHandle<OpacityLayer>();
   final _contentPlace = LayerHandle<TransformLayer>();
   final _lookFade = LayerHandle<OpacityLayer>();
@@ -264,6 +411,13 @@ class _RenderZoom({
     markNeedsLayout();
   }
 
+  double get pixelRatio => _pixelRatio;
+  set pixelRatio(double value) {
+    if (value == _pixelRatio) return;
+    _pixelRatio = value;
+    markNeedsPaint();
+  }
+
   Color get dimColor => _dimColor;
   set dimColor(Color value) {
     if (value == _dimColor) return;
@@ -280,42 +434,8 @@ class _RenderZoom({
 
   void _hear() => motionFollow.hear([
     (_pose, _posed),
-    (_lookSize, _sourceResized),
+    (_lookSize, markNeedsLayout),
   ]);
-
-  // The source recedes with the page underneath it, a scale the look takes
-  // in paint: only a source laid out at another size, as in a window turned
-  // since, lays the look out again.
-  void _sourceResized() {
-    _readSource();
-    final look = _look;
-    if (look != null && _fits(look)) return;
-    markNeedsLayout();
-  }
-
-  // The size the source is laid out at, read as the source is told: a layout
-  // may not ask another box where it is.
-  Size _ownSize = Size.zero;
-
-  void _readSource() => _ownSize = _lookSize.value / _scaleOf(source);
-
-  // The look as last laid out, and the size it was laid out at.
-  RenderBox? _laidLook;
-  Size _laidLookSize = Size.zero;
-
-  bool _fits(RenderBox look) {
-    if (!identical(look, _laidLook)) return false;
-    final laid = _laidLookSize;
-    final source = _lookSize.value;
-    if (laid.isEmpty || source.isEmpty) return laid == source;
-    return (laid.aspectRatio - source.aspectRatio).abs() <=
-            1e-3 * source.aspectRatio &&
-        (laid.width - _ownSize.width).abs() <= _scaleLag * laid.width;
-  }
-
-  // How far, of its size, the source's own size is off as read: its page draws
-  // it at the scale of the frame before.
-  static const double _scaleLag = 0.05;
 
   // The page's semantics move with it once it rests or leaves its rest, as
   // a screen reader reads a page that stands still.
@@ -346,35 +466,7 @@ class _RenderZoom({
   void performLayout() {
     size = constraints.biggest;
     firstChild?.layout(BoxConstraints.tight(_page));
-    final look = _look;
-    if (look != null && !_fits(look)) {
-      // At the source's own size, not at the one a page that scales it shows it
-      // at: its text would break elsewhere, and be as much larger once the
-      // page is back.
-      look.layout(BoxConstraints.tight(_ownSize));
-      _laidLook = look;
-      _laidLookSize = _ownSize;
-    }
-  }
-
-  static Matrix4 _placed(Rect rect, ZoomPlacement placement) {
-    final ZoomPlacement(:scale, :shift) = placement;
-    final at = rect.topLeft + shift;
-    final transform = Matrix4.translationValues(at.dx, at.dy, 0);
-    transform.scaleByDouble(scale, scale, 1, 1);
-    return transform;
-  }
-
-  // The look as the pose places it, scaled from the size it was laid out
-  // at to the source's size now.
-  Matrix4 _lookPlaced(_ZoomPose pose) {
-    final ZoomPlacement(:scale, :shift) = pose.lookAt;
-    final laid = _laidLookSize.width;
-    final source = _lookSize.value.width;
-    return _placed(
-      pose.rect,
-      ZoomPlacement(scale: laid > 0 ? scale * source / laid : 0, shift: shift),
-    );
+    _look?.layout(BoxConstraints.tight(_lookSize.value));
   }
 
   RRect _container(_ZoomPose pose) =>
@@ -387,9 +479,21 @@ class _RenderZoom({
     transform.multiply(
       identical(child, firstChild)
           ? _placed(pose.rect, pose.content)
-          : _lookPlaced(pose),
+          : _placed(pose.rect, pose.lookAt),
     );
   }
+
+  @override
+  double fadeOf(RenderObject child) {
+    final pose = _pose.value;
+    if (pose.rests) return 1;
+    if (!identical(child, firstChild)) return pose.opacity * pose.look;
+    // The look over the page leaves this much of it to be seen.
+    return pose.opacity * pose.fade * (pose.lookOnTop ? 1 - pose.look : 1);
+  }
+
+  @override
+  bool blursOrClips(RenderObject child) => !_pose.value.rests;
 
   // The look is a copy of the source, which screen readers find where it
   // is.
@@ -413,7 +517,9 @@ class _RenderZoom({
   }
 
   void _drop() {
+    _zoomFade.layer = null;
     _clip.layer = null;
+    _contentClip.layer = null;
     _contentFade.layer = null;
     _contentPlace.layer = null;
     _lookFade.layer = null;
@@ -436,6 +542,26 @@ class _RenderZoom({
       context.paintChild(page, offset);
       return;
     }
+    final alpha = Color.getAlphaFromOpacity(pose.opacity.clamp(0.0, 1.0));
+    if (alpha == 0) return _drop();
+    if (alpha == 255) {
+      _zoomFade.layer = null;
+      return _paintZoom(context, offset, page, pose);
+    }
+    _zoomFade.layer = context.pushOpacity(
+      offset,
+      alpha,
+      (context, offset) => _paintZoom(context, offset, page, pose),
+      oldLayer: _zoomFade.layer,
+    );
+  }
+
+  void _paintZoom(
+    PaintingContext context,
+    Offset offset,
+    RenderBox page,
+    _ZoomPose pose,
+  ) {
     final dimming = pose.dimming;
     if (dimming > 0) {
       final canvas = context.canvas;
@@ -466,31 +592,105 @@ class _RenderZoom({
       pose.rect,
       _container(pose),
       (context, offset) {
-        _paintFaded(
-          context,
-          offset,
-          page,
-          pose.fade,
-          _placed(pose.rect, pose.content),
-          _contentFade,
-          _contentPlace,
-        );
-        if (_look case final look?) {
-          _paintFaded(
-            context,
-            offset,
-            look,
-            pose.look,
-            _lookPlaced(pose),
-            _lookFade,
-            _lookPlace,
-          );
-        } else {
-          _lookFade.layer = null;
-          _lookPlace.layer = null;
-        }
+        _paintBackground(context, offset, pose);
+        if (!pose.lookOnTop) _paintLook(context, offset, pose);
+        _paintContent(context, offset, page, pose);
+        if (pose.lookOnTop) _paintLook(context, offset, pose);
       },
       oldLayer: _clip.layer,
+    );
+  }
+
+  void _paintContent(
+    PaintingContext context,
+    Offset offset,
+    RenderBox page,
+    _ZoomPose pose,
+  ) {
+    void faded(PaintingContext context, Offset offset) => _paintFaded(
+      context,
+      offset,
+      page,
+      pose.fade,
+      _placed(pose.rect, pose.content),
+      _contentFade,
+      _contentPlace,
+    );
+
+    final within = _withinLook(pose);
+    if (within == null) {
+      _contentClip.layer = null;
+      return faded(context, offset);
+    }
+    _contentClip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      within,
+      faded,
+      oldLayer: _contentClip.layer,
+    );
+  }
+
+  // What shows of a page whose look goes on past its sides, or null where it
+  // does not. The two show the same there, and between them the page's ground:
+  // its edge and that of what lies on it are each softened by themselves over
+  // the pixel they share. So the page ends before that pixel.
+  Rect? _withinLook(_ZoomPose pose) {
+    if (pose.lookOnTop || pose.look <= 0) return null;
+    final Rect(:left, :top, :right, :bottom) = MatrixUtils.transformRect(
+      _placed(pose.rect, pose.content),
+      Offset.zero & _page,
+    );
+    final look = MatrixUtils.transformRect(
+      _placed(pose.rect, pose.lookAt),
+      Offset.zero & _lookSize.value,
+    ).intersect(pose.rect).deflate(precisionErrorTolerance);
+    final sides = (
+      left: left > look.left,
+      top: top > look.top,
+      right: right < look.right,
+      bottom: bottom < look.bottom,
+    );
+    if (sides == (left: false, top: false, right: false, bottom: false)) {
+      return null;
+    }
+    // A hard clip goes to the nearest whole pixel.
+    final half = 0.5 / _pixelRatio;
+    return Rect.fromLTRB(
+      left + (sides.left ? half : -1),
+      top + (sides.top ? half : -1),
+      right - (sides.right ? half : -1),
+      bottom - (sides.bottom ? half : -1),
+    );
+  }
+
+  void _paintBackground(
+    PaintingContext context,
+    Offset offset,
+    _ZoomPose pose,
+  ) {
+    final color = pose.background;
+    if (color == null || pose.look <= 0) return;
+    final paint = Paint();
+    paint.color = color.withValues(alpha: color.a * pose.look);
+    context.canvas.drawRect(pose.rect.shift(offset), paint);
+  }
+
+  void _paintLook(PaintingContext context, Offset offset, _ZoomPose pose) {
+    final look = _look;
+    if (look == null) {
+      _lookFade.layer = null;
+      _lookPlace.layer = null;
+      return;
+    }
+    _paintFaded(
+      context,
+      offset,
+      look,
+      pose.look,
+      _placed(pose.rect, pose.lookAt),
+      _lookFade,
+      _lookPlace,
     );
   }
 
@@ -538,6 +738,14 @@ class _RenderZoom({
 /// one on the leading edge that moves inward as the navigation's edge pan
 /// does ([NavigationPopMotion.edgeHysteresis], no cones); the page follows
 /// the finger and, on release, pops into its source or returns.
+///
+/// A scroll view under the finger keeps the swipes that scroll it from where
+/// it stands as the finger lands, and leaves the others to the page, as UIKit
+/// refuses the zoom's swipe only while a scroll view it tracks can still
+/// scroll toward its top, or toward its leading edge.
+//
+// NEAR: every scroll view under the finger counts; which of them UIKit tracks
+// is not measured.
 final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   this : super(role: InteractionRole.gesture);
 
@@ -548,10 +756,12 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   double _downTime = 0;
   bool _fromEdge = false;
   bool _dragging = false;
-  // The axes a scroll view under the finger takes a swipe along first; a
-  // vertical one that begins at its top it hands on to the page
-  // ([_ZoomHandoff]).
-  Set<Axis> _scrolls = const {};
+  // The ways a scroll view under the finger still scrolls.
+  Set<AxisDirection> _scrolls = const {};
+  // How far the finger goes before the page takes it: over a scroll view that
+  // starts sooner than UIKit's pan does, as on Android, no farther than that.
+  double _slop = ZoomPageTuning.panSlop;
+  double _edgeSlop = NavigationPopMotion.edgeHysteresis;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
@@ -569,6 +779,19 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
     final inward = _textDirection == TextDirection.rtl ? -travel : travel;
     return inward > -InteractionSession.panHysteresis;
   }
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      _touching &&
+      !_dragging &&
+      (axis == Axis.horizontal && goesBeforeDrags ||
+          !_scrolls.contains(_way(axis)));
+
+  // The way a swipe along [axis] takes the page.
+  AxisDirection _way(Axis axis) => switch (axis) {
+    Axis.vertical => AxisDirection.down,
+    Axis.horizontal => textDirectionToAxisDirection(_textDirection),
+  };
 
   @override
   bool accepts(PointerDownInput down) => super.accepts(down) && _zoom._canPop;
@@ -595,7 +818,11 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         _start = input.position;
         _last = input.position;
         _downTime = input.time;
-        _scrolls = input.innerScrollAxes;
+        _scrolls = input.innerScrollDirections;
+        _slop = input.innerScrollAxes.isEmpty
+            ? ZoomPageTuning.panSlop
+            : math.min(ZoomPageTuning.panSlop, input.arenaSlop);
+        _edgeSlop = _edgeSlopOf(input);
         final x = input.readingMirror.map(input).position.dx;
         _fromEdge =
             !input.isTrackpadPan &&
@@ -630,21 +857,27 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
             if (delta.dy.abs() > drift) {
               _fromEdge = false;
             } else if (delta.dy.abs() < delta.dx.abs() ||
-                motion.allowsDrag(delta, textDirection: _textDirection) !=
+                motion.allowsDrag(
+                      delta,
+                      textDirection: _textDirection,
+                      slop: _slop,
+                    ) !=
                     true) {
               // The edge pan still waits; a swipe down may take the touch.
-              break;
+              if (travel <= _edgeSlop) break;
+              return const InteractionUpdate(verdict: .recognized);
             }
           }
           final allowed = motion.allowsDrag(
             delta,
             textDirection: _textDirection,
+            slop: _slop,
           );
           if (allowed == null) break;
-          final scrolls = _scrolls.contains(
+          final way = _way(
             delta.dy.abs() >= delta.dx.abs() ? Axis.vertical : Axis.horizontal,
           );
-          if (!allowed || scrolls || !_mayBegin) return _fail();
+          if (!allowed || _scrolls.contains(way) || !_mayBegin) return _fail();
           _dragging = true;
           _zoom._dragStarted(input.time, _start);
           motion.dragUpdate(input.time, input.position);
@@ -712,12 +945,7 @@ final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
         if (_span <= 0 || span <= 0) break;
         final scale = span / _span;
         if (!pinching) {
-          if (scale >= 1 ||
-              _refused ||
-              _zoom._input.dragged ||
-              _zoom._handoff.holds) {
-            break;
-          }
+          if (scale >= 1 || _refused || _zoom._input.dragged) break;
           if (!_zoom._canPop || !_zoom.host.dismissShouldBegin()) {
             _refused = true;
             break;
@@ -745,107 +973,6 @@ final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
   }
 }
 
-/// Where the finger that touched the page first stands, and stood one
-/// input before, for a drag its scroll view hands on to the page.
-final class _ZoomFinger() extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  int? _pointer;
-
-  /// Whether a finger is down: a drag of a scroll view without one, as a
-  /// trackpad's pan, is no touch the page could follow.
-  bool get tracks => _pointer != null;
-
-  Offset at = Offset.zero;
-  double time = 0;
-  Offset before = Offset.zero;
-  double timeBefore = 0;
-
-  /// The velocity the finger lifted at; null while it is down and once its
-  /// touch was cancelled.
-  Offset? lifted;
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput(:final pointer, :final position)
-          when _pointer == null:
-        _pointer = pointer;
-        lifted = null;
-        before = at = position;
-        timeBefore = time = input.time;
-      case PointerMoveInput(:final pointer, :final position)
-          when pointer == _pointer:
-        before = at;
-        timeBefore = time;
-        at = position;
-        time = input.time;
-      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
-          when pointer == _pointer:
-        _pointer = null;
-        time = input.time;
-        lifted = input is PointerUpInput ? input.velocity : null;
-      default:
-    }
-    return InteractionUpdate.none;
-  }
-}
-
-/// The page's part in a drag of the scroll view inside it: a swipe down
-/// that begins with the scroll view at its top shrinks the page, as UIKit
-/// gives the zoom's swipe a tracked scroll view's drag when it cannot
-/// scroll toward its top; a drag that began anywhere else stays the scroll
-/// view's to its end.
-final class _ZoomHandoff(final _ZoomState _zoom) extends ScrollHandoff {
-  bool holds = false;
-
-  @override
-  bool get takesShortContent => false;
-
-  @override
-  bool takes(ScrollPosition position, double delta, {required bool begins}) {
-    if (!begins ||
-        !_zoom._finger.tracks ||
-        !_zoom._canPop ||
-        _zoom._pinch.pinching ||
-        !_zoom.host.dismissShouldBegin()) {
-      return false;
-    }
-    return position.axis == Axis.vertical &&
-        position.downward(delta) > 0 &&
-        position.fromTop <= 0;
-  }
-
-  @override
-  bool keeps(double delta) => true;
-
-  @override
-  bool dragBy(double delta) {
-    final finger = _zoom._finger;
-    final motion = _zoom.motion;
-    if (!holds) {
-      holds = true;
-      _zoom._dragStarted(finger.timeBefore, finger.before);
-      motion.dragUpdate(finger.timeBefore, finger.before, begin: true);
-    }
-    motion.dragUpdate(finger.time, finger.at);
-    return true;
-  }
-
-  @override
-  void release(double velocity) {
-    if (!holds) return;
-    holds = false;
-    if (!_zoom.mounted) return;
-    final finger = _zoom._finger;
-    if (finger.lifted case final velocity?) {
-      _zoom._released(finger.time, velocity: velocity);
-    } else {
-      _zoom._cancelled(finger.time);
-    }
-  }
-}
-
 // The zoom's dimming and the container's shadow (navigation passport).
 abstract final class _ZoomLook() {
   /// The opacity of the black dimming over the page underneath (a 50
@@ -862,4 +989,124 @@ abstract final class _ZoomLook() {
 
   /// How far below the container its shadow sits, in points.
   static const double shadowOffset = 4;
+}
+
+/// One look of a source in a [ZoomSourceLook]: laid out at the size the zoom
+/// gives it for as long as [shown] is [of] what this one is, and from then on
+/// as it was, [placed] as a look of that size.
+///
+/// It draws nothing where [shown] is past its [turn] before the zoom has
+/// [drawn] it.
+class const _LookPicture({
+  required final _ShownSource shown,
+  required final int turn,
+  required final int of,
+  required final Set<int> drawn,
+  required final Matrix4 Function(Size size) placed,
+  required final Listenable? moves,
+  required super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderLookPicture createRenderObject(BuildContext context) =>
+      _RenderLookPicture(
+        shown: shown,
+        turn: turn,
+        of: of,
+        drawn: drawn,
+        placed: placed,
+        moves: moves,
+      )..following = followsMotion(context);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderLookPicture renderObject,
+  ) => renderObject
+    ..shown = shown
+    ..turn = turn
+    ..of = of
+    ..drawn = drawn
+    ..placed = placed
+    ..moves = moves
+    ..following = followsMotion(context);
+}
+
+class _RenderLookPicture({
+  required var _ShownSource shown,
+  required var int turn,
+  required var int of,
+  required var Set<int> drawn,
+  required var Matrix4 Function(Size size) placed,
+  required var Listenable? _moves,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  Size _laidOut = Size.zero;
+
+  // The size it was last given that shows anything: a sheet at rest gives none.
+  Size _own = Size.zero;
+
+  Listenable? get moves => _moves;
+  set moves(Listenable? value) {
+    if (identical(value, _moves)) return;
+    _moves = value;
+    _hear();
+    _moved();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_moves case final moves?) (moves, _moved),
+  ]);
+
+  bool get _asLaidOut => _laidOut == size || _laidOut.isEmpty || size.isEmpty;
+
+  void _moved() {
+    if (hasSize && !_asLaidOut) markNeedsPaint();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    // The zoom knows of another look, and gives that one's size, a frame before
+    // this one is told to go.
+    final stays = shown.of == of;
+    if (stays && !size.isEmpty) _own = size;
+    _laidOut = stays ? size : _own;
+    child?.layout(BoxConstraints.tight(_laidOut));
+  }
+
+  // From where the zoom draws a look of the size it gives now to where it draws
+  // one of this one's.
+  Matrix4 get _place =>
+      (Matrix4.tryInvert(placed(size)) ?? Matrix4.zero())
+        ..multiply(placed(_laidOut));
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (!_asLaidOut) transform.multiply(_place);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (shown.turn == turn) {
+      drawn.add(turn);
+    } else if (!drawn.contains(turn)) {
+      layer = null;
+      return;
+    }
+    if (_asLaidOut) {
+      layer = null;
+      return super.paint(context, offset);
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _place,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
 }

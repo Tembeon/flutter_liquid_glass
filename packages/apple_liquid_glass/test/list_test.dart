@@ -972,7 +972,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.bySemanticsLabel('More info'));
+    await tester.tap(find.bySemanticsLabel('More info, Info'));
     await tester.settleMotion();
     expect(info, 1);
     expect(row, 0);
@@ -1055,9 +1055,9 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('More info')),
+      tester.getSemantics(find.bySemanticsLabel('More info, Network')),
       matchesSemantics(
-        label: 'More info',
+        label: 'More info, Network',
         rect: const Rect.fromLTWH(_infoOut, _infoOut, 44, 44),
         textDirection: TextDirection.ltr,
         isButton: true,
@@ -1133,9 +1133,9 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('More info')),
+      tester.getSemantics(find.bySemanticsLabel('More info, Network')),
       matchesSemantics(
-        label: 'More info',
+        label: 'More info, Network',
         rect: const Rect.fromLTWH(_infoOut, _infoOut, 44, 44),
         textDirection: TextDirection.ltr,
         isButton: true,
@@ -1145,7 +1145,10 @@ void main() {
     await _tab(tester);
     expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.tap(find.bySemanticsLabel('More info'), warnIfMissed: false);
+    await tester.tap(
+      find.bySemanticsLabel('More info, Network'),
+      warnIfMissed: false,
+    );
     await tester.settleMotion();
     expect(info, 0);
     semantics.dispose();
@@ -1372,6 +1375,7 @@ void main() {
     Widget section(
       String title,
       String detail, {
+      Text? subtitle,
       double scale = 1,
       TextDirection direction = TextDirection.ltr,
     }) => listHost(
@@ -1384,7 +1388,11 @@ void main() {
             textDirection: direction,
             child: GlassListSection(
               children: [
-                GlassListRow(title: Text(title), detail: Text(detail)),
+                GlassListRow(
+                  title: Text(title),
+                  subtitle: subtitle,
+                  detail: Text(detail),
+                ),
               ],
             ),
           ),
@@ -1425,6 +1433,62 @@ void main() {
         }
         expect(card.height, 15.5 + title.height + 4 + detail.height + 15.5);
       }
+    });
+
+    const long = 'Bring the green boots and a coat, it rains there';
+
+    for (final direction in TextDirection.values) {
+      testWidgets('that fits beside the title stays there whatever the '
+          'subtitle says, ${direction.name}', (tester) async {
+        Future<Rect> detailOver(Text subtitle) async {
+          await tester.pumpWidget(
+            section('Kit', '9:41', subtitle: subtitle, direction: direction),
+          );
+          final card = tester.getRect(find.byType(GlassListRow));
+          final detail = tester.getRect(find.text('9:41'));
+          final text = tester.getRect(find.text(subtitle.data!));
+          expect(detail.center.dy, closeTo(card.center.dy, 0.01));
+          if (direction == TextDirection.ltr) {
+            expect(detail.right, card.right - 20);
+            expect(text.left, card.left + 20);
+            expect(text.right, lessThanOrEqualTo(detail.left - 8));
+          } else {
+            expect(detail.left, card.left + 20);
+            expect(text.right, card.right - 20);
+            expect(text.left, greaterThanOrEqualTo(detail.right + 8));
+          }
+          return detail;
+        }
+
+        final short = await detailOver(const Text('Boots'));
+        final cut = await detailOver(
+          const Text(long, maxLines: 1, overflow: TextOverflow.ellipsis),
+        );
+        expect(cut, short);
+        final line = tester.getSize(find.text(long)).height;
+        final wrapped = await detailOver(const Text(long));
+        expect(wrapped.right, short.right);
+        expect(tester.getSize(find.text(long)).height, greaterThan(line));
+      });
+    }
+
+    testWidgets('goes under a subtitle that has less than half of the row '
+        'beside it', (tester) async {
+      const wide = 'A wide value';
+      await tester.pumpWidget(
+        section('Kit', wide, subtitle: const Text('Boots')),
+      );
+      final title = tester.getRect(find.text('Kit'));
+      final value = tester.getRect(find.text(wide));
+      expect(value.left, greaterThan(title.right));
+
+      await tester.pumpWidget(
+        section('Kit', wide, subtitle: const Text(long)),
+      );
+      final subtitle = tester.getRect(find.text(long));
+      final detail = tester.getRect(find.text(wide));
+      expect(detail.top, subtitle.bottom + 4);
+      expect(detail.left, subtitle.left);
     });
 
     testWidgets('goes under the title at the accessibility text sizes, where '

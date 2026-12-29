@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 /// Draws the caret of a field through the dark half of Flutter's blink, in
 /// the steps of iOS's ([CaretBlinkMotion]).
@@ -73,6 +74,8 @@ final class CaretFade({
   // Flutter's own caret repaints this one with it.
   void _solidChanged() {
     _stop();
+    // Flutter's blink runs on in an app off the screen.
+    if (!SchedulerBinding.instance.framesEnabled) return;
     if (_solid!.value || !blinks()) return;
     _fades = true;
     final from = _blink.now;

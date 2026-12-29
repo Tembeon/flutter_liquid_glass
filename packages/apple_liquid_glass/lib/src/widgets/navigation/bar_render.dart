@@ -3,6 +3,7 @@ part of 'bar.dart';
 class const _BarItems({
   required final _Bar bar,
   required final InputZonesController<Object> zones,
+  required final double sideInset,
   required final double bottomInset,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
@@ -10,7 +11,7 @@ class const _BarItems({
   _RenderBarItems createRenderObject(BuildContext context) => _RenderBarItems(
     bar,
     rtl: context.isRightToLeft,
-    sideInset: glassBarSideInsetOf(context, bar.kind),
+    sideInset: sideInset,
     bottomInset: bottomInset,
     zones: zones,
     look: GlassHighlightLook.of(context),
@@ -20,7 +21,7 @@ class const _BarItems({
   @override
   void updateRenderObject(BuildContext context, _RenderBarItems renderObject) {
     renderObject.rtl = context.isRightToLeft;
-    renderObject.sideInset = glassBarSideInsetOf(context, bar.kind);
+    renderObject.sideInset = sideInset;
     renderObject.bottomInset = bottomInset;
     renderObject.zones = zones;
     renderObject.look = GlassHighlightLook.of(context);
@@ -52,6 +53,10 @@ class _RenderBarItems(
         RenderBoxContainerDefaultsMixin<RenderBox, _ItemData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
+  // The frame in which the bar was laid out first since it came into sight, or
+  // null out of sight.
+  double? _seenFrom;
+
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -155,8 +160,18 @@ class _RenderBarItems(
 
   Object _idOf(RenderBox child) => (child as _RenderItemBox).id;
 
+  /// What draws the content of the item [id], or null where the bar has none.
+  _RenderContentBox? contentOf(Object id) {
+    var child = firstChild;
+    while (child != null) {
+      if (child case final _RenderContentBox box when box.id == id) return box;
+      child = childAfter(child);
+    }
+    return null;
+  }
+
   // Whether the items are being laid out, when none of them may be marked
-  // for layout: a field box that moved then lays out in the resolve phase.
+  // for layout by the motion: the layout lays out those that follow it.
   bool _laying = false;
 
   @override
@@ -173,20 +188,22 @@ class _RenderBarItems(
   }
 
   void _layOut() {
-    bar.host._drainWithdrawals();
+    bar.host._drainWithdrawals(by: bar);
     size = constraints.biggest;
     // A toolbar's box reaches above and below its row while its search
     // stands away; its items stand in the row.
-    final row = bar.kind == GlassBarKind.toolbar
-        ? bar.metrics.capsuleHeight
-        : size.height;
+    final row = switch (bar.kind) {
+      GlassBarKind.navigation => size.height,
+      GlassBarKind.toolbar || GlassBarKind.column => bar.metrics.capsuleHeight,
+    };
     final widths = <Object, double>{};
     var child = firstChild;
     while (child != null) {
       final id = _idOf(child);
       final button = bar.buttons[id];
       if (button?.fills ?? false) {
-        // Its capsule takes the room the bar leaves it, whatever its content.
+        // Its capsule takes the room the bar leaves it, whatever its content,
+        // which a fitted one's is measured in.
         widths[id] = 0;
       } else {
         child.layout(BoxConstraints(maxHeight: row), parentUsesSize: true);
@@ -202,21 +219,34 @@ class _RenderBarItems(
       _laidOut = laidOut;
       _hearHighlights();
     }
+    // Once a frame: two pages may show one item, in rooms of their own.
+    final fitted = <Object, double>{};
+    final now = bar.host._now;
+    if (!following) {
+      _seenFrom = null;
+    } else {
+      _seenFrom ??= now;
+    }
     bar.measured(
       widths,
       size.width,
+      fit: (id, room) => fitted[id] ??= _fit(id, room),
       rtl: _rtl,
       sideInset: _sideInset,
       bottomInset: _bottomInset,
+      shows: (_seenFrom ?? now) < now,
     );
     child = firstChild;
     while (child != null) {
       final id = _idOf(child);
       final button = bar.buttons[id];
-      if (button?.field ?? false) {
-        // It lays itself out as wide as it is drawn, frame by frame.
-        child.layout(const BoxConstraints());
-      } else if (button?.fills ?? false) {
+      if (button?.follows ?? false) {
+        final box = child as _RenderFollowingBox;
+        if (box.isBehind) {
+          invokeLayoutCallback<BoxConstraints>((_) => box.markNeedsLayout());
+        }
+        box.layout(const BoxConstraints());
+      } else if ((button?.fills ?? false) && !fitted.containsKey(id)) {
         child.layout(
           BoxConstraints.tight(bar.fillSizeOf(id)),
           parentUsesSize: true,
@@ -226,12 +256,31 @@ class _RenderBarItems(
     }
   }
 
+  // How wide the content of a fitted title item is in [room].
+  double _fit(Object id, double room) {
+    var child = firstChild;
+    while (child != null) {
+      if (_idOf(child) == id) {
+        child.layout(
+          BoxConstraints.tightFor(
+            height: bar.metrics.buttonHeight,
+          ).copyWith(maxWidth: room),
+          parentUsesSize: true,
+        );
+        return child.size.width;
+      }
+      child = childAfter(child);
+    }
+    return 0;
+  }
+
   @override
   void resolve() {
     bar.resolve();
     var child = firstChild;
     while (child != null) {
-      if (child is _RenderFieldBox) child._moved();
+      if (child is _RenderFollowingBox) child._catchUp();
+      if (child is _RenderContentBox) child.turn(bar.changedAt);
       child = childAfter(child);
     }
   }
@@ -352,7 +401,7 @@ class _RenderBarItems(
       // The item's capsule, in the layer's coordinates.
       final body = Rect.fromCenter(
         center: box.size.center(Offset.zero),
-        width: frame.size.width,
+        width: bar.sizeOf(frame).width,
         height: bar.metrics.buttonHeight,
       );
       drawn.add(
@@ -361,12 +410,11 @@ class _RenderBarItems(
           handle,
           origin: origin,
           transform: transform,
-          // A title item's content keeps the width its capsule settles at,
-          // and shows only within the capsule while it changes.
           clip: switch (bar.buttons[id]) {
-            _Button(fills: true, field: false) => RRect.fromRectAndRadius(
-              body,
-              Radius.circular(body.height / 2),
+            _Button(fills: true, field: false) => _clipOf(frame, body),
+            _Button(fills: false) when _outgrows(frame) => _capsuleClipOf(
+              frame,
+              box.size.center(Offset.zero),
             ),
             _ => null,
           },
@@ -450,6 +498,48 @@ class _RenderBarItems(
         if (!leaders.contains(box)) handle.layer = null;
       }
     }
+  }
+
+  // A title item's content shows only within its capsule: in one yet too narrow
+  // for it, up to the glass's edge.
+  RRect _clipOf(BarItemFrame frame, Rect body) => RRect.fromRectAndRadius(
+    Rect.fromCenter(
+      center: body.center - frame.asideInItem,
+      width: math.max(
+        frame.drawn.width,
+        math.min(
+          body.width,
+          frame.drawn.width + 2 * bar.metrics.capsulePadding,
+        ),
+      ),
+      height: body.height,
+    ),
+    Radius.circular(body.height / 2),
+  );
+
+  // Whether the item is wider than its box is by now, or longer in a column.
+  static bool _outgrows(BarItemFrame frame) =>
+      frame.drawn.width < frame.size.width - MotionRest.length ||
+      frame.drawn.height < frame.size.height - MotionRest.length;
+
+  // The glass the item of [frame] stands on, where its middle is [middle] in
+  // its own coordinates, which the swell of the glass scales; null for an item
+  // on none.
+  RRect? _capsuleClipOf(BarItemFrame frame, Offset middle) {
+    if (!bar.hasGlass(frame.id) || frame.scale <= 0) return null;
+    final capsule = bar._capsuleOf(frame.id)?.rect;
+    if (capsule == null) return null;
+    final rect = Rect.fromCenter(
+      center:
+          middle +
+          (capsule.center + Offset(0, bar.rowTop) - frame.center) / frame.scale,
+      width: capsule.width / frame.scale,
+      height: capsule.height / frame.scale,
+    );
+    return RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(rect.shortestSide / 2),
+    );
   }
 
   // Pushes the layer [handles] keeps for [leader] and paints into it, faded
@@ -583,42 +673,194 @@ class _RenderOpenMenuSemantics(
   }
 }
 
-class const _ItemBox({required final Object id, required super.child})
-    extends SingleChildRenderObjectWidget {
-  @override
-  _RenderItemBox createRenderObject(BuildContext context) => _RenderItemBox(id);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderItemBox renderObject) {
-    renderObject.id = id;
-  }
-}
-
-class _RenderItemBox(var Object id) extends RenderProxyBox {}
-
-/// A search field's box: as large as the bar draws the field now
-/// ([_Bar.fillSizeOf]), laid out again on its own as that changes, the
-/// bar's other items staying as they are.
-class const _FieldBox({
+/// An item's content, drawn in a layer of its own, so that the item can keep an
+/// image of it as the page that gave it goes.
+///
+/// Where the bar goes on to another page that has the item too, what that page
+/// gives it stands whole from the first frame. Only a title item, and any item
+/// of a bar that cross-fades with its page, dissolves out of what it showed
+/// ([_Bar.dissolves], [BarItemMotion.turn]): the two add up, so what both draw
+/// alike stays as it is.
+class const _ItemBox({
   required final _Bar bar,
   required final Object id,
+  required final GlassPageBarLink page,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
-  _RenderFieldBox createRenderObject(BuildContext context) =>
-      _RenderFieldBox(id, bar);
+  _RenderContentBox createRenderObject(BuildContext context) =>
+      _RenderContentBox(
+        id,
+        bar,
+        page,
+        pixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
+      );
 
   @override
-  void updateRenderObject(BuildContext context, _RenderFieldBox renderObject) {
-    renderObject.id = id;
+  void updateRenderObject(
+    BuildContext context,
+    _RenderContentBox renderObject,
+  ) {
+    renderObject
+      ..id = id
+      ..pixelRatio = GlassTraitsInternal.viewPixelRatioAt(context)
+      ..page = page;
   }
 }
 
-class _RenderFieldBox(super.id, final _Bar _bar) extends _RenderItemBox {
+abstract class _RenderItemBox(var Object id) extends RenderProxyBox {}
+
+/// An item's box in the bar. One that follows the motion ([_Button.follows]) is
+/// as large as the bar draws the item now ([_Bar.fillSizeOf]) and is laid out
+/// again on its own as that changes, the bar's other items staying as they are;
+/// any other is as large as its content.
+class _RenderFollowingBox(super.id, final _Bar _bar) extends _RenderItemBox {
+  // The size the bar drew the item at as it was laid out, or null where it does
+  // not follow the motion.
+  Size? _followed;
+
+  bool get _follows => _bar.buttons[id]?.follows ?? false;
+
+  /// Whether the bar draws the item at another size than it was laid out at.
+  bool get isBehind =>
+      _follows && _followed != null && _followed != _bar.fillSizeOf(id);
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _bar.frames.addListener(_moved);
+    _bar.frames.addListener(_catchUp);
+  }
+
+  @override
+  void detach() {
+    _bar.frames.removeListener(_catchUp);
+    super.detach();
+  }
+
+  void _catchUp() {
+    if (_bar._items?._laying ?? false) return;
+    if (isBehind) markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final followed = _followed = _follows ? _bar.fillSizeOf(id) : null;
+    if (followed == null) return super.performLayout();
+    size = constraints.constrain(followed);
+    child?.layout(BoxConstraints.tight(size));
+  }
+}
+
+class _RenderContentBox(
+  super.id,
+  super._bar,
+  var GlassPageBarLink _page, {
+  required var double pixelRatio,
+}) extends _RenderFollowingBox {
+  // What the item last drew for the page before, while it dissolves, and the
+  // size its box had.
+  ui.Image? _was;
+  Size _wasSize = Size.zero;
+
+  // Whether the frame's change has yet to dissolve it ([turn]).
+  bool _waits = false;
+
+  // Whether another page gives the content since this frame.
+  bool _turns = false;
+
+  // The size of the last paint, and whether anything has changed since.
+  Size? _painted;
+  bool _changed = false;
+
+  final _layers = _DissolveLayers();
+
+  /// How far around its box an item draws: a badge, the ground of a selected
+  /// button.
+  static const double _overhang = 16;
+
+  /// The page that gives the content, set before the content is: the layer
+  /// still holds what the page before gave.
+  GlassPageBarLink get page => _page;
+  set page(GlassPageBarLink value) {
+    if (identical(value, _page)) return;
+    _page = value;
+    _turns = true;
+    // What draws in a layer of its own changes without a mark on this box.
+    if (_changed || _holdsLayers) _keep();
+  }
+
+  bool get _holdsLayers {
+    for (var at = layer?.firstChild; at != null; at = at.nextSibling) {
+      if (at is ContainerLayer) return true;
+    }
+    return false;
+  }
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  // An item both pages draw alike is not marked and keeps no image.
+  @override
+  void markNeedsPaint() {
+    if (_turns) _keep();
+    _changed = true;
+    super.markNeedsPaint();
+  }
+
+  void _keep() {
+    _turns = false;
+    if (!_bar.dissolves(id)) {
+      if (_was == null) return;
+      _drop();
+      return super.markNeedsPaint();
+    }
+    final drawn = layer;
+    final size = _painted;
+    if (drawn is! OffsetLayer || size == null || size.isEmpty) return;
+    // Reads past the renderer: an item keeps an image of its own content's
+    // layer, not the backdrop, once as another page gives the content. A
+    // dissolve under way is in it.
+    final image = drawn.toImageSync(
+      (Offset.zero & size).inflate(_overhang),
+      pixelRatio: pixelRatio,
+    );
+    if (_was == null) _bar.frames.addListener(_moved);
+    _was?.dispose();
+    _was = image;
+    _wasSize = size;
+    _waits = true;
+  }
+
+  void _drop() {
+    _was?.dispose();
+    _was = null;
+    _waits = false;
+    _bar.frames.removeListener(_moved);
+  }
+
+  /// The frame's layout is over: what the page before gave dissolves with the
+  /// change at [time], or is gone at once with none.
+  void turn(double? time) {
+    _turns = false;
+    if (!_waits) return;
+    _waits = false;
+    if (time == null || !_bar.dissolves(id)) {
+      _drop();
+    } else {
+      _bar.motion.turn(time, id);
+    }
+  }
+
+  void _moved() {
+    if (_waits) return;
+    if (_bar.motion.turnOf(id) == null) _drop();
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (_was != null) _bar.frames.addListener(_moved);
   }
 
   @override
@@ -627,15 +869,137 @@ class _RenderFieldBox(super.id, final _Bar _bar) extends _RenderItemBox {
     super.detach();
   }
 
-  void _moved() {
-    if (_bar._items?._laying ?? false) return;
-    if (hasSize && _bar.fillSizeOf(id) != size) markNeedsLayout();
+  @override
+  void dispose() {
+    _was?.dispose();
+    _layers.drop();
+    super.dispose();
   }
 
   @override
-  void performLayout() {
-    size = constraints.constrain(_bar.fillSizeOf(id));
-    child?.layout(BoxConstraints.tight(size));
+  void paint(PaintingContext context, Offset offset) {
+    _painted = size;
+    _changed = false;
+    dissolve(context, offset, size, _layers, super.paint);
+  }
+
+  /// Draws [content], a box of [size] with what the item shows, over what the
+  /// item goes from while it dissolves into that.
+  void dissolve(
+    PaintingContext context,
+    Offset offset,
+    Size size,
+    _DissolveLayers layers,
+    PaintingContextCallback content,
+  ) {
+    final was = _was;
+    if (was == null) {
+      layers.drop();
+      content(context, offset);
+      return;
+    }
+    final alpha = Color.getAlphaFromOpacity(_bar.motion.turnOf(id) ?? 1);
+    final from = Rect.fromCenter(
+      center: size.center(-(_bar.itemFrames[id]?.asideInItem ?? Offset.zero)),
+      width: _wasSize.width,
+      height: _wasSize.height,
+    ).inflate(_overhang);
+    // The two add up on a layer that holds nothing else.
+    layers.both.layer = context.pushClipRect(
+      true,
+      offset,
+      (Offset.zero & size).inflate(_overhang).expandToInclude(from),
+      (context, offset) {
+        layers.now.layer = context.pushOpacity(
+          offset,
+          alpha,
+          content,
+          oldLayer: layers.now.layer,
+        );
+        context.canvas.drawImageRect(
+          was,
+          Offset.zero & Size(was.width.toDouble(), was.height.toDouble()),
+          from.shift(offset),
+          Paint()
+            ..color = Color.fromARGB(255 - alpha, 255, 255, 255)
+            ..blendMode = BlendMode.plus
+            ..filterQuality = FilterQuality.low,
+        );
+      },
+      clipBehavior: Clip.antiAliasWithSaveLayer,
+      oldLayer: layers.both.layer,
+    );
+  }
+}
+
+/// The layers an item dissolves in ([_RenderContentBox.dissolve]).
+final class _DissolveLayers() {
+  final both = LayerHandle<ClipRectLayer>();
+  final now = LayerHandle<OpacityLayer>();
+
+  void drop() {
+    both.layer = null;
+    now.layer = null;
+  }
+}
+
+/// A menu's copy of what the bar's item [id] shows, which dissolves as the item
+/// does: the menu may end, and the item take its place, on the way.
+class const _ItemCopy({
+  required final _Bar bar,
+  required final Object id,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderItemCopy createRenderObject(BuildContext context) =>
+      _RenderItemCopy(id, bar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderItemCopy renderObject) {
+    renderObject.id = id;
+  }
+}
+
+class _RenderItemCopy(super.id, final _Bar _bar) extends _RenderItemBox {
+  final _layers = _DissolveLayers();
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void dispose() {
+    _layers.drop();
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final item = _bar.items?.contentOf(id);
+    if (item == null) {
+      _layers.drop();
+      super.paint(context, offset);
+    } else {
+      item.dissolve(context, offset, size, _layers, super.paint);
+    }
+  }
+}
+
+/// A search field's box, which follows the motion.
+class const _FieldBox({
+  required final _Bar bar,
+  required final Object id,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderFollowingBox createRenderObject(BuildContext context) =>
+      _RenderFollowingBox(id, bar);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFollowingBox renderObject,
+  ) {
+    renderObject.id = id;
   }
 }
 

@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -29,7 +28,7 @@ class const _Shell(
     ),
     minimizeBehavior: minimizes
         ? GlassTabBarMinimizeBehavior.onScrollDown
-        : GlassTabBarMinimizeBehavior.automatic,
+        : GlassTabBarMinimizeBehavior.never,
     bottomAccessory: accessory
         ? const SizedBox.expand(key: Key('accessory'), child: _Placement())
         : null,
@@ -114,6 +113,25 @@ Finder _inField(Finder matching) =>
 
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byType(GlassSearchField));
+
+// Where the open search's field stands with no keyboard.
+const _atRest = Rect.fromLTRB(88, 874 - 28 - 48, 374, 874 - 28);
+
+// The color the boundary [of] finds draws at the point [at].
+Future<Color> _pixel(WidgetTester tester, Finder of, Offset at) async {
+  final image = tester
+      .renderObject<RenderRepaintBoundary>(of)
+      .toImageSync(pixelRatio: 1 / 8);
+  final bytes = await tester.runAsync(image.toByteData);
+  final offset = 4 * ((at.dy ~/ 8) * image.width + at.dx ~/ 8);
+  image.dispose();
+  return Color.fromARGB(
+    bytes!.getUint8(offset + 3),
+    bytes.getUint8(offset),
+    bytes.getUint8(offset + 1),
+    bytes.getUint8(offset + 2),
+  );
+}
 
 // The app's keys: Tab and Shift-Tab move the focus.
 Widget _keys(Widget child) => Shortcuts(
@@ -293,6 +311,31 @@ void main() {
     expect(states.value, {WidgetState.focused});
   });
 
+  testWidgets('a screen reader hears that the search circle has focus', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final focus = FocusNode(debugLabel: 'Search');
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(_app(search, focus: focus));
+    final circle = find.semantics.byLabel('Search');
+    expect(circle, isSemantics(isFocusable: true, isFocused: false));
+    focus.requestFocus();
+    await tester.pump();
+    expect(
+      circle,
+      isSemantics(
+        isButton: true,
+        isFocusable: true,
+        isFocused: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('the search circle lifts under a finger as a glass button '
       'does', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -406,10 +449,7 @@ void main() {
     expect(focus.hasFocus, isFalse);
     await tester.pumpWidget(_app(search));
     await tester.settleMotion();
-    expect(
-      _field(tester),
-      const Rect.fromLTRB(88, 874 - 28 - 48, 374, 874 - 28),
-    );
+    expect(_field(tester), _atRest);
     expect(search.isOpen, isTrue);
   });
 
@@ -504,6 +544,40 @@ void main() {
     await tester.settleMotion();
     expect(drawn(_inField(find.text('Find plants'))), circle);
   });
+
+  for (final rate in [60, 120]) {
+    testWidgets('the field takes the place of the circle once, as the circle '
+        'has come to rest in its shape, not as it flies through it ($rate '
+        'Hz)', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      const field = Color(0xFFFF0000);
+      final frame = Duration(microseconds: (1e6 / rate).round());
+      final screen = find.byKey(const Key('screen'));
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const Key('screen'),
+          child: _app(search, field: const ColoredBox(color: field)),
+        ),
+      );
+
+      Future<String> watch(void Function() act) async {
+        act();
+        final drawn = StringBuffer();
+        for (var i = 0; i < rate; i++) {
+          await tester.pump(frame);
+          final color = await _pixel(tester, screen, _atRest.center);
+          drawn.write(color == field ? 'F' : '.');
+        }
+        return '$drawn';
+      }
+
+      expect(await watch(search.openView), matches(RegExp(r'^\.+F+$')));
+      expect(await watch(search.closeView), matches(RegExp(r'^\.+$')));
+      expect(await watch(search.openView), matches(RegExp(r'^\.+F+$')));
+    });
+  }
 
   testWidgets('the field rises to 8 points above where the keyboard comes '
       'to rest as the platform announces it, ahead of the view inset', (

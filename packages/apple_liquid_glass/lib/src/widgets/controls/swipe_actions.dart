@@ -4,9 +4,11 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeContentMotion;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -64,9 +66,9 @@ final class const GlassSwipeActionsStyle({
   /// Its color does nothing: [foregroundColor] colors the title.
   final TextStyle? textStyle,
 
-  /// The ring around an action focused from the keyboard; null derives it
-  /// from systemBlue as Flutter's Cupertino controls do, and a transparent
-  /// color draws none.
+  /// The ring around an action focused from the keyboard, and inside the edge
+  /// of a row that holds no control to focus; null derives it from systemBlue
+  /// as Flutter's Cupertino controls do, and a transparent color draws none.
   final Color? focusColor,
 
   /// What a mouse over an action adds to it; null for a pressed glass's
@@ -152,8 +154,9 @@ final class const GlassSwipeActionsMotionStyle({
 /// the far edge of the list, and performs the side's first action on
 /// release, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
 /// trailing one with the row swept off, for the app to remove, any other with
-/// the row on its way home; a quick short
-/// flick only opens the row. A row the app removes from a section's `ids`
+/// the row on its way home; a quick short flick only opens the row. A tap on a
+/// destructive first trailing action sweeps the row off too, which comes home
+/// unless the app removes it. A row the app removes from a section's `ids`
 /// while it stands open or swept off, or as its action runs, is covered by its
 /// first action as the rows below close up; one already closing goes on
 /// closing. A tap on the open row closes it, and so does a
@@ -176,7 +179,8 @@ final class const GlassSwipeActionsMotionStyle({
 /// the others are capsules. The buttons of a side share the widest one's width
 /// where the row holds them so, else each takes its own; where the row does not
 /// hold even that, an action with an icon drops its title, as it does when the
-/// title is taller than its button. Where every action of a side has an icon
+/// title is taller than its button. A title is never cut to its button: one
+/// wider than the row the list cuts. Where every action of a side has an icon
 /// and a title and the strip is 60 points tall or more with room for a button
 /// 30 tall, the icon stands in a capsule 60 wide (a 50 point circle once there
 /// is room for one) with the title beneath it, 4 points below, in
@@ -191,21 +195,23 @@ final class const GlassSwipeActionsMotionStyle({
 /// does, which is also how iOS's Full Keyboard Access reaches them (its
 /// actions command, Tab-Z). A closed row's actions are no Tab stops; an
 /// open row's actions are, before the row, and Space and Enter press the
-/// focused one. A focused action draws Flutter's Cupertino focus ring
-/// inside its edge and a mouse over it washes it, by the rule of the glass
+/// focused one. The context menu key and Shift+F10 open the row the keyboard
+/// focus is in, on [trailing] first and on [leading] with the next press, where
+/// no context menu has them, and Escape closes it; a row that holds no control
+/// is a Tab stop for that. A focused action draws Flutter's Cupertino focus
+/// ring inside its edge and a mouse over it washes it, by the rule of the glass
 /// controls (an approximation, not measured).
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the geometry and colors (swipe
 /// actions passport, "Geometry" and "Look"), and that the separators above and
 /// below a swiped row of a list hide, as in UIKit's list layout, where a table
 /// keeps the one below; on the iOS 27.3 simulator: how the actions come in and
-/// go. Fitted to the same frames: the springs. NEAR: the separators come back
-/// as the row starts home, with its own ground, a frame not measured; a
-/// stretched action's content goes to its edge from the commit on a spring of
-/// 0.18 s, where UIKit's moves inside the commit's animation, on a curve not
-/// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
-/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
-/// draws 31.33 and 37.33), as if from the strip's whole points.
+/// go, and how a stretched one's content goes to its edge and back. Fitted to
+/// the same frames: the springs. NEAR: the separators come back as the row
+/// starts home, with its own ground, a frame not measured; in rows 63.67 and
+/// 69.67 tall (AX1, AX2) iOS draws the button over a title beneath 0.67 shorter
+/// than its room leaves (30.67 and 36.67 where this draws 31.33 and 37.33), as
+/// if from the strip's whole points.
 ///
 /// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
 /// measured at Large and AX3; in between it grows with the body text, and past
@@ -213,6 +219,7 @@ final class const GlassSwipeActionsMotionStyle({
 ///
 /// NEAR, ours: the footnote title's sizes and the icon over its title in a tall
 /// strip; in UIKit both follow the font, and its code names no size for them.
+/// NEAR, ours too: the keys that open a row, which iOS gives to none.
 ///
 /// See also:
 ///
@@ -315,6 +322,10 @@ class const GlassSwipeActions({
       stagger: look.motion?.stagger ?? Duration.zero,
       swipedColor: GlassDynamicColor.resolve(look.swipedColor!, context),
       revealColor: GlassDynamicColor.resolve(look.revealColor!, context),
+      focusDecoration: _RowFocus(
+        GlassHighlightLook.of(context, focusColor: look.focusColor),
+        HeldGround.cornersOf(context),
+      ),
       actionBuilder:
           look.builder ??
           (context, details) =>
@@ -391,6 +402,58 @@ _ActionKind _kindOf(GlassSwipeAction action) => action.icon == null
     : action.showsTitle
     ? _ActionKind.iconAndTitle
     : _ActionKind.icon;
+
+/// The focus ring inside the edge of a row that is a Tab stop of its own, by
+/// the rule of [GlassHighlights].
+class const _RowFocus(
+  final GlassHighlightLook look,
+
+  /// The corners the row's card gives it.
+  final BorderRadius corners,
+) extends Decoration {
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _RowFocusPainter(this, onChanged!);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RowFocus && other.look == look && other.corners == corners;
+
+  @override
+  int get hashCode => Object.hash(look, corners);
+}
+
+class _RowFocusPainter(
+  final _RowFocus _focus,
+  VoidCallback super.onChanged,
+) extends BoxPainter {
+  this {
+    _ring.addListener(onChanged!);
+  }
+
+  late final _ring = GlassHighlight(
+    look: _focus.look,
+    held: const {WidgetState.focused},
+  );
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) =>
+      _ring.paint(
+        canvas,
+        shape: LiquidRoundedSuperellipse.vertical(
+          top: _focus.corners.topLeft.x,
+          bottom: _focus.corners.bottomLeft.x,
+        ),
+        body: offset & configuration.size!,
+        inside: true,
+      );
+
+  @override
+  void dispose() {
+    _ring.removeListener(onChanged!);
+    super.dispose();
+  }
+}
 
 /// An action of a [GlassSwipeActions] row in UIKit 27.2's look, the part a
 /// [GlassSwipeActionsStyle.builder] may keep: its fill on a rounded rectangle
@@ -476,7 +539,7 @@ class const GlassSwipeActionButton({
         action.title,
         maxLines: 1,
         softWrap: false,
-        style: scale.resolve(title.copyWith(color: color)),
+        style: scale.resolve(title.copyWith(color: color)).alone,
       ),
     );
     Widget glyph(double width, double size) => SizedBox(

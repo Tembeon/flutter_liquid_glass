@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,10 @@ final class const GlassTestWindow(
 
   /// The view's display features, in points, such as a fold.
   final List<DisplayFeature> displayFeatures = const [],
+
+  /// What covers the window, in points, such as an iPhone Duo's camera and the
+  /// time over its bar column (`GlassEnvironment.occlusions`).
+  final List<Rect> occlusions = const [],
 }) {
   /// Creates a window called [name]; without a [display], the window fills
   /// its display.
@@ -62,7 +67,8 @@ final class const GlassTestWindow(
 
   /// Lays the view of [tester] and its display out as this window: the
   /// view's size, pixel ratio, padding, view padding and display features,
-  /// and the display's size and pixel ratio. They reset at the test's end.
+  /// what covers it, and the display's size and pixel ratio. They reset at the
+  /// test's end.
   void apply(WidgetTester tester) => layOutAs(this, tester.view);
 
   @override
@@ -73,7 +79,8 @@ final class const GlassTestWindow(
       other.padding == padding &&
       other.display == display &&
       other.devicePixelRatio == devicePixelRatio &&
-      listEquals(other.displayFeatures, displayFeatures);
+      listEquals(other.displayFeatures, displayFeatures) &&
+      listEquals(other.occlusions, occlusions);
 
   @override
   int get hashCode => Object.hash(
@@ -83,6 +90,7 @@ final class const GlassTestWindow(
     display,
     devicePixelRatio,
     Object.hashAll(displayFeatures),
+    Object.hashAll(occlusions),
   );
 
   @override
@@ -97,6 +105,7 @@ void layOutAs(GlassTestWindow window, TestFlutterView view) {
     :display,
     devicePixelRatio: ratio,
     :displayFeatures,
+    :occlusions,
   ) = window;
   final insets = FakeViewPadding(
     left: padding.left * ratio,
@@ -104,6 +113,7 @@ void layOutAs(GlassTestWindow window, TestFlutterView view) {
     right: padding.right * ratio,
     bottom: padding.bottom * ratio,
   );
+  debugSetGlassOcclusions(view, occlusions);
   view
     ..devicePixelRatio = ratio
     ..physicalSize = size * ratio
@@ -113,6 +123,7 @@ void layOutAs(GlassTestWindow window, TestFlutterView view) {
   view.display
     ..devicePixelRatio = ratio
     ..size = display * ratio;
+  addTearDown(() => debugSetGlassOcclusions(view, null));
   addTearDown(view.reset);
   addTearDown(view.display.reset);
 }
@@ -121,16 +132,20 @@ void layOutAs(GlassTestWindow window, TestFlutterView view) {
 /// iPad, as [GlassTestWindow]s, one row each: the device in each
 /// orientation, and an iPad's narrowest and widest app windows.
 ///
-/// A Duo's display comes twice. UIKit gives an app whose
-/// `GlassScope.barColumnBehavior` shows the bar column a window with the
-/// column's safe area at its side ([duoCover], [duoInner]), and an app on
-/// the default, no column, a classic window with the camera's inset on top
-/// ([duoCoverClassic], [duoInnerClassic]). A test's scope must agree with
-/// the window it applies, or it lays out a window the app never gets.
+/// A Duo's display comes twice. UIKit gives an app a window with the column's
+/// safe area at its side ([duoCover], [duoInner]), and an app that turns the
+/// column off, with `GlassBarColumnBehavior.disabled`, a classic window with
+/// the camera's inset on top ([duoCoverClassic], [duoInnerClassic]). Test an
+/// app in the windows it gets: the window alone decides in a test, whatever
+/// the scope says.
 ///
 /// The windows are the measured ones; the list does not follow new
-/// devices.
+/// devices. What covers a window ([GlassTestWindow.occlusions]) is there for a
+/// Duo's alone.
 abstract final class GlassTestWindows() {
+  static const _coverCamera = Rect.fromLTWH(399.67, 29.33, 37, 37);
+  static const _innerCluster = Rect.fromLTWH(867, 0, 84, 124);
+
   /// An iPhone in portrait: an iPhone 16 Pro.
   static const iPhone = GlassTestWindow(
     'iPhone portrait',
@@ -158,6 +173,7 @@ abstract final class GlassTestWindows() {
     'Duo cover',
     size: Size(466, 678),
     padding: EdgeInsets.only(right: 84, bottom: 34),
+    occlusions: [_coverCamera, Rect.fromLTWH(382, 0, 84, 174)],
   );
 
   /// The Duo's cover display for an app without the bar column.
@@ -165,6 +181,7 @@ abstract final class GlassTestWindows() {
     'Duo cover, classic',
     size: Size(466, 678),
     padding: EdgeInsets.only(top: 82, bottom: 34),
+    occlusions: [_coverCamera, Rect.fromLTWH(266, 0, 200, 82)],
   );
 
   /// The Duo's cover display in landscape with its camera on the left, for
@@ -173,6 +190,10 @@ abstract final class GlassTestWindows() {
     'Duo cover landscape, camera on the left',
     size: Size(678, 466),
     padding: EdgeInsets.only(left: 84, bottom: 34),
+    occlusions: [
+      Rect.fromLTWH(29.33, 29.33, 37, 37),
+      Rect.fromLTWH(0, 0, 84, 82),
+    ],
   );
 
   /// The Duo's inner display, unfolded flat, for an app that shows the bar
@@ -181,6 +202,7 @@ abstract final class GlassTestWindows() {
     'Duo inner',
     size: Size(951, 669),
     padding: EdgeInsets.only(right: 84, bottom: 34),
+    occlusions: [_innerCluster],
   );
 
   /// The Duo's inner display, unfolded flat, for an app without the bar
@@ -189,6 +211,7 @@ abstract final class GlassTestWindows() {
     'Duo inner, classic',
     size: Size(951, 669),
     padding: EdgeInsets.only(top: 82, bottom: 34),
+    occlusions: [Rect.fromLTWH(807, 0, 144, 82)],
   );
 
   /// The Duo's inner display in portrait.
@@ -196,6 +219,7 @@ abstract final class GlassTestWindows() {
     'Duo inner portrait',
     size: Size(669, 951),
     padding: EdgeInsets.only(top: 82, bottom: 34),
+    occlusions: [Rect.fromLTWH(525, 0, 144, 82)],
   );
 
   /// [duoInner] half open as a book: the crease is a band 40 points wide
@@ -214,6 +238,7 @@ abstract final class GlassTestWindows() {
         state: DisplayFeatureState.postureHalfOpened,
       ),
     ],
+    occlusions: [_innerCluster],
   );
 
   static const _iPadPro13 = Size(1032, 1376);

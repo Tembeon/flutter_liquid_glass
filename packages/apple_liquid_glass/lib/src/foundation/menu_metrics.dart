@@ -1,6 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show Size, lerpDouble;
 
 import 'package:flutter/foundation.dart';
+
+part 'package:apple_liquid_glass/src/foundation/menu_metrics.style.g.dart';
 
 /// The measured layout of the inside of an iOS 27 menu, and its corners.
 ///
@@ -49,6 +52,11 @@ final class const GlassMenuMetrics({
   /// title lines, image visibility, order, highlight handler").
   final double extraSubtitleLineHeight = 18,
 
+  /// The space between a row's title and its subtitle.
+  ///
+  /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
+  final double subtitleGap = 2.67,
+
   /// The center of a row's glyph.
   final double imageCenter = 40,
 
@@ -57,6 +65,9 @@ final class const GlassMenuMetrics({
 
   /// The center of the checkmark in a menu with a selection column.
   final double selectionCheckCenter = 27.7,
+
+  /// The size of that checkmark.
+  final Size checkSize = const Size(13.33, 12.33),
 
   /// The center of a row's glyph in a menu with a selection column.
   final double selectionImageCenter = 55,
@@ -78,14 +89,23 @@ final class const GlassMenuMetrics({
   /// accessibility text sizes.
   ///
   /// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
-  /// Motion and large Dynamic Type, button menu").
+  /// Motion and large Dynamic Type, button menu"), and on the iOS 27.3 one for
+  /// the title of a submenu, in its row and in its card's header. There iOS
+  /// lets a title of any length push the card's rows out of the menu; here it
+  /// takes no more lines than leave room for one row, on purpose.
   final int titleLines = 3,
 
-  /// The end of a row's title, before the trailing chevron.
+  /// The end of a row's title. One beside a chevron, a submenu's or a card
+  /// header's, ends 4 points before it (measured on the iOS 27.3 simulator).
   final double titleEnd = 222,
 
   /// The center of a submenu row's chevron and of a card header's.
   final double chevronCenter = 219,
+
+  /// The size of that chevron.
+  ///
+  /// Measured on the iOS 27.2 simulator (menu API passport, "Recheck").
+  final Size chevronSize = const Size(9.33, 12.67),
 
   /// The height of a section header.
   final double headerHeight = 40.33,
@@ -160,7 +180,7 @@ final class const GlassMenuMetrics({
   /// The top of a medium cell's 12 pt label.
   final double mediumLabelTop = 44.67,
 
-  /// The height of a submenu card's header.
+  /// The height of a submenu card's header whose title takes one line.
   final double cardHeaderHeight = 62,
 
   /// The inset of a free-form row from the menu's sides; this package's
@@ -177,7 +197,7 @@ final class const GlassMenuMetrics({
   /// into these corners on the way. A menu that is open keeps those it opened
   /// with.
   final double cornerRadius = 32,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassMenuMetrics {
   /// Creates metrics from explicit values.
   this;
 
@@ -204,9 +224,18 @@ final class const GlassMenuMetrics({
   ///
   /// Not measured, and grown by the row's own factor: rows with a subtitle,
   /// further title lines, section headers, a submenu card's header and the
-  /// label part of a medium cell. Glyphs, checkmarks, palette and small
-  /// cells, the gaps between groups, [cornerRadius] and [maxHeight] stay as
-  /// they are. Titles of 17 or smaller keep these metrics.
+  /// label part of a medium cell. Glyphs, palette and small cells, the gaps
+  /// between groups, [cornerRadius] and [maxHeight] stay as they are. Titles of
+  /// 17 or smaller keep these metrics.
+  ///
+  /// The checkmark and the chevron grow with the titles, twice as large beside
+  /// one of 33, and the chevron's center goes further in from the trailing
+  /// edge, 31 points at 17 and 53 at 53.
+  ///
+  /// Measured on the iOS 27.3 simulator: the chevron beside titles of 17, 23,
+  /// 28, 33, 40 and 53, and the checkmark beside those of 17 and 33. NEAR: the
+  /// checkmark's center goes in from the leading edge as the chevron's does
+  /// from the other, and the titles beside it keep their distance from it.
   ///
   /// The title of a row with a glyph starts at 64 by default and at 78 where
   /// titles are 23, the largest size short of the accessibility ones, and
@@ -250,6 +279,12 @@ final class const GlassMenuMetrics({
         ((titleSize - _standardTitleSize) /
                 (_largestTitleSize - _standardTitleSize))
             .clamp(0, 1);
+    final taller =
+        titleSize.clamp(_standardTitleSize, _tallestTitleSize) -
+        _standardTitleSize;
+    final marks = 1 + taller / _doubledMarks;
+    final marksIn = taller * _marksIn;
+    final checked = marksIn + checkSize.width * (marks - 1) / 2;
     // Palette cells share the width a narrower menu has.
     final cells = math.min<double>(1, shownWidth / width);
     return GlassMenuMetrics(
@@ -260,20 +295,23 @@ final class const GlassMenuMetrics({
       subtitleRowHeight: subtitleRowHeight * growth + titleRoom + subtitleRoom,
       extraLineHeight: title,
       extraSubtitleLineHeight: subtitle,
+      subtitleGap: subtitleGap,
       imageCenter: imageCenter,
       titleStart: titleStart + titleShift,
-      selectionCheckCenter: selectionCheckCenter,
+      selectionCheckCenter: selectionCheckCenter + marksIn,
+      checkSize: checkSize * marks,
       selectionImageCenter: selectionImageCenter,
       selectionTitleStart: selectionTitleStart + titleShift,
-      selectionOnlyTitleStart: selectionOnlyTitleStart,
+      selectionOnlyTitleStart: selectionOnlyTitleStart + checked,
       plainTitleStart: plainTitleStart,
       titleLines: large ? _unlimitedLines : titleLines,
       titleEnd: shownWidth - (width - titleEnd),
-      chevronCenter: shownWidth - (width - chevronCenter),
+      chevronCenter: shownWidth - (width - chevronCenter) - marksIn,
+      chevronSize: chevronSize * marks,
       headerHeight: headerHeight * growth + subtitleRoom,
       headerLabelTop: headerLabelTop * growth,
       headerStart: headerStart,
-      selectionHeaderStart: selectionHeaderStart,
+      selectionHeaderStart: selectionHeaderStart + checked,
       rowsAfterHeader: rowsAfterHeader * growth + subtitleRoom,
       cellsAfterHeader: cellsAfterHeader * growth + subtitleRoom,
       sectionInset: sectionInset,
@@ -301,108 +339,8 @@ final class const GlassMenuMetrics({
     );
   }
 
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('width', width))
-      ..add(DoubleProperty('topInset', topInset))
-      ..add(DoubleProperty('bottomInset', bottomInset))
-      ..add(DoubleProperty('rowHeight', rowHeight))
-      ..add(DoubleProperty('subtitleRowHeight', subtitleRowHeight))
-      ..add(DoubleProperty('extraLineHeight', extraLineHeight))
-      ..add(DoubleProperty('extraSubtitleLineHeight', extraSubtitleLineHeight))
-      ..add(DoubleProperty('imageCenter', imageCenter))
-      ..add(DoubleProperty('titleStart', titleStart))
-      ..add(DoubleProperty('selectionCheckCenter', selectionCheckCenter))
-      ..add(DoubleProperty('selectionImageCenter', selectionImageCenter))
-      ..add(DoubleProperty('selectionTitleStart', selectionTitleStart))
-      ..add(DoubleProperty('selectionOnlyTitleStart', selectionOnlyTitleStart))
-      ..add(DoubleProperty('plainTitleStart', plainTitleStart))
-      ..add(IntProperty('titleLines', titleLines))
-      ..add(DoubleProperty('titleEnd', titleEnd))
-      ..add(DoubleProperty('chevronCenter', chevronCenter))
-      ..add(DoubleProperty('headerHeight', headerHeight))
-      ..add(DoubleProperty('headerLabelTop', headerLabelTop))
-      ..add(DoubleProperty('headerStart', headerStart))
-      ..add(DoubleProperty('selectionHeaderStart', selectionHeaderStart))
-      ..add(DoubleProperty('rowsAfterHeader', rowsAfterHeader))
-      ..add(DoubleProperty('cellsAfterHeader', cellsAfterHeader))
-      ..add(DoubleProperty('sectionInset', sectionInset))
-      ..add(DoubleProperty('separatorHeight', separatorHeight))
-      ..add(DoubleProperty('separatorInset', separatorInset))
-      ..add(DoubleProperty('paletteCellWidth', paletteCellWidth))
-      ..add(DoubleProperty('paletteMaxCellWidth', paletteMaxCellWidth))
-      ..add(DoubleProperty('paletteCellHeight', paletteCellHeight))
-      ..add(DoubleProperty('paletteImageSize', paletteImageSize))
-      ..add(DoubleProperty('palettePlatter', palettePlatter))
-      ..add(DoubleProperty('palettePlatterRadius', palettePlatterRadius))
-      ..add(DoubleProperty('cellInset', cellInset))
-      ..add(DoubleProperty('smallCellHeight', smallCellHeight))
-      ..add(IntProperty('smallPerRow', smallPerRow))
-      ..add(DoubleProperty('mediumCellHeight', mediumCellHeight))
-      ..add(IntProperty('mediumPerRow', mediumPerRow))
-      ..add(DoubleProperty('mediumLabelTop', mediumLabelTop))
-      ..add(DoubleProperty('cardHeaderHeight', cardHeaderHeight))
-      ..add(DoubleProperty('widgetInset', widgetInset))
-      ..add(DoubleProperty('maxHeight', maxHeight))
-      ..add(DoubleProperty('cornerRadius', cornerRadius));
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassMenuMetrics && listEquals(other._values, _values);
-
-  @override
-  int get hashCode => Object.hashAll(_values);
-
   /// Whether these are the metrics of an accessibility text size.
   bool get _large => titleLines == _unlimitedLines;
-
-  List<num> get _values => [
-    width,
-    topInset,
-    bottomInset,
-    rowHeight,
-    subtitleRowHeight,
-    extraLineHeight,
-    extraSubtitleLineHeight,
-    imageCenter,
-    titleStart,
-    selectionCheckCenter,
-    selectionImageCenter,
-    selectionTitleStart,
-    selectionOnlyTitleStart,
-    plainTitleStart,
-    titleLines,
-    titleEnd,
-    chevronCenter,
-    headerHeight,
-    headerLabelTop,
-    headerStart,
-    selectionHeaderStart,
-    rowsAfterHeader,
-    cellsAfterHeader,
-    sectionInset,
-    separatorHeight,
-    separatorInset,
-    paletteCellWidth,
-    paletteMaxCellWidth,
-    paletteCellHeight,
-    paletteImageSize,
-    palettePlatter,
-    palettePlatterRadius,
-    cellInset,
-    smallCellHeight,
-    smallPerRow,
-    mediumCellHeight,
-    mediumPerRow,
-    mediumLabelTop,
-    cardHeaderHeight,
-    widgetInset,
-    maxHeight,
-    cornerRadius,
-  ];
 
   // A title's size at the default text size and at the third accessibility
   // one, how many times taller a plain row is there, and how far the menu
@@ -415,6 +353,12 @@ final class const GlassMenuMetrics({
   // How much further in the title of a row with a glyph starts there.
   static const double _largestTitleShift = 78 - 64;
   static const double _largeRowGrowth = 96.67 / 42;
+  // How many points more a title has beside a chevron and a checkmark of twice
+  // their size, and how far in both go for each of its points.
+  static const double _doubledMarks = 33 - 17;
+  static const double _marksIn = (53 - 31) / (53 - 17);
+  // The title's size at the largest accessibility text size.
+  static const double _tallestTitleSize = 53;
   static const double _sideMargin = 16;
   // The narrowest menu, whose titles beside a selection column and an icon
   // still have room for a few letters. NEAR, ours: iOS has no such window.
@@ -422,6 +366,14 @@ final class const GlassMenuMetrics({
 
   // [titleLines] with no limit a title reaches.
   static const int _unlimitedLines = 1 << 16;
+
+  /// The metrics between [a] and [b] at [t]; a null end jumps to the other
+  /// at the middle.
+  static GlassMenuMetrics? lerp(
+    GlassMenuMetrics? a,
+    GlassMenuMetrics? b,
+    double t,
+  ) => _$lerpGlassMenuMetrics(a, b, t);
 }
 
 /// Package-internal members of [GlassMenuMetrics].

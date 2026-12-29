@@ -26,11 +26,30 @@ class const ScreenAtRest._({
   );
 
   /// How this screen differs from [built], a line a difference.
-  List<String> differencesFrom(ScreenAtRest built) => [
+  ///
+  /// Tab goes round, and starts where the focus was last: with
+  /// [focusStartsAnywhere] it may start elsewhere on its way than in [built].
+  List<String> differencesFrom(
+    ScreenAtRest built, {
+    bool focusStartsAnywhere = false,
+  }) => [
     ..._differences('draws', drawn, built.drawn),
     ..._differences('reads', read, built.read, ordered: true),
-    ..._differences('focuses', focused, built.focused, ordered: true),
+    if (!focusStartsAnywhere || !_goRoundAlike(focused, built.focused))
+      ..._differences('focuses', focused, built.focused, ordered: true),
   ];
+
+  static bool _goRoundAlike(List<_Line> one, List<_Line> other) {
+    final length = one.length;
+    if (length != other.length) return false;
+    final steps = Iterable<int>.generate(length);
+    return length == 0 ||
+        steps.any(
+          (from) => steps.every(
+            (i) => one[(from + i) % length].agreesWith(other[i]),
+          ),
+        );
+  }
 
   static List<_Line> _drawn(WidgetTester tester) {
     final probe = GlassContinuityProbe(tester)..sample();
@@ -61,7 +80,9 @@ class const ScreenAtRest._({
   static List<_Line> _read(WidgetTester tester) {
     final lines = <_Line>[];
     // Each as far as the one around it goes: past that, as a touch reaches past
-    // a control, Flutter leaves a node the clip it had a scroll before.
+    // a control, Flutter leaves a node the clip it had a scroll before. It also
+    // leaves hidden what a page over it covered as it came back into view
+    // (flutter/flutter#193778).
     void visit(SemanticsNode node, Rect around) {
       final own = globalRect(tester, node);
       final rect = own.overlaps(around) ? own.intersect(around) : own;
@@ -73,11 +94,12 @@ class const ScreenAtRest._({
         data.tooltip,
         for (final action in SemanticsAction.values)
           if (data.hasAction(action)) action.name,
-        ...data.flagsCollection.toStrings(),
+        for (final flag in data.flagsCollection.toStrings())
+          if (flag != 'isHidden') flag,
       ].where((part) => part.isNotEmpty).join(' | ');
       if (says.isNotEmpty &&
           !node.isInvisible &&
-          !data.flagsCollection.isHidden) {
+          (!data.flagsCollection.isHidden || around.contains(own.center))) {
         lines.add(_Line(says, _sides(rect)));
       }
       node

@@ -414,6 +414,35 @@ void _cases() {
     expect(find.byKey(_sheet), findsNothing);
   });
 
+  for (final reduced in [true, false]) {
+    testWidgets('Reduce Motion switched ${reduced ? 'on' : 'off'} while it is '
+        'open is how Back takes it away', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final resting = await rest(tester);
+      final link = MotionSource();
+      Widget app({required bool reduceMotion}) =>
+          _app(link, (c) => _show(c, link), reduceMotion: reduceMotion);
+      await tester.pumpWidget(app(reduceMotion: !reduced));
+      await tester.tap(find.byKey(_card));
+      await tester.settleMotion();
+      expect(link.isHidden, reduced);
+      await tester.pumpWidget(app(reduceMotion: reduced));
+      await tester.settleMotion();
+
+      Navigator.of(tester.element(find.byKey(_sheet))).pop();
+      await tester.pump();
+      expect(link.isHidden, !reduced);
+      await tester.pumpMotionFrames(10);
+      expect(
+        _drawn(tester).width,
+        reduced ? resting.width : lessThan(resting.width - 40),
+      );
+      await tester.settleMotion();
+      expect(find.byKey(_sheet), findsNothing);
+      expect(link.isHidden, isFalse);
+    });
+  }
+
   testWidgets('a source taller than a short detent leaves no container '
       'past the sheet: the sheet covers it and the look stretches over it', (
     tester,
@@ -589,7 +618,10 @@ void _cases() {
       );
       last = now;
     }
-    expect(look(const ValueKey('pill')), last);
+    expect(
+      look(const ValueKey('pill')),
+      rectMoreOrLessEquals(last, epsilon: 0.01),
+    );
     await tester.settleMotion();
     expect(tester.takeException(), isNull);
   });

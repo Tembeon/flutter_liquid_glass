@@ -98,6 +98,31 @@ bool debugHasBelow(BuildContext context, bool Function(Widget widget) test) {
   return found;
 }
 
+/// Whether a `GlassToaster` at [context] has the reading direction its toasts
+/// are laid out in; throws where to put it otherwise.
+@internal
+bool debugCheckToasterInApp(BuildContext context) {
+  assert(() {
+    if (context.getInheritedWidgetOfExactType<Directionality>() != null) {
+      return true;
+    }
+    throw FlutterError.fromParts([
+      ErrorSummary('GlassToaster found no Directionality.'),
+      ErrorDescription(
+        'It lays its toasts out in the reading direction of the app, and '
+        'stands above the app that brings it.',
+      ),
+      ErrorHint(
+        'Put it in the builder of the app, under the GlassScope and above the '
+        'navigator: builder: (context, child) => '
+        'GlassScope(child: GlassToaster(child: child!)).',
+      ),
+      context.describeOwnershipChain('The ownership chain of the toaster is'),
+    ]);
+  }(), 'says what is wrong');
+  return true;
+}
+
 /// The error of [caller] with no [needs] above [context], which [hint] says
 /// how to give it.
 @internal
@@ -254,12 +279,14 @@ const _everyday = {
   'StatefulBuilder',
 };
 
-/// Whether [debugTellNoScope] speaks under `flutter test` too, where glass
-/// without a scope is common and meant.
+/// Whether [debugTellNoScope] and [debugTellScopeAboveApp] speak under
+/// `flutter test` too, where glass without a scope and a scope around a whole
+/// app are common and meant.
 @visibleForTesting
-bool debugTellsNoScopeInTests = false;
+bool debugTellsScopesInTests = false;
 
 bool _toldNoScope = false;
+bool _toldScopeAboveApp = false;
 
 /// Prints, once, that the glass at [context] draws flat because no
 /// `GlassScope` stands above it. It is one line for the whole app: the missing
@@ -267,7 +294,7 @@ bool _toldNoScope = false;
 @internal
 void debugTellNoScope(BuildContext context) {
   if (!kDebugMode || _toldNoScope) return;
-  if (runsInFlutterTest && !debugTellsNoScopeInTests) return;
+  if (runsInFlutterTest && !debugTellsScopesInTests) return;
   _toldNoScope = true;
   debugPrint(
     'apple_liquid_glass: glass draws flat, a plain fill in the default colors, '
@@ -279,6 +306,59 @@ void debugTellNoScope(BuildContext context) {
   );
 }
 
-/// Makes [debugTellNoScope] speak again.
+/// Prints, once, that the `GlassScope` at [context] stands above an app whose
+/// pages have none nearer, which [isScope] tells: what the app sets for its
+/// pages then comes between the two.
+///
+/// To be called as the scope is built; it looks once the frame is over.
+@internal
+void debugTellScopeAboveApp(
+  BuildContext context, {
+  required bool Function(Widget widget) isScope,
+}) {
+  if (!kDebugMode || _toldScopeAboveApp) return;
+  if (runsInFlutterTest && !debugTellsScopesInTests) return;
+  // An app brings the reading direction, so a scope inside one has it. Asked
+  // for with no dependency, which a release build would not have either.
+  if (context.getElementForInheritedWidgetOfExactType<Directionality>() !=
+      null) {
+    return;
+  }
+  // After the frame: a report on the tree it has built.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_toldScopeAboveApp || !context.mounted) return;
+    bool? pagesUnder(Element element, {required bool inApp}) {
+      final widget = element.widget;
+      if (inApp && isScope(widget)) return false;
+      if (inApp && (widget is Navigator || widget is Router<Object?>)) {
+        return true;
+      }
+      bool? found;
+      element.visitChildren(
+        (child) => found ??= pagesUnder(
+          child,
+          inApp: inApp || widget is WidgetsApp,
+        ),
+      );
+      return found;
+    }
+
+    if (pagesUnder(context as Element, inApp: false) ?? false) {
+      _toldScopeAboveApp = true;
+      debugPrint(
+        'apple_liquid_glass: a GlassScope stands above the app, so what the '
+        'app sets for its pages comes after it: under a MaterialApp the plain '
+        'text of a glass page is red, in a monospaced font. Put the scope in '
+        'the builder of the app: '
+        'builder: (context, child) => GlassScope(child: child!).',
+      );
+    }
+  });
+}
+
+/// Makes [debugTellNoScope] and [debugTellScopeAboveApp] speak again.
 @visibleForTesting
-void debugForgetNoScope() => _toldNoScope = false;
+void debugForgetScopes() {
+  _toldNoScope = false;
+  _toldScopeAboveApp = false;
+}

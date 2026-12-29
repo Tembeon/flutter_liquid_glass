@@ -19,6 +19,7 @@ Widget _app(
   required TextDirection direction,
   List<String> leading = const [],
   List<String> trailing = const [],
+  GlassBarItem Function(String name) item = _item,
 }) => Directionality(
   textDirection: direction,
   child: GlassTestScope(
@@ -30,15 +31,15 @@ Widget _app(
           navigationBar: toolbar
               ? null
               : GlassNavigationBar(
-                  leading: [for (final name in leading) _item(name)],
-                  trailing: [for (final name in trailing) _item(name)],
+                  leading: [for (final name in leading) item(name)],
+                  trailing: [for (final name in trailing) item(name)],
                 ),
           toolbar: toolbar
               ? GlassToolbar(
                   items: [
-                    for (final name in leading) _item(name),
+                    for (final name in leading) item(name),
                     const GlassBarSpacer.flexible(),
-                    for (final name in trailing) _item(name),
+                    for (final name in trailing) item(name),
                   ],
                 )
               : null,
@@ -140,13 +141,15 @@ void main() {
           '(${direction.name})', (tester) async {
         for (final gone in ['Back', 'Edit']) {
           for (final (from, to) in [(700.0, 460.0), (460.0, 700.0)]) {
-            for (final frames in [0, 3]) {
+            for (final (frames, anew) in [(0, true), (3, true), (3, false)]) {
+              final kept = <String, GlassBarItem>{};
               Widget app(double width, {required bool changed}) => _app(
                 width,
                 toolbar: toolbar,
                 direction: direction,
                 leading: [if (!changed || gone != 'Back') 'Back'],
                 trailing: [if (!changed || gone != 'Edit') 'Edit'],
+                item: (name) => anew ? _item(name) : kept[name] ??= _item(name),
               );
               final atRight =
                   (gone == 'Edit') == (direction == TextDirection.ltr);
@@ -175,7 +178,9 @@ void main() {
               expect(
                 room(),
                 moreOrLessEquals(before, epsilon: 1),
-                reason: '$gone, gone for $frames frames, $from to $to wide',
+                reason:
+                    '$gone, gone for $frames frames, $from to $to wide, '
+                    'its items ${anew ? 'built anew' : 'kept'}',
               );
             }
           }
@@ -235,6 +240,75 @@ void main() {
       await tester.settleMotion();
     }
   });
+
+  for (final direction in TextDirection.values) {
+    Widget searchBar(GlassSearchController controller) => GlassTestApp(
+      textDirection: direction,
+      home: GlassPageScaffold(
+        toolbar: GlassToolbar(
+          items: [
+            _item('Archive'),
+            _item('Flag'),
+            GlassBarItem.search(controller: controller),
+            _item('Trash'),
+            _item('Add'),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+
+    testWidgets('the narrowest search field of a toolbar has room for its '
+        'clear button (${direction.name})', (tester) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(searchBar(controller));
+      controller.text = 'glass';
+      const GlassTestWindow('narrow', size: Size(466, 600)).apply(tester);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(GlassSearchField)).width, 75);
+      expect(find.byType(GlassClearButton).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a search field that opens as its toolbar gets narrower keeps '
+        'its parts in it (${direction.name})', (tester) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      Rect field() => tester.getRect(find.byType(GlassSearchField));
+      await tester.pumpWidget(searchBar(controller));
+      for (final text in ['', 'glass']) {
+        controller.text = text;
+        const GlassTestWindow('wide', size: Size(700, 600)).apply(tester);
+        controller.closeView();
+        await tester.settleMotion();
+        controller.openView();
+        final rest = field().width;
+        for (var i = 0; i < 40 && field().width <= rest + 1; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        const GlassTestWindow('narrow', size: Size(402, 600)).apply(tester);
+        await tester.pump();
+        expect(field().width, lessThan(54), reason: text);
+        for (var i = 0; i < 30; i++) {
+          final reason = '"$text", frame $i, ${field().width} points';
+          expect(tester.takeException(), isNull, reason: reason);
+          final glyph = tester.getRect(find.byType(GlassSearchIcon));
+          expect(
+            switch (direction) {
+              TextDirection.ltr => glyph.left - field().left,
+              TextDirection.rtl => field().right - glyph.right,
+            },
+            moreOrLessEquals(12, epsilon: 0.5),
+            reason: reason,
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.settleMotion();
+        expect(field().width, greaterThan(200));
+      }
+    });
+  }
 
   // The bar of the page on its way back holds islands that have left and are
   // still built: the containers of the tests assert that they are recorded

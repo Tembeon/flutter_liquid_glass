@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
@@ -10,7 +11,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/text_form.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_placeholder.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -351,6 +351,10 @@ class const GlassTextField({
   ///
   /// A disabled or read only field shows none.
   final GlassClearButtonMode clearButtonMode = GlassClearButtonMode.never,
+
+  /// What accessibility reads for the clear button; the localized "Clear
+  /// text" when null.
+  final String? clearSemanticLabel,
 
   /// Whether the text shows as dots, as a password does.
   final bool obscureText = false,
@@ -757,6 +761,7 @@ class const GlassTextField({
             prefix: prefix,
             suffix: suffix,
             clearButtonMode: clearButtonMode,
+            clearSemanticLabel: clearSemanticLabel,
             expands: expands,
           ),
     );
@@ -844,6 +849,13 @@ class const GlassTextField({
           'clearButtonMode',
           clearButtonMode,
           defaultValue: GlassClearButtonMode.never,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'clearSemanticLabel',
+          clearSemanticLabel,
+          defaultValue: null,
         ),
       )
       ..add(
@@ -1097,6 +1109,7 @@ class const _TextFieldLook({
   required final Widget? prefix,
   required final Widget? suffix,
   required final GlassClearButtonMode clearButtonMode,
+  required final String? clearSemanticLabel,
   required final bool expands,
 }) extends StatelessWidget {
   @override
@@ -1229,7 +1242,7 @@ class const _TextFieldLook({
     final ringed = GlassHighlightPaint(
       statesListenable: details.statesListenable,
       focusColor: style.focusColor,
-      hoverColor: style.hoverColor ?? const Color(0x00000000),
+      hoverColor: style.hoverColor ?? GlassHighlightsInternal.noHover,
       shape: LiquidRoundedRectangle(radius: border.cornerRadius),
       child: field,
     );
@@ -1321,6 +1334,7 @@ class const _TextFieldLook({
               excluding: clearButtonMode == GlassClearButtonMode.whileEditing,
               child: GlassClearButton.textField(
                 onPressed: clear,
+                semanticLabel: clearSemanticLabel,
                 focusColor: style.focusColor,
                 hoverColor: style.hoverColor,
                 fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),

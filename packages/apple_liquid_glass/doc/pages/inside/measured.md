@@ -42,7 +42,9 @@ void _touch(int index) {
 }
 ```
 
-`Recording` is in a file beside this one.
+The whole demo: [`inside_measured/replay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/inside_measured/replay.dart).
+
+[`Recording`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/inside_measured/_recording.dart#L4) is in a file beside this one.
 
 ## Record it
 

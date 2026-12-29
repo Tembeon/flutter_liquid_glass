@@ -1,4 +1,4 @@
-// Jumps the walk of continuity_walk_test.dart found, each cut down to the
+// Jumps the walks of continuity_walks found, each cut down to the
 // widget and the moment that made it.
 
 import 'dart:async';
@@ -6,13 +6,17 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
 import 'support/device_time.dart';
+import 'support/tab_bar.dart';
 
 /// Pumps [count] frames, each read by [probe].
 Future<void> _frames(
@@ -814,7 +818,7 @@ void main() {
     double circle() => double.parse(
       probe.drawn
           .map(
-            RegExp(r'^fill.*_SelectorBox\): ([\d.]+), .* 44\.0 x 44\.0')
+            RegExp(r'^fill.*GlassIsland <.*\): ([\d.]+), .* 44\.0 x 44\.0')
                 .firstMatch,
           )
           .nonNulls
@@ -873,7 +877,7 @@ void main() {
     final probe = await _atRest(tester);
     double width() => double.parse(
       probe.drawn
-          .map(RegExp(r'^fill.*_SelectorBox\): .*, ([\d.]+) x ').firstMatch)
+          .map(RegExp(r'^fill.*GlassIsland <.*\): .*, ([\d.]+) x ').firstMatch)
           .nonNulls
           .last[1]!,
     );
@@ -883,6 +887,390 @@ void main() {
     expect(width(), greaterThan(200));
     expect(probe.takeJumps(), isEmpty);
   });
+
+  for (final (where, window, direction) in [
+    ('a phone', GlassTestWindows.iPhone, TextDirection.ltr),
+    ('a phone, right to left', GlassTestWindows.iPhone, TextDirection.rtl),
+    (
+      'a phone lying down',
+      GlassTestWindows.iPhoneLandscape,
+      TextDirection.ltr,
+    ),
+  ]) {
+    testWidgets('the tabs of a bar on its way into its circle or out of it '
+        'stay on its glass as one of them comes or goes, on $where', (
+      tester,
+    ) async {
+      window.apply(tester);
+      final names = ValueNotifier(['One', 'Two', 'Six']);
+      final controller = GlassTabController();
+      addTearDown(names.dispose);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: ValueListenableBuilder(
+            valueListenable: names,
+            builder: (context, names, _) => GlassTabScaffold(
+              minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+              tabs: [
+                for (final name in names)
+                  GlassTab(
+                    id: name,
+                    icon: const SizedBox.square(
+                      dimension: 20,
+                      child: ColoredBox(color: Color(0xFF102030)),
+                    ),
+                    label: Text(name),
+                    builder: (_) => GlassPageScaffold(
+                      child: GlassContentScroll(
+                        child: ListView(
+                          children: const [SizedBox(height: 2000)],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(ListView).first),
+      );
+      for (var i = 0; i < 8; i++) {
+        await finger.moveBy(const Offset(0, -14));
+        await _frames(tester, probe, 1);
+      }
+      withSpring(
+        Spring.snappy,
+        () => names.value = ['One', 'Ten', 'Two', 'Six'],
+      );
+      await _frames(tester, probe, 60);
+      await finger.up();
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty, reason: 'into its circle');
+      await tester.tapAt(tabBarBody(tester).center);
+      await _frames(tester, probe, 5);
+      withSpring(Spring.snappy, () => names.value = ['One', 'Two', 'Six']);
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty, reason: 'out of it');
+    });
+  }
+
+  for (final direction in TextDirection.values) {
+    testWidgets('the tabs of a bar on its way out of its circle stay on its '
+        'glass as an accessory widens it, ${direction.name}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final song = ValueNotifier(false);
+      addTearDown(song.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: ValueListenableBuilder(
+            valueListenable: song,
+            builder: (context, plays, _) => GlassTabScaffold(
+              minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+              bottomAccessory: plays
+                  ? const SizedBox(
+                      height: 48,
+                      child: Center(child: Text('Song')),
+                    )
+                  : null,
+              tabs: [
+                for (final name in ['One', 'Two', 'Six'])
+                  GlassTab(
+                    id: name,
+                    icon: const SizedBox.square(
+                      dimension: 20,
+                      child: ColoredBox(color: Color(0xFF102030)),
+                    ),
+                    label: Text(name),
+                    builder: (_) => GlassPageScaffold(
+                      child: GlassContentScroll(
+                        child: ListView(
+                          children: const [SizedBox(height: 2000)],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await dragContentUp(tester, 200);
+      expect(tabBarBody(tester).width, lessThan(60));
+      final probe = await _atRest(tester);
+      await tester.tapAt(tabBarBody(tester).center);
+      await _frames(tester, probe, 12);
+      song.value = true;
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty);
+      expect(tabBarBody(tester).width, 360);
+    });
+  }
+
+  for (final direction in TextDirection.values) {
+    testWidgets('a tab selected as the bar goes into its circle or out of it '
+        'takes over from the other frame by frame, ${direction.name}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: GlassTabScaffold(
+            controller: controller,
+            minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+            tabs: [
+              for (final name in ['One', 'Two', 'Six'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFF000000)),
+                  ),
+                  selectedIcon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFFFF0000)),
+                  ),
+                  label: Text(name),
+                  builder: (_) => GlassPageScaffold(
+                    child: GlassContentScroll(
+                      child: ListView(
+                        children: const [SizedBox(height: 2000)],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      Future<void> look(String when) async {
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty, reason: when);
+      }
+
+      for (final frames in [7, 8, 9, 10, 20, 34, 36, 38]) {
+        await dragContentUp(tester, 200);
+        expect(tabBarBody(tester).width, lessThan(60));
+        await _frames(tester, probe, 3);
+        probe.takeJumps();
+        final from = controller.selectedTab;
+        await tester.tapAt(tabBarBody(tester).center);
+        await _frames(tester, probe, frames);
+        final bar = tabBarBody(tester);
+        final next = from == 'Two' ? 'Six' : 'Two';
+        final along = (next == 'Two' ? 1.5 : 2.5) / 3;
+        await tester.tapAt(
+          Offset(
+            direction == TextDirection.ltr
+                ? bar.left + bar.width * along
+                : bar.right - bar.width * along,
+            bar.center.dy,
+          ),
+        );
+        await look('$frames frames out of the circle');
+        expect(controller.selectedTab, next);
+        await tester.settleMotion();
+      }
+
+      for (final frames in [2, 6, 12]) {
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(ListView).hitTestable()),
+        );
+        for (var i = 0; i < 6; i++) {
+          await finger.moveBy(const Offset(0, -20));
+          await _frames(tester, probe, 1);
+        }
+        await _frames(tester, probe, frames);
+        controller.selectedTab = controller.selectedTab == 'Two'
+            ? 'One'
+            : 'Two';
+        await look('$frames frames into the circle');
+        await finger.up();
+        await tester.settleMotion();
+        await _frames(tester, probe, 3);
+        probe.takeJumps();
+      }
+    });
+  }
+
+  testWidgets('a circle keeps the tab a prominent one was selected after, and '
+      'lets it go in the bar it opens to', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassTabController(initialTab: 'Two');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: controller,
+          minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          tabs: [
+            for (final name in ['One', 'Two', 'Add'])
+              GlassTab(
+                id: name,
+                prominent: name == 'Add',
+                icon: const SizedBox.square(
+                  dimension: 20,
+                  child: ColoredBox(color: Color(0xFF000000)),
+                ),
+                label: Text(name),
+                builder: (_) => GlassPageScaffold(
+                  child: GlassContentScroll(
+                    child: ListView(children: const [SizedBox(height: 2000)]),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await dragContentUp(tester, 200);
+    final probe = await _atRest(tester);
+    List<String> copies() => [
+      for (final draw in probe.drawn)
+        if (draw.contains('<(1, (Two, null))>')) draw,
+    ];
+    controller.selectedTab = 'Add';
+    for (var i = 0; i < 40; i++) {
+      await _frames(tester, probe, 1);
+      expect(copies(), [contains('opacity 1.00')], reason: 'frame $i');
+    }
+    await tester.tapAt(
+      tester.getCenter(
+        find.descendant(
+          of: find.byType(GlassTabBar),
+          matching: find.byType(RawGlassButton),
+        ),
+      ),
+    );
+    await _frames(tester, probe, 60);
+    expect(copies(), isEmpty);
+    expect(tabBarBody(tester).width, greaterThan(100));
+    expect(controller.selectedTab, 'Add');
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('the selected tab stays in sight as the bar goes into its '
+        'circle or out of it under a finger, ${direction.name}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final screen = GlobalKey();
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          builder: (_, child) => RepaintBoundary(key: screen, child: child),
+          home: GlassTabScaffold(
+            minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+            tabs: [
+              for (final name in ['One', 'Two', 'Six'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFF000000)),
+                  ),
+                  selectedIcon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFFFF0000)),
+                  ),
+                  label: Text(name),
+                  builder: (_) => GlassPageScaffold(
+                    child: GlassContentScroll(
+                      child: ListView(
+                        children: const [SizedBox(height: 2000)],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      Future<void> frame(String when) async {
+        await _frames(tester, probe, 1);
+        expect(
+          probe.drawn.where(
+            (draw) =>
+                draw.contains('(One, null)') &&
+                draw.endsWith('color 1.00 0.00 0.00'),
+          ),
+          [contains('opacity 1.00')],
+          reason: when,
+        );
+      }
+
+      final bar = tabBarBody(tester);
+      final held = await tester.startGesture(
+        direction == TextDirection.ltr
+            ? bar.centerLeft + const Offset(50, 0)
+            : bar.centerRight - const Offset(50, 0),
+        pointer: 7,
+      );
+      for (var i = 0; i < 4; i++) {
+        await frame('held');
+      }
+      final scrolls = await tester.startGesture(const Offset(201, 400));
+      for (var i = 0; i < 40; i++) {
+        if (i < 20) await scrolls.moveBy(const Offset(0, -14));
+        await frame('into its circle, $i');
+      }
+      await scrolls.up();
+      await held.up();
+      await tester.settleMotion();
+      if (tabBarBody(tester).width > 100) await dragContentUp(tester, 200);
+      final circle = tabBarBody(tester);
+      expect(circle.width, lessThan(60));
+
+      final slides = await tester.startGesture(circle.center);
+      await frame('on the circle');
+      for (var i = 0; i < 30; i++) {
+        if (i < 3) await slides.moveBy(const Offset(4, 0));
+        await frame('out of it, $i');
+      }
+      final open = tabBarBody(tester);
+      expect(open.width, greaterThan(200));
+      final image = await imageNextTask(
+        tester,
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(screen)).toImage,
+      );
+      addTearDown(image.dispose);
+      final pixels = await readPixels(tester, image);
+      final first = direction == TextDirection.ltr
+          ? Rect.fromLTRB(open.left, open.top, open.left + 90, open.bottom)
+          : Rect.fromLTRB(open.right - 90, open.top, open.right, open.bottom);
+      expect(
+        [
+          for (var y = first.top.ceil(); y < first.bottom.floor(); y++)
+            for (var x = first.left.ceil(); x < first.right.floor(); x++)
+              if (pixels.rgbaAt(x, y) case (:final r, :final g, :final b, a: _)
+                  when r < 100 && g < 100 && b < 100)
+                (x, y),
+        ],
+        isEmpty,
+        reason: 'nothing of its regular look shows under the lens',
+      );
+      for (var i = 0; i < 30; i++) {
+        await frame('under the lens, $i');
+      }
+      await slides.up();
+      for (var i = 0; i < 60; i++) {
+        await frame('let go, $i');
+      }
+    });
+  }
 
   testWidgets('both handles of a text that the app selects fade in', (
     tester,
@@ -943,6 +1331,47 @@ void main() {
     final probe = await _atRest(tester);
     withSpring(Spring.smooth, () => tabs.value = ['a', 'd', 'b', 'c']);
     await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('a form that grows out of a pressed button keeps what the button '
+      'says on its glass', (tester) async {
+    const GlassTestWindow(
+      'wide',
+      size: Size(1194, 834),
+      padding: EdgeInsets.only(top: 24, bottom: 20),
+      devicePixelRatio: 2,
+    ).apply(tester);
+    final source = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) => Align(
+            alignment: const Alignment(0, 0.5),
+            child: GlassZoomSource(
+              source: source,
+              child: GlassButton(
+                onPressed: () => showGlassSheet<void>(
+                  context: context,
+                  sizing: GlassSheetSizing.form,
+                  source: source,
+                  builder: (_) => const Center(child: Text('Form')),
+                ),
+                child: const Text('New event'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('New event')),
+    );
+    await _frames(tester, probe, 5);
+    await finger.up();
+    await _frames(tester, probe, 30);
+    expect(find.text('Form'), findsOneWidget);
     expect(probe.takeJumps(), isEmpty);
   });
 
@@ -1025,7 +1454,12 @@ void main() {
             Navigator.of(context).push(
               GlassPageRoute<void>(
                 source: source,
-                builder: (_) => const Text('shown'),
+                // Under a page with no ground the whole page below goes in one
+                // frame as it is in, and the look of the source with it.
+                builder: (_) => const ColoredBox(
+                  color: Color(0xFFFFFFFF),
+                  child: Text('shown'),
+                ),
               ),
             ),
           ),
@@ -2227,6 +2661,57 @@ void main() {
       expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
     }
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets("the navigation bar's items and title go from where they stand "
+        "as the toolbar's search opens again while they fade back in"
+        "${reduced ? ', under Reduce Motion' : ''}", (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Mail'),
+              subtitle: const Text('Unread'),
+              trailing: [
+                GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+              ],
+            ),
+            toolbar: GlassToolbar(
+              items: [GlassBarSearchItem(controller: search)],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (final open in [3, 8, 60]) {
+        for (final closed in [1, 4, 6, 8, 11, 16]) {
+          search.openView();
+          await _frames(tester, probe, open);
+          search.closeView();
+          await _frames(tester, probe, closed);
+          // The cancel stands the bar back at its place at once.
+          probe.takeJumps();
+          search.openView();
+          await _frames(tester, probe, 60);
+          expect(
+            probe.takeJumps(),
+            isEmpty,
+            reason: 'open for $open frames, closed for $closed',
+          );
+          search.closeView();
+          await tester.settleMotion();
+        }
+      }
+    });
+  }
 
   for (final (reduced, frames) in const [(false, 6), (true, 6), (true, 18)]) {
     testWidgets('the page below stays on its way as another page comes over it '

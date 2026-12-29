@@ -1,9 +1,12 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -60,10 +63,13 @@ final class GlassRead {
       shapes = lead.ask.look.shapes,
       glows = lead.ask.glows {
     members.add(lead);
+    _tints.add(lead.ask.look.glass?.tint);
   }
 
   /// The shapes in its members' shared atlas.
   int shapes;
+
+  final Set<Object?> _tints = {};
 
   /// The glowing shapes its members' shaders light.
   int glows;
@@ -90,6 +96,35 @@ final class GlassRead {
   List<Rect> get partReads => [
     for (final site in members) ...site.ask.partReads,
   ];
+
+  /// Draws [site] from this read too.
+  void join(SiteFacts site) {
+    final ask = site.ask;
+    members.add(site);
+    _tints.add(ask.look.glass?.tint);
+    shapes += ask.look.shapes;
+    glows += ask.glows;
+    footprint = footprint.expandToInclude(ask.reads);
+    drawn = drawn.expandToInclude(ask.drawn);
+    askedShare = math.min(askedShare, ask.look.need.share);
+  }
+
+  /// Whether its shared atlas holds the shapes of [look] beside its own, at
+  /// most [maxShapes] together.
+  ///
+  /// A draw of the atlas pass evaluates [geometryMaxShapesPerDraw] shapes and
+  /// reads as many tints. An atlas of more shapes hands each of its tiles the
+  /// blend groups in reach of it, whole, where one of fewer lists the shapes
+  /// that change the tile: glass that fuses many shapes would be evaluated
+  /// several times over as it moves, so only glass of one shape joins there.
+  bool holdsShapesOf(FilterLook look, {required int maxShapes}) {
+    final together = shapes + look.shapes;
+    if (together > maxShapes) return false;
+    if (together <= geometryMaxShapesPerDraw) return true;
+    final tint = look.glass?.tint;
+    return together == glassMembers.length + 1 &&
+        (_tints.contains(tint) || _tints.length < geometryMaxShapesPerDraw);
+  }
 
   /// Whether anything drawn from it reads in [rect].
   bool readsIn(Rect rect) => members.any((site) => site.ask.readsIn(rect));
@@ -234,9 +269,20 @@ final class GlassRead {
   /// whose image holds this one's too, or null where it reads its own.
   GlassRead? imageOf;
 
+  /// The lead whose image of the last frame this read holds on to, where it
+  /// was led by other glass then: the first row of a list scrolled off the
+  /// screen, or another came in before it.
+  Object? heirOf;
+
   /// Whether the glass drawn from it cuts its filter's quad to itself
   /// ([PlanPolicy.clipDeadRatio]).
   bool clipsToGlass = false;
+
+  /// The device pixels of the screen a site painted over its glass hides
+  /// ([SiteAsk.keepsOpaque]), which the glass drawn from an image of it leaves
+  /// out: rects apart from each other. A copy that holds its glass holds it
+  /// whole.
+  List<DeviceBox> covered = const [];
 
   /// Whether every glass drawn from it blurs what it shows by [flatBlur]
   /// or more, so its copy leaves out what that blur hides: a blur of what
@@ -322,7 +368,9 @@ sealed class SiteFate {
   const SiteFate();
 }
 
-/// Idle, or on no pixel of the screen inside its clips.
+/// Idle, on no pixel of the screen inside its clips, or painted with no read
+/// ([SiteAskKind.paintsOver]). Glass off the screen whose shadows show
+/// ([SiteAsk.casts]) still draws with glass beside it that shows, if any.
 final class HiddenFate extends SiteFate {
   /// Creates the fate.
   const HiddenFate();

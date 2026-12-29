@@ -51,7 +51,6 @@ export 'src/foundation/bar_metrics.dart' show GlassBarMetrics;
 export 'src/foundation/body.dart'
     show
         GlassBody,
-        GlassCornerRadii,
         LiquidGlassBody,
         LiquidGlassPathSilhouette,
         LiquidGlassShapeSilhouette,
@@ -71,7 +70,8 @@ export 'src/foundation/environment.dart'
         GlassEnvironmentOverride,
         GlassFormFactor,
         GlassSizeClass,
-        GlassWindowControls;
+        GlassWindowControls,
+        debugSetGlassOcclusions;
 export 'src/foundation/frame.dart' show GlassFrame;
 export 'src/foundation/glass.dart'
     show Glass, GlassLens, GlassLensContent, GlassLensKind, GlassRole;

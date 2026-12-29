@@ -11,16 +11,16 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
 import 'support/bar_capsules.dart';
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 400);
-const _from = int.fromEnvironment('FROM');
 
 // And those past them that found what was wrong once: an item that went with a
 // part of its fade left.
 const _found = [1667, 2721, 8576, 8625, 10461, 16537];
 
-final _walked = [for (var i = 0; i < _seeds; i++) _from + i, ..._found];
+final _walked = [for (var i = 0; i < _seeds; i++) walkFrom + i, ..._found];
 
 const _step = 1 / 240;
 
@@ -74,6 +74,8 @@ List<String> _jumps(
   bool steps = true,
 }) {
   final random = math.Random(seed);
+  // Of its own, so that a seed keeps the bars it had.
+  final turns = math.Random(seed + 1);
   final reduced = random.nextInt(3) == 0;
   final motion = BarItemMotion()..traits = MotionTraits(reduceMotion: reduced);
   List<GlassBarCapsuleLayout> bar() => [
@@ -84,6 +86,10 @@ List<String> _jumps(
       '${[
         for (final c in bar) '${c.id}${[for (final i in c.items) i.id]}',
       ]}';
+  Set<Object> itemsOf(List<GlassBarCapsuleLayout> bar) => {
+    for (final capsule in bar)
+      for (final item in capsule.items) item.id,
+  };
   Map<Object, BarItemFrame> drawn() => {
     for (final frame in motion.items)
       if (frame.presence > 0) frame.id: frame,
@@ -95,6 +101,9 @@ List<String> _jumps(
   motion.setLayout(0, first);
   var t = 0.0;
   var before = drawn();
+  // How much of what each item shows now has come in, of those that turn into
+  // what another page shows in them.
+  final shares = <Object, double>{};
   void look() {
     void jump(Object id, String how) => jumps.add(
       'seed $seed${reduced ? ' under Reduce Motion' : ''}, $id at '
@@ -111,6 +120,12 @@ List<String> _jumps(
       if (was == null || frame == null || math.min(from, to) < 0.05) continue;
       final by = (frame.center - was.center).distance;
       if (by > _distance) jump(id, 'moved by $by');
+      final share = motion.turnOf(id) ?? 1;
+      final had = shares[id] ?? 1;
+      if ((share - had).abs() * math.min(from, to) > _presence) {
+        jump(id, 'turned from $had to $share');
+      }
+      shares[id] = share;
     }
     before = now;
   }
@@ -120,10 +135,16 @@ List<String> _jumps(
     final name = transitions.keys.elementAt(
       random.nextInt(transitions.length),
     );
+    final was = last;
     final next = last = bar();
     changes.add('$name at ${t.toStringAsFixed(3)} to ${said(next)}');
     motion.setLayout(t, next, transition: transitions[name]);
     look();
+    for (final id in itemsOf(was).intersection(itemsOf(next))) {
+      if (turns.nextBool()) continue;
+      motion.turn(t, id);
+      shares[id] = 0;
+    }
     // Mostly a few frames, now and then to the end.
     final steps = random.nextInt(4) == 0
         ? 240

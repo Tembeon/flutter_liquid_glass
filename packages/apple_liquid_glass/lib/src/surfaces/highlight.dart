@@ -89,6 +89,10 @@ extension GlassHighlightsInternal on GlassHighlights {
   /// The ring color that draws no ring: a control whose focus shows by
   /// other means passes it as its focus color.
   static const Color noRing = Color(0x00000000);
+
+  /// The hover color that shows no hover, for a part that shows its focus
+  /// alone: null is the default color.
+  static const Color noHover = Color(0x00000000);
 }
 
 /// The colors a part shows the keyboard focus and the pointer over it in,
@@ -365,15 +369,18 @@ final class GlassHighlight({
     final box = body.inflate(by);
     if (box.isEmpty) return null;
     final drawn = glassCornerRadii(shape, body.size);
-    double grown(double radius) => radius <= 0 ? 0 : math.max(0, radius + by);
+    double grown(Radius radius) =>
+        radius.x <= 0 ? 0 : math.max(0, radius.x + by);
 
     return switch (shape) {
-      LiquidRoundedSuperellipse() => LiquidRoundedSuperellipse.vertical(
-        top: grown(drawn.top),
-        bottom: grown(drawn.bottom),
+      LiquidRoundedSuperellipse() => LiquidRoundedSuperellipse.only(
+        topLeft: grown(drawn.topLeft),
+        topRight: grown(drawn.topRight),
+        bottomLeft: grown(drawn.bottomLeft),
+        bottomRight: grown(drawn.bottomRight),
       ),
       LiquidRoundedRectangle() => LiquidRoundedRectangle(
-        radius: grown(drawn.top),
+        radius: grown(drawn.topLeft),
       ),
       LiquidOval() || LiquidPathShape() => shape,
     }.getOuterPath(box);
@@ -438,14 +445,46 @@ class const GlassHighlightBox({
   }
 }
 
+/// A layer of its own for a part under the pointer: its hover fades there
+/// without painting the page around it.
+mixin _HoverLayer on RenderBox, RenderMotionFollowMixin {
+  /// Whether the part shows focus and hover, and in what.
+  GlassHighlight get highlight;
+
+  /// Whether the part draws anything of [highlight] now.
+  bool get _shows;
+
+  bool _hovered = false;
+  bool _shown = false;
+
+  void _highlighted() {
+    final hovered = highlight.hovered > 0;
+    if (hovered != _hovered) {
+      _hovered = hovered;
+      markNeedsCompositingBitsUpdate();
+    }
+    final shows = _shows;
+    if (shows || _shown) markNeedsPaint();
+    _shown = shows;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _highlighted();
+  }
+
+  @override
+  bool get isRepaintBoundary => _hovered;
+}
+
 /// Paints a glass body's highlights over it; see [GlassHighlightBox].
 @internal
 class RenderGlassHighlight({
   required var ValueListenable<GlassFrame> _frame,
 
-  /// Whether the body shows focus and hover, and in what.
-  required final GlassHighlight highlight,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+  @override required final GlassHighlight highlight,
+}) extends RenderProxyBox with RenderMotionFollowMixin, _HoverLayer {
   /// Paints the highlights of a body that follows [frame].
   this {
     _hear();
@@ -462,9 +501,10 @@ class RenderGlassHighlight({
 
   void _hear() => motionFollow.hear([
     (_frame, _framed),
-    (highlight, markNeedsPaint),
+    (highlight, _highlighted),
   ]);
 
+  @override
   bool get _shows => highlight.focused || highlight.hovered > 0;
 
   void _framed() {
@@ -695,15 +735,14 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
 /// [GlassHighlightPaint].
 @internal
 class RenderGlassHighlightPaint({
-  /// Whether the part shows focus and hover, and in what.
-  required final GlassHighlight highlight,
+  @override required final GlassHighlight highlight,
   required var LiquidShape _shape,
   required var bool _inside,
   required var bool _wash,
   var Color? _pressColor,
   var ValueListenable<double>? _pressed,
   var Color? _focusFillColor,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+}) extends RenderProxyBox with RenderMotionFollowMixin, _HoverLayer {
   /// Paints the highlights a part's [highlight] shows.
   this {
     _hear();
@@ -761,9 +800,12 @@ class RenderGlassHighlightPaint({
   }
 
   void _hear() => motionFollow.hear([
-    (highlight, markNeedsPaint),
+    (highlight, _highlighted),
     if (_pressed case final pressed?) (pressed, markNeedsPaint),
   ]);
+
+  @override
+  bool get _shows => highlight.focused || highlight.hovered > 0 || _press > 0;
 
   double get _press {
     if (_pressColor == null) return 0;

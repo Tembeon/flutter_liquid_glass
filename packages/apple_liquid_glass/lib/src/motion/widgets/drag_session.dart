@@ -90,7 +90,7 @@ abstract interface class DropSite() {
   BuildContext get context;
 
   /// Its name, for the actions of a screen reader; null for none.
-  String? get label;
+  String? get semanticLabel;
 
   /// Whether it answers [session] at all: takes what it carries, or opens
   /// under it.
@@ -688,7 +688,7 @@ final class DragSession._({
       context,
       news,
       operation: operation,
-      place: site?.label,
+      place: site?.semanticLabel,
       at: position?.$1,
       of: position?.$2,
     );
@@ -740,12 +740,7 @@ final class DragSession._({
   // around it, and the keys of a context menu open none, whose barrier would
   // keep the drop from every place below it.
   KeyEventResult _heldKey(KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    if (ContextMenuIntent.defaultShortcuts.keys.any(
-      (keys) => keys.accepts(event, keyboard),
-    )) {
-      return KeyEventResult.handled;
-    }
+    if (ContextMenuIntent.isAskedBy(event)) return KeyEventResult.handled;
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
@@ -1062,6 +1057,23 @@ final class DragSession._({
     }
     for (final item in carried) {
       if (!item.done) _send(item, t);
+    }
+  }
+
+  /// Sends the things on to where their places are by the end of the frame: the
+  /// carrier resolves before what is deeper than it, and a list that lays its
+  /// rows out anew moves a place after [resolve] has read it. A thing that did
+  /// not hear of it would land there from where the place was.
+  ///
+  /// The carrier calls it once the frame is through its resolve phase. It moves
+  /// nothing in that frame.
+  void didResolve() {
+    if (isHeld) return;
+    for (final item in carried) {
+      if (item.done || item.target == null) continue;
+      if (_endOf(item) case (_, final laidOut) when laidOut != item._laidOut) {
+        _send(item, clock.now);
+      }
     }
   }
 

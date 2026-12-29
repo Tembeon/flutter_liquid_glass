@@ -4,7 +4,7 @@
 // through, what stands in it at rest is what a fresh one shows there.
 //
 // A failure names its seed and lists the changes. To run more of them:
-// --dart-define=WINDOW_SEEDS=40, from another seed with WINDOW_FROM.
+// --dart-define=WINDOW_SEEDS=40, from another seed with FROM.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -16,8 +16,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/walk_from.dart';
+
 const _seeds = int.fromEnvironment('WINDOW_SEEDS', defaultValue: 1);
-const _from = int.fromEnvironment('WINDOW_FROM');
 
 const _icon = SizedBox.square(dimension: 20);
 const _content = ValueKey('presented');
@@ -225,16 +226,18 @@ final List<_Scene> _scenes = [
       open: (stage) => _showSheet(stage, detents),
       keyed: true,
     ),
-  _Scene(
-    'a fitted sheet',
-    _host,
-    open: (stage) => _showSheet(
-      stage,
-      const [GlassSheetDetent.fitted],
-      child: const SizedBox(height: 180, child: Text('fitted')),
+  for (final sizing in GlassSheetSizing.values)
+    _Scene(
+      'a fitted ${sizing.name} sheet',
+      _host,
+      open: (stage) => _showSheet(
+        stage,
+        const [GlassSheetDetent.fitted],
+        sizing: sizing,
+        child: const SizedBox(height: 180, child: Text('fitted')),
+      ),
+      keyed: true,
     ),
-    keyed: true,
-  ),
   for (final size in [null, const Size(700, 900)])
     for (final detents in const [
       [GlassSheetDetent.large],
@@ -685,17 +688,77 @@ Future<void> _run(WidgetTester tester, _Scene scene, int seed) async {
   await tester.settleMotion();
   scene.open?.call(fresh);
   await tester.settleMotion();
-  final expected = _shown(tester);
-  expect(changed.keys.toSet(), expected.keys.toSet(), reason: told());
+  _expectShown(changed, _shown(tester), told());
+}
+
+void _expectShown(
+  Map<String, List<Rect>> shown,
+  Map<String, List<Rect>> expected,
+  String reason,
+) {
+  expect(shown.keys.toSet(), expected.keys.toSet(), reason: reason);
   for (final MapEntry(key: text, value: rects) in expected.entries) {
-    expect(changed[text], hasLength(rects.length), reason: '$text, ${told()}');
+    expect(shown[text], hasLength(rects.length), reason: '$text, $reason');
     for (final (index, rect) in rects.indexed) {
       expect(
-        changed[text]![index],
+        shown[text]![index],
         rectMoreOrLessEquals(rect, epsilon: 0.6),
-        reason: '$text, ${told()}',
+        reason: '$text, $reason',
       );
     }
+  }
+}
+
+/// Drags the edge of an iPad's window through every layout it has across and
+/// back, a step a frame.
+Future<void> _drag(WidgetTester tester, _Scene scene) async {
+  const wide = Size(1100, 900);
+  const narrow = Size(420, 760);
+  const steps = 8;
+  final window = _Window(
+    wide,
+    display: const Size(1376, 1032),
+    padding: const EdgeInsets.only(top: 24, bottom: 20),
+    ratio: 2,
+  )..apply(tester);
+  final stage = _Stage();
+  addTearDown(stage.dispose);
+  await tester.pumpWidget(
+    GlassTestApp(navigatorKey: stage.navigator, home: scene.page(stage)),
+  );
+  await tester.settleMotion();
+  scene.open?.call(stage);
+  await tester.settleMotion();
+
+  Map<String, List<Rect>> shown() => {
+    ..._shown(tester),
+    if (scene.keyed) 'the content': [tester.getRect(find.byKey(_content))],
+  };
+
+  Future<void> resize(int step) async {
+    window
+      ..size = Size.lerp(wide, narrow, step / steps)!
+      ..apply(tester);
+    await tester.pump(glassPumpStep);
+  }
+
+  final narrowing = [shown()];
+  for (var step = 1; step <= steps; step++) {
+    await resize(step);
+    narrowing.add(shown());
+  }
+  await tester.settleMotion();
+  final widening = [shown()];
+  for (var step = steps - 1; step >= 0; step--) {
+    await resize(step);
+    widening.insert(0, shown());
+  }
+  for (var step = 0; step <= steps; step++) {
+    await resize(step);
+    await tester.settleMotion();
+    final rested = shown();
+    _expectShown(narrowing[step], rested, 'narrowed to ${window.size}');
+    _expectShown(widening[step], rested, 'widened to ${window.size}');
   }
 }
 
@@ -705,10 +768,17 @@ void main() {
       '${scene.name} rests where a fresh window has it, whatever its window '
       'went through',
       (tester) async {
-        for (var seed = _from; seed < _from + _seeds; seed++) {
+        for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
           await _run(tester, scene, seed * _scenes.length + index);
         }
       },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+    if (!scene.compares) continue;
+    testWidgets(
+      '${scene.name} stands in every frame of a window a hand resizes as in '
+      'one that rests',
+      (tester) => _drag(tester, scene),
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
@@ -807,4 +877,74 @@ void main() {
       expect(find.text('Note'), findsOneWidget);
     }
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'a held card with a preview of its own lands at the size it has '
+      'in a window that turned as its menu closed, Reduce Motion $reduced',
+      (
+        tester,
+      ) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: reduced);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        for (final (from, to) in [
+          (GlassTestWindows.iPhone, GlassTestWindows.iPhoneLandscape),
+          (GlassTestWindows.iPhoneLandscape, GlassTestWindows.iPhone),
+        ]) {
+          for (final frames in [0, 3, 6, 9, 12]) {
+            from.apply(tester);
+            final menu = GlassMenuController();
+            await tester.pumpWidget(
+              GlassTestApp(
+                key: UniqueKey(),
+                home: GlassPageScaffold(
+                  child: Align(
+                    alignment: const Alignment(0, -0.4),
+                    child: FractionallySizedBox(
+                      widthFactor: 0.5,
+                      child: GlassContextMenu(
+                        controller: menu,
+                        previewBuilder: (_) => const SizedBox(
+                          width: 300,
+                          height: 200,
+                          child: ColoredBox(color: Color(0xFF305070)),
+                        ),
+                        menuChildren: [
+                          GlassMenuItem(title: 'Copy', onPressed: () {}),
+                        ],
+                        child: const SizedBox(
+                          height: 110,
+                          child: ColoredBox(
+                            color: Color(0xFF507030),
+                            child: Center(child: Text('Card')),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            menu.open();
+            await tester.settleMotion();
+            menu.close();
+            final probe = GlassContinuityProbe(tester);
+            await probe.pump(frames);
+            to.apply(tester);
+            await probe.pump(1, cut: true);
+            await probe.pump(60);
+            expect(
+              probe.takeJumps(),
+              isEmpty,
+              reason: '$frames frames after the close, into ${to.size}',
+            );
+            expect(find.text('Card'), findsOneWidget);
+          }
+        }
+      },
+    );
+  }
 }

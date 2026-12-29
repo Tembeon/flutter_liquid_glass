@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/widgets.dart' show KeyboardUse;
+import 'package:apple_liquid_glass/src/raw/reveal_glide.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -9,15 +10,6 @@ import 'package:flutter/widgets.dart';
 
 // What a RenderEditable leaves between its text and the caret after it.
 const double _caretGap = 1;
-
-/// How long what a text shows takes to scroll into view, as Flutter scrolls its
-/// caret there.
-@internal
-const Duration caretRevealDuration = Duration(milliseconds: 100);
-
-/// The curve it goes there on.
-@internal
-const Curve caretRevealCurve = Curves.fastOutSlowIn;
 
 extension on TextAlign {
   // Whether what is left over of a line lies on its left, all or half of it.
@@ -45,6 +37,9 @@ class const CaretRoom({
   /// How wide its caret is.
   required final double cursorWidth,
 
+  /// The focus of the text.
+  required final FocusNode focusNode,
+
   /// Called at the end of every layout of the text.
   required final VoidCallback onLaidOut,
   required Widget super.child,
@@ -63,14 +58,20 @@ class const CaretRoom({
       () => RevealInsets.of(context);
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      RenderCaretRoom(_room(context), _covered(context), onLaidOut);
+  RenderObject createRenderObject(BuildContext context) => RenderCaretRoom(
+    _room(context),
+    _covered(context),
+    RevealGlide(context),
+    onLaidOut,
+    focusNode,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderCaretRoom renderObject) {
     renderObject
       ..room = _room(context)
-      ..onLaidOut = onLaidOut;
+      ..onLaidOut = onLaidOut
+      ..focusNode = focusNode;
   }
 }
 
@@ -79,8 +80,48 @@ class const CaretRoom({
 class RenderCaretRoom(
   var double _room,
   final ValueGetter<EdgeInsets> _covered,
+  final RevealGlide _glide,
   var VoidCallback onLaidOut,
+  var FocusNode _focusNode,
 ) extends RenderProxyBox {
+  FocusNode get focusNode => _focusNode;
+  set focusNode(FocusNode value) {
+    if (identical(value, _focusNode)) return;
+    if (attached) {
+      _focusNode.removeListener(_focusChanged);
+      value.addListener(_focusChanged);
+    }
+    _focusNode = value;
+    _focused = value.hasFocus;
+  }
+
+  bool _focused = false;
+
+  // Whether the text took the focus and has shown nothing since.
+  bool _entered = false;
+
+  // What was last to be shown, and which part of it.
+  late (RenderObject, Rect) _asked;
+
+  void _focusChanged() {
+    if (_focusNode.hasFocus == _focused) return;
+    _focused = _focusNode.hasFocus;
+    _entered = _focused;
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _focused = _focusNode.hasFocus;
+    _focusNode.addListener(_focusChanged);
+  }
+
+  @override
+  void detach() {
+    _focusNode.removeListener(_focusChanged);
+    super.detach();
+  }
+
   double get room => _room;
   set room(double value) {
     if (value == _room) return;
@@ -95,20 +136,45 @@ class RenderCaretRoom(
     Duration duration = Duration.zero,
     Curve curve = Curves.ease,
   }) {
-    // Flutter brings the end of a selection that a finger drags into view at
-    // once, and its caret on the way. What it asks for after a frame follows
-    // the keyboard, which moves by itself, and the arrow keys go on from line
-    // to line faster than the text would come.
-    final glides =
-        duration == Duration.zero &&
-        SchedulerBinding.instance.schedulerPhase !=
-            SchedulerPhase.postFrameCallbacks &&
-        !KeyboardUse.inUse;
+    final text = descendant ?? this;
+    _asked = (text, rect ?? text.paintBounds);
+    var (takes, on) = (duration, curve);
+    if (duration == Duration.zero) {
+      // Flutter asks for it after a frame as the keyboard rises.
+      if (SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.postFrameCallbacks) {
+        _glide.onceKeyboardStands(_keyboardStands);
+        return;
+      }
+      if (!KeyboardUse.inUse) {
+        // Flutter brings the end of a selection that a finger drags into view
+        // at once, and its caret on the way. The arrow keys go on from line to
+        // line faster than the text would come.
+        (takes, on) = (caretRevealDuration, caretRevealCurve);
+      }
+    }
+    if (takes > Duration.zero) {
+      if (_entered) (takes, on) = (fieldRevealDuration, fieldRevealCurve);
+      _entered = false;
+    }
+    _show(takes, on);
+  }
+
+  void _keyboardStands() {
+    final (text, rect) = _asked;
+    if (!attached || !text.attached || !_focusNode.hasFocus) return;
+    if (_glide.goOn(text, _covered().inflateRect(rect))) return;
+    _show(fieldRevealDuration, fieldRevealCurve);
+  }
+
+  void _show(Duration duration, Curve curve) {
+    final (text, rect) = _asked;
+    if (duration > Duration.zero) _glide.start(duration, curve);
     super.showOnScreen(
-      descendant: descendant,
-      rect: _covered().inflateRect(rect ?? (descendant ?? this).paintBounds),
-      duration: glides ? caretRevealDuration : duration,
-      curve: glides ? caretRevealCurve : curve,
+      descendant: text,
+      rect: _covered().inflateRect(rect),
+      duration: duration,
+      curve: curve,
     );
   }
 

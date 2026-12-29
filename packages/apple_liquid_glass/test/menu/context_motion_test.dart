@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_morph_spec.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
@@ -290,6 +291,36 @@ void main() {
     expect(tall.shift.dy, lessThan(0));
   });
 
+  test('a menu whose preview has an accessory stands below it, the column '
+      'shifted as far as the safe area asks', () {
+    const size = Size(250, 208);
+    const accessory = 60.0;
+    for (final y in [120.0, 400.0, 700.0, 780.0]) {
+      final preview = Rect.fromLTWH(100, y, 200, 80);
+      final placed = MenuMotion.placeAttached(
+        attachment: MenuAttachment(
+          held: preview.deflate(9),
+          preview: preview,
+          accessory: accessory,
+        ),
+        size: size,
+        bounds: _screen,
+      );
+      final shifted = preview.shift(placed.shift);
+      expect(placed.down, isTrue);
+      expect(placed.rect.top, shifted.bottom + 16);
+      expect(
+        placed.rect.bottom,
+        lessThanOrEqualTo(_screen.height - MenuTuning.contextMargin),
+      );
+      expect(
+        shifted.top - accessory,
+        greaterThanOrEqualTo(MenuTuning.contextMargin),
+      );
+      expect(placed.shift.dy, y < 500 ? 0 : lessThan(0));
+    }
+  });
+
   for (final c in _cases(_simulator('morph'))) {
     test('${c['name']}: the shape and its content follow the simulator at '
         'every progress', () {
@@ -476,5 +507,77 @@ void main() {
       expect(pull, lessThan(1e-9));
       expect(motion.isPresented, isFalse);
     }
+  });
+
+  test('a menu that goes with its page takes the preview along with the held '
+      'view and fades it, and one brought back does not jump', () {
+    const held = Rect.fromLTWH(141, 260, 120, 80);
+    final motion = _motion(held.size)
+      ..open(0)
+      ..advance(1);
+    expect((motion.previewOpacity, motion.previewCarry), (1, Offset.zero));
+    motion.leaveWithPage(1);
+    expect(motion.hidesSource, isFalse);
+    motion
+      ..sourceMoved(1, const SourceGeometry(rect: held))
+      ..sourceMoved(
+        1.1,
+        SourceGeometry(rect: held.shift(const Offset(-100, 0))),
+      )
+      ..advance(1.1);
+    final opacity = motion.previewOpacity;
+    expect(opacity, inExclusiveRange(0, 1));
+    expect(motion.previewCarry, const Offset(-100, 0));
+    motion.open(1.1);
+    expect(motion.previewOpacity, moreOrLessEquals(opacity, epsilon: 1e-6));
+    motion
+      ..leaveWithPage(1.2)
+      ..advance(3);
+    expect(motion.previewOpacity, moreOrLessEquals(0, epsilon: 1e-6));
+    expect(motion.presence, PresenceStatus.hidden);
+    motion.open(3);
+    expect(motion.previewOpacity, 1);
+  });
+
+  test(
+    'the preview is as faint as the held view is where it is back there, and '
+    'whole over the open menu',
+    () {
+      const held = Rect.fromLTWH(141, 260, 120, 80);
+      final motion = _motion(held.size)
+        ..sourceMoved(0, const SourceGeometry(rect: held, opacity: 0.4))
+        ..open(0);
+      expect(motion.previewOpacity, 0.4);
+      motion.advance(1);
+      expect(motion.previewOpacity, moreOrLessEquals(1, epsilon: 1e-3));
+      var before = 1.0;
+      motion.close(1);
+      for (var t = 1.0; t < 3; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.previewOpacity, lessThanOrEqualTo(before + 1e-3));
+        before = motion.previewOpacity;
+      }
+      expect(motion.previewOpacity, moreOrLessEquals(0.4, epsilon: 1e-3));
+      motion.sourceMoved(3, const SourceGeometry(rect: held));
+      expect(motion.sourceOpacity, 1);
+    },
+  );
+
+  test('the view that a preview was moved away from comes back in its place as '
+      'the preview fades with its page', () {
+    final motion = _motion(const Size(120, 80), at: const Offset(201, 820))
+      ..open(0)
+      ..advance(1)
+      ..leaveWithPage(1);
+    expect(motion.fadesInPlace, isTrue);
+    for (var t = 1.0; motion.isPresented; t += 1 / 60) {
+      motion.advance(t);
+      expect(motion.hidesSource, isTrue);
+      expect(
+        motion.sourceShown,
+        moreOrLessEquals(1 - motion.previewOpacity, epsilon: 1e-6),
+      );
+    }
+    expect(motion.sourceShown, moreOrLessEquals(1, epsilon: 0.01));
   });
 }

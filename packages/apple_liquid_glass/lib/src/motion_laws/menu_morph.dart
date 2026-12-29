@@ -9,44 +9,80 @@ extension _MenuMorph on MenuMotion {
   /// [MenuFusion.prefetchFrames] frames' times as the motion stands, the
   /// kicks integrated up to each. A fusion that comes back after the next
   /// frame started still serves the frame after it. The fusions carry the
-  /// field once a renderer has read one ([MenuFusion.shades]), and are the
-  /// edge alone before.
+  /// field where a renderer reads it ([MenuFusion.shades]), and are the edge
+  /// alone elsewhere.
   ///
   /// The coming frames are the nodes of the source clock's frame grid
   /// after the motion's time (the [clock]'s frame time plus multiples of
   /// its frame period), so a frame on the grid asks for exactly the time
   /// it was fused for, and an advance to an event's time between frames
-  /// still predicts the frames. Nothing is fused ahead before the
-  /// clock has seen steady frames.
+  /// still predicts the frames.
+  ///
+  /// In the last frame before the menu opens, by a tap's opening still pending
+  /// or by the finger that holds its button, the coming frames are asked for as
+  /// it will stand in them ([_openedAt]).
   void _prefetchSilhouette() {
     if (!MenuFusion.prefetches) return;
+    final opens = _phase == _Phase.idle ? _opensAt ?? _heldOpenAt : now;
+    if (opens == null) return;
     final period = clock.framePeriod;
     final t = now;
-    if (period == null || t == _prefetchedFrom) return;
+    if (t == _prefetchedFrom) return;
     _prefetchedFrom = t;
     final frameTime = clock.frameTime;
     var ahead = frameTime + period * ((t - frameTime) / period + 1).floor();
     if (ahead <= t) ahead += period;
+    if (ahead < opens) return;
+    final shown = _phase == _Phase.idle ? _openedAt(opens) : this;
     for (var frame = 0; frame < MenuFusion.prefetchFrames; frame++) {
-      _prefetchAt(ahead + period * frame);
+      shown._prefetchAt(ahead + period * frame, _fusion);
     }
   }
 
-  void _prefetchAt(double ahead) {
-    final radius = _fusions.radiusAt(ahead);
+  void _prefetchAt(double ahead, MenuFusion fusion) {
+    final radius = _fading ? 0.0 : _fusions.radiusAt(ahead);
     if (radius < MenuFusion.minimumRadius) return;
     final frame = _MenuFrame(this, ahead, kicks: _kicks.valuesAt(ahead));
-    _fusion.prefetch(
+    fusion.prefetch(
       frame.rootBlob.rrect,
       _buttonBlobOf(frame).rrect,
       radius,
+      at: ahead,
     );
   }
+
+  double? get _heldOpenAt => switch (_pointer) {
+    _Pointer(leftButton: false, :final holdsAt?) when now < holdsAt => holdsAt,
+    _ => null,
+  };
+
+  /// This menu as its opening at [opens] will leave it, unless the finger or
+  /// the source moves until then: one of its own, opened then by the same law.
+  MenuMotion _openedAt(double opens) =>
+      MenuMotion._(
+          source: _source,
+          bounds: _bounds,
+          padding: _padding,
+          metrics: _metrics,
+          tuning: _tuning,
+          layout: ({required bool reversed}) =>
+              reversed == _reversed ? _root : _build(reversed: reversed),
+        )
+        ..advance(opens)
+        .._pointer = _opensAt == null
+            ? (_sourcePointer(_pointer!.position)..openedByHold = true)
+            : null
+        .._open(
+          opens,
+          sourceScale: _press.scaleAt(opens),
+          reduced: traits.reduceMotion,
+        );
 
   // A close that starts near the source kicks it away first, so the source
   // being near says nothing until the kick has come and gone.
   bool _sourceReturned(double t) {
-    if (!drawsSource ||
+    if (_fading ||
+        !drawsSource ||
         _stack.isNotEmpty ||
         t - _closeStart < _tuning.sourceReturnAfter) {
       return false;
@@ -74,20 +110,39 @@ extension _MenuMorph on MenuMotion {
   // iOS 27.2 simulator's [136, 62, 250, 188] under a capsule ending at 386.
   double _capsuleLanding(MenuCapsuleSource capsule) {
     if (_reduced) return 0;
+    if (capsule.axis == Axis.vertical) {
+      return capsule.alone
+          ? _tuning.columnAloneLanding
+          : _tuning.columnSharedLanding;
+    }
     if (_pointer?.openedByHold ?? false) return _tuning.capsuleHoldLanding;
     return capsule.alone
         ? _tuning.capsuleAloneLanding
         : _tuning.capsuleSharedLanding;
   }
 
+  // What a menu lands on: the capsule, or the tapped item's part of one in a
+  // column, as round as a capsule of it alone.
+  Rect _landingOf(MenuCapsuleSource capsule) {
+    final Rect(:left, :top, :right, :bottom) = capsule.shape;
+    final past = _capsuleLanding(capsule);
+    final at = capsule.body.center.dy;
+    final half = capsule.shape.width / 2;
+    return switch (capsule.axis) {
+      Axis.horizontal => Rect.fromLTRB(left - past, top, right + past, bottom),
+      Axis.vertical => Rect.fromLTRB(
+        left,
+        math.max(top, at - half),
+        right,
+        math.min(bottom, at + half) + past,
+      ),
+    };
+  }
+
   void _place(double sourceScale) {
     _sourceScale = sourceScale;
     final pressed = switch (_source) {
-      final MenuCapsuleSource capsule => Rect.fromCenter(
-        center: _source.shape.center,
-        width: _source.shape.width + 2 * _capsuleLanding(capsule),
-        height: _source.shape.height,
-      ),
+      final MenuCapsuleSource capsule => _landingOf(capsule),
       _ => Rect.fromCenter(
         center: _source.shape.center,
         width: _source.shape.width * sourceScale,

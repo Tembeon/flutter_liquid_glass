@@ -128,7 +128,7 @@ final class GallerySubject(final int start) extends MonkeySubject {
       ..clear();
     _scaffold?.controller
       ?..layoutState = GlassTabController().layoutState
-      ..sidebarShown = null
+      ..showsSidebar = null
       ..splitOf('components').state = GlassSplitViewController().state
       ..popToRoot('components')
       ..popToRoot('glass')

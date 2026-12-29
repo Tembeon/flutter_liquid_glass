@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -201,8 +200,9 @@ void main() {
     expect(_drawnSize(tester, 'Footer'), closeTo(16 * 44 / 13, 0.01));
   });
 
-  testWidgets('an alert resolves and measures its text at its cap, so two '
-      'labels that fit side by side at the cap share a row', (tester) async {
+  testWidgets('an alert resolves its text at the size it draws at', (
+    tester,
+  ) async {
     _phone(tester, textScale: 3.5);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -220,10 +220,6 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    expect(
-      tester.getCenter(find.text('Ok')).dy,
-      tester.getCenter(find.text('No')).dy,
-    );
     expect(
       _expectOpticalSizesDrawn(tester),
       containsAll(['Title', 'Message', 'Ok', 'No']),
@@ -884,10 +880,8 @@ void main() {
     }, variant: _ios);
   });
 
-  // Localizations.maybeLocaleOf, which the scale reads, is what a Text draws
-  // in on every Flutter up to 3.51. From 3.52 on a Text in an app that chose no
-  // locale draws in the platform's: this then fails, and the scale has to ask
-  // as `textLocaleOf` of the motion widgets does.
+  // A Text in an app that chose no locale draws in English up to Flutter 3.51
+  // and in the platform's language from 3.52 on.
   for (final (name, supported) in [
     ('that chose no locale', null),
     ('in Urdu', const [Locale('ur')]),

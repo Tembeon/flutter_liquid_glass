@@ -16,8 +16,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 `MotionNumericText` takes a string. When you build it with another one, it finds what the two have in
 common, keeps that and rolls the rest. A plain `setState` is enough: like everything on this page
-that swaps one thing for another, it has a spring of its own. All of it comes with
-`package:apple_liquid_glass/motion.dart`.
+that swaps one thing for another, it has a spring of its own.
 
 ## Roll a number
 
@@ -135,7 +134,8 @@ percent, scale it with a `MotionTransition`.
 A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
 Text, a line height, a letter or word spacing. If you lay text out yourself, with a
 [TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
-`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+`readerTextStyleOf(context)` over its style and give it `textLocaleOf(context)` as its locale, or it
+will not fit where theirs does.
 
 ## Bring an icon to life
 

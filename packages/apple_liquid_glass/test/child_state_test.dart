@@ -153,12 +153,6 @@ final Map<String, Map<String, _Change>> _changes = {
       child: _child,
     ),
   },
-  'GlassGroup': {
-    'merge': ({required on}) => GlassGroup(
-      merge: on ? const GlassMerge.spacing(20) : const GlassMerge.none(),
-      child: _child,
-    ),
-  },
   'GlassIsland': {
     'union': ({required on}) => GlassContainer(
       child: Row(
@@ -384,6 +378,20 @@ final Map<String, Map<String, _Change>> _changes = {
       child: _child,
     ),
   },
+  'MotionContentTransition': {
+    'transition': ({required on}) => MotionContentTransition(
+      transition: on
+          ? const ContentTransition.scale()
+          : const ContentTransition.blurReplace(),
+      child: _child,
+    ),
+  },
+  'MotionDriven': {
+    'what its template returns': ({required on}) => MotionDriven(
+      template: () => Padding(padding: EdgeInsets.all(on ? 8 : 0)),
+      child: _child,
+    ),
+  },
   'MotionHapticScope': {
     'enabled': ({required on}) => MotionHapticScope(enabled: on, child: _child),
   },
@@ -535,6 +543,17 @@ final Map<String, _Change> _parts = {
     ),
     child: _other,
   ),
+  'GlassNavigationBar, the width of a title item': ({required on}) =>
+      GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: _other,
+          titleItem: const GlassBarItem.custom(child: _child),
+          titleItemWidth: on
+              ? const GlassTitleItemWidth.fitted()
+              : const GlassTitleItemWidth.fill(),
+        ),
+        child: _other,
+      ),
   'GlassListSection, layout': ({required on}) => GlassListSection(
     layout: on ? GlassListLayout.plain : GlassListLayout.insetGrouped,
     children: const [GlassListRow(title: _child)],
@@ -572,11 +591,11 @@ const Map<String, String> _steady = {
   'GlassStepperPlatter': "a part of a stepper's look",
   'GlassTintDimming': 'always one scope around the child',
   'GlassToastAction': 'a label',
-  'LiquidLensContent': 'the child alone',
+  'LiquidGlassLensContent': 'the child alone',
   'MotionItemSize': 'always one box around the child',
   'RawGlassListRow': 'its builder makes the content',
   'RawGlassPopover': 'shown once',
-  'SwipeGroup': 'always one scope around the child',
+  'RawGlassSwipeGroup': 'always one scope around the child',
   'VisibleTickerMode': 'always one ticker mode around the child',
 };
 
@@ -584,6 +603,7 @@ const Map<String, String> _steady = {
 // child.
 const heldOther = Text('Other');
 const heldColor = _red;
+const heldDecoration = BoxDecoration(color: heldColor);
 const heldItem = GlassBarItem(icon: Text('Item'), onPressed: _nothing);
 const heldItems = <GlassBarEntry>[heldItem];
 const heldEntries = <GlassMenuEntry>[..._menu];
@@ -624,6 +644,7 @@ final heldSplit = GlassSplitViewController();
 final heldRefresh = GlassRefreshController();
 final heldSelection = GlassListSelectionController<Object>();
 final heldNamespace = MotionNamespace();
+final heldParticipant = MatchedParticipant();
 const heldKeyframes = MotionKeyframes<MotionPose>(
   duration: 1,
   stops: [
@@ -645,7 +666,10 @@ const Map<String, String> _another = {
   'GlassAlert.form': 'one for the life of an alert',
   'GlassButton.awaitsOnPressed': 'one way to be pressed for its life',
   'GlassContainer.slot': 'only the package makes one',
+  'GlassContextMenu.accessoryAlignment': 'where the accessory stands',
+  'GlassContextMenu.accessoryBuilder': 'shown while the menu is open',
   'GlassContextMenu.previewBuilder': 'shown while the menu is open',
+  'GlassLargeContentViewer.icon': 'shown while the child is held',
   'GlassListRow.child': 'it stands in place of the titles',
   'GlassListRow.detail, title': 'a row has a title or a child',
   'GlassListRow.leading, title': 'a row has a title or a child',
@@ -659,6 +683,7 @@ const Map<String, String> _another = {
   'GlassNavigationBar.largeTitle, title': 'it stands in for a title too',
   'GlassNavigationBar.largeTitleInBar': 'it stands in place of the title',
   'GlassNavigationBar.titleItem': 'it stands in place of the title',
+  'GlassNavigationBar.titleItemWidth': 'the width of what stands there',
   'GlassScope.keyboardReader': 'one for the life of the scope',
   'GlassSectionIndexTarget': 'always one sliver around the sliver',
   'GlassSliverListSection.drag': 'the rows of a drag lie in things to pick up',
@@ -683,15 +708,15 @@ const Map<String, String> _another = {
   'GlassToastAction.onPressed': 'without one the child is the whole action',
   'GlassTooltip.shortcut': 'shown while the tooltip is',
   'GlassWheelFrame': "a part of a wheel's look",
-  'LiquidLensContent': 'the child alone',
+  'LiquidGlassLensContent': 'the child alone',
   'MotionItemSize': 'always one box around the child',
   'MotionDragSource.previewBuilder, *': 'shown while the thing is carried',
   'MotionLayout.motion': 'one for the life of the layout',
   'MotionLayout.planner': 'plans moves, builds nothing',
   'RawGlassPopover': 'shown once',
   'RawGlassSheet': 'shown once; sheet_place_walk_test changes where it stands',
-  'ScrollEdgeBand': "a part of a renderer's edge",
-  'ScrollEdgeMasked': "a part of a renderer's edge",
+  'GlassScrollEdgeBand': "a part of a renderer's edge",
+  'GlassScrollEdgeMasked': "a part of a renderer's edge",
   'GlassZoomSource.pullToOpen': 'given with openRoute',
 };
 
@@ -704,10 +729,13 @@ const Map<String, String> _hosts = {
 };
 
 const Map<String, String> _given = {
+  'GlassContextMenu.borderRadius': 'const BorderRadius.all(Radius.circular(8))',
+  'Matched.borderRadius': 'const BorderRadius.all(Radius.circular(8))',
   'MotionLayout.still': "{const ValueKey('a')}",
   'GlassFloatingTabBar.tabBar!':
       'const GlassTabBar(destinations: '
       'heldDestinations, selectedIndex: 0, onDestinationSelected: null)',
+  'GlassLargeContentViewer.icon!': 'heldOther',
   'GlassListRow.title!': 'heldOther',
   'GlassListSection.ids!': "const ['a']",
   'GlassListSelection.ids!': "const ['a']",

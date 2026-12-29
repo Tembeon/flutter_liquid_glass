@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
     show RenderMatched;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -184,9 +183,8 @@ void main() {
     });
   }
 
-  testWidgets('a drag that closes the page carries the cover back', (
-    tester,
-  ) async {
+  testWidgets('a drag holds the cover in its place on the page, and one that '
+      'closes the page carries it back', (tester) async {
     await show(tester);
     navigator.currentState!.push(_route(source)).ignore();
     await tester.settleMotion();
@@ -197,9 +195,18 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await finger.moveBy(const Offset(0, 15), timeStamp: now());
       await tester.pump(_step);
-      together(tester, i);
+      final page = tester.getRect(find.byKey(_page));
+      final scale = page.width / 402;
+      expect(
+        _drawn(tester, _inPage),
+        rectMoreOrLessEquals(
+          page.topLeft + open.topLeft * scale & open.size * scale,
+          epsilon: 0.01,
+        ),
+        reason: '$i',
+      );
     }
-    expect(_drawn(tester, _inPage)!.width, lessThan(open.width));
+    expect(_drawn(tester, _inPage)!.width, lessThan(0.9 * open.width));
     await finger.up(timeStamp: now());
     for (var i = 0; i < 10; i++) {
       await tester.pump(_step);

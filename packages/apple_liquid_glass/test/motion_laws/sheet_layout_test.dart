@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
@@ -118,16 +120,84 @@ void main() {
       bool homeIndicator = true,
       bool compactWidth = true,
       bool compactHeight = false,
+      bool innerDisplay = false,
     }) => SheetLayout.topOffsetFor(
       phone: phone,
       homeIndicator: homeIndicator,
       compactWidth: compactWidth,
       compactHeight: compactHeight,
+      innerDisplay: innerDisplay,
     );
     expect(offset(), 10);
     expect(offset(compactHeight: true, compactWidth: false), 8);
     expect(offset(homeIndicator: false), 20);
     expect(offset(phone: false, compactWidth: false), 20);
+    expect(offset(innerDisplay: true), 20);
+  });
+
+  test('the medium detent stands no taller than below a crease across the '
+      'window, for a detent that reads it too, and a keyboard raises it from '
+      'there', () {
+    const size = Size(653, 951);
+    const padding = EdgeInsets.only(top: 82, bottom: 34);
+    final most = SheetLayout.mediumBelowCrease(size.height, padding);
+    expect(most, 421.5);
+    List<double> values({double keyboard = 0, double? mediumMaximum}) {
+      final heights = SheetLayout(
+        size: size,
+        padding: padding,
+        keyboard: keyboard,
+        mediumMaximum: mediumMaximum,
+        detents: [
+          GlassSheetDetent.medium,
+          GlassSheetDetent.custom(
+            (context) => context.resolvedValueOf(GlassSheetDetent.medium)! + 50,
+          ),
+          const GlassSheetDetent.fraction(0.56),
+          GlassSheetDetent.large,
+        ],
+        selected: GlassSheetDetent.medium,
+      ).resolve();
+      return [for (final height in heights.heights) height - padding.bottom];
+    }
+
+    expect(values(mediumMaximum: most), [
+      421.5,
+      closeTo(467.6, 1e-9),
+      471.5,
+      835,
+    ]);
+    expect(values(), [
+      closeTo(467.6, 1e-9),
+      closeTo(467.6, 1e-9),
+      closeTo(517.6, 1e-9),
+      835,
+    ]);
+    expect(values(mediumMaximum: 600), values());
+    expect(values(mediumMaximum: most, keyboard: 300).first, 721.5);
+  });
+
+  test('a sheet recedes by 16 points at each side, and by 20 on a phone wider '
+      'than 402 points, unless its window has a safe area at both sides or the '
+      'sheet stands clear of them', () {
+    double margin(
+      double width, {
+      bool insetBothSides = false,
+      bool clearOfSides = false,
+    }) => SheetLayout.recede(
+      depth: 1,
+      recede: 1,
+      width: width,
+      top: 8,
+      fullTop: 8,
+      topOffset: 10,
+      insetBothSides: insetBothSides,
+      clearOfSides: clearOfSides,
+    ).shift.dx;
+    expect(margin(402), closeTo(16, 1e-9));
+    expect(margin(440), closeTo(20, 1e-9));
+    expect(margin(440, insetBothSides: true), closeTo(16, 1e-9));
+    expect(margin(450, clearOfSides: true), closeTo(16, 1e-9));
   });
 
   test('the medium detent is 0.56 of the maximum in a container taller than '
@@ -250,6 +320,64 @@ void main() {
       expect(motion.height, closeTo(large, 1e-9));
       motion.advance(t + 4);
       expect(motion.height, closeTo(medium, 1e-9));
+    });
+
+    group('the content gives room to', () {
+      SheetLayout over(double keyboard, {required double fitted}) =>
+          SheetLayout(
+            size: _layout.size,
+            padding: _layout.padding,
+            detents: const [GlassSheetDetent.fitted],
+            selected: GlassSheetDetent.fitted,
+            fittedHeight: fitted,
+            keyboard: keyboard,
+          );
+      SheetMotion shown() => SheetMotion.presented()
+        ..open(0)
+        ..layout(0, over(0, fitted: 500))
+        ..advance(3);
+
+      for (final springs in [false, true]) {
+        test('leaves the sheet as tall as it was in every frame '
+            '(${springs ? 'announced' : 'frame by frame'})', () {
+          final motion = shown();
+          final rest = motion.height;
+          var live = 0.0;
+          for (var i = 0; i <= 30; i++) {
+            final t = 3 + i / 60;
+            final now = springs
+                ? 300 * criticalStep(0.2667, i / 60)
+                : math.min<double>(300, i * 15);
+            final keyboard = springs ? 300.0 : now;
+            motion
+              ..layout(
+                t,
+                over(keyboard, fitted: 500 - live),
+                keyboardSprings: springs,
+              )
+              ..layout(
+                t,
+                over(keyboard, fitted: 500 - now),
+                keyboardSprings: springs,
+                fittedOver: now,
+              );
+            live = now;
+            expect(motion.height, closeTo(rest, 0.5), reason: 'frame $i');
+          }
+        });
+      }
+
+      test('takes the sheet no further than the content went, nor against '
+          'it', () {
+        final motion = shown();
+        final rest = motion.height;
+        motion
+          ..layout(3, over(100, fitted: 500))
+          ..layout(3, over(100, fitted: 460), fittedOver: 100);
+        expect(motion.height, closeTo(rest + 60, 1e-9));
+        motion.layout(3, over(100, fitted: 480), fittedOver: 0);
+        expect(motion.height, closeTo(rest + 60, 1e-9));
+      });
     });
 
     test('raises a sheet that turns out of the full screen under it', () {
@@ -436,8 +564,8 @@ void main() {
           epsilon: 1e-6,
         ),
       );
-      expect(motion.bottomRadius, 32);
-      expect(motion.topRadiusFor(32), 32);
+      expect(motion.borderRadius.bottomLeft.x, 32);
+      expect(motion.borderRadius.topLeft.x, 32);
       motion.animateTo(3, 1);
       motion.advance(6);
       expect(
@@ -449,7 +577,7 @@ void main() {
       );
       expect(motion.fill, 0);
       expect(motion.dock, 0);
-      expect(motion.bottomRadius, 32);
+      expect(motion.borderRadius.bottomLeft.x, 32);
     });
 
     test('hides below the window, past the safe area it stands on', () {
@@ -484,6 +612,47 @@ void main() {
         ),
       );
     });
+  });
+
+  test("the top corners are 38 on the window's bottom edge, where a capsule's "
+      'are half its height, 32 clear of it, the radius the app prefers where '
+      "it gives one and the display's in full screen", () {
+    const peek = GlassSheetDetent.height(80);
+    const detents = [peek, GlassSheetDetent.medium, GlassSheetDetent.large];
+    const card = Rect.fromLTWH(0, 76, 936, 738);
+    SheetLayout layoutOf(SheetStance stance) => SheetLayout(
+      size: const Size(936, 834),
+      padding: const EdgeInsets.only(top: 76, bottom: 20),
+      detents: detents,
+      selected: GlassSheetDetent.medium,
+      stance: stance,
+    );
+    for (final (stance, own, atPeek) in [
+      (const EdgeAttachedSheetStance(), 38.0, 40.0),
+      (const FloatingSheetStance(card), 32.0, 32.0),
+    ]) {
+      final motion = SheetMotion.presented(displayRadius: 62)
+        ..open(0)
+        ..layout(0, layoutOf(stance))
+        ..advance(3);
+      expect(motion.borderRadius.topLeft.x, own, reason: '$stance');
+      motion.preferredRadius = 24;
+      expect(motion.borderRadius.topLeft.x, 24, reason: '$stance');
+      motion.preferredRadius = null;
+      expect(motion.borderRadius.topLeft.x, own, reason: '$stance');
+      motion
+        ..animateTo(3, 0)
+        ..advance(6);
+      expect(
+        motion.borderRadius.topLeft.x,
+        moreOrLessEquals(atPeek),
+        reason: '$stance',
+      );
+      motion
+        ..layout(6, layoutOf(const FullScreenSheetStance()))
+        ..advance(9);
+      expect(motion.borderRadius.topLeft.x, 62, reason: '$stance');
+    }
   });
 
   test('a floating sheet keeps its top below the safe area in a window of any '
@@ -522,5 +691,76 @@ void main() {
         }
       }
     }
+  });
+
+  group("on iPhone Duo, short of the window's sides", () {
+    const detents = [
+      GlassSheetDetent.height(70),
+      GlassSheetDetent.medium,
+      GlassSheetDetent.large,
+    ];
+    SheetMotion shown(Size window, int detent) {
+      final frame = SheetLayout.insetFrame(
+        window,
+        const EdgeInsets.only(bottom: 34),
+      );
+      final motion = SheetMotion.presented();
+      motion.open(0);
+      motion.layout(
+        0,
+        SheetLayout(
+          size: Size(frame.width, window.height),
+          padding: EdgeInsets.only(top: frame.top, bottom: 34),
+          detents: detents,
+          selected: detents[detent],
+          stance: InsetSheetStance(frame),
+        ),
+      );
+      motion.advance(3);
+      return motion;
+    }
+
+    test('floats as wide as it docks, and scales only for a capsule its '
+        'frame does not hold clear of the sides', () {
+      for (final (window, scales) in [
+        (const Size(466, 678), const <double>[410 / 450, 1, 1]),
+        (const Size(951, 669), const <double>[1, 1, 1]),
+      ]) {
+        for (var i = 0; i < detents.length; i++) {
+          final motion = shown(window, i);
+          final rect = motion.visibleRect(window.height);
+          final reason = '$window at ${detents[i]}';
+          expect(motion.scale, moreOrLessEquals(scales[i]), reason: reason);
+          expect(
+            window.height - rect.bottom,
+            moreOrLessEquals(const <double>[28, 8, 0][i]),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test('docks as the bottom gap closes, its bottom corners turning square '
+        'in step', () {
+      const window = Size(951, 669);
+      final motion = shown(window, 1);
+      final from = motion.height;
+      motion.animateTo(3, 2);
+      var steps = 0;
+      for (var t = 3.0; t < 4; t += 1 / 60) {
+        motion.advance(t);
+        final way = (motion.height - from) / (661 - from);
+        if (way >= 0.999) break;
+        steps++;
+        final rect = motion.visibleRect(window.height);
+        expect(rect.width, 653);
+        expect(669 - rect.bottom, moreOrLessEquals(8 * (1 - way)));
+        expect(
+          motion.borderRadius.bottomLeft.x,
+          moreOrLessEquals(40 * (1 - way)),
+        );
+      }
+      expect(steps, greaterThan(10));
+    });
   });
 }

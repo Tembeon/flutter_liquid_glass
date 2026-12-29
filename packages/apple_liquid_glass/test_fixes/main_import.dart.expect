@@ -10,19 +10,20 @@ import 'package:flutter/widgets.dart';
 Widget bareSwitch(GlassSwitchBuilder builder) =>
     RawGlassSwitch(value: true, onChanged: null, builder: builder);
 
-// surfaces.dart: a class in a signature.
+// surfaces.dart: a class in a signature, and one renamed since.
 Widget childOf(GlassSurfaceDetails details) => details.child;
+
+Widget magnified(GlassMagnifierDetails details) =>
+    FlatGlassMagnifier(details: details);
 
 // liquid.dart: a variable.
 void printFrames() {
   debugPrintLiquidGlassFrameReports = true;
 }
 
-// foundation.dart: an enum, a function and a constant.
-bool isRising(GlassKeyboardPhase phase) => phase == GlassKeyboardPhase.showing;
-
+// foundation.dart: a function and a constant.
 double labelTop(LiquidShape shape, Size size) =>
-    glassCornerRadii(shape, size).top + glassMinimumTargetExtent;
+    glassCornerRadii(shape, size).topLeft.x + glassMinimumTargetExtent;
 
 // motion.dart: a mixin class.
 abstract base class Finger extends PointerFollower {}

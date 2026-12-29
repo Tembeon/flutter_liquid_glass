@@ -104,8 +104,10 @@ void main() {
         );
         expect(
           tester.getCenter(find.text('Secondary')).dx,
-          moreOrLessEquals(ltr ? (495.5 + 951) / 2 : 455.5 / 2, epsilon: 0.5),
-          reason: "the secondary's title centers on what the band leaves",
+          ltr ? (495.5 + 951) / 2 : 455.5 / 2,
+          reason:
+              "the secondary's title stands in the middle of what its half of "
+              'the band leaves it',
         );
 
         tester.view.displayFeatures = [_flat];
@@ -327,7 +329,7 @@ void main() {
 
     for (final direction in TextDirection.values) {
       testWidgets('half open, stands in the left part up to the crease, '
-          'its content out of the band, ${direction.name}', (tester) async {
+          'its content as wide as it is, ${direction.name}', (tester) async {
         GlassTestWindows.duoInnerHalfOpen.apply(tester);
         await present(
           tester,
@@ -338,28 +340,31 @@ void main() {
         expect(floating.left, moreOrLessEquals(8, epsilon: 0.5));
         expect(floating.right, moreOrLessEquals(475.5 - 8, epsilon: 0.5));
         final media = _media(tester, 'content');
-        expect(media.size.width, 475.5);
-        expect(media.padding.right, 20);
+        expect(media.size.width, 475.5 - 16);
+        expect(media.padding.right, 0);
         expect(media.displayFeatures, isEmpty);
       });
     }
 
-    testWidgets('docked half open, fills the left part up to the crease', (
+    testWidgets('docked half open, keeps 8 points short of the crease', (
       tester,
     ) async {
       GlassTestWindows.duoInnerHalfOpen.apply(tester);
       await present(tester, detents: const [GlassSheetDetent.large]);
-      final docked = _column(tester, 'content');
-      expect(docked.left, moreOrLessEquals(0, epsilon: 0.5));
-      expect(docked.right, moreOrLessEquals(475.5, epsilon: 0.5));
+      // Fold passport: UIKit's page sheet at [8, 8, 459.5, 661].
+      expect(
+        _column(tester, 'content'),
+        rectMoreOrLessEquals(const Rect.fromLTWH(8, 8, 459.5, 661)),
+      );
     });
 
-    testWidgets('flat, or across a band in the laptop posture, spans the '
-        'window', (tester) async {
-      for (final (size, features) in [
-        (const Size(951, 669), const [_flat]),
+    testWidgets('flat, or across a band in the laptop posture, stands across '
+        'it', (tester) async {
+      for (final (size, left, features) in [
+        (const Size(951, 669), 149.0, const [_flat]),
         (
           const Size(669, 951),
+          8.0,
           const [
             DisplayFeature(
               bounds: Rect.fromLTWH(0, 455.5, 669, 40),
@@ -377,8 +382,11 @@ void main() {
         ).apply(tester);
         await present(tester, detents: const [GlassSheetDetent.medium]);
         final floating = _column(tester, 'content');
-        expect(floating.left, moreOrLessEquals(8, epsilon: 0.5));
-        expect(floating.right, moreOrLessEquals(size.width - 8, epsilon: 0.5));
+        expect(floating.left, moreOrLessEquals(left, epsilon: 0.5));
+        expect(
+          floating.right,
+          moreOrLessEquals(size.width - left, epsilon: 0.5),
+        );
         await tester.pumpWidget(const SizedBox());
       }
     });

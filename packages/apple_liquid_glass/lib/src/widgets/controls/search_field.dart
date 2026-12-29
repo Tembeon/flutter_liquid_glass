@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
@@ -18,9 +21,6 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/raw.dart' show GlassSearchFieldDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/search_field.style.g.dart';
-
-/// The space between the clear button and the field's trailing edge.
-const double _clearInset = 13.33;
 
 /// The look of a [GlassSearchField], like Flutter's `ButtonStyle`.
 ///
@@ -129,7 +129,7 @@ final class const GlassSearchFieldStyle({
 ///
 /// On a page the text, the magnifier and the field grow with the reader's text
 /// size, to 96 points at AX3; in a bar the field keeps its height, and its text
-/// stops at 1.5 times.
+/// stops at the extra extra large setting, 21 points, as the bar's own does.
 ///
 /// Fidelity. Measured on iOS 27: the capsule of 48 points in a bar and of 44 on
 /// a page, there of 96 at AX3 (search passport, "Spec - field"). Measured on an
@@ -150,7 +150,11 @@ class const GlassSearchField({
   final FocusNode? focusNode,
 
   /// What the empty field shows, in the style's placeholder color and text
-  /// style; the localized "Search" when null.
+  /// style, on one line that ends in an ellipsis where the field has no room
+  /// for it; the localized "Search" when null.
+  ///
+  /// Accessibility reads it after the field's value, where it is not the
+  /// field's label.
   final String? placeholder,
 
   /// Called with the text as the user edits it or clears it.
@@ -349,6 +353,7 @@ class const GlassSearchField({
   @override
   Widget build(BuildContext context) {
     final look = searchFieldLookOf(context, style);
+    final label = semanticLabel ?? GlassLocalizations.of(context).searchLabel;
     return RawGlassSearchField(
       controller: controller,
       focusNode: focusNode,
@@ -384,6 +389,7 @@ class const GlassSearchField({
       cursorRadius: cursorRadius,
       mouseCursor: mouseCursor,
       semanticLabel: semanticLabel,
+      semanticHint: placeholder == label ? null : placeholder,
       restorationId: restorationId,
       statesController: statesController,
       contextMenuBuilder: contextMenuBuilder,
@@ -667,6 +673,10 @@ class const SearchPlaceholder({
 
   /// The field's own placeholder, or null for the localized "Search".
   required final String? text,
+
+  /// How much wider its room comes to rest than it is laid out, or null for a
+  /// room that no bar moves ([SearchFieldGrowth]).
+  required final ValueGetter<double>? growth,
   super.key,
 }) extends StatelessWidget {
   /// The placeholder of a field in [look].
@@ -681,18 +691,183 @@ class const SearchPlaceholder({
             color: StateColors(context, states)(look.placeholderColor),
           ),
     );
-    return DefaultTextStyle(
-      style: style,
-      maxLines: 1,
-      softWrap: false,
-      child: scale.apply(
-        Text(
-          text ?? GlassLocalizations.of(context).searchLabel,
-          // The line the typed text stands on, whatever the script.
-          strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+    final text = this.text ?? GlassLocalizations.of(context).searchLabel;
+    final direction = firstStrongOf(text) ?? Directionality.of(context);
+    return _RestingRoom(
+      growth: growth,
+      rtl: direction == TextDirection.rtl,
+      child: DefaultTextStyle(
+        style: style,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        child: scale.apply(
+          Text(
+            text,
+            textDirection: direction,
+            // The line the typed text stands on, whatever the script.
+            strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+          ),
         ),
       ),
     );
+  }
+}
+
+/// Tells the search field below how much wider it comes to rest than its bar
+/// lays it out, while the bar moves it from one width to another.
+///
+/// A placeholder with no room for it is cut by its ellipsis once, for the width
+/// at rest, and the field clips it on the way there: cut for the width of each
+/// frame, it would drop its letters one by one.
+@internal
+class const SearchFieldGrowth({
+  /// The points the field has yet to widen by, negative while it narrows, read
+  /// as the field is laid out.
+  required final ValueGetter<double> growth,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the field in [child] its [growth].
+  this;
+
+  static ValueGetter<double>? _maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SearchFieldGrowth>()?.growth;
+
+  @override
+  bool updateShouldNotify(SearchFieldGrowth oldWidget) =>
+      growth != oldWidget.growth;
+}
+
+class const _RestingRoom({
+  required final ValueGetter<double>? growth,
+  required final bool rtl,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderRestingRoom createRenderObject(BuildContext context) =>
+      _RenderRestingRoom(growth: growth, rtl: rtl);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderRestingRoom renderObject,
+  ) {
+    renderObject
+      ..growth = growth
+      ..rtl = rtl;
+  }
+}
+
+/// Lays a line of text out in the room it comes to rest with and shows as much
+/// of it, from its start, as the room now has.
+class _RenderRestingRoom({
+  required var ValueGetter<double>? _growth,
+  required var bool _rtl,
+}) extends RenderShiftedBox {
+  this : super(null);
+
+  ValueGetter<double>? get growth => _growth;
+  set growth(ValueGetter<double>? value) {
+    if (value == _growth) return;
+    _growth = value;
+    markNeedsLayout();
+  }
+
+  bool get rtl => _rtl;
+  set rtl(bool value) {
+    if (value == _rtl) return;
+    _rtl = value;
+    markNeedsLayout();
+  }
+
+  final _clip = LayerHandle<ClipRectLayer>();
+  double? _room;
+
+  // The width and what is left of its way add up to the same room through a
+  // motion but for their rounding, which would lay the text out each frame.
+  BoxConstraints _atRest(BoxConstraints constraints) {
+    final room = math.max<double>(
+      0,
+      constraints.maxWidth + (_growth?.call() ?? 0),
+    );
+    return BoxConstraints(
+      maxWidth: switch (_room) {
+        final before? when (room - before).abs() < precisionErrorTolerance =>
+          before,
+        _ => room,
+      },
+      maxHeight: constraints.maxHeight,
+    );
+  }
+
+  Offset _startOf(Size child, Size size) =>
+      Offset(_rtl ? size.width - child.width : 0, 0);
+
+  // As wide as the whole line, where it is cut too: the bar places what fits by
+  // the way the app reads, and the first word, which may read the other way,
+  // stands still as letters go.
+  Size _sizeFor(BoxConstraints constraints, Size line) => constraints.constrain(
+    Size(child!.getMaxIntrinsicWidth(double.infinity), line.height),
+  );
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return _sizeFor(constraints, child.getDryLayout(_atRest(constraints)));
+  }
+
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => child?.getDryBaseline(_atRest(constraints), baseline);
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    final room = _atRest(constraints);
+    _room = room.maxWidth;
+    child.layout(room, parentUsesSize: true);
+    size = _sizeFor(constraints, child.size);
+    (child.parentData! as BoxParentData).offset = _startOf(child.size, size);
+  }
+
+  // The part of the line that shows, or null for all of it. Only the sides cut:
+  // a tall script reaches past its line.
+  Rect? get _shown => (child?.size.width ?? 0) <= size.width
+      ? null
+      : Rect.fromLTRB(0, -size.height, size.width, 2 * size.height);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final shown = _shown;
+    if (shown == null) {
+      _clip.layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      shown,
+      super.paint,
+      oldLayer: _clip.layer,
+    );
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) => _shown;
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
   }
 }
 
@@ -710,9 +885,9 @@ abstract final class SearchFieldTuning() {
   /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static const double textInset = 40.67;
 
-  /// The largest text scale the text of a field in a bar follows, not measured;
-  /// on a page the text follows the reader's setting all the way.
-  static const double maxTextScale = 1.5;
+  /// The space between the field's trailing edge and its clear button, or its
+  /// text without one.
+  static const double endInset = 13.33;
 
   /// The magnifier of a field on a page whose text is [fontSize] points: 38 x
   /// 36.33 at AX3, where the text is 40.
@@ -786,11 +961,11 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final icon = color(look.iconColor);
     final placeholderColor = color(look.placeholderColor);
     final host = GlassSearchFieldHost.maybeOf(context);
-    final scale = GlassTextScale.of(
-      context,
-      max: host == null ? null : SearchFieldTuning.maxTextScale,
-      role: _textRole,
-    ).inRow;
+    final scale =
+        (host == null
+                ? GlassTextScale.of(context, role: _textRole)
+                : glassBarTextScaleOf(context, _textRole))
+            .inRow;
     final text = scale.resolve(
       look.textStyle!
           .resolve(states)!
@@ -798,23 +973,27 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
             color: color(look.foregroundColor),
           ),
     );
-    final placeholder = TextEmptyBuilder(
-      controller: controller,
-      builder: (context, {required empty}) => empty
-          ? ExcludeSemantics(
-              child: SearchPlaceholder(
-                look: look,
-                states: states,
-                scale: scale,
-                text: widget.placeholder,
-              ),
-            )
-          : const SizedBox.shrink(),
+    final growth = SearchFieldGrowth._maybeOf(context);
+    final placeholder = ExcludeSemantics(
+      child: SearchPlaceholder(
+        look: look,
+        states: states,
+        scale: scale,
+        text: widget.placeholder,
+        growth: growth,
+      ),
+    );
+    final typed = details.text(
+      style: text,
+      cursorColor: color(look.cursorColor),
+      backgroundCursorColor: placeholderColor,
+      scale: scale,
+      loupeBuilder: GlassTextLoupe.builder,
     );
     final clear = Padding(
       padding: const EdgeInsetsDirectional.only(
-        start: 8,
-        end: _clearInset,
+        start: _clearGap,
+        end: SearchFieldTuning.endInset,
       ),
       // The target reaches past the glyph only inside its parents' boxes.
       child: SizedBox(
@@ -837,47 +1016,42 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
         ),
       ),
     );
-    final content = Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: SearchFieldTuning.glyphInset,
-      ),
-      child: Row(
-        children: [
-          GlassSearchIcon(
-            size: host == null
-                ? SearchFieldTuning.glyphSizeFor(
-                    scale.scaler.scale(_textRole.size),
-                  )
-                : GlassSearchIcon.defaultSize,
-            color: icon,
+    final glyph = host == null
+        ? SearchFieldTuning.glyphSizeFor(scale.scaler.scale(_textRole.size))
+        : GlassSearchIcon.defaultSize;
+    final content = TextEmptyBuilder(
+      controller: controller,
+      builder: (context, {required empty}) => _PartsRoom(
+        width:
+            SearchFieldTuning.glyphInset +
+            glyph.width +
+            _textGap +
+            (empty ? 0 : _clearGap + GlassClearButtonInternal.searchBox) +
+            SearchFieldTuning.endInset,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: SearchFieldTuning.glyphInset,
           ),
-          SizedBox(
-            width:
-                SearchFieldTuning.textInset -
-                SearchFieldTuning.glyphInset -
-                GlassSearchIcon.defaultSize.width,
-          ),
-          Expanded(
-            child: Stack(
-              alignment: AlignmentDirectional.centerStart,
-              children: [
-                placeholder,
-                details.text(
-                  style: text,
-                  cursorColor: color(look.cursorColor),
-                  backgroundCursorColor: placeholderColor,
-                  scale: scale,
-                  loupeBuilder: GlassTextLoupe.builder,
+          child: Row(
+            children: [
+              GlassSearchIcon(size: glyph, color: icon),
+              SizedBox(width: _textGap),
+              Expanded(
+                child: Stack(
+                  alignment: AlignmentDirectional.centerStart,
+                  children: [
+                    if (empty) placeholder else const SizedBox.shrink(),
+                    typed,
+                  ],
                 ),
-              ],
-            ),
+              ),
+              if (empty)
+                const SizedBox(width: SearchFieldTuning.endInset)
+              else
+                clear,
+            ],
           ),
-          TextEmptyBuilder(
-            controller: controller,
-            builder: (context, {required empty}) =>
-                empty ? const SizedBox(width: _clearInset) : clear,
-          ),
-        ],
+        ),
       ),
     );
     final glass = Glass.regular(tint: background);
@@ -913,6 +1087,31 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     );
   }
 }
+
+/// The glyph, the gaps and the clear button of a field, at least [width] wide:
+/// a bar moves a field through widths it never rests at, and there its parts
+/// keep their places and the field's edge cuts them.
+class const _PartsRoom({
+  required final double width,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ConstraintsTransformBox(
+    constraintsTransform: (constraints) => constraints.copyWith(
+      maxWidth: math.max(constraints.maxWidth, width),
+    ),
+    alignment: AlignmentDirectional.centerStart,
+    clipBehavior: Clip.hardEdge,
+    child: child,
+  );
+}
+
+const double _clearGap = 8;
+
+final double _textGap =
+    SearchFieldTuning.textInset -
+    SearchFieldTuning.glyphInset -
+    GlassSearchIcon.defaultSize.width;
 
 // The role of the typed text and the placeholder alike.
 const _textRole = GlassTextRole.body;

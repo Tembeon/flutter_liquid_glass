@@ -796,9 +796,37 @@ void main() {
       ),
       closeTo(1.1 - 1 / 60, 1e-12),
     );
+  });
+
+  testWidgets("the app's first push skips none of its slide where its first "
+      'frame is slow, as the pushes after it', (tester) async {
+    addTearDown(tester.view.display.resetRefreshRate);
+    tester.view.display.refreshRate = 60;
+    const frame = Duration(microseconds: 16667);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    Future<List<double>> slide(String title) async {
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => _page(title)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      final centers = <double>[];
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(frame);
+        centers.add(tester.getCenter(find.text(title)).dx);
+      }
+      await tester.pumpAndSettle(frame);
+      return centers;
+    }
+
+    final first = await slide('First');
+    final second = await slide('Second');
     expect(
-      PageMotion.transitionOrigin(call: 1, firstFrame: 1.1, framePeriod: null),
-      1,
+      first.first,
+      greaterThanOrEqualTo(second[1]),
+      reason: '$first is at most a frame ahead of $second',
     );
   });
 
@@ -1068,24 +1096,28 @@ void main() {
       expect(value.value! as double, greaterThan(0));
     });
 
-    testWidgets('a vertical drag that starts on a slider thumb scrolls the '
-        'page and leaves the value', (tester) async {
-      final value = ValueNotifier<Object?>(0.5);
-      addTearDown(value.dispose);
-      final scroll = ScrollController();
-      addTearDown(scroll.dispose);
-      final now = await push(
-        tester,
-        holding(_tracking.first, value),
-        scroll: scroll,
-      );
-      final thumb = tester.getCenter(find.byKey(key));
-      await _swipe(tester, now, thumb, const Offset(0, -150));
-      await tester.settleMotion();
-      expect(scroll.offset, greaterThan(0));
-      expect(value.value, 0.5);
-      expect(find.text('Home'), findsNothing);
-    });
+    for (final control in _tracking) {
+      final holds = control.name == 'slider thumb';
+      testWidgets('a vertical drag that starts on a ${control.name} '
+          '${holds ? 'leaves the page where it is' : 'scrolls the page'}, '
+          'and leaves the value', (tester) async {
+        final value = ValueNotifier<Object?>(control.initial);
+        addTearDown(value.dispose);
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final now = await push(
+          tester,
+          holding(control, value),
+          scroll: scroll,
+        );
+        final box = tester.getRect(find.byKey(key));
+        await _swipe(tester, now, control.grab(box), const Offset(0, -150));
+        await tester.settleMotion();
+        expect(scroll.offset, holds ? 0 : greaterThan(0));
+        expect(value.value, control.initial);
+        expect(find.text('Home'), findsNothing);
+      });
+    }
 
     for (final (from, label) in [
       ('its empty room', null),
@@ -1230,6 +1262,78 @@ void main() {
     });
   }
 
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a page of a list that $name stays while its canPop is false, '
+        'and tells its onPopInvoked', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      final saved = ValueNotifier(false);
+      addTearDown(saved.dispose);
+      final pops = <(bool, Object?)>[];
+      final removed = <Page<Object?>>[];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: saved,
+            builder: (context, saved, child) => Navigator(
+              onDidRemovePage: removed.add,
+              pages: [
+                GlassPage<void>(
+                  child: Center(
+                    child: GlassZoomSource(
+                      source: link,
+                      child: const SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ),
+                GlassPage<Object?>(
+                  key: const ValueKey('draft'),
+                  source: zooms ? link : null,
+                  canPop: saved,
+                  onPopInvoked: (didPop, result) => pops.add((didPop, result)),
+                  child: _page('Draft'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final rest = tester.getTopLeft(find.text('Draft'));
+
+      Future<Offset> swipe() async {
+        final finger = await tester.startGesture(const Offset(2, 300));
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(15, 0));
+          await tester.pump(glassPumpStep);
+        }
+        final at = tester.getTopLeft(find.text('Draft'));
+        await finger.up();
+        await tester.settleMotion();
+        return at;
+      }
+
+      expect(await swipe(), rest);
+      expect(pops, isEmpty);
+      await tester.binding.handlePopRoute();
+      final navigator = Navigator.of(tester.element(find.text('Draft')));
+      unawaited(navigator.maybePop('mine'));
+      await tester.settleMotion();
+      expect(find.text('Draft'), findsOneWidget);
+      expect(pops.last, (false, 'mine'));
+      expect(pops.map((pop) => pop.$1), everyElement(isFalse));
+      expect(removed, isEmpty);
+
+      pops.clear();
+      saved.value = true;
+      await tester.pumpMotionFrames(1);
+      expect(await swipe(), isNot(rest));
+      expect(find.text('Draft'), findsNothing);
+      expect(pops, [(true, null)]);
+      expect(removed, hasLength(1));
+    });
+  }
+
   for (final removed in [false, true]) {
     testWidgets('a page is read where it stands once the page over it was '
         '${removed ? 'removed' : 'swiped back'}', (tester) async {
@@ -1338,6 +1442,57 @@ void main() {
       expect(tester.getCenter(find.text('A')).dx, 201);
       expect(route.navigator!.userGestureInProgress, isFalse);
       expect(removed, isEmpty);
+    });
+  }
+
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a page that $name, replaced as a finger swipes it back, shows '
+        'the page below until it is back', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Column(
+            mainAxisAlignment: .center,
+            children: [
+              const Text('Below'),
+              GlassZoomSource(
+                source: link,
+                child: const SizedBox.square(dimension: 100),
+              ),
+            ],
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: zooms ? link : null,
+            builder: (_) => _page('Page'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(find.text('Below'), findsNothing);
+
+      final finger = await tester.startGesture(const Offset(3, 300));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(14, 0));
+        await tester.pump(glassPumpStep);
+      }
+      final next = GlassPageRoute<void>(builder: (_) => _page('Next'));
+      unawaited(navigator.currentState!.pushReplacement(next));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(glassPumpStep);
+        expect(find.text('Below'), findsOneWidget, reason: 'frame $i');
+      }
+      await tester.settleMotion();
+      expect(find.text('Below'), findsNothing);
+      expect(find.text('Next'), findsOneWidget);
+      expect(navigator.currentState!.userGestureInProgress, isFalse);
+      await finger.up();
     });
   }
 

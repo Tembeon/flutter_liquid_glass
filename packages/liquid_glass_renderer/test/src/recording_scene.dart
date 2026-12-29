@@ -183,6 +183,13 @@ class RecordingSceneBuilder extends Fake implements ui.SceneBuilder {
 
 /// Keeps what the last frame's scenes were given.
 class RecordingBinding extends AutomatedTestWidgetsFlutterBinding {
+  /// The binding of this process: test files that share one share it.
+  factory RecordingBinding() => _instance ??= RecordingBinding._();
+
+  RecordingBinding._();
+
+  static RecordingBinding? _instance;
+
   /// The scenes of the frame, one a view.
   final scenes = <RecordedLayer>[];
 

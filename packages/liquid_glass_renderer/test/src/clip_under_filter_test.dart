@@ -41,14 +41,6 @@ class const _Rows() extends CustomPainter {
   bool shouldRepaint(_Rows oldDelegate) => false;
 }
 
-class const _Keeps(final Rect rect) extends CustomClipper<Rect> {
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_Keeps oldClipper) => oldClipper.rect != rect;
-}
-
 void main() {
   final scenes = <String, Widget>{
     'glass': RawGlassLayer(
@@ -113,7 +105,7 @@ void main() {
 
           final whole = await drawn(child);
           final clipped = await drawn(
-            ClipRect(clipper: _Keeps(keeps), child: child),
+            ClipRect(clipper: KeepsRect(keeps), child: child),
           );
           final inside = keeps.shift(_glass.topLeft).deflate(12);
           var most = 0;
@@ -167,7 +159,7 @@ void main() {
         physicalSize: _view * dpr,
         devicePixelRatio: dpr,
       );
-      Widget scene(Widget? child, {double shift = 0}) => View(
+      Widget scene(Widget? child, {double shift = 0, double box = 0}) => View(
         view: view,
         child: Directionality(
           textDirection: TextDirection.ltr,
@@ -189,6 +181,13 @@ void main() {
                             child: RepaintBoundary(child: child),
                           ),
                         ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        width: box,
+                        height: 4,
+                        child: const ColoredBox(color: Color(0xFF00FF00)),
+                      ),
                     ],
                   ),
                 ),
@@ -197,9 +196,13 @@ void main() {
           ),
         ),
       );
-      Future<Uint8List> drawn(Widget? child, {double shift = 0}) async {
+      Future<Uint8List> drawn(
+        Widget? child, {
+        double shift = 0,
+        double box = 0,
+      }) async {
         await tester.pumpWidget(
-          scene(child, shift: shift),
+          scene(child, shift: shift, box: box),
           wrapWithView: false,
         );
         return view.bytes(tester);
@@ -224,7 +227,7 @@ void main() {
 
       const keeps = Rect.fromLTWH(20, 25, 80, 65);
       final glass = scenes['glass']!;
-      final clipped = ClipRect(clipper: const _Keeps(keeps), child: glass);
+      final clipped = ClipRect(clipper: const KeepsRect(keeps), child: glass);
       final empty = await drawn(null);
       // The pass is painted again around glass that is not.
       for (final shift in [0.0, 7.0, 0.0]) {
@@ -234,6 +237,28 @@ void main() {
             .shift(_glass.topLeft.translate(shift, 0))
             .deflate(10);
         expect(most(whole, cut, inside), lessThanOrEqualTo(3));
+      }
+
+      // Nor does the glass move as the pass is painted again.
+      final inside = keeps.shift(_glass.topLeft).deflate(10);
+      final whole = await drawn(glass);
+      final standing = RepaintBoundary(child: glass);
+      for (final (:keeps, :box) in [
+        (keeps: keeps, box: 0.0),
+        (keeps: keeps, box: 5.0),
+        (keeps: keeps, box: 9.0),
+        (keeps: Offset.zero & _glass.size, box: 9.0),
+        (keeps: keeps, box: 9.0),
+      ]) {
+        final cut = await drawn(
+          ClipRect(clipper: KeepsRect(keeps), child: standing),
+          box: box,
+        );
+        expect(
+          most(whole, cut, inside),
+          lessThanOrEqualTo(3),
+          reason: 'in a clip of $keeps, a box of $box beside it',
+        );
       }
 
       // What pinned the pass goes with the glass.

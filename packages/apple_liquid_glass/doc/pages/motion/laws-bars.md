@@ -193,9 +193,9 @@ class const _Letter(final int index) extends StatelessWidget {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one bar or page as a class, without the widget. The library's own run on these laws:
 [`GlassTabBar`](widgets/tab-bar), [`GlassNavigationBar`](widgets/navigation-bar) and the rest have them already.
@@ -217,7 +217,7 @@ than 96 points never minimizes anything.
 Tell it about the scroll with the notifications Flutter already sends, and bring the motion to the present first.
 A scroll your code started only moves `last`, so that a jump does not count as a person's scroll:
 
-`website/demos/lib/demos/laws/compose.dart`
+[`laws/compose.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/compose.dart)
 
 ```dart
 bool _scrolled(ScrollNotification scroll) {
@@ -247,7 +247,7 @@ bool _scrolled(ScrollNotification scroll) {
 mind, down to 0.95. `morph` then runs from 0 to 1 on a spring of 0.3 seconds that swings past a little, and you
 draw what lies between your two shapes:
 
-`website/demos/lib/demos/laws/compose.dart`
+[`laws/compose.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/compose.dart)
 
 ```dart
 late final _glass = widget.motion.select((motion) {
@@ -270,8 +270,9 @@ late final _glass = widget.motion.select((motion) {
 axis after the other. `pressDown`, `pressMove` and `pressUp` are for a finger on the small circle: it opens the bar
 as it lifts, or once it has moved 4 points. What starts it all is a `GlassTabBarMinimizeBehavior`:
 
-- `automatic`: The platform's default for the context.
-- `never`: The bar never minimizes.
+Values of `GlassTabBarMinimizeBehavior`:
+
+- `never`: The bar never minimizes, as with UIKit's `automatic`.
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 
@@ -337,7 +338,11 @@ class _ToolPanelState() extends State<ToolPanel> {
 
   void _toggle() {
     _open = !_open;
-    widget.motion.morph(widget.motion.clock.now, toSidebar: _open);
+    widget.motion.morph(
+      widget.motion.clock.now,
+      toSidebar: _open,
+      beside: _open,
+    );
   }
 
   @override
@@ -407,15 +412,19 @@ class _SidebarDemoState() extends State<SidebarDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
 `across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the
 height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both run from 0 for the bar
 to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
+
+`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `morph` sends it along where the
+sidebar is to stand `beside` the content, on a spring of 0.338 seconds with no overshoot, and it sets off with the
+width of the glass: at once as the sidebar comes, 0.13 seconds late as it goes.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
@@ -556,21 +565,24 @@ An island is one piece of glass in a [`GlassContainer`](glass/containers). When 
 | `GlassIslandCut` | Is there at once |
 
 The neighbor is the nearest island within the container's `spacing`. One with a third of the area or less does not
-count, so a large panel never grows out of a small dot. An island without an id has no neighbor: it always
-materializes. You choose between the last three with a `GlassIslandTransition`.
+count, so a large panel never grows out of a small dot. A `GlassContainer` takes one that an earlier change still moves
+where it is drawn in that frame, wherever it heads. An island without an id has no neighbor: it always materializes.
+You choose between the last three with a `GlassIslandTransition`.
 
 The timing is a `GlassContainerVariant`:
 
-| Variant | Spring | A new island waits to show |
+| Variant | Spring | A new island waits in its neighbor |
 | --- | --- | --- |
 | `GlassContainerVariant.standard` | 0.5 s, damping 0.7 | 0.1 to 0.3 s, longer the farther it goes |
 | `GlassContainerVariant.toolbar` | 0.416 s, damping 0.75 | 0.083 to 0.249 s |
 | `GlassContainerVariant.search` | 0.25 s, damping 0.9 | 0.1 to 0.3 s |
 
-Only an island that grows out of a neighbor waits. Its shape already moves meanwhile, so the two bodies are seen as
-one that stretches. The neighbor reacts: it swells by about a fifth, 16 points at most, and is pushed toward the
-newcomer by a sixth of the distance between their centers. `GlassPartnerMotionStyle` holds
-that reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
+Only an island that grows out of a neighbor waits. Where the same change moves or resizes the neighbor too, or the
+island's place touches the neighbor, it sets off at once. The neighbor reacts: it swells by about a fifth, 16 points at
+most, and is pushed toward a newcomer that does not touch it by a sixth of the distance between their centers. The
+newcomer rides that while it waits, and whatever way an earlier change still has the neighbor on, then grows out, its
+glass whole all the way and its content fading in. `GlassPartnerMotionStyle` holds
+the reaction and `GlassIslandAppearance` the look of coming and going, where a match starts at a fifth of the smaller
 size. Pass your own to a container:
 
 ```dart
@@ -644,7 +656,8 @@ library has two. `PageSlideMotion` slides the page in from the side, follows a f
 `release`, and turns into a cross-fade, a `PageFadeOpacity`, where the system asks for one. It takes Android's back
 gesture as a `PredictiveBack`; a page that zooms does not. `ZoomPageMotion` grows the page out of a thumbnail. Its
 height runs on a slower spring than its center and width, and `contentPlacement` is the `ZoomPlacement` that keeps your
-content in proportion inside it.
+content in proportion inside it. Draw the source's look at `lookOpacity` under your content, which comes in over it at
+`fade`, or over the content where `isLookOnTop` says so.
 
 [`GlassPageRoute`](widgets/page-route) runs them for you: the zoom where you give it a `source`, the slide
 everywhere else. In a route of your own mind that they start in two steps. `open` puts the page at its beginning, and
@@ -719,7 +732,7 @@ answer to a pointer. Each is a `Presence`, and under Reduce Motion it switches a
 - TabBarLayout: How a floating tab bar sizes itself and its tabs as on iOS 27.
 - TabBarMinimizeMotion: The motion of a minimizing tab bar: the scroll-away interaction (`ScrollAway`), the hint scale it drives and the morph between the expanded bar and its minimized circle.
 - TabCircleMotion: How a tab bar's circle, a prominent tab's or an action's, comes and goes beside the bar: it slides in from half its width toward the trailing side while it fades in, on a critically damped 0.3 s spring, as UIKit's `setProminentTabIdentifier(_:animated:)` brings its circle in while the platter shrinks.
-- TabSidebarMotion: How a tab scaffold's chrome on a regular width moves: the glass of the sidebar's button becoming the tab sidebar and back, and the side folding into its rail.
+- TabSidebarMotion: How a tab scaffold's chrome on a regular width moves: the glass of the sidebar's button becoming the tab sidebar and back, the content making room for the side, and the side folding into its rail.
 - ZoomPageMotion: The zoom of a pushed page out of its source and back, in the page's coordinates.
 - ZoomPlacement: Where content is drawn in a zoom's container: laid out at its own size, scaled uniformly about its top left, and shifted.
 - glassBarTitleMinWidth: The narrowest a navigation bar's title truncates to before it goes whole, at every text size.

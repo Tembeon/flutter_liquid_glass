@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 
 import 'support/capturing_view.dart';
 
@@ -156,6 +157,10 @@ Widget _fill(ValueListenable<double> glass, Color color) => MediaQuery(
   ),
 );
 
+/// The fills in the frame.
+int _fills(WidgetTester tester) =>
+    tester.layers.whereType<LiquidGlassBackdropFilterLayer>().length;
+
 Future<void> _show(
   WidgetTester tester,
   CapturingView view,
@@ -234,30 +239,30 @@ void main() {
     reads.forget();
     await _show(tester, view, half, white);
     final shown = await view.pixels();
-    expect(reads.count, 1);
+    expect((_fills(tester), reads.count), (1, 1));
 
     final glass = ValueNotifier<double>(0);
     addTearDown(glass.dispose);
     reads.forget();
     await _show(tester, view, glass, white);
-    expect(reads.count, 0);
+    expect((_fills(tester), reads.count), (0, 0));
     final covered = await view.pixels();
 
     reads.forget();
     glass.value = 0.01;
     await pacedFrame(tester, glassPumpStep);
-    expect(reads.count, 1);
+    expect((_fills(tester), reads.count), (1, 1));
 
     reads.forget();
     glass.value = 0;
     await pacedFrame(tester, glassPumpStep);
-    expect(reads.count, 0);
+    expect((_fills(tester), reads.count), (0, 0));
     expect(_differing(await view.pixels(), covered), 0);
 
     reads.forget();
     glass.value = 0.5;
     await pacedFrame(tester, glassPumpStep);
-    expect(reads.count, 1);
+    expect((_fills(tester), reads.count), (1, 1));
     expect(_differing(await view.pixels(), shown), 0);
   }, skip: skipWithoutCopies);
 
@@ -274,6 +279,6 @@ void main() {
     addTearDown(glass.dispose);
     reads.forget();
     await _show(tester, view, glass, const Color(0x80FFFFFF));
-    expect(reads.count, 1);
+    expect((_fills(tester), reads.count), (1, 1));
   }, skip: skipWithoutCopies);
 }

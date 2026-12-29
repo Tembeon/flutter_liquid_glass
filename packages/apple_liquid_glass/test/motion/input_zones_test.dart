@@ -294,6 +294,7 @@ void main() {
     InputZoneStops stops = InputZoneStops.each,
     String? current,
     bool activatesOnMove = false,
+    Set<String> onlyFocused = const {},
   }) => ToyToolbar(
     motion: motion,
     controller: zones,
@@ -307,6 +308,7 @@ void main() {
     stops: stops,
     current: current,
     activatesOnMove: activatesOnMove,
+    onlyFocused: onlyFocused,
     feedback: (item, event) => switch (event) {
       ActivationEvent() => MotionHaptic.lightImpact,
       ScrubChangeEvent() => MotionHaptic.selection,
@@ -762,6 +764,34 @@ void main() {
       expect(clicks, [const Offset(4, 6)]);
       expect(pressed, isEmpty);
     });
+
+    testWidgets('a tap says where it was in the coordinates of its zone, and '
+        "a key's is at the zone's centre", (tester) async {
+      final taps = <Offset>[];
+      await tester.pumpWidget(
+        _app(
+          toolbar(
+            extra: {
+              'c': [
+                TapInteraction(
+                  role: .observer,
+                  onTap: (t, at) => taps.add(at),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      final c = motion.rectOf('c');
+      await tester.tapAt(c.topLeft + const Offset(4, 6));
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(zones.focusedZone, 'c');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(taps, [const Offset(4, 6), c.size.center(Offset.zero)]);
+    });
   });
 
   group('keyboard', () {
@@ -878,6 +908,29 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
         expect(pressed, ['b', 'c', 'a', 'a']);
         expect(_haptics.played, isEmpty);
+      });
+
+      testWidgets('with activatesOnMove a zone that says it is not is only '
+          'reached, and a key activates it', (tester) async {
+        await tester.pumpWidget(
+          _app(
+            toolbar(
+              stops: InputZoneStops.one,
+              current: 'a',
+              activatesOnMove: true,
+              onlyFocused: const {'b'},
+            ),
+          ),
+        );
+        await tab(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        expect(zones.focusedZone, 'b');
+        expect(pressed, isEmpty);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        expect(pressed, ['b']);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        expect(pressed, ['b', 'c']);
       });
 
       testWidgets('assistive technology still reaches every zone', (
@@ -1246,7 +1299,7 @@ void main() {
     );
     await tester.pumpWidget(host(['a', 'b', 'c']));
     final [a, b, c] = [for (final id in 'abc'.split('')) zones.sourceOf(id)];
-    final release = b.lease();
+    final release = b.lease().release;
     await tester.pumpWidget(host(['a']));
     expect(zones.sourceOf('a'), same(a));
     expect(b.debugViewCount, 1, reason: 'the presentation lands in it');

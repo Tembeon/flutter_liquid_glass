@@ -139,19 +139,22 @@ backdrop blur and a small surface shader that runs on every Flutter engine, the 
 | --- | --- |
 | A blur that grows with the glass, the same all over the pane | Refraction: the bend at the edge |
 | The color of the face, the tint, the glass slider | The lens: pull, shrink and parted colors |
-| The bright rim and the dark edge | The neck between two shapes that fuse |
-| Shadows, glows and outlines of your own | The vibrancy of a custom face |
-| Fading with `LiquidGlassVisibility` | The haze, and a blur that is sharper at the rim |
+| The bright rim and the dark edge | The vibrancy of a custom face |
+| The neck between two shapes that fuse | The haze |
+| Shadows, glows, outlines of your own, and fading with `LiquidGlassVisibility` | A blur that is sharper at the rim |
 
-The lifted lenses lose the most, since bending is what they do. In a
-[blend group](renderer/blending) each shape stands for itself: two that would flow together stay apart
-until they touch, and then their rims cross.
+The lifted lenses lose the most, since bending is what they do. The shapes of a
+[blend group](renderer/blending) flow together as they do in full glass, their tints mixed across the
+neck. Only the blur doesn't mix: while one of two joined shapes fades, it changes in a line halfway
+between them.
 
 ## Where it draws
 
 Always where full glass can't: on Skia, on the web, and in an app without Flutter GPU. Also for the
 frame or two in which the shaders load, unless you
 [load them first](renderer/overview). Beyond that the theme decides:
+
+Values of `LiquidGlassFallback`:
 
 - `whereWeak`: Fake glass also on GPUs that draw full glass slowly: OpenGL ES on Android and Apple GPUs before the A13 (`LiquidGlassDeviceClass`). The default.
 - `whereUnavailable`: Full glass wherever it draws, slow GPUs included: an app that wants the whole effect on every device that can show it.

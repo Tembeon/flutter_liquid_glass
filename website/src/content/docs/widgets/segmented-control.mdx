@@ -64,6 +64,14 @@ points sideways, so a scroll that starts on it selects nothing.
 without lifting it, and one that arrives while a finger is on the control shows when it leaves. The
 control plays no haptic.
 
+### Inside a swiped row
+
+A finger that goes along the control is the control's, so [swipe actions](/widgets/swipe-actions/) don't
+come out from under it. Where the segments fill the row, that leaves little to swipe.
+`allowsContinuousInteraction: false` leaves only the taps: the lens stays put under a finger, the release
+selects the segment under it, and a swipe of the row may begin anywhere on the control. So it may on a
+`GlassSegmentedControl.momentary`, which has called `onChanged` by then.
+
 ## Show icons
 
 A label is any widget. An icon needs a `semanticLabel` for a screen reader; from a `Text` it is read
@@ -113,7 +121,8 @@ Leave `onChanged` and `onReselected` null and the whole control is disabled, at 
 
 ## Let people clear the choice
 
-With `value` null, or a value no segment has, nothing is selected and no lens shows.
+With `value` null, or a value no segment has, nothing is selected and no lens shows. A segment whose
+own value is null, such as System in a `GlassSegmentedControl<Brightness?>`, is what null selects.
 `onReselected` runs when the selected segment is picked again, which is the place to clear it:
 
 ```dart {8-9}
@@ -160,8 +169,10 @@ jumps.
 ## Make it larger
 
 Labels keep their 13 points at every text size and under Bold Text. That is what iOS does, measured
-up to the largest accessibility size. Where the choice has to be easy to read or to hit, set the
-text styles and the metrics together:
+up to the largest accessibility size. At the accessibility sizes a finger that holds the control for
+0.57 seconds opens a bubble with the segments [one under the other](/guide/accessibility/#what-stays-small)
+in large text, in the control's own colors, and a tap on a row selects it. Where the choice has to be easy to
+read or to hit without that, set the text styles and the metrics together:
 
 <Demo
   id="segmented_control/larger"
@@ -247,9 +258,10 @@ The stock look is two parts, and your builder may keep either:
 
 - `GlassSelectorBody` is the track, glass of the role you give it, tinted with `color`.
 - `GlassSelectorLens` is the lens, a platter at rest and clear glass under a finger. Without a `color`
-  the platter is white in dark too, so give it `GlassSegmentedControl.defaultThumbColor` to keep the
-  stock one. A builder that draws its own should hand `details.lensContent` to `GlassSurface.live`,
-  so the copy inside bends as the glass does.
+  it is the stock one, `GlassSegmentedControl.defaultThumbColor`: white in light, which needs a track
+  or a picture under it. On a plain white page give it `GlassColors.tertiarySystemFill`. A builder
+  that draws its own should hand `details.lensContent` to `GlassSurface.live`, so the copy inside
+  bends as the glass does.
 
 `details.lens` moves in every frame, and the builder does not run for it. The
 [day track](/gallery/day-track/) paints a sky that follows it, and the
@@ -299,8 +311,8 @@ off. `itemKeys` tell items apart when the list changes. `selectionFollowsFocus: 
 keys move the focus alone, and leaves the selection to Space and Enter.
 
 `layout` decides how it moves. `SegmentedSelectorLayout` is this control, with its metrics, fixed or
-proportional widths and the momentary mode. `TabBarSelectorLayout` is the [tab bar](/widgets/tab-bar/),
-which is built on the same core. Only that one takes a `collapse`: a `GlassSelectorCollapse` turns
+proportional widths, the momentary mode and `allowsContinuousInteraction`. `TabBarSelectorLayout` is the
+[tab bar](/widgets/tab-bar/), which is built on the same core. Only that one takes a `collapse`: a `GlassSelectorCollapse` turns
 the bar into a circle and back as a page scrolls.
 
 ## Accessibility

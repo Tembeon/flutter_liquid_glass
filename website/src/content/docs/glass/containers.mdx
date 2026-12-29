@@ -8,7 +8,6 @@ import Params from '~/components/Params.astro';
 import Fields from '~/components/Fields.astro';
 import Values from '~/components/Values.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
-import { Aside } from '@astrojs/starlight/components';
 
 <Demo
   id="containers/panel"
@@ -28,7 +27,9 @@ reshape, grow out of a neighbor or run back into one. There is no animation code
 
 An id belongs to its container, so two containers may use the same ones. All the islands read what
 lies behind them once, which makes one container cheaper than as many surfaces. An island outside
-every container fuses with nothing, and comes and goes without a transition.
+every container fuses with nothing, and comes and goes without a transition. So does one on a page
+of a `Navigator` inside the container, or in a menu or another `OverlayPortal` opened from it: it
+shows over the container, not in it.
 
 ## Let them fuse
 
@@ -42,12 +43,7 @@ With `spacing: 32` the two begin to reach for each other about 32 points apart. 
 islands never fuse, and a new one fades in instead of growing out of its neighbor.
 
 Lay islands out farther apart than the spacing if they should rest as separate pieces. Regular
-islands fuse with regular ones and clear with clear.
-
-<Aside type="note" title="Fusing takes liquid glass">
-  Fake and flat glass draw each island by itself. The islands still slide, grow and reshape, so lay
-  them out to look right without a neck between them.
-</Aside>
+islands fuse with regular ones and clear with clear. Fake and flat glass draw the same necks.
 
 ## Bring one in, take one out
 
@@ -61,8 +57,11 @@ An island that comes or goes without another one to take its place follows its `
 
 <Values of="GlassIslandTransition" />
 
-The neighbor a matched island grows out of swells once as it gives way. One that covers a third of
-the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+A matched island comes out of its neighbor's glass: its own is whole from the first frame and one body
+with that, and its content alone fades in. The neighbor swells once as it gives way. One that covers a
+third of the new island's area or less is passed over, so a wide panel never comes out of a small dot.
+A neighbor that an earlier change still moves counts from where it is drawn: the new island comes out
+of it there and rides along, and materializes in its own place where that is farther off than `spacing`.
 
 The islands of the first frame stand in place, without a transition. A leaving island takes its
 content along as a picture of its last frame. If a video or a counter should go on running until it
@@ -202,6 +201,11 @@ RawGlassButton(
 )
 ```
 
+The frames say where the glass belongs. On its way there it is somewhere else: a panel with the `id`
+of a line in a bar grows out of that line. Give the island a `controller`, and
+`GlassIslandController.frame` is the glass as it is drawn in every frame, for what has to stay on it.
+`GlassIslandController.press` does nothing here, because the press is already in the frames.
+
 ## Trade places with the tab bar
 
 A page that covers the tab bar can take over its glass. The bar parts into the page's islands as the
@@ -245,14 +249,14 @@ frame alone:
 ## Surfaces without ids
 
 `GlassGroup` is what a container builds on: surfaces on one layer that read the screen once.
-`GlassMerge.spacing` fuses them and `GlassMerge.none` keeps them apart. Reach for it when you move
-the bodies yourself with `GlassSurface.live`, as the drops of [GlassSurface](/glass/surface/) do, or
-when you write a [renderer](/glass/custom-renderer/).
+Its `spacing` fuses them, and without one they stay apart. Reach for it when you move the bodies
+yourself with `GlassSurface.live`, as the drops of [GlassSurface](/glass/surface/) do, or when you
+write a [renderer](/glass/custom-renderer/).
 
 ## Accessibility
 
-- **Reduce Motion.** Nothing swells or overshoots. Islands slide at their full size, and one that
-  materializes only fades.
+- **Reduce Motion.** Nothing swells. Islands slide at their full size, and one that materializes only
+  fades. `toolbar` still runs a little past its place, as iOS bars do; the others don't.
 - **Taps and names.** An island is glass and nothing more, `interactive` or not. The tap, the role
   and the label come from its child, or from a control around a `GlassIsland.live`.
 

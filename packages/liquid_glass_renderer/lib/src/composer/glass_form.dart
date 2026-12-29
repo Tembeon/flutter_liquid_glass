@@ -21,9 +21,12 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
@@ -88,11 +91,14 @@ final class GlassForm implements PlanScenery {
   /// and each site's floor.
   void askSites(ViewPixels view) {
     _noteSitesGone();
+    // No frame may follow, and these hold the glass that left.
+    _lastSites.clear();
     for (final node in _siteNodes) {
       node.frameSite.prepare(view, walk: node);
       noteAsk(node.facts, node.site.ask(view, walk: node));
     }
     _noteChanges();
+    _settleFades();
     _settleFloors();
   }
 
@@ -103,7 +109,7 @@ final class GlassForm implements PlanScenery {
     for (final site in _sites) {
       if ((site.askedAt == frame ||
               site.loggedAt == frame ||
-              _changedUnder(site)) &&
+              site.ask.kind != SiteAskKind.paintsOver && _changedUnder(site)) &&
           site.noteChange(frame, showsTexture: _volatileCount > 0)) {
         _sitesChanged = true;
       }
@@ -161,8 +167,6 @@ final class GlassForm implements PlanScenery {
   // The containers a copy draws as a layer apart, each after what it holds.
   final List<OpenNode> _withPasses = [];
 
-  final List<SeedMaskNode> _seedMasks = [];
-
   // The grounds that hide some of what lies below them, in paint order.
   final List<GroundNode> _grounds = [];
 
@@ -191,7 +195,6 @@ final class GlassForm implements PlanScenery {
     _goneAt.clear();
     _foreignSeen = false;
     _withPasses.clear();
-    _seedMasks.clear();
     _grounds.clear();
     final recycled = _lastSites;
     _lastSites = _sites;
@@ -230,47 +233,6 @@ final class GlassForm implements PlanScenery {
       _sites.length == _siteNodes.length,
       'Every site has exactly one site node.',
     );
-  }
-
-  /// Has each seeded mask of the frame ([LiquidGlassSeededMaskLayer]) seed
-  /// its pass while something inside it reads its backdrop this frame, a
-  /// backdrop filter that reads its own or glass or a filter the plan has
-  /// read the backdrop, whatever else inside draws from copies, which read
-  /// past the mask's pass. Runs once the sites know their fates, before the
-  /// scene is built, so a seed is never a frame late.
-  void seedMasks() {
-    for (final mask in _seedMasks) {
-      (mask.layer as LiquidGlassSeededMaskLayer).seeded = _seeds(mask);
-    }
-  }
-
-  bool _seeds(SeedMaskNode mask) {
-    for (final node in _siteNodes) {
-      if (node.order <= mask.order) continue;
-      if (node.order >= mask.end) break;
-      if (_readsBackdrop(node.site)) return true;
-    }
-    for (var i = 0; i < _volatileCount; i++) {
-      if (_volatile[i] case BackdropFilterNode(:final order)
-          when order > mask.order && order < mask.end) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  static bool _readsBackdrop(PlanSite site) {
-    if (site
-        case TrackedPlanSite(
-          tracked: final LiquidGlassRenderObject glass,
-        )
-        when glass.attached && glass.readsBackdrop) {
-      return true;
-    }
-    return switch (site.fate) {
-      ShownFate(read: GlassRead(source: BackdropRead())) => true,
-      _ => false,
-    };
   }
 
   void _checkForeign(Duration _) {
@@ -356,13 +318,23 @@ final class GlassForm implements PlanScenery {
   };
   Map<PlanSite, SiteFacts>? _glassShownOrNull;
 
+  // Finds which sites fade with other content, once all that is known.
+  void _settleFades() {
+    for (final SiteNode(:layer, :facts) in _siteNodes) {
+      final seeds = facts.state.fades && fadesToSeed(layer).isNotEmpty;
+      if (facts.settleFade(seeds: seeds)) _sitesChanged = true;
+    }
+  }
+
   // Finds where each site may share a filter, once its rects are known.
   void _settleFloors() {
     _glassShownOrNull = null;
     for (final site in _sites) {
-      site.settleFloor(site.ask.hidden ? -1 : floorOf(site));
+      site.settleFloor(
+        site.ask.readsNothing ? -1 : max(floorOf(site), _paintedUnder(site)),
+      );
       if (site.countSitesUnderFloor(_sites)) _sitesChanged = true;
-      final pointwise = site.ask.pointwise && !site.ask.hidden;
+      final pointwise = site.ask.pointwise;
       final copyFloor = pointwise
           ? copyFloorOf(site, _glassShown)
           : site.order - 1;
@@ -434,9 +406,10 @@ final class GlassForm implements PlanScenery {
     while (i >= 0) {
       final node = _flat[i];
       // What another site paints with its glass moves back with it or lies
-      // over it, as the plan decides from that site's own facts.
+      // over it, as the plan decides from that site's own facts. What a site
+      // that paints in place holds stays where it is.
       final other = node.owner;
-      if (other != null && other.end <= site.order) {
+      if (other != null && other.end <= site.order && !_paintsOver(other)) {
         i = other.order - 1;
         continue;
       }
@@ -461,6 +434,21 @@ final class GlassForm implements PlanScenery {
           break;
       }
       i--;
+    }
+    return -1;
+  }
+
+  static bool _paintsOver(OpenNode node) =>
+      node is SiteNode && node.facts.ask.kind == SiteAskKind.paintsOver;
+
+  // The order of the last site that paints with no read under [site]'s body,
+  // or -1: no bounds of the tree hold what it paints.
+  int _paintedUnder(SiteFacts site) {
+    for (var i = site.index - 1; i >= 0; i--) {
+      final SiteFacts(:ask, :order) = _sites[i];
+      if (ask.kind == SiteAskKind.paintsOver && site.ask.paintsIn(ask.drawn)) {
+        return order;
+      }
     }
     return -1;
   }
@@ -522,6 +510,20 @@ final class GlassForm implements PlanScenery {
     return false;
   }
 
+  /// Whether a platform view is in the frame, or a layer with no children of a
+  /// type the composer does not know, which may add one. What a container of
+  /// such a type holds is looked through, and that it adds one itself is not
+  /// seen.
+  bool get mayHoldPlatformView {
+    for (var i = 0; i < _volatileCount; i++) {
+      if (_volatile[i].kind
+          case VolatileKind.platformView || VolatileKind.unknownLayer) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   ReadLimit limitUnder(SiteFacts site) =>
       _limiting(site)?.kind.limit ?? ReadLimit.none;
@@ -555,8 +557,41 @@ final class GlassForm implements PlanScenery {
   }
 
   @override
-  ReadSight sightOver(PlanGround ground, int order, Rect seen) =>
-      _SightWalk(ground.order, order, seen, _glassShown).from(_top!);
+  Rect? coverOf(SiteFacts site) {
+    final node = _siteNodes[site.index];
+    if (!site.ask.keepsOpaque ||
+        site.ask.clip != null ||
+        !site.state.keepsOpaqueApart) {
+      return null;
+    }
+    final pixel = 1 / _dpr;
+    Rect? cover = site.ask.drawn.deflate(pixel);
+    for (var at = node.parent; at != null && cover != null; at = at.parent) {
+      cover = switch (at) {
+        ClipNode() => at.heldIn(cover, pixel),
+        SeedMaskNode() => at.heldIn(cover, pixel),
+        _ => cover,
+      };
+    }
+    return cover;
+  }
+
+  @override
+  bool readsScreenBetween(int after, int before) {
+    for (var i = 0; i < _volatileCount; i++) {
+      final zone = _volatile[i];
+      if (zone.kind.limit == ReadLimit.backdropOnly &&
+          zone.order > after &&
+          zone.order < before) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  ReadSight sightOver(PlanGround? ground, int order, Rect seen) =>
+      _SightWalk(ground?.order ?? 0, order, seen, _glassShown).from(_top!);
 
   @override
   int passesUnder(
@@ -595,6 +630,16 @@ final class GlassForm implements PlanScenery {
         latest = node.changedAt;
       }
       i++;
+    }
+    // What a site paints is known once it was asked, after the walk.
+    for (final SiteFacts(order: at, :ask, :changedAt) in _sites) {
+      if (at >= order) break;
+      if (ask.kind == SiteAskKind.paintsOver &&
+          at >= (ground?.order ?? 0) &&
+          changedAt > latest &&
+          meets(ask.drawn, footprint)) {
+        latest = changedAt;
+      }
     }
     return latest;
   }

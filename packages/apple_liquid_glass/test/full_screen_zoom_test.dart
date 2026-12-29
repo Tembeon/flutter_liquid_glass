@@ -253,6 +253,29 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
+  for (final reduced in [true, false]) {
+    testWidgets('Reduce Motion switched ${reduced ? 'on' : 'off'} while it is '
+        'open is how it leaves', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      Widget app({required bool reduceMotion}) =>
+          _app(link, (c) => _show(c, link), reduceMotion: reduceMotion);
+      await tester.pumpWidget(app(reduceMotion: !reduced));
+      await tester.tap(find.byKey(_card));
+      await tester.settleMotion();
+      await tester.pumpWidget(app(reduceMotion: reduced));
+      await tester.settleMotion();
+      Navigator.of(tester.element(find.byKey(_page))).pop();
+      await tester.pump();
+      expect(link.isHidden, !reduced);
+      await tester.pumpMotionFrames(10);
+      expect(_drawn(tester).width, reduced ? _screen.width : lessThan(300));
+      await tester.settleMotion();
+      expect(find.byKey(_page), findsNothing);
+      expect(link.isHidden, isFalse);
+    });
+  }
+
   testWidgets('over a list at its top a swipe down shrinks it and a fling '
       'lets it go; one that may not be dismissed leaves the swipe to the '
       'list', (tester) async {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/list_order/list_order.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
@@ -76,7 +77,7 @@ class const SliverMotionDragList<T extends Object>({
 
   /// Its name, such as "Done": a screen reader offers "Move to Done" on
   /// everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether it takes these things; it takes all of its type when null.
   ///
@@ -106,13 +107,16 @@ class const SliverMotionDragList<T extends Object>({
   /// Whether an item can be picked up; all can when null.
   final bool Function(T item)? canLift,
 
-  /// How a change of the items that no drag made animates, when the list keeps
-  /// its own [motion].
-  final LayoutPlanner planner = const LayoutPlanner.flip(),
+  /// How a change of the items that no drag made animates when the list keeps
+  /// its own motion, [LayoutPlanner.flip] when null.
+  ///
+  /// Give this or [motion], not both: a given motion lays out on its own
+  /// planner.
+  final LayoutPlanner? planner,
 
   /// The motion the list drives, kept by an owner that also reads it, such as
-  /// one that draws a card under the rows, and lays out on its own planner; one
-  /// of the list's on [planner] when null.
+  /// one that draws a card under the rows; the list keeps one of its own on
+  /// [planner] when null.
   final LayoutMotion? motion,
 
   /// Makes the sliver of the rows, in place of a [SliverMotionList] of them,
@@ -121,7 +125,12 @@ class const SliverMotionDragList<T extends Object>({
   super.key,
 }) extends StatefulWidget {
   /// Makes a list of the rows [itemBuilder] builds for [items].
-  this;
+  this
+    : assert(
+        motion == null || planner == null,
+        "A SliverMotionDragList given a motion lays out on that motion's "
+        'planner: give the planner to the motion.',
+      );
 
   @override
   State<SliverMotionDragList<T>> createState() =>
@@ -133,7 +142,7 @@ class const SliverMotionDragList<T extends Object>({
     _describe<T>(
       properties,
       items: items,
-      label: label,
+      semanticLabel: semanticLabel,
       onDrop: onDrop,
       operations: operations,
     );
@@ -218,7 +227,7 @@ class const MotionDragLayout<T extends Object>({
 
   /// Its name, such as "Favorites": a screen reader offers "Move to Favorites"
   /// on everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether it takes these things; it takes all of its type when null.
   ///
@@ -260,7 +269,7 @@ class const MotionDragLayout<T extends Object>({
     _describe<T>(
       properties,
       items: items,
-      label: label,
+      semanticLabel: semanticLabel,
       onDrop: onDrop,
       operations: operations,
     );
@@ -270,12 +279,12 @@ class const MotionDragLayout<T extends Object>({
 void _describe<T extends Object>(
   DiagnosticPropertiesBuilder properties, {
   required List<T> items,
-  required String? label,
+  required String? semanticLabel,
   required ValueChanged<MotionDrop<T>>? onDrop,
   required Set<MotionDragOperation> operations,
 }) => properties
   ..add(IterableProperty<T>('items', items, level: DiagnosticLevel.fine))
-  ..add(StringProperty('label', label, defaultValue: null))
+  ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
   ..add(ObjectFlagProperty<ValueChanged<MotionDrop<T>>>.has('onDrop', onDrop))
   ..add(IterableProperty<MotionDragOperation>('operations', operations));
 
@@ -333,6 +342,14 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
 
   _Visit? _visit;
 
+  // The items the list was last given, and where each of them is: an app may
+  // change its own list in place before it builds this one again.
+  final ListOrder<T> _places = ListOrder();
+
+  List<T> get _items => _places.things;
+
+  int? _placeOf(Object item) => _places[item];
+
   // The row of each item as it was last built, so that a gap that moves builds
   // no other; and what it was built for. Of those that were laid out lately
   // alone: a drag asks them all where they are.
@@ -359,64 +376,63 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     if (visit == null || !identical(visit.session, session)) return null;
     return (
       visit.gap + 1,
-      items.length - _ownOf(session) + session.items.length,
+      _amongOthers(session, _items.length) + session.items.length,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _places.take(items);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    places.adopt(this, items.contains);
+    places.adopt(this, holds);
     _rows.clear();
   }
 
-  /// The widget was given anew, [before] having been its items.
-  void _given(List<T> before) {
+  /// The widget was given anew.
+  void _given() {
     _rows.clear();
-    _places = null;
-    if (places.held case final held?) {
-      late final had = before.toSet();
-      for (final item in held.items.toList()) {
-        if (!held.isFrom(this, item)) continue;
-        final at = _placeOf(item as T);
-        if (at == null) {
-          // It ends the drag, which other places show: once this build is
-          // over.
-          if (had.contains(item)) tellAppThrough(() => held.lose(item));
-        } else if (!identical(items[at], item)) {
-          held.renew(items[at]);
-        }
-      }
-    }
-    if (listEquals(before, items)) return;
-    places.changed();
+    final held = places.held;
+    final own = [
+      for (final item in held?.items ?? const <Object>[])
+        if (held!.isFrom(this, item)) (item, was: holds(item)),
+    ];
     final visit = _visit;
-    if (visit != null) {
-      if (visit.dropped &&
-          _ownOf(visit.session) == visit.session.items.length) {
-        _visit = null;
-      } else {
-        // The gap stays with the row after it.
-        final last = _without(before, visit);
-        final now = _without(items, visit);
-        var gap = now.length;
-        for (var i = visit.gap; i < last.length; i++) {
-          final at = now.indexOf(last[i]);
-          if (at < 0) continue;
-          gap = at;
-          break;
-        }
-        visit
-          ..gap = gap
-          ..left = null;
+    final after = visit == null
+        ? const <Never>[]
+        : _items.sublist(_afterGap(visit));
+    final changed = _places.take(items);
+    for (final (item, :was) in own) {
+      final at = _placeOf(item);
+      if (at == null) {
+        // It ends the drag, which other places show: once this build is over.
+        if (was) tellAppThrough(() => held!.lose(item));
+      } else if (!identical(_items[at], item)) {
+        held!.renew(_items[at]);
       }
     }
+    if (!changed) return;
+    places.changed();
+    if (visit == null) return;
+    final session = visit.session;
+    if (visit.dropped && _ownOf(session).length == session.items.length) {
+      _visit = null;
+      return;
+    }
+    // The gap stays with the row after it.
+    final next = after
+        .where((item) => !session.has(item))
+        .map(_placeOf)
+        .nonNulls
+        .firstOrNull;
+    visit
+      ..gap = _amongOthers(session, next ?? _items.length)
+      ..left = null;
   }
-
-  static List<T> _without<T extends Object>(List<T> items, _Visit visit) => [
-    for (final item in items)
-      if (!visit.session.has(item)) item,
-  ];
 
   /// The items in the order they show, the gap among them.
   ///
@@ -427,40 +443,81 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     final visit = _visit;
     if (visit == null) return items;
     final session = visit.session;
+    final own = _ownOf(session);
     if (visit.dropped) {
-      return [
-        for (final item in _ordered)
-          if (!session.has(item) ||
-              session.draws(item) ||
-              _placeOf(item) != null)
-            item,
-      ];
+      return _withGap(
+        visit,
+        [
+          for (final item in session.items)
+            if (_isShown(item as T)) item,
+        ],
+        without: own,
+      );
     }
-    final held = session.items.where(session.draws).cast<T>();
-    final order = <T>[];
-    var gap = visit.gap;
-    for (final item in items) {
-      final goes = session.has(item);
-      if (goes && session.draws(item)) continue;
-      if (!goes && gap-- == 0) order.addAll(held);
-      order.add(item);
-    }
-    if (gap >= 0) order.addAll(held);
-    return order;
+    return _withGap(
+      visit,
+      session.items.where(session.draws),
+      without: [
+        for (final at in own)
+          if (session.draws(_items[at])) at,
+      ],
+    );
   }
 
   /// The items in the order a drop here gives them.
-  List<T> get _ordered {
-    final visit = _visit;
-    if (visit == null) return items;
-    final others = _without(items, visit);
-    final gap = visit.gap.clamp(0, others.length);
-    return [
-      ...others.take(gap),
-      ...visit.session.items.cast<T>(),
-      ...others.skip(gap),
-    ];
+  List<T> get _ordered => switch (_visit) {
+    final visit? => _withGap(
+      visit,
+      visit.session.items,
+      without: _ownOf(visit.session),
+    ),
+    null => _items,
+  };
+
+  // The items with [held] in the gap of [visit], and none of those at the
+  // places [without], which rise.
+  List<T> _withGap(
+    _Visit visit,
+    Iterable<Object> held, {
+    required List<int> without,
+  }) {
+    final gap = _afterGap(visit);
+    final order = <T>[];
+    var from = 0;
+    void addTo(int to) => order.addAll(_items.sublist(from, to));
+    for (final at in without.where((at) => at < gap)) {
+      addTo(at);
+      from = at + 1;
+    }
+    addTo(gap);
+    order.addAll(held.cast());
+    from = gap;
+    for (final at in without.where((at) => at >= gap)) {
+      addTo(at);
+      from = at + 1;
+    }
+    addTo(_items.length);
+    return order;
   }
+
+  // Where the item after the gap of [visit] is, or how many there are where it
+  // is the last.
+  int _afterGap(_Visit visit) {
+    var at = visit.gap;
+    for (final own in _ownOf(visit.session)) {
+      if (own > at) break;
+      at++;
+    }
+    return math.min(at, _items.length);
+  }
+
+  // How many items but those of [session] are before [place].
+  int _amongOthers(DragSession session, int place) =>
+      place - countBefore(_ownOf(session), place);
+
+  // Whether [item] is among those that show: it is of the list, or held here.
+  bool _isShown(T item) =>
+      holds(item) || _isVisiting(item) && _visit!.session.draws(item);
 
   // Whether [item] takes no room: a drag has it elsewhere, or it lies under the
   // top one of those held over here.
@@ -478,7 +535,11 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       // Dropped where it came from.
       if (!session.isHeld && identical(session.site, this)) continue;
       // One the hand draws nothing for stays until the app has moved it.
-      if (session.carried.any((c) => c.value == item && !c.done)) return true;
+      if (session.carried.any(
+        (c) => c.value == item && !c.done && !_comesBack(c),
+      )) {
+        return true;
+      }
     }
     return false;
   }
@@ -527,6 +588,11 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
         if (!item.done && !_liesHere(item)) idOf(item.value),
   };
 
+  // Whether the row of [item] fades in here while that fades where the hand let
+  // it go: nothing flies under Reduce Motion.
+  bool _comesBack(CarriedItem item) =>
+      item.way == .into && item.motion.traits.reduceMotion || _liesHere(item);
+
   // Whether the row of [item] shows here, as any other, while that goes
   // elsewhere, such as into the tab this list is in, or fades in the hand.
   bool _liesHere(CarriedItem item) => switch (item.way) {
@@ -535,11 +601,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   };
 
   // The rows of things that show no more.
-  void _forget(List<T> order) {
-    if (_rows.isEmpty) return;
-    final shown = order.toSet();
-    _rows.removeWhere((item, _) => !shown.contains(item));
-  }
+  void _forget() => _rows.removeWhere((item, _) => !_isShown(item));
 
   Widget _built(T item) =>
       Builder(builder: (context) => itemBuilder(context, item));
@@ -553,7 +615,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       if (at > 0)
         CustomSemanticsAction(label: look.moveUp(context)): () =>
             _step(item, -1),
-      if (at < items.length - 1)
+      if (at < _items.length - 1)
         CustomSemanticsAction(label: look.moveDown(context)): () =>
             _step(item, 1),
     };
@@ -563,10 +625,10 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     final at = _placeOf(item);
     if (at == null) return;
     final to = at + by;
-    if (to < 0 || to >= items.length) return;
+    if (to < 0 || to >= _items.length) return;
     final drop = MotionDrop<T>(items: [item], index: to);
     withSpring(DragSprings.giveWay, () => tellApp(() => onDrop?.call(drop)));
-    MotionDragScope.tellMoved(context, to: to, of: items.length);
+    MotionDragScope.tellMoved(context, to: to, of: _items.length);
   }
 
   // --- What it gives.
@@ -591,7 +653,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     return [
       for (final item in carried)
         if (_placeOf(item) != null && next.moveNext())
-          items[next.current]
+          _items[next.current]
         else
           item,
     ];
@@ -627,15 +689,14 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     DragSource source,
   ) {
     // Things are unique in a list: a copy goes only where there is none.
-    if (operation == .copy &&
-        items.any((item) => item is T && _placeOf(item) != null)) {
+    if (operation == .copy && items.any(holds)) {
       return false;
     }
     return super.takes(items, operation, source);
   }
 
   @override
-  int get dropIndex => _visit?.gap ?? items.length;
+  int get dropIndex => _visit?.gap ?? _items.length;
 
   @override
   void leave(DragSession session) {
@@ -650,7 +711,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   }
 
   @override
-  bool holds(Object item) => item is T && _placeOf(item) != null;
+  bool holds(Object item) => _places.has(item);
 
   @override
   DragHomeState? placeOf(Object item) => homeOf(item);
@@ -660,7 +721,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     final visit = _visit;
     if (visit == null || !identical(visit.session, session)) return false;
     // A copy is of what it does not have.
-    if (listEquals(_ordered, items)) return false;
+    if (listEquals(_ordered, _items)) return false;
     _giveWay(() => visit.dropped = true);
     return true;
   }
@@ -712,7 +773,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       return axisDirectionToAxis(rows) == Axis.horizontal;
     }
     final first = [
-      for (final item in items)
+      for (final item in _items)
         if (!_isOut(item)) ?_laidOut(item),
     ].take(2).toList();
     return first.length == 2 && _areBeside(first[0], first[1]);
@@ -754,7 +815,7 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   static const double _firm = 8;
 
   void _setGap(DragSession session, int gap) {
-    final to = gap.clamp(0, items.length - _ownOf(session));
+    final to = gap.clamp(0, _amongOthers(session, _items.length));
     _giveWay(() {
       final visit = _visit;
       if (visit != null && identical(visit.session, session)) {
@@ -802,12 +863,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     final lead = session.lead;
     if (!identical(session.source, this) || !session.empties) return null;
     if (homeOf(lead.value)?.box?.collapsed != null) return null;
-    var before = 0;
-    for (final item in items) {
-      if (item == lead.value) return before;
-      if (!session.has(item)) before++;
-    }
-    return null;
+    final at = _placeOf(lead.value);
+    return at == null ? null : _amongOthers(session, at);
   }
 
   int? _nearest(DragSession session, Offset at) {
@@ -859,7 +916,8 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     }
     if (gapRect != null) {
       slots[gap!] = gapRect;
-    } else if (last != null && end == items.length - _ownOf(session) - 1) {
+    } else if (last != null &&
+        end == _amongOthers(session, _items.length) - 1) {
       // After the last one: below or beside it, as the two before it stand.
       final beside = rows == null
           ? before != null && _areBeside(before, last)
@@ -877,29 +935,19 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
     };
   }
 
-  // Where each item is in [items], made as it is asked for.
-  Map<T, int>? _places;
-
-  int? _placeOf(T item) => (_places ??= {
-    for (final (i, item) in items.indexed) item: i,
-  })[item];
-
-  // How many of [session]'s things the list has.
-  int _ownOf(DragSession session) =>
-      session.items.where((item) => item is T && _placeOf(item) != null).length;
+  // Where those of [session] that the list has are, in rising order.
+  List<int> _ownOf(DragSession session) =>
+      [for (final item in session.items) ?_placeOf(item)]..sort();
 
   // The items laid out now but those of [session], in order, each with its
   // place among the others.
   List<(int, T)> _laidOutBeside(DragSession session) {
-    final own = {
-      for (final item in session.items)
-        if (item is T) ?_placeOf(item),
-    };
+    final own = _ownOf(session);
     return [
       for (final item in _rows.keys)
         if (_placeOf(item) case final at?
-            when !own.contains(at) && !_isOut(item) && _laidOut(item) != null)
-          (at - own.where((other) => other < at).length, item),
+            when !session.has(item) && !_isOut(item) && _laidOut(item) != null)
+          (at - countBefore(own, at), item),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
   }
 
@@ -954,7 +1002,7 @@ class _SliverMotionDragListState<T extends Object>()
   ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
 
   @override
-  String? get label => widget.label;
+  String? get semanticLabel => widget.semanticLabel;
 
   @override
   bool Function(List<T> items)? get accepts => widget.accepts;
@@ -976,7 +1024,7 @@ class _SliverMotionDragListState<T extends Object>()
   bool Function(T item)? get canLift => widget.canLift;
 
   @override
-  LayoutPlanner get planner => widget.planner;
+  LayoutPlanner get planner => widget.planner ?? const LayoutPlanner.flip();
 
   @override
   LayoutMotion? get givenMotion => widget.motion;
@@ -1024,8 +1072,8 @@ class _SliverMotionDragListState<T extends Object>()
   @override
   void didUpdateWidget(SliverMotionDragList<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _given(oldWidget.items);
-    if (oldWidget.label != widget.label) places.changed();
+    _given();
+    if (oldWidget.semanticLabel != widget.semanticLabel) places.changed();
   }
 
   MotionDragRows _shown(
@@ -1033,9 +1081,9 @@ class _SliverMotionDragListState<T extends Object>()
     Widget Function(BuildContext context, Object id) itemBuilder,
   ) {
     final away = {
-      if (places.running.isNotEmpty)
-        for (final item in order)
-          if (_isOut(item)) item,
+      for (final session in places.running)
+        for (final CarriedItem(value: item) in session.carried)
+          if (item is T && _isShown(item) && _isOut(item)) item,
     };
     _part(isParted: _visit != null || away.isNotEmpty);
     return MotionDragRows(
@@ -1046,7 +1094,7 @@ class _SliverMotionDragListState<T extends Object>()
       still: _still,
       guests: {
         for (final carried in _visit?.session.carried ?? const <CarriedItem>[])
-          if (!items.contains(carried.value)) carried.value: carried.size,
+          if (!holds(carried.value)) carried.value: carried.size,
       },
       parted: _parted,
     );
@@ -1083,8 +1131,9 @@ class _SliverMotionDragListState<T extends Object>()
   void _rests() {
     if (!mounted || _isParted || !_parted.value || !_motion.isSettled) return;
     // What still flies to its row, or fades in there, shows what lies behind.
-    for (final item in items) {
-      final box = homeOf(item)?.box;
+    for (final home in places.homes) {
+      if (!identical(home.source, this) || !holds(home.item)) continue;
+      final box = home.box;
       if (box?.away != null) {
         box!.onBack = () => _motion.clock.schedulePublish(_rests);
         return;
@@ -1108,7 +1157,7 @@ class _SliverMotionDragListState<T extends Object>()
   Widget build(BuildContext context) {
     final order = _order;
     _visit?.laid = _visit!.gap;
-    _forget(order);
+    _forget();
     Widget row(BuildContext context, Object id) => _row(context, id as T);
     return PickUpKeys(
       child: KeyedSubtree(
@@ -1143,7 +1192,7 @@ class _MotionDragLayoutState<T extends Object>()
   ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
 
   @override
-  String? get label => widget.label;
+  String? get semanticLabel => widget.semanticLabel;
 
   @override
   bool Function(List<T> items)? get accepts => widget.accepts;
@@ -1176,15 +1225,15 @@ class _MotionDragLayoutState<T extends Object>()
   @override
   void didUpdateWidget(MotionDragLayout<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _given(oldWidget.items);
-    if (oldWidget.label != widget.label) places.changed();
+    _given();
+    if (oldWidget.semanticLabel != widget.semanticLabel) places.changed();
   }
 
   @override
   Widget build(BuildContext context) {
     final order = _order;
     _visit?.laid = _visit!.gap;
-    _forget(order);
+    _forget();
     return PickUpKeys(
       child: DropArea(
         site: this,

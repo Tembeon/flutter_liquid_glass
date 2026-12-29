@@ -7,9 +7,12 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/raw/stepper.style.g.dart';
 
 /// A half of a stepper.
 enum GlassStepperHalf() {
@@ -64,7 +67,7 @@ final class const GlassStepperMetrics({
 
   /// The size of an icon a half shows in place of its sign.
   required final double iconSize,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassStepperMetrics {
   /// Describes a stepper's geometry.
   this;
 
@@ -82,62 +85,13 @@ final class const GlassStepperMetrics({
     iconSize: 17,
   );
 
-  /// These metrics with the given fields replaced.
-  GlassStepperMetrics copyWith({
-    Size? size,
-    double? dividerHeight,
-    double? signLength,
-    double? signThickness,
-    double? iconSize,
-  }) => GlassStepperMetrics(
-    size: size ?? this.size,
-    dividerHeight: dividerHeight ?? this.dividerHeight,
-    signLength: signLength ?? this.signLength,
-    signThickness: signThickness ?? this.signThickness,
-    iconSize: iconSize ?? this.iconSize,
-  );
-
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
   static GlassStepperMetrics? lerp(
     GlassStepperMetrics? a,
     GlassStepperMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassStepperMetrics(
-      size: Size.lerp(a.size, b.size, t)!,
-      dividerHeight: lerpDouble(a.dividerHeight, b.dividerHeight, t)!,
-      signLength: lerpDouble(a.signLength, b.signLength, t)!,
-      signThickness: lerpDouble(a.signThickness, b.signThickness, t)!,
-      iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassStepperMetrics &&
-      other.size == size &&
-      other.dividerHeight == dividerHeight &&
-      other.signLength == signLength &&
-      other.signThickness == signThickness &&
-      other.iconSize == iconSize;
-
-  @override
-  int get hashCode =>
-      Object.hash(size, dividerHeight, signLength, signThickness, iconSize);
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DiagnosticsProperty<Size>('size', size))
-      ..add(DoubleProperty('dividerHeight', dividerHeight))
-      ..add(DoubleProperty('signLength', signLength))
-      ..add(DoubleProperty('signThickness', signThickness))
-      ..add(DoubleProperty('iconSize', iconSize));
-  }
+  ) => _$lerpGlassStepperMetrics(a, b, t);
 }
 
 /// Builds a glass stepper from [details]; it runs again when the held half
@@ -465,6 +419,7 @@ class _RawGlassStepperState()
     extends State<RawGlassStepper>
     with ControlStates<RawGlassStepper>, RowActionsClaim<RawGlassStepper> {
   late final _StepperInput _input = _StepperInput(
+    onDown: (pointer) => leaveFingerToRow(context, pointer, () => true),
     onPressed: _pressedTurned,
     canStep: _canStep,
     onStep: _stepBy,
@@ -687,6 +642,7 @@ class _RawGlassStepperState()
 
 /// A stepper's touch, its repeat and its value commands.
 final class _StepperInput({
+  required final ValueChanged<int> onDown,
   required final ValueChanged<GlassStepperHalf?> onPressed,
   required final bool Function(GlassStepperHalf half) canStep,
   required final ValueChanged<GlassStepperHalf> onStep,
@@ -754,6 +710,7 @@ final class _StepperInput({
         } else {
           _repeat.reset();
         }
+        onDown(input.pointer);
         _track(input.position, _box);
         onBegin();
         return const InteractionUpdate(verdict: .claimed);

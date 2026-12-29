@@ -2,12 +2,19 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+
+export 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart'
+    show LiquidGlassBackdropCause;
+export 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart'
+    show LiquidGlassPassKind, LiquidGlassPassWork;
 
 /// Where a read's backdrop came from in a [LiquidGlassFrameReport].
 enum LiquidGlassReadSource {
@@ -233,6 +240,49 @@ abstract final class LiquidGlassFrameReports {
   static void removeListener(LiquidGlassFrameReportCallback listener) {
     _listeners.remove(listener);
   }
+
+  /// Runs [action] and returns the reports of the frames with glass it drew,
+  /// planned as a device plans them, in debug and profile builds: for a test
+  /// that holds what a screen costs.
+  ///
+  /// Meanwhile glass reads copies of the page ([debugLiquidGlassReadsCopies]),
+  /// which a test by default does not. And each image counts as drawn once,
+  /// whichever thread this engine draws on: where it is the one that runs
+  /// Dart, as in `flutter_tester`, an image that holds glass may be drawn a
+  /// second time, for that glass's geometry comes too late for the first. So
+  /// such an image may lack its glass here, and pixels are for a test of their
+  /// own.
+  static Future<List<LiquidGlassFrameReport>> asOnDevice(
+    Future<void> Function() action,
+  ) async {
+    final reports = <LiquidGlassFrameReport>[];
+    if (kReleaseMode) {
+      await action();
+      return reports;
+    }
+    addListener(reports.add);
+    final stop = countAsOnDevice();
+    try {
+      await action();
+    } finally {
+      stop();
+      removeListener(reports.add);
+    }
+    return reports;
+  }
+}
+
+/// Has glass be planned and counted as on a device
+/// ([LiquidGlassFrameReports.asOnDevice]) until what it returns is called.
+VoidCallback countAsOnDevice() {
+  final copies = debugLiquidGlassReadsCopies;
+  final waits = FlutterGpuGeometryRenderer.debugPassesWait;
+  debugLiquidGlassReadsCopies = true;
+  FlutterGpuGeometryRenderer.debugPassesWait = false;
+  return () {
+    debugLiquidGlassReadsCopies = copies;
+    FlutterGpuGeometryRenderer.debugPassesWait = waits;
+  };
 }
 
 /// Whether every frame with glass prints its [LiquidGlassFrameReport], in debug

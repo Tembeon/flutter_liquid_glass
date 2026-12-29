@@ -97,12 +97,11 @@ const Map<String, String> _cuts = {
   'clock/code_field': '_DigitBox',
   'existing_app/one_page': '_CupertinoBackGestureDetector',
   'first_app/tabs':
-      'GlassListRow|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem',
-  'first_app/theme': 'GlassListRow|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem|GlassSwitch|_BarIslands|_SliverCardFill|GlassBarTitle',
+      'GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem',
+  'first_app/theme': 'GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem|GlassSwitch|_BarIslands|_SliverCardFill|GlassBarTitle',
   'guide_accessibility/settings': 'GlassSurface|GlassButton',
   'home/app': '^vanishes: "Places" .*_CrampedTitleDrops',
-  'list/layouts':
-      'GlassListRow|_SectionLabel|_LiftShadow|_SliverRow|GlassListSection',
+  'list/layouts': 'GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_SliverRow|GlassListSection',
   'motion_layout/appear': '_Train',
   'moves/knob': '_SectionLabel',
   'moves/notes': 'GlassListRow',
@@ -118,6 +117,7 @@ const Map<String, String> _cuts = {
       'GlassBarTitleNode|_BarIslands|RenderImage|RenderParagraph',
   'split_view/window':
       'GlassBarTitleNode|_BarIslands|_BarItem|RenderImage|RenderParagraph',
+  'tab_bar/search': '^vanishes: "[^"]+, [^"]+" .*_InVerticalScroll',
   'testing_accessibility/settings': '.',
   'toolbar/search': 'GlassListRow|_ScrollAway',
   // What is chosen, held or lit is marked at once.
@@ -136,7 +136,7 @@ const Map<String, String> _cuts = {
   'motion_keyboard/player': '_Cap',
   'motion_keyboard/scenes': '_Cap|RenderDecoratedBox',
   'page_control/timer': 'GlassPageControlIndicators',
-  'section_index/raw': 'RawGlassSectionIndex',
+  'section_index/raw': '_SectionsScope',
   'segmented_control/momentary': 'GlassSelectorLens',
   'switch/on_off_labels': 'GlassSwitchLabels',
   'traits/appearance': 'GlassSelectorLens',
@@ -157,8 +157,7 @@ const Map<String, String> _cuts = {
   'page_route/bar_zoom': '_BarIslands|_BarItem',
   'sheet/zoom_button': 'GlassSheetBackground',
   'blocks/draft': '_BarIslands|_BarItem|GlassBarTitle|RawGlassTextField|_SectionLabel|_LiftShadow|RenderEditable|_CapsuleLook',
-  'first_app/sheet': '_BarIslands|_BarItem|GlassBarTitle|_SectionLabel|RawGlassTextField|_LiftShadow|GlassListRow',
-  'blocks/photo_viewer': '_ZoomBox',
+  'first_app/sheet': '_BarIslands|_BarItem|GlassBarTitle|_SectionLabel|RawGlassTextField|_LiftShadow|GlassListRow|_RowStack',
   'blocks/poured_page': 'GlassPlaceStyle|GlassSourceScope',
   'blocks/board': '_Pose',
   'navigation_bar/island': '_BarIslands|_IslandContent',

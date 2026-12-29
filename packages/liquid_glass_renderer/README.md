@@ -104,7 +104,9 @@ A layer given no settings draws iOS 27 regular glass, as light or dark as the
 platform. Two lines in `main` make it cheaper and ready from the first frame:
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -159,8 +161,7 @@ layer of glass.
   one of three looks to a layer. Debug builds say when you pass either.
 - The child of a glass is painted on top of it, never refracted by it.
 - Without the composer, glass leaves out the wide soft color of its
-  surroundings, and glass under a fade that paints more than that glass has
-  nothing to read. [Glass that moves](https://tembeon.github.io/flutter_liquid_glass/renderer/live/#let-glass-appear) tells how to fade it.
+  surroundings.
 - In a Linux virtual machine under Parallels Desktop, whose OpenGL is virgl
   (the Mac's GPU, passed through), some glass draws only in a few
   rectangles and shows nothing elsewhere: after a pass into a texture of

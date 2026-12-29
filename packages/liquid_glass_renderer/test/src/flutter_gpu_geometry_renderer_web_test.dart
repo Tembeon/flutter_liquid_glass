@@ -16,12 +16,29 @@ final libraryCalls = <(Object, Object)>[
     (native.GeometryBundle bundle) => bundle.deviceClass,
   ),
   (
+    (web.GeometryBundle bundle) => bundle.fusedPipelines,
+    (native.GeometryBundle bundle) => bundle.fusedPipelines,
+  ),
+  (
+    (web.GeometryBundle bundle) => bundle.pipelines,
+    (native.GeometryBundle bundle) => bundle.pipelines,
+  ),
+  (
     web.FlutterGpuGeometryRenderer.new,
     native.FlutterGpuGeometryRenderer.new,
   ),
   (
     web.FlutterGpuGeometryRenderer.flush,
     native.FlutterGpuGeometryRenderer.flush,
+  ),
+  (
+    ({bool? waits}) => web.FlutterGpuGeometryRenderer.debugPassesWait = waits,
+    ({bool? waits}) =>
+        native.FlutterGpuGeometryRenderer.debugPassesWait = waits,
+  ),
+  (
+    web.FlutterGpuGeometryRenderer.rasterMayMove,
+    native.FlutterGpuGeometryRenderer.rasterMayMove,
   ),
   (
     () => web.FlutterGpuGeometryRenderer.atlasTableFilter,
@@ -43,6 +60,6 @@ final libraryCalls = <(Object, Object)>[
 
 void main() {
   test('the web stub loads no bundle', () async {
-    await expectLater(web.GeometryBundle.load('any'), throwsUnsupportedError);
+    await expectLater(web.GeometryBundle.load(), throwsUnsupportedError);
   });
 }

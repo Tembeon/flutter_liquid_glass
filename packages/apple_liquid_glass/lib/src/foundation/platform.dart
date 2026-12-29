@@ -27,7 +27,8 @@ export 'package:apple_liquid_glass/src/foundation/platform_silent.dart'
 /// One choice per app: a Flutter app is one view controller, and UIKit asks
 /// it which it prefers.
 enum GlassBarColumnBehavior() {
-  /// The system decides; on the Duo the column shows.
+  /// The system decides: on the Duo the column shows, and the bars and tabs of
+  /// this package stand in it. The default.
   automatic,
 
   /// No column: the status bar goes back to the top, and the safe area with
@@ -42,12 +43,13 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// does not report, which it gives to [GlassTraits.of].
 ///
 /// On iOS it asks UIKit, synchronously, when it is first built and again on
-/// every change of the window's metrics and every turn of the iPhone Duo's
-/// hinge: the device class, the size classes, the side column, the regions
-/// the hardware covers. While the Duo is half open it adds the crease to
-/// [MediaQueryData.displayFeatures] as a fold, which Flutter does not report,
-/// so dialogs and popups keep to one part of the screen. Elsewhere it reports
-/// no window and [GlassEnvironment.of] derives the rest from the window.
+/// every change of the window's metrics, of the regions UIKit reserves in it
+/// and of the iPhone Duo's hinge: the device class, the size classes, the side
+/// column, the regions the hardware covers. While the Duo is half open it adds
+/// the crease to [MediaQueryData.displayFeatures] as a fold, which Flutter does
+/// not report, so dialogs and popups keep to one part of the screen. Elsewhere
+/// it reports no window and [GlassEnvironment.of] derives the rest from the
+/// window.
 /// Wherever UIKit gave none, the outermost scope derives the device class and
 /// the size classes from the size of the [MediaQuery] above it, or of its
 /// view where it stands above any, so on every platform a [MediaQuery] below
@@ -262,7 +264,7 @@ class _GlassPlatformScopeState()
     for (final scope in _below.reversed) {
       if (scope.widget._barColumnBehavior case final behavior?) return behavior;
     }
-    return widget._barColumnBehavior ?? GlassBarColumnBehavior.disabled;
+    return widget._barColumnBehavior ?? GlassBarColumnBehavior.automatic;
   }
 
   void _applyBarColumnBehavior() {
@@ -787,8 +789,9 @@ abstract interface class GlassSettingsReader() implements Listenable {
 
 /// Reads what the operating system decides about the window.
 ///
-/// It notifies when something changed that no change of the window's metrics
-/// reports: the hinge.
+/// It notifies when something may have changed that no change of the window's
+/// metrics reports: the hinge, and what UIKit settles only after the metrics
+/// changed, the regions the hardware covers and the side column's edge.
 abstract interface class GlassWindowReader() implements Listenable {
   /// What the platform reports about the window now.
   GlassPlatformReport read();

@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 
@@ -31,20 +32,6 @@ enum GlassMenuItemState() {
   mixed,
 }
 
-/// Whether a row shows its glyph: UIKit's `preferredImageVisibility`.
-enum GlassMenuIconVisibility() {
-  /// The glyph shows when the row has one.
-  automatic,
-
-  /// The glyph shows when the row has one.
-  visible,
-
-  /// The glyph is left out: a row drops the glyph column when no row of
-  /// its group shows one, a small cell shows its title instead (17 points,
-  /// one line), and a medium cell centers its title.
-  hidden,
-}
-
 /// How a section lays out its rows: UIKit's `preferredElementSize`.
 enum GlassMenuElementSize() {
   /// Icon-only cells, four across (58.5 x 51.67 pt).
@@ -55,9 +42,6 @@ enum GlassMenuElementSize() {
 
   /// Full-width rows.
   large,
-
-  /// The system's choice, which is full-width rows.
-  automatic,
 }
 
 /// The order of a menu's entries relative to its button or preview:
@@ -74,6 +58,19 @@ enum GlassMenuOrder() {
 
   /// The entries keep their order whichever way the menu opens.
   fixed,
+}
+
+/// The edge of a context menu's preview its accessory stands on
+/// (`GlassContextMenu.accessoryBuilder`).
+enum GlassMenuAccessoryAlignment() {
+  /// The preview's leading edge: its left one where text reads left to right.
+  start,
+
+  /// The middle of the preview.
+  center,
+
+  /// The preview's trailing edge: its right one where text reads left to right.
+  end,
 }
 
 /// A row that runs an action: `UIAction` or a SwiftUI `Button`.
@@ -99,6 +96,10 @@ base class const GlassMenuItem({
 
   /// The leading glyph, usually an [Icon], if any; drawn at the menu's
   /// icon size in the row's text color unless it sets its own.
+  ///
+  /// Where no row of a group has one, the group has no column for it. A small
+  /// cell without one shows its title (17 points, one line), and a medium cell
+  /// centers its title.
   final Widget? icon,
 
   /// The glyph shown instead of [icon] while [state] is not
@@ -108,10 +109,6 @@ base class const GlassMenuItem({
   /// The color of the glyph, for glyphs that carry their own color (a
   /// palette of colors); the row's text color when null.
   final Color? iconColor,
-
-  /// Whether the glyph shows.
-  final GlassMenuIconVisibility iconVisibility =
-      GlassMenuIconVisibility.automatic,
 
   /// Whether the row can be chosen; a disabled row is drawn in the
   /// tertiary color and ignores touches.
@@ -331,8 +328,9 @@ final class const GlassMenuWidget({
   /// The height of the row; measured when null.
   final double? height,
 
-  /// The identity the measured height is kept under across builds; the
-  /// row's place in the menu when null.
+  /// Tells the row from the menu's other free-form rows as they come and go,
+  /// so that its measured height and what its content holds go along with it;
+  /// its place among them when null.
   final Object? id,
 }) extends GlassMenuEntry {
   /// Creates a free-form row.
@@ -382,25 +380,42 @@ final class const GlassPopUpItem<T>({
 ///
 /// UIKit: a menu of `.singleSelection` options, whose chosen action is `on`.
 ///
+/// An anchor takes a selection of any type, so name the type of the values for
+/// [onChanged] to have it: `GlassMenuSelection<SortOrder>(...)`.
+///
 /// See also:
 ///
 ///  * `GlassMenuAnchor.selection`, where a menu takes it.
 ///  * [GlassPopUpItem], a row that stands for a value.
 @immutable
-final class const GlassMenuSelection({
-  /// The chosen value.
-  final Object? value,
+final class const GlassMenuSelection<T>({
+  /// The chosen value, or null for none.
+  final T? value,
 
   /// Called with the value of the row chosen; null leaves the rows
   /// marked and reports nothing.
-  final ValueChanged<Object?>? onChanged,
+  final ValueChanged<T>? onChanged,
 }) {
   /// A selection of [value].
   this;
 
+  // Here, where the values have a type, for GlassMenuSelectionInternal.
+  ValueChanged<Object?>? get _report => switch (onChanged) {
+    null => null,
+    final onChanged => (value) {
+      assert(
+        value is T,
+        "A GlassPopUpItem holds $value, a ${value.runtimeType}, and its menu's "
+        'selection is of a $T.',
+      );
+      onChanged(value as T);
+    },
+  };
+
   @override
   bool operator ==(Object other) =>
-      other is GlassMenuSelection &&
+      other.runtimeType == runtimeType &&
+      other is GlassMenuSelection<T> &&
       other.value == value &&
       other.onChanged == onChanged;
 
@@ -412,4 +427,12 @@ final class const GlassMenuSelection({
     final changes = onChanged == null ? '' : ', onChanged';
     return 'GlassMenuSelection(value: $value$changes)';
   }
+}
+
+/// How a menu, which knows no type of value, reports a choice.
+@internal
+extension GlassMenuSelectionInternal on GlassMenuSelection<Object?> {
+  /// Reports the value of the row chosen, or null for a selection that reports
+  /// nothing.
+  ValueChanged<Object?>? get report => _report;
 }

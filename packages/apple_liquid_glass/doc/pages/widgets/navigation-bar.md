@@ -1,7 +1,7 @@
 ---
 title: Navigation bar
 words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header, BackButton, CupertinoNavigationBarBackButton, SliverNavigationBar, CupertinoSliverNavigationBar, previousPageTitle
-names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugIsGlassBarItem
+names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, GlassNavigationSearchPlacement, debugGlassBarItemOf
 ---
 
 # Navigation bar
@@ -60,7 +60,7 @@ class _AlbumPageState() extends State<AlbumPage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -103,6 +103,8 @@ GlassNavigationBar get _bar => switch (_picked) {
 };
 ```
 
+The whole demo: [`navigation_bar/titles.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/titles.dart).
+
 A large title is 34 point bold and makes the bar 52 points taller, and both grow with the system's
 text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
@@ -117,10 +119,12 @@ on iOS. An iPad's keeps it.
   height and does not fold. Use it where height is short. `largeSubtitle` and `titleMenu` don't show
   with it.
 
-The title is centered in the bar while it fits there. When the items on one side reach into the
-middle, it moves to the room that is left and truncates. With less than 75 points left a long title
-goes away, and only then do [items move into a menu](widgets/bar-items#when-the-room-runs-out). A
-page with many items is better off with a large title.
+The title is centered in the bar while it fits there. On an iPhone Duo it stands at the leading side
+instead when the phone is folded, and beside [its column](#in-the-column-of-an-iphone-duo). When the items on one
+side reach into the middle, it moves to the room that is left and truncates. With less than 75
+points left a long title goes away, and only then do [items move into a
+menu](widgets/bar-items#when-the-room-runs-out). A page with many items is better off with a large
+title.
 
 ## Move between pages
 
@@ -139,6 +143,8 @@ navigationBar: GlassNavigationBar(
   ],
 ),
 ```
+
+The whole demo: [`navigation_bar/push.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/push.dart).
 
 Pages pushed as a `GlassPageRoute` on one navigator share one bar. During a push the pages slide and
 the bar stays: capsules turn into the next page's capsules and an item both pages have keeps its
@@ -181,12 +187,18 @@ GlassNavigationBar(
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
 yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
-`backButtonDisplayMode` changes both:
+
+A page below one that a deep link opens is not laid out until it shows. If it builds its bar in a
+`LayoutBuilder`, there is no title to read yet and the button says "Back": give its route a `title`.
+
+`backButtonDisplayMode` changes the name and the words:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
-- `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron
-  alone and read as "Back". Use one when the page below has a title that helps nobody, such as a
-  file name. There is no difference between the two.
+- `GlassBackButtonDisplayMode.minimal` shows the chevron alone and reads as "Back". Use it when the
+  page below has a title that helps nobody, such as a file name.
+
+`backButtonTooltip` is the hint a mouse gets when it rests on the button, as the
+[`tooltip` of an item](widgets/bar-items#say-its-name-and-its-keys) is. Without one there is no hint.
 
 ## Open a menu from the title
 
@@ -225,6 +237,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   child: const Paper(),
 );
 ```
+
+The whole demo: [`navigation_bar/title_menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/title_menu.dart).
 
 `titleMenu` puts a small chevron after the title and opens a menu from both. Use it for what concerns
 the whole document: rename, move, duplicate. When the bar has no room left for the title, the entries
@@ -277,12 +291,35 @@ navigationBar: GlassNavigationBar(
 ),
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`navigation_bar/title_item.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/title_item.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `titleItem` takes a bar item in place of the title and gives it the room between the sides, at least
 75 points: when that gets short, the items beside it move into a menu first. Pass `title` too, since
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
+
+`titleItemWidth` says how much of that room the capsule takes. By default it takes all of it, which
+suits a field. A name or a status looks better in a capsule of its own width:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: const Text('Mira', maxLines: 1, overflow: TextOverflow.ellipsis),
+  ),
+  titleItemWidth: const GlassTitleItemWidth.fitted(),
+)
+```
+
+`GlassTitleItemWidth.fitted` follows the content as it changes. The capsule stands in the middle of the
+bar, or beside the buttons that reach past its place there. `GlassTitleItemWidth.fill` and
+`GlassTitleItemWidth.fitted` both take a `max`, so a search field that fills a phone's bar doesn't
+cross a whole iPad.
+
+Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
+takes the new width and the content dissolves.
 
 ## Search in the bar
 
@@ -330,6 +367,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`navigation_bar/search.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/search.dart).
 
 `searchField` places a `GlassSearchField` under the title. On scroll the field folds first, then the
 large title. When the field takes focus, the page rises, the field takes the bar's place and a close
@@ -380,6 +419,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`navigation_bar/island.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/island.dart).
 
 A `GlassIsland` on the page can turn into a bar item. Give the island an `id` and the bar's namespace
 from `GlassNavigationBar.maybeNamespaceOf`, and give the item a `ValueKey` of the same `id`. In the
@@ -490,7 +531,7 @@ static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
 @override
 Widget build(BuildContext context) => GlassPageScaffold(
   toolbar: GlassToolbar(
-    itemBuilder: _dotted,
+    style: GlassToolbar.styleFrom(itemBuilder: _dotted),
     items: [
       const GlassBarSpacer.flexible(),
       for (final (index, (icon, label)) in const [
@@ -519,6 +560,8 @@ The titles take their color from `foregroundColor`, like the items. A color insi
 `titleTextStyle` or `largeTitleTextStyle` does nothing. For a title in another color than the items,
 color the `Text` you pass.
 
+Fields of `GlassNavigationBarStyle`:
+
 - `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever its page does: its titles, its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
 - `backgroundColor`: `Color?`. A fill behind the bar (UIKit `backgroundColor` of the bar's appearance), which in a `GlassPageScaffold` reaches the top of the page, under the status bar; none by default, as iOS 27's bar shows the content under it through its edge effect.
 - `foregroundColor`: `Color?`. The color of the titles; the label of `GlassTheme.colorsOf` by default.
@@ -533,21 +576,23 @@ page under it is light, give it a `backgroundColor` too, which reaches up under 
 clock and the battery beside it stay as your app set them: change those with Flutter's
 `SystemUiOverlayStyle`.
 
-`itemBuilder` draws the inside of each button. It keeps the capsule, the touch, the keys and the
-morph. [Bar items](widgets/bar-items#draw-them-yourself) shows how. The back button goes through it as
+The `builder` of the `itemStyle` draws the inside of each button. The bar keeps the capsule, the touch,
+the keys and the morph. [Bar items](widgets/bar-items#draw-them-yourself) shows how. The back button goes through it as
 well, with `GlassBarItemDetails.isBackButton` set, and its capsule takes the width of what you build:
 
 ```dart
 GlassNavigationBar(
   title: const Text('Trip'),
-  itemBuilder: (context, details) => details.isBackButton
-      ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
-      : details.child,
+  style: GlassNavigationBar.styleFrom(
+    itemBuilder: (context, details) => details.isBackButton
+        ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+        : details.child,
+  ),
 )
 ```
 
 To draw the items of every bar your way, give the builder to the `GlassBarItemStyle` in the theme's bar
-styles. A bar's own `itemBuilder` wins over it.
+styles. A bar's own style wins over it.
 
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
@@ -565,6 +610,8 @@ GlassNavigationBar.styleFrom(
   metrics: GlassBarMetrics.navigation.copyWith(iconSize: 20, buttonGap: 20),
 )
 ```
+
+Fields of `GlassBarMetrics`:
 
 - `capsuleHeight`: `double`. The height of a capsule; no capsule is narrower.
 - `buttonHeight`: `double`. The height of a button inside its capsule.
@@ -596,6 +643,31 @@ with the bar, ask the bar for its measures instead of copying numbers:
   where they do.
 - `GlassNavigationBar.metricsOf` gives the metrics in use.
 
+## In the column of an iPhone Duo
+
+Beside [its column](guide/environment#the-iphone-duos-bar-column) the items with an icon leave the row
+and stand down the side of the screen, under the clock: the back button, then `leading` and `trailing`,
+each in a capsule of its own. The title takes the leading side of the row, and a large one
+stands in it too, 28 points tall. A `title` that is more than text, such as a picture or a control,
+stands in the middle of the row, with its subtitle under it. Items with a label and no icon, and controls
+of your own, stay in the row, before the column. In a [sheet](widgets/sheet#on-the-iphone-duo) those of
+`leading` stand at the leading side instead, where Cancel is on any iPhone.
+
+Buttons that find no room in the column wait behind an ellipsis at the end of the `trailing` capsule. The
+[toolbar's](widgets/toolbar) go there first, as many as have to, and then those of `trailing` by their
+[`visibilityPriority`](widgets/bar-items#when-the-room-runs-out). On a page with nothing in `trailing`
+the ellipsis stands under the toolbar's buttons. The menu of a button in the column opens over the
+column.
+
+The row scrolls away with the content, all of it, and comes back as soon as you scroll back, wherever in
+the content you are. The column stays.
+
+On the inner display the [`searchField`](#search-in-the-bar) stands in the row too, at its end, and
+grows a little as the search starts. The title gets smaller for as long as it lasts. To keep the field
+under the title there, as on the outer display, set `searchPlacement` to
+`GlassNavigationSearchPlacement.stacked`. A search that is open when the phone folds or unfolds goes
+on, with its text and the keyboard.
+
 ## Accessibility
 
 - **Screen reader.** The title is a heading. Each item is one node over its 44 point target, and the
@@ -604,9 +676,12 @@ with the bar, ask the bar for its measures instead of copying numbers:
   and Enter press it. Command-[ goes back on iOS and macOS, Alt-Left elsewhere, also where your own
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
-- **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
-  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
+- **Larger text.** The title and the labels are 17 points at the default text size and below it, grow
+  with the system's text size to 21 and stop there, so the row keeps its height. A large title grows on,
+  to 60 points at the largest accessibility size, and the bar gets up to 21 points taller with it. One
+  in the row grows from 34 points to 38 at most. At the accessibility sizes a held item [shows
+  large](guide/accessibility#what-stays-small) in the middle of the window, and the finger can slide
+  on to another. The menu of an item then opens after a hold of 1.5 seconds.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.
@@ -631,11 +706,14 @@ golden of two bars in between.
 
 ## Reference
 
+Parameters of `GlassNavigationBar`:
+
 - `leading`: `List<GlassBarEntry>`, by default `const []`. The capsules at the leading edge; when not empty they replace the back button (UIKit `leftBarButtonItems`).
 - `title`: `Widget?`. The inline title; `largeTitle` when null.
 - `subtitle`: `Widget?`. The line under the inline title, or null for none (UIKit `UINavigationItem.subtitle`): the title turns 15 points semibold over the subtitle in 12 points regular secondary label, the two lines touching and centered as one block where the title alone stands.
 - `titleMenu`: `List<GlassMenuEntry>?`. The menu the inline title opens, or null for none (UIKit `titleMenuProvider`, SwiftUI `toolbarTitleMenu`).
 - `titleItem`: `GlassBarItem?`. A capsule in the row in place of the inline title, or null for none: a `GlassBarItem.custom` for content of the app's own, such as a portrait beside a name or a field, or a button with a label, a tap and a menu, whose press lifts the capsule.
+- `titleItemWidth`: `GlassTitleItemWidth`, by default `const GlassTitleItemWidth.fill()`. How wide the capsule of the `titleItem` stands: the room between the bar's other capsules by default, or what its content needs, each up to a width of the app's.
 - `largeTitle`: `Widget?`. The large title under the row, or null for an inline title only.
 - `largeTitleInBar`: `bool`, by default `false`. Whether the `largeTitle` stands in the row itself, as UIKit's `largeTitleDisplayMode = .inline` draws it: 34 points bold from the leading side, past the leading items, its top 11.67 below the row's, with no large title area under the row and nothing that scrolls away; at the accessibility text sizes it grows to 38 points at most.
 - `largeSubtitle`: `Widget?`. The line under the `largeTitle`, or null for none (UIKit `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label color, its top 38.33 below the large title's; the bar grows by 19.33 points more. Approximate at another text size: the two lines grow and keep their gaps.
@@ -644,12 +722,14 @@ golden of two bars in between.
 - `leadingSupplementsBackButton`: `bool`, by default `false`. Whether `leading` stands after the back button, in capsules of its own, rather than in its place (UIKit `leftItemsSupplementBackButton`, false by default).
 - `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode, where it is at most 250 points wide; without it the chevron shows alone and assistive technology reads the page below's title.
 - `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
-- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
+- `backButtonTooltip`: `String?`. What the hint under the back button says while a mouse rests on it, as `GlassBarButton.tooltip` is an item's; null for no hint. Assistive technology reads it after the button's name.
+- `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or in the row where `searchPlacement` has it there; null for none.
+- `searchPlacement`: `GlassNavigationSearchPlacement`, by default `GlassNavigationSearchPlacement.automatic`. Where `searchField` stands beside iPhone Duo's column of bars.
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
-- `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 
 - GlassBackChevron: The chevron of a back button as a bar item's icon, in the icon theme's color and pointing to the leading edge, for an item that goes back where the bar gives no back button, such as the first page of a column's navigator:
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
-- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
+- GlassNavigationSearchPlacement: Where a `GlassNavigationBar` has its `GlassNavigationBar.searchField`.
+- debugGlassBarItemOf: The key and the title of the bar item that `widget` draws, or null for a widget that draws none: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.

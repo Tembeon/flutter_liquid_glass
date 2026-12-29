@@ -69,8 +69,21 @@ final class const GlassBarItemStyle({
   final TextStyle? textStyle,
 
   /// Builds each button's content in place of the glyph or label the bar draws,
-  /// the back button's too, for every bar that wears this style; a bar's own
-  /// `itemBuilder` wins over it.
+  /// the back button's too ([GlassBarItemDetails.isBackButton]), which stays
+  /// the same button to the bar from page to page. The bar keeps the capsule,
+  /// the input, the menu and what screen readers hear; a [GlassBarCustomItem]
+  /// does not go through it.
+  ///
+  /// ```dart
+  /// GlassNavigationBar(
+  ///   title: const Text('Trip'),
+  ///   style: GlassNavigationBar.styleFrom(
+  ///     itemBuilder: (context, details) => details.isBackButton
+  ///         ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+  ///         : details.child,
+  ///   ),
+  /// )
+  /// ```
   ///
   /// The other fields still color and size the content the builder is given.
   final GlassBarItemBuilder? builder,
@@ -153,8 +166,16 @@ sealed class const GlassBarEntry();
 /// that is an [Icon], else the text of its label that is a [Text], else its
 /// place; items that repeat an identity are told apart by their order. A key,
 /// an icon or a label's text crosses a push too: an item the next page also has
-/// stays, or travels to its new place. Items known only by their place, and
+/// stays, or travels to its new place. What that page shows in it stands there
+/// whole from the first frame, against the leading edge of the capsule, which
+/// stretches to it on its spring and cuts it meanwhile; a finger that swipes
+/// the page back keeps the look of that page until it lets it go. Where the
+/// pages cross-fade, so does the item. Items known only by their place, and
 /// custom items without a key, belong to their page.
+///
+/// Measured on the iOS 27.3 simulator: what becomes of the look of an item two
+/// pages share. NEAR: in its first two or three frames iOS leaves a wider look
+/// uncut, past the end of the capsule; here the capsule cuts it from the first.
 ///
 /// See also:
 ///
@@ -180,8 +201,9 @@ sealed class const GlassBarItem._({
   /// [menuRepresentation], else a row of its title (its semantic label, else
   /// its label's text, else its icon's) and its icon.
   ///
-  /// A custom item without a [menuRepresentation] shows in no row. A navigation
-  /// bar's leading items go together, and this orders their rows.
+  /// A custom item without a [menuRepresentation] shows in no row, and where
+  /// nothing else has one a tap on the overflow button opens nothing. A
+  /// navigation bar's leading items go together, and this orders their rows.
   final GlassBarItemPriority visibilityPriority = GlassBarItemPriority.normal,
 
   /// The entry the item is in the bar's overflow menu, in place of the row
@@ -282,14 +304,15 @@ typedef GlassBarItemBuilder = Widget Function(
 
 /// What a bar's item builder builds a button's content from.
 ///
-/// The bar keeps the capsule, the input, the menu and what screen readers
-/// hear; the builder draws what stands in the capsule.
+/// The bar keeps the capsule, the input, the menu, the hint and what screen
+/// readers hear; the builder draws what stands in the capsule. A `GlassTooltip`
+/// in there would hang from the content, over the capsule's edge: the hint is
+/// the item's [GlassBarButton.tooltip], and for the back button
+/// `GlassNavigationBar.backButtonTooltip`.
 ///
 /// See also:
 ///
-///  * `GlassToolbar.itemBuilder` and `GlassNavigationBar.itemBuilder`, which
-///    take the builder.
-///  * [GlassBarItemStyle], the look of the content the bar draws itself.
+///  * [GlassBarItemStyle.builder], which gets it.
 @immutable
 final class const GlassBarItemDetails({
   /// The button; for the back button ([isBackButton]) one the bar makes of it:
@@ -486,6 +509,11 @@ final class GlassBarButton extends GlassBarItem {
 /// Custom content in a bar's capsule, such as a segmented control (UIKit
 /// `customView`); its child handles its own input and speaks for itself.
 ///
+/// The [child]'s State lives as long as its page has the item, while another
+/// page covers it too, as the State of the page itself does. Items that two
+/// pages know by one [key] share it where both show the same kind of widget,
+/// and each keep their own where they do not.
+///
 /// See also:
 ///
 ///  * [GlassBarButton], a button the bar draws.
@@ -569,6 +597,71 @@ final class GlassBarSpacer extends GlassBarEntry {
   final double width;
 }
 
+/// How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other
+/// capsules leave it.
+///
+/// The room comes first: it ends [GlassBarMetrics.groupGap] short of the
+/// leading and of the trailing capsules, and no title item is wider. A narrower
+/// one stands as near the middle of the bar as they let it, as the inline title
+/// does.
+///
+/// ```dart
+/// GlassNavigationBar(
+///   title: const Text('Chat'),
+///   titleItem: GlassBarItem.custom(
+///     key: const ValueKey('person'),
+///     child: const Text('Ines', maxLines: 1, overflow: TextOverflow.ellipsis),
+///   ),
+///   titleItemWidth: const GlassTitleItemWidth.fitted(max: 240),
+/// )
+/// ```
+///
+/// Fidelity. This package's: UIKit's `titleView` sizes itself, and its glass is
+/// the app's.
+@immutable
+final class GlassTitleItemWidth {
+  /// As wide as the room, up to [max] points.
+  const GlassTitleItemWidth.fill({this.max = double.infinity})
+    : isFitted = false,
+      assert(max > 0, 'A title item has a width');
+
+  /// As wide as its content, up to [max] points: the content is laid out in the
+  /// room and takes of it what it needs, so one that expands, as a field does,
+  /// stands [max] points wide or fills the room.
+  ///
+  /// The capsule follows its content at once, as the capsule of a button does
+  /// whose label changes; a content that animates its own size takes the
+  /// capsule along. Meanwhile the content keeps its own width and stands where
+  /// it comes to rest, as far as the capsule reaches there. One that expands
+  /// does better with [GlassTitleItemWidth.fill], which keeps what stands at an
+  /// end of it at that end. The bar's buttons go into the overflow menu as they
+  /// do around one that fills its room, whatever the content's width.
+  const GlassTitleItemWidth.fitted({this.max = double.infinity})
+    : isFitted = true,
+      assert(max > 0, 'A title item has a width');
+
+  /// The widest the capsule stands, its [GlassBarMetrics.capsulePadding] at
+  /// both sides included; it is never narrower than it is tall.
+  final double max;
+
+  /// Whether it is as wide as its content, else as the room.
+  final bool isFitted;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassTitleItemWidth &&
+      other.max == max &&
+      other.isFitted == isFitted;
+
+  @override
+  int get hashCode => Object.hash(max, isFitted);
+
+  @override
+  String toString() =>
+      'GlassTitleItemWidth.${isFitted ? 'fitted' : 'fill'}'
+      '(${max.isFinite ? 'max: $max' : ''})';
+}
+
 /// How a back button names the page below.
 ///
 /// On an iPhone UIKit 27.2 draws a 44 point circle with the chevron alone in
@@ -587,9 +680,7 @@ enum GlassBackButtonDisplayMode() {
   title,
 
   /// The chevron alone, read as "Back", as UIKit 27.2 draws it on an
-  /// iPhone; a given previous page title does not show.
-  generic,
-
-  /// The chevron alone, read as "Back"; the same as [generic] here.
+  /// iPhone in this mode and in its `generic`; a given previous page title does
+  /// not show.
   minimal,
 }

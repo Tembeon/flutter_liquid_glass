@@ -201,12 +201,12 @@ class PublicApi(
   Map<String, File> _namesOf(File library) {
     if (_exported[library.path] case final names?) return names;
     final names = _exported[library.path] = <String, File>{};
-    for (final (uri, shown) in exportsOf(_read(library))) {
+    for (final (:uri, :shown, :hidden) in exportsOf(_read(library))) {
       final file = _resolve(uri, library);
       if (file == null) continue;
       final behind = _namesOf(file);
       for (final name in shown ?? behind.keys) {
-        names[name] = behind[name] ?? file;
+        if (!hidden.contains(name)) names[name] = behind[name] ?? file;
       }
     }
     return names;

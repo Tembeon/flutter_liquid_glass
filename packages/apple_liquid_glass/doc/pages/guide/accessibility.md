@@ -1,6 +1,7 @@
 ---
 title: Accessibility
 words: VoiceOver, TalkBack, semantics, screen reader, reduce motion, contrast
+names: GlassLargeContentViewer
 ---
 
 # Accessibility
@@ -25,7 +26,9 @@ MediaQuery(
 ),
 ```
 
-`TripScreen` is in a file beside this one.
+The whole demo: [`guide_accessibility/settings.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/settings.dart).
+
+[`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) is in a file beside this one.
 
 ## What you get without asking
 
@@ -85,7 +88,7 @@ class const ReduceTransparency({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 The glass stops bending what lies behind it and blurs it so widely that no shape survives, under a
 face that is nearly flat. This is iOS 27's own look for the setting, so a hint of the color behind
@@ -123,7 +126,7 @@ class const IncreaseContrast({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 Most colors of `GlassColors` have a variant for it, and so does the glass. Secondary text goes from 60
 to 80 percent of its color in light and to 70 in dark. System colors step to darker ones in light and
@@ -159,7 +162,7 @@ class const LargerText({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 Labels, rows, fields and menus grow with the text size setting, and their controls grow around them. iOS gives each text style its own curve over the twelve sizes, and the widgets follow
 it: at the largest one, body text goes from 17 to 53 points. From the first of the five accessibility
@@ -172,12 +175,47 @@ section index never get larger. Others stop part of the way:
 
 | | Largest text, times its default size |
 | --- | --- |
-| Items and inline titles of a bar, the actions behind a row | 1.24 |
-| The search field of a bar | 1.5 |
+| Items, inline titles and the search field of a bar, the actions behind a row | 1.24 |
 | Calendar | 1.2, and 1.65 at the accessibility sizes |
-| Alert | 2.4 |
+
+Where a title has one line and no more room, as a tab in the sidebar and the month of a calendar have, it
+shrinks before it loses a letter. It never gets smaller than at the default text size. A button of an
+alert shrinks its label further, to 0.58 of its size, and wraps it at the accessibility sizes instead.
 
 Bold Text sets the same labels bolder, except in tab bars and segmented controls.
+
+### What stays small
+
+At the accessibility sizes iOS shows what a bar keeps small in a card, large and in the middle of the
+window, for as long as a finger rests on it. The tabs with the circle beside them and the buttons of a
+navigation bar and a toolbar do the same after 0.15 seconds. The card follows the finger from one to the
+next, and the lift presses the one it shows. The card of a disabled
+button is pale, and its lift presses nothing. A menu that a hold opens waits for 1.3 seconds, and the card
+goes as it comes.
+
+The card is light in the dark too, and shows the page under it blurred, or a solid gray under Reduce
+Transparency.
+
+A segmented control opens its segments in a bubble instead, one under the other in body text of the
+text size, once a finger has held it for 0.57 seconds. The bubble stays when the finger leaves. A tap on a
+row selects it, and a tap anywhere else closes the bubble. Rows that do not fit in the window scroll, and an
+image grows with the text size from the size it has in its segment.
+
+A control of your own that can't grow, such as one in a bar, gets the card from a
+`GlassLargeContentViewer`:
+
+```dart
+GlassBarItem.custom(
+  child: GlassLargeContentViewer(
+    title: 'Trip days',
+    icon: const Icon(CupertinoIcons.calendar),
+    child: DayBadge(day: 12, onPressed: showDays),
+  ),
+)
+```
+
+The touch stays the control's, so its button still answers the lift. At the other text sizes the widget
+does nothing. Don't put it around what grows with the text: that is large already.
 
 ## Reduce Motion
 
@@ -203,7 +241,7 @@ class const ReduceMotion({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 What a finger does still answers it. What goes is everything that zooms, stretches or bounces:
 
@@ -244,8 +282,9 @@ Three smaller settings, each a field of `GlassTraits`:
   far as its parent leaves that room.
 - **Screen reader.** Controls announce their role, value and state. A menu, a popover, a sheet or an
   alert keeps the reader inside while it is open. What lies around the first three is a button that
-  dismisses them, and an alert waits for one of its actions. The words come from `GlassLocalizations`, in English
-  until you [add your language](guide/localization).
+  dismisses them, and an alert waits for one of its actions. As one of them goes, a toast with an
+  action or a pushed page too, the reader is back on the control that opened it. The words come from
+  `GlassLocalizations`, in English until you [add your language](guide/localization).
 
 ## What is left to you
 
@@ -342,3 +381,7 @@ Under `flutter test` the scope asks the system nothing, so a test starts with ev
 whatever your machine is set to. `GlassAccessibilitySettings.all` lists every text size and trait, one
 row each, for a loop that opens your screen under all of them.
 [Every setting, every window](testing/accessibility) has the loop and the checks to run in it.
+
+## Reference
+
+- GlassLargeContentViewer: Shows what a control says large, in the middle of the window, while a finger holds it at an accessibility text size: for a control that does not grow with the text.

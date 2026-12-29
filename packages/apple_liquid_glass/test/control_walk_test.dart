@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 /// One control under the walk: what the app says of it, what it told the app,
 /// and what has to hold of the two.
@@ -429,6 +429,23 @@ class _Calendar() extends _Control {
   DateTime value = DateTime(2026, 10, 14);
   DateTime? maximum;
 
+  // The month that has to show: of the day the app set last, or the one the
+  // user has turned to since.
+  late DateTime month = _monthOf(_shown);
+
+  DateTime get _shown => switch (maximum) {
+    final most? when value.isAfter(most) => most,
+    _ => value,
+  };
+
+  static DateTime _monthOf(DateTime day) => DateTime(day.year, day.month);
+
+  @override
+  void replaced() {
+    super.replaced();
+    month = _monthOf(_shown);
+  }
+
   @override
   Widget build() => _built(maximum);
 
@@ -448,10 +465,22 @@ class _Calendar() extends _Control {
             );
             if (follows) set(() => value = next);
           },
+    onDisplayedMonthChanged: (next) => month = next,
   );
 
   @override
   String change(math.Random random) {
+    final before = _shown;
+    final said = _changed(random);
+    final beyond = switch (maximum) {
+      final most? => month.isAfter(most),
+      null => false,
+    };
+    if (_shown != before || beyond) month = _monthOf(_shown);
+    return said;
+  }
+
+  String _changed(math.Random random) {
     if (random.nextBool()) {
       value = DateTime(2026, 1 + random.nextInt(24), 1 + random.nextInt(28));
       return 'value $value';
@@ -463,7 +492,12 @@ class _Calendar() extends _Control {
   }
 
   @override
-  String? atRest(WidgetTester tester) => null;
+  String? atRest(WidgetTester tester) {
+    final title = const DefaultGlassLocalizations().monthYear(month);
+    return find.text(title, skipOffstage: false).evaluate().isNotEmpty
+        ? null
+        : '$name does not show $title';
+  }
 }
 
 class const _Page(final _Control control, {super.key}) extends StatefulWidget {
@@ -529,7 +563,6 @@ int _pointer = 9000;
 
 /// How many walks each control takes.
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 
 Future<void> _walk(WidgetTester tester, _Control control, int seed) async {
   final random = math.Random(seed);
@@ -685,6 +718,14 @@ Future<void> _walk(WidgetTester tester, _Control control, int seed) async {
   String why(String what) =>
       '$what\n${log.reversed.take(14).toList().reversed.join('\n')}';
   expect(tester.binding.hasScheduledFrame, isFalse, reason: why('no rest'));
+  // A finger held on the segments at a large text size leaves them open in a
+  // bubble, over which the control still shows what the app says.
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  if (navigator.canPop()) {
+    navigator.pop();
+    await tester.settleMotion();
+    check();
+  }
   expect(control.atRest(tester), isNull, reason: why('at rest'));
   expect(
     control.states.value.intersection(const {
@@ -727,7 +768,7 @@ void main() {
     'a repeating button': _Button.new,
     'a calendar': _Calendar.new,
   }.entries) {
-    for (var seed = _from; seed < _from + _seeds; seed++) {
+    for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
       testWidgets('$name keeps to what its app says whatever changes while '
           'fingers and keys hold it ($seed)', (tester) async {
         MotionClock.debugReset();

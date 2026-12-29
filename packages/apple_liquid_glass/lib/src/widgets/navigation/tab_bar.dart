@@ -7,10 +7,15 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
+import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart'
     show GlassSelectorItemDetailsInternal;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
+import 'package:apple_liquid_glass/src/surfaces/surface.dart'
+    show StillGlassFrame;
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
@@ -19,7 +24,10 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -35,10 +43,13 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_action.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_circle.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column_search.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_look.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_minimize.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_render.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search_parts.dart';
 
 /// One tab of a [GlassTabBar], or a row of a `GlassTabSidebar`.
 ///
@@ -133,8 +144,92 @@ base class const GlassTabDestination({
   /// A tab that only opens under a held thing needs none: put a
   /// [MotionSpringLoading] around the bar or the scaffold.
   final GlassTabDrop<Object>? drop,
+
+  /// The group a sidebar stands the tab's row in, or null for a row of its own.
+  ///
+  /// The tabs of one group say so by a [GlassTabGroup] of the same id, best the
+  /// same value. A bar and a tab's position among the destinations know of no
+  /// groups.
+  final GlassTabGroup? group,
+
+  /// The entries of the menu the tab's row in a sidebar opens, or none.
+  ///
+  /// A hold lifts the row beside the menu, a press of the secondary mouse
+  /// button opens it at the pointer, and Shift+F10 or the context menu key on
+  /// the focused row, as `GlassContextMenu` does. Screen readers find the items
+  /// as actions of the row. A bar shows no menu.
+  final List<GlassMenuEntry> menuChildren = const [],
 }) {
   /// Creates a tab showing [icon] over [label].
+  this;
+}
+
+/// A group of tabs in a sidebar: a header with their rows under it, which a tap
+/// on the header hides and shows again.
+///
+/// UIKit: `UITabGroup`. SwiftUI: `TabSection`. Flutter: none.
+///
+/// ```dart
+/// GlassTabSidebar(
+///   destinations: [
+///     const GlassTabDestination(
+///       icon: Icon(CupertinoIcons.house),
+///       label: Text('Home'),
+///     ),
+///     for (final album in ['Dunes', 'Lakes'])
+///       GlassTabDestination(
+///         icon: const Icon(CupertinoIcons.photo),
+///         label: Text(album),
+///         group: const GlassTabGroup(id: 'albums', label: Text('Albums')),
+///       ),
+///   ],
+///   selectedIndex: tab,
+///   onDestinationSelected: (index) => setState(() => tab = index),
+///   collapsedGroups: collapsed,
+///   onCollapsedGroupsChanged: (groups) => setState(() => collapsed = groups),
+/// )
+/// ```
+///
+/// A sidebar stands its groups under the tabs without one, in the order of
+/// their first tabs, and each group's tabs in their own order, wherever they
+/// stand among the others. A group stands at the sidebar's end where its first
+/// tab does ([GlassTabDestination.atSidebarEnd]). On the rail the header keeps
+/// only its chevron.
+///
+/// A tab bar, at the bottom of a phone or in iPhone Duo's column, shows the
+/// tabs of a group among the others, with no header and none of them hidden, as
+/// a `TabSection` does on the iPhone.
+///
+/// Fidelity. Measured on the iOS 27.2 simulator: that the groups stand under
+/// the other tabs, the search tab among them, though it came last (tab sidebar
+/// passport). NEAR, ours: the rail, which UIKit has none of.
+///
+/// See also:
+///
+///  * [GlassTabDestination.group], which puts a tab in one.
+///  * `GlassTabSidebar.collapsedGroups` and
+///    `GlassTabController.collapsedGroups`, the groups that hide their rows.
+@immutable
+final class const GlassTabGroup({
+  /// What tells the group apart, and what is kept of it.
+  required final String id,
+
+  /// The header's title.
+  required final Widget label,
+
+  /// What accessibility reads for the header; null reads the text of its
+  /// [label].
+  final String? semanticLabel,
+
+  /// Whether the header hides and shows the rows: a header that does not has no
+  /// chevron, and folds away toward the rail.
+  final bool collapsible = true,
+
+  /// The entries of the menu the header opens, or none, as a tab's row does
+  /// ([GlassTabDestination.menuChildren]).
+  final List<GlassMenuEntry> menuChildren = const [],
+}) {
+  /// Creates the group [id] under a header showing [label].
   this;
 }
 
@@ -167,7 +262,7 @@ final class const GlassTabDrop<T extends Object>({
 
   /// The name a screen reader offers the tab by, as in "Move to Favorites"; the
   /// tab's own by default.
-  final String? label,
+  final String? semanticLabel,
 }) {
   /// Takes what is dropped as [onDrop] says.
   this;
@@ -178,12 +273,19 @@ final class const GlassTabDrop<T extends Object>({
     required String? name,
     required BorderRadius borderRadius,
   }) => MotionDropTarget<T>(
-    label: label ?? name,
+    semanticLabel: semanticLabel ?? name,
     accepts: accepts,
     borderRadius: borderRadius,
     onDrop: onDrop,
     child: child,
   );
+}
+
+/// What the header of a group reads.
+@internal
+extension GlassTabGroupInternal on GlassTabGroup {
+  /// What accessibility reads for the header.
+  String? get reading => semanticLabel ?? glassLabelTextOf(label);
 }
 
 /// What a tab reads and shows wherever a bar or a sidebar draws it.
@@ -203,6 +305,22 @@ extension GlassTabDestinationInternal on GlassTabDestination {
   /// The glyph of the tab, [selected] or not.
   Widget glyphOf({required bool selected}) =>
       selected ? selectedIcon ?? icon : icon;
+
+  /// The card a finger that holds the tab brings up at an accessibility text
+  /// size.
+  Widget get largeContent => LargeContentCard(title: _title, icon: icon);
+
+  /// [child], the tab's own button, bringing up [largeContent] while a finger
+  /// holds it.
+  Widget _held(Widget child) => GlassLargeContentViewer(
+    title: _title,
+    icon: icon,
+    enabled: enabled,
+    child: child,
+  );
+
+  // What the tab shows as its title, else what is read for it.
+  String? get _title => glassLabelTextOf(label) ?? semanticLabel;
 }
 
 /// The look of a [GlassTabBar], like Flutter's `ButtonStyle`.
@@ -370,10 +488,10 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// Pass one [GlassTabDestination] per tab, the selected index as
 /// [selectedIndex], and set it again in [onDestinationSelected]; a bar
 /// whose [selectedIndex] does not follow returns to it, and a null
-/// [onDestinationSelected] disables the bar. Put it in a
-/// `GlassTabScaffold` as its `tabBar`: the scaffold floats it over the
-/// screen's bottom and shows the selected tab's page; an app that keeps
-/// its tabs' pages itself floats it with a `GlassFloatingTabBar`.
+/// [onDestinationSelected] disables the bar. A `GlassTabScaffold` builds
+/// one of its tabs, floats it over the screen's bottom and shows the
+/// selected tab's page; an app that keeps its tabs' pages itself floats its
+/// bar with a `GlassFloatingTabBar`.
 /// [minimizeBehavior], [bottomAccessory] and [trailing] add the minimized
 /// circle, an accessory such as a mini player, and a search tab or an
 /// action's circle.
@@ -516,10 +634,10 @@ class const GlassTabBar({
   final String? semanticLabel,
 
   /// When the bar minimizes as the content under it scrolls;
-  /// [GlassTabBarMinimizeBehavior.automatic] does not minimize, as an
+  /// [GlassTabBarMinimizeBehavior.never] does not minimize, as an
   /// iPhone tab bar that does not opt in.
   final GlassTabBarMinimizeBehavior minimizeBehavior =
-      GlassTabBarMinimizeBehavior.automatic,
+      GlassTabBarMinimizeBehavior.never,
 
   /// The content of the glass accessory above the bar (UIKit
   /// `bottomAccessory`, SwiftUI `tabViewBottomAccessory`), or null.
@@ -599,7 +717,10 @@ class const GlassTabBar({
 
   /// A title beside its glyph, in a wide bar: 12 points, no text style's
   /// size, at every text size (tab bar passport).
-  static const _wideTitle = TextStyle(fontSize: 12);
+  static const _wideTitle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+  );
   static const _wideSelectedTitle = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,
@@ -621,11 +742,14 @@ class const GlassTabBar({
   /// The record a tab bar at [context] lays itself out by: [style]'s
   /// metrics, else the theme's ([GlassTabBarStyle.metrics]), else the
   /// window's: wide where the window is regular across, or compact up and
-  /// down and at least [GlassTabBarMetrics.wideFrom] wide, compact
-  /// elsewhere. In a sheet that ends above the window's bottom the record's
-  /// [GlassTabBarMetrics.sheetBottomInset] stands for its bottom inset and
-  /// its side inset clamps that between
+  /// down and at least [GlassTabBarMetrics.wideFrom] wide, compact elsewhere
+  /// and on iPhone Duo. In a sheet that ends above the window's bottom the
+  /// record's [GlassTabBarMetrics.sheetBottomInset] stands for its bottom inset
+  /// and its side inset clamps that between
   /// [GlassTabBarMetrics.sheetSideInset] and the record's own.
+  ///
+  /// Measured on the iOS 27.3 simulator: iPhone Duo's, on both displays. NEAR:
+  /// on its cover turned on its side.
   static GlassTabBarMetrics metricsOf(
     BuildContext context, {
     GlassTabBarStyle? style,
@@ -633,10 +757,12 @@ class const GlassTabBar({
     final metrics =
         style?.metrics ??
         GlassTheme.styleOf<GlassTabBarStyle>(context)?.metrics ??
-        GlassTabBarMetrics.of(
-          GlassEnvironment.of(context),
-          MediaQuery.sizeOf(context).width,
-        );
+        (BarRoom.navigationSizeOf(context).isTall
+            ? GlassTabBarMetrics.compact
+            : GlassTabBarMetrics.of(
+                GlassEnvironment.of(context),
+                MediaQuery.sizeOf(context).width,
+              ));
     if (!NavigationBarWindow.sheetOf(context) ||
         MediaQuery.viewPaddingOf(context).bottom > 0) {
       return metrics;
@@ -728,33 +854,11 @@ class const GlassTabBar({
       style,
       _defaults(context, metrics),
     );
-    final prominent = destinations.indexWhere((tab) => tab.prominent);
     final trailing = this.trailing;
-    assert(
-      destinations.where((tab) => tab.prominent).length <= 1 &&
-          (prominent < 0 || trailing == null),
-      'One prominent tab at most, in a bar without a trailing.',
-    );
-    final onDestination = onDestinationSelected;
-    // The bar shows the tabs but a prominent one, which its circle shows.
-    final tabs = prominent < 0
-        ? destinations
-        : [
-            ...destinations.take(prominent),
-            ...destinations.skip(prominent + 1),
-          ];
-    int toBar(int index) =>
-        prominent >= 0 && index > prominent ? index - 1 : index;
-    int fromBar(int index) =>
-        prominent >= 0 && index >= prominent ? index + 1 : index;
-    final onSelected = onDestination == null
-        ? null
-        : (int index) => onDestination(fromBar(index));
-    final barSelection = selectedIndex == prominent
-        ? null
-        : toBar(selectedIndex);
+    final (:tabs, :selected, :onSelected, :prominent) = _split();
     Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
-        RawGlassSelector(
+        _selector(
+          context,
           key: selector,
           layout: TabBarSelectorLayout(
             spans: collapse != null,
@@ -762,29 +866,11 @@ class const GlassTabBar({
             metrics: metrics,
           ),
           collapse: collapse,
-          itemCount: tabs.length,
-          itemKeys: [
-            for (final (i, destination) in tabs.indexed)
-              if (destination.id == null) (null, i) else (destination.id, null),
-          ],
-          selectedIndex: barSelection,
-          onChanged: onSelected,
-          onReselected: onSelected,
-          disabledItems: {
-            for (var i = 0; i < tabs.length; i++)
-              if (!tabs[i].enabled) i,
-          },
-          statesController: statesController,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          semanticLabel: semanticLabel,
-          itemLabels: [
-            for (final destination in tabs) destination.reading,
-          ],
-          itemValues: [
-            for (final destination in tabs) destination.valueAt(context),
-          ],
-          itemBuilder: (context, item) => _TabContent(
+          tabs: tabs,
+          selected: selected,
+          onSelected: onSelected,
+          look: look,
+          contentOf: (item) => _TabContent(
             destination: tabs[item.index],
             metrics: metrics,
             look: look,
@@ -792,29 +878,6 @@ class const GlassTabBar({
             circled: item.isCopy,
             morph: collapse?.morph,
           ),
-          builder: switch (look.builder) {
-            final builder? => (context, details) => _BesideIslands(
-              child: builder(context, details),
-            ),
-            null => (context, details) => GlassIsland.live(
-              id: _BarIsland.tabs,
-              role: GlassRole.bar,
-              glass: Glass.regular(
-                tint: look.backgroundColor?.resolve(details.states),
-              ),
-              frame: switch (collapse) {
-                final _SearchCollapse search => search.faded(details.body),
-                _ => details.body,
-              },
-              carriesChild: false,
-              child: details.items(
-                lens: GlassSelectorLens(
-                  details: details,
-                  color: look.thumbColor?.resolve(details.states),
-                ),
-              ),
-            ),
-          },
         );
     final accessory = switch (bottomAccessory) {
       final child? => KeyedSubtree(key: accessoryKey, child: child),
@@ -843,22 +906,19 @@ class const GlassTabBar({
         metrics: metrics,
       ),
       GlassTabBarSearch() => null,
-      null when prominent >= 0 => _ProminentCircle(
-        destination: destinations[prominent],
-        selected: selectedIndex == prominent,
+      null when prominent != null => _ProminentCircle(
+        destination: prominent.tab,
+        selected: prominent.selected,
         metrics: metrics,
-        onPressed: onDestination == null
-            ? null
-            : () {
-                // The selected circle of a minimized bar expands it and stays
-                // selected, as UIKit's.
-                if (selectedIndex == prominent &&
-                    (collapse?.takesFinger ?? false)) {
-                  collapse!.activate();
-                } else {
-                  onDestination(prominent);
-                }
-              },
+        // The selected circle of a minimized bar expands it and stays
+        // selected, as UIKit's.
+        onPressed: switch (prominent.onSelected) {
+          null => null,
+          final onSelected =>
+            () => prominent.selected && (collapse?.takesFinger ?? false)
+                ? collapse!.activate()
+                : onSelected(),
+        },
       ),
       null => null,
     };
@@ -881,7 +941,7 @@ class const GlassTabBar({
         accessory: accessory,
         accessoryBuilder: accessoryBuilder,
         search: search,
-        circleBuilder: search == null && (trailing != null || prominent >= 0)
+        circleBuilder: search == null && (trailing != null || prominent != null)
             ? circleFor
             : null,
         metrics: metrics,
@@ -890,6 +950,109 @@ class const GlassTabBar({
       ),
     );
   }
+
+  // The tabs of the bar as its selector has them, and the prominent one, which
+  // stands in a circle of its own.
+  _SplitTabs _split() {
+    final at = destinations.indexWhere((tab) => tab.prominent);
+    assert(
+      destinations.where((tab) => tab.prominent).length <= 1 &&
+          (at < 0 || trailing == null),
+      'One prominent tab at most, in a bar without a trailing.',
+    );
+    final onSelected = onDestinationSelected;
+    if (at < 0) {
+      return (
+        tabs: destinations,
+        selected: selectedIndex,
+        onSelected: onSelected,
+        prominent: null,
+      );
+    }
+    return (
+      tabs: [...destinations.take(at), ...destinations.skip(at + 1)],
+      selected: selectedIndex == at
+          ? null
+          : selectedIndex > at
+          ? selectedIndex - 1
+          : selectedIndex,
+      onSelected: onSelected == null
+          ? null
+          : (index) => onSelected(index >= at ? index + 1 : index),
+      prominent: (
+        tab: destinations[at],
+        selected: selectedIndex == at,
+        onSelected: onSelected == null ? null : () => onSelected(at),
+      ),
+    );
+  }
+
+  // The bar's selector of [tabs], laid out by [layout], on the bar's glass.
+  Widget _selector(
+    BuildContext context, {
+    required SelectorLayout layout,
+    required List<GlassTabDestination> tabs,
+    required int? selected,
+    required ValueChanged<int>? onSelected,
+    required GlassTabBarStyle look,
+    required Widget Function(GlassSelectorItemDetails item) contentOf,
+    GlassSelectorCollapse? collapse,
+    Key? key,
+  }) => RawGlassSelector(
+    key: key,
+    layout: layout,
+    collapse: collapse,
+    itemCount: tabs.length,
+    itemKeys: [
+      for (final (i, destination) in tabs.indexed)
+        if (destination.id == null) (null, i) else (destination.id, null),
+    ],
+    selectedIndex: selected,
+    onChanged: onSelected,
+    onReselected: onSelected,
+    disabledItems: {
+      for (var i = 0; i < tabs.length; i++)
+        if (!tabs[i].enabled) i,
+    },
+    statesController: statesController,
+    focusNode: focusNode,
+    autofocus: autofocus,
+    semanticLabel: semanticLabel,
+    itemLabels: [
+      for (final destination in tabs) destination.reading,
+    ],
+    itemValues: [
+      for (final destination in tabs) destination.valueAt(context),
+    ],
+    largeContentBuilder: (context, index) => tabs[index].largeContent,
+    itemBuilder: (context, item) => contentOf(item),
+    builder: switch (look.builder) {
+      final builder? => (context, details) => _BesideIslands(
+        child: builder(context, details),
+      ),
+      null => (context, details) => GlassIsland.live(
+        id: _BarIsland.tabs,
+        role: GlassRole.bar,
+        glass: Glass.regular(
+          tint: look.backgroundColor?.resolve(details.states),
+        ),
+        frame: switch (collapse) {
+          final _SearchCollapse search => search.faded(details.body),
+          _ => details.body,
+        },
+        carriesChild: false,
+        child: TabContentShown.around(
+          context,
+          details.items(
+            lens: GlassSelectorLens(
+              details: details,
+              color: look.thumbColor?.resolve(details.states),
+            ),
+          ),
+        ),
+      ),
+    },
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -932,7 +1095,7 @@ class const GlassTabBar({
         EnumProperty<GlassTabBarMinimizeBehavior>(
           'minimizeBehavior',
           minimizeBehavior,
-          defaultValue: GlassTabBarMinimizeBehavior.automatic,
+          defaultValue: GlassTabBarMinimizeBehavior.never,
         ),
       )
       ..add(
@@ -989,6 +1152,29 @@ abstract final class TabBarLook() {
 
 final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
 
+// What [GlassTabBar._split] makes of a bar's tabs.
+typedef _SplitTabs = ({
+  List<GlassTabDestination> tabs,
+  int? selected,
+  ValueChanged<int>? onSelected,
+  ({GlassTabDestination tab, bool selected, VoidCallback? onSelected})?
+  prominent,
+});
+
+// What a tab bar of [style] builds, in the brightness the style gives it.
+class const _BarTraits({
+  required final GlassTabBarStyle? style,
+  required final WidgetBuilder builder,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassTraitsOverride(
+    data: GlassTraitsOverrideData(
+      brightness: GlassTheme.givenStyle(context, style)?.brightness,
+    ),
+    child: Builder(builder: builder),
+  );
+}
+
 class const _TabBarRoot({required final GlassTabBar bar})
     extends StatefulWidget {
   @override
@@ -1000,12 +1186,8 @@ class _TabBarRootState() extends State<_TabBarRoot> {
   final _accessory = GlobalKey(debugLabel: 'GlassTabBar accessory');
 
   @override
-  Widget build(BuildContext context) => GlassTraitsOverride(
-    data: GlassTraitsOverrideData(
-      brightness: GlassTheme.givenStyle(context, widget.bar.style)?.brightness,
-    ),
-    child: Builder(
-      builder: (context) => widget.bar._build(context, _selector, _accessory),
-    ),
+  Widget build(BuildContext context) => _BarTraits(
+    style: widget.bar.style,
+    builder: (context) => widget.bar._build(context, _selector, _accessory),
   );
 }

@@ -115,6 +115,144 @@ void main() {
     expect(tab, 0);
   });
 
+  testWidgets('selectGlassTab of a tab that does not show says what it takes, '
+      'and which tabs show', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<void> show(Widget home) async {
+      await tester.pumpWidget(GlassTestApp(home: home));
+      await tester.settleMotion();
+    }
+
+    Matcher failsWith(String shown) => throwsA(
+      isA<FlutterError>().having(
+        (error) => error.message,
+        'message',
+        'No tab of draft shows on screen. selectGlassTab takes the id of a '
+            'tab or what it reads, its semanticLabel or its label$shown.',
+      ),
+    );
+
+    await show(
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: GlassTabBar(
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          destinations: const [
+            GlassTabDestination(
+              icon: SizedBox.square(dimension: 24),
+              label: Text('Inbox'),
+            ),
+            GlassTabDestination(
+              id: 'drafts',
+              icon: SizedBox.square(dimension: 24),
+              label: Text('Drafts'),
+            ),
+            GlassTabDestination(
+              id: 'sent',
+              icon: SizedBox.square(dimension: 24),
+              label: Text('Sent'),
+              semanticLabel: 'Sent mail',
+            ),
+            GlassTabDestination(
+              id: 'search',
+              icon: SizedBox.square(dimension: 24),
+              label: Text('Search'),
+              prominent: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    await expectLater(
+      tester.selectGlassTab('draft'),
+      failsWith(
+        ': "Inbox", \'drafts\' ("Drafts"), \'sent\' ("Sent mail"), '
+        '\'search\' ("Search")',
+      ),
+    );
+
+    await show(const SizedBox.expand());
+    await expectLater(
+      tester.selectGlassTab('draft'),
+      failsWith('; none shows'),
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    _window(tester, const Size(1210, 834), top: 32);
+    await show(GlassTabScaffold(tabs: _tabs()));
+    expect(find.byType(GlassTabSidebar), findsOneWidget);
+    await expectLater(
+      tester.selectGlassTab('draft'),
+      failsWith(
+        ': \'inbox\' ("Inbox"), \'drafts\' ("Drafts"), \'sent\' ("Sent")',
+      ),
+    );
+  });
+
+  testWidgets("a sidebar's groups: selectGlassTab opens the one that hides "
+      'its tab, toggleGlassTabGroup taps a header, and the rows open their '
+      'menus', (tester) async {
+    _window(tester, const Size(1210, 834), top: 32);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final chosen = <String>[];
+    List<GlassMenuEntry> menu(String of) => [
+      GlassMenuItem(title: 'Rename', onPressed: () => chosen.add(of)),
+    ];
+    final group = GlassTabGroup(
+      id: 'lists',
+      label: const Text('Lists'),
+      menuChildren: menu('lists'),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: controller,
+          tabs: [
+            ..._tabs(),
+            GlassTab(
+              id: 'groceries',
+              icon: const SizedBox.square(dimension: 24),
+              label: const Text('Groceries'),
+              group: group,
+              menuChildren: menu('groceries'),
+              builder: (context) => _page('Groceries'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassTabGroup('lists'), findsOneWidget);
+    expect(find.glassTabGroup('Lists'), findsOneWidget);
+    expect(find.glassTab('Lists'), findsNothing);
+    await tester.toggleGlassTabGroup('Lists');
+    expect(controller.collapsedGroups, {'lists'});
+    expect(find.glassTab('groceries'), findsNothing);
+    await tester.selectGlassTab('groceries');
+    expect(controller.collapsedGroups, isEmpty);
+    expect(find.text('Groceries page'), findsOneWidget);
+    await expectLater(
+      tester.toggleGlassTabGroup('people'),
+      throwsA(
+        isFlutterError.having(
+          (error) => error.message,
+          'message',
+          endsWith(': \'lists\' ("Lists").'),
+        ),
+      ),
+    );
+
+    await tester.pickGlassContextMenuItem(find.glassTab('groceries'), 'Rename');
+    await tester.pickGlassContextMenuItem(
+      find.glassTabGroup('lists'),
+      'Rename',
+    );
+    expect(chosen, ['groceries', 'lists']);
+    expect(controller.collapsedGroups, isEmpty);
+  });
+
   testWidgets('find.glassTab finds a tab whose title the bar squeezes into '
       'its room', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -367,7 +505,7 @@ void main() {
     await tester.toggleGlassSidebar(find.byType(GlassSplitView));
     expect(controller.splitOf('inbox').showsPrimary, isFalse);
     await tester.toggleGlassSidebar(find.byType(GlassTabScaffold));
-    expect(controller.sidebarShown, isTrue);
+    expect(controller.showsSidebar, isTrue);
   });
 
   for (final physics in [
@@ -556,6 +694,109 @@ void main() {
       expect(tester.getTopLeft(find.text('Next page')), rest);
     });
   });
+
+  for (final window in const [
+    GlassTestWindows.duoCover,
+    GlassTestWindows.duoInner,
+  ]) {
+    testWidgets(
+      "$window: the tabs and the search of iPhone Duo's column of bars",
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      (tester) async {
+        final search = GlassSearchController();
+        addTearDown(search.dispose);
+        window.apply(tester);
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: GlassTabScaffold(
+              tabs: _tabs(),
+              search: GlassTabBarSearch(controller: search),
+              searchBuilder: (_) => _page('Results'),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        expect(find.byType(GlassTabBar), findsNothing);
+        expect(find.text('Drafts'), findsNothing);
+        for (final (tab, page) in [
+          ('drafts', 'Drafts page'),
+          ('Sent', 'Sent page'),
+          ('inbox', 'Inbox page'),
+        ]) {
+          expect(find.glassTab(tab), findsWidgets);
+          await tester.selectGlassTab(tab);
+          expect(find.text(page), findsOneWidget);
+        }
+
+        await tester.openGlassSearch();
+        expect(search.isOpen, isTrue);
+        expect(_searchFocused(tester), isTrue);
+        await tester.enterGlassText(find.byType(GlassSearchField), 'lake');
+        expect(search.text, 'lake');
+        await tester.closeGlassSearch();
+        expect(search.text, isEmpty);
+        final stays = window == GlassTestWindows.duoInner;
+        expect(search.isOpen, stays);
+        expect(
+          find.text(stays ? 'Results page' : 'Inbox page'),
+          findsOneWidget,
+        );
+        await tester.selectGlassTab('Drafts');
+        expect(search.isOpen, isFalse);
+        expect(find.text('Drafts page'), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    "the bar items, their overflow and the back button of iPhone Duo's column "
+    'of bars',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    (tester) async {
+      final tapped = <String>[];
+      GlassBarItem item(String name) => GlassBarItem(
+        icon: const SizedBox.square(dimension: 20),
+        semanticLabel: name,
+        onPressed: () => tapped.add(name),
+      );
+      GlassTestWindows.duoCover.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: _page('Notes'),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Note'),
+                trailing: [
+                  for (final name in ['Add', 'Share', 'Flag', 'Print', 'Info'])
+                    item(name),
+                ],
+              ),
+              toolbar: GlassToolbar(
+                items: [
+                  for (final name in ['Trash', 'Move', 'Reply', 'New'])
+                    item(name),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await tester.tapGlassBarItem('Add');
+      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Reply');
+      expect(tapped, ['Add', 'Reply']);
+      await tester.popGlassPage();
+      expect(find.text('Notes page'), findsOneWidget);
+    },
+  );
 
   group('search actions', () {
     late GlassSearchController search;
@@ -1057,9 +1298,140 @@ void main() {
     await tester.tapGlassBarItem('Next');
     await tester.tapGlassBarItem('Share');
     expect(tapped, ['Next', 'share']);
-    await expectLater(
-      () => tester.tapGlassBarItem('Done'),
-      throwsGlassFailure('An action takes one shown bar item titled Done'),
+  });
+
+  testWidgets('tapGlassBarItem of an item that does not show says what it '
+      'takes, and which items show', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<void> failsWith(Object item, String shown) => expectLater(
+      () => tester.tapGlassBarItem(item),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          'No bar item of $item shows on screen. tapGlassBarItem takes the key '
+              'of an item or what it reads, its semanticLabel or its '
+              'label$shown.',
+        ),
+      ),
     );
+
+    GlassBarItem item(String name, {LocalKey? key}) =>
+        GlassBarItem(key: key, label: Text(name), onPressed: () {});
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            leading: [item('Cancel')],
+            title: const Text('Note'),
+            trailing: [
+              GlassBarItem(
+                key: const ValueKey('share'),
+                icon: const SizedBox.square(dimension: 20),
+                semanticLabel: 'Share',
+                onPressed: () {},
+              ),
+            ],
+          ),
+          toolbar: GlassToolbar(
+            items: [
+              item('Edit', key: const ValueKey('edit')),
+              const GlassBarSpacer(),
+              const GlassBarItem.custom(
+                key: ValueKey('count'),
+                child: Text('3 notes'),
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    const shown =
+        ': [<\'edit\'>] ("Edit"), [<\'count\'>], "Cancel", '
+        '[<\'share\'>] ("Share")';
+    await failsWith('share', shown);
+    await failsWith(const ValueKey('save'), shown);
+    await failsWith(0, shown);
+
+    await tester.pumpWidget(
+      const GlassTestApp(home: GlassPageScaffold(child: SizedBox.expand())),
+    );
+    await tester.settleMotion();
+    await failsWith('share', '; none shows');
+  });
+  group('a bar item that its bar does not draw', () {
+    final tapped = <String>[];
+    setUp(tapped.clear);
+
+    Future<void> pump(WidgetTester tester, List<String> items) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Notes'),
+              trailing: [
+                for (final name in items)
+                  GlassBarItem(
+                    key: ValueKey(name),
+                    icon: const SizedBox.square(dimension: 22),
+                    semanticLabel: name,
+                    onPressed: () => tapped.add(name),
+                  ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    testWidgets('is not found: an item of the app named More is the only one '
+        'where all have room', (tester) async {
+      await pump(tester, ['Share', 'More']);
+      expect(find.glassBarItem('More'), findsOneWidget);
+      await tester.tapGlassBarItem('More');
+      expect(tapped, ['More']);
+    });
+
+    testWidgets('is not found where it has no room, until it has some again', (
+      tester,
+    ) async {
+      final many = [for (var i = 0; i < 8; i++) 'Item $i'];
+      await pump(tester, many);
+      expect(find.glassBarItem('Item 0'), findsOneWidget);
+      expect(find.glassBarItem('Item 7'), findsNothing);
+      expect(find.glassBarItem(const ValueKey('Item 7')), findsNothing);
+
+      await tester.pickGlassMenuItem(find.glassBarItem('More'), 'Item 7');
+      expect(tapped, ['Item 7']);
+
+      await pump(tester, many.sublist(4));
+      expect(find.glassBarItem('Item 7'), findsOneWidget);
+      expect(find.glassBarItem('More'), findsNothing);
+    });
+
+    testWidgets('fails a tap with the items that show, the overflow button '
+        'among them', (tester) async {
+      await pump(tester, [for (var i = 0; i < 8; i++) 'Item $i']);
+      await expectLater(
+        () => tester.tapGlassBarItem('Item 7'),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              startsWith('No bar item of Item 7 shows on screen.'),
+              contains('("Item 5")'),
+              isNot(contains('("Item 6")')),
+              endsWith(', "More".'),
+            ),
+          ),
+        ),
+      );
+    });
   });
 }
