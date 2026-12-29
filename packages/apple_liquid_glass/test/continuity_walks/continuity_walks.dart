@@ -115,11 +115,11 @@ const _walked = {
     160047,
     210055,
   ],
-  'tabs': [6],
+  'tabs': [6, 2612291002],
   'bars': [9, 5024],
   'a menu': [3, 8],
-  'a sheet': [13],
-  'a popover': [0, 5000006],
+  'a sheet': [13, 2612291002],
+  'a popover': [0, 5000006, 2612292002],
   'a zoom from a row': [7],
   'controls': [0],
   'islands': [8, 13, 71009, 71013],
@@ -133,7 +133,7 @@ const _walked = {
   'a resized split view': [6, 120037, 1000023],
   'a page list': [1, 3, 7, 12, 1000121, 1000410],
   'cards and their menus': [1000013],
-  'bars and their menus': [1000021, 1000044],
+  'bars and their menus': [1000021, 1000044, 2612291002],
   'a form in a sheet': [1000002],
   'a form in a resized window': [1000057],
   'zooms out of zooms': [1000043, 5000008],
@@ -142,7 +142,7 @@ const _walked = {
   'a list put in order by hand': [1000001],
   'words chosen by hand': [1000001],
   'columns made wider by hand': [1000006],
-  'bars in a column': [1000001],
+  'bars in a column': [1000001, 2612294000, 2612294001],
   'tabs in a column': [1000507],
   'tabs in every window': [1000000],
   'list tabs in every window': [1000000],
@@ -264,24 +264,26 @@ class _Walk(
         // "It ends at once with its place: where a page covers the portal"
         // (`PresentationPortal`): the menu of a page another comes in over.
         jump.frame < _pagesMoving &&
-            (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
+            (jump.value == 'vanishes' && jump.widget.contains(_inMenu) ||
                 jump.value == 'appears' &&
                     jump.widget.contains('_CapsuleLook')) ||
         // "The open menu of a bar's capsule is gone at once"
         // (`MenuMotion.leaveWithPage`), its button back.
         jump.frame < _barMenuDropped &&
             jump.value == 'vanishes' &&
-            jump.widget.contains('GlassMenuRow') ||
+            jump.widget.contains(_inMenu) ||
         jump.frame < _menuDropped &&
             jump.value == 'appears' &&
             jump.widget.contains(
               RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
             ) ||
         // Beside a column of bars the row of the title "goes away with the
-        // content, 58 points of it, faded out by then" (`GlassNavigationBar`).
+        // content, 58 points of it, fading on its way", and comes back so
+        // (`GlassNavigationBar`): in one frame, where the scroll takes that.
         scene.poses.isNotEmpty &&
-            jump.frame < _scrolledUntil &&
-            jump.value == 'opacity' &&
+            (jump.frame < _scrolledUntil && jump.value == 'opacity' ||
+                const {'appears', 'vanishes'}.contains(jump.value) &&
+                    jump.size * 58 <= (_scrolledBy[jump.frame] ?? 0)) &&
             jump.widget.contains(
               RegExp('_BarItems|_BarIslands|GlassBarTitleNode'),
             ) ||
@@ -485,6 +487,7 @@ class _Walk(
   final Map<Route<void>, bool> _slidIn = {};
   final Map<int, double> _mapShown = {};
   int _menuOut = 0;
+  int _torn = -2;
   Route<void>? _page;
   bool pushed = false;
   bool _drawn = false;
@@ -518,6 +521,7 @@ class _Walk(
   bool _editing = false;
   double _scrolled = 0;
   int _scrolledUntil = 0;
+  final Map<int, double> _scrolledBy = {};
   bool _glided = false;
   int _dividedUntil = -1;
   int _inBars = 0;
@@ -576,9 +580,10 @@ class _Walk(
     await tester.pumpWidget(
       NotificationListener<ScrollUpdateNotification>(
         onNotification: (update) {
-          if ((update.scrollDelta ?? 0).abs() > 5) {
-            _scrolledUntil = probe.frame + 3;
-          }
+          final by = (update.scrollDelta ?? 0).abs();
+          if (by > 5) _scrolledUntil = probe.frame + 3;
+          final next = probe.frame + 1;
+          _scrolledBy[next] = (_scrolledBy[next] ?? 0) + by;
           return false;
         },
         child: continuityApp(stage, scene, keyboard: keyboard),
@@ -769,7 +774,7 @@ class _Walk(
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
     final Object? error = tester.takeException();
-    if (error != null) {
+    if (error != null && !_tearsSemantics(error)) {
       log.add((probe.frame, 'ERROR $error'.split('\n').first));
       found.add(
         'frame ${probe.frame}: throws: $error\n${_thrownIn(error)}\n'
@@ -1084,6 +1089,21 @@ class _Walk(
         action!();
         islands.turned(probe.frame + 1);
     }
+  }
+
+  // Whether Flutter throws [error] by itself: before 3.52 it builds the
+  // semantics from an ancestor it found in an earlier frame, which has no place
+  // any more, where a node goes out of sight behind an alert
+  // (flutter/flutter#192724). What it leaves half built it finds in the next
+  // frame.
+  bool _tearsSemantics(Object error) {
+    final trace = '${error is Error ? error.stackTrace : null}';
+    final tears =
+        trace.startsWith(_staleAncestor) ||
+        _torn == probe.frame - 1 &&
+            trace.contains('_RenderObjectSemantics.debugCheckForBuilds ');
+    if (tears) _torn = probe.frame;
+    return tears;
   }
 
   void _applyWindow() => GlassTestWindow(
@@ -1772,6 +1792,16 @@ class _Walk(
     semantics.dispose();
   }
 }
+
+final _staleAncestor = RegExp(
+  r'#0 +_RenderObjectSemantics\._buildSemanticsSubtree .*\n'
+  r'#1 +_RenderObjectSemantics\.ensureSemanticsNode .*\n'
+  r'#2 +PipelineOwner\.flushSemantics ',
+);
+
+// What a menu shows: its rows, and the title of an open submenu, which is drawn
+// between the rows it flies from and the head of its card.
+final _inMenu = RegExp('GlassMenuRow|_KeptReading');
 
 // What a line of [_Walk.found] names, whichever frame it was in.
 String _named(String found) => switch (found.split('\n').first.split(': ')) {

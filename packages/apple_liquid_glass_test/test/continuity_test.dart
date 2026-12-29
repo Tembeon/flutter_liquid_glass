@@ -3086,6 +3086,52 @@ void main() {
     expect(await fly(astray: 200), isNotEmpty);
   });
 
+  testWidgets('leaves alone two bodies that grow on one way, the last a frame '
+      'behind, and names the first where it leaps', (tester) async {
+    // As a popover that is opened again in the frame after it was.
+    const grows = [
+      (Size(9.2, 7), 0.03),
+      (Size(26.6, 20.3), 0.11),
+      (Size(49.2, 37.6), 0.2),
+      (Size(73.5, 56.2), 0.31),
+      (Size(97.3, 74.4), 0.41),
+      (Size(119.2, 91.2), 0.5),
+      (Size(138.3, 105.8), 0.59),
+      (Size(154.2, 118), 0.67),
+      (Size(167, 127.8), 0.73),
+      (Size(177, 135.5), 0.78),
+    ];
+    Future<List<GlassJump>> open({double leap = 0}) => run(tester, [
+      const SizedBox(),
+      for (var i = 0; i < grows.length; i++)
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (at, frame) in [i, i - 1].indexed)
+                if (frame >= 0)
+                  if (grows[frame] case (final size, final opacity))
+                    Positioned(
+                      key: ValueKey(at),
+                      left:
+                          201 - size.width / 2 + (at == 0 && i > 5 ? leap : 0),
+                      top: 271.5 - size.height,
+                      child: Opacity(
+                        opacity: opacity,
+                        child: ColoredBox(
+                          color: const Color(0xFF70B060),
+                          child: SizedBox.fromSize(size: size),
+                        ),
+                      ),
+                    ),
+            ],
+          ),
+        ),
+    ]);
+    expect(await open(), isEmpty);
+    expect(await open(leap: 120), isNotEmpty);
+  });
+
   testWidgets('leaves alone one of two draws at a place that sets off faster '
       'than the other, and names it where it leaps', (tester) async {
     // As the glyph of a tab bar that goes into its circle, drawn over the look
