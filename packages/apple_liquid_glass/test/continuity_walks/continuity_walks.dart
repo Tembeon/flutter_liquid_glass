@@ -119,7 +119,7 @@ const _walked = {
   'bars': [9, 5024],
   'a menu': [3, 8],
   'a sheet': [13, 2612291002],
-  'a popover': [0, 5000006],
+  'a popover': [0, 5000006, 2612292002],
   'a zoom from a row': [7],
   'controls': [0],
   'islands': [8, 13, 71009, 71013],
@@ -142,7 +142,7 @@ const _walked = {
   'a list put in order by hand': [1000001],
   'words chosen by hand': [1000001],
   'columns made wider by hand': [1000006],
-  'bars in a column': [1000001],
+  'bars in a column': [1000001, 2612294000, 2612294001],
   'tabs in a column': [1000507],
   'tabs in every window': [1000000],
   'list tabs in every window': [1000000],
@@ -278,10 +278,12 @@ class _Walk(
               RegExp('_ItemSource|_CutTitleMenu|GlassSourceContent'),
             ) ||
         // Beside a column of bars the row of the title "goes away with the
-        // content, 58 points of it, faded out by then" (`GlassNavigationBar`).
+        // content, 58 points of it, fading on its way", and comes back so
+        // (`GlassNavigationBar`): in one frame, where the scroll takes that.
         scene.poses.isNotEmpty &&
-            jump.frame < _scrolledUntil &&
-            jump.value == 'opacity' &&
+            (jump.frame < _scrolledUntil && jump.value == 'opacity' ||
+                const {'appears', 'vanishes'}.contains(jump.value) &&
+                    jump.size * 58 <= (_scrolledBy[jump.frame] ?? 0)) &&
             jump.widget.contains(
               RegExp('_BarItems|_BarIslands|GlassBarTitleNode'),
             ) ||
@@ -519,6 +521,7 @@ class _Walk(
   bool _editing = false;
   double _scrolled = 0;
   int _scrolledUntil = 0;
+  final Map<int, double> _scrolledBy = {};
   bool _glided = false;
   int _dividedUntil = -1;
   int _inBars = 0;
@@ -577,9 +580,10 @@ class _Walk(
     await tester.pumpWidget(
       NotificationListener<ScrollUpdateNotification>(
         onNotification: (update) {
-          if ((update.scrollDelta ?? 0).abs() > 5) {
-            _scrolledUntil = probe.frame + 3;
-          }
+          final by = (update.scrollDelta ?? 0).abs();
+          if (by > 5) _scrolledUntil = probe.frame + 3;
+          final next = probe.frame + 1;
+          _scrolledBy[next] = (_scrolledBy[next] ?? 0) + by;
           return false;
         },
         child: continuityApp(stage, scene, keyboard: keyboard),
