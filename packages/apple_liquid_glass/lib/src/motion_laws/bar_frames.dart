@@ -211,6 +211,30 @@ class const BarItemFrame(
     );
   }
 
+  /// Where in [capsule] the item's box lies.
+  Alignment alignmentIn(Rect capsule) {
+    double along(double offset, double room) =>
+        room > 0 ? (offset / room).clamp(-1.0, 1.0) : 0;
+    final offset = center - capsule.center;
+    return Alignment(
+      along(offset.dx, (capsule.width - size.width) / 2),
+      along(offset.dy, (capsule.height - size.height) / 2),
+    );
+  }
+
+  /// The item out of the bar for good: it shows no more, and its place is the
+  /// one at [alignment] in [capsule].
+  BarItemFrame goneFrom(Rect capsule, Alignment alignment) => BarItemFrame(
+    id,
+    center: alignment.inscribe(size, capsule).center,
+    size: size,
+    drawn: size,
+    scale: 1,
+    presence: 0,
+    blur: 0,
+    leaving: true,
+  );
+
   /// This frame with its [center] moved by [offset], for a box whose
   /// origin is not the bar's, and by [aside] in the item's box.
   BarItemFrame movedBy(
