@@ -51,7 +51,7 @@ def set_config(config):
     if len(rest) > PROP:
         sys.exit(f'config too long: {config}')
     for name, value in (('cfg', ';'.join(first)), ('cfg2', rest)):
-        ab_energy.adb('shell', 'setprop', f'debug.grid.{name}', f"'{value}'")
+        ab_energy.adb('shell', 'setprop', f'debug.bench.{name}', f"'{value}'")
 
 
 def stats(diffs):

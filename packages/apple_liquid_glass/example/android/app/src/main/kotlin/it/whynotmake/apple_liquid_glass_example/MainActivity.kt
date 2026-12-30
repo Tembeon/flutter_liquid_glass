@@ -16,6 +16,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Makes the folder the benches write to.
+        getExternalFilesDir(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bench/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
