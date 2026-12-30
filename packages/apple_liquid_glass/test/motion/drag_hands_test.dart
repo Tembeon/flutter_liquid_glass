@@ -829,7 +829,7 @@ void main() {
       expect(await _shown(tester, home), black);
       expect(await _shown(tester, hand), red);
       await finger.up();
-      final reds = <(double, double, double)>[];
+      final reds = <(double, double, double)>[(0, 0, 1)];
       while (dragPlaces(tester).running.isNotEmpty) {
         await tester.pump(dragFrame);
         reds.add((
@@ -850,6 +850,134 @@ void main() {
       await tester.pumpAndSettle(dragFrame);
       expect(await _shown(tester, home), red);
       expect(await _shown(tester, hand), black);
+      expectDragRest(tester);
+    },
+  );
+
+  for (final (operation, frames) in [
+    for (final operation in MotionDragOperation.values)
+      for (final frames in [0, 3, 8, 14]) (operation, frames),
+  ]) {
+    testWidgets(
+      'under Reduce Motion a thing picked up again to ${operation.name}, '
+      '$frames frames after its drop, leaves its place, and what the hand had '
+      'of it goes on fading',
+      (tester) async {
+        const red = Color(0xFFFF0000);
+        const black = Color(0xFF000000);
+        await tester.pumpWidget(
+          dragApp(
+            MotionTraitsOverride(
+              reduceMotion: true,
+              child: ColoredBox(
+                color: black,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: MotionDragSource<String>(
+                    item: 'a',
+                    operations: {operation},
+                    child: const ColoredBox(
+                      color: red,
+                      child: SizedBox(width: 100, height: 60, child: Text('a')),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        const home = Offset(80, 45);
+        const hand = Offset(480, 345);
+        final finger = await liftThing(tester, 'a');
+        await carryThing(
+          tester,
+          finger,
+          const Offset(50, 30),
+          const Offset(450, 330),
+        );
+        await finger.up();
+        var at = operation == .copy ? 1.0 : 0.0;
+        var held = 1.0;
+        Future<void> look(String when) async {
+          await tester.pump(dragFrame);
+          final (lastAt, lastHeld) = (at, held);
+          at = (await _shown(tester, home)).r;
+          held = (await _shown(tester, hand)).r;
+          expect(at, greaterThanOrEqualTo(lastAt), reason: when);
+          expect(at - lastAt, lessThan(0.4), reason: when);
+          expect(held, lessThanOrEqualTo(lastHeld), reason: when);
+          expect(lastHeld - held, lessThan(0.4), reason: when);
+        }
+
+        await look('dropped');
+        for (var i = 0; i < frames; i++) {
+          await look('$i after the drop');
+        }
+        // A mouse lifts at once.
+        final mouse = await tester.startGesture(
+          const Offset(50, 30),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(const Offset(5, 0));
+        await mouse.moveBy(const Offset(-5, 0));
+        expect(dragPlaces(tester).held, isNotNull);
+        for (var i = 0; i < 40; i++) {
+          await look('$i after the lift');
+        }
+        expect((at, held), (1, 0));
+        await mouse.up();
+        await tester.pumpAndSettle(dragFrame);
+        expect(await _shown(tester, home), red);
+        expectDragRest(tester);
+      },
+    );
+  }
+
+  testWidgets(
+    'under Reduce Motion a row that is back in its list shows as it scrolls '
+    'out of view and in again',
+    (tester) async {
+      const red = Color(0xFFFF0000);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        dragApp(
+          MotionTraitsOverride(
+            reduceMotion: true,
+            child: CustomScrollView(
+              controller: controller,
+              slivers: [
+                SliverMotionDragList<String>(
+                  items: [for (var i = 0; i < 100; i++) 'row $i'],
+                  itemBuilder: (context, item) => ColoredBox(
+                    color: red,
+                    child: SizedBox(height: 60, child: Text(item)),
+                  ),
+                  onDrop: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      const row = Offset(400, 90);
+      final finger = await liftThing(tester, 'row 1');
+      await carryThing(tester, finger, row, const Offset(400, 480));
+      await finger.cancel();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(dragFrame);
+      }
+      expect((await _shown(tester, row)).r, greaterThan(0));
+      controller.jumpTo(3000);
+      await tester.pump(dragFrame);
+      controller.jumpTo(0);
+      await tester.pump(dragFrame);
+      expect(dragPlaces(tester).running, isNotEmpty);
+      while (dragPlaces(tester).running.isNotEmpty) {
+        expect((await _shown(tester, row)).r, 1);
+        await tester.pump(dragFrame);
+      }
+      await tester.pumpAndSettle(dragFrame);
       expectDragRest(tester);
     },
   );
