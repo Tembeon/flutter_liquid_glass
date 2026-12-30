@@ -27,6 +27,7 @@ void main() {
                 fallback: fake
                     ? LiquidGlassFallback.always
                     : LiquidGlassFallback.whereUnavailable,
+                standIn: LiquidGlassStandIn.fake,
                 child: LiquidGlassLayer(
                   settings: const LiquidGlassSettings.ios27Regular(
                     castsShadow: false,
@@ -44,7 +45,7 @@ void main() {
                   .widgetList<LiquidGlassRenderScope>(
                     find.byType(LiquidGlassRenderScope),
                   )
-                  .every((s) => !s.fake)) {
+                  .every((s) => s.drawing.full)) {
                 break;
               }
             }
@@ -59,10 +60,10 @@ void main() {
                   .widgetList<LiquidGlassRenderScope>(
                     find.byType(LiquidGlassRenderScope),
                   )
-                  .every((s) => !s.fake),
+                  .every((s) => s.drawing.full),
               isTrue,
               reason:
-                  'Real glass falls back to fake glass unless the tests run '
+                  'Real glass gives way to flat glass unless the tests run '
                   'with --enable-impeller --enable-flutter-gpu.',
             );
           }

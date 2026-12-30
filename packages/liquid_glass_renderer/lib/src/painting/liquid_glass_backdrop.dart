@@ -22,9 +22,8 @@ sealed class LiquidGlassBackdrop {
   /// translucent [color] reads the backdrop instead. Anything painted between
   /// the color and the glass is not seen through it.
   ///
-  /// Fake glass always reads what is behind it: a layer that draws fake
-  /// glass, where its theme's `LiquidGlassFallback` asks for it or where
-  /// full glass does not draw, reads the backdrop whatever this says.
+  /// Fake glass, where an app asked for it (`LiquidGlassStandIn.fake`), reads
+  /// what is behind it whatever this says, and flat glass never does.
   const factory LiquidGlassBackdrop.solid(Color color) =
       LiquidGlassSolidBackdrop._;
 }

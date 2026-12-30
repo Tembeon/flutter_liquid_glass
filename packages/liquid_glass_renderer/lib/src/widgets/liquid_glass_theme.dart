@@ -4,10 +4,10 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_theme_data.dart'
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
     show MeasuredPathShape;
 
-/// The system state glass below draws under, and where it draws fake glass:
-/// the appearance, Increase Contrast, the Liquid Glass slider, Reduce
-/// Transparency, Reduce Motion, the system's wish for less resource use and
-/// the fallback policy ([LiquidGlassThemeData]).
+/// The system state glass below draws under, and where and by what full glass
+/// is stood in for: the appearance, Increase Contrast, the Liquid Glass slider,
+/// Reduce Transparency, Reduce Motion, the system's wish for less resource use,
+/// the fallback policy and the stand-in ([LiquidGlassThemeData]).
 ///
 /// A `LiquidGlassLayer` reads the theme above it for all of its glass. A theme
 /// between a layer and its `LiquidGlass` changes nothing, which debug builds
@@ -61,8 +61,8 @@ class LiquidGlassTheme extends InheritedTheme {
   /// [sliderPosition] the Liquid Glass slider from 0 (Clear) to 1 (Tinted),
   /// [reduceTransparency] and [reduceMotion] glass under those settings,
   /// [prefersReducedResourceUsage] whether the system asks for less work,
-  /// which draws fake glass everywhere, and [fallback] where glass draws fake
-  /// glass otherwise.
+  /// which draws the stand-in everywhere, [fallback] where glass draws the
+  /// stand-in otherwise, and [standIn] what that is, flat or fake glass.
   static Widget merge({
     required Widget child,
     Brightness? brightness,
@@ -72,6 +72,7 @@ class LiquidGlassTheme extends InheritedTheme {
     bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
+    LiquidGlassStandIn? standIn,
     Key? key,
   }) => _merge(
     (above) => above.copyWith(
@@ -82,6 +83,7 @@ class LiquidGlassTheme extends InheritedTheme {
       reduceMotion: reduceMotion,
       prefersReducedResourceUsage: prefersReducedResourceUsage,
       fallback: fallback,
+      standIn: standIn,
     ),
     child,
     key,

@@ -100,7 +100,7 @@ void runIndependentOpacityPaintOrderTests(SubmittedSceneCapture binding) {
             );
             expect(scopes, hasLength(1));
             expect(
-              scopes.every((scope) => !scope.fake),
+              scopes.every((scope) => scope.drawing.full),
               isTrue,
             );
           }

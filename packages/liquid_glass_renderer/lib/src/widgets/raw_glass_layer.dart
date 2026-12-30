@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/widgets/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/widgets/flat_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/glass_host.dart';
 import 'package:liquid_glass_renderer/src/widgets/glass_pixel_ratio.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_blend_group.dart';
@@ -87,20 +88,24 @@ class RawGlassLayer extends StatefulWidget {
     this.settings,
     this.defaultAppearance,
     this.shadows = const [],
-    this.fake = false,
+    bool full = true,
+    LiquidGlassStandIn standIn = LiquidGlassStandIn.flat,
+    bool fake = false,
     this.field,
     this.backdrop = _defaultBackdrop,
     this.lens,
     super.key,
-  }) : frame = null;
+  }) : frame = null,
+       full = full && !fake,
+       standIn = fake ? LiquidGlassStandIn.fake : standIn;
 
   /// Creates a layer whose settings, field, default appearance and shadows
   /// follow [frame].
   ///
   /// Every notification writes the new frame straight into the layer's
-  /// render object, real or fake, so the glass the layer draws shows it in
-  /// the same frame, its shapes that set no appearance or shadows of their
-  /// own included; nothing rebuilds. A frame's content blur
+  /// render object, full glass or its stand-in, so the glass the layer draws
+  /// shows it in the same frame, its shapes that set no appearance or shadows
+  /// of their own included; nothing rebuilds. A frame's content blur
   /// (`LiquidGlassLayerFrame.contentBlurSigma`) blurs the layer's glass and
   /// child together where its glass reads a copy of what lies under it. Widgets
   /// below that read the settings or the default appearance from the tree
@@ -110,14 +115,18 @@ class RawGlassLayer extends StatefulWidget {
   const RawGlassLayer.live({
     required ValueListenable<RawLayerFrame> this.frame,
     required this.child,
-    this.fake = false,
+    bool full = true,
+    LiquidGlassStandIn standIn = LiquidGlassStandIn.flat,
+    bool fake = false,
     this.backdrop = _defaultBackdrop,
     super.key,
   }) : settings = null,
        field = null,
        defaultAppearance = null,
        shadows = const [],
-       lens = null;
+       lens = null,
+       full = full && !fake,
+       standIn = fake ? LiquidGlassStandIn.fake : standIn;
 
   /// The subtree in which you should include at least one `LiquidGlass` widget.
   ///
@@ -146,13 +155,14 @@ class RawGlassLayer extends StatefulWidget {
   /// with [RawGlassLayer.live] takes them from its frame.
   final List<ShapeShadow> shadows;
 
-  /// Whether the layer draws fake glass: its backdrop blurred and filtered
-  /// inside its shapes and their surfaces drawn analytically, without
-  /// refraction.
-  ///
-  /// The layer also draws fake glass while full glass loads and where it
-  /// does not draw, for example on Skia ([liquidGlassSupport]).
-  final bool fake;
+  /// Whether the layer draws full glass where that draws, or its [standIn]
+  /// everywhere.
+  final bool full;
+
+  /// What the layer draws while full glass loads, where it does not draw, for
+  /// example on Skia ([liquidGlassSupport]), and where [full] is false. The
+  /// constructors' `fake` is short for fake glass everywhere.
+  final LiquidGlassStandIn standIn;
 
   /// The distance field of the one body this layer's shapes form, when the
   /// caller has fused them already.
@@ -166,7 +176,7 @@ class RawGlassLayer extends StatefulWidget {
   /// default, or a backdrop the caller knows. See [LiquidGlassBackdrop].
   ///
   /// A layer that draws fake glass reads what is behind it whatever this
-  /// says.
+  /// says, and one that draws flat glass reads nothing.
   final LiquidGlassBackdrop backdrop;
 
   /// The frames of a layer made with [RawGlassLayer.live], or null for
@@ -207,7 +217,10 @@ class RawGlassLayer extends StatefulWidget {
         ),
       )
       ..add(IterableProperty('shadows', shadows, ifEmpty: null))
-      ..add(FlagProperty('fake', value: fake, ifTrue: 'fake'))
+      ..add(FlagProperty('full', value: full, ifFalse: 'never full'))
+      ..add(
+        EnumProperty('standIn', standIn, defaultValue: LiquidGlassStandIn.flat),
+      )
       ..add(DiagnosticsProperty('field', field, defaultValue: null))
       ..add(
         DiagnosticsProperty(
@@ -228,12 +241,12 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
 
   static bool _loggedFallback = false;
 
-  // Fake and real subtrees never coexist, so one key keeps the user's subtree
-  // alive across a renderer swap without ever being mounted twice.
+  // Full glass and its stand-in never coexist, so one key keeps the user's
+  // subtree alive across a swap of the two without ever being mounted twice.
   final _childKey = GlobalKey(debugLabel: 'LiquidGlassLayer.child');
 
-  // The layer's render object, real or fake, which a live frame is written
-  // into.
+  // The layer's render object, of full glass or its stand-in, which a live
+  // frame is written into.
   final _layerKey = GlobalKey(debugLabel: 'LiquidGlassLayer.layer');
 
   GlassOptics get _settings =>
@@ -275,14 +288,15 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
   }
 
   void _onFullGlass() {
-    if (!widget.fake) setState(() {});
+    if (widget.full) setState(() {});
   }
 
   void _logFallback(String reason) {
     if (!kDebugMode || _loggedFallback) return;
     _loggedFallback = true;
     debugPrint(
-      'liquid_glass_renderer: LiquidGlassLayer draws fake glass. $reason',
+      'liquid_glass_renderer: LiquidGlassLayer draws '
+      '${widget.standIn.name} glass. $reason',
     );
   }
 
@@ -340,7 +354,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
       );
     }
     final defaultAppearance = _defaultAppearance;
-    final glass = widget.fake ? null : FullGlass.state.value;
+    final glass = widget.full ? FullGlass.state.value : null;
     switch (glass) {
       case FullGlassPending():
         FullGlass.loadAfterFrame();
@@ -351,7 +365,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     }
     final layer = glass is FullGlassReady
         ? _buildLayer(glass, defaultAppearance)
-        : _buildFakeLayer(
+        : _buildStandIn(
             defaultAppearance: defaultAppearance,
             shadows: _shadows,
             settings: _settings,
@@ -367,6 +381,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
         lens: _lens,
         defaultAppearance: defaultAppearance,
         shadows: _shadows,
+        drawing: _drawing,
         child: GlassHost(
           place: OnLayer(_link),
           child: _RawShapes(
@@ -390,7 +405,9 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     );
   }
 
-  Widget _buildFakeLayer({
+  GlassDrawing get _drawing => (full: widget.full, standIn: widget.standIn);
+
+  Widget _buildStandIn({
     required GlassAppearance defaultAppearance,
     required List<ShapeShadow> shadows,
     required GlassOptics settings,
@@ -404,20 +421,33 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
         lens: _lens,
         defaultAppearance: defaultAppearance,
         shadows: shadows,
-        fake: true,
+        drawing: _drawing,
         child: GlassHost(
           place: OnLayer(_link),
-          child: ConsolidatedFakeGlassLayer(
-            key: _layerKey,
-            link: _link,
-            settings: settings,
-            lens: _lens,
-            blur: _blur,
-            defaultAppearance: defaultAppearance,
-            shadows: shadows,
-            field: _field,
-            child: child,
-          ),
+          child: switch (widget.standIn) {
+            LiquidGlassStandIn.flat => FlatGlassLayer(
+              key: _layerKey,
+              link: _link,
+              settings: settings,
+              lens: _lens,
+              blur: _blur,
+              defaultAppearance: defaultAppearance,
+              shadows: shadows,
+              field: _field,
+              child: child,
+            ),
+            LiquidGlassStandIn.fake => ConsolidatedFakeGlassLayer(
+              key: _layerKey,
+              link: _link,
+              settings: settings,
+              lens: _lens,
+              blur: _blur,
+              defaultAppearance: defaultAppearance,
+              shadows: shadows,
+              field: _field,
+              child: child,
+            ),
+          },
         ),
       ),
     );

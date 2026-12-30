@@ -58,6 +58,9 @@ class Stage extends StatelessWidget {
               fallback: state.fake.value
                   ? LiquidGlassFallback.always
                   : LiquidGlassFallback.whereUnavailable,
+              standIn: state.fake.value
+                  ? LiquidGlassStandIn.fake
+                  : LiquidGlassStandIn.flat,
               child: LiquidGlassLayer(
                 settings: material.settings,
                 child: content!,

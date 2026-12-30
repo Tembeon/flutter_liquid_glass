@@ -85,6 +85,7 @@ Future<RgbaImage> _draw(
               fallback: fake
                   ? LiquidGlassFallback.always
                   : LiquidGlassFallback.whereUnavailable,
+              standIn: LiquidGlassStandIn.fake,
             ),
             child: Transform.translate(
               offset: at,

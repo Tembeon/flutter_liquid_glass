@@ -107,6 +107,88 @@ final class GlassBodies {
     }
   }
 
+  /// Fills what [outlineOf] of [places] covers, each shape with what [colorOf]
+  /// says of its place, and mixed where shapes of several looks join.
+  void fillEach(
+    Canvas canvas,
+    List<int> places,
+    Color Function(int place) colorOf,
+  ) {
+    if (_field case final field?) {
+      return canvas.drawPath(
+        field.edge,
+        Paint()..color = colorOf(places.first),
+      );
+    }
+    for (final body in apart(places)) {
+      final colors = {for (final place in body) colorOf(place)};
+      if (colors.length == 1) {
+        fill(canvas, body, Paint()..color = colors.single);
+        continue;
+      }
+      final joins = _joinsOf(body);
+      canvas.save();
+      for (final join in joins) {
+        canvas.clipRect(join.rect, clipOp: ClipOp.difference);
+      }
+      for (final place in body) {
+        canvas.drawPath(
+          _shapeOutline(place),
+          Paint()..color = colorOf(place),
+        );
+      }
+      canvas.restore();
+      for (final join in joins) {
+        canvas
+          ..save()
+          ..clipRect(join.rect);
+        _clipToCuts(canvas, join.members);
+        canvas.clipPath(join.field.edge);
+        join.paintColors(canvas, [
+          for (final look in join.looks) colorOf(look.members.first),
+        ]);
+        canvas.restore();
+      }
+    }
+  }
+
+  void _clipToCuts(Canvas canvas, List<int> places) {
+    for (final place in places) {
+      if (_drawn[place].cut case final cut?) canvas.clipRRect(cut);
+    }
+  }
+
+  /// Strokes the edge of what [outlineOf] of [places] covers with [paint]:
+  /// around each body once, where its shapes join too, and not along what a
+  /// clip cuts off.
+  void stroke(Canvas canvas, List<int> places, Paint paint) {
+    if (_field case final field?) return canvas.drawPath(field.edge, paint);
+    for (final body in apart(places)) {
+      final joins = _joinsOf(body);
+      canvas.save();
+      for (final join in joins) {
+        canvas.clipRect(join.rect, clipOp: ClipOp.difference);
+      }
+      for (final place in body) {
+        canvas.save();
+        _clipToCuts(canvas, [place]);
+        canvas
+          ..drawPath(_wholeOutline(place), paint)
+          ..restore();
+      }
+      canvas.restore();
+      for (final join in joins) {
+        canvas
+          ..save()
+          ..clipRect(join.rect);
+        _clipToCuts(canvas, join.members);
+        canvas
+          ..drawPath(_joinOutline(join, body), paint)
+          ..restore();
+      }
+    }
+  }
+
   List<GlassJoin> _joinsOf(List<int> body) => [
     for (final join in _joins)
       if (join.members.any(body.contains)) join,
@@ -133,16 +215,22 @@ final class GlassBodies {
 
   Path _shapeOutline(int place) {
     final drawn = _drawn[place];
+    final outline = _wholeOutline(place);
+    return _cuts(drawn) ? drawn.cutTo(outline) : outline;
+  }
+
+  // The outline of the shape at [place], whatever cuts it.
+  Path _wholeOutline(int place) {
+    final drawn = _drawn[place];
     var box = Offset.zero & drawn.shape.renderObject.paintSize;
     if (_grown != 0) box = box.inflate(_grown / drawn.scale);
-    final outline = switch (drawn.body) {
+    return switch (drawn.body) {
       final body? => body.path.transform(drawn.toLayer.storage),
       null =>
         drawn.shape.shape
             .getOuterPath(box)
             .transform(_unmirrored(drawn).storage),
     };
-    return _cuts(drawn) ? drawn.cutTo(outline) : outline;
   }
 
   // What the shapes of [body] draw of [join].

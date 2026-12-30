@@ -478,6 +478,9 @@ sealed class LiquidGlassSilhouette
 final class LiquidGlassSolidBackdrop extends LiquidGlassBackdrop
   final Color color
   overrides: ==, hashCode, toString
+enum LiquidGlassStandIn
+  flat,
+  fake,
 sealed class LiquidGlassSupport
   const factory LiquidGlassSupport.available({
     required LiquidGlassDeviceClass deviceClass,
@@ -501,6 +504,7 @@ class LiquidGlassTheme extends InheritedTheme
     bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
+    LiquidGlassStandIn? standIn,
     Key? key,
   })
   static LiquidGlassThemeData of(BuildContext context)
@@ -514,6 +518,7 @@ final class LiquidGlassThemeData with Diagnosticable
     bool? reduceMotion,
     bool prefersReducedResourceUsage = ...,
     LiquidGlassFallback fallback = ...,
+    LiquidGlassStandIn standIn = ...,
   })
   final Brightness? brightness
   LiquidGlassThemeData copyWith({
@@ -524,6 +529,7 @@ final class LiquidGlassThemeData with Diagnosticable
     bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
+    LiquidGlassStandIn? standIn,
   })
   LiquidGlassFallback get effectiveFallback
   final LiquidGlassFallback fallback
@@ -537,6 +543,7 @@ final class LiquidGlassThemeData with Diagnosticable
   final bool? reduceMotion
   final bool reduceTransparency
   final double sliderPosition
+  final LiquidGlassStandIn standIn
   overrides: ==, debugFillProperties, hashCode
 final class LiquidGlassUnavailableSupport extends LiquidGlassSupport
   final String reason
@@ -765,6 +772,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand
   final double fadeStart
   overrides: ==, fadeShader, hashCode, paintOver, toString
 class LiquidGlassSolidBackdrop (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+enum LiquidGlassStandIn (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassThemeData (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassUnavailableSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
@@ -773,6 +781,7 @@ class LiquidPathShape (see package:liquid_glass_renderer/liquid_glass_renderer.d
 class LiquidRoundedRectangle (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidRoundedSuperellipse (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidShape (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+bool debugPaintFlatGlassApart
 
 # package:liquid_glass_renderer/rendering.dart
 class LiquidGlassBackdropEffect (see package:liquid_glass_renderer/painting.dart)
@@ -852,6 +861,7 @@ class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBac
   bool get enabled
   set enabled(bool value)
   overrides: alwaysNeedsCompositing, backdropFilterLayer, dispose, paint
+variable debugPaintFlatGlassApart (see package:liquid_glass_renderer/painting.dart)
 bool debugPaintLiquidGlassGeometry
 bool debugPlansImagesAsFrames
 void debugResetLiquidGlass()

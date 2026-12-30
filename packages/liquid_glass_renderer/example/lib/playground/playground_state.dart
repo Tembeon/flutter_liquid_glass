@@ -145,7 +145,7 @@ class PlaygroundState {
   );
 
   /// Whether the stage draws fake glass, a blurred backdrop under a painted
-  /// surface ([LiquidGlassFallback.always]).
+  /// surface ([LiquidGlassStandIn.fake]).
   final fake = ValueNotifier<bool>(false);
 
   final scene = ValueNotifier<StageScene>(StageScene.controls);
