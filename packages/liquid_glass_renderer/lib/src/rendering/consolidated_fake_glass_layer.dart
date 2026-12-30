@@ -615,7 +615,7 @@ enum _BackdropClass {
 }
 
 /// What the frame's composer reads of a [RenderConsolidatedFakeGlassLayer]
-/// and does to it, to draw its shared filter from an image of a copy.
+/// and does to it, to draw its shared filter over a copy.
 @internal
 extension ComposedFakeGlassLayer on RenderConsolidatedFakeGlassLayer {
   /// The rig the shapes that share one filter read their backdrop through.

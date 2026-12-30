@@ -4,18 +4,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
+import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
+import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 
 /// What the screen shows of a picture in a slot, in the slot's coordinates:
 /// what lies inside `within`, if it is given, and beside each rect of
@@ -174,8 +179,8 @@ class RigFill {
 }
 
 /// What the frame's composer shows in a [FakeBackdropRig]'s slot: the filter
-/// the rig last painted, drawn over an image of a copy, which reads an image
-/// whenever it reads a copy.
+/// the rig last painted, drawn over a copy of what lies under it, in the frame
+/// or from an image, in place of what the rig's outline cuts out.
 @internal
 final class FakeRigFill extends RigFill {
   /// Creates what the composer shows in [rig]'s slot.
@@ -184,9 +189,19 @@ final class FakeRigFill extends RigFill {
   FakeBackdropRig get _fake => rig as FakeBackdropRig;
 
   final _images = ImageFilterRecorder();
+  final _frostFilters = HeldFilters<(FrostSampling, List<double>?)>(
+    _heldScenes,
+  );
+  ui.FragmentShader? _frostShader;
   late SitePlacement _at;
   bool _frosts = false;
+  ui.ColorFilter? _color;
   double _devicePixelRatio = 1;
+  Object? _sceneKey;
+
+  // How many scenes' filters it keeps: its own, and those of up to three glass
+  // reads that draw it again, each at its own place in its copy.
+  static const int _heldScenes = 4;
 
   /// What the filter the rig last painted draws every frame it reads the
   /// backdrop.
@@ -206,6 +221,7 @@ final class FakeRigFill extends RigFill {
     final painted = _fake.painted;
     final anchor = rig.slot;
     _frosts = false;
+    _color = null;
     if (anchor == null || painted == null || _fake.clipPathLayer == null) {
       return SiteAsk.none;
     }
@@ -216,11 +232,143 @@ final class FakeRigFill extends RigFill {
       at: at,
       filter: painted.filter,
       blendMode: BlendMode.src,
-      imageOnly: true,
+      clears: true,
       devicePixelRatio: dpr,
     );
     _frosts = ask.look.need.frostedByShader;
+    if (ask.pointwise) {
+      _color = colorOverCopy(painted.filter, BlendMode.src, clears: true);
+    }
     return ask;
+  }
+
+  LiquidGlassFrostFilterEffect? _frostAt(SitePlacement at) =>
+      _frosts ? _fake.painted!.filter.frost!.scaledBy(at.scale!) : null;
+
+  // What the rig's outline cuts out of the screen, in whole device pixels: a
+  // pixel the outline splits is the outline's to mix.
+  Rect get _shownWhole =>
+      ViewPixels(_devicePixelRatio).outward(_at.shown(_fake.painted!.clip));
+
+  // The filter over the part [corner] holds, or null where it holds nothing
+  // the glass shows.
+  ui.ImageFilter? _filterOver(CornerRead corner) {
+    if (_color case final color?) return color;
+    final frost = _frostAt(_at)!;
+    final sampling = corner.frostSampling(_shownWhole, frost.sigma);
+    if (sampling == null) return null;
+    return _frostFilters.of(
+      (sampling, frost.colorMatrix),
+      () => frostFilter(
+        sampling,
+        frost.colorMatrix,
+        _frostShader ??= newFrostShader(),
+      ),
+    );
+  }
+
+  // The rig's outline as copies are cut to it.
+  //
+  // Impeller draws an oval or a rounded rectangle by other corners alone than
+  // beside anything else, a sample of four apart in some pixels of its edge.
+  // The point beside it draws nothing, and has glass that comes to rest keep
+  // its edge from the frame ([_addScene]) to an image.
+  Path get _outline {
+    final painted = _fake.clipPathLayer!.clipPath!;
+    if (_outlineOf case (final of, final outline) when identical(of, painted)) {
+      return outline;
+    }
+    final at = painted.getBounds().center;
+    final outline = Path.from(painted)..addRect(at & Size.zero);
+    _outlineOf = (painted, outline);
+    return outline;
+  }
+
+  (Path, Path)? _outlineOf;
+
+  // The rig's outline where it cuts the layer [corner] lies in, which
+  // [toLocal] takes from the screen's device pixels to the rig's coordinates.
+  //
+  // Impeller would cut the layer to the outline's bounds: the fragments a frost
+  // reads by would count from there, and a color filter's layer would start and
+  // end inside a pixel. A point at two of its corners draws nothing and keeps
+  // the bounds at the layer's.
+  Path _outlineOver(CornerRead corner, Matrix4 toLocal) {
+    final place = corner.place;
+    final layer = MatrixUtils.transformRect(
+      toLocal,
+      place.device.topLeft & place.layerSize,
+    );
+    return Path.from(_outline)
+      ..addRect(layer.topLeft & Size.zero)
+      ..addRect(layer.bottomRight & Size.zero);
+  }
+
+  // Adds what [corner] holds under [filter] to [builder], in the rig's
+  // coordinates, in place of what lies in the outline: a layer composites over
+  // what lies under it, so that is cleared first.
+  ui.EngineLayer _addScene(
+    ui.SceneBuilder builder,
+    CornerRead corner,
+    ui.ImageFilter filter,
+    RetainedLayers retained,
+  ) {
+    final toLocal = _at.deviceToLocal(_devicePixelRatio);
+    final shown = _shownWhole.scaled(_devicePixelRatio);
+    final engine = builder.pushClipPath(_outlineOver(corner, toLocal));
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..transform(toLocal.storage)
+      ..drawRect(
+        shown,
+        Paint()
+          ..blendMode = BlendMode.clear
+          ..isAntiAlias = false,
+      );
+    builder.addPicture(Offset.zero, recorder.endRecording());
+    corner.addToScene(builder, filter, toLocal, retained);
+    builder.pop();
+    return engine;
+  }
+
+  /// Fills the slot with the filter of [read] drawn over [corner], the copy
+  /// in the frame.
+  void showScene(GlassRead read, CornerRead corner) {
+    final filter = _filterOver(corner);
+    if (filter == null) {
+      hide();
+      return;
+    }
+    final key = (
+      filter,
+      corner.inPlace.filter,
+      read.layout.layer,
+      _at,
+      _fake.painted!.clip,
+      _fake.clipPathLayer!.clipPath,
+    );
+    final layer = readLayer;
+    final changed = read.changed || layer.parent == null || key != _sceneKey;
+    _sceneKey = key;
+    layer.show(
+      (builder) => _addScene(builder, corner, filter, layer.retained),
+      changed: changed,
+    );
+    show(layer);
+  }
+
+  /// Adds the filter of [read], which the slot shows, to [out], inside a copy
+  /// of what lies under the glass over it.
+  void addOutput(SceneOut out, CornerRead outer, GlassRead read) {
+    if (read.source is ImageRead) {
+      if (imageShown case final picture?) out.picture(picture);
+      return;
+    }
+    final corner = outer.cornerOf(read);
+    final filter = corner == null ? null : _filterOver(corner);
+    if (filter == null) return;
+    out.settle();
+    _addScene(out.builder, corner!, filter, out.retained);
   }
 
   /// Fills the slot with the filter of [read] drawn over [pixels]. A frost
@@ -229,23 +377,32 @@ final class FakeRigFill extends RigFill {
   void showImage(GlassRead read, ImagePixels pixels) {
     final ImagePixels(:copy, :finisher, :stillSince) = pixels;
     final painted = _fake.painted!;
-    final outline = _fake.clipPathLayer!.clipPath!;
+    final outline = _outline;
     final at = SitePlacement(copy.screenOf(read).transform(_at.toScreen));
-    final frost = _frosts ? painted.filter.frost!.scaledBy(at.scale!) : null;
+    final frost = _frostAt(at);
+    final color = _color;
     final shown = at.shown(painted.clip).intersect(copy.rect);
     final dpr = _devicePixelRatio;
-    final key = (copy.image, copy.placement, shown, at, outline, frost);
+    final key = (copy.image, copy.placement, shown, at, outline, frost, color);
     final drawn = imagePicture(
       key,
       painted.clip,
-      () => _images.record(
-        copy,
-        shown,
-        at.toLocal(),
-        frost: frost,
-        outline: outline,
-        blendMode: BlendMode.src,
-      ),
+      () => color == null
+          ? _images.record(
+              copy,
+              shown,
+              at.toLocal(),
+              frost: frost,
+              outline: outline,
+              blendMode: BlendMode.src,
+            )
+          : _images.recordColored(
+              copy,
+              shown,
+              at.toLocal(),
+              color,
+              outline: outline,
+            ),
       work: {LiquidGlassPassKind.glass: passOver(shown.size * dpr)},
     );
     if (frost == null) {
@@ -273,5 +430,8 @@ final class FakeRigFill extends RigFill {
   void dispose() {
     super.dispose();
     _images.dispose();
+    _frostFilters.clear();
+    _frostShader?.dispose();
+    _frostShader = null;
   }
 }

@@ -11,8 +11,7 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 
 /// A [RenderConsolidatedFakeGlassLayer] as the frame's composer draws it:
-/// the site the plan asks for the filter its shapes share, which reads an
-/// image of a copy wherever it reads one.
+/// the site the plan asks for the filter its shapes share.
 @internal
 final class FakeGlassPlanSite extends TrackedPlanSite {
   FakeGlassPlanSite._(this.glass) : super(glass);
@@ -48,16 +47,14 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
         if (glass.sharedRig.hasSlot) {
           _rig.showBackdrop(group, work: _rig.backdropWork);
         }
-      case ScenePixels():
-        assert(false, 'Fake glass reads an image, never a copy in the scene.');
+      case ScenePixels(:final corner):
+        _rig.showScene(read, corner);
     }
   }
 
   @override
   void addAttachedOutput(SceneOut out, CornerRead outer) {
-    if (fate case LeadFate(read: GlassRead(source: ImageRead()))) {
-      if (_rig.imageShown case final picture?) out.picture(picture);
-    }
+    if (fate case LeadFate(:final read)) _rig.addOutput(out, outer, read);
   }
 
   @override
