@@ -1823,8 +1823,8 @@ void main() {
       _change(scene, 11);
       final early = _plan(scene, ledger: ledger, frame: 11);
       expect(early.reads.last.glassMembers, hasLength(2));
-      expect(early.settles, isTrue);
       const parts = 11 + PlanPolicy.stepFrames;
+      expect(early.settlesAt, parts);
       expect(keepPlan(early, scene, ledger, _basis(), parts - 1), isNotNull);
       expect(keepPlan(early, scene, ledger, _basis(), parts), isNull);
       expectApart(_plan(scene, ledger: ledger, frame: parts));

@@ -428,20 +428,24 @@ final class GlassPlan {
   final int issuedPasses;
 
   /// The first frame a read that holds still can buy its image, if none
-  /// changes before it.
+  /// changes before it: [never] where none waits for one.
   final int dueAt;
+
+  /// No frame comes this far.
+  static const int never = 1 << 52;
 
   /// Why the frame is what it is; empty unless asked for.
   final List<String> notes;
 
-  /// Whether frames that change nothing would draw its glass from less:
-  /// within [PlanPolicy.stepFrames] of them a read holds still long enough
-  /// for its image, or glass that stands parts from glass over a texture.
-  bool get settles => reads.any(
-    (read) => switch (read.source) {
-      _ when read.partsFromTexture => true,
-      SceneRead(:final wait?) => wait <= PlanPolicy.stepFrames,
-      _ => false,
-    },
-  );
+  /// The first frame that draws its glass from less, if nothing changes
+  /// before it: a read held still long enough for its image, or glass that
+  /// stands parts from glass over a texture. [never] where all is settled.
+  int get settlesAt => [
+    dueAt,
+    for (final read in reads)
+      if (read.partsFromTexture)
+        for (final site in read.members)
+          if (!read.overTexture.contains(site))
+            site.changedAt + PlanPolicy.stepFrames,
+  ].reduce(math.min);
 }

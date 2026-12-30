@@ -77,6 +77,9 @@ const _compared = 4;
 const _tolerance = 16;
 const _strays = 60;
 
+// The frames glass may ask for once nothing moves.
+const _settling = 9;
+
 enum _Kind {
   stripes(leaf: true),
   text(leaf: true),
@@ -613,15 +616,23 @@ void main() {
 
       // Glass finished or read from an image asks for a frame of its own or
       // two once nothing moves, and for no more; beside a texture, for those
-      // it settles in.
+      // it settles in, however long it waits for them.
       await show(_frames - 1, compares: false);
-      final most = scene.holdsTexture ? PlanPolicy.settleFrames : 9;
       var asked = 0;
-      while (tester.binding.hasScheduledFrame && asked <= most) {
-        await tester.pump(const Duration(milliseconds: 16));
-        asked++;
+      for (
+        var rest = Duration.zero;
+        rest < const Duration(seconds: 20) && asked <= _settling;
+        rest += PlanPolicy.textureFrame
+      ) {
+        if (tester.binding.hasScheduledFrame) {
+          await tester.pump(PlanPolicy.textureFrame);
+          asked++;
+        } else {
+          await tester.binding.delayed(PlanPolicy.textureFrame);
+        }
       }
-      expect(asked, lessThanOrEqualTo(most));
+      expect(asked, lessThanOrEqualTo(_settling));
+      expect(tester.binding.hasScheduledFrame, isFalse);
 
       await tester.pumpWidget(const SizedBox());
       kept.drop();

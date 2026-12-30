@@ -375,7 +375,7 @@ void _showAgain(GlassRead read, {required bool changed}) {
   final edits = PlanLedgerEdits();
   final kept = Map<GlassRead, (Offset?, PlanGround?)>.identity();
   Offset? movedOf(GlassRead inner) => kept[inner]!.$1;
-  var dueAt = _never;
+  var dueAt = GlassPlan.never;
   for (var at = 0; at < last.reads.length; at++) {
     final read = last.reads[at];
     if (read.source is BackdropRead) continue;
@@ -1035,7 +1035,7 @@ int _chooseSources(
   for (final read in reads) {
     fromImage.addAll(read.nested.where((inner) => _holdsImageOf(read, inner)));
   }
-  var dueAt = _never;
+  var dueAt = GlassPlan.never;
   final groupOf = Map<GlassRead, List<GlassRead>>.identity();
   for (final group in _imageGroups(reads, fromImage, basis, frame)) {
     for (final read in group) {
@@ -1512,7 +1512,7 @@ int _chooseShared(
     next.layout = read.layout;
     edits.writes[read.lead.id] = next;
   }
-  return room == null ? changedAt + need : _never;
+  return room == null ? changedAt + need : GlassPlan.never;
 }
 
 // Decides which scene reads become images to keep within the pass budget.
@@ -1580,9 +1580,6 @@ int _passesOf(List<GlassRead> reads) {
   }
   return sum;
 }
-
-// No frame comes this far.
-const _never = 1 << 52;
 
 // Impeller flips to a new target once, not per read (BackdropKey).
 void _groupBackdropReads(List<GlassRead> reads) {
