@@ -4,47 +4,41 @@
 // the phone's counters by window, and `GRID_CELL <json>` and `GRID_RUN <json>`
 // with what the app itself can see.
 //
-// One APK serves every run: the Mac sets the Android properties debug.grid.cfg
-// and debug.grid.cfg2 before the launch, `key=value` pairs split by `;`:
-// window (ms), pairs, settle (ms), cells (names, comma separated), proxy
-// (rounds, 0 for none), samples, flat (1 holds the flat renderer). A is flat,
-// B glass.
+// One APK serves every run: the Mac sets the Android properties
+// debug.bench.cfg to cfg3 before the launch (bench_config.dart), `key=value`
+// pairs split by `;`: window (ms), pairs, settle (ms), cells (names, comma
+// separated), proxy (rounds, 0 for none), samples, flat (1 holds the flat
+// renderer). A is flat, B glass, unless a and b name other modes: flat, fake
+// or liquid.
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/bench/bench_config.dart';
 import 'package:apple_liquid_glass_example/bench/grid.dart';
+import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:flutter/widgets.dart';
 
-final _config = <String, String>{};
-
-String _text(String key, String fallback) => _config[key] ?? fallback;
+String _text(String key, String fallback) => benchConfig[key] ?? fallback;
 
 int _number(String key, int fallback) =>
-    int.tryParse(_config[key] ?? '') ?? fallback;
+    int.tryParse(benchConfig[key] ?? '') ?? fallback;
 
-Future<void> _readConfig() async {
-  if (!Platform.isAndroid) return;
-  // An Android property holds 91 characters.
-  for (final name in const ['debug.grid.cfg', 'debug.grid.cfg2']) {
-    final result = await Process.run('getprop', [name]);
-    for (final pair in (result.stdout as String).trim().split(';')) {
-      final at = pair.indexOf('=');
-      if (at > 0) _config[pair.substring(0, at)] = pair.substring(at + 1);
-    }
-  }
-}
+GlassRenderer _mode(String key, String fallback) =>
+    GalleryRenderer.values.byName(_text(key, fallback)).renderer;
 
 final _renderer = ValueNotifier<GlassRenderer>(const LiquidGlassRenderer());
 final _stage = GridStageController();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await _readConfig();
   if (_number('flat', 0) == 1) _renderer.value = const FlatGlassRenderer();
-  unawaited(precacheGlass());
+  if (_number('precache', 1) == 1) {
+    final warmUp = _number('warm', 1) == 1;
+    debugPrint('GRID_SUPPORT ${await precacheGlass(warmUp: warmUp)}');
+  }
   runApp(
     GridApp(
       renderer: _renderer,
@@ -57,9 +51,8 @@ Future<void> main() async {
 Future<void> _run() async {
   final runner = GridRunner(
     stage: _stage,
-    setGlass: ({required on}) => _renderer.value = on
-        ? const LiquidGlassRenderer()
-        : const FlatGlassRenderer(),
+    setGlass: ({required on}) =>
+        _renderer.value = on ? _mode('b', 'liquid') : _mode('a', 'flat'),
   );
   try {
     runner.start();
@@ -85,6 +78,8 @@ Future<void> _run() async {
         'window_ms': _number('window', 1000),
         'pairs': _number('pairs', 8),
         'seconds': DateTime.now().difference(started).inSeconds,
+        'a': _text('a', 'flat'),
+        'b': _text('b', 'liquid'),
         'errors': runner.errors,
         'os': Platform.operatingSystemVersion,
         'screen': [
