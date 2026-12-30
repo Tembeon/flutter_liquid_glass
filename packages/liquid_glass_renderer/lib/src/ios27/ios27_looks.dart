@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_measures.dart';
@@ -101,6 +102,54 @@ abstract base class _Ios27Look extends GlassLook {
   @override
   bool blursUnder(GlassSystem system) =>
       system.reduceTransparency || _toolbarBlur(system) > 0;
+
+  // NEAR: the look's average by eye, iOS has no flat glass to measure; the
+  // numbers are those of `apple_liquid_glass`'s controls (`FlatGlassLook`).
+  // Nothing blurs what lies under it, so regular glass covers most of that, and
+  // under Reduce Transparency all of it. A lens shows what it lies over. Clear
+  // glass that iOS darkens is as dark flat: what stands on it is light then in
+  // either scheme.
+  @override
+  FlatFace flatFace(GlassSystem system) {
+    final light = _brightness == Brightness.light;
+    if (_lift != GlassLift.resting) {
+      final rim = light ? const Color(0x2E000000) : const Color(0x47FFFFFF);
+      return (
+        fill: _lift == GlassLift.loupe
+            ? const Color(0x00FFFFFF)
+            : const Color(0x33FFFFFF),
+        rim: rim,
+        tintedRim: rim,
+      );
+    }
+    final clear = _variant == GlassVariant.clear;
+    final darkened = clear && (_highContrast || system.reduceTransparency);
+    final fill = switch (_variant) {
+      _ when darkened => _coverOf(recipeAt(recipeSizes.control, system).face),
+      GlassVariant.regular =>
+        light ? const Color(0xD9FFFFFF) : const Color(0xEB2C2C2E),
+      GlassVariant.clear =>
+        light ? const Color(0x40FFFFFF) : const Color(0x402C2C2E),
+    };
+    return (
+      fill: system.reduceTransparency ? fill.withValues(alpha: 1) : fill,
+      rim: light && !darkened
+          ? const Color(0x1F000000)
+          : const Color(0x33FFFFFF),
+      tintedRim: const Color(0x33FFFFFF),
+    );
+  }
+
+  // The grey that, laid over what lies under it, comes to what [face] makes of
+  // it.
+  static Color _coverOf(FaceRecipe face) {
+    final FaceRecipe(:black, :white, :fill) = face;
+    final shows = 1 - fill.a;
+    final alpha = (1 - (white - black) * shows).clamp(0.0, 1.0);
+    final middle = fill.r * fill.a + (black + white) / 2 * shows;
+    final grey = ((middle - (1 - alpha) / 2) / alpha).clamp(0.0, 1.0);
+    return Color.from(alpha: alpha, red: grey, green: grey, blue: grey);
+  }
 
   double _toolbarBlur(GlassSystem system) => switch (_variant) {
     GlassVariant.regular => ios27RegularBlur(system.slider),

@@ -52,6 +52,11 @@
 // the levels' pixels, the coverage cost a tab bar drag 4 % more GPU time on
 // the Pixel 6a; in the second pass of every copy, 2.7 %.
 
+// The fragment's place is highp, which its header declares at the precision
+// that stands there (liquid_glass_final_render_core.glsl).
+precision highp float;
+#include <flutter/runtime_effect.glsl>
+
 precision mediump float;
 
 #ifndef LEVEL_ROWS
@@ -61,7 +66,6 @@ precision mediump float;
 #define LEVEL_FILL_ROWS 0
 #endif
 
-#include <flutter/runtime_effect.glsl>
 #include "shader_constants.glsl"
 
 // The layer's texture size in pixels; an image filter's engine sets it.

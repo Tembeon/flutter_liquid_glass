@@ -110,7 +110,10 @@ Widget _glassOf(int kind, Color? tint) => switch (kind) {
     child: SizedBox.expand(),
   ),
   1 => const LiquidGlassTheme(
-    data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+    data: LiquidGlassThemeData(
+      fallback: LiquidGlassFallback.always,
+      standIn: LiquidGlassStandIn.fake,
+    ),
     child: LiquidGlassLayer(
       child: LiquidGlass(
         shape: LiquidRoundedSuperellipse(radius: 20),

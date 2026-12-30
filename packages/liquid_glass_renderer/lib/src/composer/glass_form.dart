@@ -63,8 +63,12 @@ final class GlassForm implements PlanScenery {
   @override
   final DirtyLog dirty = DirtyLog();
 
-  /// This frame's number.
+  /// This frame's number. Where a texture shows, the frames the engine drew
+  /// of it since [lastFrame] count between the two.
   int frame = 0;
+
+  /// The number of the app's frame before this one.
+  int lastFrame = 0;
 
   /// Layers visited by the last [lower], for tests.
   int get length => _count;
@@ -184,9 +188,15 @@ final class GlassForm implements PlanScenery {
   final _boundariesUnder = <_Boundary, Map<Layer, RenderObject>>{};
 
   /// Compares [root]'s tree with the last frame's, on a [screen] in logical
-  /// pixels.
-  void lower(ContainerLayer root, double devicePixelRatio, Rect screen) {
-    frame++;
+  /// pixels. The [frame] is the one after the last, where none is given.
+  void lower(
+    ContainerLayer root,
+    double devicePixelRatio,
+    Rect screen, {
+    int? frame,
+  }) {
+    lastFrame = this.frame;
+    this.frame = frame ?? lastFrame + 1;
     dirty.clear();
     _sitesChanged = false;
     _next = 0;

@@ -248,6 +248,7 @@ void main() {
       'fake glass': LiquidGlassTheme(
         data: const LiquidGlassThemeData(
           fallback: LiquidGlassFallback.always,
+          standIn: LiquidGlassStandIn.fake,
         ),
         child: _glassOf(const LiquidGlassSettings.ios27Regular()),
       ),

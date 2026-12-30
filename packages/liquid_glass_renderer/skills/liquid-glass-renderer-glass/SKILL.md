@@ -54,9 +54,9 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
     `windows/runner/main.cpp`.
   - Linux: `fl_dart_project_set_enable_flutter_gpu(project, TRUE);` in
     `linux/runner/my_application.cc`.
-- Without Flutter GPU, on Skia or on the web, every layer draws fake glass and
-  nothing throws. When glass looks flat, check what `precacheLiquidGlass()`
-  returns.
+- Without Flutter GPU, on Skia or on the web, every layer draws flat glass, a
+  plain fill, and nothing throws. When glass looks flat, check what
+  `precacheLiquidGlass()` returns.
 - Call `installLiquidGlassComposer()`, from `composer.dart`, before anything else
   of the package. Without it one glass, however small, takes the whole frame
   offscreen (see the `liquid-glass-renderer-performance` skill).
@@ -111,11 +111,15 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   `HitTestBehavior.opaque`.
 - A touch glow is the frame's `glow`, a `LiquidGlassGlow` in the shape's own
   space, from its top left corner.
-- Fake glass leaves out refraction and the lens. It saves little: it pays for
-  the same read and blur. The theme's `fallback` says where it draws. The default,
-  `LiquidGlassFallback.whereWeak`, also draws it on GPUs that draw full glass
-  slowly. Pass `whereUnavailable` to keep full glass there, or `always` for
-  fake glass everywhere.
+- Where full glass does not draw, flat glass does: a tinted fill, a hairline and
+  the shadows, which read nothing. The theme's `fallback` says where. The default,
+  `LiquidGlassFallback.whereWeak`, counts GPUs that draw full glass slowly, the
+  iOS Simulator among them. Pass `whereUnavailable` to keep full glass there, or
+  `always` for flat glass everywhere.
+- `standIn: LiquidGlassStandIn.fake` in the theme draws fake glass there
+  instead, blurred and lit without refraction. It saves nothing: it pays for the
+  same read and blur and usually costs more than full glass. Set it only when the
+  app has to show a blur where full glass cannot draw, as on the web.
 - Frost a panel with `LiquidGlassBackdropFilter`, not Flutter's
   `BackdropFilter`. It draws from a copy too when the composer is installed.
 - In a shader of your own (`LiquidGlassFilterEffect.shader`), do math in
@@ -130,7 +134,7 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
 
 - Run tests that draw glass with
   `flutter test --enable-impeller --enable-flutter-gpu`. Without the flags
-  every layer draws fake glass, and nothing fails until a golden differs.
+  every layer draws flat glass, and nothing fails until a golden differs.
 - A golden of glass differs between machines. Render and compare it on one OS
   version and GPU, such as one CI image.
 - `flutter test` draws with the software backend of flutter_tester, not with a
@@ -275,7 +279,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final support = await precacheLiquidGlass();
   if (support case LiquidGlassUnavailableSupport(:final reason)) {
-    debugPrint('Fake glass: $reason');
+    debugPrint('Flat glass: $reason');
   }
   runApp(const SizedBox());
 }

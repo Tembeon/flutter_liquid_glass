@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/color_mesh.dart';
 import 'package:liquid_glass_renderer/src/painting/level_outline.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
@@ -11,6 +11,14 @@ import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_distances.dart';
 import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
+
+/// Whether every body of flat glass is painted as its own, also where it runs
+/// together with others, for a test that follows the bodies one by one: the
+/// flat glass of a `LiquidGlassLayer`, and of the widgets built on this
+/// package.
+///
+/// It is read as a body paints, and marks nothing to paint anew.
+bool debugPaintFlatGlassApart = false;
 
 /// A [shape] at [size], its top left corner at the origin of coordinates that
 /// [transform] takes to those of the shapes around it.
@@ -237,41 +245,14 @@ final class LiquidGlassFusion {
       '${colors.length}.',
     );
     final (:positions, :shares, :indices) = _shares;
-    final nodes = positions.length ~/ 2;
-    final painted = Int32List(nodes);
-    for (var node = 0; node < nodes; node++) {
-      var a = 0.0;
-      var r = 0.0;
-      var g = 0.0;
-      var b = 0.0;
-      for (final (i, color) in colors.indexed) {
-        final share = shares[node * colors.length + i] * color.a;
-        a += share;
-        r += share * color.r;
-        g += share * color.g;
-        b += share * color.b;
-      }
-      painted[node] = a <= 0
-          ? 0
-          : Color.from(
-              alpha: a,
-              red: r / a,
-              green: g / a,
-              blue: b / a,
-            ).toARGB32();
-    }
-    final vertices = ui.Vertices.raw(
-      VertexMode.triangles,
-      positions,
-      colors: painted,
+    paintColorMesh(
+      canvas,
+      positions: positions,
       indices: indices,
+      colors: colors,
+      shareOf: (node, color) => shares[node * colors.length + color],
+      blendMode: blendMode,
     );
-    canvas.drawVertices(
-      vertices,
-      BlendMode.dst,
-      Paint()..blendMode = blendMode,
-    );
-    vertices.dispose();
   }
 
   // The shares give way to each other over twice the blend, in a straight line
@@ -315,19 +296,10 @@ final class LiquidGlassFusion {
         positions[node * 2 + 1] = y + past(row, rows);
       }
     }
-    final indices = Uint16List((columns - 1) * (rows - 1) * 6);
-    for (var row = 0, at = 0; row < rows - 1; row++) {
-      for (var column = 0; column < columns - 1; column++, at += 6) {
-        final node = row * columns + column;
-        indices
-          ..[at] = node
-          ..[at + 1] = node + 1
-          ..[at + 2] = node + columns
-          ..[at + 3] = node + 1
-          ..[at + 4] = node + columns
-          ..[at + 5] = node + columns + 1;
-      }
-    }
-    return (positions: positions, shares: shares, indices: indices);
+    return (
+      positions: positions,
+      shares: shares,
+      indices: gridTriangles(columns, rows),
+    );
   }();
 }

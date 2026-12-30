@@ -475,6 +475,65 @@ void main() {
       expect(await asked(tester, platformView: [false, false]), [1, 0]);
     }, skip: skipProperGlassTests);
   });
+
+  // On OpenGL ES the question itself has the engine take new memory each frame
+  // for as long as it runs, and a submitted pass always waits.
+  group('an engine that cannot be asked', () {
+    setUp(() {
+      final known = FlutterGpuGeometryRenderer.debugPassesWait;
+      FlutterGpuGeometryRenderer.debugTellsDrawnImages = false;
+      FlutterGpuGeometryRenderer.debugPassesWait = null;
+      FlutterGpuGeometryRenderer.debugForgetDrawnAtOnce();
+      addTearDown(() {
+        FlutterGpuGeometryRenderer.debugPassesWait = known;
+        FlutterGpuGeometryRenderer.debugTellsDrawnImages = null;
+        FlutterGpuGeometryRenderer.debugForgetDrawnAtOnce();
+      });
+    });
+
+    testWidgets('is known to have a pass wait', (tester) async {
+      await FlutterGpuGeometryRenderer.debugLearnPassOrder();
+      expect(FlutterGpuGeometryRenderer.debugPassesWait, isTrue);
+    }, skip: skipProperGlassTests);
+
+    testWidgets('is not asked, and an image is held as it was drawn', (
+      tester,
+    ) async {
+      expect(await asked(tester, platformView: [false, false]), [0, 0]);
+      expect(binding.hasScheduledFrame, isFalse);
+    }, skip: skipProperGlassTests);
+
+    testWidgets('has an image drawn again from a platform view on, which may '
+        'have it draw images at once', (tester) async {
+      // It moves its raster only as it draws the frame of the view.
+      expect(await asked(tester, platformView: [false, true]), [0, 0]);
+      expect(binding.hasScheduledFrame, isFalse);
+      for (final shown in [true, false, false]) {
+        expect(await asked(tester, platformView: [shown, shown]), [0, 0]);
+        expect(binding.hasScheduledFrame, isTrue);
+        await tester.pump();
+        expect(reports.last.imagesDrawn, greaterThan(0));
+        expect(binding.hasScheduledFrame, isFalse);
+      }
+    }, skip: skipProperGlassTests);
+
+    testWidgets(
+      'holds every image on a desktop, where no view moves its raster',
+      (tester) async {
+        expect(await asked(tester, platformView: [true, true, false]), [
+          0,
+          0,
+          0,
+        ]);
+        expect(binding.hasScheduledFrame, isFalse);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.linux,
+        TargetPlatform.windows,
+      }),
+      skip: skipProperGlassTests,
+    );
+  });
 }
 
 class _PlatformView extends LeafRenderObjectWidget {

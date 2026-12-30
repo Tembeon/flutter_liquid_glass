@@ -1,11 +1,13 @@
 // A plan that throws, for a mistake of the composer's or of the GPU's, costs
-// the glass its copies and in the end its lens, never the app its frames.
+// the glass its copies and in the end its lens, never the app its frames, and
+// neither for longer than what broke it lasts.
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
-import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/backoff.dart';
+import 'package:liquid_glass_renderer/src/rendering/flat_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -49,9 +51,11 @@ final class _Failing implements GlassPlanner {
   }
 }
 
-// Glass that throws as any planner asks it where it lies.
+// Glass that throws as any planner asks it where it lies, while [broken].
 class _Throws extends LeafRenderObjectWidget {
   const _Throws();
+
+  static bool broken = false;
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderThrows();
@@ -66,7 +70,9 @@ class _RenderThrows extends RenderProxyBox
   void onTransformChanged() {}
 
   @override
-  void onPreparing() => throw StateError('The GPU is gone.');
+  void onPreparing() {
+    if (_Throws.broken) throw StateError('The GPU is gone.');
+  }
 }
 
 Widget _scene(Color page, {Widget? beside}) => Directionality(
@@ -91,6 +97,7 @@ void main() {
   tearDown(() async {
     _Failing.fails = () => false;
     _Failing.throwsAtItsEnd = false;
+    _Throws.broken = false;
     GlassFrames.debugInstallDirect();
     // Glass that gave up did so for the life of the process, the other tests'
     // too: full glass loads again.
@@ -243,18 +250,100 @@ void main() {
     expect(glassLayersIn(tester), hasLength(1));
   }, skip: skipProperGlassTests);
 
-  testWidgets('glass whose own reads throw frame after frame draws fake '
+  testWidgets('a planner that threw is back after a while', (tester) async {
+    useView(tester, _view);
+    await tester.pumpWidget(_scene(const Color(0xFF102030)));
+    _Failing.fails = () => true;
+    await draw(tester, GlassFrames.failuresBorne);
+    _Failing.fails = () => false;
+    await draw(tester, 1);
+    expect(glassFrames().single.debugPlanner, isA<DirectReads>());
+
+    await tester.pump(Backoff.first);
+    expect(await draw(tester, 3), isEmpty);
+    expect(glassFrames().single.debugPlanner, isA<_Failing>());
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a planner that throws again as it is back gives way at once, '
+      'for twice as long, and says nothing new', (tester) async {
+    useView(tester, _view);
+    await tester.pumpWidget(_scene(const Color(0xFF102030)));
+    _Failing.fails = () => true;
+    await draw(tester, GlassFrames.failuresBorne);
+
+    await tester.pump(Backoff.first);
+    final made = _Failing.made;
+    expect(await draw(tester, 2), isEmpty);
+    expect(_Failing.made, made + 1);
+    expect(glassFrames().single.debugPlanner, isA<DirectReads>());
+
+    _Failing.fails = () => false;
+    await tester.pump(Backoff.first);
+    await draw(tester, 1);
+    expect(glassFrames().single.debugPlanner, isA<DirectReads>());
+    await tester.pump(Backoff.first);
+    await draw(tester, 1);
+    expect(glassFrames().single.debugPlanner, isA<_Failing>());
+  }, skip: skipProperGlassTests);
+
+  testWidgets('glass whose own reads throw frame after frame draws flat '
       'glass', (tester) async {
     useView(tester, _view);
     await tester.pumpWidget(_scene(const Color(0xFF102030)));
+    _Throws.broken = true;
     final reported = await draw(tester, 10, beside: const _Throws());
-    expect(reported, hasLength(2 * GlassFrames.failuresBorne));
+    expect(reported, hasLength(GlassFrames.failuresBorne));
     expect(glassLayersIn(tester), isEmpty);
     expect(
-      tester.allRenderObjects.whereType<RenderConsolidatedFakeGlassLayer>(),
+      tester.allRenderObjects.whereType<RenderFlatGlassLayer>(),
       isNotEmpty,
     );
     expect(liquidGlassSupport.value, isA<LiquidGlassUnavailableSupport>());
+    FullGlass.debugOverride(null);
+  }, skip: skipProperGlassTests);
+
+  testWidgets('glass that gave up is full glass again once what broke it has '
+      'passed, on a page at rest too', (tester) async {
+    useView(tester, _view);
+    await tester.pumpWidget(_scene(const Color(0xFF102030)));
+    _Throws.broken = true;
+    await draw(tester, 10, beside: const _Throws());
+    expect(glassLayersIn(tester), isEmpty);
+    _Throws.broken = false;
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pump(Backoff.first);
+    await tester.pump();
+    expect(glassLayersIn(tester), hasLength(1));
+    expect(liquidGlassSupport.value, isA<LiquidGlassAvailableSupport>());
+    expect(await draw(tester, 3, beside: const _Throws()), isEmpty);
+    expect(glassLayersIn(tester), hasLength(1));
+
+    await tester.pump(Backoff.first);
+    expect(FullGlass.isOnTrial, isFalse);
+  }, skip: skipProperGlassTests);
+
+  testWidgets('glass that fails again as it is back gives up at once and says '
+      'nothing new', (tester) async {
+    useView(tester, _view);
+    await tester.pumpWidget(_scene(const Color(0xFF102030)));
+    _Throws.broken = true;
+    await draw(tester, 10, beside: const _Throws());
+
+    await tester.pump(Backoff.first);
+    await tester.pump();
+    expect(await draw(tester, 3, beside: const _Throws()), isEmpty);
+    expect(glassLayersIn(tester), isEmpty);
+
+    _Throws.broken = false;
+    await tester.pump(Backoff.first);
+    await tester.pump();
+    expect(glassLayersIn(tester), isEmpty);
+    await tester.pump(Backoff.first);
+    await tester.pump();
+    expect(glassLayersIn(tester), hasLength(1));
+    FullGlass.debugOverride(null);
   }, skip: skipProperGlassTests);
 }
 

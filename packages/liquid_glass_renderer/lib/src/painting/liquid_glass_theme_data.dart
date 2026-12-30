@@ -3,15 +3,14 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_support.dart';
 
-/// Where glass draws fake glass (a blurred backdrop under a painted surface,
-/// with no refraction) instead of full glass.
+/// Where glass draws its stand-in ([LiquidGlassStandIn]) instead of full glass.
 ///
-/// The limit is soft: a policy only decides where full glass could draw. Fake
-/// glass always draws where full glass cannot ([LiquidGlassSupport]
+/// The limit is soft: a policy only decides where full glass could draw. The
+/// stand-in always draws where full glass cannot ([LiquidGlassSupport]
 /// unavailable: Skia, the web) and while it loads; there no policy draws full
 /// glass.
 enum LiquidGlassFallback {
-  /// Fake glass also on GPUs that draw full glass slowly: OpenGL ES on
+  /// The stand-in also on GPUs that draw full glass slowly: OpenGL ES on
   /// Android and Apple GPUs before the A13 ([LiquidGlassDeviceClass]). The
   /// default.
   whereWeak,
@@ -20,7 +19,8 @@ enum LiquidGlassFallback {
   /// whole effect on every device that can show it.
   whereUnavailable,
 
-  /// Fake glass everywhere: an app's choice for cost, such as low power.
+  /// The stand-in everywhere: an app's choice, such as flat glass for low
+  /// power.
   always;
 
   /// Whether glass under this policy draws full glass on a device whose
@@ -36,11 +36,29 @@ enum LiquidGlassFallback {
   };
 }
 
-/// What the system asks of glass, and where it draws fake glass: the one
-/// owner of the appearance, Increase Contrast, the Liquid Glass slider,
-/// Reduce Transparency, Reduce Motion, the system's wish for less resource
-/// use and the fallback policy. Glass values carry none of
-/// these, so every shape of a layer draws under one system state.
+/// What stands in for full glass where it does not draw
+/// ([LiquidGlassFallback]).
+///
+/// Glass never draws fake glass unless an app asks for it here: of the three it
+/// usually costs the most.
+enum LiquidGlassStandIn {
+  /// Flat glass: a translucent fill in the color of the glass, a hairline and
+  /// the shadows. It reads nothing of what lies under it and blurs nothing, so
+  /// it costs what plain boxes do. The default.
+  flat,
+
+  /// Fake glass: the backdrop blurred and colored under a surface with the
+  /// light of glass, with no refraction. It looks closer to full glass, and
+  /// draws where that cannot, but on most devices takes more of the GPU and of
+  /// the battery than full glass does.
+  fake,
+}
+
+/// What the system asks of glass, and where and by what full glass is stood in
+/// for: the one owner of the appearance, Increase Contrast, the Liquid Glass
+/// slider, Reduce Transparency, Reduce Motion, the system's wish for less
+/// resource use, the fallback policy and the stand-in. Glass values carry none
+/// of these, so every shape of a layer draws under one system state.
 ///
 /// The slider stands at 0, its Clear end, unless [sliderPosition] says
 /// otherwise; an iPhone whose user never moved it reports 0.5.
@@ -58,12 +76,13 @@ final class LiquidGlassThemeData with Diagnosticable {
     this.reduceMotion,
     this.prefersReducedResourceUsage = false,
     this.fallback = LiquidGlassFallback.whereWeak,
+    this.standIn = LiquidGlassStandIn.flat,
   });
 
   /// The state [t] of the way from [a] to [b]: the slider position moves
   /// linearly; the brightness, contrast, Reduce Transparency, Reduce Motion,
-  /// the wish for less resource use and fallback switch halfway, as the
-  /// system switches them.
+  /// the wish for less resource use, fallback and stand-in switch halfway, as
+  /// the system switches them.
   static LiquidGlassThemeData lerp(
     LiquidGlassThemeData a,
     LiquidGlassThemeData b,
@@ -111,17 +130,20 @@ final class LiquidGlassThemeData with Diagnosticable {
   final bool? reduceMotion;
 
   /// Whether the system prefers that the app scale back resource-intensive
-  /// work, such as live effects: glass draws fake glass everywhere while it
+  /// work, such as live effects: glass draws its [standIn] everywhere while it
   /// is on, whatever [fallback] says ([effectiveFallback]).
   ///
   /// UIKit: `UITraitCollection.systemPrefersReducedResourceUsage` (iOS 27).
   /// Flutter does not report it, so apps pass it.
   final bool prefersReducedResourceUsage;
 
-  /// Where glass draws fake glass, as the app chose it.
+  /// Where glass draws its [standIn], as the app chose it.
   final LiquidGlassFallback fallback;
 
-  /// Where glass draws fake glass now: everywhere while the system prefers
+  /// What glass draws where it draws no full glass, as the app chose it.
+  final LiquidGlassStandIn standIn;
+
+  /// Where glass draws its [standIn] now: everywhere while the system prefers
   /// reduced resource usage, else [fallback].
   LiquidGlassFallback get effectiveFallback =>
       prefersReducedResourceUsage ? LiquidGlassFallback.always : fallback;
@@ -135,6 +157,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
+    LiquidGlassStandIn? standIn,
   }) => LiquidGlassThemeData(
     brightness: brightness ?? this.brightness,
     highContrast: highContrast ?? this.highContrast,
@@ -144,6 +167,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     prefersReducedResourceUsage:
         prefersReducedResourceUsage ?? this.prefersReducedResourceUsage,
     fallback: fallback ?? this.fallback,
+    standIn: standIn ?? this.standIn,
   );
 
   @override
@@ -155,7 +179,8 @@ final class LiquidGlassThemeData with Diagnosticable {
       other.reduceTransparency == reduceTransparency &&
       other.reduceMotion == reduceMotion &&
       other.prefersReducedResourceUsage == prefersReducedResourceUsage &&
-      other.fallback == fallback;
+      other.fallback == fallback &&
+      other.standIn == standIn;
 
   @override
   int get hashCode => Object.hash(
@@ -166,6 +191,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     reduceMotion,
     prefersReducedResourceUsage,
     fallback,
+    standIn,
   );
 
   @override
@@ -199,6 +225,13 @@ final class LiquidGlassThemeData with Diagnosticable {
           'fallback',
           fallback,
           defaultValue: LiquidGlassFallback.whereWeak,
+        ),
+      )
+      ..add(
+        EnumProperty(
+          'standIn',
+          standIn,
+          defaultValue: LiquidGlassStandIn.flat,
         ),
       );
   }
