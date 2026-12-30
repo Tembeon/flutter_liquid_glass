@@ -337,14 +337,15 @@ const regularGlass = RawGlassLayer(
 
 /// A regular glass button of 80 x 40 at [left], [top] of a [Stack], a
 /// superellipse of radius 20.
-Widget glassButton(double left, double top) => Positioned(
+Widget glassButton(double left, double top, {bool fake = false}) => Positioned(
   left: left,
   top: top,
   width: 80,
   height: 40,
-  child: const RawGlassLayer(
-    settings: GlassOptics.ios27Regular(),
-    child: RawGlass(
+  child: RawGlassLayer(
+    fake: fake,
+    settings: const GlassOptics.ios27Regular(),
+    child: const RawGlass(
       shape: LiquidRoundedSuperellipse(radius: 20),
       child: SizedBox.expand(),
     ),

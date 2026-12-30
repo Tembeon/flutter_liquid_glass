@@ -99,6 +99,7 @@ enum _Apart {
   otherLook,
   atlasFull,
   glowsFull,
+  inPart,
   costsMore,
   outOfStep,
   besideTexture,
@@ -150,6 +151,7 @@ _Apart? _apart(
   if (site.ask.glows > 0 && read.glows + site.ask.glows > glowSlotCount) {
     return _Apart.glowsFull;
   }
+  if (!bandLeads && !basis.policy.joinsReads) return _Apart.inPart;
   if (!bandLeads && !(_mergeDelta(read, site, basis) < 0)) {
     return _Apart.costsMore;
   }
@@ -198,6 +200,7 @@ String _note(
     _Apart.otherLook => 'other look',
     _Apart.atlasFull => 'shared atlas is full',
     _Apart.glowsFull => 'shared glows are full',
+    _Apart.inPart => 'an image may hold it without its lead',
     _Apart.costsMore =>
       'costs more together: ${_mergeDelta(read!, site, basis).round()} px',
     _Apart.outOfStep => 'one stands while the other changes',
