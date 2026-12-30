@@ -163,7 +163,7 @@ class const PresentationPortal({
 class _PresentationPortalState()
     extends State<PresentationPortal>
     implements PresentationHandle, PopEntry<Object?> {
-  final OverlayPortalController _overlay = OverlayPortalController();
+  OverlayPortalController _overlay = OverlayPortalController();
   final ValueNotifier<bool> _canPop = ValueNotifier<bool>(true);
   final _PortalScope _scope = _PortalScope(
     debugLabel: 'PresentationPortal',
@@ -185,6 +185,9 @@ class _PresentationPortalState()
   // outlives the portal by a fade.
   ({OverlayState overlay, RenderObject? box})? _shownOn;
   final _shown = GlobalKey(debugLabel: 'PresentationPortal.shown');
+
+  // The entry of that overlay it shows in, on top of what the entry holds.
+  Element? _entry;
 
   // Where screen readers find what shows, while they do not find the page.
   final _carrier = ValueNotifier<Object?>(null);
@@ -237,6 +240,30 @@ class _PresentationPortalState()
     // A bar goes from page to page, and leaves the one that goes with what it
     // shows.
     if (_page case final page? when !page.leaves) _page = _watchPage();
+    _standOnTop();
+  }
+
+  // A bar comes to the next page with a menu that still opens or closes, and
+  // the page may have shown the bar later than the menu: what was shown last in
+  // an entry lies on top there. A controller that has no portal yet says so in
+  // a build too.
+  void _standOnTop() {
+    final entry = _overlay.isShowing ? _entryHere() : null;
+    if (entry == null || identical(entry, _entry)) return;
+    _entry = entry;
+    _overlay = OverlayPortalController()..show();
+  }
+
+  // The entry the overlay child goes to, which stands on the overlay itself.
+  Element? _entryHere() {
+    final overlay = widget.controller.overlay.context.findRenderObject();
+    Element? entry;
+    context.visitAncestorElements((element) {
+      if (identical(element.renderObject, overlay)) return false;
+      entry = element;
+      return true;
+    });
+    return entry;
   }
 
   PageWatch? _watchPage() => switch (_route) {
@@ -309,6 +336,7 @@ class _PresentationPortalState()
       _shownOn = (overlay: overlay, box: overlay.context.findRenderObject());
       if (!_isCarried) setState(() => _isCarried = true);
       _overlay.show();
+      _entry = _entryHere();
       overlay.insert(
         _standIn = OverlayEntry(
           builder: (_) => _blocking(
@@ -489,6 +517,7 @@ class _PresentationPortalState()
     _restoreFocus();
     _restore = null;
     _page = null;
+    _entry = null;
     if (mounted) _overlay.hide();
     _standDown();
     // Last: what hears of the end may present again, which shows the overlay.
