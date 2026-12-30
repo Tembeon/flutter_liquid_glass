@@ -70,11 +70,12 @@ const _compared = 4;
 // in a copy that a clip cuts, mirrored at the cut ([ReadLayout.nestedIn], 10686
 // and 11104), as is that of fake glass at a clip around it, where an image
 // holds one more pixel (613), and a fill that averages more of the page where
-// glass on its way holds a wider image (10124). A whole view that is see-through for a frame
-// (700258) is the engine's: a texture, a backdrop filter and a fading group
-// with another in it do so without glass. So is a crash of flutter_tester
-// (40015 and 40024): Impeller on Vulkan lets go of a target that a pass still
-// in its queue draws into, where small images follow nested passes of one size.
+// glass on its way holds a wider image (10124). A whole view that is see-through
+// for a frame (700258) is the engine's: a texture, a backdrop filter and a
+// fading group with another in it do so without glass. So is a crash of
+// flutter_tester (40015 and 40024): Impeller on Vulkan lets go of a target that
+// a pass still in its queue draws into, where small images follow nested passes
+// of one size.
 const _tolerance = 16;
 const _strays = 60;
 
