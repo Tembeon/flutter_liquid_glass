@@ -23,6 +23,11 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- An app stays at the display's full rate on a device whose frames take longer
+  than its vsync gap. It went down to 60 frames a second for half a minute
+  there, longer each time. To have motion spare a device, set
+  `GlassScope.maxMotionFrameRate`: it holds the package's motion alone, at any
+  rate, while scrolls and an app's own animations keep every frame.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.

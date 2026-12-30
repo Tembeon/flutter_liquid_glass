@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -73,10 +74,11 @@ class _Device(final WidgetTester tester, final math.Random random) {
 }
 
 void main() {
-  for (final (name, slows, reloads) in [
-    ('through late frames and builds that take long', false, false),
-    ('as timeDilation changes', true, false),
-    ('as the app reloads', false, true),
+  for (final (name, slows, reloads, limits) in [
+    ('through late frames and builds that take long', false, false, false),
+    ('as timeDilation changes', true, false, false),
+    ('as the app reloads', false, true, false),
+    ('as an app changes how often its motions step', false, false, true),
   ]) {
     testWidgets("the clock keeps the app's time and a finger its speed $name", (
       tester,
@@ -85,6 +87,7 @@ void main() {
         microseconds: tester.binding.clock.now().microsecondsSinceEpoch,
       );
       addTearDown(() {
+        FrameCadence.instance.limitMotions(tester, null);
         timeDilation = 1;
         MotionClock.debugEngineNow = null;
         MotionClock.debugPointerClockOffset = null;
@@ -94,6 +97,7 @@ void main() {
       for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
         MotionClock.debugReset();
         timeDilation = 1;
+        FrameCadence.instance.limitMotions(tester, limits ? 40 : null);
         final random = math.Random(seed);
         final device = _Device(tester, random);
         final clock = device.clock;
@@ -156,6 +160,11 @@ void main() {
               timeDilation = [1.0, 5.0, 0.5, 2.0][random.nextInt(4)];
               epoch = device.app;
               together = null;
+            case 6 when limits:
+              FrameCadence.instance.limitMotions(
+                tester,
+                [null, 60.0, 40.0, 25.0, 20.0][random.nextInt(5)],
+              );
             case 6 when reloads:
               await device.moveUntil(device.now + random.nextInt(400000));
               await device.frame(null);
