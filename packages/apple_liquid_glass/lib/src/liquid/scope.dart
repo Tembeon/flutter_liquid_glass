@@ -135,7 +135,8 @@ class const GlassScope({
   /// theirs.
   ///
   /// ```dart
-  /// GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child!)
+  /// Widget scoped(Widget child, {required bool saver}) =>
+  ///     GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child);
   /// ```
   final double? maxMotionFrameRate,
 
