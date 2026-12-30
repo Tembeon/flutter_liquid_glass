@@ -282,10 +282,10 @@ class RenderCarriedPictures(final CarriedItem item)
   @override
   void paint(PaintingContext context, Offset offset) {
     final motion = item.motion;
-    final own = item.home?.box?.lifted;
+    final own = item.home?.box?.pictureOf(item);
     final place = identical(item.place, item.home)
         ? null
-        : item.place?.box?.lifted;
+        : item.place?.box?.pictureOf(item);
     final turned = place == null ? 0.0 : motion.turned.value.clamp(0.0, 1.0);
     final stays = _goes(turned);
     final preview = child;

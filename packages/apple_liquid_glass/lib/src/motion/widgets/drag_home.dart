@@ -255,6 +255,10 @@ class DragHomeState()
   /// [carried] fades in here, while it fades out where the hand left it.
   void appear(CarriedItem carried) {
     if (!identical(_lifted, carried)) return;
+    if (identical(carried.home, this)) {
+      carried.remains.layer = box?.pictureOf(carried)?.carriedLayer;
+    }
+    carried.isBack = true;
     lifted = null;
     box?.fadeIn(clock);
   }
@@ -669,11 +673,14 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
 
   RenderLifted? get _lifted => child as RenderLifted?;
 
-  /// What the carrier paints in place of this box: nothing of a row that its
-  /// list keeps out of view and has never laid out, nor of one that has left
-  /// the tree, of which the carrier has how it was drawn last.
-  RenderLifted? get lifted =>
-      _away != null && attached && (_lifted?.hasSize ?? false) ? _lifted : null;
+  /// What the carrier of [item] paints in place of this box: nothing of a row
+  /// that its list keeps out of view and has never laid out, nor of one that
+  /// has left the tree or shows its child again, of which the carrier has how
+  /// it was drawn last.
+  RenderLifted? pictureOf(CarriedItem item) =>
+      identical(item, _away) && attached && (_lifted?.hasSize ?? false)
+      ? _lifted
+      : null;
 
   /// Whether it stands somewhere on the screen: laid out in the tree, and no
   /// row that is only kept alive, which its list puts nowhere.
@@ -867,11 +874,17 @@ class RenderLifted() extends RenderProxyBox {
   @override
   bool get isRepaintBoundary => _boundary;
 
+  /// How a carrier drew it last, or null where none has.
+  OffsetLayer? get carriedLayer => switch (layer) {
+    final OffsetLayer layer when _boundary => layer,
+    _ => null,
+  };
+
   // As it leaves the tree under a hand, it leaves how it was drawn last.
   @override
   void detach() {
-    if (parent case RenderDragHome(:final _away?) when _boundary) {
-      if (layer case final OffsetLayer last
+    if (parent case RenderDragHome(:final _away?)) {
+      if (carriedLayer case final last?
           when identical(_away.home?.box, parent)) {
         _away.remains.layer = last;
       }

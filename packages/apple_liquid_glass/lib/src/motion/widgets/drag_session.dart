@@ -201,11 +201,14 @@ final class DragPlaces._(final FlutterView view) {
   /// Every drag that runs.
   Iterable<DragSession> get running => [?held, ...landing];
 
-  /// What a drag has of [item] lifted from [source], or null.
+  /// What a drag has of [item] lifted from [source], or null where the thing
+  /// lies there again.
   CarriedItem? carriedFrom(DragSource source, Object item) {
     for (final session in running) {
       for (final carried in session.carried) {
-        if (identical(carried.source, source) && carried.value == item) {
+        if (identical(carried.source, source) &&
+            carried.value == item &&
+            !carried.isBack) {
           return carried;
         }
       }
@@ -384,6 +387,10 @@ final class CarriedItem({
   Rect? _laidOut;
   bool _goesIn = false;
 
+  /// Whether its place shows it again already, while what the hand had of it
+  /// fades where it let go ([DragHomeState.appear]).
+  bool isBack = false;
+
   /// Whether it has come to where it goes.
   bool done = false;
 
@@ -465,16 +472,26 @@ final class DragSession._({
           : source.homeOf(item) ?? places.homeOf(item);
       final box = from?.box;
       if (from == null || box == null || !box.isLaidOut) continue;
-      // One on its way goes on from where it shows.
+      // One on its way goes on from where it shows, but what only fades where
+      // it was let go shows in its place too.
       final flying = places.landing
           .expand((session) => session.carried)
-          .where((c) => identical(c.place ?? c.home, from) && !c.done)
+          .where(
+            (c) =>
+                identical(c.place ?? c.home, from) &&
+                !c.done &&
+                (c.way != .gone || identical(from.lifted, c)),
+          )
           .firstOrNull;
       final rect =
           (identical(from, home) ? drawn : null) ??
           flying?.motion.frame.valueAt(clock.now) ??
           box.global;
       final motion = CarriedMotion(rect, clock: clock)..traits = home.traits;
+      motion.presence.snap(
+        clock.now,
+        flying?.motion.presence.value ?? box.fadesIn?.value ?? 1,
+      );
       if (flying != null) {
         motion.lift.snap(clock.now, flying.motion.lift.value);
         for (final session in places.landing.toList()) {
@@ -616,9 +633,11 @@ final class DragSession._({
         _piled(item, to),
         animation: const RectAnimation.all(DragSprings.gather),
       );
-      if (i >= pile) {
-        item.motion.presence.animate(t, 0, animation: DragSprings.gather);
-      }
+      item.motion.presence.animate(
+        t,
+        i < pile ? 1 : 0,
+        animation: i < pile ? DragSprings.giveWay : DragSprings.gather,
+      );
       if (empties) item.home!.lifted = item;
     }
     _follow
@@ -1171,16 +1190,22 @@ final class DragSession._({
   }
 
   void _fade(CarriedItem item, double t) {
+    final motion = item.motion;
+    final here = motion.frame.valueAt(t);
     item
       ..way = .gone
-      ..target = item.motion.frame.valueAt(t);
-    item.motion
-      ..frame.retarget(
+      ..target = here;
+    if (motion.traits.reduceMotion) {
+      // The throw it was let go with takes it no further.
+      motion.frame.snap(t, here);
+    } else {
+      motion.frame.retarget(
         t,
-        item.target!,
+        here,
         animation: const RectAnimation.all(DragSprings.land),
-      )
-      ..presence.animate(t, 0, animation: DragSprings.giveWay);
+      );
+    }
+    motion.presence.animate(t, 0, animation: DragSprings.giveWay);
     clock.schedulePublish(() => _settled(item));
   }
 
