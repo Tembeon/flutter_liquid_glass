@@ -18,6 +18,7 @@ class const FullAndFake({super.key}) extends StatelessWidget {
       _pane,
       LiquidGlassTheme.merge(
         fallback: LiquidGlassFallback.always,
+        standIn: LiquidGlassStandIn.fake,
         child: _pane,
       ),
     ],

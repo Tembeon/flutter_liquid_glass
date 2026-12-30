@@ -29,7 +29,7 @@ void main() {
       () => precacheGlass(warmUp: true),
     );
     await tester.pump();
-    // An adaptive surface draws fake glass where full glass did not load,
+    // An adaptive surface draws flat glass where full glass did not load,
     // and the tour would pass on it all the same.
     expect(support, isA<LiquidGlassAvailableSupport>(), reason: '$support');
     // The tour is worth its time on Linux only on the backend it is there

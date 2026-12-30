@@ -8,14 +8,14 @@ import Demo from '~/components/Demo.astro';
 
 <Demo
   id="install/missing_step"
-  alt="The same disc and pill three times over tulips. The first bends the flowers at its edge, the second only blurs them, the third is a plain translucent fill"
-  caption="The same two widgets with every step done, without Flutter GPU, and with no GlassApp around them."
+  alt="The same disc and pill twice over tulips. The first pair bends the flowers at its edge, the second is a plain translucent fill"
+  caption="The same two widgets with every step done, and without Flutter GPU or a GlassApp around them."
   code="none"
 />
 
 Three things have to be in place: the packages, a switch in each platform's folder, and a `GlassApp`
-in `lib/main.dart`. A step you miss does not crash the app. It draws a simpler glass, and the difference
-is easy to take for a bug.
+in `lib/main.dart`. A step you miss does not crash the app. It draws flat glass, a plain fill, which is
+easy to take for a bug.
 
 ## What you need
 
@@ -27,7 +27,7 @@ is easy to take for a bug.
 | Android | API 24 or newer |
 | macOS | 12 or newer |
 | Impeller | On by default everywhere but the web. Skia is not supported |
-| To see liquid glass | An iPhone, an Android phone or a desktop. The iOS Simulator draws [fake glass](/guide/renderers/) with every step done: it blurs what is behind it and does not bend it |
+| To see liquid glass | An iPhone, an Android phone or a desktop. The iOS Simulator draws [flat glass](/guide/renderers/) with every step done: a translucent fill that blurs and bends nothing |
 
 ## Add the packages
 
@@ -91,7 +91,7 @@ language version that line names.
 ## Turn on Flutter GPU
 
 Liquid glass draws part of its picture through Flutter GPU, which Flutter leaves off. Each platform
-folder has a switch of its own. Without it the app runs and draws fake glass.
+folder has a switch of its own. Without it the app runs and draws flat glass.
 
 ### iOS and macOS
 
@@ -147,7 +147,8 @@ glass is missing.
 
 ### Web
 
-Nothing to turn on. The web has no Impeller, so the app draws fake glass there.
+Nothing to turn on. The web has no Impeller, so the app draws flat glass there, or
+[fake glass if you ask for it](/guide/renderers/#name-one-yourself).
 
 <Aside type="tip" title="For one run">
 `flutter run --enable-flutter-gpu` turns it on for that run on every platform, without a change to
@@ -181,7 +182,7 @@ Future<void> main() async {
 }
 ```
 
-Without the wait the app starts a little sooner, and its first glass is fake for a frame or two.
+Without the wait the app starts a little sooner, and its first glass is flat for a frame or two.
 
 `precacheGlass(warmUp: true)` also draws each kind of glass once out of sight. That costs an
 offscreen frame on every launch, and saves a hitch the first time a mid-range Android phone meets a
@@ -199,8 +200,8 @@ Future<void> main() async {
     LiquidGlassAvailableSupport(deviceClass: LiquidGlassDeviceClass.capable) =>
       'Liquid glass',
     LiquidGlassAvailableSupport(:final deviceClass) =>
-      'Fake glass, for a weak GPU: ${deviceClass.name}',
-    LiquidGlassUnavailableSupport(:final reason) => 'Fake glass: $reason',
+      'Flat glass, for a weak GPU: ${deviceClass.name}',
+    LiquidGlassUnavailableSupport(:final reason) => 'Flat glass: $reason',
     LiquidGlassPendingSupport() => 'The shaders are still loading',
   });
   runApp(const MyApp());
@@ -221,7 +222,7 @@ dart run apple_liquid_glass:doctor --fix
 
 ```text
 [✓] ios: Flutter GPU is on.
-[!] android: Flutter GPU is off, so every glass is fake glass.
+[!] android: Flutter GPU is off, so every glass is flat glass.
     Add this to android/app/src/main/AndroidManifest.xml, inside <application>:
     <meta-data
         android:name="io.flutter.embedding.android.EnableFlutterGPU"
@@ -241,8 +242,8 @@ that comes from another package of yours counts as missing.
 
 | What you see | What is missing |
 | --- | --- |
-| Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on. The error ends in the line this platform needs |
-| The same, with nothing in the log | The device: the iOS Simulator, an iPhone or iPad before the A13, OpenGL ES on Android, or the web. `GlassScope` picks fake glass there by itself |
+| Glass is a plain fill that neither blurs nor bends what is behind it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on. The error ends in the line this platform needs |
+| The same, and the log of a debug build says that the GPU draws full glass slowly, or nothing at all | The device: the iOS Simulator, an iPhone or iPad before the A13, OpenGL ES on Android, or the web, which logs nothing. `GlassScope` picks flat glass there by itself, and [the policy](/guide/renderers/#how-the-adaptive-renderer-decides) turns liquid glass on where the GPU can draw it |
 | Buttons and bars are plain fills with no blur, and the log of a debug build says that glass draws flat | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
 | Plain text on a glass page of a `MaterialApp` is red, in a monospaced font | The `GlassScope` stands around the app. Put it [in the app's `builder`](/guide/existing-app/#put-the-scope-in-the-builder) |
 | "showGlassToast found no GlassToaster." | A `GlassToaster` under the scope and above the navigator |

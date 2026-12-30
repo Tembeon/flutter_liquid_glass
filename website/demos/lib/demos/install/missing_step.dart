@@ -3,11 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-class const ThreeOutcomes({super.key}) extends StatelessWidget {
+class const TwoOutcomes({super.key}) extends StatelessWidget {
   static const _outcomes = {
-    'All set': LiquidGlassRenderer(),
-    'No Flutter GPU': FakeGlassRenderer(),
-    'No GlassScope': FlatGlassRenderer(),
+    'Every step done': LiquidGlassRenderer(),
+    'A step missed': FlatGlassRenderer(),
   };
 
   @override
@@ -51,7 +50,7 @@ class const ThreeOutcomes({super.key}) extends StatelessWidget {
 // #enddocregion
 
 const demo = Demo(
-  child: ThreeOutcomes(),
+  child: TwoOutcomes(),
   backdrop: Backdrop.bloom,
   height: 340,
   zoom: 1.6,

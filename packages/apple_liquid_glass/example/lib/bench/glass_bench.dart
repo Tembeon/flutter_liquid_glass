@@ -77,7 +77,7 @@ void main() {
   _clock.start();
   WidgetsFlutterBinding.ensureInitialized();
   // A capture of a scene proves the glass only beside this line: where full
-  // glass does not load, glass draws fake.
+  // glass does not load, glass draws flat.
   unawaited(
     precacheLiquidGlass().then(
       (support) => debugPrint('GLASS_BENCH_SUPPORT $support'),

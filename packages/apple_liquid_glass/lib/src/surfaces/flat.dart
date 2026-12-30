@@ -10,6 +10,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+export 'package:liquid_glass_renderer/painting.dart'
+    show debugPaintFlatGlassApart;
+
 part 'package:apple_liquid_glass/src/surfaces/flat_group.dart';
 
 /// The flat renderer: a fill per role and glass, a hairline rim on all but a

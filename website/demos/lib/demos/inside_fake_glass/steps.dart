@@ -35,6 +35,7 @@ class const FakeGlassInSteps({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LiquidGlassTheme.merge(
     fallback: LiquidGlassFallback.always,
+    standIn: LiquidGlassStandIn.fake,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 2,

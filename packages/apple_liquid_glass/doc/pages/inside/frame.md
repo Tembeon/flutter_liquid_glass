@@ -155,7 +155,7 @@ the new drawing comes a frame later.
 
 ## The first frame and the quiet ones
 
-Shaders take a moment to load. Until they have, glass is drawn as [fake glass](inside/fake-glass).
+Shaders take a moment to load. Until they have, glass is drawn [flat](renderer/fake-glass).
 Await `precacheLiquidGlass` before `runApp` and that gap is closed. With `warmUp: true` it also builds the
 GPU's side of the shaders, which the first frame with glass would otherwise wait for. The system keeps
 those on disk, so this spares the first launch after an install, and costs a little on every launch.
