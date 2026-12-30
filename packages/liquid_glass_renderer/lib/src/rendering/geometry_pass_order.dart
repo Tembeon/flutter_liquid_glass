@@ -26,15 +26,21 @@ abstract final class _PassOrder {
   // view is there.
   static bool _rastersApart = false;
 
+  // Whether [FlutterGpuGeometryRenderer.rasterMayMove] was ever called, which
+  // stands in for the answer of an engine that cannot be asked.
+  static bool _mayHaveMoved = false;
+
   static bool? _debugSaid;
+  static bool? _debugTells;
+
+  static bool get _tells => _debugTells ?? _GpuBackend.current.tellsDrawnImages;
 
   static int _asks = 0;
 
   static bool lacksPasses(ui.Image image) {
     if (_waits == false || _rastersApart) return false;
     if (!_drawsAtOnce) {
-      _asks++;
-      _drawsAtOnce = _debugSaid ?? _drawnAtOnce(image);
+      _drawsAtOnce = _tells ? _ask(image) : _mayHaveMoved && _movesRaster;
       _rastersApart = !_drawsAtOnce;
       if (_rastersApart) return false;
     }
@@ -44,17 +50,39 @@ abstract final class _PassOrder {
     return true;
   }
 
+  static void rasterMayMove() {
+    _rastersApart = false;
+    _mayHaveMoved = true;
+  }
+
+  // Whether a platform view can have the engine raster on Dart's thread: the
+  // engines of Linux and Windows, which draw with OpenGL ES too, never do.
+  static bool get _movesRaster =>
+      defaultTargetPlatform == TargetPlatform.android;
+
+  static bool _ask(ui.Image image) {
+    _asks++;
+    return _debugSaid ?? _drawnAtOnce(image);
+  }
+
   /// Finds out whether a submitted pass waits for the thread's next task, by
   /// an image of a texture that a pass has just filled. It tells nothing
   /// while the engine rasters on a thread of its own.
   ///
   /// Nothing that glass needs may wait for it: the image comes back only
   /// between two tasks of the thread, which a widget test's pumps never reach.
-  static Future<void> learn() => _waits != null
-      ? Future.value()
-      : _learning ??= Zone.root.run(_learn).whenComplete(() {
-          _learning = null;
-        });
+  ///
+  /// OpenGL ES needs no image: there a submitted pass is a task of the
+  /// engine's raster, whichever thread that has.
+  static Future<void> learn() {
+    // Which backend draws is not known before a bundle loaded.
+    if (GeometryBundle._loaded == null) return Future.value();
+    if (!_tells) _waits ??= true;
+    if (_waits != null) return Future.value();
+    return _learning ??= Zone.root.run(_learn).whenComplete(() {
+      _learning = null;
+    });
+  }
 
   // The try that runs, in the root zone: a widget test's own stands still once
   // the test is over.

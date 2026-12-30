@@ -139,12 +139,19 @@ class const GridApp({
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, child) => GlassScope(
           renderer: renderer,
-          child: Builder(
-            builder: (context) => DefaultTextStyle(
-              style: TextStyle(
-                color: GlassDynamicColor.resolve(GlassColors.label, context),
+          // The panes the grid draws with the renderer itself follow the
+          // mode too: on a weak GPU they would draw fake glass under liquid.
+          child: LiquidGlassTheme.merge(
+            fallback: renderer is FakeGlassRenderer
+                ? LiquidGlassFallback.always
+                : LiquidGlassFallback.whereUnavailable,
+            child: Builder(
+              builder: (context) => DefaultTextStyle(
+                style: TextStyle(
+                  color: GlassDynamicColor.resolve(GlassColors.label, context),
+                ),
+                child: child!,
               ),
-              child: child!,
             ),
           ),
         ),
@@ -702,6 +709,8 @@ class GridRunner({
       'cell': cell.name,
       'build_ms': _summary(done, (arm) => _median(arm.build)),
       'raster_ms': _summary(done, (arm) => _median(arm.raster)),
+      'build_p95_ms': _summary(done, (arm) => _percentile(arm.build, 0.95)),
+      'raster_p95_ms': _summary(done, (arm) => _percentile(arm.raster, 0.95)),
       'fps': _summary(done, fps),
       'late_pct': _summary(done, late),
       'frames_a': done.fold<int>(0, (sum, pair) => sum + pair.a.frames),
@@ -709,6 +718,44 @@ class GridRunner({
       'proxy': ?proxy,
       'snapshot': ?picture,
     };
+  }
+
+  /// Shows [cell] at rest, its content scrolled by [offset], with its sheet
+  /// open where it has one, runs [shoot] and takes the cell down again.
+  Future<void> hold(
+    GridCell cell, {
+    required double offset,
+    required Future<void> Function() shoot,
+  }) async {
+    stage._cell.value = cell;
+    await _nextFrame();
+    final context = stage._context!;
+    if (stage._scroll.hasClients) stage._scroll.jumpTo(offset);
+    final navigator = cell.glass == GridGlass.sheet && context.mounted
+        ? Navigator.of(context)
+        : null;
+    if (navigator != null && navigator.mounted) {
+      unawaited(
+        showGlassSheet<void>(
+          context: navigator.context,
+          builder: (context) => const SizedBox(height: 420),
+        ),
+      );
+    }
+    await _wait(2500);
+    await shoot();
+    if (navigator != null) {
+      navigator.pop();
+      await _wait(1000);
+    }
+  }
+
+  /// The view as the app draws it into an image, as PNG.
+  Future<Uint8List> picture() async {
+    final image = await _viewImage(1);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return bytes!.buffer.asUint8List();
   }
 
   /// Holds [cell] under glass for [seconds] and returns what the frames did
@@ -849,6 +896,16 @@ double _median(List<double> values) {
   return sorted.length.isOdd
       ? sorted[mid]
       : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+double _percentile(List<double> values, double share) {
+  if (values.isEmpty) return double.nan;
+  final sorted = [...values];
+  sorted.sort();
+  return sorted[math.min(
+    sorted.length - 1,
+    (sorted.length * share).floor(),
+  )];
 }
 
 double _standardError(List<double> values) {
