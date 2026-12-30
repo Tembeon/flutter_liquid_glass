@@ -702,8 +702,9 @@ final class GlassEmit {
   /// that stands.
   bool isDue(FrameClock clock) => _finisher.isDue(clock);
 
-  /// Whether a few more frames that change nothing would show glass finished.
-  bool settles(FrameClock clock) => _finisher.settles(clock);
+  /// How long after the frame [clock] stands at each glass that waits for it
+  /// is shown finished, if nothing changes before then.
+  Iterable<Duration> settlesIn(FrameClock clock) => _finisher.settlesIn(clock);
 
   final _backdropKeys = <BackdropKey>[];
 

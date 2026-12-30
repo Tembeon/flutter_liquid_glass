@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -88,13 +90,14 @@ final class GlassComposer implements GlassPlanner {
     final clock = Stopwatch();
     if (listening) clock.start();
     final pixels = ViewPixels(dpr);
-    final form = _form
-      ..lower(root, dpr, screen)
-      ..askSites(pixels);
+    final form = _form;
     _clock.begin(
-      form.frame,
       SchedulerBinding.instance.currentSystemFrameTimeStamp,
+      showedTexture: form.showsTexture,
     );
+    form
+      ..lower(root, dpr, screen, frame: _clock.frame)
+      ..askSites(pixels);
     final walk = clock.elapsed;
     final basis = PlanBasis(
       screen: form.screen,
@@ -161,39 +164,33 @@ final class GlassComposer implements GlassPlanner {
   static PlanPolicy get _imagePolicy =>
       glassPolicy.copyWith(forceSource: (_, _) => ReadForce.image);
 
-  // How many frames [_settle] asked for since [_askedFrom].
-  int _asked = 0;
-  Duration _askedFrom = Duration.zero;
+  Timer? _settling;
 
-  // The frame in which the glass of a view last asked for the next one, which
-  // every view draws.
-  static Duration? _askedIn;
-
-  // Asks for the frames the glass of [plan] settles in while a texture shows.
-  // The engine draws the last scene again for each frame of a video or a
-  // camera, and tells the app of none: glass that waits for its image as the
-  // app comes to rest would be read and shaded in all of them. Each rest after
-  // the app's own motion may take [PlanPolicy.settleFrames], and so may each
-  // [PlanPolicy.settleWindow] of changes one by one. The glass of several views
-  // settles in the same frames.
+  // Asks for the next frame the glass of [plan] settles in while a texture
+  // shows, once the app draws no more. The engine draws the last scene again
+  // for each frame of a video or a camera, and tells the app of none: glass
+  // that waits for its image as the app comes to rest would be read and shaded
+  // in all of them.
   void _settle(GlassForm form, GlassPlan plan) {
+    _settling?.cancel();
+    _settling = null;
     final scheduler = SchedulerBinding.instance;
-    final now = scheduler.currentSystemFrameTimeStamp;
-    if (scheduler.hasScheduledFrame && _askedIn != now) {
-      _asked = 0;
-      return;
-    }
-    if (!(plan.settles || _emit.settles(_clock)) || !form.showsTexture) return;
-    if (now - _askedFrom >= PlanPolicy.settleWindow) _asked = 0;
-    if (_asked == PlanPolicy.settleFrames) return;
-    if (_asked == 0) _askedFrom = now;
-    _asked++;
-    _askedIn = now;
-    scheduler.scheduleFrame();
+    if (scheduler.hasScheduledFrame || !form.showsTexture) return;
+    final waits = [
+      if (plan.settlesAt case final frame when frame < GlassPlan.never)
+        _clock.until(frame),
+      ..._emit.settlesIn(_clock),
+    ];
+    if (waits.isEmpty) return;
+    _settling = Timer(
+      waits.reduce((a, b) => a < b ? a : b),
+      scheduler.scheduleFrame,
+    );
   }
 
   @override
   void dispose() {
+    _settling?.cancel();
     _emit.dispose();
     // A platform view may come and go before the view has a planner again.
     FlutterGpuGeometryRenderer.rasterMayMove();

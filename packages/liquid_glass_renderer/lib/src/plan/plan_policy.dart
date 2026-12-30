@@ -186,15 +186,14 @@ final class PlanPolicy {
   /// keeps an image, which that many frames pay for ([imageRent]).
   static const int stepFrames = 30;
 
-  /// How many frames that change nothing the composer asks for within
-  /// [settleWindow] over a texture, for its glass to settle in: enough for
-  /// glass to part from the glass over it ([stepFrames]), buy its image and be
-  /// finished.
-  static const int settleFrames = 60;
-
-  /// How long [settleFrames] last where the app itself does not move: under a
-  /// clock that ticks every second, settling costs what it spares.
-  static const Duration settleWindow = Duration(seconds: 10);
+  /// How long a frame of a texture that plays is taken to show. The engine
+  /// draws the last scene again for each and tells the app of none, so where a
+  /// texture shows, the time between two of the app's frames counts as so many
+  /// frames.
+  ///
+  /// Most videos and cameras take 24 to 30 frames a second. Of a faster one
+  /// glass waits a few frames longer than its image needs to pay.
+  static const Duration textureFrame = Duration(microseconds: 33333);
 
   /// The most times a wait doubles after holds that ended before what they
   /// bought paid ([imageRent], [finishRent]): at most 64 times its rent.
