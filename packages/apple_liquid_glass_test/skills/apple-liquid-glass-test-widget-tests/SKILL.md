@@ -140,6 +140,6 @@ void main() {
 - A test of liquid glass passes `renderer: const LiquidGlassRenderer()` to
   `GlassTestApp`, sets its file up with `setUpGlassGoldens`, and runs with
   `flutter test --enable-impeller --enable-flutter-gpu`. Without the flags it
-  draws fake glass, and nothing fails until a golden differs. Compare its goldens
+  draws flat glass, and nothing fails until a golden differs. Compare its goldens
   on one OS version, such as one CI image. The GPU plays no part: the tester
   draws on the processor.

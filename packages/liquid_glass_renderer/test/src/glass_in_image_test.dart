@@ -317,7 +317,10 @@ void main() {
     final readers = <String, Widget Function()>{
       'glass': () => glass,
       'fake glass': () => const LiquidGlassTheme(
-        data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        data: LiquidGlassThemeData(
+          fallback: LiquidGlassFallback.always,
+          standIn: LiquidGlassStandIn.fake,
+        ),
         child: glass,
       ),
       'a fill that lightens': () => filter(

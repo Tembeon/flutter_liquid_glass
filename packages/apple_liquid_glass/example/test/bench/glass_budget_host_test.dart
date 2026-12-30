@@ -1,4 +1,4 @@
-// Run with `flutter test --enable-impeller --enable-flutter-gpu`; glass is fake
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`; glass is flat
 // otherwise and the test skips.
 //
 // What the gallery's screens take is reviewed like an API: a change to the plan

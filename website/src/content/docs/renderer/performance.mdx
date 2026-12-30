@@ -131,8 +131,8 @@ yourself needs a `LiquidGlassGroundLayer` there too.
   about 6 device pixels, which is 2 points on most phones. Just below that, a blur costs more than one just
   above. The iOS 27 kinds choose theirs for the device.
 - **Glass over one color** needs no read. Pass `LiquidGlassBackdrop.solid` as `LiquidGlassLayer.backdrop`.
-- **On low power, draw no glass.** [Fake glass](/renderer/fake-glass/) reads and blurs as full glass does. A box
-  in an opaque color reads nothing.
+- **On low power, draw flat glass.** It [reads nothing](/renderer/fake-glass/#what-each-one-costs). Merge
+  `LiquidGlassFallback.always` above the glass. Fake glass reads and blurs as full glass does, and saves nothing.
 
 ## Prepare the first frame
 

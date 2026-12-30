@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/backoff.dart';
 import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
@@ -262,30 +263,39 @@ final class GlassFrames extends PipelineOwner {
 
   GlassPlanner get _planner {
     if (_held case final held?) return held;
-    _heldFrom = _planning;
-    return _held = (_readsDirectly ? GlassPlanning.direct : _planning)
-        .newPlanner();
+    return _held = (_heldFrom = _planningNow).newPlanner();
   }
 
+  // The planning of the view's glass: the installed one, but for a while after
+  // that failed.
+  GlassPlanning get _planningNow =>
+      _installed.isOut ? GlassPlanning.direct : _planning;
+
   /// The plans in a row that may throw before the view's glass gives up what
-  /// it is planned by.
+  /// it is planned by. What is on trial after it failed ([Backoff]) may not
+  /// throw once.
   static const int failuresBorne = 3;
 
   // The plans that threw since the last that did not.
   int _failures = 0;
 
-  // Whether the view's glass gave up the planning it had for [DirectReads].
-  bool _readsDirectly = false;
+  // Whether the view's glass gave up the installed planning for [DirectReads].
+  final _installed = Backoff();
+
+  // The last error reported: glass that fails as it did before says nothing new
+  // until it has stood its trial.
+  static String? _reported;
 
   // Whether the planner read copies when the view last painted.
   bool? _paintedForCopies;
 
-  // Before the view paints, takes a planning installed since the last frame
-  // and notes whether its planner reads copies: glass paints for both, so
-  // where either changed, each tracked object paints again.
+  // Before the view paints, takes a planning installed since the last frame,
+  // or the installed one back after it failed, and notes whether its planner
+  // reads copies: glass paints for both, so where either changed, each tracked
+  // object paints again.
   void _takePlanning() {
     var repaint = false;
-    if (_held case final held? when !identical(_heldFrom, _planning)) {
+    if (_held case final held? when !identical(_heldFrom, _planningNow)) {
       held.dispose();
       _held = null;
       repaint = true;
@@ -629,10 +639,16 @@ final class GlassFrames extends PipelineOwner {
   // reads its own backdrop in this frame, and a new planner, which holds
   // nothing of the one that threw, plans the next. Where that throws as well,
   // [failuresBorne] in a row, the view's glass is planned by [DirectReads],
-  // and where those throw, every glass of the app is fake.
+  // and where those throw, no glass of the app is full glass. Each comes back
+  // once what broke it may have passed ([Backoff]).
   void _planFailed(Object error, StackTrace stackTrace) {
     _failures++;
-    if (_failures <= failuresBorne) {
+    final onTrial = _installed.isOnTrial || FullGlass.isOnTrial;
+    final known =
+        '$error' == _reported &&
+        (_installed.failedLately || FullGlass.failedLately);
+    if (_failures <= failuresBorne && !known) {
+      _reported = '$error';
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
@@ -650,12 +666,12 @@ final class GlassFrames extends PipelineOwner {
       // What broke its plan can break its end, and the plan's is reported.
     }
     _painted = true;
-    if (_failures >= failuresBorne) {
-      if (!_readsDirectly) {
-        _readsDirectly = true;
-        _failures = 0;
-      } else if (_failures == failuresBorne) {
+    if (onTrial || _failures >= failuresBorne) {
+      if (_installed.isOut) {
         FullGlass.giveUp('Planning it threw $error.');
+      } else {
+        _installed.fail();
+        _failures = 0;
       }
     }
     for (final site in _sites().toList()) {
@@ -710,6 +726,7 @@ final class GlassFrames extends PipelineOwner {
 
   @override
   void dispose() {
+    _installed.reset();
     _dropPlanner();
     super.dispose();
   }

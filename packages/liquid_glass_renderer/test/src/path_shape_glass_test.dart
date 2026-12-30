@@ -24,6 +24,7 @@ Widget _page(Widget glass, {required bool fake}) => Directionality(
       fallback: fake
           ? LiquidGlassFallback.always
           : LiquidGlassFallback.whereUnavailable,
+      standIn: LiquidGlassStandIn.fake,
     ),
     child: Stack(
       children: [

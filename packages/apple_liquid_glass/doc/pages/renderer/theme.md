@@ -1,11 +1,11 @@
 ---
 title: Following the system
-names: LiquidGlassFallback, LiquidGlassTheme, LiquidGlassThemeData
+names: LiquidGlassFallback, LiquidGlassStandIn, LiquidGlassTheme, LiquidGlassThemeData
 ---
 
 # Following the system
 
-LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and when to draw fake glass.
+LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and what to draw where full glass doesn't.
 
 *Recording: Four cards of the same regular glass over large type. The clear one shows the letters, the tinted one covers them, Increase Contrast strengthens the face and Reduce Transparency blurs the letters away.*
 
@@ -98,8 +98,9 @@ These are the fields of `LiquidGlassThemeData`:
 | `highContrast` | the face of Increase Contrast, and a fainter highlight on the rim of clear glass. Null follows the platform |
 | `reduceTransparency` | no refraction, a wide blur and a nearly flat face. The highlight on the rim and the shadow stay |
 | `reduceMotion` | the text loupe, `LiquidGlassSettings.ios27Loupe`, stops bending the text and parting its colors. No other glass changes. Null follows the platform |
-| `prefersReducedResourceUsage` | fake glass everywhere, whatever `LiquidGlassThemeData.fallback` says |
-| `fallback` | a `LiquidGlassFallback`, which says on what devices to draw [fake glass](renderer/fake-glass) |
+| `prefersReducedResourceUsage` | no full glass anywhere, whatever `LiquidGlassThemeData.fallback` says |
+| `fallback` | a `LiquidGlassFallback`, which says on what devices [another glass stands in](renderer/fake-glass) for full glass |
+| `standIn` | a `LiquidGlassStandIn`, which says what that is: flat glass, or fake glass if you ask for it |
 
 The slider also sets the blur of custom glass that leaves its blur to its color model. It does not
 touch a blur you gave as a number.
@@ -196,10 +197,12 @@ Fields of `LiquidGlassThemeData`:
 - `sliderPosition`: `double`. Position of the iOS 27 Liquid Glass slider in Settings, from `0` (Clear) to `1` (Tinted), drawn at the 0.05 steps the slider takes: a value between steps draws as the nearest step, one outside the range as the nearest end.
 - `reduceTransparency`: `bool`. Whether glass draws as iOS 27 draws it under Reduce Transparency: it refracts nothing, a blur left to the glass blurs what it shows widely (35 to 50 points deep inside it, 5 at its edge) from a coarse copy, and the iOS 27 faces lie nearly flat, with no ring shadow or veil; the rim highlight, dark edge and shadows stay.
 - `reduceMotion`: `bool?`. Whether glass draws as iOS 27 draws it under Reduce Motion: the text loupe (`LiquidGlassSettings.ios27Loupe`) bends nothing and parts no colours; other glass draws as it does without it. Null follows the platform's (`MediaQuery.disableAnimationsOf`, which iOS sets from Reduce Motion).
-- `prefersReducedResourceUsage`: `bool`. Whether the system prefers that the app scale back resource-intensive work, such as live effects: glass draws fake glass everywhere while it is on, whatever `fallback` says (`effectiveFallback`).
-- `fallback`: `LiquidGlassFallback`. Where glass draws fake glass, as the app chose it.
-- `effectiveFallback`: `LiquidGlassFallback`. Where glass draws fake glass now: everywhere while the system prefers reduced resource usage, else `fallback`.
+- `prefersReducedResourceUsage`: `bool`. Whether the system prefers that the app scale back resource-intensive work, such as live effects: glass draws its `standIn` everywhere while it is on, whatever `fallback` says (`effectiveFallback`).
+- `fallback`: `LiquidGlassFallback`. Where glass draws its `standIn`, as the app chose it.
+- `standIn`: `LiquidGlassStandIn`. What glass draws where it draws no full glass, as the app chose it.
+- `effectiveFallback`: `LiquidGlassFallback`. Where glass draws its `standIn` now: everywhere while the system prefers reduced resource usage, else `fallback`.
 
-- LiquidGlassFallback: Where glass draws fake glass (a blurred backdrop under a painted surface, with no refraction) instead of full glass.
-- LiquidGlassTheme: The system state glass below draws under, and where it draws fake glass: the appearance, Increase Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion, the system's wish for less resource use and the fallback policy (`LiquidGlassThemeData`).
-- LiquidGlassThemeData: What the system asks of glass, and where it draws fake glass: the one owner of the appearance, Increase Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion, the system's wish for less resource use and the fallback policy. Glass values carry none of these, so every shape of a layer draws under one system state.
+- LiquidGlassFallback: Where glass draws its stand-in (`LiquidGlassStandIn`) instead of full glass.
+- LiquidGlassStandIn: What stands in for full glass where it does not draw (`LiquidGlassFallback`).
+- LiquidGlassTheme: The system state glass below draws under, and where and by what full glass is stood in for: the appearance, Increase Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion, the system's wish for less resource use, the fallback policy and the stand-in (`LiquidGlassThemeData`).
+- LiquidGlassThemeData: What the system asks of glass, and where and by what full glass is stood in for: the one owner of the appearance, Increase Contrast, the Liquid Glass slider, Reduce Transparency, Reduce Motion, the system's wish for less resource use, the fallback policy and the stand-in. Glass values carry none of these, so every shape of a layer draws under one system state.

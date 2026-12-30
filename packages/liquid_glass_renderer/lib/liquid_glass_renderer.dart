@@ -45,6 +45,7 @@ export 'painting.dart'
         LiquidGlassShapeSilhouette,
         LiquidGlassSilhouette,
         LiquidGlassSolidBackdrop,
+        LiquidGlassStandIn,
         LiquidGlassSupport,
         LiquidGlassThemeData,
         LiquidGlassUnavailableSupport,

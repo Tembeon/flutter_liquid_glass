@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/color_mesh.dart';
 import 'package:liquid_glass_renderer/src/painting/level_outline.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
@@ -97,6 +98,24 @@ final class GlassJoin {
       );
     }
     return outline;
+  }
+
+  /// Paints what lies in the body with the colors of its [looks], mixed where
+  /// the glass is of several.
+  void paintColors(Canvas canvas, List<Color> colors) {
+    final LiquidGlassField(:columns, :rows, :origin, :step) = field;
+    final positions = Float32List(columns * rows * 2);
+    for (var node = 0; node < columns * rows; node++) {
+      positions[node * 2] = origin.dx + node % columns * step;
+      positions[node * 2 + 1] = origin.dy + node ~/ columns * step;
+    }
+    paintColorMesh(
+      canvas,
+      positions: positions,
+      indices: gridTriangles(columns, rows),
+      colors: colors,
+      shareOf: (node, look) => looks[look].shares?[node] ?? 1,
+    );
   }
 
   GlassJoin _moved(Offset by, int places) {

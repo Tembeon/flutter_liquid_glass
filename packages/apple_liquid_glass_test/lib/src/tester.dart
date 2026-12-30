@@ -177,7 +177,7 @@ extension GlassTester on WidgetTester {
   /// screen is ready.
   ///
   /// It waits in three steps. First for the glass's shaders
-  /// (`precacheGlass`): liquid glass draws as fake glass until they load,
+  /// (`precacheGlass`): liquid glass draws flat until they load,
   /// which takes real time, not test time. Then for 200 ms of real time,
   /// for what glass loads off the frame once it is first painted. Then for
   /// the motion to rest ([settleMotion]): a spring still moving would put a

@@ -183,7 +183,7 @@ Future<void> _pumpUntilGlassReady(WidgetTester tester) async {
         .whereType<RenderLiquidGlassLayer>()
         .where((layer) => layer.attached);
     if (scopes.isNotEmpty &&
-        scopes.every((scope) => !scope.fake) &&
+        scopes.every((scope) => scope.drawing.full) &&
         realLayers.isNotEmpty) {
       return;
     }

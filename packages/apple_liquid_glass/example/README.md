@@ -22,7 +22,8 @@ gallery.
 
 It draws liquid glass on iOS, Android, macOS, Windows and Linux. Each
 platform's runner turns Flutter GPU on, so no extra flags are needed. On the
-web (`flutter run -d chrome`) it draws fake glass.
+web (`flutter run -d chrome`) it draws flat glass, and fake glass when picked in
+its settings.
 
 ## Tabs
 

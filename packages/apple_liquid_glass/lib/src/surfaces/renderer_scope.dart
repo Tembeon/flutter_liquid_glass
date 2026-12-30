@@ -63,7 +63,7 @@ class const GlassRendererScope({
   /// ```
   ///
   /// It names the renderer, not what each glass turns out to be: a
-  /// `LiquidGlassRenderer` draws fake glass until full glass has loaded, and
+  /// `LiquidGlassRenderer` draws flat glass until full glass has loaded, and
   /// where it cannot draw.
   static GlassRenderer pickOf(BuildContext context) {
     final scope = context

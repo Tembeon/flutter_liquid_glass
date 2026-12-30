@@ -1,6 +1,6 @@
 ---
 title: Following the system
-description: LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and when to draw fake glass.
+description: LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and what to draw where full glass doesn't.
 ---
 
 import ApiIndex from '~/components/ApiIndex.astro';
@@ -56,8 +56,9 @@ These are the fields of `LiquidGlassThemeData`:
 | `highContrast` | the face of Increase Contrast, and a fainter highlight on the rim of clear glass. Null follows the platform |
 | `reduceTransparency` | no refraction, a wide blur and a nearly flat face. The highlight on the rim and the shadow stay |
 | `reduceMotion` | the text loupe, `LiquidGlassSettings.ios27Loupe`, stops bending the text and parting its colors. No other glass changes. Null follows the platform |
-| `prefersReducedResourceUsage` | fake glass everywhere, whatever `LiquidGlassThemeData.fallback` says |
-| `fallback` | a `LiquidGlassFallback`, which says on what devices to draw [fake glass](/renderer/fake-glass/) |
+| `prefersReducedResourceUsage` | no full glass anywhere, whatever `LiquidGlassThemeData.fallback` says |
+| `fallback` | a `LiquidGlassFallback`, which says on what devices [another glass stands in](/renderer/fake-glass/) for full glass |
+| `standIn` | a `LiquidGlassStandIn`, which says what that is: flat glass, or fake glass if you ask for it |
 
 The slider also sets the blur of custom glass that leaves its blur to its color model. It does not
 touch a blur you gave as a number.

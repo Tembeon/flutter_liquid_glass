@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/rendering/backoff.dart';
 import 'package:liquid_glass_renderer/src/rendering/engine_rest.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
@@ -84,8 +85,8 @@ sealed class FullGlass {
   static void loadAfterFrame() {
     if (_loading != null || _loadScheduled) return;
     _loadScheduled = true;
-    // After the frame: the layers it shows draw fake glass until the load
-    // settles, which is no glass a frame late.
+    // After the frame: the layers it shows draw what stands in for full glass
+    // until the load settles, which is no glass a frame late.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _loadScheduled = false;
       unawaited(load());
@@ -98,7 +99,7 @@ sealed class FullGlass {
     final glass = await load();
     if (glass is FullGlassReady) {
       if (warmUp) await (_warmUp ??= Zone.root.run(() => _warm(glass)));
-      // On a weaker GPU the glass to come may well be fake: there the others
+      // On a weaker GPU the glass to come may well be flat: there the others
       // wait until full glass draws.
       if (glass._bundle.deviceClass == LiquidGlassDeviceClass.capable) {
         glass._loadOthers();
@@ -187,6 +188,9 @@ sealed class FullGlass {
       found = ready;
     } else if (bundle case final bundle? when loaded) {
       found = FullGlassReady._(bundle);
+      if (kDebugMode) {
+        if (noteOnGpu(bundle.deviceClass) case final note?) debugPrint(note);
+      }
     } else {
       found = FullGlassUnavailable._(
         switch (failed) {
@@ -204,21 +208,70 @@ sealed class FullGlass {
     return found;
   }
 
-  /// Has every layer draw fake glass from the next frame on, for [reason]:
-  /// full glass loaded, but drawing it fails. Holds for the life of the
-  /// process.
+  /// What a debug build prints once full glass has loaded on a GPU of
+  /// [deviceClass], which the default policy leaves out: glass is flat there
+  /// with no error to say why. Null for a GPU that draws full glass well.
+  @visibleForTesting
+  static String? noteOnGpu(LiquidGlassDeviceClass deviceClass) {
+    final gpu = switch (deviceClass) {
+      LiquidGlassDeviceClass.capable => null,
+      LiquidGlassDeviceClass.gles => 'OpenGL ES, with no usable Vulkan driver,',
+      LiquidGlassDeviceClass.appleBeforeA13 =>
+        'An Apple GPU before the A13, which the iOS Simulator passes for,',
+    };
+    return gpu == null
+        ? null
+        : 'liquid_glass_renderer: $gpu draws full glass slowly, so by default '
+              'glass is flat here. To see full glass, put '
+              'LiquidGlassTheme.merge(fallback: '
+              'LiquidGlassFallback.whereUnavailable) above the app.';
+  }
+
+  // Full glass that drew and then failed, while it is out of use.
+  static FullGlassReady? _failed;
+
+  static final Backoff _backoff = Backoff(
+    onRetry: () {
+      final failed = _failed;
+      if (failed == null) return;
+      _failed = null;
+      _loading = Future.value(failed);
+      _state.value = _found = failed;
+    },
+  );
+
+  /// Whether full glass draws again after it failed, and gives up the first
+  /// time it fails once more.
+  static bool get isOnTrial => _backoff.isOnTrial;
+
+  /// Whether full glass is out of use after it failed, or on trial.
+  static bool get failedLately => _backoff.failedLately;
+
+  /// Has every layer draw what stands in for full glass from the next frame on,
+  /// for [reason]: full glass loaded, but drawing it fails. After a while it is
+  /// tried again ([Backoff]): what broke it, such as the GPU short of memory,
+  /// may have passed.
   static void giveUp(String reason) {
+    final glass = _found;
+    if (glass is! FullGlassReady) return;
+    _failed = glass;
     final found = _found = FullGlassUnavailable._(reason);
     _loading = Future.value(found);
+    _backoff.fail();
     // After the frame: the layers rebuild, which a frame being drawn takes no
     // more of.
-    SchedulerBinding.instance.addPostFrameCallback((_) => _state.value = found);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (identical(_found, found)) _state.value = found;
+    });
   }
 
   /// Makes [state] say [support] for a test, as if loading full glass had
   /// found it. Only a load makes full glass ready, so an available [support]
   /// throws.
   static void debugOverride(LiquidGlassSupport? support) {
+    if (_failed case final failed?) _found = failed;
+    _failed = null;
+    _backoff.reset();
     final forced = switch (support) {
       LiquidGlassAvailableSupport() => throw ArgumentError.value(
         support,
@@ -242,7 +295,7 @@ sealed class FullGlass {
   LiquidGlassSupport get support;
 }
 
-/// Full glass is loading: layers draw fake glass meanwhile.
+/// Full glass is loading: layers draw what stands in for it meanwhile.
 @internal
 final class FullGlassPending extends FullGlass {
   const FullGlassPending._() : super._();
@@ -355,7 +408,7 @@ final class FullGlassReady extends FullGlass {
   static const Duration _patience = Duration(milliseconds: 500);
 }
 
-/// Full glass does not draw, for [reason]: layers draw fake glass.
+/// Full glass does not draw, for [reason]: layers draw what stands in for it.
 @internal
 final class FullGlassUnavailable extends FullGlass {
   const FullGlassUnavailable._(this.reason) : super._();
@@ -410,7 +463,7 @@ Future<Object?> _guard(Future<void> Function() load) async {
         informationCollector: () => [
           if (_isFlutterGpuOff(error))
             ErrorHint(
-              'Glass draws as fake glass until Flutter GPU is on. '
+              'No glass draws as full glass until Flutter GPU is on. '
               '${flutterGpuSwitch(defaultTargetPlatform)}',
             ),
         ],

@@ -26,7 +26,7 @@ settings, and how the window is shaped.
 | macOS | Yes | Impeller on Metal | 12 |
 | Windows | Yes | Impeller | Whatever Flutter supports |
 | Linux | Yes, but tried only in a virtual machine so far | Impeller | Whatever Flutter supports |
-| Web | No, fake glass | CanvasKit or Skwasm | |
+| Web | No, flat glass | CanvasKit or Skwasm | |
 
 Impeller is the engine Flutter draws with, and Flutter GPU is the way into it that liquid glass
 needs. All but the web need Flutter GPU turned on, each in its own folder:
@@ -39,15 +39,19 @@ brings picks a simpler glass, and the switch, the sheet and the menu work as bef
 
 | What is missing | You get |
 | --- | --- |
-| Flutter GPU, or Impeller | Fake glass: the blur, the tint, the light on the edge and the shadow, and no bending. |
-| Vulkan on Android, or an Apple GPU from the A13 on, which the iOS Simulator does not have either | Fake glass. An app may [ask for liquid glass there anyway](/guide/renderers/#how-the-adaptive-renderer-decides) |
-| Shaders that are still loading | Fake glass until they are in. A `GlassApp` waits for them; before any other app widget, [await `precacheGlass`](/guide/renderers/#load-it-before-the-first-frame) |
-| Resources to spare: iOS 27 can ask apps to scale back | Fake glass until iOS stops asking |
+| Flutter GPU, or Impeller | Flat glass: a translucent fill, its tint, a hairline and the shadow |
+| Vulkan on Android, or an Apple GPU from the A13 on, which the iOS Simulator does not have either | Flat glass. An app may [ask for liquid glass there anyway](/guide/renderers/#how-the-adaptive-renderer-decides) |
+| Shaders that are still loading | Flat glass until they are in. A `GlassApp` waits for them; before any other app widget, [await `precacheGlass`](/guide/renderers/#load-it-before-the-first-frame) |
+| Resources to spare: iOS 27 can ask apps to scale back | Flat glass until iOS stops asking |
 | A `GlassScope` | Flat fills in the default theme |
 
-Fake glass reads what is behind it as often as liquid glass does, so a weak GPU gets a cheaper
-shader and not a free one. For a page that is still too slow, wrap it in a
-`GlassRendererScope(renderer: FlatGlassRenderer(), ...)`, which reads nothing.
+Flat glass reads nothing of what is behind it, so a weak GPU has little to do for it. For a page that is too
+slow on a phone that does draw liquid glass, wrap it in a
+`GlassRendererScope(renderer: FlatGlassRenderer(), ...)`.
+
+An app that wants blurred glass on the web, or anywhere else liquid glass is missing,
+[asks for fake glass](/guide/renderers/#name-one-yourself). It costs a phone as much as liquid glass or more,
+so no device gets it unasked.
 
 ## Which settings reach the glass
 
@@ -122,8 +126,8 @@ Widget verdict(BuildContext context) => ValueListenableBuilder(
   builder: (context, support, _) => Text(switch (support) {
     LiquidGlassAvailableSupport(deviceClass: LiquidGlassDeviceClass.capable) =>
       'Liquid glass',
-    LiquidGlassAvailableSupport() => 'Fake glass, for a weak GPU',
-    LiquidGlassUnavailableSupport(:final reason) => 'Fake glass: $reason',
+    LiquidGlassAvailableSupport() => 'Flat glass, for a weak GPU',
+    LiquidGlassUnavailableSupport(:final reason) => 'Flat glass: $reason',
     LiquidGlassPendingSupport() => 'Loading',
   }),
 );

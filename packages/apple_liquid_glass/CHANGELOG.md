@@ -4,7 +4,7 @@
 
 The first release of the widgets: iOS 27 Liquid Glass controls, bars and
 presentations, moving by motion measured on iOS, on iOS, Android, macOS,
-Windows and Linux, with fake glass on the web.
+Windows and Linux, and in flat glass on the web.
 
 ### Breaking changes
 
@@ -23,6 +23,17 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- `AdaptiveGlassRenderer`, and with it a `GlassScope` that names no renderer,
+  falls back on `FlatGlassRenderer`, no longer on fake glass: on the web, on
+  Android without Vulkan, before the A13 and in the iOS Simulator, without
+  Flutter GPU, and while iOS asks apps to save resources. Fake glass reads and
+  blurs the page and usually costs more than liquid glass, so nothing picks it by
+  itself. For the look you had, name it:
+  `AdaptiveGlassRenderer(fallback: FakeGlassRenderer())`. A
+  `LiquidGlassRenderer` draws flat, too, until liquid glass has loaded and where
+  it cannot. If you put a `LiquidGlassTheme` with `LiquidGlassFallback.always`
+  over glass of the renderer's own, add `standIn: LiquidGlassStandIn.fake` to
+  keep it blurred.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.
@@ -386,8 +397,8 @@ Windows and Linux, with fake glass on the web.
   named routes, and `dart run apple_liquid_glass:doctor` names what is missing.
 - **Scope and renderers:** `GlassScope` gives the app its theme, traits and
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
-  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass. All of
-  them fuse close islands by one law.
+  draws it well and flat glass elsewhere, and `FakeGlassRenderer` a blur
+  that bends nothing. All of them fuse close islands by one law.
   `GlassScope` reads the accessibility settings Flutter does not report
   (Reduce Transparency, Show Borders, Prefer Cross-Fade Transitions, the
   Liquid Glass slider) and plays the system's haptics, through FFI.

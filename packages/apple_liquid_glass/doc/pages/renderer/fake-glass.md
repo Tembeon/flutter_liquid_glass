@@ -1,11 +1,11 @@
 ---
-title: Fake glass
+title: Flat and fake glass
 words: web glass
 ---
 
-# Fake glass
+# Flat and fake glass
 
-A blurred, tinted card with the rim of real glass and no refraction. It stands in where full glass can't draw, and you choose where else.
+A blurred, tinted card with the rim of real glass and no refraction. It stands in for full glass where you ask for it, and flat glass does where you don't.
 
 *Recording: Two clear glass squares slide over two sheets of ruled paper with the words Full and Fake. The left one, full glass, bends the lines and letters at its edge. The right one, fake glass, leaves them straight.*
 
@@ -56,6 +56,7 @@ class _LensPairState() extends State<LensPair> {
             'Fake',
             glass: LiquidGlassTheme.merge(
               fallback: LiquidGlassFallback.always,
+              standIn: LiquidGlassStandIn.fake,
               child: ClearGlass(_frame),
             ),
           ),
@@ -130,10 +131,61 @@ class const _Lines() extends CustomPainter {
 }
 ```
 
-## What you get
+Not every device draws full glass, and some draw it slowly. Two simpler kinds stand in for it: flat glass,
+which a layer takes by itself, and fake glass, which it takes only when your app asks. Both are the same
+`LiquidGlassLayer` with the same shapes, settings and child.
 
-Fake glass is the same `LiquidGlassLayer` with the same shapes, settings and child. It draws from a
-backdrop blur and a small surface shader that runs on every Flutter engine, the web included.
+## Where full glass doesn't draw
+
+It can't on Skia, on the web, and in an app without Flutter GPU. It also needs a frame or two to load its
+shaders, unless you [load them first](renderer/overview). Beyond that the theme decides:
+
+Values of `LiquidGlassFallback`:
+
+- `whereWeak`: The stand-in also on GPUs that draw full glass slowly: OpenGL ES on Android and Apple GPUs before the A13 (`LiquidGlassDeviceClass`). The default.
+- `whereUnavailable`: Full glass wherever it draws, slow GPUs included: an app that wants the whole effect on every device that can show it.
+- `always`: The stand-in everywhere: an app's choice, such as flat glass for low power.
+
+The default leaves out the two kinds of GPU that draw full glass slowly. The iOS Simulator passes for
+one of them, an Apple GPU before the A13, so glass in it is flat. To show the full effect there and on
+those phones too:
+
+```dart
+LiquidGlassTheme.merge(
+  fallback: LiquidGlassFallback.whereUnavailable,
+  child: app,
+)
+```
+
+To do without full glass on one screen, merge `LiquidGlassFallback.always` above it.
+
+If frames of full glass fail one after another, say through a fault in a phone's driver, layers draw the
+stand-in too. They try full glass again after 5 seconds, and wait longer each time it fails.
+
+## What draws in its place
+
+Values of `LiquidGlassStandIn`:
+
+- `flat`: Flat glass: a translucent fill in the color of the glass, a hairline and the shadows. It reads nothing of what lies under it and blurs nothing, so it costs what plain boxes do. The default.
+- `fake`: Fake glass: the backdrop blurred and colored under a surface with the light of glass, with no refraction. It looks closer to full glass, and draws where that cannot, but on most devices takes more of the GPU and of the battery than full glass does.
+
+Flat glass is the default because it costs least. It is a translucent fill in the color the glass would have,
+its tint included, with a hairline and the shadows. Shapes of a [blend group](renderer/blending) still
+flow together. It reads nothing of the page, so what lies under it shows through as it is, and it draws no
+touch glow.
+
+For the look of fake glass, name it beside the policy:
+
+```dart
+LiquidGlassTheme.merge(
+  standIn: LiquidGlassStandIn.fake,
+  child: app,
+)
+```
+
+## What fake glass keeps
+
+It draws from a backdrop blur and a small surface shader that runs on every Flutter engine, the web included.
 
 | It keeps | It leaves out |
 | --- | --- |
@@ -148,31 +200,6 @@ The lifted lenses lose the most, since bending is what they do. The shapes of a
 neck. Only the blur doesn't mix: while one of two joined shapes fades, it changes in a line halfway
 between them.
 
-## Where it draws
-
-Always where full glass can't: on Skia, on the web, and in an app without Flutter GPU. Also for the
-frame or two in which the shaders load, unless you
-[load them first](renderer/overview). Beyond that the theme decides:
-
-Values of `LiquidGlassFallback`:
-
-- `whereWeak`: Fake glass also on GPUs that draw full glass slowly: OpenGL ES on Android and Apple GPUs before the A13 (`LiquidGlassDeviceClass`). The default.
-- `whereUnavailable`: Full glass wherever it draws, slow GPUs included: an app that wants the whole effect on every device that can show it.
-- `always`: Fake glass everywhere: an app's choice for cost, such as low power.
-
-The default leaves out the two kinds of GPU that draw full glass slowly. The iOS Simulator passes for
-one of them, an Apple GPU before the A13, so glass in it is fake. To show the full effect there and on
-those phones too:
-
-```dart
-LiquidGlassTheme.merge(
-  fallback: LiquidGlassFallback.whereUnavailable,
-  child: app,
-)
-```
-
-For fake glass on one screen, merge `LiquidGlassFallback.always` above it.
-
 ## Know which one you have
 
 `precacheLiquidGlass` returns what this device can do, and `liquidGlassSupport` holds the same answer
@@ -182,13 +209,13 @@ as a listenable:
 final message = switch (liquidGlassSupport.value) {
   LiquidGlassPendingSupport() => 'still loading',
   LiquidGlassAvailableSupport(:final deviceClass) => 'full, $deviceClass',
-  LiquidGlassUnavailableSupport(:final reason) => 'fake: $reason',
+  LiquidGlassUnavailableSupport(:final reason) => 'not here: $reason',
 };
 ```
 
 When glass looks flat where you expected it to bend, print this first. A `reason` means the engine or
 the app's setup. `deviceClass` other than `LiquidGlassDeviceClass.capable` means the policy above chose
-fake glass. If both look right, some `LiquidGlassTheme` above has another policy, or its
+the stand-in. If both look right, some `LiquidGlassTheme` above has another policy, or its
 `LiquidGlassThemeData.prefersReducedResourceUsage` is on. `LiquidGlassThemeData.effectiveFallback` is
 the policy with that wish taken into account:
 
@@ -200,18 +227,18 @@ final full = policy.drawsFullGlass(liquidGlassSupport.value);
 Use the same two lines when a widget of yours needs refraction to make sense, and draw something else
 in its place.
 
-## What it saves
+## What each one costs
 
-Less than the name suggests. Fake glass reads the page behind it and blurs it, as full glass does. What
-it saves is the last shader, the one that bends and shades, and the texture that holds the outlines. A
+Fake glass costs more than its name suggests. It reads the page behind it and blurs it, as full glass does.
+What it saves is the last shader, the one that bends and shades, and the texture that holds the outlines. A
 `LiquidGlassLayer.backdrop` of one color, which spares full glass its read, does nothing for it.
 
-On an iPhone 15, a list scrolling in an app with glass over it took 6.5 ms of GPU time a frame with fake
-glass and 8.5 ms with full glass, in two runs each. That was before
-[the composer](renderer/composer). Where it is installed, both kinds draw from its copies.
+In the bench of `apple_liquid_glass`, on an Android phone with Vulkan, fake glass took more GPU time than full
+glass in 35 of 38 steps. On a weaker one without Vulkan, twelve buttons over scrolling text drew 1.15 W with
+flat glass, 1.21 W with full glass and 1.69 W with fake glass, each held at 60 frames a second.
 
-**For low power, draw a plain surface** A colored box in the glass's shape costs next to nothing. Switch to it when the battery is low or when
-`LiquidGlassSupport` names a weak GPU, and keep the glass for devices with room to spare.
+**Fake glass is a look, not a saving** Ask for it where blurred glass has to be there and full glass can't draw, as on the web. For a slow phone or a
+low battery take flat glass.
 
-`flutter test` draws fake glass too, unless you [run it with two flags](renderer/overview#test-it).
+`flutter test` draws flat glass too, unless you [run it with two flags](renderer/overview#test-it).
 How fake glass is painted is on [How fake glass is drawn](inside/fake-glass).

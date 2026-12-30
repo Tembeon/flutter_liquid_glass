@@ -1,11 +1,5 @@
 part of 'flat.dart';
 
-/// Whether every body of flat glass is painted as its own, also where it runs
-/// together with others, for a test that follows the bodies one by one.
-///
-/// It is read as a body paints, and marks nothing to paint anew.
-bool debugPaintFlatGlassApart = false;
-
 /// Which bodies of its group a flat body runs together with.
 enum _FlatJoins() {
   /// None: a track lies under what slides on it, a lens over what it lifts

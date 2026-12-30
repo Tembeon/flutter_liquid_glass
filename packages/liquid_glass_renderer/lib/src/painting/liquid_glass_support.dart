@@ -14,7 +14,7 @@ enum LiquidGlassDeviceClass {
 
   /// An Apple GPU before the A13.
   ///
-  /// The iOS Simulator counts as one, so it shows fake glass under the default
+  /// The iOS Simulator counts as one, so it shows flat glass under the default
   /// `LiquidGlassFallback.whereWeak`; to see full glass in it, set
   /// `LiquidGlassFallback.whereUnavailable`.
   appleBeforeA13,
@@ -25,9 +25,10 @@ enum LiquidGlassDeviceClass {
 /// [LiquidGlassSupport.available] with the GPU it draws on, or
 /// [LiquidGlassSupport.unavailable] with the reason.
 ///
-/// Glass layers draw fake glass by themselves wherever full glass is not
-/// available; this is for code that wants to know before it builds them,
-/// for example to choose an opaque look on a weak GPU.
+/// Glass layers draw flat glass by themselves wherever full glass is not
+/// available, or the fake glass an app asked for (`LiquidGlassStandIn`); this
+/// is for code that wants to know before it builds them, for example to choose
+/// an opaque look on a weak GPU.
 @immutable
 sealed class LiquidGlassSupport {
   const LiquidGlassSupport._();
@@ -40,9 +41,9 @@ sealed class LiquidGlassSupport {
     required LiquidGlassDeviceClass deviceClass,
   }) = LiquidGlassAvailableSupport._;
 
-  /// Full glass does not draw in this process, for [reason]: the engine has
-  /// no shader filters (Skia, the web), or a program or the geometry bundle
-  /// did not load.
+  /// Full glass does not draw, for [reason]: the engine has no shader filters
+  /// (Skia, the web), a program or the geometry bundle did not load, or frames
+  /// of full glass failed one after another, which holds for a while.
   const factory LiquidGlassSupport.unavailable(String reason) =
       LiquidGlassUnavailableSupport._;
 }

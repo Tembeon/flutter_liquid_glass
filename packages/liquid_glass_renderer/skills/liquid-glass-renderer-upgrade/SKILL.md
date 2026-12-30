@@ -37,8 +37,8 @@ description: >-
    `LiquidGlassTheme.merge(brightness: ...)` above the glass. No error names it.
 4. Make the changes under "By hand" until `flutter analyze` is clean.
 5. Look at the app on a device, in light and dark. iOS 27 regular glass now
-   casts a shadow, its dark face is lighter, and glass draws fake glass on slow
-   GPUs by default.
+   casts a shadow, its dark face is lighter, and glass is flat by default on slow
+   GPUs and wherever it used to turn into fake glass.
 
 ## By hand
 
@@ -96,10 +96,15 @@ its outline and tint.
   Clear glass takes none: paint it under the glass with
   `LiquidGlassSilhouette.shape(shape, rect).paintShadows(canvas, shadows)`.
 - `LiquidGlassLayer(fake: true)` becomes
-  `LiquidGlassTheme.merge(fallback: LiquidGlassFallback.always)` above the
-  layer. `FakeGlass` and `FakeGlass.inLayer` are gone. Use a `LiquidGlass` in
-  a `LiquidGlassLayer` under that theme. To keep full glass on slow GPUs, pass
-  `fallback: LiquidGlassFallback.whereUnavailable`.
+  `LiquidGlassTheme.merge(fallback: LiquidGlassFallback.always, standIn:
+  LiquidGlassStandIn.fake)` above the layer. `FakeGlass` and
+  `FakeGlass.inLayer` are gone. Use a `LiquidGlass` in a `LiquidGlassLayer`
+  under that theme. If the app chose fake glass to save power, leave `standIn`
+  out: flat glass costs far less.
+- Where full glass does not draw, on Skia, on the web or without Flutter GPU,
+  glass is flat now and not fake. To keep fake glass there, merge
+  `standIn: LiquidGlassStandIn.fake` above the app. To keep full glass on slow
+  GPUs, pass `fallback: LiquidGlassFallback.whereUnavailable`.
 - `LiquidGlass.withOwnLayer(settings: s, ...)` becomes
   `LiquidGlassLayer(settings: s, child: LiquidGlass(...))`.
   `LiquidGlass.auto(...)` becomes a `LiquidGlass(...)` under a layer.

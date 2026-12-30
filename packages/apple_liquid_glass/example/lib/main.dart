@@ -11,7 +11,7 @@ void main() => runApp(const NotesApp());
 class const NotesApp({
   super.key,
 
-  /// Liquid glass where the device draws it well and fake glass elsewhere;
+  /// Liquid glass where the device draws it well and flat glass elsewhere;
   /// [LiquidGlassRenderer] and [FlatGlassRenderer] draw one look everywhere.
   final GlassRenderer renderer = const AdaptiveGlassRenderer(),
 }) extends StatelessWidget {

@@ -12,7 +12,7 @@
 /// For the app that picks a renderer or lets its user pick one:
 /// `LiquidGlassRenderer` (real glass), `FakeGlassRenderer` (blurred and
 /// lit, no refraction) and `AdaptiveGlassRenderer` (real glass where the
-/// device draws it well, fake glass elsewhere and on the web), set in a
+/// device draws it well, flat glass elsewhere and on the web), set in a
 /// `GlassRendererScope`, and `precacheGlass`, which readies the glass
 /// before the first frame and gives what the device supports
 /// (`LiquidGlassSupport`). It also publishes what the liquid renderer

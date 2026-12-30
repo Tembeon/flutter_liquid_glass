@@ -1,6 +1,6 @@
 /// What a widget library builds on beside the widgets: a backdrop filter
 /// layer and its render object, bent content, the body close shapes form and
-/// the geometry debug flag.
+/// the debug flags.
 ///
 /// `LiquidGlassBackdropFilterLayer` is a
 /// backdrop filter that a frame's composer (`composer.dart`) can draw from a
@@ -15,6 +15,7 @@
 /// body that shapes close to each other run together into, for what paints it
 /// with no glass.
 /// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
+/// `debugPaintFlatGlassApart` each body of flat glass as its own,
 /// `debugPlansImagesAsFrames` has a test's image of the whole view draw
 /// glass as the frame does, and `debugResetLiquidGlass` has its glass draw the
 /// same whatever tests ran before it.
@@ -43,7 +44,8 @@ export 'src/rendering/bent_content.dart'
         LiquidGlassBentContent,
         LiquidGlassContentBend,
         LiquidGlassOutlineRings;
-export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
+export 'src/rendering/debug.dart'
+    show debugPaintFlatGlassApart, debugPaintLiquidGlassGeometry;
 export 'src/rendering/glass_frames.dart'
     show debugPlansImagesAsFrames, debugResetLiquidGlass;
 export 'src/rendering/glass_joins.dart'

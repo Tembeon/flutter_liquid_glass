@@ -66,9 +66,9 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 ///  * the renderer's own theme (`LiquidGlassTheme`), so that an app's own
 ///    `liquid_glass_renderer` glass draws under the same traits as the
 ///    controls: brightness and contrast through `MediaQuery`, the Liquid
-///    Glass slider, Reduce Transparency, Reduce Motion and fake glass while
-///    the system prefers that the app reduce its resource usage through the
-///    theme this scope and every [GlassTraitsOverride] below it write;
+///    Glass slider, Reduce Transparency, Reduce Motion and no full glass
+///    while the system prefers that the app reduce its resource usage through
+///    the theme this scope and every [GlassTraitsOverride] below it write;
 ///  * the window's tint, which a presentation that occludes it dims;
 ///  * the default text and icons: the body style in the label color of the
 ///    traits, with nothing of the text style above the scope, such as the
@@ -80,11 +80,12 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 /// both.
 ///
 /// By default the glass draws with [AdaptiveGlassRenderer]: liquid glass
-/// where the device draws it well, fake glass (blurred and lit, without
-/// bending) elsewhere and on the web. [FlatGlassRenderer] draws a fill per
-/// role with no backdrop reads. Without a `GlassScope` or a
-/// [GlassRendererScope] above, controls draw flat, as under
-/// [FlatGlassRenderer], with the default [GlassThemeData].
+/// where the device draws it well, and elsewhere and on the web flat glass
+/// ([FlatGlassRenderer]), a fill per role with no backdrop reads. Fake glass
+/// (blurred and lit, without bending) costs the most of the three on most
+/// devices, so it draws only where an app names a [FakeGlassRenderer].
+/// Without a `GlassScope` or a [GlassRendererScope] above, controls draw flat
+/// too, with the default [GlassThemeData].
 ///
 /// A subtree takes other traits from a [GlassTraitsOverride], another
 /// theme from a [GlassTheme], or another renderer from a

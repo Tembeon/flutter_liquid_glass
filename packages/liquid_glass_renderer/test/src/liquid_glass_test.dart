@@ -181,8 +181,9 @@ void main() {
               .widget<LiquidGlassRenderScope>(
                 find.byType(LiquidGlassRenderScope),
               )
-              .fake,
-          isFalse,
+              .drawing
+              .full,
+          isTrue,
         );
       },
       skip: skipProperGlassTests,

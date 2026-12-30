@@ -19,10 +19,10 @@ import 'package:flutter/painting.dart';
 ///
 /// Measured (popover passport, "Shape").
 ///
-/// The flat renderer, and the liquid one on fake glass, fill [path]; the
-/// liquid renderer otherwise casts the shadow by [path] and shades the body
-/// from the distance field of [outline], so the arrow is the body's own
-/// glass, edge light and refraction included, as UIKit's one SDF element
+/// The flat renderer, and the liquid one where it draws no full glass, fill
+/// [path]; the liquid renderer otherwise casts the shadow by [path] and shades
+/// the body from the distance field of [outline], so the arrow is the body's
+/// own glass, edge light and refraction included, as UIKit's one SDF element
 /// is. The field is NEAR, invisible: sampled every [fieldStep], it rounds
 /// the tip 0.2 pt short of [path], and deeper than 32 pt above the arrow
 /// it holds the nearest straight edge or fillet start, at most 1.2 pt off
