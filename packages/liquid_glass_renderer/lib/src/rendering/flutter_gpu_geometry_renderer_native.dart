@@ -75,6 +75,15 @@ enum _GpuBackend {
   /// (`FlutterGpuGeometryRenderer.atlasTableFilter`).
   bool get oneFilterPerTexture => this == openGLES;
 
+  /// Whether the engine can be asked on Dart's thread for the texture of an
+  /// image (`gpu.Texture.fromImage`), which says whether the image is drawn.
+  ///
+  /// Asking has the engine build a content context, which submits a pass from
+  /// this thread. On OpenGL ES that pass waits for a GL context here and never
+  /// completes, and from then on the engine takes a new 1 MB buffer each frame
+  /// in place of reusing one: an app dies of it after about a minute.
+  bool get tellsDrawnImages => this != openGLES;
+
   // Also true of that backend, and held in the shaders instead of read
   // here: a runtime effect has no `texelFetch` (IMPELLER_TARGET_OPENGLES in
   // the final shaders).
@@ -283,13 +292,15 @@ class FlutterGpuGeometryRenderer {
   ///
   /// `flutter_tester` rasters so always, and an Android app while a platform
   /// view in hybrid composition has the engine raster on the platform thread,
-  /// where Dart runs (`PlatformViewsService.initExpensiveAndroidView`).
+  /// where Dart runs (`PlatformViewsService.initExpensiveAndroidView`). With
+  /// OpenGL ES the engine cannot say so: on Android, from the first
+  /// [rasterMayMove] on, each such image counts as lacking them.
   static bool lacksPasses(ui.Image image) => _PassOrder.lacksPasses(image);
 
   /// Says that the engine may raster on the thread that runs Dart from the
   /// next frame on, where it had a thread of its own: a platform view is
   /// shown, or may be with nobody to tell. The next [lacksPasses] asks anew.
-  static void rasterMayMove() => _PassOrder._rastersApart = false;
+  static void rasterMayMove() => _PassOrder.rasterMayMove();
 
   /// Whether a submitted pass waits for the thread's next task, or null while
   /// it is not known.
@@ -316,11 +327,19 @@ class FlutterGpuGeometryRenderer {
   static bool? get debugDrawnAtOnce => _PassOrder._debugSaid;
   static set debugDrawnAtOnce(bool? value) => _PassOrder._debugSaid = value;
 
+  /// Whether the engine can be asked for [debugDrawnAtOnce], in place of what
+  /// the backend says: false has a host's test go as on OpenGL ES.
+  @visibleForTesting
+  static bool? get debugTellsDrawnImages => _PassOrder._debugTells;
+  static set debugTellsDrawnImages(bool? value) =>
+      _PassOrder._debugTells = value;
+
   /// Forgets what the engine answered so far, as a new process starts.
   @visibleForTesting
   static void debugForgetDrawnAtOnce() {
     _PassOrder._drawsAtOnce = false;
     _PassOrder._rastersApart = false;
+    _PassOrder._mayHaveMoved = false;
   }
 
   /// Forgets the size the pages grew to and drops the spares, as a new
