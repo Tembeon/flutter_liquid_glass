@@ -21,15 +21,29 @@ import 'shared.dart';
 
 const _view = Size(400, 600);
 
+Widget _at(
+  double top, {
+  required Widget child,
+  double left = 40,
+  double width = 200,
+  double height = 80,
+}) => Positioned(
+  left: left,
+  top: top,
+  width: width,
+  height: height,
+  child: child,
+);
+
 Widget _glass(
   double top, {
   double left = 40,
   double width = 200,
   double height = 80,
   double opacity = 1,
-}) => Positioned(
+}) => _at(
+  top,
   left: left,
-  top: top,
   width: width,
   height: height,
   child: Opacity(
@@ -40,6 +54,23 @@ Widget _glass(
         shape: LiquidRoundedSuperellipse(radius: 24),
         child: SizedBox.expand(),
       ),
+    ),
+  ),
+);
+
+const _frost = ClipRect(
+  child: LiquidGlassBackdropFilter(
+    effect: LiquidGlassFilterEffect.frost(sigma: 6),
+    child: SizedBox.expand(),
+  ),
+);
+
+const _fake = LiquidGlassTheme(
+  data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+  child: LiquidGlassLayer(
+    child: LiquidGlass(
+      shape: LiquidRoundedSuperellipse(radius: 24),
+      child: SizedBox.expand(),
     ),
   ),
 );
@@ -196,10 +227,12 @@ void main() {
   // image that showed in all of them counted as one let go of at once, and the
   // glass waited twice as long for the next: after three to seven changes too
   // long for the rest to see it.
-  for (final (name, height) in [
-    ('a bar', 80.0),
-    ('a button', 44.0),
-    ('a panel', 180.0),
+  for (final (name, still) in [
+    ('a bar', _glass(380)),
+    ('a button', _glass(380, height: 44)),
+    ('a panel', _glass(380, height: 180)),
+    ('a frost', _at(380, child: _frost)),
+    ('fake glass', _at(380, child: _fake)),
   ]) {
     testWidgets('$name beside a video settles in each rest between changes', (
       tester,
@@ -207,16 +240,17 @@ void main() {
       useView(tester, _view * 3, pixelRatio: 3);
       final clock = ValueNotifier(0);
       addTearDown(clock.dispose);
-      await tester.pumpWidget(
-        _page([_glass(380, height: height), _glass(100)], clock: clock),
-      );
+      await tester.pumpWidget(_page([still, _glass(100)], clock: clock));
       await rest(tester);
       const changes = 10;
       var asked = 0;
       for (var change = 1; change <= changes; change++) {
         clock.value++;
         await tester.pump(const Duration(milliseconds: 16));
-        expect(report.reads.first.source, LiquidGlassReadSource.scene);
+        expect(
+          report.reads.first.source,
+          isNot(LiquidGlassReadSource.heldImage),
+        );
         asked += await rest(tester, const Duration(seconds: 2));
         expectSettled(tester, reason: 'after change $change:');
       }
