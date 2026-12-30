@@ -1,3 +1,5 @@
+import 'dart:ui' show FrameTiming;
+
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/frame_cadence_scope.dart';
@@ -69,14 +71,9 @@ void main() {
     expect(drawn, [true, false, true, false, true, false, true]);
   });
 
-  test('a 96 Hz display draws every second vsync and is fast', () {
-    final policy = CadencePolicy();
-    final drawn = _run(policy, count: 5, period: 10417);
+  test('a 96 Hz display draws every second vsync', () {
+    final drawn = _run(CadencePolicy(), count: 5, period: 10417);
     expect(drawn, [true, false, true, false, true]);
-    expect(policy.fast, isTrue);
-    final ninety = CadencePolicy();
-    _run(ninety, count: 3, period: 11111);
-    expect(ninety.fast, isFalse);
   });
 
   test('speed from 720 px/s draws every vsync until 64 ms after it stops, '
@@ -183,128 +180,13 @@ void main() {
     expect(_run(policy, count: 4, start: 5 * _vsync120), contains(false));
   });
 
-  group('a device that cannot keep up', () {
-    void frames(
-      CadencePolicy policy,
-      int count, {
-      required Duration raster,
-      Duration build = Duration.zero,
-    }) {
-      for (var i = 0; i < count; i++) {
-        policy.timed(
-          vsync: Duration(microseconds: i * _vsync120),
-          build: build,
-          raster: raster,
-        );
-      }
-    }
-
-    test('stays at the lower rate for a while', () {
-      final policy = CadencePolicy();
-      _run(policy, count: 4);
-      frames(policy, 40, raster: const Duration(milliseconds: 10));
-      final drawn = _run(
-        policy,
-        count: 4,
-        start: 4 * _vsync120,
-        before: (_) => policy.speed(5000),
-      );
-      expect(drawn, contains(false));
-
-      final later = _run(
-        policy,
-        count: 4,
-        start: 31 * 1000000,
-        before: (_) => policy.speed(5000),
-      );
-      expect(later.skip(1), everyElement(isTrue));
-    });
-
-    test('a device that keeps up stays at the full rate', () {
-      final policy = CadencePolicy();
-      _run(policy, count: 4);
-      frames(policy, 60, raster: const Duration(milliseconds: 4));
-      expect(
-        _run(
-          policy,
-          count: 4,
-          start: 4 * _vsync120,
-          before: (_) => policy.speed(5000),
-        ),
-        everyElement(isTrue),
-      );
-    });
-
-    test('two frames of one timestamp miss nothing', () {
-      final policy = CadencePolicy();
-      _run(policy, count: 4);
-      for (var i = 0; i < 80; i++) {
-        policy.timed(
-          vsync: Duration(microseconds: i ~/ 2 * _vsync120),
-          build: Duration.zero,
-          raster: const Duration(milliseconds: 4),
-        );
-      }
-      expect(
-        _run(
-          policy,
-          count: 4,
-          start: 4 * _vsync120,
-          before: (_) => policy.speed(5000),
-        ),
-        everyElement(isTrue),
-      );
-    });
-
-    test('a 96 Hz display counts its missed frames', () {
-      final policy = CadencePolicy();
-      _run(policy, count: 4, period: 10417);
-      for (var i = 0; i < 40; i++) {
-        policy.timed(
-          vsync: Duration(microseconds: i * 10417),
-          build: Duration.zero,
-          raster: const Duration(milliseconds: 12),
-        );
-      }
-      expect(
-        _run(
-          policy,
-          count: 4,
-          start: 4 * 10417,
-          period: 10417,
-          before: (_) => policy.speed(5000),
-        ),
-        contains(false),
-      );
-    });
-
-    test('frames at the lower rate are not counted against it', () {
-      final policy = CadencePolicy();
-      _run(policy, count: 4);
-      for (var i = 0; i < 40; i++) {
-        policy.timed(
-          vsync: Duration(microseconds: i * 16667),
-          build: Duration.zero,
-          raster: const Duration(milliseconds: 12),
-        );
-      }
-      expect(
-        _run(
-          policy,
-          count: 4,
-          start: 4 * _vsync120,
-          before: (_) => policy.speed(5000),
-        ),
-        everyElement(isTrue),
-      );
-    });
-  });
-
   testWidgets(
     'the frame clock wraps the draw before the cadence and again after it: '
     "a frame the cadence draws runs the clock's phases once before its draw, "
     'one it skips neither begins nor draws, a replaced clock gives the '
-    "cadence's draw back, and once its start stops every vsync draws",
+    "cadence's draw back, a device that takes longer than the vsync gap for "
+    'every frame keeps the full rate while something moves fast, and once its '
+    'start stops every vsync draws',
     (tester) async {
       await tester.pumpWidget(const SizedBox());
       final binding = tester.binding;
@@ -382,11 +264,32 @@ void main() {
       expect(stepsAtDraw, [steps, steps + 1, steps + 2, steps + 2]);
       vsync(6);
       expect(begun, 4);
+      final slow = <FrameTiming>[];
+      for (var i = 7; i < 247; i++) {
+        FrameCadence.instance.moved(2 * FrameCadence.fullSpeed);
+        vsync(i);
+        expect(begun, i - 2);
+        final at = i * _vsync120;
+        slow.add(
+          FrameTiming(
+            vsyncStart: at,
+            buildStart: at,
+            buildFinish: at + 3000,
+            rasterStart: at + 3000,
+            rasterFinish: at + 14000,
+            rasterFinishWallTime: at + 14000,
+          ),
+        );
+        if (slow.length == 12) {
+          dispatcher.onReportTimings?.call(List.of(slow));
+          slow.clear();
+        }
+      }
       FrameCadence.instance.stop();
       started = false;
-      vsync(7);
-      vsync(8);
-      expect(begun, 6);
+      vsync(247);
+      vsync(248);
+      expect(begun, 246);
       dispatcher.onBeginFrame = null;
       dispatcher.onDrawFrame = null;
     },

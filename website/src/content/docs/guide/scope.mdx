@@ -20,8 +20,8 @@ building its scope with other values.
 
 ## Put it above the navigator
 
-A `GlassApp` has a scope and hands it its own `theme`, `themeSpring`, `traits`, `renderer` and
-`barColumnBehavior`:
+A `GlassApp` has a scope and hands it its own `theme`, `themeSpring`, `traits`, `renderer`,
+`barColumnBehavior` and `maxMotionFrameRate`:
 
 ```dart
 void main() => runApp(
@@ -84,6 +84,7 @@ inside the scope, so what you put there has the theme too. `GlassApp.router` tak
 | `GlassScope.traits` | System settings your app overrides, such as dark mode. See [Traits](/guide/traits/) | What the system says |
 | `GlassScope.themeSpring` | How a new theme arrives | `Spring.smooth` |
 | `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It does |
+| `GlassScope.maxMotionFrameRate` | How often components move at most, to save power. See [Performance](/guide/performance/#save-power-on-a-fast-screen) | In every frame |
 | `GlassScope.keyboardReader` | Where the keyboard's frames come from | The system |
 
 All but the keyboard reader can change while the app runs. The components keep their state: a slider
