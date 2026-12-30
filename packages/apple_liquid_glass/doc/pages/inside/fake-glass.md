@@ -9,12 +9,12 @@ On the web no shader of yours may see what lies behind a widget. How much of the
 [The glass shader](inside/shader) starts from the pixels behind it. It bends them, recolors them and
 adds light on top. In a browser that first step is missing: Flutter's web engine has no way to hand your
 shader what lies behind a widget, and on Skia it has none either. An app without Flutter GPU can't draw the
-shapes the shader reads. And on some phones all of it works, but so slowly that the library leaves it out
-unless you ask for it.
+shapes the shader reads.
 
-Glass still has to look like glass there, so there is a second way to draw it, out of parts every Flutter
-engine has. The code calls it fake glass, and it gets closer than the name suggests. When you see it and
-how to choose it is on [its own page](renderer/fake-glass).
+By default glass is flat there, a translucent fill. For an app that wants it to look like glass all the same
+there is a second way to draw it, out of parts every Flutter engine has. The code calls it fake glass, and it
+gets closer than the name suggests. It isn't cheaper than the real thing, so you see it only where an app asks
+for it: [its own page](renderer/fake-glass) says how.
 
 *Recording: Two panes of glass over large type. The left one bends the letters at its rim, the right one only blurs them. Their color, rim and shadow look alike.*
 
@@ -39,6 +39,7 @@ class const FullAndFake({super.key}) extends StatelessWidget {
       _pane,
       LiquidGlassTheme.merge(
         fallback: LiquidGlassFallback.always,
+        standIn: LiquidGlassStandIn.fake,
         child: _pane,
       ),
     ],
@@ -97,6 +98,7 @@ class const FakeGlassInSteps({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LiquidGlassTheme.merge(
     fallback: LiquidGlassFallback.always,
+    standIn: LiquidGlassStandIn.fake,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 2,

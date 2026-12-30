@@ -15,7 +15,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
 // `GlassRendererScope.pickOf` names the renderer that draws at a place, and
 // what asked in its build builds again as the answer changes.
 
-const _adaptive = AdaptiveGlassRenderer(fallback: FlatGlassRenderer());
+const _adaptive = AdaptiveGlassRenderer();
 
 /// Keeps the answer each of its builds got.
 class const _Asker._(
@@ -67,7 +67,6 @@ class _Night(super.value) extends ValueNotifier<bool> {
 Widget _app(Widget child, {bool reduced = false}) => Directionality(
   textDirection: TextDirection.ltr,
   child: GlassScope(
-    renderer: _adaptive,
     traits: GlassTraitsOverrideData(prefersReducedResourceUsage: reduced),
     child: child,
   ),

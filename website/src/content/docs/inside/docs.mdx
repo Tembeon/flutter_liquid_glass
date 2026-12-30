@@ -92,7 +92,7 @@ were also run, and what they print is copied from a run.
   filmed, so the same file gives the same clip. On a Mac the GPU draws the frames, in an app that
   shows no window. Elsewhere `flutter_tester` draws them on the processor, which gives nearly the same
   picture and takes ten times as long or more.
-- **The live version** is the same widget built for the web, where it draws fake glass. A test lays
+- **The live version** is the same widget built for the web, where the site asks for fake glass. A test lays
   each one out as wide as a phone and fails when something doesn't fit.
 
 A recording keeps the digest of what it was made from: the demo, its script, the files of the demos
@@ -104,7 +104,7 @@ clip can show the glass as it was a version ago.
 ## Glass you can tune is the package's shader
 
 On some pages, such as [Light](/renderer/light/), and in the [glass lab](/renderer/lab/) you turn the
-numbers of a glass and the picture follows. Flutter draws fake glass on the web, so there the browser
+numbers of a glass and the picture follows. Flutter draws no real glass on the web, so there the browser
 runs the shaders of `liquid_glass_renderer` itself, compiled for WebGL, with numbers from the
 package's Dart code. The part Flutter's engine has in an app is written again for the page. That part
 can drift, so `npm run webgl:compare` draws the same scenes in the browser and in Flutter and compares

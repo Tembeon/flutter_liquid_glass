@@ -41,6 +41,7 @@ Widget _scene(
     fallback: fake
         ? LiquidGlassFallback.always
         : LiquidGlassFallback.whereUnavailable,
+    standIn: LiquidGlassStandIn.fake,
     child: RepaintBoundary(
       key: _key,
       child: Stack(

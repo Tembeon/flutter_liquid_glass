@@ -140,6 +140,7 @@ void main() {
             fallback: fake
                 ? LiquidGlassFallback.always
                 : LiquidGlassFallback.whereWeak,
+            standIn: LiquidGlassStandIn.fake,
           ),
           child: _page(fade(opacity, _Content(content))),
         ),

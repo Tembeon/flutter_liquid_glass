@@ -65,9 +65,10 @@ the same way.
 ![The same card and button three times: in liquid glass, in fake glass and flat](doc/readme/renderers.webp)
 
 Liquid glass bends and blurs what is behind it, and costs the GPU some time in
-every frame. Fake glass only blurs and costs less. Flat draws no glass at all.
-An app can switch between them while it runs, or let the package step down by
-itself when iOS asks apps to save resources.
+every frame. Fake glass blurs and does not bend, for no less. Flat reads nothing
+of what is behind it and costs the least: the package draws it where liquid
+glass can't run well, or while iOS asks apps to save resources. An app can
+switch between the three while it runs.
 
 ## Accessible
 
@@ -85,7 +86,7 @@ change the glass as they do on iOS.
 2. Turn on Flutter GPU, which Flutter leaves off: run
    `dart run apple_liquid_glass:doctor --fix` in your app, or add
    [one line for each platform](../liquid_glass_renderer/README.md#requirements).
-   Without it you get fake glass.
+   Without it you get flat glass.
 3. Copy from [`example/lib/main.dart`](example/lib/main.dart), a whole app in
    one short file: tabs, a list, a switch, a sheet and a toast. Its icons come
    from `cupertino_ui`, which those lines add too.

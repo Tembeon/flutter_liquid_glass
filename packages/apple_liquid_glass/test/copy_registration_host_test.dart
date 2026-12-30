@@ -1,5 +1,5 @@
 // Where content lies under frosted glass against where the page has it.
-// Glass is fake without `--enable-impeller --enable-flutter-gpu`, and the
+// Glass is flat without `--enable-impeller --enable-flutter-gpu`, and the
 // tests skip.
 @Tags(['macos_pixels'])
 library;

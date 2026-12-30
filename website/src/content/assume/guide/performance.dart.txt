@@ -28,3 +28,5 @@ class PulsingDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+late bool saver;

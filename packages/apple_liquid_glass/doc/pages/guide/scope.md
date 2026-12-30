@@ -34,8 +34,8 @@ building its scope with other values.
 
 ## Put it above the navigator
 
-A `GlassApp` has a scope and hands it its own `theme`, `themeSpring`, `traits`, `renderer` and
-`barColumnBehavior`:
+A `GlassApp` has a scope and hands it its own `theme`, `themeSpring`, `traits`, `renderer`,
+`barColumnBehavior` and `maxMotionFrameRate`:
 
 ```dart
 void main() => runApp(
@@ -94,10 +94,11 @@ inside the scope, so what you put there has the theme too. `GlassApp.router` tak
 | Argument | Sets | Default |
 | --- | --- | --- |
 | `GlassScope.theme` | The accent, text and the look of components. See [Theme](guide/theme) | iOS |
-| `GlassScope.renderer` | Who draws the glass. See [Renderers](guide/renderers) | Liquid glass where the device draws it well, fake glass elsewhere |
+| `GlassScope.renderer` | Who draws the glass. See [Renderers](guide/renderers) | Liquid glass where the device draws it well, flat glass elsewhere |
 | `GlassScope.traits` | System settings your app overrides, such as dark mode. See [Traits](guide/traits) | What the system says |
 | `GlassScope.themeSpring` | How a new theme arrives | `Spring.smooth` |
 | `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It does |
+| `GlassScope.maxMotionFrameRate` | How often components move at most, to save power. See [Performance](guide/performance#save-power-on-a-fast-screen) | In every frame |
 | `GlassScope.keyboardReader` | Where the keyboard's frames come from | The system |
 
 All but the keyboard reader can change while the app runs. The components keep their state: a slider
@@ -223,7 +224,8 @@ size of the `MediaQuery`. That's what you see in a test that forgot it, or in a 
 build prints once that glass draws flat, and which widget has it.
 
 [Widget previews](https://docs.flutter.dev/tools/widget-previewer) build each widget outside your app, so
-give them a scope as their `wrapper`. The previewer runs on the web and draws fake glass:
+give them a scope as their `wrapper`. The previewer runs on the web, which draws no liquid glass, so ask for
+fake glass to see a blur there:
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -231,7 +233,10 @@ import 'package:flutter/widget_previews.dart';
 import 'package:flutter/widgets.dart';
 
 abstract final class SavePreviews {
-  static Widget withGlass(Widget child) => GlassScope(child: child);
+  static Widget withGlass(Widget child) => GlassScope(
+    renderer: const AdaptiveGlassRenderer(fallback: FakeGlassRenderer()),
+    child: child,
+  );
 
   @Preview(name: 'Save', size: Size(300, 120), wrapper: withGlass)
   static Widget button() => Center(
@@ -252,6 +257,7 @@ Parameters of `GlassScope`:
 - `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. The renderer that draws the glass below.
 - `themeSpring`: `Spring`, by default `Spring.smooth`. The spring the theme moves on when `theme` changes.
 - `barColumnBehavior`: `GlassBarColumnBehavior?`. Whether the iPhone Duo shows its side column; null leaves it to the other scopes.
+- `maxMotionFrameRate`: `double?`. The most times a second the widgets' own motion moves, or null, the default, to move it in every frame the app draws (`FrameCadenceScope.maxMotionFrameRate`).
 - `keyboardReader`: `GlassKeyboardReader?`. Reads the software keyboard in place of the platform's; null reads UIKit's notifications, and its frames where it lets the keyboard be followed, on iOS.
 
 ### GlassApp
@@ -264,6 +270,7 @@ Parameters of `GlassApp`:
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The system's settings the app overrides, such as a dark appearance (`GlassScope.traits`).
 - `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. Who draws the glass (`GlassScope.renderer`).
 - `barColumnBehavior`: `GlassBarColumnBehavior?`. Whether an iPhone Duo shows its side column (`GlassScope.barColumnBehavior`).
+- `maxMotionFrameRate`: `double?`. The most times a second the widgets' own motion moves, or null to move it in every frame the app draws (`GlassScope.maxMotionFrameRate`).
 - `navigatorKey`: `GlobalKey<NavigatorState>?`. The key of the navigator, to push pages with no context at hand.
 - `navigatorObservers`: `List<NavigatorObserver>`, by default `const []`. What hears of the pages the navigator pushes and pops.
 - `routes`: `Map<String, WidgetBuilder>`, by default `const {}`. The pages by name, each a `GlassPageRoute`.

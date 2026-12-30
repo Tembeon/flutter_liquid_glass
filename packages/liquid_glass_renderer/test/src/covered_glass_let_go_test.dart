@@ -27,7 +27,10 @@ const _covered = ValueKey('covered');
 Widget _glass({
   LiquidGlassFallback fallback = LiquidGlassFallback.whereUnavailable,
 }) => LiquidGlassTheme(
-  data: LiquidGlassThemeData(fallback: fallback),
+  data: LiquidGlassThemeData(
+    fallback: fallback,
+    standIn: LiquidGlassStandIn.fake,
+  ),
   child: const LiquidGlassLayer(
     child: LiquidGlass(
       shape: LiquidRoundedSuperellipse(radius: 20),

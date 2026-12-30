@@ -1,9 +1,10 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`; without
-// them glass stays fake and the test skips.
+// them glass stays flat and the test skips.
 //
-// An app that starts under load shows fake glass until full glass has loaded.
-// The change is one frame: it moves nothing, keeps every state, and the glass
-// is as bright as it was.
+// An app that starts under load shows flat glass until full glass has loaded.
+// The change is one frame: it moves nothing and keeps every state. Flat glass
+// shows less of the page than full glass does, so the glass changes with it;
+// the fake glass an app asks for in its place is as bright as full glass.
 
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -16,9 +17,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
     show LiquidGlassLayer, debugOverrideLiquidGlassSupport, liquidGlassSupport;
 
-Widget _app() => GlassTestApp(
+Widget _app([
+  GlassRenderer renderer = const AdaptiveGlassRenderer(),
+]) => GlassTestApp(
   home: GlassRendererScope(
-    renderer: const AdaptiveGlassRenderer(),
+    renderer: renderer,
     child: GlassTabScaffold(
       tabs: [
         for (final id in const ['one', 'two'])
@@ -55,10 +58,13 @@ Widget _app() => GlassTestApp(
   ),
 );
 
-final Finder _fakeLayers = find.byWidgetPredicate(
-  (widget) => '${widget.runtimeType}' == 'ConsolidatedFakeGlassLayer',
-  description: 'layers of fake glass',
+Finder _layers(String type) => find.byWidgetPredicate(
+  (widget) => '${widget.runtimeType}' == type,
+  description: 'layers of type $type',
 );
+
+final Finder _flatLayers = _layers('FlatGlassLayer');
+final Finder _fakeLayers = _layers('ConsolidatedFakeGlassLayer');
 
 Map<RenderParagraph, Rect> _places(WidgetTester tester) => {
   for (final text in tester.renderObjectList<RenderParagraph>(
@@ -70,13 +76,18 @@ Map<RenderParagraph, Rect> _places(WidgetTester tester) => {
     ),
 };
 
+List<Rect> _glass(WidgetTester tester) => [
+  for (final layer in find.byType(LiquidGlassLayer).evaluate())
+    tester.getRect(find.byWidget(layer.widget)),
+];
+
 Set<State> _states(WidgetTester tester) => {
   for (final element in tester.allElements)
     if (element case StatefulElement(:final state)) state,
 };
 
-// How far the mean of a glass's pixels may step as full glass takes over, in
-// levels of 255. Measured: up to 0.1 here.
+// How far the mean of a fake glass's pixels may be from full glass's, in levels
+// of 255. Measured: up to 0.1 here.
 const double _step = 1;
 
 /// The mean level of the pixels in each of [areas], from one image of the
@@ -115,35 +126,54 @@ double _mean(Uint8List bytes, int width, Rect area, double ratio) {
 void main() {
   tearDown(() => debugOverrideLiquidGlassSupport(null));
 
-  testWidgets('full glass takes over from fake glass in one frame that moves '
+  testWidgets('full glass takes over from flat glass in one frame that moves '
       'nothing', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
     await tester.pumpWidget(_app());
     // The first frame alone waits here, where the programs are loaded: the
     // layers start the load after it.
-    expect(_fakeLayers, findsWidgets);
+    expect(_flatLayers, findsWidgets);
+    expect(_fakeLayers, findsNothing);
     final places = _places(tester);
     final states = _states(tester);
-    final glass = [
-      for (final layer in find.byType(LiquidGlassLayer).evaluate())
-        tester.getRect(find.byWidget(layer.widget)),
-    ];
-    final before = await _brightness(tester, glass);
-
     await tester.runAsync(precacheGlass);
     expect(liquidGlassSupport.value, isA<LiquidGlassAvailableSupport>());
     await tester.pump();
-    expect(_fakeLayers, findsNothing);
+    expect(_flatLayers, findsNothing);
     expect(_places(tester), places);
     expect(states.where((state) => !state.mounted), isEmpty);
-    final after = await _brightness(tester, glass);
-    for (final (i, area) in glass.indexed) {
-      expect(after[i], closeTo(before[i], _step), reason: '$area');
-    }
 
     // What follows draws what the first frame of full glass drew.
+    final glass = _glass(tester);
+    final full = await _brightness(tester, glass);
     await tester.pump();
-    expect(await _brightness(tester, glass), after);
+    expect(await _brightness(tester, glass), full);
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
+  testWidgets(
+    'fake glass, where an app asks for it, is as bright as full glass '
+    'in the same places',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.runAsync(precacheGlass);
+      const renderer = AdaptiveGlassRenderer(fallback: FakeGlassRenderer());
+      await tester.pumpWidget(_app(renderer));
+      expect(_fakeLayers, findsNothing);
+      final glass = _glass(tester);
+      final full = await _brightness(tester, glass);
+
+      debugOverrideLiquidGlassSupport(
+        const LiquidGlassSupport.unavailable('For the test.'),
+      );
+      await tester.pump();
+      expect(_fakeLayers, findsWidgets);
+      expect(_glass(tester), glass);
+      final fake = await _brightness(tester, glass);
+      for (final (i, area) in glass.indexed) {
+        expect(fake[i], closeTo(full[i], _step), reason: '$area');
+      }
+    },
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+  );
 }

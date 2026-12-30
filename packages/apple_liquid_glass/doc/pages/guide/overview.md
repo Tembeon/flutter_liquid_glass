@@ -11,8 +11,8 @@ What the packages are, how they stack, which part to use for what, and what your
 bends what lies behind it. Its sizes and springs are measured on an iPhone and held by tests.
 
 It runs on iOS, Android, macOS, Windows and Linux. On the web, on Android phones without Vulkan and on
-iPhones older than the 11 the same widgets draw [fake glass](guide/renderers), which blurs what is behind it
-and does not bend it.
+iPhones older than the 11 the same widgets draw [flat glass](guide/renderers), a translucent fill that costs
+little and bends nothing.
 
 *Recording: A page about Lake Louise. A finger drags the lens of a segmented control from Shore to Pass, and the lake bends in the card of glass around it. A menu unfolds from a button in the bar and folds back*
 
@@ -158,9 +158,9 @@ changes of look are a style.
 - **Impeller**, the engine Flutter draws with. It is the default on every platform but the web. Skia,
   the older one, is not supported.
 - **Flutter GPU**, the way into Impeller that the glass needs and that Flutter leaves off. A line or two for
-  each platform turn it on, and without them you get fake glass. It is the easiest step to miss.
+  each platform turn it on, and without them you get flat glass. It is the easiest step to miss.
 - **A real device to look at.** An iPhone, an Android phone or a desktop will do. The iOS Simulator
-  shows fake glass.
+  shows flat glass.
 
 [Install](guide/install) has the lines, and [Platforms](guide/platforms) has what each system
 draws and what it cannot do.

@@ -153,6 +153,7 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
                   fallback: look.fake
                       ? LiquidGlassFallback.always
                       : LiquidGlassFallback.whereUnavailable,
+                  standIn: LiquidGlassStandIn.fake,
                 ),
                 child: LiquidGlassLayer(
                   child: LiquidGlassBlendGroup(

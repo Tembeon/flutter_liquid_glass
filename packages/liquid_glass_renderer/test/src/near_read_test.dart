@@ -138,7 +138,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const LiquidGlassTheme(
-        data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        data: LiquidGlassThemeData(
+          fallback: LiquidGlassFallback.always,
+          standIn: LiquidGlassStandIn.fake,
+        ),
         child: Center(
           child: LiquidGlassLayer(
             child: LiquidGlass(

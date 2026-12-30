@@ -27,7 +27,7 @@
 /// ```
 ///
 /// The scope holds the theme and the renderer, which by default draws liquid
-/// glass where the device draws it well and fake glass elsewhere and on the
+/// glass where the device draws it well and flat glass elsewhere and on the
 /// web. A `GlassRendererScope` picks another one: `LiquidGlassRenderer`,
 /// `FakeGlassRenderer`, `FlatGlassRenderer`, `AdaptiveGlassRenderer` or the
 /// app's own. Without a scope, controls draw flat.

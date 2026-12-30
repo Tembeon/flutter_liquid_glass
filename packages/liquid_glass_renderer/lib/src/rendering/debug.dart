@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+export 'package:liquid_glass_renderer/painting.dart'
+    show debugPaintFlatGlassApart;
+
 /// Whether to paint the liquid glass geometry texture for debugging purposes.
 ///
 /// When enabled, geometry textures will be drawn directly instead of the

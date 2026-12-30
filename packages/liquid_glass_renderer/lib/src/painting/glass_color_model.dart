@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
@@ -94,6 +96,12 @@ typedef WornLook = ({GlassLook look, double side, bool greyTint});
 @internal
 double steadySide(double side) => (side * 1048576).roundToDouble() / 1048576;
 
+/// What flat glass draws in place of a look: the color it fills its body with
+/// and the hairline inside its edge, which is `tintedRim` where a tint covers
+/// the fill.
+@internal
+typedef FlatFace = ({Color fill, Color rim, Color tintedRim});
+
 /// A [GlassColorModel] whose face, rim and blur follow the size of the glass
 /// that wears it and the platform's settings ([GlassSystem]).
 ///
@@ -139,6 +147,10 @@ abstract base class GlassLook extends GlassColorModel {
   /// Whether glass of this look blurs at all under [system]: [blurSigmaAt]
   /// is above zero, at every size, exactly where this holds.
   bool blursUnder(GlassSystem system);
+
+  /// What flat glass draws in place of this look under [system], whatever its
+  /// size: it neither reads nor blurs what lies under it.
+  FlatFace flatFace(GlassSystem system);
 
   /// How far glass wearing [other] looks from glass wearing [worn], one of
   /// this look, as entries compared one after another, what shows most
@@ -193,6 +205,13 @@ final class FixedLook extends GlassLook {
 
   @override
   bool blursUnder(GlassSystem system) => blurSigmaAt(null, system, 1) > 0;
+
+  @override
+  FlatFace flatFace(GlassSystem system) => (
+    fill: recipe.face.fill,
+    rim: const Color(0x00000000),
+    tintedRim: const Color(0x00000000),
+  );
 
   @override
   List<num> distance(WornLook worn, WornLook other) => [

@@ -17,10 +17,17 @@ lists the changes that need a hand.
   `LiquidGlass.appearance`, `LiquidGlass.shadows`,
   `LiquidGlassLayer.defaultAppearance` and the frost presets are gone.
 - **System state lives in `LiquidGlassTheme`:** the appearance, Increase
-  Contrast, the Liquid Glass slider (was `tintAmount`), Reduce Transparency
-  and where fake glass draws (`LiquidGlassFallback`, was
-  `LiquidGlassLayer(fake: true)` and `FakeGlass`). By default glass now
-  draws fake glass on slow GPUs too (`whereWeak`).
+  Contrast, the Liquid Glass slider (was `tintAmount`), Reduce Transparency,
+  where full glass gives way (`LiquidGlassFallback`) and to what
+  (`LiquidGlassStandIn`).
+- **Flat glass stands in for full glass** where that does not draw (the web,
+  Skia, an app without Flutter GPU, shaders that are loading) and now on slow
+  GPUs too, which the default `LiquidGlassFallback.whereWeak` leaves out, the iOS
+  Simulator's among them. It was fake glass, which reads and blurs the page and
+  usually costs more than full glass: a layer draws it only if you ask. For the
+  look you had, put `LiquidGlassTheme.merge(standIn: LiquidGlassStandIn.fake)`
+  above the app; `LiquidGlassLayer(fake: true)` and `FakeGlass` become a layer
+  under the same with `fallback: LiquidGlassFallback.always`.
 - **iOS 27 regular glass casts iOS 27's shadow**
   (`ios27Regular(castsShadow: false)` casts none).
 - **The renderer animates nothing.** `GlassGlow`, `GestureMode`,
@@ -67,6 +74,9 @@ lists the changes that need a hand.
   on for the platform the app runs on. The warnings about costly glass name
   the widget the app wrote, such as a button, and so does the one about a
   `LiquidGlassTheme` between a layer and its glass, which changes nothing.
+- **Glass comes back after an error.** Where frames of full glass or of the
+  composer's copies fail one after another, glass draws without them for 5
+  seconds and then tries again, waiting longer each time it fails.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel, drawn from the same
   copies as glass.

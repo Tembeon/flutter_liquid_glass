@@ -1,7 +1,7 @@
 ---
 title: Renderers
 words: turn off glass, disable glass, flat, fallback, no glass
-names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, debugPaintFlatGlassApart, precacheGlass
+names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, precacheGlass, debugPaintFlatGlassApart
 ---
 
 # Renderers
@@ -36,8 +36,8 @@ state stay as they are.
 | Renderer | Draws | Costs |
 | --- | --- | --- |
 | `LiquidGlassRenderer` | Glass that blurs, bends and lights what lies under it | A read of what lies under it, and the glass shader over every body |
-| `FakeGlassRenderer` | Glass that blurs and lights, without bending | The same reads, drawn more cheaply |
-| `FlatGlassRenderer` | A translucent fill, a hairline and a soft shadow | No read of what lies under it |
+| `FakeGlassRenderer` | Glass that blurs and lights, without bending | The same reads, and usually [more than liquid glass](renderer/fake-glass#what-each-one-costs) in all |
+| `FlatGlassRenderer` | A translucent fill, a hairline and a soft shadow | The least: no read of what lies under it |
 | `AdaptiveGlassRenderer` | One of the others, picked for the device | What that one costs |
 
 All of them fuse the islands of a [container](glass/containers) that come close, by the same law.
@@ -45,17 +45,20 @@ All of them fuse the islands of a [container](glass/containers) that come close,
 
 ## How the adaptive renderer decides
 
-It has two renderers to pick from: `capable`, liquid glass by default, and `fallback`, fake glass by
+It has two renderers to pick from: `capable`, liquid glass by default, and `fallback`, flat glass by
 default. It goes through these in order and stops at the first that is true:
 
 1. **The system asks for less, or your app does.** The fallback. The system says so through
    `GlassTraits.prefersReducedResourceUsage`, your app with the policy `LiquidGlassFallback.always`.
-2. **Full glass is still loading.** The capable one, which draws fake glass by itself until its
-   shaders are there.
+2. **Full glass is still loading.** The capable one, which draws flat by itself until its shaders are
+   there.
 3. **The policy allows full glass on this GPU.** The capable one.
 4. **Everything else.** The fallback.
 
-The policy in the third step is a `LiquidGlassFallback`: where fake glass takes over. The default is
+It never picks fake glass, which saves nothing over liquid glass on most devices. If you want its blur
+where liquid glass doesn't draw, [name it as the fallback](#name-one-yourself).
+
+The policy in the third step is a `LiquidGlassFallback`: where the fallback takes over. The default is
 `whereWeak`, and `whereUnavailable` lets the weaker GPUs draw full glass as well:
 
 | Device | `whereWeak` | `whereUnavailable` |
@@ -68,10 +71,10 @@ The policy in the third step is a `LiquidGlassFallback`: where fake glass takes 
 | The web, or any app on Skia | fallback | fallback |
 | Flutter GPU is not enabled in the app | fallback | fallback |
 
-The last row is the usual reason for fake glass on a new phone. The log then has a Flutter error
+The last row is the usual reason for flat glass on a new phone. The log then has a Flutter error
 "while loading liquid glass shaders". Each platform has one line that turns Flutter GPU on;
 [Install](guide/install#turn-on-flutter-gpu) has them. The simulator is the usual reason on a Mac:
-its GPU looks like one before the A13, so what you see there is fake glass.
+its GPU looks like one before the A13, so what you see there is flat glass.
 
 The policy is set above the glass, and above the `GlassScope` is fine. It belongs to the renderer
 package, so add `liquid_glass_renderer` to your pubspec and import it:
@@ -88,7 +91,7 @@ Widget build(BuildContext context) => LiquidGlassTheme.merge(
 ### Load it before the first frame
 
 A `GlassApp` loads the shaders as it starts and keeps the launch screen up until they are there. In any
-other app the first adaptive surface starts loading them, and shows fake glass meanwhile. Wait for
+other app the first adaptive surface starts loading them, and draws flat meanwhile. Wait for
 `precacheGlass` ahead of `runApp` there:
 
 ```dart
@@ -102,7 +105,7 @@ Future<void> main() async {
 With `warmUp: true` it also draws each shader once off the screen, which moves the first frame's
 pipeline work ahead of it. The system keeps those pipelines on disk, so that helps the first launch
 after an install and costs a little on every one. It is off by default, and a `GlassApp` needs the call in `main` for it. A failure is reported
-through `FlutterError`, and the app draws fake glass.
+through `FlutterError`, and the app draws flat glass.
 
 ### What this device can do
 
@@ -144,24 +147,34 @@ class FeedCaption extends StatelessWidget {
   Widget build(BuildContext context) =>
       GlassRendererScope.pickOf(context) is LiquidGlassRenderer
       ? const Text('Liquid glass')
-      : const Text('Simple glass');
+      : const Text('Flat glass');
 }
 ```
 
 The widget that asks builds again when the answer may have changed. `pickOf` names the renderer and not
-what comes out of it: a `LiquidGlassRenderer` still draws fake glass while its shaders load.
+what comes out of it: a `LiquidGlassRenderer` still draws flat while its shaders load.
 
 ## Name one yourself
 
 Give the scope a renderer to take the choice away:
 
 ```dart
-GlassScope(renderer: const FakeGlassRenderer(), child: app)
+GlassScope(renderer: const FlatGlassRenderer(), child: app)
+```
+
+Or keep the choice and change what it falls back on. This app blurs where it can't bend, as on the web,
+and pays for it on the phones that have the least to spare:
+
+```dart
+GlassScope(
+  renderer: const AdaptiveGlassRenderer(fallback: FakeGlassRenderer()),
+  child: app,
+)
 ```
 
 A `LiquidGlassRenderer` named this way draws full glass on the weaker GPUs too, whatever the policy.
-It still draws fake glass while its shaders load, where full glass can't draw at all, and while the
-system asks for less.
+It still draws flat while its shaders load, where full glass can't draw at all, and while the system
+asks for less.
 
 The renderer can change while the app runs. A glass setting in your app is a value in a `State` and
 nothing more. Every control keeps what it was doing:
@@ -225,15 +238,12 @@ then is it glass. A body with [an outline of its own](glass/outlines) draws flat
 the best glass the web can draw.
 
 **Flat.** The fill stands in for the glass and is not measured from iOS: white at 85 percent, or
-0x2C2C2E at 72 percent in the dark, and 25 percent of either for clear glass. Bars have no shadow. A
+0x2C2C2E at 92 percent in the dark, and 25 percent of either for clear glass. Bars have no shadow. A
 finger raises no glow. With Reduce Transparency on, controls, panels and bars are opaque. One thing
 still reads what lies under it: the magnifier over a text selection.
 
 All three follow the reader's settings. Reduce Transparency turns liquid and fake glass into a wide
 blur under a flat face. Show Borders draws a line around every body.
-
-**A fallback without a blur** `AdaptiveGlassRenderer(fallback: FlatGlassRenderer())` draws liquid glass where it runs well and
-  nothing that reads the backdrop where it doesn't.
 
 To draw glass your own way, extend `GlassRenderer`:
 [A renderer of your own](glass/custom-renderer). `FlatGlassSurface` is there for it to use where
@@ -244,7 +254,7 @@ it has no glass to draw.
 Parameters of `AdaptiveGlassRenderer`:
 
 - `capable`: `GlassRenderer`, by default `const LiquidGlassRenderer()`. The renderer for a GPU that draws full glass well.
-- `fallback`: `GlassRenderer`, by default `const FakeGlassRenderer()`. The renderer for any other device.
+- `fallback`: `GlassRenderer`, by default `const FlatGlassRenderer()`. The renderer for any other device.
 
 - AdaptiveGlassRenderer: Draws with `capable` where the renderer's fallback policy draws full glass on this device and with `fallback` elsewhere: the policy is the one `LiquidGlassTheme` gives its glass (`LiquidGlassFallback`, by default full glass where it runs well), as `liquidGlassSupport` says. `capable` draws until full glass has loaded, which the first adaptive surface starts if `precacheGlass` has not. Where the engine draws no shader filters, as on the web, `fallback` draws from the first frame.
 - FakeGlassRenderer: The liquid renderer on fake glass: every surface blurred and lit, with no refraction.
@@ -252,5 +262,5 @@ Parameters of `AdaptiveGlassRenderer`:
 - FlatGlassSurface: The flat body of a surface, as `FlatGlassRenderer` draws it: a fill, a hairline and a shadow in the colors of its role and glass, which follow the traits, under `GlassSurfaceDetails.child` where `GlassSurfaceDetails.frame` draws the body.
 - GlassRendererScope: Sets the `GlassRenderer` that draws every glass surface, group and scroll edge below it.
 - LiquidGlassRenderer: The liquid renderer: every surface is liquid glass, and the members of a group share one glass layer.
-- debugPaintFlatGlassApart: Whether every body of flat glass is painted as its own, also where it runs together with others, for a test that follows the bodies one by one.
 - precacheGlass: Readies the glass before its first frame, so that an `AdaptiveGlassRenderer` draws its pick from that frame on, and gives what this device supports; it may be awaited before `runApp`. It is `precacheLiquidGlass`, whose docs say what `warmUp` costs and how failures are reported, with the renderer's composer installed first, so a warm-up draws the pipelines of glass over copies too.
+- debugPaintFlatGlassApart: Whether every body of flat glass is painted as its own, also where it runs together with others, for a test that follows the bodies one by one: the flat glass of a `LiquidGlassLayer`, and of the widgets built on this package.

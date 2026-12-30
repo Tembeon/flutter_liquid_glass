@@ -44,6 +44,7 @@ class _LensPairState() extends State<LensPair> {
             'Fake',
             glass: LiquidGlassTheme.merge(
               fallback: LiquidGlassFallback.always,
+              standIn: LiquidGlassStandIn.fake,
               child: ClearGlass(_frame),
             ),
           ),

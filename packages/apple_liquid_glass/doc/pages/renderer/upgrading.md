@@ -75,8 +75,9 @@ class const GlassCard(
 }
 ```
 
-Glass also draws [fake glass](renderer/fake-glass) on GPUs that are slow at the real one. For full glass
-there as well, set the policy above your app:
+Glass also draws [flat](renderer/fake-glass) on GPUs that are slow at the real thing, and wherever else it
+used to turn into fake glass: on the web, on Skia, without Flutter GPU. For full glass on the slow GPUs as
+well, set the policy above your app:
 
 ```dart
 LiquidGlassTheme.merge(
@@ -84,6 +85,10 @@ LiquidGlassTheme.merge(
   child: app,
 )
 ```
+
+If your app should keep its fake glass where the real one doesn't draw, add
+`standIn: LiquidGlassStandIn.fake`. It costs [more than full glass](renderer/fake-glass#what-each-one-costs)
+on most phones, so glass no longer takes it by itself.
 
 The iOS 27 faces were fitted again. Dark regular glass is lighter than it was, most of all with the slider
 up, and small clear glass bends less. Glass of the direct color model looks as it did.
@@ -212,7 +217,7 @@ shape it changes nothing, which debug builds print. Shapes of two layers don't f
 
 | Before | After |
 | --- | --- |
-| `LiquidGlassLayer(fake: true)` | a `LiquidGlassTheme.merge` with `LiquidGlassFallback.always` above the layer |
+| `LiquidGlassLayer(fake: true)` | a `LiquidGlassTheme.merge` with `LiquidGlassFallback.always` and `LiquidGlassStandIn.fake` above the layer |
 | `FakeGlass(...)` | a `LiquidGlass` in a `LiquidGlassLayer` under that theme, with [the face it wore](#the-face-it-wore) |
 | `LiquidGlass.withOwnLayer(settings: s, ...)` | `LiquidGlassLayer(settings: s, child: LiquidGlass(...))` |
 | `LiquidGlass.auto(...)` | `LiquidGlass(...)` under a layer. `LiquidGlassLayer.maybeSettingsOf` is null where there is none |

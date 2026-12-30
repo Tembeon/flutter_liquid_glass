@@ -82,7 +82,7 @@ tint a little weaker.
   last one. `LiquidGlassRenderer` compares types and a plain `GlassRenderer` compares instances, so
   give a renderer with fields an `==` of its own and make one without fields `const`.
 
-To keep fake glass on devices where liquid glass doesn't run well, hand yours to the adaptive
+To keep flat glass on devices where liquid glass doesn't run well, hand yours to the adaptive
 renderer:
 
 ```dart
@@ -94,15 +94,15 @@ GlassScope(
 )
 ```
 
-On those devices the `fallback` draws, by default the package's fake glass without your change. Think twice
-before you pass a renderer of yours there. A `LiquidGlassRenderer` draws fake glass only where full glass
+On those devices the `fallback` draws, by default the package's flat glass without your change. Think twice
+before you pass a renderer of yours there. A `LiquidGlassRenderer` draws flat glass only where full glass
 doesn't run at all, as on the web. An old iPhone could run it, slowly, and the `fallback` is what spares it. So
 for the web alone your renderer is a good fallback:
 
 ```dart
 AdaptiveGlassRenderer adaptive(GlassRenderer house) => AdaptiveGlassRenderer(
   capable: house,
-  fallback: kIsWeb ? house : const FakeGlassRenderer(),
+  fallback: kIsWeb ? house : const FlatGlassRenderer(),
 );
 ```
 

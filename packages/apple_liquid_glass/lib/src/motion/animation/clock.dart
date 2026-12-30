@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' show Timeline;
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/motion/animation/frame_time.dart';
 import 'package:apple_liquid_glass/src/motion/animation/pointer_clock_stub.dart'
     if (dart.library.ffi) 'package:apple_liquid_glass/src/motion/animation/pointer_clock_io.dart';
@@ -728,6 +729,12 @@ base class ManualMotionClock({
 /// With only a later change pending it dozes on a timer instead, and with
 /// nothing pending it sleeps.
 ///
+/// Where an app limits how often motions step ([FrameCadence.limitMotions]),
+/// the clock runs as on a display of that rate: it asks for no frame before the
+/// motions' next turn, and sits out one that others draw meanwhile, in which
+/// its time stands and every motion shows where it stepped last. A change made
+/// before build, by a finger, a ticker or the app, has them step at once.
+///
 /// A frame's phases run in a microtask scheduled from the clock's frame
 /// callback, so after every ticker of the frame and before build; a clock
 /// woken by a ticker or by a microtask of a frame that has not built yet
@@ -750,6 +757,8 @@ final class _BindingClock() extends MotionClock {
   int? _callbackId;
   Timer? _doze;
   double _dozesUntil = 0;
+  Timer? _turn;
+  double _turnAt = double.negativeInfinity;
 
   @override
   double get frameTime {
@@ -817,7 +826,14 @@ final class _BindingClock() extends MotionClock {
         phase == SchedulerPhase.transientCallbacks ||
         phase == SchedulerPhase.midFrameMicrotasks;
     if (_running) {
-      if (building && _phasesRan) _queuePhases();
+      final waits = _turn != null;
+      if (building && _phasesRan) {
+        if (waits) _joinFrame();
+        _queuePhases();
+      } else if (waits && phase == SchedulerPhase.idle) {
+        _endTurn();
+        _request();
+      }
       return;
     }
     _running = true;
@@ -834,14 +850,27 @@ final class _BindingClock() extends MotionClock {
         ? scheduler.currentFrameTimeStamp
         : null;
     if (building) {
-      _frames.advance(
-        scheduler.currentFrameTimeStamp,
-        scheduler.currentSystemFrameTimeStamp,
-      );
+      _joinFrame();
       _queuePhases();
       return;
     }
     _request();
+  }
+
+  // Takes the time of the frame that is being made, which the clock did not ask
+  // for.
+  void _joinFrame() {
+    _endTurn();
+    final scheduler = SchedulerBinding.instance;
+    _frames.advance(
+      scheduler.currentFrameTimeStamp,
+      scheduler.currentSystemFrameTimeStamp,
+    );
+  }
+
+  void _endTurn() {
+    _turn?.cancel();
+    _turn = null;
   }
 
   void _queuePhases() {
@@ -898,6 +927,7 @@ final class _BindingClock() extends MotionClock {
 
   void _cancel() {
     _running = false;
+    _endTurn();
     final id = _callbackId;
     if (id == null) return;
     SchedulerBinding.instance.cancelFrameCallbackWithId(id);
@@ -950,6 +980,7 @@ final class _BindingClock() extends MotionClock {
     try {
       _runFrame(_frames.time);
       _phasesRan = true;
+      _countTurn(_frames.time);
       _next();
     } on Object catch (exception, stack) {
       // A clock that stopped here would stay awake with no frame asked
@@ -960,12 +991,14 @@ final class _BindingClock() extends MotionClock {
     }
   }
 
-  // Sleeps, dozes until the next change or asks for the next frame.
+  // Sleeps, dozes until the next change, waits for the motions' turn or asks
+  // for the next frame.
   void _next() {
     if (isIdle) {
       _sleep();
       return;
     }
+    final turn = FrameCadence.instance.motionLimit == null ? null : _turnAt;
     // A wait is counted in the display's frames: the change shows in the
     // first one at or after it, and the timer ends half a frame before that
     // one. Ended half a frame before the change itself, it would also ask for
@@ -973,7 +1006,7 @@ final class _BindingClock() extends MotionClock {
     // or less keeps the frames: a timer that ran late would show the change
     // late, and a finger is often what waits so short.
     final until = _wakeTime;
-    final frames = until == null
+    final frames = until == null || (turn != null && until <= turn)
         ? 1
         : ((until - _frames.time) * frameRate - _frameSlack).ceil();
     if (until != null && frames > 2) {
@@ -987,12 +1020,59 @@ final class _BindingClock() extends MotionClock {
       );
       return;
     }
+    if (turn != null && _waitsFor(turn)) return;
     _request();
+  }
+
+  // Waits for the frame that shows the turn at [turn], where that is not the
+  // next one. The display draws on while the clock waits, so the timer counts
+  // from the vsync of the latest step and not from the end of its work.
+  bool _waitsFor(double turn) {
+    final frames =
+        ((turn - _frames.time) * timeDilation * frameRate - _turnSlack).ceil();
+    if (frames < 2) return false;
+    final delay = (frames - 0.5) / frameRate - _frames.age;
+    _turn = Timer(
+      Duration(microseconds: math.max(0, (delay * 1e6).floor())),
+      () {
+        _turn = null;
+        _request();
+      },
+    );
+    return true;
+  }
+
+  // Turns count from when they were due and not from the frame that showed
+  // them, so 90 a second come out of 120 frames. Where every turn is the same
+  // whole number of frames they count from the frame, and are due midway
+  // between two: a display that calls itself 120 Hz draws 119.9 times a second,
+  // and turns that drifted against its frames would come a frame early now and
+  // then. A step before its turn, for a change that would not wait, leaves the
+  // turn where it was.
+  void _countTurn(double time) {
+    final limit = FrameCadence.instance.motionLimit;
+    if (limit == null) return;
+    final frame = 1 / frameRate / timeDilation;
+    if (time < _turnAt - _turnSlack * frame) return;
+    final frames = frameRate / limit;
+    final whole = frames.round();
+    final next = (frames - whole).abs() < _evenWithin * whole
+        ? time + (whole - 0.5) * frame
+        : _turnAt + frames * frame;
+    _turnAt = next > time ? next : time + frames * frame;
   }
 
   // A change this part of a frame after one shows in it: the stamps of a
   // display's frames wander by microseconds.
   static const _frameSlack = 0.01;
+
+  // A turn this part of a frame after one shows in it. More than for a change,
+  // so that the long and the short steps of 90 a second keep their order where
+  // the stamps wander.
+  static const _turnSlack = 0.15;
+
+  // How far, as a part of itself, a turn may be off whole frames to be them.
+  static const _evenWithin = 0.01;
 
   void _endDoze() {
     _doze = null;

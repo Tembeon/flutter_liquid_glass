@@ -33,8 +33,8 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 ///    builds say so;
 ///  * a lens pulls and shrinks about the middle of the layer's glass.
 ///
-/// What the system asks of the glass, and whether it draws full or fake
-/// glass, comes from the nearest `LiquidGlassTheme`.
+/// What the system asks of the glass, and where it draws flat or fake glass
+/// instead of full glass, comes from the nearest `LiquidGlassTheme`.
 ///
 /// Widgets between the layer and its `LiquidGlass` widgets that paint, such
 /// as a colored background, paint over the glass: the layer draws all of its
@@ -96,8 +96,8 @@ class LiquidGlassLayer extends StatefulWidget {
   }) : frame = null;
 
   /// A layer whose settings and field follow [frame]: each frame it notifies
-  /// is written into the layer's render object, real or fake, without a
-  /// build, as a lifted lens writes its lift.
+  /// is written into the layer's render object, of full glass or its stand-in,
+  /// without a build, as a lifted lens writes its lift.
   ///
   /// Its shapes draw each frame's glass in that frame. Glass in the child
   /// of one of its shapes draws on a layer of its own, which takes the glass
@@ -121,7 +121,7 @@ class LiquidGlassLayer extends StatefulWidget {
 
   /// Where the glass takes what it shows through: what lies under the layer,
   /// or a solid color, which skips the read where it is opaque. Fake glass
-  /// reads what lies under it either way.
+  /// reads what lies under it either way, and flat glass nothing.
   final LiquidGlassBackdrop backdrop;
 
   /// The frames of a live layer.
@@ -185,14 +185,14 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
 
   void _onFrame() => _raw!.value = _rawFrame();
 
-  // Fake glass where the theme's policy forbids full glass on a device whose
-  // support is known; where it is not yet, the raw layer loads full glass and
-  // draws fake glass meanwhile.
-  bool get _forcesFake => switch (liquidGlassSupport.value) {
+  // No full glass where the theme's policy forbids it on a device whose support
+  // is known; where it is not yet, the raw layer loads full glass and draws the
+  // stand-in meanwhile.
+  bool get _mayDrawFull => switch (liquidGlassSupport.value) {
     final LiquidGlassAvailableSupport support =>
-      !_theme!.effectiveFallback.drawsFullGlass(support),
+      _theme!.effectiveFallback.drawsFullGlass(support),
     LiquidGlassPendingSupport() || LiquidGlassUnavailableSupport() =>
-      _theme!.effectiveFallback == LiquidGlassFallback.always,
+      _theme!.effectiveFallback != LiquidGlassFallback.always,
   };
 
   void _onSupport() {
@@ -232,7 +232,7 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
     }
     final settings = _settings;
     final resolved = _resolve(settings);
-    final fake = _forcesFake;
+    final full = _mayDrawFull;
     final Widget layer;
     if (widget.frame == null) {
       _raw?.dispose();
@@ -242,7 +242,8 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
         defaultAppearance: resolved.appearance,
         shadows: resolved.shadows,
         lens: resolved.lens,
-        fake: fake,
+        full: full,
+        standIn: theme.standIn,
         field: widget.field,
         backdrop: widget.backdrop,
         child: widget.child,
@@ -252,7 +253,8 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
       final raw = (_raw ??= ValueNotifier(frame))..value = frame;
       layer = RawGlassLayer.live(
         frame: raw,
-        fake: fake,
+        full: full,
+        standIn: theme.standIn,
         backdrop: widget.backdrop,
         child: widget.child,
       );

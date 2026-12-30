@@ -9,12 +9,12 @@ import Chord from '~/components/figures/Chord.astro';
 [The glass shader](/inside/shader/) starts from the pixels behind it. It bends them, recolors them and
 adds light on top. In a browser that first step is missing: Flutter's web engine has no way to hand your
 shader what lies behind a widget, and on Skia it has none either. An app without Flutter GPU can't draw the
-shapes the shader reads. And on some phones all of it works, but so slowly that the library leaves it out
-unless you ask for it.
+shapes the shader reads.
 
-Glass still has to look like glass there, so there is a second way to draw it, out of parts every Flutter
-engine has. The code calls it fake glass, and it gets closer than the name suggests. When you see it and
-how to choose it is on [its own page](/renderer/fake-glass/).
+By default glass is flat there, a translucent fill. For an app that wants it to look like glass all the same
+there is a second way to draw it, out of parts every Flutter engine has. The code calls it fake glass, and it
+gets closer than the name suggests. It isn't cheaper than the real thing, so you see it only where an app asks
+for it: [its own page](/renderer/fake-glass/) says how.
 
 <Demo
   id="inside_fake_glass/beside"

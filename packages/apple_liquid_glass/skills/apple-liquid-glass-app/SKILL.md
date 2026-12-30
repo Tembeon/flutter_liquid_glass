@@ -80,8 +80,8 @@ A missing step doesn't fail. The app draws a simpler glass, and it looks like a
 bug in the widgets. `dart run apple_liquid_glass:doctor` names what is missing,
 and `guide/install` has each step in full.
 
-1. Flutter GPU is off by default, and without it every glass is fake glass, a
-   blur that bends nothing. Turn it on in each platform folder the app ships:
+1. Flutter GPU is off by default, and without it every glass is flat, a plain
+   fill that blurs nothing. Turn it on in each platform folder the app ships:
    - iOS, macOS: `<key>FLTEnableFlutterGPU</key><true/>` in `Info.plist`.
    - Android: `<meta-data
      android:name="io.flutter.embedding.android.EnableFlutterGPU"
@@ -91,7 +91,7 @@ and `guide/install` has each step in full.
 2. A new app is a `GlassApp`, or a `GlassApp.router` for a router. It does the
    next steps itself.
 3. An app that stays a `MaterialApp` or a `CupertinoApp` awaits
-   `precacheGlass()` before `runApp`. Otherwise the first frames draw fake glass
+   `precacheGlass()` before `runApp`. Otherwise the first frames draw flat glass
    and then change.
 4. Such an app puts one `GlassScope` in its `builder`. There it stands above the
    navigator. Inside `home` or a page it doesn't reach sheets, alerts and pushed
@@ -100,7 +100,10 @@ and `guide/install` has each step in full.
 6. An old body in a `GlassPageScaffold` goes into a `SafeArea`: the page runs
    under its bars, where a `Scaffold` started below its `AppBar`.
 
-The iOS Simulator and the web draw fake glass with every step done.
+The iOS Simulator, the web and Android without Vulkan draw flat glass with every
+step done. Leave that as it is: `FakeGlassRenderer`, which blurs, costs a phone
+more than liquid glass does. For a look at liquid glass in the Simulator, see
+`guide/renderers`.
 
 Dart's dot shorthands work wherever the parameter names the type:
 `detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,

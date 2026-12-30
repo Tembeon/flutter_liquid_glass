@@ -93,15 +93,16 @@ To read the numbers in the console, set `debugPrintLiquidGlassFrameReports` to t
 
 ## Draw it flat on a slow phone
 
-The library picks its glass by the kind of GPU and measures no speed. Every Android phone with a working
-Vulkan driver gets full glass, a cheap one as much as a flagship, and so does every iPhone and iPad from the
-A13 on. Fake glass takes over on Android without Vulkan, on older iPhones, on the web, and while iOS 27
+The library picks its glass by the kind of GPU and measures no speed. Every Android phone on which Flutter
+draws with Vulkan gets full glass, a cheap one as much as a flagship, and so does every iPhone and iPad from the
+A13 on. Flat glass takes over on Android without Vulkan, on older iPhones, on the web, and while iOS 27
 asks apps to save resources. [Renderers](guide/renderers#how-the-adaptive-renderer-decides) has the whole
 table.
 
-Fake glass is no way out for a slow phone. It leaves out the shader that bends, and still reads and blurs the
-page. `FlatGlassRenderer` reads nothing. It draws the same controls on translucent fills, and they work as
-before. Put it around the one list that is too much, and the bars above stay glass:
+A phone that gets full glass and is slow with it can be given flat glass too. `FlatGlassRenderer` draws the
+same controls on translucent fills, reads nothing of the page, and the controls work as before. Fake glass is
+no way out: it leaves out the shader that bends, still reads and blurs the page, and
+[usually costs more](renderer/fake-glass#what-each-one-costs). Put the flat renderer around the one list that is too much, and the bars above stay glass:
 
 ```dart
 const GlassRendererScope(renderer: FlatGlassRenderer(), child: Inbox())
@@ -256,6 +257,23 @@ const VisibleTickerMode(child: PulsingDot())
 Put a `RepaintBoundary` around what repaints by itself, such as a level meter. Without one its repaint is
 the whole page's, and every bar over the page reads it again.
 
+## Save power on a fast screen
+
+A 120 Hz screen draws twice the frames of a 60 Hz one for the same sheet. While
+[nothing moves fast](motion/clock#draw-fewer-frames) the library draws about 60 a second there. A sheet, a
+page, a menu or an alert on its way takes all 120, or as many as the phone can draw. No phone gets fewer
+because it is slow. Where power counts for more, in a battery saver of your own or on phones you know,
+say how often components may move:
+
+```dart
+GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child)
+```
+
+At 60 on a 120 Hz screen a page that is pushed draws 42 frames in place of 79, and an alert that opens 27
+in place of 48. Scrolls, your own animations and what a finger moves keep the frames they had, and glass
+shows what lies under it in each of them. Any rate goes, and 60 and 40 are the even ones on such a screen:
+[how the steps fall](motion/clock#draw-fewer-frames).
+
 ## Mind what lies under glass
 
 Some layers can't be copied, and glass over them falls back to reading the screen, a pass over all
@@ -283,7 +301,7 @@ for as long, with the reason and a way out. `debugWarnLiquidGlassBackdropReads`,
 
 ## The first glass
 
-Glass draws as fake glass until its shaders are loaded. A `GlassApp` waits for them, and any other app
+Glass draws flat until its shaders are loaded. A `GlassApp` waits for them, and any other app
 [awaits `precacheGlass`](guide/renderers#load-it-before-the-first-frame). The GPU's programs are still built
 the first time they draw, which a slower Android phone shows as a hitch. `precacheGlass(warmUp: true)` before
 `runApp` builds them ahead too.

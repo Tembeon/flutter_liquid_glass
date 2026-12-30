@@ -6,8 +6,8 @@
 /// `GlassScope` the widgets draw their glass under, a backdrop for the glass to
 /// read and a navigator for the menus, sheets and pages they open.
 ///
-/// The previewer runs on the web, where the scope's adaptive renderer draws
-/// fake glass.
+/// The previewer runs on the web, which draws no liquid glass: the wrapper asks
+/// for fake glass there, so that a preview shows a blur.
 library;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -58,10 +58,11 @@ final class const GlassPreview(
   ];
 }
 
-/// Puts [child] where a preview draws it: under a `GlassScope` with its
-/// default renderer, on a backdrop for the glass to read, as the one page of
-/// a navigator, so what it opens opens inside the preview.
+/// Puts [child] where a preview draws it: under a `GlassScope` that draws fake
+/// glass where liquid glass does not, on a backdrop for the glass to read, as
+/// the one page of a navigator, so what it opens opens inside the preview.
 Widget glassPreviewWrapper(Widget child) => GlassScope(
+  renderer: const AdaptiveGlassRenderer(fallback: FakeGlassRenderer()),
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: _Backdrop(

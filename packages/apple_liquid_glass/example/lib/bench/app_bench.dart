@@ -23,6 +23,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
+import 'package:apple_liquid_glass_example/bench/bench_config.dart';
 import 'package:apple_liquid_glass_example/bench/stand/bars_page.dart';
 import 'package:apple_liquid_glass_example/bench/stand/feed_page.dart';
 import 'package:apple_liquid_glass_example/bench/stand/rows_page.dart';
@@ -45,15 +46,22 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 const _census = bool.fromEnvironment('BENCH_CENSUS');
-const _measured = Duration(
-  seconds: int.fromEnvironment(
-    'BENCH_SCENE_S',
-    defaultValue: _census ? 4 : 20,
-  ),
+// One APK serves every run on a phone: the Mac sets debug.bench.cfg,
+// `key=value` pairs split by `;` (renderer, scene_s, steps, work), over the
+// defines.
+final _measured = Duration(
+  seconds:
+      int.tryParse(benchConfig['scene_s'] ?? '') ??
+      const int.fromEnvironment(
+        'BENCH_SCENE_S',
+        defaultValue: _census ? 4 : 20,
+      ),
 );
 const _settle = Duration(milliseconds: 2500);
-const _only = String.fromEnvironment('BENCH_STEPS');
-const _work = bool.fromEnvironment('BENCH_WORK');
+final _only =
+    benchConfig['steps'] ?? const String.fromEnvironment('BENCH_STEPS');
+final _work =
+    benchConfig['work'] == '1' || const bool.fromEnvironment('BENCH_WORK');
 
 // Every glass reads its backdrop live, for the whole run.
 const _live = bool.fromEnvironment('BENCH_LIVE');
@@ -62,7 +70,8 @@ const _live = bool.fromEnvironment('BENCH_LIVE');
 // gallery.
 final _settings = GallerySettings(
   renderer: GalleryRenderer.values.byName(
-    const String.fromEnvironment('BENCH_RENDERER', defaultValue: 'liquid'),
+    benchConfig['renderer'] ??
+        const String.fromEnvironment('BENCH_RENDERER', defaultValue: 'liquid'),
   ),
 );
 

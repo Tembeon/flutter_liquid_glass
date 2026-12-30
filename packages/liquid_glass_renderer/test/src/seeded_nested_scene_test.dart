@@ -87,7 +87,7 @@ void runSeededNestedTests(SubmittedSceneCapture binding) {
             );
             expect(scopes.length, greaterThanOrEqualTo(2));
             expect(
-              scopes.every((scope) => !scope.fake),
+              scopes.every((scope) => scope.drawing.full),
               isTrue,
               reason: 'Both nested material passes must actually be real.',
             );

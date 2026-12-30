@@ -33,6 +33,14 @@
         <meta-data
             android:name="io.flutter.embedding.android.EnableFlutterGPU"
             android:value="true" />
+        <meta-data
+            android:name="io.flutter.embedding.android.ImpellerBackend"
+            android:value="${benchBackend}" />
+        <!-- A bench build times the GPU of each frame on OpenGL ES, where a
+             phone may offer no GPU counters of its own. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableOpenGLGPUTracing"
+            android:value="${benchTimesGpu}" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

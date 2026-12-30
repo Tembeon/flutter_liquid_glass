@@ -48,8 +48,11 @@ animations. For ready controls, bars and sheets on this glass, take
   package's folder, for the Flutter that builds the app.
 
 Where full glass can't draw, as on the web, on Skia or without Flutter GPU,
-layers draw [fake glass](https://tembeon.github.io/flutter_liquid_glass/renderer/fake-glass/) by themselves: blurred, tinted and lit, and
-not bent.
+layers draw flat glass by themselves: a translucent fill with a hairline, which
+costs little and blurs nothing. An app may ask for
+[fake glass](https://tembeon.github.io/flutter_liquid_glass/renderer/fake-glass/)
+there instead: blurred, tinted and lit, not bent, and usually dearer than full
+glass.
 
 | Full glass | Fake glass |
 | --- | --- |
@@ -133,7 +136,7 @@ two, while its shaders load. It returns
 | [Tint and color](https://tembeon.github.io/flutter_liquid_glass/renderer/color/) | A tint for each shape, and how glass colors the page and lights its rim |
 | [Refraction and lenses](https://tembeon.github.io/flutter_liquid_glass/renderer/refraction/) | The bend at the edge, pull, shrink and parted colors |
 | [Glow and shadow](https://tembeon.github.io/flutter_liquid_glass/renderer/light/) | Light under a finger, and the shadows glass casts |
-| [Following the system](https://tembeon.github.io/flutter_liquid_glass/renderer/theme/) | Dark mode, Increase Contrast, the Liquid Glass slider, Reduce Transparency, and where to draw fake glass |
+| [Following the system](https://tembeon.github.io/flutter_liquid_glass/renderer/theme/) | Dark mode, Increase Contrast, the Liquid Glass slider, Reduce Transparency, and what to draw where full glass doesn't |
 | [Glass that moves](https://tembeon.github.io/flutter_liquid_glass/renderer/live/) | A new frame without a rebuild, and fading |
 | [Backdrop filters](https://tembeon.github.io/flutter_liquid_glass/renderer/backdrop-filters/) | A frost, a color filter or your own shader, from the same copies |
 | [Performance](https://tembeon.github.io/flutter_liquid_glass/renderer/performance/), [Frame reports](https://tembeon.github.io/flutter_liquid_glass/renderer/frame-report/) | What glass costs, and which glass on a screen costs it |

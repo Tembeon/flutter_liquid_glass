@@ -178,7 +178,7 @@ Finding _gpuFinding(
     );
   }
   return Finding(
-    '$name: Flutter GPU is off, so every glass is fake glass.',
+    '$name: Flutter GPU is off, so no glass is full glass.',
     todo:
         '${fixes ? 'It could not be added here. ' : ''}'
         'Add this to $path, $place:\n$lines',
@@ -274,7 +274,7 @@ List<Finding> _sourceFindings(Directory app) {
       const Finding('The shaders load before the first frame.')
     else
       const Finding(
-        'No precacheGlass() in lib/: the first glass is fake for a frame or '
+        'No precacheGlass() in lib/: the first glass is flat for a frame or '
         'two.',
         todo:
             'A GlassApp does it by itself. Another app does it in main, before '

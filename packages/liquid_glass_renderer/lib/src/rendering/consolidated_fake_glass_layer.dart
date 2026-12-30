@@ -14,15 +14,14 @@ import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_field_image.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_bodies.dart';
-import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_glow.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/paint_fake_glass_surface.dart';
+import 'package:liquid_glass_renderer/src/rendering/painted_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
-import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
 /// The fake glass layer: paints a clipped backdrop blur plus the surface
 /// shader for the shared shape geometry, or for the one body its field
@@ -33,8 +32,7 @@ import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_ob
 /// channel levels apart in the host test of white text under 6 px of frost
 /// and 24 at the edges of buttons over photos on the Pixel 6a; at 2 px the
 /// two do not differ.
-class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
-    with TransformTrackingRenderObjectMixin {
+class RenderConsolidatedFakeGlassLayer extends RenderPaintedGlassLayer {
   /// Creates a fake glass layer that draws the shapes [link] gathers.
   RenderConsolidatedFakeGlassLayer({
     required super.devicePixelRatio,
@@ -97,8 +95,6 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   late final _sharedRig = _rig();
 
   FakeBackdropRig _rig() => FakeBackdropRig(key: _backdropKey);
-
-  final _retainedFrameSlot = LayerHandle<ContainerLayer>();
 
   /// Backdrop reads of their own for bodies the shared union clip cannot
   /// serve: bodies that are fading (0 < visibility < 1) or whose appearance
@@ -167,11 +163,6 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   @visibleForTesting
   Path? get debugClipPath => _cachedClipPath;
 
-  // The fake effect paints its shapes straight from their geometry, so a
-  // fully hidden frame retains nothing that must stay compositor-only.
-  @override
-  bool get encodesGeometry => false;
-
   @override
   double get materialOutset => frameShapes.drawn.fold(
     0,
@@ -234,19 +225,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   }
 
   @override
-  void paintFrame(
-    PaintingContext context,
-    Offset offset,
-    Rect? geometryBounds,
-  ) {
-    context.pushLayer(
-      _retainedFrameSlot.layer ??= ContainerLayer(),
-      _paintFrame,
-      offset,
-    );
-  }
-
-  void _paintFrame(PaintingContext context, Offset offset) {
+  void paintGlass(PaintingContext context, Offset offset) {
     if (frameShapes.geometries.isEmpty) {
       effectPaintBounds = Offset.zero & size;
       _clearClipCache();
@@ -541,43 +520,11 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   }
 
   @override
-  void onTransformChanged() {
-    // The clip, backdrop filter, and analytic surface are local to this layer
-    // and therefore move with the retained ancestor tree without repainting.
-  }
-
-  @override
-  void onPreparing() {
-    runCompositorPoll();
-  }
-
-  @override
   void onReadingAlone() {
     lendShadows(lent: false);
     if (!_sharedRig.hasSlot) return;
     readBackdropAlone();
     _sharedRig.fillSlot(_sharedRig.clip);
-  }
-
-  @override
-  void onCompositorTranslationMissed() => _refreshRetainedFrame();
-
-  // Paint is over for this frame: draws the retained slot again in place.
-  void _refreshRetainedFrame() {
-    final slot = _retainedFrameSlot.layer;
-    assert(
-      slot != null,
-      'Every paint makes the retained slot and only dispose drops it, and a '
-      'site is asked only after it painted.',
-    );
-    GlassFrames.trackedPainted(owner!);
-    prepareFrameGeometry();
-    slot!.removeAllChildren();
-    final context = PaintingContext(
-      slot,
-      paintBounds.shift(retainedPaintOffset),
-    );
-    _paintFrame(context, retainedPaintOffset);
   }
 
   void _releaseLayers() {
@@ -591,7 +538,6 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
 
   @override
   void dispose() {
-    _retainedFrameSlot.layer = null;
     _releaseLayers();
     _surfaceShaders.dispose();
     _fieldShaders.dispose();

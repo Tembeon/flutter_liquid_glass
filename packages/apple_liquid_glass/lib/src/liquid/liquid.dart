@@ -27,13 +27,14 @@ part 'package:apple_liquid_glass/src/liquid/liquid_group.dart';
 /// [child] under the glass settings of the traits at [context] that
 /// `MediaQuery` cannot carry to the renderer's glass (`LiquidGlassTheme`):
 /// the Liquid Glass slider, Reduce Transparency, Reduce Motion and the
-/// system's wish for less resource use, and [fallback], the theme above's
-/// where it is null.
+/// system's wish for less resource use, and [fallback] and [standIn], each the
+/// theme above's where it is null.
 /// The renderer reads brightness and contrast from `MediaQuery` itself.
 Widget themedLiquidGlass(
   BuildContext context,
   Widget child, {
   LiquidGlassFallback? fallback,
+  LiquidGlassStandIn? standIn,
 }) {
   final traits = GlassTraits.of(context);
   return carryTraitsToLiquidGlass(
@@ -45,17 +46,19 @@ Widget themedLiquidGlass(
     ),
     child,
     fallback: fallback,
+    standIn: standIn,
   );
 }
 
-/// [child] under the glass settings [data] sets, and [fallback], for the
-/// renderer's glass: what an app draws itself below a
+/// [child] under the glass settings [data] sets, [fallback] and [standIn], for
+/// the renderer's glass: what an app draws itself below a
 /// `GlassTraitsOverride`, and the package's own through
 /// [themedLiquidGlass]. The renderer keeps the slider in its range.
 Widget carryTraitsToLiquidGlass(
   GlassTraitsOverrideData data,
   Widget child, {
   LiquidGlassFallback? fallback,
+  LiquidGlassStandIn? standIn,
   bool keepsPlace = false,
 }) {
   if (!keepsPlace &&
@@ -63,7 +66,8 @@ Widget carryTraitsToLiquidGlass(
       data.reduceTransparency == null &&
       data.reduceMotion == null &&
       data.prefersReducedResourceUsage == null &&
-      fallback == null) {
+      fallback == null &&
+      standIn == null) {
     return child;
   }
   return LiquidGlassTheme.merge(
@@ -72,6 +76,7 @@ Widget carryTraitsToLiquidGlass(
     reduceMotion: data.reduceMotion,
     prefersReducedResourceUsage: data.prefersReducedResourceUsage,
     fallback: fallback,
+    standIn: standIn,
     child: child,
   );
 }
@@ -106,14 +111,19 @@ Widget carryTraitsToLiquidGlass(
 /// ([GlassSurfaceDetails.statesListenable]), both plain painting over the glass
 /// that costs it no pass.
 ///
-/// Until full glass has loaded, and where it does not, the layers draw fake
-/// glass, as [FakeGlassRenderer] does.
+/// Until full glass has loaded, and where it does not, the layers draw flat
+/// glass: a fill and a hairline, which read nothing of what lies under them.
+/// `AdaptiveGlassRenderer`, with which an app draws by default, gives such a
+/// device to its fallback instead.
 base class const LiquidGlassRenderer() extends GlassRenderer {
   /// Creates the liquid renderer.
   this;
 
-  /// Where its layers draw fake glass: full glass wherever it draws.
+  /// Where its layers draw full glass: wherever it draws.
   LiquidGlassFallback get _fallback => LiquidGlassFallback.whereUnavailable;
+
+  /// What its layers draw elsewhere.
+  LiquidGlassStandIn get _standIn => LiquidGlassStandIn.flat;
 
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
@@ -124,6 +134,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
           context,
           _body(context, details),
           fallback: _fallback,
+          standIn: _standIn,
         ),
       );
 
@@ -211,6 +222,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
         context,
         _LiquidGroup(blend: details.spacing, child: details.child),
         fallback: _fallback,
+        standIn: _standIn,
       );
 
   @override
@@ -226,15 +238,21 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
 /// The liquid renderer on fake glass: every surface blurred and lit, with
 /// no refraction.
 ///
-/// It is the glass a platform without shader filters, such as the web, can
-/// draw. It still reads and blurs what lies under it, so it costs only a
-/// little less than real glass; [FlatGlassRenderer] reads nothing.
+/// It is the only blurred glass a platform without shader filters, such as the
+/// web, can draw, and no cheaper glass: it reads and blurs the backdrop, which
+/// costs most devices more than real glass does. So nothing draws it unless an
+/// app asks for it, as with
+/// `AdaptiveGlassRenderer(fallback: FakeGlassRenderer())`; [FlatGlassRenderer]
+/// is the cheap one.
 final class const FakeGlassRenderer() extends LiquidGlassRenderer {
   /// Creates the fake glass renderer.
   this;
 
   @override
   LiquidGlassFallback get _fallback => LiquidGlassFallback.always;
+
+  @override
+  LiquidGlassStandIn get _standIn => LiquidGlassStandIn.fake;
 
   @override
   String toString() => 'FakeGlassRenderer()';

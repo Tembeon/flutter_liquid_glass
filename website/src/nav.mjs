@@ -39,7 +39,7 @@ export const topics = [
         title: 'Foundations',
         pages: [
           { slug: 'guide/scope', title: 'GlassApp and GlassScope', api: ['apple:app/app.dart', 'apple:liquid/scope.dart', 'apple:foundation/platform.dart'] },
-          { slug: 'guide/renderers', title: 'Renderers', api: ['apple:liquid/adaptive.dart', 'apple:liquid/liquid.dart', 'apple:surfaces/flat.dart', 'apple:surfaces/flat_group.dart', 'apple:surfaces/renderer_scope.dart'] },
+          { slug: 'guide/renderers', title: 'Renderers', api: ['apple:liquid/adaptive.dart', 'apple:liquid/liquid.dart', 'apple:surfaces/flat.dart', 'apple:surfaces/renderer_scope.dart'], names: ['debugPaintFlatGlassApart'] },
           { slug: 'guide/theme', title: 'Theme', api: ['apple:foundation/theme.dart'] },
           { slug: 'guide/customization', title: 'Four levels of customization' },
           { slug: 'guide/colors', title: 'Colors', api: ['apple:foundation/colors.dart', 'apple:foundation/tint_adjustment.dart'] },
@@ -234,7 +234,7 @@ export const topics = [
           { slug: 'renderer/refraction', title: 'Refraction and lenses', api: ['renderer:painting/liquid_glass_lens.dart', 'renderer:painting/liquid_glass_content_bend.dart', 'renderer:painting/liquid_glass_outline_rings.dart', 'renderer:rendering/bent_content.dart', 'renderer:widgets/liquid_glass_lens_of.dart'] },
           { slug: 'renderer/light', title: 'Glow and shadow', api: ['renderer:painting/liquid_glass_glow.dart', 'renderer:painting/liquid_glass_shadow.dart'] },
           { slug: 'renderer/theme', title: 'Following the system', api: ['renderer:widgets/liquid_glass_theme.dart', 'renderer:painting/liquid_glass_theme_data.dart'] },
-          { slug: 'renderer/fake-glass', title: 'Fake glass' },
+          { slug: 'renderer/fake-glass', title: 'Flat and fake glass' },
           { slug: 'renderer/live', title: 'Glass that moves', api: ['renderer:painting/liquid_glass_shape_frame.dart', 'renderer:painting/liquid_glass_layer_frame.dart', 'renderer:widgets/liquid_glass_visibility.dart'] },
           { slug: 'renderer/backdrop-filters', title: 'Backdrop filters', api: ['renderer:widgets/liquid_glass_backdrop_filter.dart', 'renderer:painting/liquid_glass_backdrop_effect.dart', 'renderer:rendering/backdrop_filter_layer.dart', 'renderer:rendering/render_backdrop_filter.dart', 'renderer:rendering/seeded_mask_layer.dart'] },
         ],

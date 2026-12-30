@@ -98,7 +98,7 @@ const Map<String, String> _cuts = {
   'existing_app/one_page': '_CupertinoBackGestureDetector',
   'first_app/tabs':
       'GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem',
-  'first_app/theme': 'GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem|GlassSwitch|_BarIslands|_SliverCardFill|GlassBarTitle',
+  'first_app/theme': '_IslandHost|GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem|GlassSwitch|_BarIslands|_SliverCardFill|GlassBarTitle',
   'guide_accessibility/settings': 'GlassSurface|GlassButton',
   'home/app': '^vanishes: "Places" .*_CrampedTitleDrops',
   'list/layouts': 'GlassListRow|_RowStack|_SectionLabel|_LiftShadow|_SliverRow|GlassListSection',
@@ -157,7 +157,7 @@ const Map<String, String> _cuts = {
   'page_route/bar_zoom': '_BarIslands|_BarItem',
   'sheet/zoom_button': 'GlassSheetBackground',
   'blocks/draft': '_BarIslands|_BarItem|GlassBarTitle|RawGlassTextField|_SectionLabel|_LiftShadow|RenderEditable|_CapsuleLook',
-  'first_app/sheet': '_BarIslands|_BarItem|GlassBarTitle|_SectionLabel|RawGlassTextField|_LiftShadow|GlassListRow|_RowStack',
+  'first_app/sheet': '_IslandHost|_BarIslands|_BarItem|GlassBarTitle|_SectionLabel|RawGlassTextField|_LiftShadow|GlassListRow|_RowStack',
   'blocks/poured_page': 'GlassPlaceStyle|GlassSourceScope',
   'blocks/board': '_Pose',
   'navigation_bar/island': '_BarIslands|_IslandContent',

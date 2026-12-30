@@ -66,9 +66,9 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 ///  * the renderer's own theme (`LiquidGlassTheme`), so that an app's own
 ///    `liquid_glass_renderer` glass draws under the same traits as the
 ///    controls: brightness and contrast through `MediaQuery`, the Liquid
-///    Glass slider, Reduce Transparency, Reduce Motion and fake glass while
-///    the system prefers that the app reduce its resource usage through the
-///    theme this scope and every [GlassTraitsOverride] below it write;
+///    Glass slider, Reduce Transparency, Reduce Motion and no full glass
+///    while the system prefers that the app reduce its resource usage through
+///    the theme this scope and every [GlassTraitsOverride] below it write;
 ///  * the window's tint, which a presentation that occludes it dims;
 ///  * the default text and icons: the body style in the label color of the
 ///    traits, with nothing of the text style above the scope, such as the
@@ -80,11 +80,12 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 /// both.
 ///
 /// By default the glass draws with [AdaptiveGlassRenderer]: liquid glass
-/// where the device draws it well, fake glass (blurred and lit, without
-/// bending) elsewhere and on the web. [FlatGlassRenderer] draws a fill per
-/// role with no backdrop reads. Without a `GlassScope` or a
-/// [GlassRendererScope] above, controls draw flat, as under
-/// [FlatGlassRenderer], with the default [GlassThemeData].
+/// where the device draws it well, and elsewhere and on the web flat glass
+/// ([FlatGlassRenderer]), a fill per role with no backdrop reads. Fake glass
+/// (blurred and lit, without bending) costs the most of the three on most
+/// devices, so it draws only where an app names a [FakeGlassRenderer].
+/// Without a `GlassScope` or a [GlassRendererScope] above, controls draw flat
+/// too, with the default [GlassThemeData].
 ///
 /// A subtree takes other traits from a [GlassTraitsOverride], another
 /// theme from a [GlassTheme], or another renderer from a
@@ -124,6 +125,22 @@ class const GlassScope({
   /// answers it keeps that answer, and this choice is then ignored.
   final GlassBarColumnBehavior? barColumnBehavior,
 
+  /// The most times a second the widgets' own motion moves, or null, the
+  /// default, to move it in every frame the app draws
+  /// ([FrameCadenceScope.maxMotionFrameRate]).
+  ///
+  /// The package slows nothing down by itself because a device is slow. An app
+  /// that would rather save power on a fast display says how much here: at 60
+  /// on a 120 Hz display a sheet that rises draws half its frames, while
+  /// scrolls, the app's own animations and what a finger moves keep all of
+  /// theirs.
+  ///
+  /// ```dart
+  /// Widget scoped(Widget child, {required bool saver}) =>
+  ///     GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child);
+  /// ```
+  final double? maxMotionFrameRate,
+
   /// Reads the software keyboard in place of the platform's; null reads
   /// UIKit's notifications, and its frames where it lets the keyboard be
   /// followed, on iOS.
@@ -136,7 +153,11 @@ class const GlassScope({
   super.key,
 }) extends StatelessWidget {
   /// Applies [traits], [theme] and [renderer] to [child].
-  this;
+  this
+    : assert(
+        maxMotionFrameRate == null || maxMotionFrameRate > 0,
+        'maxMotionFrameRate is in frames a second, above 0',
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +166,7 @@ class const GlassScope({
   }
 
   Widget _placed() => FrameCadenceScope(
+    maxMotionFrameRate: maxMotionFrameRate,
     child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: barColumnBehavior,
       keyboardReader: keyboardReader,
@@ -194,6 +216,13 @@ class const GlassScope({
         EnumProperty<GlassBarColumnBehavior>(
           'barColumnBehavior',
           barColumnBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'maxMotionFrameRate',
+          maxMotionFrameRate,
           defaultValue: null,
         ),
       )

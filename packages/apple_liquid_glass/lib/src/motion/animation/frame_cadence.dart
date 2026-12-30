@@ -1,4 +1,4 @@
-import 'dart:ui' show FramePhase, FrameTiming;
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/motion/animation/frame_grid.dart';
 import 'package:flutter/foundation.dart';
@@ -7,9 +7,9 @@ import 'package:flutter/scheduler.dart';
 /// Which of a fast display's vsyncs the app draws on.
 ///
 /// On a display fast enough that every second vsync still draws about 60
-/// frames a second ([CadencePolicy.fast]) the app draws every second vsync
-/// unless something fast moves: a scroll or a finger past [fullSpeed], or a
-/// `Motion` that needs the full rate, such as a sheet.
+/// frames a second the app draws every second vsync unless something fast
+/// moves: a scroll or a finger past [fullSpeed], or a `Motion` that needs the
+/// full rate, such as a sheet.
 /// Everything on the screen moves in one frame, so glass never lags what
 /// lies under it. A slower display draws every vsync.
 ///
@@ -18,9 +18,10 @@ import 'package:flutter/scheduler.dart';
 /// [scrolled], and a scroll nobody reports stays at the lower rate: a
 /// `FrameCadenceScope` does both for the scrolls below it.
 ///
-/// When the device cannot keep up with the full rate, it stays at the lower
-/// one for a while, longer each time, as a phone that misses every other
-/// frame looks worse than a phone at a steady 60.
+/// How long the device takes for its frames changes nothing here: one that
+/// needs 10 ms a frame on a 120 Hz display shows about 100 a second by itself.
+/// What moves less often to spare a device does so because the app asked for it
+/// ([limitMotions]).
 ///
 /// Fidelity: NEAR. iOS picks a scroll's rate from its speed in device pixels:
 /// 48 Hz up to about 180 - 240 px/s, 60 up to 400 - 480, 80 up to 720 - 960,
@@ -49,7 +50,8 @@ final class FrameCadence._() {
   SchedulerBinding? _binding;
   int _starts = 0;
   bool _skipped = false;
-  bool _timed = false;
+  final Map<Object, double> _limits = {};
+  double? _motionLimit;
 
   /// Whether a [start] lasts: the cadence decides the app's frames.
   bool get isRunning => _starts > 0;
@@ -72,6 +74,22 @@ final class FrameCadence._() {
     _starts--;
   }
 
+  /// The most steps a second motions take of their own accord, or null where
+  /// they take one in every frame: the lowest rate that [limitMotions] was
+  /// asked for.
+  double? get motionLimit => _motionLimit;
+
+  /// Has motions step at most [rate] times a second for [by], until it asks for
+  /// null.
+  ///
+  /// It holds the frame clock's motions alone: the frames others ask for come
+  /// as before, and a motion that a finger, a scroll or the app moves shows it
+  /// in the coming frame.
+  void limitMotions(Object by, double? rate) {
+    rate == null ? _limits.remove(by) : _limits[by] = rate;
+    _motionLimit = _limits.isEmpty ? null : _limits.values.reduce(math.min);
+  }
+
   void _attach(SchedulerBinding binding) {
     if (identical(_binding, binding)) return;
     final dispatcher = binding.platformDispatcher;
@@ -85,27 +103,11 @@ final class FrameCadence._() {
         dispatcher.scheduleFrame();
         return;
       }
-      if (isRunning && !_timed && _policy.fast) {
-        _timed = true;
-        binding.addTimingsCallback(_onTimings);
-      }
       begin(timeStamp);
     };
     dispatcher.onDrawFrame = () {
       if (!_skipped) draw();
     };
-  }
-
-  void _onTimings(List<FrameTiming> timings) {
-    for (final timing in timings) {
-      _policy.timed(
-        vsync: Duration(
-          microseconds: timing.timestampInMicroseconds(FramePhase.vsyncStart),
-        ),
-        build: timing.buildDuration,
-        raster: timing.rasterDuration,
-      );
-    }
   }
 
   /// Tells the cadence that a finger moved at [pixelsPerSecond] device
@@ -125,7 +127,7 @@ final class FrameCadence._() {
   void hold() => _policy.hold();
 }
 
-/// What [FrameCadence] decides, from the vsyncs and reports it is told.
+/// What [FrameCadence] decides, from the vsyncs and movement it is told.
 @visibleForTesting
 final class CadencePolicy() {
   /// Creates a policy that has been told nothing.
@@ -140,13 +142,6 @@ final class CadencePolicy() {
   // A frame every 16.67 ms with room for a vsync's jitter.
   static const int _targetMicros = 15667;
 
-  // A frame that takes longer than its vsync gap misses it. A quarter of 30
-  // frames doing so is more than a stray hitch.
-  static const int _window = 30;
-  static const int _missing = 8;
-
-  static const Duration _firstCap = Duration(seconds: 30);
-
   // The vsync gap before one is measured: a 60 Hz display's.
   static const int _assumedPeriodMicros = 16667;
 
@@ -154,20 +149,11 @@ final class CadencePolicy() {
 
   Duration? _seen;
   Duration? _drawn;
-  Duration? _timedAt;
-  Duration? _cappedUntil;
-  Duration _capFor = _firstCap;
   int _periodMicros = _assumedPeriodMicros;
   int _fast = 0;
   int _held = 0;
   int _slow = 0;
-  int _frames = 0;
-  int _misses = 0;
   bool _next = false;
-
-  /// Whether the last vsync came fast enough for the cadence to matter: a
-  /// vsync right after a drawn one is skipped at the lower rate.
-  bool get fast => _skips(_periodMicros, _periodMicros);
 
   // Whether a vsync [since] after the last drawn one, [period] after the one
   // before it, falls short of the lower rate's frame by more than half a
@@ -203,8 +189,8 @@ final class CadencePolicy() {
   /// The next vsync draws, whatever it follows.
   void drawNext() => _next = true;
 
-  /// Nothing moves, as far as the next vsyncs go; what the device showed of its
-  /// frames stays known.
+  /// Nothing moves, as far as the next vsyncs go; the display's rate stays
+  /// known.
   void forgetMovement() {
     _fast = 0;
     _held = 0;
@@ -224,11 +210,10 @@ final class CadencePolicy() {
     final period = (vsync - seen).inMicroseconds;
     if (_isStep(period)) _periodMicros = period;
     final since = (vsync - drawn).inMicroseconds;
-    final capped = _cappedUntil != null && vsync < _cappedUntil!;
     // A vsync stamped before the last drawn one, as another display's clock
     // may stamp it, starts the count again.
     final restarts = since < 0;
-    if ((full && !capped) || _next || restarts || !_skips(since, period)) {
+    if (full || _next || restarts || !_skips(since, period)) {
       return _draw(vsync, since);
     }
     return false;
@@ -239,30 +224,5 @@ final class CadencePolicy() {
     _next = false;
     if (since != null && _isStep(since)) _drawnGapMicros = since;
     return true;
-  }
-
-  /// A frame that began at [vsync] took [build] on the UI thread and [raster]
-  /// on the raster thread.
-  void timed({
-    required Duration vsync,
-    required Duration build,
-    required Duration raster,
-  }) {
-    final last = _timedAt;
-    _timedAt = vsync;
-    if (last == null) return;
-    final gap = vsync - last;
-    final micros = gap.inMicroseconds;
-    if (!_isStep(micros) || !_skips(micros, micros)) return;
-    _frames++;
-    if (build > gap || raster > gap) _misses++;
-    if (_frames < _window) return;
-    if (_misses >= _missing) {
-      final seen = _seen;
-      if (seen != null) _cappedUntil = seen + _capFor;
-      _capFor *= 2;
-    }
-    _frames = 0;
-    _misses = 0;
   }
 }
