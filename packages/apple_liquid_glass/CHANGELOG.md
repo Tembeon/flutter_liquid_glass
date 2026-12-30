@@ -23,6 +23,11 @@ Windows and Linux, and in flat glass on the web.
 
 ### If you took the package from Git before
 
+- An app stays at the display's full rate on a device whose frames take longer
+  than its vsync gap. It went down to 60 frames a second for half a minute
+  there, longer each time. To have motion spare a device, set
+  `GlassScope.maxMotionFrameRate`: it holds the package's motion alone, at any
+  rate, while scrolls and an app's own animations keep the frames they had.
 - `AdaptiveGlassRenderer`, and with it a `GlassScope` that names no renderer,
   falls back on `FlatGlassRenderer`, no longer on fake glass: on the web, on
   Android without Vulkan, before the A13 and in the iOS Simulator, without

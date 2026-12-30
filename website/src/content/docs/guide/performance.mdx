@@ -223,6 +223,23 @@ const VisibleTickerMode(child: PulsingDot())
 Put a `RepaintBoundary` around what repaints by itself, such as a level meter. Without one its repaint is
 the whole page's, and every bar over the page reads it again.
 
+## Save power on a fast screen
+
+A 120 Hz screen draws twice the frames of a 60 Hz one for the same sheet. While
+[nothing moves fast](/motion/clock/#draw-fewer-frames) the library draws about 60 a second there. A sheet, a
+page, a menu or an alert on its way takes all 120, or as many as the phone can draw. No phone gets fewer
+because it is slow. Where power counts for more, in a battery saver of your own or on phones you know,
+say how often components may move:
+
+```dart
+GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child)
+```
+
+At 60 on a 120 Hz screen a page that is pushed draws 42 frames in place of 79, and an alert that opens 27
+in place of 48. Scrolls, your own animations and what a finger moves keep the frames they had, and glass
+shows what lies under it in each of them. Any rate goes, and 60 and 40 are the even ones on such a screen:
+[how the steps fall](/motion/clock/#draw-fewer-frames).
+
 ## Mind what lies under glass
 
 Some layers can't be copied, and glass over them falls back to reading the screen, a pass over all

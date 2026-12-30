@@ -125,6 +125,22 @@ class const GlassScope({
   /// answers it keeps that answer, and this choice is then ignored.
   final GlassBarColumnBehavior? barColumnBehavior,
 
+  /// The most times a second the widgets' own motion moves, or null, the
+  /// default, to move it in every frame the app draws
+  /// ([FrameCadenceScope.maxMotionFrameRate]).
+  ///
+  /// The package slows nothing down by itself because a device is slow. An app
+  /// that would rather save power on a fast display says how much here: at 60
+  /// on a 120 Hz display a sheet that rises draws half its frames, while
+  /// scrolls, the app's own animations and what a finger moves keep all of
+  /// theirs.
+  ///
+  /// ```dart
+  /// Widget scoped(Widget child, {required bool saver}) =>
+  ///     GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child);
+  /// ```
+  final double? maxMotionFrameRate,
+
   /// Reads the software keyboard in place of the platform's; null reads
   /// UIKit's notifications, and its frames where it lets the keyboard be
   /// followed, on iOS.
@@ -137,7 +153,11 @@ class const GlassScope({
   super.key,
 }) extends StatelessWidget {
   /// Applies [traits], [theme] and [renderer] to [child].
-  this;
+  this
+    : assert(
+        maxMotionFrameRate == null || maxMotionFrameRate > 0,
+        'maxMotionFrameRate is in frames a second, above 0',
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +166,7 @@ class const GlassScope({
   }
 
   Widget _placed() => FrameCadenceScope(
+    maxMotionFrameRate: maxMotionFrameRate,
     child: GlassPlatformScopeInternal.configured(
       barColumnBehavior: barColumnBehavior,
       keyboardReader: keyboardReader,
@@ -195,6 +216,13 @@ class const GlassScope({
         EnumProperty<GlassBarColumnBehavior>(
           'barColumnBehavior',
           barColumnBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'maxMotionFrameRate',
+          maxMotionFrameRate,
           defaultValue: null,
         ),
       )
