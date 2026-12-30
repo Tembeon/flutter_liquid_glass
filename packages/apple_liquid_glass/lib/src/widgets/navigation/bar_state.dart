@@ -332,7 +332,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // menu that still closes into it.
   BarCapsuleFrame? _capsuleOf(Object item) {
     if (motion.capsuleOf(item) case final capsule?) return capsule;
-    final left = _leftOf[item];
+    final left = _leftOf[item]?.capsule;
     return left == null
         ? null
         : motion.capsules
@@ -349,8 +349,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // builds again to give it one that joined them.
   Set<Object> _heldAlong = const {};
 
-  // The capsules items left for good while a menu held them, by the item.
-  final Map<Object, Object> _leftOf = {};
+  // The capsule each item a menu holds stands in, or stood in as it left it for
+  // good, and where in it.
+  final Map<Object, ({Object capsule, Alignment at})> _leftOf = {};
 
   // The items a presentation has taken over, whose capsules hide: those
   // whose zone's source an open menu holds, or whose zoom source a page or
@@ -2438,18 +2439,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   void publish() {
     _loseLifts();
-    for (final held in _heldItems) {
-      if (motion.capsuleOf(held)?.id case final capsule?) {
-        _leftOf[held] = capsule;
-      }
-    }
     final held = _heldItemsNow();
     // What a menu held is gone with its capsule, and what stays shows again.
     final letGo = !held.containsAll(_heldItems);
     if (letGo) _endHandOver();
     _heldItems = held;
     _leftOf.removeWhere((item, _) => !held.contains(item));
-    // An item that left for good under its menu keeps its last frame there.
+    // An item that left for good under its menu keeps its place there.
     itemFrames.removeWhere((item, _) => !held.contains(item));
     final row = Offset(0, rowTop);
     final transition = look?.itemStyle?.transition;
@@ -2469,6 +2465,22 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
                   )
                   .wornUnder(motion.traits),
             );
+    }
+    for (final item in held) {
+      final frame = itemFrames[item];
+      if (frame == null) continue;
+      if (motion.capsuleOf(item) case final capsule?) {
+        _leftOf[item] = (
+          capsule: capsule.id,
+          at: frame.alignmentIn(capsule.rect.shift(row)),
+        );
+      } else if ((_capsuleOf(item), _leftOf[item]) case (
+        final capsule?,
+        final left?,
+      )) {
+        // The capsule may stand elsewhere by now, as in another window.
+        itemFrames[item] = frame.goneFrom(capsule.rect.shift(row), left.at);
+      }
     }
     items?.moved();
     frames.notify();
