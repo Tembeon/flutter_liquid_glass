@@ -97,6 +97,11 @@ abstract final class _PassOrder {
   // Whether [image], taken a moment ago with `toImageSync`, is drawn already:
   // it has no texture until then. Nothing waits for the raster thread here.
   static bool _drawnAtOnce(ui.Image image) {
+    // Asking has the engine build a content context, which submits a pass from
+    // Dart's thread. On OpenGL ES that pass waits for a GL context on this
+    // thread and never completes, and from then on the engine takes a new 1 MB
+    // buffer each frame in place of reusing one.
+    if (_GpuBackend.current == _GpuBackend.openGLES) return false;
     try {
       gpu.Texture.fromImage(gpu.gpuContext, image);
       return true;
