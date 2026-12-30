@@ -99,7 +99,8 @@ final class ImageFilterRecorder {
   /// [frost] where given, cut to [outline], in the drawn coordinates, where
   /// there is one, and dissolving into what lies under it between the
   /// screen's logical rows of [dissolve]. The frost reads the copy no further
-  /// than [cut] (`ImagePlace.frostSampling`).
+  /// than [cut] (`ImagePlace.frostSampling`), and composites over what lies
+  /// under it by [blendMode].
   ui.Picture record(
     ImageCopy copy,
     Rect shown,
@@ -108,6 +109,7 @@ final class ImageFilterRecorder {
     Path? outline,
     FrostDissolve dissolve = FrostDissolve.none,
     DeviceBox? cut,
+    BlendMode blendMode = BlendMode.srcOver,
   }) => switch (frost) {
     final frost? => _recordFrostedCopy(
       copy,
@@ -118,6 +120,7 @@ final class ImageFilterRecorder {
       outline: outline,
       dissolve: dissolve,
       cut: cut,
+      blendMode: blendMode,
     ),
     null => _recordFilteredCopy(
       copy,
@@ -358,6 +361,7 @@ ui.Picture _recordFrostedCopy(
   Matrix4 screenToLocal, {
   required LiquidGlassFrostFilterEffect frost,
   required ui.FragmentShader shader,
+  required BlendMode blendMode,
   Path? outline,
   FrostDissolve dissolve = FrostDissolve.none,
   DeviceBox? cut,
@@ -378,6 +382,7 @@ ui.Picture _recordFrostedCopy(
   final source = read.source;
   final paint = Paint()
     ..shader = shader
+    ..blendMode = blendMode
     ..isAntiAlias = false;
   canvas.drawRect(source, paint);
   return recorder.endRecording();
