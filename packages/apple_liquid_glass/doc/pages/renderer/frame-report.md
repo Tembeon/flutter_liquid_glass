@@ -320,7 +320,7 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 Fields of `LiquidGlassFrameReport`:
 
 - `viewId`: `int`. The id of the view the report is of (`FlutterView.viewId`).
-- `frame`: `int`. The composer's frame count for its view.
+- `frame`: `int`. The composer's frame count for its view. While a texture such as a video shows, the frames the engine draws of it between two of the app's count too, as many as the time between them holds at 30 a second.
 - `planned`: `bool`. Whether the frame planned; a frame nothing changed in stands on the last plan and takes only the `walkDuration`.
 - `reads`: `List<LiquidGlassReadReport>`. The frame's reads in paint order.
 - `passBudget`: `int`. The passes a frame may issue before reads move to images.

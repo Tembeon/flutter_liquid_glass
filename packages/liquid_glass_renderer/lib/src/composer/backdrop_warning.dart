@@ -73,7 +73,7 @@ void _count(
 ) {
   final node = form.siteNodes[read.lead.index];
   final streak = _streaks[node.site] ??= _Streak();
-  if (!streak.count(cause, form.frame)) return;
+  if (!streak.count(cause, form)) return;
   debugPrint(
     'liquid_glass_renderer: ${_ownerOf(node)} $says Set '
     'debugWarnLiquidGlassBackdropReads to false to silence this.',
@@ -88,14 +88,14 @@ final class _Streak {
   int _frames = 0;
   final _named = <LiquidGlassBackdropCause>{};
 
-  // Counts [frame], read for [cause]: true the first time the frames in a
-  // row for [cause] reach the warning.
-  bool count(LiquidGlassBackdropCause cause, int frame) {
-    if (cause != _cause || frame != _last + 1) {
+  // Counts the app's frame of [form], read for [cause]: true the first time
+  // the frames in a row for [cause] reach the warning.
+  bool count(LiquidGlassBackdropCause cause, GlassForm form) {
+    if (cause != _cause || _last != form.lastFrame) {
       _cause = cause;
       _frames = 0;
     }
-    _last = frame;
+    _last = form.frame;
     _frames++;
     return _frames >= backdropWarningFrames && _named.add(cause);
   }
