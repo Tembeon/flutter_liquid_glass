@@ -125,6 +125,14 @@ final class FrameTime({
   /// The frames' period in seconds: the display's before steady frames.
   double get period => _grid.period;
 
+  /// How long ago, in seconds by the engine clock, the latest frame's vsync
+  /// was, or 0 where the frame time stamps do not follow that clock.
+  double get age {
+    final tick = _tickStamp;
+    if (!_stampsAgree || tick == null) return 0;
+    return math.max<double>(0, (_engineNow() - tick).inMicroseconds / 1e6);
+  }
+
   /// The frame stamp the clock's frames count from, or null before its
   /// first frame; a clock that starts inside a frame sets it to that frame's
   /// stamp, so its next frame already moves by a frame.

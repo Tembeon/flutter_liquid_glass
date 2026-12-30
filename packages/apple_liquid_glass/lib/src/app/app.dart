@@ -59,9 +59,10 @@ export 'package:apple_liquid_glass/surfaces.dart' show GlassRenderer;
 /// In `flutter test` it waits for nothing.
 ///
 /// The parameters it shares with [WidgetsApp] are passed on. [theme],
-/// [themeSpring], [traits], [renderer] and [barColumnBehavior] are the scope's,
-/// and can change while the app runs: [traits] with a brightness make the app
-/// light or dark whatever the system says.
+/// [themeSpring], [traits], [renderer], [barColumnBehavior] and
+/// [maxMotionFrameRate] are the scope's, and can change while the app runs:
+/// [traits] with a brightness make the app light or dark whatever the system
+/// says.
 ///
 /// An app that stays a `MaterialApp` or a `CupertinoApp` puts a [GlassScope]
 /// in its `builder` instead. In a widget test of one page, `GlassTestApp` of
@@ -81,6 +82,7 @@ class GlassApp extends StatefulWidget {
     this.traits = const GlassTraitsOverrideData(),
     this.renderer = const AdaptiveGlassRenderer(),
     this.barColumnBehavior,
+    this.maxMotionFrameRate,
     this.navigatorKey,
     this.navigatorObservers = const [],
     this.routes = const {},
@@ -130,6 +132,7 @@ class GlassApp extends StatefulWidget {
     this.traits = const GlassTraitsOverrideData(),
     this.renderer = const AdaptiveGlassRenderer(),
     this.barColumnBehavior,
+    this.maxMotionFrameRate,
     this.onNavigationNotification,
     this.builder,
     this.title,
@@ -184,6 +187,10 @@ class GlassApp extends StatefulWidget {
   /// Whether an iPhone Duo shows its side column
   /// ([GlassScope.barColumnBehavior]).
   final GlassBarColumnBehavior? barColumnBehavior;
+
+  /// The most times a second the widgets' own motion moves, or null to move it
+  /// in every frame the app draws ([GlassScope.maxMotionFrameRate]).
+  final double? maxMotionFrameRate;
 
   /// The key of the navigator, to push pages with no context at hand.
   final GlobalKey<NavigatorState>? navigatorKey;
@@ -327,6 +334,13 @@ class GlassApp extends StatefulWidget {
         EnumProperty<GlassBarColumnBehavior>(
           'barColumnBehavior',
           barColumnBehavior,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'maxMotionFrameRate',
+          maxMotionFrameRate,
           defaultValue: null,
         ),
       )
@@ -532,6 +546,7 @@ class _GlassAppState() extends State<GlassApp> {
         traits: widget.traits,
         renderer: widget.renderer,
         barColumnBehavior: widget.barColumnBehavior,
+        maxMotionFrameRate: widget.maxMotionFrameRate,
         child: GlassToaster(
           child: builder == null
               ? page
