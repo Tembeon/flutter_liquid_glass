@@ -20,8 +20,8 @@ final class FrameClock {
   int get frame => _frame;
   int _frame = 0;
 
-  /// Begins the app's next frame at [at], with those of a texture before it
-  /// where one that takes new frames [showedTexture] since the app's last.
+  /// Begins the app's next frame at [at]. Where a texture that takes new
+  /// frames showed since the last ([showedTexture]), its frames lie between.
   void begin(Duration at, {required bool showedTexture}) {
     const textureFrame = PlanPolicy.textureFrame;
     final last = _frame++;

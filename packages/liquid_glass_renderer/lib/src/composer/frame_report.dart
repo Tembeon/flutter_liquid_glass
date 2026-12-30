@@ -121,9 +121,9 @@ final class LiquidGlassFrameReport {
   /// The id of the view the report is of (`FlutterView.viewId`).
   final int viewId;
 
-  /// The composer's frame count for its view. While a texture shows, such as a
-  /// video, it also counts about as many frames as the engine drew of it
-  /// between two of the app's.
+  /// The composer's frame count for its view. While a texture such as a video
+  /// shows, the frames the engine draws of it between two of the app's count
+  /// too, as many as the time between them holds at 30 a second.
   final int frame;
 
   /// Whether the frame planned; a frame nothing changed in stands on the last
