@@ -7,8 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _spring = Spring.response(40);
 
-/// Counts the frames a 120 Hz display draws and what shows in each.
-class _Display(final WidgetTester tester) {
+/// Counts the frames a display of [hz] draws and what shows in each, at stamps
+/// that wander by up to [wander] seconds.
+class _Display(
+  final WidgetTester tester, {
+  final double hz = 120,
+  final double wander = 0,
+}) {
   final List<double> times = [];
   int drawn = 0;
 
@@ -19,16 +24,20 @@ class _Display(final WidgetTester tester) {
   }) async {
     var shown = watch?.value;
     final from = tester.binding.clock.now();
-    for (var i = 1; i <= (seconds * 120).round(); i++) {
+    final random = math.Random(1);
+    for (var i = 1; i <= (seconds * hz).round(); i++) {
       each?.call(i);
-      final at = from.add(Duration(microseconds: (i * 1e6 / 120).round()));
+      final late = wander * random.nextDouble();
+      final at = from.add(
+        Duration(microseconds: ((i / hz + late) * 1e6).round()),
+      );
       await tester.binding.delayed(at.difference(tester.binding.clock.now()));
       if (!tester.binding.hasScheduledFrame) continue;
       drawn++;
       await tester.pump();
       if (watch == null || watch.value == shown) continue;
       shown = watch.value;
-      times.add(i / 120);
+      times.add(i / hz);
     }
   }
 }
@@ -88,6 +97,34 @@ void main() {
         value.snap(MotionClock.instance.now, 0);
       },
     );
+  }
+
+  for (final (hz, named, holds) in [
+    (60.1, 60.0, [1]),
+    (59.94, 60.0, [1]),
+    (59.94, 59.94, [1]),
+    (90.1, 90.0, [1, 2]),
+    (120.2, 120.0, [2]),
+    (119.88, 120.0, [2]),
+    (120.2, 120.2, [2]),
+  ]) {
+    testWidgets('on a display of $hz Hz that calls itself one of $named, 60 '
+        'steps a second stay ${holds.join(' or ')} vsyncs long', (
+      tester,
+    ) async {
+      tester.binding.platformDispatcher.displays.first.refreshRate = named;
+      await tester.pumpWidget(_app(rate: 60));
+      final value = _moving();
+      final display = _Display(tester, hz: hz, wander: 0.0005);
+      await display.run(30, watch: value);
+      final steps = <int, int>{};
+      for (var i = 1; i < display.times.length; i++) {
+        final step = ((display.times[i] - display.times[i - 1]) * hz).round();
+        steps[step] = (steps[step] ?? 0) + 1;
+      }
+      expect(steps.keys, unorderedEquals(holds), reason: '$steps');
+      value.snap(MotionClock.instance.now, 0);
+    });
   }
 
   testWidgets("an app's own animation and a scroll keep every frame, in which "

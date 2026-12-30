@@ -1029,7 +1029,7 @@ final class _BindingClock() extends MotionClock {
   // from the vsync of the latest step and not from the end of its work.
   bool _waitsFor(double turn) {
     final frames =
-        ((turn - _frames.time) * timeDilation * frameRate - _frameSlack).ceil();
+        ((turn - _frames.time) * timeDilation * frameRate - _turnSlack).ceil();
     if (frames < 2) return false;
     final delay = (frames - 0.5) / frameRate - _frames.age;
     _turn = Timer(
@@ -1043,19 +1043,36 @@ final class _BindingClock() extends MotionClock {
   }
 
   // Turns count from when they were due and not from the frame that showed
-  // them, so 90 a second come out of 120 frames. A step before its turn, for a
-  // change that would not wait, leaves the turn where it was.
+  // them, so 90 a second come out of 120 frames. Where every turn is the same
+  // whole number of frames they count from the frame, and are due midway
+  // between two: a display that calls itself 120 Hz draws 119.9 times a second,
+  // and turns that drifted against its frames would come a frame early now and
+  // then. A step before its turn, for a change that would not wait, leaves the
+  // turn where it was.
   void _countTurn(double time) {
     final limit = FrameCadence.instance.motionLimit;
-    if (limit == null || time < _turnAt - _frameSlack / frameRate) return;
-    final gap = 1 / limit / timeDilation;
-    final next = _turnAt + gap;
-    _turnAt = next > time ? next : time + gap;
+    if (limit == null) return;
+    final frame = 1 / frameRate / timeDilation;
+    if (time < _turnAt - _turnSlack * frame) return;
+    final frames = frameRate / limit;
+    final whole = frames.round();
+    final next = (frames - whole).abs() < _evenWithin * whole
+        ? time + (whole - 0.5) * frame
+        : _turnAt + frames * frame;
+    _turnAt = next > time ? next : time + frames * frame;
   }
 
   // A change this part of a frame after one shows in it: the stamps of a
   // display's frames wander by microseconds.
   static const _frameSlack = 0.01;
+
+  // A turn this part of a frame after one shows in it. More than for a change,
+  // so that the long and the short steps of 90 a second keep their order where
+  // the stamps wander.
+  static const _turnSlack = 0.15;
+
+  // How far, as a part of itself, a turn may be off whole frames to be them.
+  static const _evenWithin = 0.01;
 
   void _endDoze() {
     _doze = null;
