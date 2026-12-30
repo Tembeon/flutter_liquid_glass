@@ -7,6 +7,7 @@ class GlassApp extends StatefulWidget
     GlassTraitsOverrideData traits = ...,
     GlassRenderer renderer = ...,
     GlassBarColumnBehavior? barColumnBehavior,
+    double? maxMotionFrameRate,
     GlobalKey<NavigatorState>? navigatorKey,
     List<NavigatorObserver> navigatorObservers = ...,
     Map<String, Widget Function(BuildContext)> routes = ...,
@@ -44,6 +45,7 @@ class GlassApp extends StatefulWidget
     GlassTraitsOverrideData traits = ...,
     GlassRenderer renderer = ...,
     GlassBarColumnBehavior? barColumnBehavior,
+    double? maxMotionFrameRate,
     bool Function(NavigationNotification)? onNavigationNotification,
     Widget Function(BuildContext, Widget?)? builder,
     String? title,
@@ -75,6 +77,7 @@ class GlassApp extends StatefulWidget
   final Locale? Function(List<Locale>?, Iterable<Locale>)? localeListResolutionCallback
   final Locale? Function(Locale?, Iterable<Locale>)? localeResolutionCallback
   final Iterable<LocalizationsDelegate<Object?>>? localizationsDelegates
+  final double? maxMotionFrameRate
   final GlobalKey<NavigatorState>? navigatorKey
   final List<NavigatorObserver> navigatorObservers
   final List<Route<dynamic>> Function(String)? onGenerateInitialRoutes
@@ -4026,12 +4029,14 @@ class GlassScope extends StatelessWidget
     GlassRenderer renderer = ...,
     Spring themeSpring = ...,
     GlassBarColumnBehavior? barColumnBehavior,
+    double? maxMotionFrameRate,
     GlassKeyboardReader? keyboardReader,
     Key? key,
   })
   final GlassBarColumnBehavior? barColumnBehavior
   final Widget child
   final GlassKeyboardReader? keyboardReader
+  final double? maxMotionFrameRate
   final GlassRenderer renderer
   final GlassThemeData theme
   final Spring themeSpring
@@ -8845,8 +8850,13 @@ final class FollowInteraction extends Interaction
   final PointerFollower follower
   overrides: handle
 class FrameCadenceScope extends StatefulWidget
-  const FrameCadenceScope({required Widget child, Key? key})
+  const FrameCadenceScope({
+    required Widget child,
+    double? maxMotionFrameRate,
+    Key? key,
+  })
   final Widget child
+  final double? maxMotionFrameRate
   overrides: createState
 final class InheritedThemeChain<T>
   const InheritedThemeChain({

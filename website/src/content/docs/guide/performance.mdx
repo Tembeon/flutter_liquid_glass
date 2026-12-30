@@ -235,8 +235,8 @@ GlassScope(maxMotionFrameRate: saver ? 60 : null, child: child)
 ```
 
 At 60 on a 120 Hz screen a page that is pushed draws 42 frames in place of 79, and an alert that opens 27
-in place of 48. Scrolls, your own animations and what a finger moves keep every frame, and glass shows what
-lies under it in each of them. Any rate goes, and 60 and 40 are the even ones on such a screen:
+in place of 48. Scrolls, your own animations and what a finger moves keep the frames they had, and glass
+shows what lies under it in each of them. Any rate goes, and 60 and 40 are the even ones on such a screen:
 [how the steps fall](/motion/clock/#draw-fewer-frames).
 
 ## Mind what lies under glass

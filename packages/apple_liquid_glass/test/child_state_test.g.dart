@@ -2535,6 +2535,10 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       barColumnBehavior: on ? GlassBarColumnBehavior.values.last : null,
     ),
+    'maxMotionFrameRate': ({required on}) => GlassScope(
+      child: _child,
+      maxMotionFrameRate: on ? 1 : null,
+    ),
   },
   'GlassScrollIndicator, child': {
     'axis': ({required on}) => GlassScrollIndicator(

@@ -200,6 +200,25 @@ changes nothing.
 A `GlassScope` at the root of the app has one inside. Put one around the app yourself when you use the
 motion libraries without it.
 
+How slow the phone is changes nothing here. One that needs 11 milliseconds for a frame shows about 90 a
+second on a 120 Hz display, and the clock goes on asking for all of them.
+
+To have motion spare the phone, say how often it may move. `FrameCadenceScope.maxMotionFrameRate` holds
+the clock to that many steps a second, for the whole app:
+
+```dart
+FrameCadenceScope(maxMotionFrameRate: 60, child: app)
+```
+
+- The clock asks for no frame between two steps. While nothing but motions moves, nothing is drawn there,
+  and that is the saving: at 60 a sheet that rises on a 120 Hz display draws about half its frames.
+- Scrolls and your own `AnimationController`s keep the frames they had. In one drawn for them the motions
+  stand where they stepped last, and glass shows what lies under it then, never the frame before.
+- What a finger moves shows in the next frame, as without a limit. So does any other change you make
+  before the frame is built.
+- A step waits for the display's next frame, so a rate that divides the display's moves evenly. At 60 or 40
+  on 120 Hz every step stays equally long, and at 90 every third stays twice as long as the others.
+
 A slow line takes fewer still. While linear curves alone move a `MotionValue`, the clock sleeps until the
 value has gone far enough to show: a tenth of a point for a length, 0.002 for an opacity, or
 [the distance you give it](motion/values#pick-a-type). A bar that fills 300 points in three minutes, a
