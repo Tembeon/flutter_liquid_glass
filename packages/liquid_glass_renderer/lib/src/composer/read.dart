@@ -118,13 +118,12 @@ final class ReplayedCopy {
     final rect = place.layout.view.logical(place.replayed);
     final top = _form.top;
     if (top is OpenNode) {
-      // An image holds what the copy in the frame does, and has room for it
-      // (_Tile.reach).
+      // The image has room for the glass it holds (_Tile.reach).
       final at = switch (place) {
-        final CornerPlace corner => CornerRead(this, corner),
-        ImagePlace() => CornerRead.inFrame(this),
+        final CornerPlace corner => corner,
+        ImagePlace(:final layout) => CornerPlace.inImage(layout),
       };
-      _Replay(out, this, at, rect).from(top);
+      _Replay(out, this, CornerRead(this, at), rect).from(top);
     }
     out.finish();
     if (halved != null) {
@@ -355,12 +354,12 @@ final class _Tile {
       if (inner.source is BackdropRead) continue;
       final corner = CornerPlace.nestedIn(
         inner.layout,
-        CornerPlace.inFrame(layout),
+        CornerPlace.inImage(layout),
       );
       if (corner == null) continue;
       final halvings = inner.source is ImageRead
           ? corner.imageHalvings
-          : corner.layerHalvings;
+          : corner.layerHalvings + inner.layout.halvings;
       if (halvings == 0) continue;
       final finer = (1 << halvings).toDouble();
       final end =
