@@ -29,9 +29,13 @@ float rimGlint(float intensity, vec2 normal, float profile) {
     // Measured on iOS 27: the glint fades linearly with the part of the
     // normal that lies across the light.
     float lobe = max(1.0 - lightAxisTangency(normal), 0.0);
-    float returnWeight = lightFacing(normal) >= 0.0
-        ? 1.0
-        : kGlintOppositeStrength;
+    // Not a ternary: with both sides 1.0 Skia folds it into a comma
+    // expression, which the GLSL compiler of PowerVR GE8320 fails on.
+    float returnWeight = mix(
+        kGlintOppositeStrength,
+        1.0,
+        step(0.0, lightFacing(normal))
+    );
     return clamp(
         max(intensity, 0.0) * kGlintPeak * lobe * returnWeight * profile,
         0.0,
