@@ -588,7 +588,10 @@ void main() {
                 ),
             ],
           ),
-          duration: const Duration(milliseconds: 16),
+          // The engine draws a texture's frames in a rest of the app's.
+          duration: scene.holdsTexture && frame % 9 == 4
+              ? const Duration(seconds: 1)
+              : const Duration(milliseconds: 16),
           wrapWithView: false,
         );
         await tester.runAsync(() => afterTasks(() {}));
