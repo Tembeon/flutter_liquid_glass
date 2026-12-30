@@ -4,9 +4,16 @@
 // everything that holds a position stay highp, as mediump turns the coordinate
 // subtraction into visible shimmer on large layers. The rest is mediump, which
 // fits the shader in the 32 registers a Mali GPU runs at full occupancy.
+//
+// The fragment's place takes the precision that stands where Flutter's header
+// declares it. As mediump it is a 16-bit float on a Mali GPU under Vulkan,
+// which counts in twos from 2048 on: glass low on a tall screen drew every
+// pair of rows alike.
+precision highp float;
+#include <flutter/runtime_effect.glsl>
+
 precision mediump float;
 
-#include <flutter/runtime_effect.glsl>
 #include "shader_constants.glsl"
 #include "contour.glsl"
 #include "rim_light.glsl"
