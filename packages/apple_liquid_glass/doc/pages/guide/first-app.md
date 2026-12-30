@@ -18,7 +18,7 @@ is under "The whole demo" below them.
 
 If the project is fresh from `flutter create`, delete `test/widget_test.dart`: it tests the counter
 app you are about to replace. Run on a real phone or on your desktop, since the iOS Simulator draws
-only [fake glass](guide/renderers).
+only [flat glass](guide/renderers).
 
 ## 1. One page with a large title
 

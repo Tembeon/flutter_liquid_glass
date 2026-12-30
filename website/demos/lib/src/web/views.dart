@@ -187,7 +187,7 @@ GlassRenderer _rendererOf(String? name) => switch (name) {
   'liquid' => const LiquidGlassRenderer(),
   'fake' => const FakeGlassRenderer(),
   'flat' => const FlatGlassRenderer(),
-  _ => const AdaptiveGlassRenderer(),
+  _ => const AdaptiveGlassRenderer(fallback: FakeGlassRenderer()),
 };
 
 /// The color `#rrggbb` names.

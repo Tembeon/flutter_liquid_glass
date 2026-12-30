@@ -19,9 +19,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'
     show debugLiquidGlassReadsCopies;
-import 'package:liquid_glass_renderer/painting.dart' show LiquidGlassFallback;
 import 'package:liquid_glass_renderer/widgets.dart'
-    show LiquidGlass, LiquidGlassTheme, debugOverrideLiquidGlassSupport;
+    show LiquidGlass, debugOverrideLiquidGlassSupport;
 
 import 'conformance/harness.dart';
 import 'conformance/registry.dart';
@@ -1318,15 +1317,13 @@ void main() {
   });
 
   // GlassScope's default renderer, the adaptive one: the liquid renderer
-  // while full glass is available, the fake glass renderer while it is not.
+  // while full glass is available, the flat renderer while it is not.
   testWidgets('a button under the adaptive renderer costs what test/cost.txt '
       'says at rest, as full glass becomes unavailable and as it comes '
       'back', (tester) async {
     final worst = _Worst()..listen();
     addTearDown(() => debugOverrideLiquidGlassSupport(null));
-    LiquidGlassFallback drawn() => LiquidGlassTheme.of(
-      tester.element(find.byType(LiquidGlass).first),
-    ).effectiveFallback;
+    final glass = find.byType(LiquidGlass);
     try {
       phone.apply(tester);
       await tester.pumpWidget(
@@ -1346,17 +1343,17 @@ void main() {
         ),
       );
       await tester.pumpMotionFrames(entryFrames);
-      expect(drawn(), LiquidGlassFallback.whereUnavailable);
+      expect(glass, findsWidgets);
       _table['scene.adaptive button rest'] = worst.take();
       debugOverrideLiquidGlassSupport(
         const LiquidGlassSupport.unavailable('a cost row'),
       );
       await tester.pumpMotionFrames(30);
-      expect(drawn(), LiquidGlassFallback.always);
+      expect(glass, findsNothing);
       _table['scene.adaptive button fallback'] = worst.take();
       debugOverrideLiquidGlassSupport(null);
       await tester.pumpMotionFrames(30);
-      expect(drawn(), LiquidGlassFallback.whereUnavailable);
+      expect(glass, findsWidgets);
       _table['scene.adaptive button capable again'] = worst.take();
     } finally {
       worst.stop();

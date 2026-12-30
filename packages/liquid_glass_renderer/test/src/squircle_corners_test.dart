@@ -25,6 +25,7 @@ Widget _page({
     fallback: fake
         ? LiquidGlassFallback.always
         : LiquidGlassFallback.whereUnavailable,
+    standIn: LiquidGlassStandIn.fake,
     child: Stack(
       children: [
         // Stripes, so that the bevel moves what shows near the rim.

@@ -1,8 +1,8 @@
 # The renderer in a browser
 
 `dist/liquid-glass.js` draws the glass of `liquid_glass_renderer` over a picture in a WebGL2 canvas.
-The home page, `<Tune>` and the glass lab use it. Flutter's own web engine cannot: it draws fake
-glass there, because the final shader does not compile to SkSL.
+The home page, `<Tune>` and the glass lab use it. Flutter's own web engine cannot: glass is flat
+or fake there, because the final shader does not compile to SkSL.
 
 It is the package's own glass:
 

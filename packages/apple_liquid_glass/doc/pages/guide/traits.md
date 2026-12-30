@@ -183,8 +183,8 @@ GlassTraitsOverride(
 ## When the device is short of power
 
 `GlassTraits.prefersReducedResourceUsage` turns true when iOS 27 asks apps to save. The default
-renderer, `AdaptiveGlassRenderer`, answers by drawing fake glass until it is over. That costs a little
-less: it leaves out the shader that bends, and still reads and blurs the page. Read the trait where
+renderer, `AdaptiveGlassRenderer`, answers by drawing flat glass until it is over, which reads and blurs
+nothing of the page. Read the trait where
 your app has work of its own to drop, such as a video that plays behind the page.
 
 [Accessibility](guide/accessibility) shows the settings behind the other traits side by side, with

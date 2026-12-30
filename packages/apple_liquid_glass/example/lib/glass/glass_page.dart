@@ -516,8 +516,8 @@ class _RenderersState() extends State<_Renderers> {
     title: 'Glass, or flat',
     text:
         'The same widgets and the same motion, drawn in liquid glass, in '
-        'fake glass made of blur where liquid glass is out of reach, or '
-        'flat: one line in the theme, for an app or for its user to '
+        'fake glass made of blur, or flat where liquid glass is out of '
+        'reach: one line in the theme, for an app or for its user to '
         'choose.',
     height: 250,
     child: Stack(

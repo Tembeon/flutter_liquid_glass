@@ -323,9 +323,7 @@ void main() {
           GlassTraitsOverride(
             data: const GlassTraitsOverrideData(highContrast: true),
             child: GlassRendererScope(
-              renderer: const AdaptiveGlassRenderer(
-                fallback: FlatGlassRenderer(),
-              ),
+              renderer: const AdaptiveGlassRenderer(),
               child: GlassButton.clear(
                 onPressed: () {},
                 child: const Text('Go'),

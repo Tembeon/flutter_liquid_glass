@@ -153,7 +153,7 @@ again: it updates what is there.
 | `apple-liquid-glass-app` | Screens, bars, sheets, theming, a control of your own |
 | `apple-liquid-glass-motion` | Springs, gestures and transitions you write yourself |
 | `apple-liquid-glass-test-widget-tests` | Widget tests and goldens. Needs `apple_liquid_glass_test` in your project |
-| `liquid-glass-renderer-glass` | Glass without the widgets, and glass that draws as fake glass |
+| `liquid-glass-renderer-glass` | Glass without the widgets, and glass that draws flat |
 | `liquid-glass-renderer-performance` | A screen that drops frames |
 | `liquid-glass-renderer-upgrade` | Moving from `1.0.0-dev.2` or `dev.3` of the renderer to the beta |
 

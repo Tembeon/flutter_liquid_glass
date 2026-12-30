@@ -162,8 +162,8 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [renderer/color](pages/renderer/color.md): Tint and color. Give a shape its own tint, choose the face glass wears, and set how it colors the page and lights its rim.
 - [renderer/refraction](pages/renderer/refraction.md): Refraction and lenses. What the edge of the glass does to the page under it, value by value, and how to bend the content on top the same way.
 - [renderer/light](pages/renderer/light.md): Glow and shadow. A glow follows the finger inside the glass, and shadows lift it off the page.
-- [renderer/theme](pages/renderer/theme.md): Following the system. LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and when to draw fake glass.
-- [renderer/fake-glass](pages/renderer/fake-glass.md): Fake glass. A blurred, tinted card with the rim of real glass and no refraction. It stands in where full glass can't draw, and you choose where else.
+- [renderer/theme](pages/renderer/theme.md): Following the system. LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and what to draw where full glass doesn't.
+- [renderer/fake-glass](pages/renderer/fake-glass.md): Flat and fake glass. A blurred, tinted card with the rim of real glass and no refraction. It stands in for full glass where you ask for it, and flat glass does where you don't.
 - [renderer/live](pages/renderer/live.md): Glass that moves. Move, stretch, tint and fade glass by writing a value every frame. No widget rebuilds and nothing lays out again.
 - [renderer/backdrop-filters](pages/renderer/backdrop-filters.md): Backdrop filters. Frost, recolor or bend what lies under a widget, with a blur, a color matrix or a shader of your own. It draws from copies of the page, as glass does.
 

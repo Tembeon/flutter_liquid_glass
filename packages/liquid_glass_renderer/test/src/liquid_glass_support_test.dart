@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/flat_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -24,9 +25,8 @@ Widget _glass() => const Directionality(
 bool _drawsReal(WidgetTester tester) =>
     tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().isNotEmpty;
 
-bool _drawsFake(WidgetTester tester) => tester.allRenderObjects
-    .whereType<RenderConsolidatedFakeGlassLayer>()
-    .isNotEmpty;
+bool _drawsFlat(WidgetTester tester) =>
+    tester.allRenderObjects.whereType<RenderFlatGlassLayer>().isNotEmpty;
 
 void main() {
   tearDown(() => debugOverrideLiquidGlassSupport(null));
@@ -62,6 +62,26 @@ void main() {
     );
   });
 
+  test('a debug build says why glass is flat exactly where the default policy '
+      'leaves a GPU out, and what draws full glass there', () {
+    for (final deviceClass in LiquidGlassDeviceClass.values) {
+      final support = LiquidGlassSupport.available(deviceClass: deviceClass);
+      final full = const LiquidGlassThemeData().fallback.drawsFullGlass(
+        support,
+      );
+      expect(
+        FullGlass.noteOnGpu(deviceClass),
+        full
+            ? isNull
+            : contains('fallback: ${LiquidGlassFallback.whereUnavailable}'),
+      );
+      expect(
+        LiquidGlassFallback.whereUnavailable.drawsFullGlass(support),
+        isTrue,
+      );
+    }
+  });
+
   test('only a load makes full glass ready', () {
     final before = liquidGlassSupport.value;
     expect(
@@ -88,7 +108,7 @@ void main() {
     expect(liquidGlassSupport.value, found);
   }, skip: skipProperGlassTests);
 
-  testWidgets('a layer draws fake glass while full glass loads and real '
+  testWidgets('a layer draws flat glass while full glass loads and real '
       'glass once it has, never a frame without glass', (tester) async {
     debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
     final supports = <LiquidGlassSupport>[];
@@ -97,34 +117,34 @@ void main() {
     addTearDown(() => liquidGlassSupport.removeListener(listen));
 
     await tester.pumpWidget(_glass());
-    expect(_drawsFake(tester), isTrue);
+    expect(_drawsFlat(tester), isTrue);
     expect(_drawsReal(tester), isFalse);
     for (var frame = 0; frame < 4 && !_drawsReal(tester); frame++) {
       await tester.pump();
       expect(
-        _drawsFake(tester) || _drawsReal(tester),
+        _drawsFlat(tester) || _drawsReal(tester),
         isTrue,
         reason: 'frame $frame draws no glass',
       );
     }
     expect(_drawsReal(tester), isTrue);
-    expect(_drawsFake(tester), isFalse);
+    expect(_drawsFlat(tester), isFalse);
     expect(supports, [isA<LiquidGlassAvailableSupport>()]);
   }, skip: skipProperGlassTests);
 
-  testWidgets('a layer draws fake glass where full glass is unavailable, '
+  testWidgets('a layer draws flat glass where full glass is unavailable, '
       'and real glass from the frame it is', (tester) async {
     debugOverrideLiquidGlassSupport(
       const LiquidGlassSupport.unavailable('For the test.'),
     );
     await tester.pumpWidget(_glass());
     await tester.pump();
-    expect(_drawsFake(tester), isTrue);
+    expect(_drawsFlat(tester), isTrue);
     expect(_drawsReal(tester), isFalse);
 
     debugOverrideLiquidGlassSupport(null);
     await tester.pump();
     expect(_drawsReal(tester), isTrue);
-    expect(_drawsFake(tester), isFalse);
+    expect(_drawsFlat(tester), isFalse);
   }, skip: skipProperGlassTests);
 }

@@ -33,9 +33,14 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = false}) {
 /// surface starts if [precacheGlass] has not. Where the engine draws no
 /// shader filters, as on the web, [fallback] draws from the first frame.
 ///
+/// [fallback] is flat glass, which costs the least of the three. Fake glass
+/// costs more than full glass on most devices, so no renderer takes it by
+/// itself: an app that wants its look where full glass does not draw names a
+/// [FakeGlassRenderer] here.
+///
 /// While the system prefers that the app reduce its resource usage
-/// (`GlassTraits.prefersReducedResourceUsage`), the policy is fake glass
-/// everywhere: [fallback] draws, and full glass does not start loading.
+/// (`GlassTraits.prefersReducedResourceUsage`), the policy draws full glass
+/// nowhere: [fallback] draws, and full glass does not start loading.
 ///
 /// `GlassRendererScope.pickOf` says which of the two draws at a place.
 final class const AdaptiveGlassRenderer({
@@ -43,10 +48,10 @@ final class const AdaptiveGlassRenderer({
   final GlassRenderer capable = const LiquidGlassRenderer(),
 
   /// The renderer for any other device.
-  final GlassRenderer fallback = const FakeGlassRenderer(),
+  final GlassRenderer fallback = const FlatGlassRenderer(),
 }) extends GlassRenderer {
   /// Creates an adaptive renderer, by default liquid glass where it runs
-  /// well and fake glass elsewhere.
+  /// well and flat glass elsewhere.
   this;
 
   @override

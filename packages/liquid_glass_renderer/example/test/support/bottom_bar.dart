@@ -133,6 +133,7 @@ class _LiquidGlassBottomBarState extends State<LiquidGlassBottomBar> {
     // so sharing the expensive backdrop does not merge it with sibling glass.
     return LiquidGlassTheme.merge(
       fallback: widget.fake ? LiquidGlassFallback.always : null,
+      standIn: widget.fake ? LiquidGlassStandIn.fake : null,
       child: LiquidGlassLayer.maybeSettingsOf(context) != null
           ? content
           : LiquidGlassLayer(settings: glassSettings, child: content),

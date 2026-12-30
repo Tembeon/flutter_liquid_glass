@@ -104,7 +104,7 @@ both. The samples are written in Dart 3.13, which is what the `sdk` line is for:
 [A word on the syntax](guide/first-app#a-word-on-the-syntax).
 
 Then [turn on Flutter GPU](guide/install#turn-on-flutter-gpu) for each platform you ship. Without it
-the same code draws [fake glass](renderer/fake-glass), which blurs and tints and does not bend.
+the same code draws [flat glass](renderer/fake-glass), a translucent fill that blurs and bends nothing.
 
 ## Know the parts
 
@@ -140,7 +140,7 @@ Future<void> main() async {
 }
 ```
 
-Shaders load on first use. Without `precacheLiquidGlass` the first glass on screen is fake for a frame or two,
+Shaders load on first use. Without `precacheLiquidGlass` the first glass on screen is flat for a frame or two,
 and then turns real. A failure to load is reported through `FlutterError` and never thrown, so the
 app starts either way.
 
@@ -159,7 +159,7 @@ scenes measured, from a slider's thumb to a list under glass, took 43 to 70 % le
 
 ## Ask what the device can draw
 
-You don't need to check anything to be safe: a layer draws fake glass by itself where real glass is
+You don't need to check anything to be safe: a layer draws flat glass by itself where real glass is
 not available. Ask when you want something else there, such as an opaque bar on a weak GPU.
 `precacheLiquidGlass` returns the answer, and `liquidGlassSupport` holds it for code that would
 listen:
@@ -204,8 +204,8 @@ Values of `LiquidGlassDeviceClass`:
 - `gles`: Impeller's OpenGL ES fallback on an Android device without a usable Vulkan driver. Full glass costs more frame time there than on Vulkan, and such devices usually have little to spare.
 - `appleBeforeA13`: An Apple GPU before the A13.
 
-To only choose where fake glass takes over, set the `fallback` of a `LiquidGlassTheme` instead. By
-default the weaker classes draw it.
+To only choose where flat glass takes over, set the `fallback` of a `LiquidGlassTheme` instead. By
+default the weaker classes draw it. Its `standIn` puts [fake glass](renderer/fake-glass) in its place.
 
 ## What is left to you
 
@@ -219,7 +219,7 @@ default the weaker classes draw it.
 
 ## Test it
 
-A widget test draws fake glass. For real glass run it with both flags, and load the shaders outside
+A widget test draws flat glass. For real glass run it with both flags, and load the shaders outside
 the test's fake clock:
 
 ```sh
@@ -283,5 +283,5 @@ Parameters of `debugOverrideLiquidGlassSupport`:
 - LiquidGlassSupport: Whether full liquid glass draws in this process, as `liquidGlassSupport` says it: `LiquidGlassSupport.pending` until full glass has loaded, then `LiquidGlassSupport.available` with the GPU it draws on, or `LiquidGlassSupport.unavailable` with the reason.
 - LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
 - debugOverrideLiquidGlassSupport: Makes `liquidGlassSupport`, and every glass layer, act as if loading full glass had found `support`, for a test: `LiquidGlassSupport.pending` forgets what was found until full glass loads again, a `LiquidGlassSupport.unavailable` holds until the next call, and null gives back what loading found. A load under way when it is called leaves what it says.
-- liquidGlassSupport: Whether full glass draws on this device and on what GPU, for code that chooses a cheaper look itself: `LiquidGlassSupport.pending` until `precacheLiquidGlass` or the first glass layer has loaded full glass, then what loading found, for the life of the process.
+- liquidGlassSupport: Whether full glass draws on this device and on what GPU, for code that chooses a cheaper look itself: `LiquidGlassSupport.pending` until `precacheLiquidGlass` or the first glass layer has loaded full glass, then what loading found. Full glass whose frames fail stops drawing for a while and says so here, and draws again once it no longer fails.
 - precacheLiquidGlass: Readies glass on this platform, so that it draws as itself from its first frame.

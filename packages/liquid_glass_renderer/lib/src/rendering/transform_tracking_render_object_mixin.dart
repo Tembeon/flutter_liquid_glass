@@ -78,11 +78,16 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   /// A filter over all this object paints, its tracking layer included, so
   /// the planner finds what it draws under the filter; null for none.
   ///
-  /// It is drawn only where this object reads copies of what lies under it
-  /// ([plannerReadsCopies]): glass inside a filter that read its backdrop
-  /// would read the filter's empty layer.
+  /// It is drawn only where this object [paintsUnderFilter].
   @protected
   ui.ImageFilter? get filterOverPaint => null;
+
+  /// Whether what this object paints can lie in a filter's layer: by default
+  /// where it reads copies of what lies under it ([plannerReadsCopies]), as
+  /// glass that read its backdrop in there would read the filter's empty
+  /// layer.
+  @protected
+  bool get paintsUnderFilter => plannerReadsCopies;
 
   final _filterOverPaint = LayerHandle<ImageFilterLayer>();
 
@@ -90,7 +95,7 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   @override
   void paint(PaintingContext context, ui.Offset offset) {
     final filter = filterOverPaint;
-    if (filter == null || !plannerReadsCopies) {
+    if (filter == null || !paintsUnderFilter) {
       _filterOverPaint.layer = null;
       _paintTracked(context, offset);
       return;

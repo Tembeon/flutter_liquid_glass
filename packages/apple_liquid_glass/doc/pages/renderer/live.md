@@ -307,7 +307,7 @@ Parameters of `LiquidGlassLayer.live`:
 
 - `frame`: `ValueListenable<LiquidGlassLayerFrame>`, required. The frames of a live layer.
 - `child`: `Widget`, required. The layer's content, among it the `LiquidGlass` shapes it draws.
-- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
+- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way, and flat glass nothing.
 
 ### `LiquidGlassVisibility`
 

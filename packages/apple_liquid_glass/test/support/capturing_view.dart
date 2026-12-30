@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Whether a test of what real glass draws skips: a flutter_tester without
-/// shader image filters (no Impeller) draws fake glass, which reads no copies.
+/// shader image filters (no Impeller) draws flat glass, which reads nothing.
 final bool skipWithoutCopies = !ui.ImageFilter.isShaderFilterSupported;
 
 /// The image [draw] takes, in real time and in a task of its own, after every

@@ -1103,8 +1103,11 @@ void main() {
       addTearDown(() => debugOverrideLiquidGlassSupport(null));
       final content = ValueNotifier<GlassLensContent?>(null);
       const unavailable = LiquidGlassSupport.unavailable('No shader filters.');
-      final fakeLayer = find.byWidgetPredicate(
-        (widget) => '${widget.runtimeType}' == 'ConsolidatedFakeGlassLayer',
+      final standIns = find.byWidgetPredicate(
+        (widget) => const {
+          'FlatGlassLayer',
+          'ConsolidatedFakeGlassLayer',
+        }.contains('${widget.runtimeType}'),
       );
       for (final support in const [
         LiquidGlassSupport.pending(),
@@ -1133,7 +1136,7 @@ void main() {
               ),
             ),
           );
-          final real = fakeLayer.evaluate().isEmpty;
+          final real = standIns.evaluate().isEmpty;
           expect(find.byType(LiquidGlassLayer), findsOneWidget);
           expect(
             content.value != null,
@@ -1503,13 +1506,13 @@ void main() {
       expect(find.byType(LiquidGlass), findsNothing);
       await tester.pumpWidget(surface(const LiquidGlassRenderer()));
       expect(find.byType(LiquidGlass), findsOneWidget);
+      LiquidGlassThemeData theme() =>
+          LiquidGlassTheme.of(tester.element(find.byType(LiquidGlassLayer)));
+      expect(theme().fallback, LiquidGlassFallback.whereUnavailable);
+      expect(theme().standIn, LiquidGlassStandIn.flat);
       await tester.pumpWidget(surface(const FakeGlassRenderer()));
-      expect(
-        LiquidGlassTheme.of(
-          tester.element(find.byType(LiquidGlassLayer)),
-        ).fallback,
-        LiquidGlassFallback.always,
-      );
+      expect(theme().fallback, LiquidGlassFallback.always);
+      expect(theme().standIn, LiquidGlassStandIn.fake);
       expect(builds.toSet(), {0});
     });
 
@@ -1562,7 +1565,7 @@ void main() {
         'loads, then the one it picks', (tester) async {
       debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
       addTearDown(() => debugOverrideLiquidGlassSupport(null));
-      const renderer = AdaptiveGlassRenderer(fallback: FlatGlassRenderer());
+      const renderer = AdaptiveGlassRenderer();
       await tester.pumpWidget(
         _app(
           renderer,
@@ -1585,7 +1588,7 @@ void main() {
       final support = liquidGlassSupport.value;
       await tester.pumpWidget(
         _app(
-          const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
+          const AdaptiveGlassRenderer(),
           const GlassSurface(child: SizedBox(width: 100, height: 44)),
         ),
       );
@@ -1600,7 +1603,7 @@ void main() {
       debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
       addTearDown(() => debugOverrideLiquidGlassSupport(null));
       Widget app({required bool reduced}) => _app(
-        const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
+        const AdaptiveGlassRenderer(),
         GlassTraitsOverride(
           data: GlassTraitsOverrideData(
             prefersReducedResourceUsage: reduced,
@@ -1625,7 +1628,7 @@ void main() {
           LiquidGlassTheme.merge(
             fallback: policy,
             child: _app(
-              const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
+              const AdaptiveGlassRenderer(),
               const GlassSurface(child: SizedBox(width: 100, height: 44)),
             ),
           ),
@@ -1656,7 +1659,7 @@ void main() {
       addTearDown(() => debugOverrideLiquidGlassSupport(null));
       await tester.pumpWidget(
         _app(
-          const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
+          const AdaptiveGlassRenderer(),
           const GlassSurface(child: SizedBox(width: 100, height: 44)),
         ),
       );

@@ -31,7 +31,7 @@ final class LiquidGlassPlace {
     required this._lens,
     required this._defaultAppearance,
     required this._shadows,
-    required this._fake,
+    required this._drawing,
     required this._glass,
   });
 
@@ -40,7 +40,7 @@ final class LiquidGlassPlace {
   final GlassOpticsLaw? _lens;
   final GlassAppearance _defaultAppearance;
   final List<ShapeShadow> _shadows;
-  final bool _fake;
+  final GlassDrawing _drawing;
   final ({LiquidGlassSettings settings, LiquidGlassThemeData theme})? _glass;
 
   /// Where glass built at [context] draws, or null where there is no layer
@@ -56,7 +56,7 @@ final class LiquidGlassPlace {
       lens: scope.lens,
       defaultAppearance: scope.defaultAppearance,
       shadows: scope.shadows,
-      fake: scope.fake,
+      drawing: scope.drawing,
       glass: switch (LayerGlass.maybeOf(context)) {
         LayerGlass(:final settings, :final theme) => (
           settings: settings,
@@ -73,7 +73,7 @@ final class LiquidGlassPlace {
     lens: _lens,
     defaultAppearance: _defaultAppearance,
     shadows: _shadows,
-    fake: _fake,
+    drawing: _drawing,
     child: GlassHost(
       place: _place,
       child: switch (_glass) {
@@ -95,7 +95,7 @@ final class LiquidGlassPlace {
       other._lens == _lens &&
       other._defaultAppearance == _defaultAppearance &&
       listEquals(other._shadows, _shadows) &&
-      other._fake == _fake &&
+      other._drawing == _drawing &&
       other._glass == _glass;
 
   @override
@@ -105,7 +105,7 @@ final class LiquidGlassPlace {
     _lens,
     _defaultAppearance,
     Object.hashAll(_shadows),
-    _fake,
+    _drawing,
     _glass,
   );
 }

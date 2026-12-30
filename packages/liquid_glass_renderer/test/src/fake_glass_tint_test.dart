@@ -98,7 +98,10 @@ void main() {
         for (final MapEntry(key: color, value: tint) in _tints.entries) {
           Widget glass(LiquidGlassFallback fallback) => _Glass(
             settings: settings,
-            data: data.copyWith(fallback: fallback),
+            data: data.copyWith(
+              fallback: fallback,
+              standIn: LiquidGlassStandIn.fake,
+            ),
             page: page,
             tint: tint,
           );

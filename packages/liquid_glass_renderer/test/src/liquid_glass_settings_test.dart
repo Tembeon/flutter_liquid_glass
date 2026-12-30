@@ -265,7 +265,7 @@ void main() {
     }, skip: skipProperGlassTests);
   });
 
-  test('the fallback draws fake glass only where its policy says, and '
+  test('the fallback leaves full glass out only where its policy says, and '
       'always where full glass cannot draw', () {
     const capable = LiquidGlassSupport.available(
       deviceClass: LiquidGlassDeviceClass.capable,

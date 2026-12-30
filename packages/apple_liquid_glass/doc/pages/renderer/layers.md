@@ -252,7 +252,7 @@ Parameters of `LiquidGlassLayer`:
 - `child`: `Widget`, required. The layer's content, among it the `LiquidGlass` shapes it draws.
 - `settings`: `LiquidGlassSettings`, by default `const LiquidGlassSettings.ios27Regular()`. The glass the layer's shapes draw; a live layer takes its frame's.
 - `field`: `LiquidGlassField?`. The distance field of the one body the layer's shapes form, which the layer shades in place of their own outlines (menus, popovers). Its shapes still give their clips, bounds and tints, and the first of them that casts a shadow casts the body's. A live layer takes its frame's.
-- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
+- `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way, and flat glass nothing.
 
 `LiquidGlassLayer.live` takes the settings and the field from a listenable, and writes each frame
 without a build. [Glass that moves](renderer/live) covers it.

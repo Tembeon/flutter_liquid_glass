@@ -1,4 +1,4 @@
-// Run with `flutter test --enable-impeller --enable-flutter-gpu`; glass is fake
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`; glass is flat
 // otherwise and the test skips.
 import 'dart:ui' as ui;
 

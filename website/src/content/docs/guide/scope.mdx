@@ -80,7 +80,7 @@ inside the scope, so what you put there has the theme too. `GlassApp.router` tak
 | Argument | Sets | Default |
 | --- | --- | --- |
 | `GlassScope.theme` | The accent, text and the look of components. See [Theme](/guide/theme/) | iOS |
-| `GlassScope.renderer` | Who draws the glass. See [Renderers](/guide/renderers/) | Liquid glass where the device draws it well, fake glass elsewhere |
+| `GlassScope.renderer` | Who draws the glass. See [Renderers](/guide/renderers/) | Liquid glass where the device draws it well, flat glass elsewhere |
 | `GlassScope.traits` | System settings your app overrides, such as dark mode. See [Traits](/guide/traits/) | What the system says |
 | `GlassScope.themeSpring` | How a new theme arrives | `Spring.smooth` |
 | `GlassScope.barColumnBehavior` | Whether an iPhone Duo shows its side column | It does |
@@ -207,7 +207,8 @@ size of the `MediaQuery`. That's what you see in a test that forgot it, or in a 
 build prints once that glass draws flat, and which widget has it.
 
 [Widget previews](https://docs.flutter.dev/tools/widget-previewer) build each widget outside your app, so
-give them a scope as their `wrapper`. The previewer runs on the web and draws fake glass:
+give them a scope as their `wrapper`. The previewer runs on the web, which draws no liquid glass, so ask for
+fake glass to see a blur there:
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -215,7 +216,10 @@ import 'package:flutter/widget_previews.dart';
 import 'package:flutter/widgets.dart';
 
 abstract final class SavePreviews {
-  static Widget withGlass(Widget child) => GlassScope(child: child);
+  static Widget withGlass(Widget child) => GlassScope(
+    renderer: const AdaptiveGlassRenderer(fallback: FakeGlassRenderer()),
+    child: child,
+  );
 
   @Preview(name: 'Save', size: Size(300, 120), wrapper: withGlass)
   static Widget button() => Center(

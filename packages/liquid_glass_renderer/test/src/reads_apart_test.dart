@@ -23,7 +23,10 @@ const _glass = LiquidGlassLayer(
 
 /// Glass over a [child] faded as a scroll view's edge fades its content.
 Widget _page({required Widget child}) => LiquidGlassTheme(
-  data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+  data: const LiquidGlassThemeData(
+    fallback: LiquidGlassFallback.always,
+    standIn: LiquidGlassStandIn.fake,
+  ),
   child: Stack(
     textDirection: TextDirection.ltr,
     children: [

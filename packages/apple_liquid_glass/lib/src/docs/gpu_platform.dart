@@ -3,8 +3,9 @@ library;
 
 /// A platform whose folder in an app holds a switch for Flutter GPU.
 ///
-/// Flutter leaves Flutter GPU off, and without it every glass is fake glass.
-/// The web has no switch: it draws fake glass anyway.
+/// Flutter leaves Flutter GPU off, and without it no glass is full glass: it
+/// draws flat, or as the app's fallback does. The web has no switch, and no
+/// full glass either.
 enum GpuPlatform({
   /// The file that holds the switch, from the app's root.
   required final String file,

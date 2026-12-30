@@ -39,7 +39,7 @@ void main() {
                 .widgetList<LiquidGlassRenderScope>(
                   find.byType(LiquidGlassRenderScope),
                 )
-                .every((s) => !s.fake)) {
+                .every((s) => s.drawing.full)) {
           break;
         }
       }
@@ -48,7 +48,7 @@ void main() {
           find.byType(LiquidGlassRenderScope),
         );
         expect(scopes, isNotEmpty);
-        expect(scopes.every((s) => !s.fake), isTrue);
+        expect(scopes.every((s) => s.drawing.full), isTrue);
       }
       final reference = await binding.nextFramePixels(tester);
 
@@ -109,7 +109,7 @@ void main() {
                       .widgetList<LiquidGlassRenderScope>(
                         find.byType(LiquidGlassRenderScope),
                       )
-                      .every((scope) => !scope.fake)) {
+                      .every((scope) => scope.drawing.full)) {
                 break;
               }
             }
@@ -119,7 +119,7 @@ void main() {
               );
               expect(scopes, isNotEmpty);
               expect(
-                scopes.every((scope) => !scope.fake),
+                scopes.every((scope) => scope.drawing.full),
                 isTrue,
                 reason: 'Real-glass coverage must not use the fake fallback.',
               );
