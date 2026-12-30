@@ -10,9 +10,10 @@
 //
 // xvfb-run flutter test integration_test/gallery_device_test.dart -d linux
 //   --enable-impeller --enable-flutter-gpu
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, ProcessInfo;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -44,6 +45,48 @@ void main() {
         reason: 'the Linux engine should draw with OpenGL ES',
       );
     }
+  });
+
+  // An engine that waits for a pass that never ends takes new buffers for each
+  // frame from there on, and an app dies of it within minutes. Asking Impeller's
+  // OpenGL ES backend for the texture of an image leaves such a pass, and the
+  // glass once asked so as it loaded: about 60 MB more after these frames.
+  testWidgets('frames take no new memory once the glass has loaded', (
+    tester,
+  ) async {
+    const frames = 120;
+    final place = ValueNotifier<double>(-1);
+    addTearDown(place.dispose);
+    Future<void> draw() async {
+      for (var i = 0; i < frames; i++) {
+        place.value = i.isEven ? 1 : -1;
+        await tester.pump();
+      }
+    }
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassScope(
+          renderer: const LiquidGlassRenderer(),
+          child: ColoredBox(
+            color: const Color(0xFFFF6482),
+            child: ValueListenableBuilder(
+              valueListenable: place,
+              builder: (_, value, child) =>
+                  Align(alignment: Alignment(value, 0), child: child),
+              child: const GlassSurface(child: SizedBox.square(dimension: 80)),
+            ),
+          ),
+        ),
+      ),
+    );
+    // What the first frames load stays.
+    await draw();
+    final before = ProcessInfo.currentRss;
+    await draw();
+    final grown = (ProcessInfo.currentRss - before) / (1 << 20);
+    expect(grown, lessThan(frames / 4), reason: 'megabytes in $frames frames');
   });
 
   gallery.galleryTests(onDevice: true);
